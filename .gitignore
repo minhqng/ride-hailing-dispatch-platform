@@ -1,0 +1,36 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Android Studio local files (shared project files live in VCS; user-specific ones do not)
+.idea/
+*.iml
+
+# Release signing — never commit real keystores
+*.jks
+*.keystore
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+.vs/
+
+# Environments and secrets — never commit
+.env
+*.pfx
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/

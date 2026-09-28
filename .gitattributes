@@ -1,0 +1,17 @@
+* text=auto eol=lf
+*.kts text eol=lf
+*.kt text eol=lf
+*.cs text eol=lf
+*.csproj text eol=lf
+*.props text eol=lf
+*.slnx text eol=lf
+*.sln text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+*.sql text eol=lf
+*.sh text eol=lf
+gradlew text eol=lf
+gradle/wrapper/gradle-wrapper.jar binary
+*.png binary
+*.webp binary

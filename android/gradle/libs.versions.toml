@@ -1,0 +1,26 @@
+[versions]
+# AGP 9.4.1 is the pinned stable line. Gradle 9.6.0 is its documented
+# default/minimum pairing — do NOT upgrade Gradle merely because a newer
+# stable exists. Exact patches are owned here, per docs/00 §12.
+androidGradlePlugin = "9.4.1"
+kotlin = "2.4.20"
+androidxComposeBom = "2026.09.00"
+androidxActivity = "1.13.0"
+junit = "4.13.2"
+
+[libraries]
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "androidxComposeBom" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
+android-library = { id = "com.android.library", version.ref = "androidGradlePlugin" }
+# Compose Compiler plugin MUST match the Kotlin version above. AGP 9 provides
+# built-in Kotlin, so `org.jetbrains.kotlin.android` is deliberately absent.
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+# Pure-JVM Kotlin, used ONLY by :domain.
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
