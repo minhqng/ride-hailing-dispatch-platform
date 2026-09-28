@@ -1,0 +1,32 @@
+name: Implementation issue
+description: Track one unit of engineering work
+body:
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Execution mode (exactly one)
+      options: [SHARED-CORE, MOBILE-EXTEND, MOBILE-ONLY, DS-ONLY]
+  - type: input
+    id: week
+    attributes:
+      label: Week
+  - type: input
+    id: owner
+    attributes:
+      label: Owner
+  - type: input
+    id: reviewer
+    attributes:
+      label: Reviewer
+  - type: input
+    id: invariants
+    attributes:
+      label: Affected RHI / RHL / ARCH-RH
+  - type: input
+    id: tests
+    attributes:
+      label: Test IDs / evidence
+  - type: input
+    id: blocked-by
+    attributes:
+      label: Blocked by

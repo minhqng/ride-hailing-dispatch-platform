@@ -1,0 +1,16 @@
+name: platform
+
+on:
+  push:
+    branches: [main]
+    paths: ["compose.yaml", "infra/**", ".github/workflows/platform.yml"]
+  pull_request:
+    paths: ["compose.yaml", "infra/**", ".github/workflows/platform.yml"]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate compose topology
+        run: docker compose config --quiet

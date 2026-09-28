@@ -1,0 +1,12 @@
+.git
+.gitignore
+README.md
+docs/
+evidence/
+.github/
+**/bin
+**/obj
+**/build
+**/.gradle
+.env
+*.log
