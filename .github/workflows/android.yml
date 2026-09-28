@@ -25,7 +25,8 @@ jobs:
       - name: Install required SDK packages
         # setup-android installs only platform-tools by default; the pinned
         # compileSdk 37 / build-tools 36.0.0 must be installed explicitly.
-        run: sdkmanager "platform-tools" "platforms;android-37" "platforms;android-36" "build-tools;36.0.0"
+        # NOTE: the stable API-37 package path carries a `.0` suffix.
+        run: sdkmanager "platform-tools" "platforms;android-37.0" "platforms;android-36" "build-tools;36.0.0"
       - name: Gradle wrapper validation
         uses: gradle/wrapper-validation-action@v2
       - name: Discover modules
