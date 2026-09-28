@@ -18,7 +18,10 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        # v4+ required: Google removed the obsolete `tools` SDK package
+        # (~Sep 2026), which v3 still references -> sdkmanager exit 1.
+        # v4 also runs on Node24 (clears this action's Node20 warning).
+        uses: android-actions/setup-android@v4
       - name: Install required SDK packages
         # setup-android installs only platform-tools by default; the pinned
         # compileSdk 37 / build-tools 36.0.0 must be installed explicitly.
