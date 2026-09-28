@@ -13,4 +13,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate compose topology
-        run: docker compose config --quiet
+        run: |
+          sed 's/change-me-local-only/ci-local/g' .env.example > .env
+          docker compose config --quiet
