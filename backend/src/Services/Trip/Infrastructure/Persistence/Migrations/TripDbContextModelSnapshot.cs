@@ -33,9 +33,43 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<double?>("DropoffLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("dropoff_latitude");
+
+                    b.Property<double?>("DropoffLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("dropoff_longitude");
+
+                    b.Property<long?>("FareAmountMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_amount_minor");
+
+                    b.Property<string>("FareCurrency")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("fare_currency");
+
+                    b.Property<DateTime?>("FareFrozenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fare_frozen_at");
+
+                    b.Property<string>("FarePriceVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("fare_price_version");
+
                     b.Property<int>("MatchingRound")
                         .HasColumnType("integer")
                         .HasColumnName("matching_round");
+
+                    b.Property<double?>("PickupLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("pickup_latitude");
+
+                    b.Property<double?>("PickupLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("pickup_longitude");
 
                     b.Property<string>("RiderId")
                         .IsRequired()

@@ -31,6 +31,17 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.Version).HasColumnName("version").IsConcurrencyToken();
             entity.Property(r => r.CreatedAt).HasColumnName("created_at");
             entity.Property(r => r.UpdatedAt).HasColumnName("updated_at");
+            // Slice-1 authority columns: nullable migration bridge for W3 rows
+            // (see TripRecord). Coordinates use double precision; money uses
+            // bigint minor units; timestamps are timestamptz (UTC).
+            entity.Property(r => r.PickupLatitude).HasColumnName("pickup_latitude");
+            entity.Property(r => r.PickupLongitude).HasColumnName("pickup_longitude");
+            entity.Property(r => r.DropoffLatitude).HasColumnName("dropoff_latitude");
+            entity.Property(r => r.DropoffLongitude).HasColumnName("dropoff_longitude");
+            entity.Property(r => r.FareAmountMinor).HasColumnName("fare_amount_minor");
+            entity.Property(r => r.FareCurrency).HasColumnName("fare_currency").HasMaxLength(8);
+            entity.Property(r => r.FarePriceVersion).HasColumnName("fare_price_version").HasMaxLength(32);
+            entity.Property(r => r.FareFrozenAt).HasColumnName("fare_frozen_at");
         });
     }
 }
