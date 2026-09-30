@@ -7,7 +7,6 @@ public sealed class TripNotFoundException(Guid tripId)
 {
     public Guid TripId { get; } = tripId;
 }
-
 // A stale writer lost a guarded Version race. The winner's state is intact;
 // the loser must reload and re-decide under command-specific semantics.
 public sealed class TripConcurrencyConflictException(Guid tripId, long attemptedVersion, Exception? inner = null)
@@ -27,4 +26,14 @@ public sealed class TripDataException(Guid tripId, string reason)
     : InvalidOperationException($"Trip '{tripId}' cannot be rehydrated: {reason}.")
 {
     public Guid TripId { get; } = tripId;
+}
+
+// A CreateRide insert lost the one-active-Rider race: the partial unique
+// index is final authority. The loser's transaction was rolled back
+// (claim + Trip vanish together: no orphan loser identity). The caller must
+// reload the canonical active Trip and report ActiveTripConflict.
+public sealed class ActiveRiderConflictException(string riderId)
+    : InvalidOperationException($"Rider '{riderId}' already owns an active Trip.")
+{
+    public string RiderId { get; } = riderId;
 }

@@ -22,6 +22,41 @@ namespace Trip.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.RideCreateKey", b =>
+                {
+                    b.Property<string>("RiderId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("rider_id");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("RequestFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("request_fingerprint");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("RiderId", "IdempotencyKey");
+
+                    b.HasIndex("TripId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_ride_create_keys_trip");
+
+                    b.ToTable("ride_create_keys", (string)null);
+                });
+
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripRecord", b =>
                 {
                     b.Property<Guid>("TripId")
@@ -93,6 +128,11 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasColumnName("version");
 
                     b.HasKey("TripId");
+
+                    b.HasIndex("RiderId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_trips_rider_one_active")
+                        .HasFilter("state NOT IN ('COMPLETED', 'CANCELLED', 'MATCH_FAILED')");
 
                     b.ToTable("trips", (string)null);
                 });
