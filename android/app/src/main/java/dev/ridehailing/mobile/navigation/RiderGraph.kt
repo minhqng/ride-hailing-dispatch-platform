@@ -13,11 +13,10 @@ import dev.ridehailing.mobile.presentation.foundation.FoundationScreen
  * without business semantics.
  */
 fun NavGraphBuilder.riderGraph() {
-    navigation(
-        startDestination = RiderNavRoutes.ROOT,
-        route = RiderNavRoutes.GRAPH
+    navigation<RiderGraphRoute>(
+        startDestination = RiderRootRoute
     ) {
-        composable(RiderNavRoutes.ROOT) {
+        composable<RiderRootRoute> {
             FoundationScreen()
         }
     }

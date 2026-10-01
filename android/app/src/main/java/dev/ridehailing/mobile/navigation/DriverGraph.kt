@@ -13,11 +13,10 @@ import dev.ridehailing.mobile.presentation.foundation.FoundationScreen
  * business semantics.
  */
 fun NavGraphBuilder.driverGraph() {
-    navigation(
-        startDestination = DriverNavRoutes.ROOT,
-        route = DriverNavRoutes.GRAPH
+    navigation<DriverGraphRoute>(
+        startDestination = DriverRootRoute
     ) {
-        composable(DriverNavRoutes.ROOT) {
+        composable<DriverRootRoute> {
             FoundationScreen()
         }
     }

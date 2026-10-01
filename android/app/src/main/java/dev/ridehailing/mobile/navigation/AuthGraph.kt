@@ -12,11 +12,10 @@ import dev.ridehailing.mobile.presentation.foundation.FoundationScreen
  * Currently hosts a structural foundation destination without business semantics.
  */
 fun NavGraphBuilder.authGraph() {
-    navigation(
-        startDestination = AuthNavRoutes.ROOT,
-        route = AuthNavRoutes.GRAPH
+    navigation<AuthGraphRoute>(
+        startDestination = AuthRootRoute
     ) {
-        composable(AuthNavRoutes.ROOT) {
+        composable<AuthRootRoute> {
             FoundationScreen()
         }
     }

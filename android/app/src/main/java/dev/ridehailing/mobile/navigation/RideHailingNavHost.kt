@@ -15,14 +15,14 @@ import dev.ridehailing.mobile.presentation.foundation.FoundationScreen
  * - [riderGraph] (RiderGraph)
  * - [driverGraph] (DriverGraph)
  *
- * Uses [startDestination] defaulting to [RootNavRoutes.FOUNDATION] to preserve a neutral
+ * Uses [startDestination] defaulting to [FoundationRoute] to preserve a neutral
  * entry strategy without fabricating unauthenticated/authenticated role decisions prior
  * to authoritative session resolution (deferred to D-W02-02).
  */
 @Composable
 fun RideHailingNavHost(
     modifier: Modifier = Modifier,
-    startDestination: String = RootNavRoutes.FOUNDATION
+    startDestination: Any = FoundationRoute
 ) {
     val navController = rememberNavController()
     NavHost(
@@ -30,7 +30,7 @@ fun RideHailingNavHost(
         startDestination = startDestination,
         modifier = modifier
     ) {
-        composable(RootNavRoutes.FOUNDATION) {
+        composable<FoundationRoute> {
             FoundationScreen()
         }
         authGraph()
