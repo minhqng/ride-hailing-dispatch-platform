@@ -1,9 +1,21 @@
 package dev.ridehailing.mobile
 
 import android.app.Application
+import dev.ridehailing.mobile.di.AppContainer
 
 /**
- * Composition root home. Dependency wiring for the four modules lands here
- * (W2, Member D); no domain rules ever live in `:app`.
+ * Application entry point and composition root.
+ *
+ * Owns the lifecycle and provision of the application-scoped [AppContainer].
+ * No domain or business rules live here.
  */
-class RideHailingApp : Application()
+class RideHailingApp : Application() {
+
+    lateinit var appContainer: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        appContainer = AppContainer()
+    }
+}
