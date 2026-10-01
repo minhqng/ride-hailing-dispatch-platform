@@ -5,15 +5,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import dev.ridehailing.mobile.presentation.foundation.FoundationScreen
+import dev.ridehailing.mobile.navigation.RideHailingNavHost
 import dev.ridehailing.mobile.presentation.theme.RideHailingTheme
 
 /**
  * Root Compose host for Ride-Hailing Mobile.
  *
  * Sits directly below [MainActivity] and establishes the root UI composition boundary.
- * Applies [RideHailingTheme] and [Surface], currently hosting [FoundationScreen].
- * Navigation graphs (AuthGraph, RiderGraph, DriverGraph) will be mounted here in D-W01-05.
+ * Applies [RideHailingTheme] and [Surface], hosting [RideHailingNavHost] with the
+ * canonical subgraphs: AuthGraph, RiderGraph, and DriverGraph.
  */
 @Composable
 fun RideHailingRoot(
@@ -24,7 +24,7 @@ fun RideHailingRoot(
             modifier = modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            FoundationScreen()
+            RideHailingNavHost()
         }
     }
 }
