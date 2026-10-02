@@ -1,27 +1,25 @@
 package dev.ridehailing.mobile.presentation.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
+import dev.ridehailing.mobile.domain.auth.UserRole
+import dev.ridehailing.mobile.presentation.auth.LoginScreen
 
 /**
- * Technical shell for Auth navigation graph.
- * Concrete auth flows and token lifecycle are deferred to later weeks.
+ * Type-safe Auth navigation graph (D-W02-01, D-W02-07).
+ * Hosts the Login screen shell.
  */
-fun NavGraphBuilder.authNavGraph() {
-    navigation(
-        route = NavDestinations.ROUTE_AUTH_GRAPH,
-        startDestination = NavDestinations.ROUTE_AUTH_ROOT
+fun NavGraphBuilder.authNavGraph(
+    onLoginSuccess: (UserRole) -> Unit = {}
+) {
+    navigation<AuthGraph>(
+        startDestination = Login
     ) {
-        composable(NavDestinations.ROUTE_AUTH_ROOT) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Auth Graph (Foundation Shell)")
-            }
+        composable<Login> {
+            LoginScreen(
+                onLoginSuccess = onLoginSuccess
+            )
         }
     }
 }
