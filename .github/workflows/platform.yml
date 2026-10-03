@@ -3,16 +3,51 @@ name: platform
 on:
   push:
     branches: [main]
-    paths: ["compose.yaml", "infra/**", ".github/workflows/platform.yml"]
+    paths: ["compose.yaml", "infra/**", "backend/**", "scripts/**", ".env.example", ".github/workflows/platform.yml"]
   pull_request:
-    paths: ["compose.yaml", "infra/**", ".github/workflows/platform.yml"]
+    paths: ["compose.yaml", "infra/**", "backend/**", "scripts/**", ".env.example", ".github/workflows/platform.yml"]
 
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
       - name: Validate compose topology
         run: |
           sed 's/change-me-local-only/ci-local/g' .env.example > .env
           docker compose config --quiet
+      - name: Build and test versioned messaging bootstrap
+        run: dotnet test backend/src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj -c Release
+      - name: Clean Compose bootstrap and trace smoke
+        env:
+          OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+        run: |
+          docker compose --profile obs up --build --wait --wait-timeout 240
+          curl --fail --retry 5 --retry-delay 2 http://localhost:8080/dev/trace-sample
+          for port in 8080 8081 8082 8083 8084 8085; do
+            curl --fail http://localhost:$port/health/ready
+          done
+          for attempt in $(seq 1 20); do
+            docker compose logs otel-collector > collector.log
+            if grep -q foundation.trace.sample collector.log; then break; fi
+            sleep 2
+          done
+          grep -q foundation.trace.sample collector.log
+          grep -q 'http.request.method' collector.log
+      - name: Capture service logs
+        if: always()
+        run: docker compose --profile obs logs --no-color > compose.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: platform-smoke-logs
+          path: |
+            compose.log
+            collector.log
+      - name: Clean up disposable platform
+        if: always()
+        run: docker compose --profile obs down -v

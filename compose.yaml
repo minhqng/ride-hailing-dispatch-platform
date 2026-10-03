@@ -26,6 +26,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   redis:
     image: redis:8.10.2
@@ -38,6 +39,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   rabbitmq:
     image: rabbitmq:4.3.6-management
@@ -54,6 +56,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
 
   gateway: &backend
     build:
@@ -64,15 +67,36 @@ services:
         ASSEMBLY_NAME: Gateway
     ports:
       - "${GATEWAY_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health/live || exit 1"]
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:8080/health/ready || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 5
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.132.0
+    profiles: ["obs"]
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./infra/otel/collector.yaml:/etc/otelcol-contrib/config.yaml:ro,z
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    healthcheck:
+      test: ["CMD", "/otelcol-contrib", "validate", "--config=/etc/otelcol-contrib/config.yaml"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
 
   identity:
     <<: *backend
@@ -128,6 +152,11 @@ services:
         ASSEMBLY_NAME: Payment
     ports:
       - "${PAYMENT_PORT:-8085}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Payment: Host=postgres;Database=${POSTGRES_DB_PAYMENT:-payment_db};Username=payment_app;Password=${PAYMENT_DB_PASSWORD:?set in .env}
+    depends_on:
+      postgres: { condition: service_healthy }
 
   notification:
     build:
@@ -140,11 +169,19 @@ services:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
     environment:
+      DOTNET_ENVIRONMENT: Development
       # Own database only. No other service credential, no superuser.
       POSTGRES_HOST: postgres
       POSTGRES_DB: ${POSTGRES_DB_NOTIFICATION:-notification_db}
       POSTGRES_USER: notification_app
       POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?set in .env}
+      ConnectionStrings__Notification: Host=postgres;Database=${POSTGRES_DB_NOTIFICATION:-notification_db};Username=notification_app;Password=${NOTIFICATION_DB_PASSWORD:?set in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/notification-heartbeat && test $$(($$(date +%s)-$$(stat -c %Y /tmp/notification-heartbeat))) -lt 30"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
     # No ports by design: the worker exposes no HTTP surface.
 
 volumes:
