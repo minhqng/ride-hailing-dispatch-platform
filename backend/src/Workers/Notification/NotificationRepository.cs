@@ -20,7 +20,7 @@ public sealed class NotificationRepository(NpgsqlDataSource dataSource)
             VALUES (@NotificationId, @ResourceId, @EventType, 'Pending', 1, @Now)
             ON CONFLICT (notification_id) DO UPDATE
             SET attempt_count = notification_deliveries.attempt_count + 1,
-                updated_at = EXCLUDED.updated_at
+                updated_at = GREATEST(notification_deliveries.updated_at, EXCLUDED.updated_at)
             WHERE notification_deliveries.resource_id = EXCLUDED.resource_id
               AND notification_deliveries.event_type = EXCLUDED.event_type
             RETURNING notification_id AS "NotificationId", resource_id AS "ResourceId",

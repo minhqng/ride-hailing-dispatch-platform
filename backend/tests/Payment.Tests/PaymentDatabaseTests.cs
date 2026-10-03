@@ -77,6 +77,27 @@ public sealed class PaymentDatabaseTests
             1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow);
         Assert.True(resolved.ProviderEffectOccurred);
         Assert.Equal(unknown.OperationId, resolved.OperationId);
+        var declinedTrip = Guid.NewGuid();
+        var declined = await restarted.ExecuteAsync("declined", declinedTrip, PaymentOperationType.Authorize,
+            1000, "USD", PaymentProviderMode.Decline, DateTimeOffset.UtcNow);
+        var declinedReplay = await new PaymentRepository(dataSource).ExecuteAsync("declined", declinedTrip,
+            PaymentOperationType.Authorize, 1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow);
+        Assert.Equal("PROVIDER_DECLINED", declinedReplay.ErrorCode);
+        Assert.Equal(declined.ErrorCode, declinedReplay.ErrorCode);
+        var captureTrip = Guid.NewGuid();
+        await restarted.ExecuteAsync("pending-auth", captureTrip, PaymentOperationType.Authorize,
+            1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow);
+        var pendingCapture = await restarted.ExecuteAsync("pending-capture", captureTrip, PaymentOperationType.Capture,
+            1000, "USD", PaymentProviderMode.TimeoutBeforeEffect, DateTimeOffset.UtcNow, authorizationOperationKey: "pending-auth");
+        Assert.Equal(PaymentOperationState.CapturePending, pendingCapture.State);
+        var persisted = await new PaymentRepository(dataSource).GetAsync("pending-capture", CancellationToken.None);
+        Assert.Equal(PaymentOperationState.CapturePending, persisted!.State);
+        Assert.Equal("PROVIDER_OUTCOME_UNKNOWN", persisted.ProviderErrorCode);
+        var captured = await restarted.ExecuteAsync("pending-capture", captureTrip, PaymentOperationType.Capture,
+            1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow, authorizationOperationKey: "pending-auth");
+        Assert.Equal(PaymentOperationState.Captured, captured.State);
+        Assert.Null(captured.ErrorCode);
+
 
     }
 }

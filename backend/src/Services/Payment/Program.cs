@@ -95,7 +95,8 @@ if (app.Environment.IsDevelopment())
             operation.OperationType,
             operation.State,
             operation.ProviderEffectOccurred,
-            operation.ProviderEffectId
+            operation.ProviderEffectId,
+            operation.ProviderErrorCode
         }));
     });
 
@@ -116,7 +117,8 @@ if (app.Environment.IsDevelopment())
                 operation.OperationType,
                 operation.State,
                 operation.ProviderEffectOccurred,
-                operation.ProviderEffectId
+                operation.ProviderEffectId,
+            operation.ProviderErrorCode
             });
     });
 }

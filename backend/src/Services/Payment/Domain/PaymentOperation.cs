@@ -21,6 +21,7 @@ public sealed class PaymentOperation
     public long AmountMinor { get; private set; }
     public string Currency { get; private set; } = string.Empty;
     public PaymentOperationState State { get; private set; }
+    public string? ProviderErrorCode { get; private set; }
     public Guid? ProviderEffectId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -66,7 +67,7 @@ public sealed class PaymentOperation
     public static PaymentOperation Rehydrate(
         Guid id, string operationKey, Guid tripId, PaymentOperationType operationType,
         long amountMinor, string currency, PaymentOperationState state,
-        Guid? providerEffectId, DateTimeOffset createdAt, DateTimeOffset updatedAt, string? authorizationOperationKey = null)
+        Guid? providerEffectId, DateTimeOffset createdAt, DateTimeOffset updatedAt, string? authorizationOperationKey = null, string? providerErrorCode = null)
     {
         var op = Create(operationKey, tripId, operationType, amountMinor, currency, createdAt, authorizationOperationKey);
         if (id == Guid.Empty || updatedAt < createdAt)
@@ -88,6 +89,7 @@ public sealed class PaymentOperation
         op.Id = id;
         op.State = state;
         op.ProviderEffectId = providerEffectId;
+        op.ProviderErrorCode = providerErrorCode;
         op.UpdatedAt = updatedAt;
         return op;
     }
@@ -100,7 +102,7 @@ public sealed class PaymentOperation
         RequestFingerprint == Fingerprint(tripId, type, amountMinor, currency, AuthorizationOperationKey);
 
     public PaymentOperation CopyForUpdate() => Rehydrate(Id, OperationKey, TripId, OperationType,
-        AmountMinor, Currency, State, ProviderEffectId, CreatedAt, UpdatedAt, AuthorizationOperationKey);
+        AmountMinor, Currency, State, ProviderEffectId, CreatedAt, UpdatedAt, AuthorizationOperationKey, ProviderErrorCode);
 
     public void BeginAttempt(DateTimeOffset now)
     {
@@ -128,10 +130,15 @@ public sealed class PaymentOperation
         if (State == PaymentOperationState.NotStarted && OperationType != PaymentOperationType.Void)
             throw new InvalidOperationException("BeginAttempt is required before executing a provider operation.");
 
-        if (mode == PaymentProviderMode.TimeoutBeforeEffect)
-            return Result(PaymentCommandDisposition.Pending, "PROVIDER_OUTCOME_UNKNOWN");
-        if (mode == PaymentProviderMode.Transient503)
-            return Result(PaymentCommandDisposition.Pending, "PROVIDER_TRANSIENT_FAILURE");
+        if (mode is PaymentProviderMode.TimeoutBeforeEffect or PaymentProviderMode.Transient503)
+        {
+            if (OperationType == PaymentOperationType.Capture)
+                Transition(PaymentOperationState.CapturePending, now);
+            ProviderErrorCode = mode == PaymentProviderMode.TimeoutBeforeEffect
+                ? "PROVIDER_OUTCOME_UNKNOWN" : "PROVIDER_TRANSIENT_FAILURE";
+            UpdatedAt = now;
+            return Result(PaymentCommandDisposition.Pending);
+        }
         if (mode == PaymentProviderMode.SlowSuccess && delay.GetValueOrDefault() > TimeSpan.Zero)
             Thread.Sleep(delay!.Value);
 
@@ -144,10 +151,10 @@ public sealed class PaymentOperation
                 PaymentOperationType.Void => PaymentOperationState.RequiresReview,
                 _ => throw new ArgumentOutOfRangeException()
             }, now);
+            ProviderErrorCode = "PROVIDER_DECLINED";
             return Result(OperationType == PaymentOperationType.Authorize
                 ? PaymentCommandDisposition.Applied
-                : PaymentCommandDisposition.Pending,
-                "PROVIDER_DECLINED");
+                : PaymentCommandDisposition.Pending);
         }
 
         // Deterministic provider boundary: the same operation key resolves to
@@ -163,6 +170,7 @@ public sealed class PaymentOperation
         }, now);
 
         ProviderEffectId = effectId;
+        ProviderErrorCode = null;
 
         if (mode == PaymentProviderMode.TimeoutAfterEffect)
             return Result(PaymentCommandDisposition.Pending, "PROVIDER_RESPONSE_LOST");
@@ -188,7 +196,7 @@ public sealed class PaymentOperation
     }
 
     private PaymentCommandResult Result(PaymentCommandDisposition disposition, string? errorCode = null) =>
-        new(disposition, State, Id, ProviderEffectOccurred, ProviderEffectId, errorCode);
+        new(disposition, State, Id, ProviderEffectOccurred, ProviderEffectId, errorCode ?? ProviderErrorCode);
 
     private static string Fingerprint(Guid tripId, PaymentOperationType type, long amountMinor, string currency, string? authorizationOperationKey)
     {

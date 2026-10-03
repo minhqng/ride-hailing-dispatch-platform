@@ -16,6 +16,9 @@ public sealed class NotificationStoreTests
         Assert.Equal(1, first.AttemptCount);
         Assert.Equal(2, duplicate.AttemptCount);
         Assert.Single(store.Snapshot());
+        var stale = store.RecordAttempt("msg-1", "trip-1", "TRIP_UPDATED", now.AddMinutes(-1));
+        Assert.Equal(duplicate.UpdatedAt, stale.UpdatedAt);
+        Assert.Equal(3, stale.AttemptCount);
     }
 
     [Fact]
@@ -66,6 +69,10 @@ public sealed class NotificationStoreTests
 
         Assert.Equal(1, first.AttemptCount);
         Assert.Equal(2, second.AttemptCount);
+        var stale = await repository.RecordAttemptAsync("event-1", "trip-1", "TRIP_UPDATED",
+            DateTimeOffset.UtcNow.AddDays(-1), CancellationToken.None);
+        Assert.Equal(second.UpdatedAt, stale.UpdatedAt);
+        Assert.Equal(3, stale.AttemptCount);
         await using var verify = await dataSource.OpenConnectionAsync();
         var tables = (await Dapper.SqlMapper.QueryAsync<string>(verify,
             "SELECT table_name FROM information_schema.tables WHERE table_schema='public'")).ToArray();

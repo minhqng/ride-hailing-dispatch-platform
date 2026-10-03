@@ -39,7 +39,7 @@ public sealed class NotificationStore
         {
             if (existing.ResourceId != resourceId || existing.EventType != eventType)
                 throw new InvalidOperationException("Notification identity reused with different content.");
-            return existing with { AttemptCount = existing.AttemptCount + 1, UpdatedAt = now };
+            return existing with { AttemptCount = existing.AttemptCount + 1, UpdatedAt = now > existing.UpdatedAt ? now : existing.UpdatedAt };
         });
     }
 

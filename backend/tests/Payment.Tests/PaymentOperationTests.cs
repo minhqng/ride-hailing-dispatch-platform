@@ -14,8 +14,8 @@ public sealed class PaymentOperationTests
     [InlineData(PaymentOperationType.Authorize, PaymentProviderMode.TimeoutAfterEffect, PaymentOperationState.Authorized)]
     [InlineData(PaymentOperationType.Authorize, PaymentProviderMode.Transient503, PaymentOperationState.Authorizing)]
     [InlineData(PaymentOperationType.Capture, PaymentProviderMode.Success, PaymentOperationState.Captured)]
-    [InlineData(PaymentOperationType.Capture, PaymentProviderMode.TimeoutBeforeEffect, PaymentOperationState.Capturing)]
-    [InlineData(PaymentOperationType.Capture, PaymentProviderMode.Transient503, PaymentOperationState.Capturing)]
+    [InlineData(PaymentOperationType.Capture, PaymentProviderMode.TimeoutBeforeEffect, PaymentOperationState.CapturePending)]
+    [InlineData(PaymentOperationType.Capture, PaymentProviderMode.Transient503, PaymentOperationState.CapturePending)]
     [InlineData(PaymentOperationType.Capture, PaymentProviderMode.TimeoutAfterEffect, PaymentOperationState.Captured)]
     public void Provider_modes_have_deterministic_state_and_effect(
         PaymentOperationType type, PaymentProviderMode mode, PaymentOperationState expected)
@@ -149,6 +149,37 @@ public sealed class PaymentOperationTests
         Assert.Throws<InvalidOperationException>(() => operation.Execute(PaymentProviderMode.Success, Now));
         Assert.False(operation.ProviderEffectOccurred);
         Assert.Equal(PaymentOperationState.NotStarted, operation.State);
+    }
+
+    [Theory]
+    [InlineData(PaymentProviderMode.TimeoutBeforeEffect)]
+    [InlineData(PaymentProviderMode.Transient503)]
+    public void Pending_capture_can_recover_with_the_same_identity(PaymentProviderMode mode)
+    {
+        var operation = Create(PaymentOperationType.Capture, "capture-pending");
+        operation.BeginAttempt(Now);
+        var pending = operation.Execute(mode, Now.AddSeconds(1));
+        Assert.Equal(PaymentOperationState.CapturePending, pending.State);
+        Assert.NotNull(pending.ErrorCode);
+        var recovered = operation.CopyForUpdate();
+        Assert.Equal(pending.ErrorCode, recovered.ProviderErrorCode);
+        var result = recovered.Execute(PaymentProviderMode.Success, Now.AddSeconds(2));
+        Assert.Equal(PaymentOperationState.Captured, result.State);
+        Assert.Equal(pending.OperationId, result.OperationId);
+        Assert.Null(result.ErrorCode);
+    }
+
+    [Fact]
+    public void Terminal_decline_replay_keeps_canonical_failure_code()
+    {
+        var operation = Create(PaymentOperationType.Authorize, "declined");
+        operation.BeginAttempt(Now);
+        var first = operation.Execute(PaymentProviderMode.Decline, Now);
+        var replay = operation.CopyForUpdate().Execute(PaymentProviderMode.Success, Now.AddSeconds(1));
+        Assert.Equal("PROVIDER_DECLINED", first.ErrorCode);
+        Assert.Equal(first.ErrorCode, replay.ErrorCode);
+        Assert.Equal(first.State, replay.State);
+        Assert.False(replay.ProviderEffectOccurred);
     }
 
     private static PaymentOperation Create(PaymentOperationType type, string key) =>

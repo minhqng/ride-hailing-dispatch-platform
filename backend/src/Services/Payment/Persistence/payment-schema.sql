@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS payment_operations (
         'NotStarted', 'Authorizing', 'Authorized', 'AuthFailed', 'Voided',
         'Capturing', 'Captured', 'CapturePending', 'RequiresReview')),
     provider_effect_id uuid NULL,
+    provider_error_code text NULL,
     created_at timestamptz NOT NULL,
     updated_at timestamptz NOT NULL,
     CHECK (updated_at >= created_at)
@@ -18,3 +19,8 @@ CREATE TABLE IF NOT EXISTS payment_operations (
 
 CREATE INDEX IF NOT EXISTS ix_payment_operations_trip_id
     ON payment_operations (trip_id, created_at DESC);
+
+-- Idempotent upgrade for existing W4 development databases.
+ALTER TABLE payment_operations ADD COLUMN IF NOT EXISTS provider_error_code text NULL;
+UPDATE payment_operations SET provider_error_code = 'PROVIDER_DECLINED'
+WHERE state IN ('AuthFailed', 'RequiresReview') AND provider_error_code IS NULL;
