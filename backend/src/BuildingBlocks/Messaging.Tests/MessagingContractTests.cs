@@ -91,8 +91,16 @@ public sealed class MessagingContractTests
             await channel.QueueDeclarePassiveAsync(queue.Name + ".dead");
             await channel.BasicPublishAsync(queue.Exchange,
                 queue.Critical ? "payment.authorize" : "trip.updated", new byte[] { 1 });
-            var delivery = await channel.BasicGetAsync(queue.Name, autoAck: false);
+            // Broker routing is asynchronous, especially for quorum queues.
+            // Wait for observable delivery with a bounded deadline, then assert it.
+            BasicGetResult? delivery = null;
+            for (var attempt = 0; attempt < 50 && delivery is null; attempt++)
+            {
+                delivery = await channel.BasicGetAsync(queue.Name, autoAck: false);
+                if (delivery is null) await Task.Delay(100);
+            }
             Assert.NotNull(delivery);
+            Assert.Equal(new byte[] { 1 }, delivery.Body.ToArray());
             await channel.BasicRejectAsync(delivery.DeliveryTag, requeue: false);
             BasicGetResult? dead = null;
             for (var attempt = 0; attempt < 50 && dead is null; attempt++)
