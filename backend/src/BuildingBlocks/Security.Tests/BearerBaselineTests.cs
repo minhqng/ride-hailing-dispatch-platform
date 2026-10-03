@@ -22,6 +22,12 @@ public sealed class BearerBaselineTests
     [InlineData("wrong-role", HttpStatusCode.Forbidden)]
     [InlineData("wrong-issuer", HttpStatusCode.Unauthorized)]
     [InlineData("wrong-audience", HttpStatusCode.Unauthorized)]
+    [InlineData("missing-subject", HttpStatusCode.Unauthorized)]
+    [InlineData("blank-subject", HttpStatusCode.Unauthorized)]
+    [InlineData("duplicate-subject", HttpStatusCode.Unauthorized)]
+    [InlineData("future", HttpStatusCode.Unauthorized)]
+    [InlineData("no-expiration", HttpStatusCode.Unauthorized)]
+    [InlineData("unsigned", HttpStatusCode.Unauthorized)]
     [InlineData("valid", HttpStatusCode.OK)]
     public async Task Protected_route_enforces_token_and_role(string scenario, HttpStatusCode expected)
     {
@@ -39,12 +45,17 @@ public sealed class BearerBaselineTests
         if (scenario != "missing")
         {
             var now = DateTime.UtcNow;
+            var claims = new List<Claim> { new("role", scenario == "wrong-role" ? "Driver" : "Rider") };
+            if (scenario != "missing-subject")
+                claims.Add(new Claim("sub", scenario == "blank-subject" ? " " : "test-user"));
+            if (scenario == "duplicate-subject") claims.Add(new Claim("sub", "other-user"));
             var token = new JwtSecurityToken(
                 issuer: scenario == "wrong-issuer" ? "other" : "fixture-issuer",
                 audience: scenario == "wrong-audience" ? "other" : "fixture-api",
-                claims: [new Claim("sub", "test-user"), new Claim("role", scenario == "wrong-role" ? "Driver" : "Rider")],
-                notBefore: now.AddMinutes(-10), expires: scenario == "expired" ? now.AddMinutes(-1) : now.AddMinutes(5),
-                signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
+                claims: claims,
+                notBefore: scenario == "future" ? now.AddMinutes(1) : now.AddMinutes(-10),
+                expires: scenario == "no-expiration" ? null : scenario == "expired" ? now.AddMinutes(-1) : now.AddMinutes(5),
+                signingCredentials: scenario == "unsigned" ? null : new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
                     scenario == "tampered" ? "wrong-fixture-key-with-32-bytes-minimum" : TestKey)), SecurityAlgorithms.HmacSha256));
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token));
         }

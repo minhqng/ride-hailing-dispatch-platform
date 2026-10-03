@@ -18,6 +18,16 @@ public static class BearerBaseline
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
         {
             options.MapInboundClaims = false;
+            options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = context =>
+                {
+                    var subjects = context.Principal?.FindAll("sub").ToArray() ?? [];
+                    if (subjects.Length != 1 || string.IsNullOrWhiteSpace(subjects[0].Value))
+                        context.Fail("Exactly one non-empty subject is required.");
+                    return Task.CompletedTask;
+                }
+            };
             options.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuer = true, ValidIssuer = issuer,

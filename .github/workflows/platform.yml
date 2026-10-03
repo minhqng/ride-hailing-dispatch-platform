@@ -20,6 +20,15 @@ jobs:
         run: |
           sed 's/change-me-local-only/ci-local/g' .env.example > .env
           docker compose config --quiet
+          docker compose --profile obs config --format json > compose-config.json
+          python3 - <<'PY'
+          import json
+          with open('compose-config.json') as source:
+              services = json.load(source)['services']
+          for name, service in services.items():
+              for port in service.get('ports', []):
+                  assert port.get('host_ip') == '127.0.0.1', f'{name} exposes a development port beyond loopback'
+          PY
       - name: Build and test versioned messaging bootstrap
         run: dotnet test backend/src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj -c Release
       - name: Clean Compose bootstrap and trace smoke
