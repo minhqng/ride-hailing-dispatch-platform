@@ -18,7 +18,7 @@ public static class RedisProjectionFunction
     public const string Script = """
         local ver = tonumber(ARGV[1])
         local storedVer = tonumber(redis.call('HGET', KEYS[1], 'aggregateVersion') or '0')
-        if ver <= storedVer then return 0 end
+        if ver < storedVer then return 0 end
         local incomingAt = ARGV[3]
         local sess = ARGV[4]
         local seq = tonumber(ARGV[5])

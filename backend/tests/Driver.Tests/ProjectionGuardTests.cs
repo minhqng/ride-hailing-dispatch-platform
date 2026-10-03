@@ -43,6 +43,16 @@ public sealed class ProjectionGuardTests
     }
 
     [Fact]
+    public void SameVersion_NewerLocationStillApplies()
+    {
+        // Location does not bump aggregate version: version-equal update
+        // must not be rejected outright; freshness guard decides.
+        var at = DateTime.UtcNow;
+        Assert.False(ProjectionGuard.ShouldApplyState(5, 5));
+        Assert.True(ProjectionGuard.ShouldApplyLocation("s1", 19, at.AddSeconds(-5), "s1", 20, at));
+    }
+
+    [Fact]
     public void RedisFunction_AtomicGuardShape()
     {
         var s = RedisProjectionFunction.Script;
@@ -51,5 +61,6 @@ public sealed class ProjectionGuardTests
         Assert.Contains("capturedAt", s);
         Assert.Contains("GEOADD", s);
         Assert.Contains("ZREM", s);
+        Assert.Contains("if ver < storedVer", s);
     }
 }
