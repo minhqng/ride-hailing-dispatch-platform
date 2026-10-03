@@ -26,10 +26,29 @@ public sealed class ProjectionGuardTests
     }
 
     [Fact]
+    public void DifferentSession_OlderCapturedAtDoesNotWin()
+    {
+        var newer = DateTime.UtcNow;
+        var older = newer.AddMinutes(-5);
+        Assert.False(ProjectionGuard.ShouldApplyLocation("s1", 20, newer, "s2", 1, older));
+        Assert.True(ProjectionGuard.ShouldApplyLocation("s1", 20, older, "s2", 1, newer));
+    }
+
+    [Fact]
+    public void SameSessionSameSeq_NewerCapturedAtWins()
+    {
+        var at = DateTime.UtcNow;
+        Assert.False(ProjectionGuard.ShouldApplyLocation("s1", 20, at, "s1", 20, at.AddSeconds(-5)));
+        Assert.True(ProjectionGuard.ShouldApplyLocation("s1", 20, at.AddSeconds(-5), "s1", 20, at));
+    }
+
+    [Fact]
     public void RedisFunction_AtomicGuardShape()
     {
         var s = RedisProjectionFunction.Script;
         Assert.Contains("aggregateVersion", s);
+        Assert.Contains("deviceSessionId", s);
+        Assert.Contains("capturedAt", s);
         Assert.Contains("GEOADD", s);
         Assert.Contains("ZREM", s);
     }
