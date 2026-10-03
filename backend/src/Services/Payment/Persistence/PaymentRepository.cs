@@ -9,7 +9,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
     private const string Columns = """
         id, operation_key AS "OperationKey", trip_id AS "TripId",
         operation_type AS "OperationType", amount_minor AS "AmountMinor", currency,
-        request_fingerprint AS "RequestFingerprint", state,
+        request_fingerprint AS "RequestFingerprint", authorization_operation_key AS "AuthorizationOperationKey", state,
         provider_effect_id AS "ProviderEffectId", created_at AS "CreatedAt", updated_at AS "UpdatedAt"
         """;
 
@@ -34,13 +34,13 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
             var operation = ledger.Snapshot().Single(x => x.OperationKey == operationKey);
             await connection.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO payment_operations
-                    (id,operation_key,trip_id,operation_type,amount_minor,currency,request_fingerprint,state,provider_effect_id,created_at,updated_at)
-                VALUES (@Id,@OperationKey,@TripId,@OperationType,@AmountMinor,@Currency,@RequestFingerprint,@State,@ProviderEffectId,@CreatedAt,@UpdatedAt)
+                    (id,operation_key,trip_id,operation_type,amount_minor,currency,request_fingerprint,authorization_operation_key,state,provider_effect_id,created_at,updated_at)
+                VALUES (@Id,@OperationKey,@TripId,@OperationType,@AmountMinor,@Currency,@RequestFingerprint,@AuthorizationOperationKey,@State,@ProviderEffectId,@CreatedAt,@UpdatedAt)
                 ON CONFLICT (operation_key) DO UPDATE SET
                     state=EXCLUDED.state, provider_effect_id=EXCLUDED.provider_effect_id, updated_at=EXCLUDED.updated_at
                 """, new { operation.Id, operation.OperationKey, operation.TripId,
                     OperationType = operation.OperationType.ToString(), operation.AmountMinor, operation.Currency,
-                    operation.RequestFingerprint, State = operation.State.ToString(), operation.ProviderEffectId,
+                    operation.RequestFingerprint, operation.AuthorizationOperationKey, State = operation.State.ToString(), operation.ProviderEffectId,
                     operation.CreatedAt, operation.UpdatedAt }, transaction, cancellationToken: cancellationToken));
         }
         await transaction.CommitAsync(cancellationToken);
@@ -72,6 +72,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
         public string OperationType { get; init; } = string.Empty;
         public long AmountMinor { get; init; }
         public string Currency { get; init; } = string.Empty;
+        public string? AuthorizationOperationKey { get; init; }
         public string RequestFingerprint { get; init; } = string.Empty;
         public string State { get; init; } = string.Empty;
         public Guid? ProviderEffectId { get; init; }
@@ -85,7 +86,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
                 Enum.Parse<PaymentOperationType>(OperationType, ignoreCase: true),
                 AmountMinor, Currency,
                 Enum.Parse<PaymentOperationState>(State, ignoreCase: true),
-                ProviderEffectId, CreatedAt, UpdatedAt);
+                ProviderEffectId, CreatedAt, UpdatedAt, AuthorizationOperationKey);
             if (operation.RequestFingerprint != RequestFingerprint)
                 throw new InvalidOperationException("Persisted Payment request fingerprint does not match the operation fields.");
             return operation;

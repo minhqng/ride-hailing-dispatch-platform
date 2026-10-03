@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS payment_operations (
     operation_type text NOT NULL CHECK (operation_type IN ('Authorize', 'Capture', 'Void')),
     amount_minor bigint NOT NULL CHECK (amount_minor > 0),
     currency char(3) NOT NULL,
+    authorization_operation_key text NULL,
     request_fingerprint text NOT NULL CHECK (length(request_fingerprint) = 64),
     state text NOT NULL CHECK (state IN (
         'NotStarted', 'Authorizing', 'Authorized', 'AuthFailed', 'Voided',

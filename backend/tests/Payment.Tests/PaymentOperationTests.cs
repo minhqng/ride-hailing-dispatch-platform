@@ -112,6 +112,45 @@ public sealed class PaymentOperationTests
         Assert.Equal(2, database.Snapshot().Count);
     }
 
+    [Theory]
+    [InlineData(PaymentOperationType.Capture)]
+    [InlineData(PaymentOperationType.Void)]
+    public void Followup_requires_matching_authorized_amount_and_currency(PaymentOperationType type)
+    {
+        var database = new PaymentDatabase();
+        var trip = Guid.NewGuid();
+        database.Execute("auth", trip, PaymentOperationType.Authorize, 1000, "USD", PaymentProviderMode.Success, Now);
+        Assert.Equal(PaymentCommandDisposition.Conflict, database.Execute("followup", trip, type,
+            999, "USD", PaymentProviderMode.Success, Now, authorizationOperationKey: "auth").Disposition);
+        Assert.Equal(PaymentCommandDisposition.Conflict, database.Execute("followup", trip, type,
+            1000, "EUR", PaymentProviderMode.Success, Now, authorizationOperationKey: "auth").Disposition);
+        Assert.Single(database.Snapshot());
+    }
+
+    [Fact]
+    public void Reusing_key_with_different_authorization_is_a_conflict()
+    {
+        var database = new PaymentDatabase();
+        var trip = Guid.NewGuid();
+        database.Execute("auth", trip, PaymentOperationType.Authorize, 1000, "USD", PaymentProviderMode.Success, Now);
+        database.Execute("capture", trip, PaymentOperationType.Capture, 1000, "USD", PaymentProviderMode.Success, Now,
+            authorizationOperationKey: "auth");
+        var conflict = database.Execute("capture", trip, PaymentOperationType.Capture, 1000, "USD", PaymentProviderMode.Success, Now,
+            authorizationOperationKey: "other");
+        Assert.Equal("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST", conflict.ErrorCode);
+        Assert.Equal(PaymentCommandDisposition.Conflict, database.Execute("new-auth", trip, PaymentOperationType.Authorize,
+            1000, "USD", PaymentProviderMode.Success, Now).Disposition);
+    }
+
+    [Fact]
+    public void Execute_without_begin_does_not_mutate_provider_effect()
+    {
+        var operation = Create(PaymentOperationType.Capture, "capture");
+        Assert.Throws<InvalidOperationException>(() => operation.Execute(PaymentProviderMode.Success, Now));
+        Assert.False(operation.ProviderEffectOccurred);
+        Assert.Equal(PaymentOperationState.NotStarted, operation.State);
+    }
+
     private static PaymentOperation Create(PaymentOperationType type, string key) =>
         PaymentOperation.Create(key, Guid.NewGuid(), type, 2599, "USD", Now);
 }

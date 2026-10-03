@@ -61,8 +61,22 @@ public sealed class PaymentDatabaseTests
                 DateTimeOffset.UtcNow, authorizationOperationKey: "auth-1"),
             restarted.ExecuteAsync("void", tripId, PaymentOperationType.Void, 2599, "USD", PaymentProviderMode.Success,
                 DateTimeOffset.UtcNow, authorizationOperationKey: "auth-1"));
-        Assert.Single(terminalResults.Where(x => x.Disposition == PaymentCommandDisposition.Applied));
-        Assert.Single(terminalResults.Where(x => x.Disposition == PaymentCommandDisposition.Conflict));
+        Assert.Single(terminalResults, x => x.Disposition == PaymentCommandDisposition.Applied);
+        Assert.Single(terminalResults, x => x.Disposition == PaymentCommandDisposition.Conflict);
         Assert.Equal(2, (await restarted.ListAsync(CancellationToken.None)).Count);
+        var freshTrip = Guid.NewGuid();
+        var concurrentFirstAttempts = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => restarted.ExecuteAsync(
+            "concurrent-auth", freshTrip, PaymentOperationType.Authorize, 1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow)));
+        Assert.Single(concurrentFirstAttempts, x => x.Disposition == PaymentCommandDisposition.Applied);
+        Assert.Single(concurrentFirstAttempts.Select(x => x.ProviderEffectId).Distinct());
+        var unknownTrip = Guid.NewGuid();
+        var unknown = await restarted.ExecuteAsync("unknown", unknownTrip, PaymentOperationType.Authorize,
+            1000, "USD", PaymentProviderMode.TimeoutBeforeEffect, DateTimeOffset.UtcNow);
+        Assert.False(unknown.ProviderEffectOccurred);
+        var resolved = await new PaymentRepository(dataSource).ExecuteAsync("unknown", unknownTrip, PaymentOperationType.Authorize,
+            1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow);
+        Assert.True(resolved.ProviderEffectOccurred);
+        Assert.Equal(unknown.OperationId, resolved.OperationId);
+
     }
 }

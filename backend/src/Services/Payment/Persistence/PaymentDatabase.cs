@@ -19,7 +19,7 @@ public sealed class PaymentDatabase
     {
         lock (_gate)
         {
-            var proposed = PaymentOperation.Create(operationKey, tripId, operationType, amountMinor, currency, now);
+            var proposed = PaymentOperation.Create(operationKey, tripId, operationType, amountMinor, currency, now, authorizationOperationKey);
             if (_operations.TryGetValue(operationKey, out var existing))
             {
                 if (existing.RequestFingerprint != proposed.RequestFingerprint)

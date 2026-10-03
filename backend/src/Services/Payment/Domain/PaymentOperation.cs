@@ -16,6 +16,7 @@ public sealed class PaymentOperation
     public string OperationKey { get; private set; } = string.Empty;
     public Guid TripId { get; private set; }
     public PaymentOperationType OperationType { get; private set; }
+    public string? AuthorizationOperationKey { get; private set; }
     public string RequestFingerprint { get; private set; } = string.Empty;
     public long AmountMinor { get; private set; }
     public string Currency { get; private set; } = string.Empty;
@@ -32,7 +33,7 @@ public sealed class PaymentOperation
         PaymentOperationType operationType,
         long amountMinor,
         string currency,
-        DateTimeOffset now)
+        DateTimeOffset now, string? authorizationOperationKey = null)
     {
         if (string.IsNullOrWhiteSpace(operationKey))
             throw new ArgumentException("Operation key is required.", nameof(operationKey));
@@ -53,20 +54,21 @@ public sealed class PaymentOperation
             OperationType = operationType,
             AmountMinor = amountMinor,
             Currency = currency.ToUpperInvariant(),
+            AuthorizationOperationKey = authorizationOperationKey,
             State = PaymentOperationState.NotStarted,
             CreatedAt = now,
             UpdatedAt = now
         };
-        op.RequestFingerprint = Fingerprint(tripId, operationType, amountMinor, op.Currency);
+        op.RequestFingerprint = Fingerprint(tripId, operationType, amountMinor, op.Currency, authorizationOperationKey);
         return op;
     }
 
     public static PaymentOperation Rehydrate(
         Guid id, string operationKey, Guid tripId, PaymentOperationType operationType,
         long amountMinor, string currency, PaymentOperationState state,
-        Guid? providerEffectId, DateTimeOffset createdAt, DateTimeOffset updatedAt)
+        Guid? providerEffectId, DateTimeOffset createdAt, DateTimeOffset updatedAt, string? authorizationOperationKey = null)
     {
-        var op = Create(operationKey, tripId, operationType, amountMinor, currency, createdAt);
+        var op = Create(operationKey, tripId, operationType, amountMinor, currency, createdAt, authorizationOperationKey);
         if (id == Guid.Empty || updatedAt < createdAt)
             throw new ArgumentException("Invalid persisted payment operation identity/timestamps.");
         if (!Enum.IsDefined(state))
@@ -95,10 +97,10 @@ public sealed class PaymentOperation
         Currency == currency.ToUpperInvariant();
 
     public bool MatchesRequest(Guid tripId, PaymentOperationType type, long amountMinor, string currency) =>
-        RequestFingerprint == Fingerprint(tripId, type, amountMinor, currency);
+        RequestFingerprint == Fingerprint(tripId, type, amountMinor, currency, AuthorizationOperationKey);
 
     public PaymentOperation CopyForUpdate() => Rehydrate(Id, OperationKey, TripId, OperationType,
-        AmountMinor, Currency, State, ProviderEffectId, CreatedAt, UpdatedAt);
+        AmountMinor, Currency, State, ProviderEffectId, CreatedAt, UpdatedAt, AuthorizationOperationKey);
 
     public void BeginAttempt(DateTimeOffset now)
     {
@@ -116,6 +118,7 @@ public sealed class PaymentOperation
 
     public PaymentCommandResult Execute(PaymentProviderMode mode, DateTimeOffset now, TimeSpan? delay = null)
     {
+        if (now < UpdatedAt) now = UpdatedAt;
         if (!Enum.IsDefined(mode))
             throw new ArgumentOutOfRangeException(nameof(mode));
         if (State is not (PaymentOperationState.NotStarted or PaymentOperationState.Authorizing or
@@ -187,9 +190,9 @@ public sealed class PaymentOperation
     private PaymentCommandResult Result(PaymentCommandDisposition disposition, string? errorCode = null) =>
         new(disposition, State, Id, ProviderEffectOccurred, ProviderEffectId, errorCode);
 
-    private static string Fingerprint(Guid tripId, PaymentOperationType type, long amountMinor, string currency)
+    private static string Fingerprint(Guid tripId, PaymentOperationType type, long amountMinor, string currency, string? authorizationOperationKey)
     {
-        var bytes = Encoding.UTF8.GetBytes($"{tripId:D}|{type}|{amountMinor}|{currency.ToUpperInvariant()}");
+        var bytes = Encoding.UTF8.GetBytes($"{tripId:D}|{type}|{amountMinor}|{currency.ToUpperInvariant()}|{authorizationOperationKey}");
         return Convert.ToHexString(SHA256.HashData(bytes));
     }
 }
