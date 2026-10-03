@@ -5,6 +5,17 @@ using Payment.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 var paymentConnectionString = builder.Configuration.GetConnectionString("Payment")
     ?? Environment.GetEnvironmentVariable("PAYMENT_DB_CONNECTION_STRING");
+if (string.IsNullOrWhiteSpace(paymentConnectionString) && builder.Configuration["Database:Host"] is { } databaseHost)
+{
+    // Quote individual values through Npgsql; passwords may contain ; or quotes.
+    paymentConnectionString = new NpgsqlConnectionStringBuilder
+    {
+        Host = databaseHost,
+        Database = builder.Configuration["Database:Name"] ?? throw new InvalidOperationException("Database name is required."),
+        Username = builder.Configuration["Database:Username"] ?? throw new InvalidOperationException("Database user is required."),
+        Password = builder.Configuration["Database:Password"] ?? throw new InvalidOperationException("Database password is required.")
+    }.ConnectionString;
+}
 if (!string.IsNullOrWhiteSpace(paymentConnectionString))
 {
     builder.Services.AddSingleton(NpgsqlDataSource.Create(paymentConnectionString));

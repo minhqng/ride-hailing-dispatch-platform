@@ -45,3 +45,23 @@ not a proof about an external provider or crash between two external systems.
 The global advisory lock intentionally trades throughput for a simple serialized
 foundation. Async Outbox/consumer recovery, FCM and live Trip completion integration
 belong to later work. No full-product completion or HA claim is made.
+
+## Second review (2026-10-03)
+
+- P1: Capture timeout/transient state contradicted Docs 01 section 3.9. It now
+  persists CAPTURE_PENDING and reconciles under the same key.
+- P1: Bearer validation accepted a role token without a usable subject. Exactly
+  one nonempty sub is now required; missing/blank/duplicate subjects return 401.
+- P1: Local Compose published unauthenticated dev routes on all host interfaces.
+  Published ports now bind loopback; CI checks every resolved port binding.
+- P2: Terminal decline lost its result code on replay/restart. Provider error
+  code now persists, with an idempotent upgrade for existing W4 databases.
+- P2: Concurrent/out-of-order Notification attempts could move updated_at
+  backwards. Both memory and PostgreSQL adapters now keep the later timestamp.
+- P2: Raw password interpolation into connection strings broke passwords with
+  semicolons/quotes. Compose supplies separate fields, escaped by Npgsql's builder.
+  Smoke tests boot using such passwords. Database names match the init script.
+
+Payment integration tests now run through a non-superuser owner role and verify
+schema upgrade twice on existing data. Final-head CI results are kept in PR #14;
+older run links above are historical evidence, not claims about later commits.

@@ -31,11 +31,18 @@ public sealed class PaymentDatabaseTests
     {
         await using var postgres = new Testcontainers.PostgreSql.PostgreSqlBuilder("postgres:18.6")
             .WithDatabase("payment_db")
-            .WithUsername("payment_app")
+            .WithUsername("postgres")
             .WithPassword("payment-test")
             .Build();
         await postgres.StartAsync();
-        await using var dataSource = Npgsql.NpgsqlDataSource.Create(postgres.GetConnectionString());
+        await using (var admin = new Npgsql.NpgsqlConnection(postgres.GetConnectionString()))
+        {
+            await admin.OpenAsync();
+            await using var setup = new Npgsql.NpgsqlCommand("CREATE ROLE payment_app LOGIN PASSWORD 'payment-test'; ALTER DATABASE payment_db OWNER TO payment_app", admin);
+            await setup.ExecuteNonQueryAsync();
+        }
+        var ownedConnection = new Npgsql.NpgsqlConnectionStringBuilder(postgres.GetConnectionString()) { Username = "payment_app" }.ConnectionString;
+        await using var dataSource = Npgsql.NpgsqlDataSource.Create(ownedConnection);
         var schema = await File.ReadAllTextAsync(Path.Combine(
             AppContext.BaseDirectory, "payment-schema.sql"));
         await using (var connection = await dataSource.OpenConnectionAsync())
@@ -47,7 +54,7 @@ public sealed class PaymentDatabaseTests
         var first = await repository.ExecuteAsync("auth-1", tripId, PaymentOperationType.Authorize,
             2599, "USD", PaymentProviderMode.TimeoutAfterEffect, DateTimeOffset.UtcNow);
         // A new repository/data source represents a restarted Payment process.
-        await using var restartedSource = Npgsql.NpgsqlDataSource.Create(postgres.GetConnectionString());
+        await using var restartedSource = Npgsql.NpgsqlDataSource.Create(ownedConnection);
         var restarted = new PaymentRepository(restartedSource);
         var retries = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => restarted.ExecuteAsync(
             "auth-1", tripId, PaymentOperationType.Authorize, 2599, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow)));
@@ -97,6 +104,19 @@ public sealed class PaymentDatabaseTests
             1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow, authorizationOperationKey: "pending-auth");
         Assert.Equal(PaymentOperationState.Captured, captured.State);
         Assert.Null(captured.ErrorCode);
+        // Upgrade an existing W4 database rather than testing fresh tables only.
+        await using (var connection = await dataSource.OpenConnectionAsync())
+        {
+            await using var drop = new Npgsql.NpgsqlCommand("ALTER TABLE payment_operations DROP COLUMN provider_error_code", connection);
+            await drop.ExecuteNonQueryAsync();
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                await using var upgrade = new Npgsql.NpgsqlCommand(schema, connection);
+                await upgrade.ExecuteNonQueryAsync();
+            }
+        }
+        Assert.Equal("PROVIDER_DECLINED", (await restarted.GetAsync("declined", CancellationToken.None))!.ProviderErrorCode);
+
 
 
     }
