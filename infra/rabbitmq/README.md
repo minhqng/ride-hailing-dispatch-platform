@@ -1,21 +1,9 @@
-# RabbitMQ core topology bootstrap (v1)
+# RabbitMQ v1 topology skeleton
 
-`backend/src/BuildingBlocks/Messaging/RabbitTopologyV1.cs` is the versioned,
-executable source for the initial shared exchanges:
-
-| Name | Type | Durable | Purpose |
-|---|---|---:|---|
-| `ride.events.v1` | topic | yes | Integration events published after an owning service commits its local intent |
-| `ride.commands.v1` | topic | yes | Asynchronous commands addressed to an owning service |
-
-The local single-node broker is declared in the root `compose.yaml`. This
-bootstrap intentionally does not claim HA, publisher-confirm behavior, consumer
-ACK behavior, retry/DLQ policy, or business queues/bindings. Those require
-their owning service contracts and are added in later C weeks. A durable
-exchange alone does not make a message durable; critical publications must
-also use persistent messages, confirms, and consumer-side dedup as specified
-in Docs 02 and 05C.
-
-W2 validation is in `evidence/member-c/w02-platform/validation.md` and the
-`MessagingContractTests` project. A broker-backed topology declaration/smoke
-is deferred until the RabbitMQ.Client integration fixture in W3/W4.
+`backend/src/BuildingBlocks/Messaging/RabbitTopologyV1.cs` is the declaration source.
+Call `DeclareAsync` before starting consumers. CI invokes this against a real
+broker. Payment commands use durable quorum queues, notification signals durable
+classic queues. Each has `.retry` (5s TTL back to main) and `.dead` destinations.
+Rejected main deliveries go to `.dead`. Consumers must bound attempts before
+publishing to `.retry`; the W2 skeleton does not implement the later consumer
+retry/ACK/publisher-confirm flow. A local single node is not HA evidence.
