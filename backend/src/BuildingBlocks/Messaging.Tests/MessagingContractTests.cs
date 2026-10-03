@@ -18,6 +18,16 @@ public sealed class MessagingContractTests
         envelope.Validate();
     }
 
+    [Fact]
+    public void Envelope_serializes_frozen_camel_case_contract()
+    {
+        var envelope = new MessageEnvelopeV1<object>(Guid.NewGuid(), "TripUpdated", 1,
+            DateTimeOffset.UtcNow, "correlation", null, "trip", 1, new { });
+        using var json = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(envelope));
+        Assert.Equal("TripUpdated", json.RootElement.GetProperty("messageType").GetString());
+        Assert.False(json.RootElement.TryGetProperty("MessageId", out _));
+    }
+
     [Theory]
     [InlineData(0, "TripUpdated", "flow", "trip")]
     [InlineData(1, " ", "flow", "trip")]
