@@ -46,7 +46,7 @@ public sealed class MessagingContractTests
 
         Assert.Equal(activity.TraceId, extracted.TraceId);
         Assert.Equal(activity.SpanId, extracted.SpanId);
-        Assert.Equal(activity.TraceFlags, extracted.TraceFlags);
+        Assert.Equal(activity.ActivityTraceFlags, extracted.TraceFlags);
     }
 
     [Fact]
