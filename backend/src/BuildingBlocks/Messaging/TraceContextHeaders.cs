@@ -14,7 +14,7 @@ public static class TraceContextHeaders
     public static IReadOnlyDictionary<string, string> Capture(Activity? activity = null)
     {
         activity ??= Activity.Current;
-        if (activity is null)
+        if (activity is null || activity.IdFormat != ActivityIdFormat.W3C)
             return new Dictionary<string, string>();
 
         var headers = new Dictionary<string, string>();

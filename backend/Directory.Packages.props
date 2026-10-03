@@ -1,4 +1,5 @@
 <Project>
+  <PropertyGroup><CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled></PropertyGroup>
   <!-- Single NuGet version source for the backend (owner: C).
        Exact patches are executable truth; families follow docs/02. -->
   <ItemGroup>
@@ -18,5 +19,7 @@
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.11.0" />
     <PackageVersion Include="Testcontainers.RabbitMq" Version="4.11.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
+    <!-- Testcontainers transitive dependency; fixes GHSA-mggc-4xg6-vcxf / GHSA-q939-rpr3-3284. -->
+    <PackageVersion Include="SSH.NET" Version="2026.0.0" />
   </ItemGroup>
 </Project>

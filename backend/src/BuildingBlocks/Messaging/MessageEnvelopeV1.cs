@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace RideHailing.Messaging;
 
 /// <summary>
@@ -5,20 +7,22 @@ namespace RideHailing.Messaging;
 /// this envelope carries business lineage and contains no secret payload fields.
 /// </summary>
 public sealed record MessageEnvelopeV1<TPayload>(
-    Guid MessageId,
-    string MessageType,
-    int SchemaVersion,
-    DateTimeOffset OccurredAt,
-    string CorrelationId,
-    string? CausationId,
-    string AggregateId,
-    long? AggregateVersion,
-    TPayload Payload)
+    [property: JsonPropertyName("messageId")] Guid MessageId,
+    [property: JsonPropertyName("messageType")] string MessageType,
+    [property: JsonPropertyName("schemaVersion")] int SchemaVersion,
+    [property: JsonPropertyName("occurredAt")] DateTimeOffset OccurredAt,
+    [property: JsonPropertyName("correlationId")] string CorrelationId,
+    [property: JsonPropertyName("causationId")] string? CausationId,
+    [property: JsonPropertyName("aggregateId")] string AggregateId,
+    [property: JsonPropertyName("aggregateVersion")] long? AggregateVersion,
+    [property: JsonPropertyName("payload")] TPayload Payload)
 {
     public const int CurrentSchemaVersion = 1;
 
     public void Validate()
     {
+        if (OccurredAt == default)
+            throw new ArgumentException("occurredAt is required.", nameof(OccurredAt));
         if (MessageId == Guid.Empty)
             throw new ArgumentException("messageId must be a non-empty UUID.", nameof(MessageId));
         if (string.IsNullOrWhiteSpace(MessageType))
