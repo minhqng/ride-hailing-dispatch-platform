@@ -1,0 +1,157 @@
+package dev.ridehailing.mobile.presentation.platform.tracking
+
+import dev.ridehailing.mobile.domain.driver.LocationPrecision
+import dev.ridehailing.mobile.domain.driver.LocationServiceState
+import dev.ridehailing.mobile.domain.driver.PermissionState
+import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.location.DriverLocationSource
+import dev.ridehailing.mobile.domain.location.LocationCaptureConfig
+import dev.ridehailing.mobile.domain.location.LocationSample
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DriverTrackingCoordinatorTest {
+
+    private class FakeDriverLocationSource : DriverLocationSource {
+        val sampleFlow = MutableSharedFlow<LocationSample>()
+        var errorToThrow: Throwable? = null
+
+        override fun updates(config: LocationCaptureConfig): Flow<LocationSample> {
+            if (errorToThrow != null) {
+                return flow { throw errorToThrow!! }
+            }
+            return sampleFlow.asSharedFlow()
+        }
+    }
+
+    @Test
+    fun `initial tracking state is Stopped and lastSample is null`() {
+        val fakeSource = FakeDriverLocationSource()
+        val coordinator = DriverTrackingCoordinator(fakeSource)
+
+        assertEquals(TrackingState.Stopped, coordinator.trackingState.value)
+        assertNull(coordinator.lastSample.value)
+    }
+
+    @Test
+    fun `canStartTracking validates legal prerequisites`() {
+        val fakeSource = FakeDriverLocationSource()
+        val coordinator = DriverTrackingCoordinator(fakeSource)
+
+        // Neither permission nor location services
+        assertFalse(
+            coordinator.canStartTracking(
+                PermissionState.NotDetermined,
+                LocationServiceState.Disabled
+            )
+        )
+
+        // Permission granted but location services disabled
+        assertFalse(
+            coordinator.canStartTracking(
+                PermissionState.Granted(LocationPrecision.PRECISE),
+                LocationServiceState.Disabled
+            )
+        )
+
+        // Location services enabled but permission denied
+        assertFalse(
+            coordinator.canStartTracking(
+                PermissionState.Denied,
+                LocationServiceState.Enabled
+            )
+        )
+
+        // Both satisfied
+        assertTrue(
+            coordinator.canStartTracking(
+                PermissionState.Granted(LocationPrecision.PRECISE),
+                LocationServiceState.Enabled
+            )
+        )
+        assertTrue(
+            coordinator.canStartTracking(
+                PermissionState.Granted(LocationPrecision.APPROXIMATE),
+                LocationServiceState.Enabled
+            )
+        )
+    }
+
+    @Test
+    fun `startTracking transitions to Running and updates lastSample`() = runTest {
+        val fakeSource = FakeDriverLocationSource()
+        val coordinator = DriverTrackingCoordinator(fakeSource)
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+
+        val started = coordinator.startTracking(testScope, sessionId = "test-session-1")
+        assertTrue(started)
+
+        testScheduler.advanceUntilIdle()
+
+        val runningState = coordinator.trackingState.value
+        assertTrue("Tracking state should be Running", runningState is TrackingState.Running)
+        val running = runningState as TrackingState.Running
+        assertEquals("test-session-1", running.sessionId)
+
+        // Emit sample
+        val sample = LocationSample(
+            messageId = "msg-1",
+            deviceSessionId = "test-session-1",
+            sequenceNo = 1L,
+            latitude = 10.762622,
+            longitude = 106.660172,
+            capturedAt = 1700000000000L,
+            accuracyMeters = 5.0f
+        )
+        fakeSource.sampleFlow.emit(sample)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(sample, coordinator.lastSample.value)
+    }
+
+    @Test
+    fun `stopTracking transitions deterministically to Stopped`() = runTest {
+        val fakeSource = FakeDriverLocationSource()
+        val coordinator = DriverTrackingCoordinator(fakeSource)
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+
+        coordinator.startTracking(testScope, sessionId = "test-session-2")
+        testScheduler.advanceUntilIdle()
+        assertTrue(coordinator.trackingState.value is TrackingState.Running)
+
+        coordinator.stopTracking()
+        assertEquals(TrackingState.Stopped, coordinator.trackingState.value)
+
+        // Calling stop again when Stopped is idempotent
+        coordinator.stopTracking()
+        assertEquals(TrackingState.Stopped, coordinator.trackingState.value)
+    }
+
+    @Test
+    fun `stream error transitions to TrackingState Error`() = runTest {
+        val fakeSource = FakeDriverLocationSource().apply {
+            errorToThrow = IllegalStateException("Location provider disabled")
+        }
+        val coordinator = DriverTrackingCoordinator(fakeSource)
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+
+        coordinator.startTracking(testScope, sessionId = "test-session-3")
+        testScheduler.advanceUntilIdle()
+
+        val state = coordinator.trackingState.value
+        assertTrue("State should be Error on stream failure", state is TrackingState.Error)
+        val errorState = state as TrackingState.Error
+        assertTrue(errorState.message.contains("Location provider disabled"))
+    }
+}

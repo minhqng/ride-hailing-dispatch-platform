@@ -39,13 +39,15 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 @Composable
 fun RiderHomeScreen(
     modifier: Modifier = Modifier,
-    viewModel: RiderHomeViewModel = viewModel()
+    viewModel: RiderHomeViewModel = viewModel(),
+    onNavigateToBooking: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     RiderHomeScreenContent(
         uiState = uiState,
         onAction = viewModel::onAction,
+        onNavigateToBooking = onNavigateToBooking,
         modifier = modifier
     )
 }
@@ -54,6 +56,7 @@ fun RiderHomeScreen(
 fun RiderHomeScreenContent(
     uiState: RiderHomeUiState,
     onAction: (RiderHomeUiAction) -> Unit,
+    onNavigateToBooking: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
@@ -164,6 +167,13 @@ fun RiderHomeScreenContent(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = Spacing.small)
+                                )
+                                PrimaryButton(
+                                    text = "Book a Ride",
+                                    onClick = onNavigateToBooking,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = Spacing.medium)
                                 )
                             }
                         }
