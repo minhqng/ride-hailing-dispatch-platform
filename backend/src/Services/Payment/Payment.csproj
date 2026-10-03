@@ -6,4 +6,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Persistence/payment-schema.sql" CopyToOutputDirectory="PreserveNewest" TargetPath="payment-schema.sql" />
+  </ItemGroup>
+
+
+
 </Project>

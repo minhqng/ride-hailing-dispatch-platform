@@ -1,0 +1,94 @@
+using Dapper;
+using Npgsql;
+using Payment.Domain;
+
+namespace Payment.Persistence;
+
+public sealed class PaymentRepository(NpgsqlDataSource dataSource)
+{
+    private const string Columns = """
+        id, operation_key AS "OperationKey", trip_id AS "TripId",
+        operation_type AS "OperationType", amount_minor AS "AmountMinor", currency,
+        request_fingerprint AS "RequestFingerprint", state,
+        provider_effect_id AS "ProviderEffectId", created_at AS "CreatedAt", updated_at AS "UpdatedAt"
+        """;
+
+    public async Task<PaymentCommandResult> ExecuteAsync(
+        string operationKey, Guid tripId, PaymentOperationType type, long amountMinor,
+        string currency, PaymentProviderMode mode, DateTimeOffset now, TimeSpan? delay = null,
+        string? authorizationOperationKey = null, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        // W4 simulator serializes its small operation ledger across processes. The lock,
+        // state, and simulated provider result share one PostgreSQL transaction.
+        await connection.ExecuteAsync(new CommandDefinition("SELECT pg_advisory_xact_lock(74004001)",
+            transaction: transaction, cancellationToken: cancellationToken));
+        var rows = await connection.QueryAsync<PaymentOperationRow>(new CommandDefinition(
+            $"SELECT {Columns} FROM payment_operations WHERE trip_id=@TripId OR operation_key=@OperationKey",
+            new { TripId = tripId, OperationKey = operationKey }, transaction, cancellationToken: cancellationToken));
+        var ledger = new PaymentDatabase(rows.Select(x => x.ToDomain()));
+        var result = ledger.Execute(operationKey, tripId, type, amountMinor, currency, mode, now, delay, authorizationOperationKey);
+        if (result.Disposition != PaymentCommandDisposition.Conflict)
+        {
+            var operation = ledger.Snapshot().Single(x => x.OperationKey == operationKey);
+            await connection.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO payment_operations
+                    (id,operation_key,trip_id,operation_type,amount_minor,currency,request_fingerprint,state,provider_effect_id,created_at,updated_at)
+                VALUES (@Id,@OperationKey,@TripId,@OperationType,@AmountMinor,@Currency,@RequestFingerprint,@State,@ProviderEffectId,@CreatedAt,@UpdatedAt)
+                ON CONFLICT (operation_key) DO UPDATE SET
+                    state=EXCLUDED.state, provider_effect_id=EXCLUDED.provider_effect_id, updated_at=EXCLUDED.updated_at
+                """, new { operation.Id, operation.OperationKey, operation.TripId,
+                    OperationType = operation.OperationType.ToString(), operation.AmountMinor, operation.Currency,
+                    operation.RequestFingerprint, State = operation.State.ToString(), operation.ProviderEffectId,
+                    operation.CreatedAt, operation.UpdatedAt }, transaction, cancellationToken: cancellationToken));
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task<PaymentOperation?> GetAsync(string operationKey, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        var row = await connection.QuerySingleOrDefaultAsync<PaymentOperationRow>(new CommandDefinition(
+            $"SELECT {Columns} FROM payment_operations WHERE operation_key=@OperationKey",
+            new { OperationKey = operationKey }, cancellationToken: cancellationToken));
+        return row?.ToDomain();
+    }
+
+    public async Task<IReadOnlyCollection<PaymentOperation>> ListAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        var rows = await connection.QueryAsync<PaymentOperationRow>(new CommandDefinition(
+            $"SELECT {Columns} FROM payment_operations ORDER BY created_at", cancellationToken: cancellationToken));
+        return rows.Select(x => x.ToDomain()).ToArray();
+    }
+
+    private sealed class PaymentOperationRow
+    {
+        public Guid Id { get; init; }
+        public string OperationKey { get; init; } = string.Empty;
+        public Guid TripId { get; init; }
+        public string OperationType { get; init; } = string.Empty;
+        public long AmountMinor { get; init; }
+        public string Currency { get; init; } = string.Empty;
+        public string RequestFingerprint { get; init; } = string.Empty;
+        public string State { get; init; } = string.Empty;
+        public Guid? ProviderEffectId { get; init; }
+        public DateTimeOffset CreatedAt { get; init; }
+        public DateTimeOffset UpdatedAt { get; init; }
+
+        public PaymentOperation ToDomain()
+        {
+            var operation = PaymentOperation.Rehydrate(
+                Id, OperationKey, TripId,
+                Enum.Parse<PaymentOperationType>(OperationType, ignoreCase: true),
+                AmountMinor, Currency,
+                Enum.Parse<PaymentOperationState>(State, ignoreCase: true),
+                ProviderEffectId, CreatedAt, UpdatedAt);
+            if (operation.RequestFingerprint != RequestFingerprint)
+                throw new InvalidOperationException("Persisted Payment request fingerprint does not match the operation fields.");
+            return operation;
+        }
+    }
+}
