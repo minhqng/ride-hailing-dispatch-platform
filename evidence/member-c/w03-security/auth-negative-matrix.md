@@ -20,3 +20,7 @@ with the authenticated account, replace FCM token on refresh, invalidate on logo
 or provider rejection. Tokens are secrets and never notification payload fields.
 A signal contains resourceId/eventType and prompts authoritative refetch; it never
 contains PIN, payment credentials or authoritative mutable state. No FCM send yet.
+
+Second review: role alone is insufficient to derive actor identity (Docs 01
+section 2.3). OnTokenValidated now rejects missing, blank or multiple subject
+claims with 401. Added future-token, missing-expiration and unsigned-token cases.
