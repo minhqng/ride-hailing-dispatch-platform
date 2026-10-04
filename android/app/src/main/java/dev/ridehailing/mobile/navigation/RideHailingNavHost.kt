@@ -4,33 +4,46 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import dev.ridehailing.mobile.presentation.foundation.FoundationScreen
-import dev.ridehailing.mobile.presentation.navigation.NavDestinations
+import dev.ridehailing.mobile.domain.auth.SessionState
+import dev.ridehailing.mobile.domain.auth.UserRole
+import dev.ridehailing.mobile.presentation.navigation.AuthGraph
+import dev.ridehailing.mobile.presentation.navigation.DriverGraph
+import dev.ridehailing.mobile.presentation.navigation.RiderGraph
+import dev.ridehailing.mobile.presentation.navigation.RootDestinationResolver
 import dev.ridehailing.mobile.presentation.navigation.authNavGraph
 import dev.ridehailing.mobile.presentation.navigation.driverNavGraph
 import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
 
 /**
  * Root navigation host in the application composition root (:app).
- * Registers AuthGraph, RiderGraph, and DriverGraph technical shells with a neutral
- * Foundation start destination.
+ * Registers type-safe AuthGraph, RiderGraph, and DriverGraph (D-W02-01).
+ * Resolves start destination from authoritative [SessionState] via [RootDestinationResolver] (D-W02-02).
  */
 @Composable
 fun RideHailingNavHost(
     modifier: Modifier = Modifier,
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    sessionState: SessionState = SessionState.Unauthenticated,
+    startDestination: Any = RootDestinationResolver.resolve(sessionState)
 ) {
     NavHost(
         navController = navController,
-        startDestination = NavDestinations.ROUTE_FOUNDATION,
+        startDestination = startDestination,
         modifier = modifier
     ) {
-        composable(NavDestinations.ROUTE_FOUNDATION) {
-            FoundationScreen()
-        }
-        authNavGraph()
+        authNavGraph(
+            onLoginSuccess = { role ->
+                when (role) {
+                    UserRole.RIDER -> navController.navigate(RiderGraph) {
+                        popUpTo(AuthGraph) { inclusive = true }
+                    }
+                    UserRole.DRIVER -> navController.navigate(DriverGraph) {
+                        popUpTo(AuthGraph) { inclusive = true }
+                    }
+                }
+            }
+        )
         riderNavGraph()
         driverNavGraph()
     }

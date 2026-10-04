@@ -8,19 +8,31 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
+import androidx.navigation.toRoute
 
 /**
- * Technical shell for Rider navigation graph.
- * Concrete booking, matching, and active trip flows arrive in subsequent weeks.
+ * Type-safe Rider navigation graph (D-W02-01).
+ * Registers RiderHome, RiderBooking, and RiderTrip destinations.
+ * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
  */
 fun NavGraphBuilder.riderNavGraph() {
-    navigation(
-        route = NavDestinations.ROUTE_RIDER_GRAPH,
-        startDestination = NavDestinations.ROUTE_RIDER_ROOT
+    navigation<RiderGraph>(
+        startDestination = RiderHome
     ) {
-        composable(NavDestinations.ROUTE_RIDER_ROOT) {
+        composable<RiderHome> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Rider Graph (Foundation Shell)")
+                Text(text = "Rider Home (Shell)")
+            }
+        }
+        composable<RiderBooking> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Rider Booking (Shell)")
+            }
+        }
+        composable<RiderTrip> { backStackEntry ->
+            val route = backStackEntry.toRoute<RiderTrip>()
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Rider Trip: ${route.tripId}")
             }
         }
     }

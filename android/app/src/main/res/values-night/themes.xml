@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark window theme explicitly disabling legacy window-decorator ActionBar (REV-D-01, D-W02-10).
+         Uses built-in platform Material NoActionBar parent; zero external XML dependencies required. -->
+    <style name="Theme.RideHailing" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+    </style>
+</resources>
