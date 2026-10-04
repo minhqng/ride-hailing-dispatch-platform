@@ -8,6 +8,7 @@
         android:allowBackup="true"
         android:label="Ride Hailing"
         android:supportsRtl="true"
+        android:theme="@style/Theme.RideHailing"
         android:windowSoftInputMode="adjustResize">
         <activity
             android:name=".MainActivity"
