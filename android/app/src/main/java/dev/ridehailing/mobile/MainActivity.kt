@@ -8,19 +8,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import dev.ridehailing.mobile.presentation.foundation.FoundationScreen
+import dev.ridehailing.mobile.navigation.RideHailingNavHost
+import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            RideHailingTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    FoundationScreen()
+                    RideHailingNavHost()
                 }
             }
         }
