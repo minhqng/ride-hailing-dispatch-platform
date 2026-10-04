@@ -6,5 +6,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Pin transitive versions to central definitions too, so a provider's
+         floor (e.g. EF Relational via Npgsql) cannot float below the pinned
+         line. Required by Member A W3 (EF 10.0.12 vs Npgsql 10.0.3 floor). -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 </Project>
