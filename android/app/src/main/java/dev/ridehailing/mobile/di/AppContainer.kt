@@ -1,22 +1,36 @@
 package dev.ridehailing.mobile.di
 
-import dev.ridehailing.mobile.data.auth.DefaultSessionProvider
+import android.content.Context
 import dev.ridehailing.mobile.data.config.TransportConfig
+import dev.ridehailing.mobile.data.di.DataModule
+import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.auth.SessionProvider
+import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
+import dev.ridehailing.mobile.domain.trip.TripRepository
 
 /**
- * Application composition container for `:app` (docs/02 §2.3).
+ * Application composition container for `:app` (docs/02 §2.3, docs/05D §7.2 D-W03-06).
  * Provides explicit composition root wiring for dependencies without service locator drift (REV-D-02).
  */
 interface AppContainer {
     val sessionProvider: SessionProvider
+    val authRepository: AuthRepository
+    val tripRepository: TripRepository
+    val recoveryPreferencesRepository: RecoveryPreferencesRepository
     val transportConfig: TransportConfig
 }
 
 /**
  * Default implementation of [AppContainer] instantiated at application startup.
+ * Depends strictly on :data abstractions/factories without directly importing Retrofit or OkHttp types.
  */
-class DefaultAppContainer : AppContainer {
-    override val sessionProvider: SessionProvider = DefaultSessionProvider()
+class DefaultAppContainer(
+    context: Context,
     override val transportConfig: TransportConfig = TransportConfig()
+) : AppContainer {
+    override val authRepository: AuthRepository = DataModule.createAuthRepository()
+    override val sessionProvider: SessionProvider = authRepository
+    override val tripRepository: TripRepository = DataModule.createTripRepository(transportConfig)
+    override val recoveryPreferencesRepository: RecoveryPreferencesRepository =
+        DataModule.createRecoveryPreferencesRepository(context)
 }

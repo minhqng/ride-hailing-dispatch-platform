@@ -1,5 +1,8 @@
 package dev.ridehailing.mobile.presentation.auth
 
+import dev.ridehailing.mobile.domain.auth.SessionProvider
+import dev.ridehailing.mobile.domain.auth.SessionState
+import dev.ridehailing.mobile.domain.auth.UserRole
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -73,7 +76,27 @@ class AuthViewModelTest {
         assertTrue(state is AuthUiState.Error)
         val error = state as AuthUiState.Error
         assertTrue(error.canRetry)
-        assertTrue(error.message.contains("wire contract pending delivery"))
+        assertTrue(error.message.contains("Authentication service is currently unavailable"))
+    }
+
+    @Test
+    fun `submitLogin with authenticated session provider remains in content state`() = runTest {
+        val fakeProvider = object : SessionProvider {
+            override suspend fun getSessionState(): SessionState = SessionState.Authenticated(
+                role = UserRole.RIDER
+            )
+        }
+        val viewModel = AuthViewModel(sessionProvider = fakeProvider)
+        viewModel.onAction(AuthUiAction.IdentifierChanged("rider-123"))
+        viewModel.onAction(AuthUiAction.SubmitLogin)
+
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state is AuthUiState.Content)
+        val content = state as AuthUiState.Content
+        assertEquals("rider-123", content.accountIdentifier)
+        assertTrue(content.isSubmitEnabled)
     }
 
     @Test
