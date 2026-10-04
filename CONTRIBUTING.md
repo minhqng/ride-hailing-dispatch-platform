@@ -40,6 +40,9 @@ build/test/run independently.
 
 Never commit `.env`, `local.properties`, keystores, `google-services.json`,
 tokens, or DB superuser credentials. `.env.example` holds placeholders only.
+Backend CI runs `scripts/security/scan-secrets.sh` for high-confidence key/token
+patterns and forbidden local secret/config files. This is a baseline check, not
+a substitute for reviewing newly added secret sources.
 
 ## Evidence
 
