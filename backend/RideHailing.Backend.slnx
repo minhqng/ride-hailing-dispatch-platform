@@ -2,6 +2,10 @@
   <Folder Name="/src/">
     <Project Path="src/Gateway/Gateway.csproj" />
   </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/Messaging/Messaging.csproj" />
+    <Project Path="src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/Services/">
     <Project Path="src/Services/Driver/Driver.csproj" />
     <Project Path="src/Services/Identity/Identity.csproj" />
