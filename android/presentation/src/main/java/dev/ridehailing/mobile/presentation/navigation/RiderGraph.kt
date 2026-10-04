@@ -20,9 +20,7 @@ fun NavGraphBuilder.riderNavGraph() {
         startDestination = RiderHome
     ) {
         composable<RiderHome> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Rider Home (Shell)")
-            }
+            dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen()
         }
         composable<RiderBooking> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
