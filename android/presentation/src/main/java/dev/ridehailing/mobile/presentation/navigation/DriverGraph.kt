@@ -8,19 +8,38 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
+import androidx.navigation.toRoute
 
 /**
- * Technical shell for Driver navigation graph.
- * Concrete Go Online, offer dispatch, and trip execution flows arrive in subsequent weeks.
+ * Type-safe Driver navigation graph (D-W02-01).
+ * Registers DriverHome, DriverOffer, DriverTrip, and TripDetail destinations.
+ * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
  */
 fun NavGraphBuilder.driverNavGraph() {
-    navigation(
-        route = NavDestinations.ROUTE_DRIVER_GRAPH,
-        startDestination = NavDestinations.ROUTE_DRIVER_ROOT
+    navigation<DriverGraph>(
+        startDestination = DriverHome
     ) {
-        composable(NavDestinations.ROUTE_DRIVER_ROOT) {
+        composable<DriverHome> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Driver Graph (Foundation Shell)")
+                Text(text = "Driver Home (Shell)")
+            }
+        }
+        composable<DriverOffer> { backStackEntry ->
+            val route = backStackEntry.toRoute<DriverOffer>()
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Driver Offer: ${route.tripId}")
+            }
+        }
+        composable<DriverTrip> { backStackEntry ->
+            val route = backStackEntry.toRoute<DriverTrip>()
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Driver Trip: ${route.tripId}")
+            }
+        }
+        composable<TripDetail> { backStackEntry ->
+            val route = backStackEntry.toRoute<TripDetail>()
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Trip Detail: ${route.tripId}")
             }
         }
     }
