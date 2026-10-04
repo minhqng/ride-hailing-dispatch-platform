@@ -68,9 +68,9 @@ class AuthViewModel(
                     )
                 }
                 is SessionState.Unauthenticated -> {
-                    // Production W2 behavior: fail-closed with clear contract dependency notice
+                    // Production behavior: fail-closed with clear service unavailable notice
                     _uiState.value = AuthUiState.Error(
-                        message = "Authentication service unavailable: wire contract pending delivery from Identity Service (Member C).",
+                        message = "Authentication service is currently unavailable. Please try again later.",
                         canRetry = true
                     )
                 }

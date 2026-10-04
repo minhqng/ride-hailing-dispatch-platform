@@ -3,6 +3,8 @@
      notification, and other permissions arrive with their feature owners. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".RideHailingApp"
         android:allowBackup="true"

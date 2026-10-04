@@ -20,9 +20,7 @@ fun NavGraphBuilder.driverNavGraph() {
         startDestination = DriverHome
     ) {
         composable<DriverHome> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Driver Home (Shell)")
-            }
+            dev.ridehailing.mobile.presentation.driver.home.DriverHomeScreen()
         }
         composable<DriverOffer> { backStackEntry ->
             val route = backStackEntry.toRoute<DriverOffer>()

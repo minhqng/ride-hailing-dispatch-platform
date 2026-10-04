@@ -104,7 +104,7 @@ fun LoginScreenContent(
                     )
 
                     StatusChip(
-                        label = "Auth Shell (Week 2)",
+                        label = "Auth Shell",
                         style = StatusStyle.NEUTRAL,
                         modifier = Modifier.padding(top = Spacing.medium, bottom = Spacing.medium)
                     )
@@ -137,7 +137,7 @@ fun LoginScreenContent(
                     )
 
                     Text(
-                        text = "Authoritative auth contract pending from Identity Service (Member C)",
+                        text = "Single APK · Role-governed authentication",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.padding(top = Spacing.large)

@@ -1,0 +1,44 @@
+{
+  "tripId": "55555555-5555-5555-5555-555555555555",
+  "state": "COMPLETED",
+  "statusVersion": 15,
+  "pickup": {
+    "label": "Ben Thanh Market Hall",
+    "latitude": 10.772,
+    "longitude": 106.698
+  },
+  "dropoff": {
+    "label": "Tan Son Nhat T2",
+    "latitude": 10.818,
+    "longitude": 106.652
+  },
+  "fareSnapshot": {
+    "amountMinor": 185000,
+    "currency": "VND",
+    "priceVersion": "v1",
+    "frozenAt": "2026-09-30T08:00:00Z"
+  },
+  "matchingSummary": {
+    "round": 0,
+    "stage": "S1",
+    "status": "RESERVED"
+  },
+  "assignedDriver": {
+    "driverId": "d0000000-0000-0000-0000-000000000001",
+    "displayName": "N. Van A",
+    "vehiclePlateMasked": "***-4821"
+  },
+  "assignmentStatus": "COMPLETED",
+  "rescueSummary": null,
+  "pickupVerification": {
+    "state": "VERIFIED"
+  },
+  "paymentSummary": {
+    "state": "CAPTURED"
+  },
+  "createdAt": "2026-09-30T08:00:00Z",
+  "acceptedAt": "2026-09-30T08:04:00Z",
+  "startedAt": "2026-09-30T08:10:00Z",
+  "completedAt": "2026-09-30T08:35:00Z",
+  "lastUpdatedAt": "2026-09-30T08:35:00Z"
+}
