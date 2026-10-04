@@ -25,4 +25,6 @@
     <Project Path="tests/Payment.Tests/Payment.Tests.csproj" />
     <Project Path="tests/Trip.Tests/Trip.Tests.csproj" />
   </Folder>
+  <Project Path="src/BuildingBlocks/Security/Security.csproj" />
+  <Project Path="src/BuildingBlocks/Security.Tests/Security.Tests.csproj" />
 </Solution>
