@@ -1,5 +1,5 @@
-# Local runtime entrypoint. Only the `local` profile exists at foundation;
-# `obs` / `ha` / `fault` / `perf` / `demo` shapes arrive with their owners.
+# Local runtime entrypoint with optional `obs` profile.
+# Published ports bind loopback: development/fault routes have no external auth.
 # No static IPs; service DNS names; named volumes; healthchecks everywhere.
 name: ride-hailing-mobile
 
@@ -20,17 +20,18 @@ services:
       - pgdata:/var/lib/postgresql
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro,z
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   redis:
     image: redis:8.10.2
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -38,6 +39,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   rabbitmq:
     image: rabbitmq:4.3.6-management
@@ -45,8 +47,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-ride}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set in .env}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     volumes:
       - rabbitdata:/var/lib/rabbitmq
     healthcheck:
@@ -54,6 +56,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
 
   gateway: &backend
     build:
@@ -63,16 +66,37 @@ services:
         PROJECT_PATH: src/Gateway
         ASSEMBLY_NAME: Gateway
     ports:
-      - "${GATEWAY_PORT:-8080}:8080"
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health/live || exit 1"]
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:8080/health/ready || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 5
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.132.0
+    profiles: ["obs"]
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./infra/otel/collector.yaml:/etc/otelcol-contrib/config.yaml:ro,z
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    healthcheck:
+      test: ["CMD", "/otelcol-contrib", "validate", "--config=/etc/otelcol-contrib/config.yaml"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
 
   identity:
     <<: *backend
@@ -83,7 +107,7 @@ services:
         PROJECT_PATH: src/Services/Identity
         ASSEMBLY_NAME: Identity
     ports:
-      - "${IDENTITY_PORT:-8081}:8080"
+      - "127.0.0.1:${IDENTITY_PORT:-8081}:8080"
 
   driver:
     <<: *backend
@@ -94,7 +118,7 @@ services:
         PROJECT_PATH: src/Services/Driver
         ASSEMBLY_NAME: Driver
     ports:
-      - "${DRIVER_PORT:-8082}:8080"
+      - "127.0.0.1:${DRIVER_PORT:-8082}:8080"
 
   trip:
     <<: *backend
@@ -105,7 +129,7 @@ services:
         PROJECT_PATH: src/Services/Trip
         ASSEMBLY_NAME: Trip
     ports:
-      - "${TRIP_PORT:-8083}:8080"
+      - "127.0.0.1:${TRIP_PORT:-8083}:8080"
 
   matching:
     <<: *backend
@@ -116,7 +140,7 @@ services:
         PROJECT_PATH: src/Services/Matching
         ASSEMBLY_NAME: Matching
     ports:
-      - "${MATCHING_PORT:-8084}:8080"
+      - "127.0.0.1:${MATCHING_PORT:-8084}:8080"
 
   payment:
     <<: *backend
@@ -127,7 +151,12 @@ services:
         PROJECT_PATH: src/Services/Payment
         ASSEMBLY_NAME: Payment
     ports:
-      - "${PAYMENT_PORT:-8085}:8080"
+      - "127.0.0.1:${PAYMENT_PORT:-8085}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Payment: Host=postgres;Database=${POSTGRES_DB_PAYMENT:-payment_db};Username=payment_app;Password=${PAYMENT_DB_PASSWORD:?set in .env}
+    depends_on:
+      postgres: { condition: service_healthy }
 
   notification:
     build:
@@ -140,11 +169,19 @@ services:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
     environment:
+      DOTNET_ENVIRONMENT: Development
       # Own database only. No other service credential, no superuser.
       POSTGRES_HOST: postgres
       POSTGRES_DB: ${POSTGRES_DB_NOTIFICATION:-notification_db}
       POSTGRES_USER: notification_app
       POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?set in .env}
+      ConnectionStrings__Notification: Host=postgres;Database=${POSTGRES_DB_NOTIFICATION:-notification_db};Username=notification_app;Password=${NOTIFICATION_DB_PASSWORD:?set in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/notification-heartbeat && test $$(($$(date +%s)-$$(stat -c %Y /tmp/notification-heartbeat))) -lt 30"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
     # No ports by design: the worker exposes no HTTP surface.
 
 volumes:
