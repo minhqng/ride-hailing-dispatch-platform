@@ -46,6 +46,9 @@ object HttpClientFactory {
                 redactHeader("Authorization")
                 redactHeader("Cookie")
                 redactHeader("Set-Cookie")
+                // A-W04: the CreateRide logical-submit identity must never appear in
+                // logs even at debug level; it is opaque and single-purpose.
+                redactHeader("Idempotency-Key")
             }
             builder.addInterceptor(loggingInterceptor)
         }

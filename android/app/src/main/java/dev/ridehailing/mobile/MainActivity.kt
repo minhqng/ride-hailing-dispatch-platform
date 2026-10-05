@@ -10,18 +10,30 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import dev.ridehailing.mobile.navigation.RideHailingNavHost
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
+import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Production RiderBooking composition (F1 repair): build the narrow
+        // screen-level factory once from the application container and supply it
+        // downward. No container object travels through composables, and no
+        // presentation code reaches upward into :app.
+        val container = (application as RideHailingApp).container
+        val riderBookingViewModelFactory = RiderBookingViewModel.Factory(
+            tripRepository = container.tripRepository,
+            recoveryPreferencesRepository = container.recoveryPreferencesRepository
+        )
         setContent {
             RideHailingTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    RideHailingNavHost()
+                    RideHailingNavHost(
+                        riderBookingViewModelFactory = riderBookingViewModelFactory
+                    )
                 }
             }
         }
