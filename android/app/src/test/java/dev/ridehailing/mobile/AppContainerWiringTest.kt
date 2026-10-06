@@ -2,6 +2,10 @@ package dev.ridehailing.mobile
 
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.di.DataModule
+import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
+import dev.ridehailing.mobile.data.driver.UnavailableDriverRepository
+import dev.ridehailing.mobile.data.location.FixtureDriverLocationUploader
+import dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploader
 import dev.ridehailing.mobile.data.trip.FixtureTripRepository
 import dev.ridehailing.mobile.data.trip.RealTripRepository
 import dev.ridehailing.mobile.domain.auth.AuthRepository
@@ -91,5 +95,75 @@ class AppContainerWiringTest {
 
         val releaseConfig = TransportConfig(isDebug = false)
         org.junit.Assert.assertFalse("Explicit isDebug=false must be preserved", releaseConfig.isDebug)
+    }
+
+    @Test
+    fun `debug build with useFixtures true binds FixtureDriverRepository and FixtureDriverLocationUploader`() {
+        val config = TransportConfig(
+            isDebug = true,
+            useFixtures = true
+        )
+        val driverRepo = DataModule.createDriverRepository(config)
+        val uploader = DataModule.createDriverLocationUploader(config)
+        assertTrue(
+            "Debug build with useFixtures=true should bind FixtureDriverRepository",
+            driverRepo is FixtureDriverRepository
+        )
+        assertTrue(
+            "Debug build with useFixtures=true should bind FixtureDriverLocationUploader",
+            uploader is FixtureDriverLocationUploader
+        )
+    }
+
+    @Test
+    fun `debug build with useFixtures false binds UnavailableDriverRepository and UnavailableDriverLocationUploader`() {
+        val config = TransportConfig(
+            isDebug = true,
+            useFixtures = false
+        )
+        val driverRepo = DataModule.createDriverRepository(config)
+        val uploader = DataModule.createDriverLocationUploader(config)
+        assertTrue(
+            "Debug build with useFixtures=false should bind UnavailableDriverRepository",
+            driverRepo is UnavailableDriverRepository
+        )
+        assertTrue(
+            "Debug build with useFixtures=false should bind UnavailableDriverLocationUploader",
+            uploader is UnavailableDriverLocationUploader
+        )
+    }
+
+    @Test
+    fun `release build NEVER binds fixtures even if useFixtures is true`() {
+        // Enforces ARCH-RH-004: release builds must never accidentally ship with fixtures
+        val config = TransportConfig(
+            isDebug = false,
+            useFixtures = true
+        )
+        val driverRepo = DataModule.createDriverRepository(config)
+        val uploader = DataModule.createDriverLocationUploader(config)
+        assertTrue(
+            "Release builds must strictly bind UnavailableDriverRepository and ignore useFixtures=true",
+            driverRepo is UnavailableDriverRepository
+        )
+        assertTrue(
+            "Release builds must strictly bind UnavailableDriverLocationUploader and ignore useFixtures=true",
+            uploader is UnavailableDriverLocationUploader
+        )
+    }
+
+    @Test
+    fun `default TransportConfig binds fail-closed driver repository and uploader by default`() {
+        val defaultConfig = TransportConfig()
+        val driverRepo = DataModule.createDriverRepository(defaultConfig)
+        val uploader = DataModule.createDriverLocationUploader(defaultConfig)
+        assertTrue(
+            "Default TransportConfig must bind UnavailableDriverRepository",
+            driverRepo is UnavailableDriverRepository
+        )
+        assertTrue(
+            "Default TransportConfig must bind UnavailableDriverLocationUploader",
+            uploader is UnavailableDriverLocationUploader
+        )
     }
 }
