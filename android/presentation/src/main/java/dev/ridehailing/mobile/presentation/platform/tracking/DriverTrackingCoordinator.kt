@@ -61,15 +61,21 @@ class DriverTrackingCoordinator(
                 sessionId = sessionId,
                 startedAt = System.currentTimeMillis()
             )
-            locationSource.updates(captureConfig)
-                .catch { e ->
-                    _trackingState.value = TrackingState.Error(
-                        e.message ?: "Location tracking encountered an unexpected error."
-                    )
+            try {
+                locationSource.updates(captureConfig)
+                    .catch { e ->
+                        _trackingState.value = TrackingState.Error(
+                            e.message ?: "Location tracking encountered an unexpected error."
+                        )
+                    }
+                    .collect { sample ->
+                        _lastSample.value = sample
+                    }
+            } finally {
+                if (_trackingState.value is TrackingState.Running) {
+                    _trackingState.value = TrackingState.Stopped
                 }
-                .collect { sample ->
-                    _lastSample.value = sample
-                }
+            }
         }
         return true
     }
