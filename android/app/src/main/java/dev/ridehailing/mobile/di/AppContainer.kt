@@ -5,6 +5,8 @@ import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.di.DataModule
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.auth.SessionProvider
+import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
+import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
@@ -22,6 +24,8 @@ interface AppContainer {
     val transportConfig: TransportConfig
     val driverLocationSource: DriverLocationSource
     val locationServicesChecker: LocationServicesChecker
+    val driverRepository: DriverRepository
+    val driverLocationUploader: DriverLocationUploader
 }
 
 /**
@@ -41,4 +45,8 @@ class DefaultAppContainer(
         DataModule.createDriverLocationSource(context)
     override val locationServicesChecker: LocationServicesChecker =
         DataModule.createLocationServicesChecker(context)
+    override val driverRepository: DriverRepository =
+        DataModule.createDriverRepository(transportConfig)
+    override val driverLocationUploader: DriverLocationUploader =
+        DataModule.createDriverLocationUploader(transportConfig)
 }
