@@ -64,4 +64,32 @@ class AppContainerWiringTest {
             sessionState is dev.ridehailing.mobile.domain.auth.SessionState.Unauthenticated
         )
     }
+
+    @Test
+    fun `transportConfig constructor defaults to isDebug false for fail-closed security`() {
+        val config = TransportConfig()
+        org.junit.Assert.assertFalse(
+            "TransportConfig must fail closed with isDebug == false by default",
+            config.isDebug
+        )
+    }
+
+    @Test
+    fun `default TransportConfig binds RealTripRepository by default`() {
+        val defaultConfig = TransportConfig()
+        val repository = DataModule.createTripRepository(defaultConfig)
+        assertTrue(
+            "Default TransportConfig must strictly bind RealTripRepository without fixtures",
+            repository is RealTripRepository
+        )
+    }
+
+    @Test
+    fun `custom TransportConfig preserves explicit isDebug setting`() {
+        val debugConfig = TransportConfig(isDebug = true)
+        assertTrue("Explicit isDebug=true must be preserved", debugConfig.isDebug)
+
+        val releaseConfig = TransportConfig(isDebug = false)
+        org.junit.Assert.assertFalse("Explicit isDebug=false must be preserved", releaseConfig.isDebug)
+    }
 }
