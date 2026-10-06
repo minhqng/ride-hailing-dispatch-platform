@@ -11,7 +11,7 @@ package dev.ridehailing.mobile.data.config
  */
 data class TransportConfig(
     val gatewayBaseUrl: String = DEFAULT_EMULATOR_GATEWAY_URL,
-    val isDebug: Boolean = true,
+    val isDebug: Boolean = false,
     val useFixtures: Boolean = false,
     val connectTimeoutSeconds: Long = 10L,
     val readTimeoutSeconds: Long = 10L,
