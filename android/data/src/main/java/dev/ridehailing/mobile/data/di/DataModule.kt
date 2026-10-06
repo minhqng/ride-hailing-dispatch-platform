@@ -13,7 +13,13 @@ import dev.ridehailing.mobile.data.remote.api.TripApiService
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
 import dev.ridehailing.mobile.data.trip.FixtureTripRepository
 import dev.ridehailing.mobile.data.trip.RealTripRepository
+import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
+import dev.ridehailing.mobile.data.driver.UnavailableDriverRepository
+import dev.ridehailing.mobile.data.location.FixtureDriverLocationUploader
+import dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploader
 import dev.ridehailing.mobile.domain.auth.AuthRepository
+import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
+import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
@@ -44,6 +50,26 @@ object DataModule {
             val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
             val tripApi = retrofit.create(TripApiService::class.java)
             RealTripRepository(tripApi)
+        }
+    }
+
+    fun createDriverRepository(config: TransportConfig): DriverRepository {
+        // Enforces ARCH-RH-004: Release builds never bind fixtures.
+        // Binds UnavailableDriverRepository in release and normal debug while Member B wire contract is unmapped.
+        return if (config.isDebug && config.useFixtures) {
+            FixtureDriverRepository()
+        } else {
+            UnavailableDriverRepository()
+        }
+    }
+
+    fun createDriverLocationUploader(config: TransportConfig): DriverLocationUploader {
+        // Enforces ARCH-RH-004: Release builds never bind fixtures.
+        // Binds UnavailableDriverLocationUploader in release and normal debug while Member B wire contract is unmapped.
+        return if (config.isDebug && config.useFixtures) {
+            FixtureDriverLocationUploader()
+        } else {
+            UnavailableDriverLocationUploader()
         }
     }
 
