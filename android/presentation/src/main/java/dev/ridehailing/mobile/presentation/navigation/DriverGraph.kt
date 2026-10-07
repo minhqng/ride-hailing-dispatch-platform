@@ -5,22 +5,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import dev.ridehailing.mobile.presentation.driver.home.DriverHomeScreen
+import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 
 /**
  * Type-safe Driver navigation graph (D-W02-01).
  * Registers DriverHome, DriverOffer, DriverTrip, and TripDetail destinations.
  * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
  */
-fun NavGraphBuilder.driverNavGraph() {
+fun NavGraphBuilder.driverNavGraph(
+    driverHomeViewModelFactory: @Composable () -> DriverHomeViewModel
+) {
     navigation<DriverGraph>(
         startDestination = DriverHome
     ) {
         composable<DriverHome> {
-            dev.ridehailing.mobile.presentation.driver.home.DriverHomeScreen()
+            DriverHomeScreen(
+                viewModel = driverHomeViewModelFactory()
+            )
         }
         composable<DriverOffer> { backStackEntry ->
             val route = backStackEntry.toRoute<DriverOffer>()

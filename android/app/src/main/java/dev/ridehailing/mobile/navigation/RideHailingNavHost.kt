@@ -1,12 +1,19 @@
 package dev.ridehailing.mobile.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
+import dev.ridehailing.mobile.RideHailingApp
+import dev.ridehailing.mobile.di.AppContainer
+import dev.ridehailing.mobile.di.DefaultAppContainer
 import dev.ridehailing.mobile.domain.auth.SessionState
 import dev.ridehailing.mobile.domain.auth.UserRole
+import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.presentation.navigation.AuthGraph
 import dev.ridehailing.mobile.presentation.navigation.DriverGraph
 import dev.ridehailing.mobile.presentation.navigation.RiderGraph
@@ -14,6 +21,7 @@ import dev.ridehailing.mobile.presentation.navigation.RootDestinationResolver
 import dev.ridehailing.mobile.presentation.navigation.authNavGraph
 import dev.ridehailing.mobile.presentation.navigation.driverNavGraph
 import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
+import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 
@@ -29,8 +37,18 @@ fun RideHailingNavHost(
     sessionState: SessionState = SessionState.Unauthenticated,
     startDestination: Any = RootDestinationResolver.resolve(sessionState),
     riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
-    activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null
+    activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null,
+    appContainer: AppContainer? = null
 ) {
+    val context = LocalContext.current
+    val container = remember(appContainer, context) {
+        appContainer ?: (context.applicationContext as? RideHailingApp)?.container ?: DefaultAppContainer(context)
+    }
+
+    val trackingCoordinator = remember(container) {
+        DriverTrackingCoordinator(container.driverLocationSource)
+    }
+
     NavHost(
         navController = navController,
         startDestination = startDestination,
@@ -58,6 +76,16 @@ fun RideHailingNavHost(
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTrip(tripId))
             }
         )
-        driverNavGraph()
+        driverNavGraph(
+            driverHomeViewModelFactory = {
+                viewModel(
+                    factory = DriverHomeViewModel.provideFactory(
+                        driverRepository = container.driverRepository,
+                        driverLocationUploader = container.driverLocationUploader,
+                        trackingCoordinator = trackingCoordinator
+                    )
+                )
+            }
+        )
     }
 }

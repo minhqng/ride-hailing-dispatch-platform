@@ -1,7 +1,12 @@
 package dev.ridehailing.mobile.presentation.driver.home
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
+import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.DriverState
+import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
@@ -12,56 +17,90 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
- * State holder and ViewModel for Driver Home platform layer (D-W04-01, D-W04-08).
+ * State holder and ViewModel for Driver Home platform layer (D-W04-01, D-W04-08, D-W05-01, D-W05-04, D-W05-05, D-W05-06).
  *
  * Rules:
- * - Does NOT claim OFFLINE or AVAILABLE as backend authority while dispatch contract is pending.
- * - Separates backend status, permission state, location services state, and local tracking state.
- * - Prevents production tracking start when backend dispatch authority is unavailable.
+ * - Requires non-null [DriverRepository], [DriverLocationUploader], and [DriverTrackingCoordinator].
+ * - Separates independent dimensions: authoritative DriverState, backend reachability, permissions, GPS,
+ *   tracking lifecycle, telemetry upload state, in-flight mutation lock, and user errors.
+ * - GoOnline requires known authoritative OFFLINE state and reachable backend before starting local tracking.
+ * - GoOffline follows canonical backend-first ordering: backend call commits before local tracking stop.
+ * - Telemetry upload state is observed and exposed without mutating authoritative DriverState.
+ * - Raw tracking bypass is eliminated: no direct StartTracking/StopTracking handlers in production.
  */
 class DriverHomeViewModel(
-    val permissionCoordinator: PermissionCoordinator = PermissionCoordinator(),
-    val trackingCoordinator: DriverTrackingCoordinator? = null
+    private val driverRepository: DriverRepository,
+    private val driverLocationUploader: DriverLocationUploader,
+    private val trackingCoordinator: DriverTrackingCoordinator,
+    val permissionCoordinator: PermissionCoordinator = PermissionCoordinator()
 ) : ViewModel() {
 
+    private data class StateSlice(
+        val driverState: DriverState?,
+        val isBackendAvailable: Boolean,
+        val backendStatusText: String,
+        val backendNotice: String?,
+        val isMutating: Boolean,
+        val errorMessage: String?
+    )
+
+    private val _driverState = MutableStateFlow<DriverState?>(null)
     private val _isBackendAvailable = MutableStateFlow(false)
     private val _backendStatusText = MutableStateFlow("Dispatch status unavailable")
     private val _backendNotice = MutableStateFlow<String?>(
         "Driver dispatch service is disconnected. Background matching is currently unavailable."
     )
     private val _locationServiceState = MutableStateFlow<LocationServiceState>(LocationServiceState.Disabled)
+    private val _isMutatingState = MutableStateFlow(false)
+    private val _errorMessage = MutableStateFlow<String?>(null)
 
-    private val backendStatusFlow = combine(
-        _backendStatusText,
+    private val backendReachabilityFlow = combine(
         _isBackendAvailable,
+        _backendStatusText,
         _backendNotice
-    ) { text, isAvail, notice ->
-        Triple(text, isAvail, notice)
+    ) { isAvail, statusText, notice ->
+        Triple(isAvail, statusText, notice)
+    }
+
+    private val mutationFlow = combine(
+        _isMutatingState,
+        _errorMessage
+    ) { isMutating, err ->
+        isMutating to err
+    }
+
+    private val stateSliceFlow = combine(
+        _driverState,
+        backendReachabilityFlow,
+        mutationFlow
+    ) { dState, (isAvail, statusText, notice), (isMutating, err) ->
+        StateSlice(dState, isAvail, statusText, notice, isMutating, err)
     }
 
     val uiState: StateFlow<DriverHomeUiState> = combine(
-        backendStatusFlow,
+        stateSliceFlow,
         permissionCoordinator.permissionState,
         _locationServiceState,
-        trackingCoordinator?.trackingState ?: MutableStateFlow(TrackingState.Stopped),
-        trackingCoordinator?.lastSample ?: MutableStateFlow(null)
-    ) { (backendText, isBackendAvail, notice), permState, locSvcState, trackState, lastSample ->
-        val canStart = isBackendAvail &&
-            permState is PermissionState.Granted &&
-            locSvcState is LocationServiceState.Enabled &&
-            (trackState is TrackingState.Stopped || trackState is TrackingState.Error)
-
+        trackingCoordinator.trackingState,
+        combine(trackingCoordinator.lastSample, driverLocationUploader.uploadState) { sample, upload ->
+            sample to upload
+        }
+    ) { slice, permState, locSvcState, trackState, (sample, upload) ->
         DriverHomeUiState.Content(
-            backendStatusText = backendText,
-            isBackendAvailable = isBackendAvail,
-            backendNotice = notice,
+            driverState = slice.driverState,
+            isBackendAvailable = slice.isBackendAvailable,
+            backendStatusText = slice.backendStatusText,
+            backendNotice = slice.backendNotice,
             permissionState = permState,
             locationServiceState = locSvcState,
             trackingState = trackState,
-            lastSample = lastSample,
-            canStartTracking = canStart
+            lastSample = sample,
+            uploadState = upload,
+            isMutatingState = slice.isMutating,
+            errorMessage = slice.errorMessage
         )
     }.stateIn(
         scope = viewModelScope,
@@ -69,10 +108,21 @@ class DriverHomeViewModel(
         initialValue = DriverHomeUiState.Content()
     )
 
+    init {
+        fetchDriverState()
+    }
+
     fun onAction(action: DriverHomeUiAction) {
         when (action) {
-            is DriverHomeUiAction.Refresh -> refresh()
-            is DriverHomeUiAction.DismissError -> Unit
+            is DriverHomeUiAction.Refresh -> {
+                _errorMessage.value = null
+                fetchDriverState()
+            }
+            is DriverHomeUiAction.DismissError -> {
+                _errorMessage.value = null
+            }
+            is DriverHomeUiAction.GoOnline -> goOnline()
+            is DriverHomeUiAction.GoOffline -> goOffline()
             is DriverHomeUiAction.UpdatePermissionResult -> {
                 permissionCoordinator.onPermissionResult(
                     coarseGranted = action.coarseGranted,
@@ -87,14 +137,6 @@ class DriverHomeViewModel(
                     LocationServiceState.Disabled
                 }
             }
-            is DriverHomeUiAction.StartTracking -> {
-                if (_isBackendAvailable.value) {
-                    trackingCoordinator?.startTracking(viewModelScope)
-                }
-            }
-            is DriverHomeUiAction.StopTracking -> {
-                trackingCoordinator?.stopTracking()
-            }
             is DriverHomeUiAction.RequestPermission -> {
                 permissionCoordinator.markRequestInitiated()
             }
@@ -103,9 +145,109 @@ class DriverHomeViewModel(
         }
     }
 
-    private fun refresh() {
-        _isBackendAvailable.value = false
-        _backendStatusText.value = "Dispatch status unavailable"
-        _backendNotice.value = "Driver dispatch service is disconnected. Background matching is currently unavailable."
+    private fun fetchDriverState() {
+        viewModelScope.launch {
+            driverRepository.getDriverState().fold(
+                onSuccess = { state ->
+                    _driverState.value = state
+                    _isBackendAvailable.value = true
+                    _backendStatusText.value = when (state.status) {
+                        DriverStatus.OFFLINE -> "Dispatch Connected — Offline"
+                        DriverStatus.AVAILABLE -> "Dispatch Connected — Available"
+                        DriverStatus.RESERVED -> "Dispatch Connected — Reserved"
+                        DriverStatus.ON_TRIP -> "Dispatch Connected — On Trip"
+                    }
+                    _backendNotice.value = null
+                },
+                onFailure = {
+                    _isBackendAvailable.value = false
+                    _backendStatusText.value = "Dispatch status unavailable"
+                    if (_driverState.value != null) {
+                        _backendNotice.value = "Dispatch service unreachable. Showing last known state."
+                    } else {
+                        _backendNotice.value = "Driver dispatch service is disconnected. Background matching is currently unavailable."
+                    }
+                }
+            )
+        }
+    }
+
+    private fun goOnline() {
+        val content = uiState.value as? DriverHomeUiState.Content ?: return
+        if (!content.canGoOnline) return
+
+        _isMutatingState.value = true
+        _errorMessage.value = null
+
+        viewModelScope.launch {
+            driverRepository.goOnline().fold(
+                onSuccess = { state ->
+                    _driverState.value = state
+                    _isBackendAvailable.value = true
+                    _backendStatusText.value = "Dispatch Connected — Available"
+                    _backendNotice.value = null
+                    _isMutatingState.value = false
+
+                    val started = trackingCoordinator.startTracking(viewModelScope)
+                    if (!started && trackingCoordinator.trackingState.value !is TrackingState.Running) {
+                        _errorMessage.value = "Online dispatch confirmed, but background location tracking failed to start. Please check location settings."
+                    }
+                },
+                onFailure = { error ->
+                    _isMutatingState.value = false
+                    _isBackendAvailable.value = false
+                    _errorMessage.value = error.message ?: "Failed to go online: dispatch service is currently unavailable."
+                }
+            )
+        }
+    }
+
+    private fun goOffline() {
+        val content = uiState.value as? DriverHomeUiState.Content ?: return
+        if (!content.canGoOffline) return
+
+        _isMutatingState.value = true
+        _errorMessage.value = null
+
+        viewModelScope.launch {
+            driverRepository.goOffline().fold(
+                onSuccess = { state ->
+                    _driverState.value = state
+                    _isBackendAvailable.value = true
+                    _backendStatusText.value = "Dispatch Connected — Offline"
+                    _backendNotice.value = null
+                    _isMutatingState.value = false
+
+                    try {
+                        trackingCoordinator.stopTracking()
+                    } catch (e: Exception) {
+                        _errorMessage.value = "Went offline on dispatch, but local tracking stop failed: ${e.message}"
+                    }
+                },
+                onFailure = { error ->
+                    _isMutatingState.value = false
+                    _errorMessage.value = error.message ?: "Failed to go offline: backend operation failed."
+                }
+            )
+        }
+    }
+
+    companion object {
+        fun provideFactory(
+            driverRepository: DriverRepository,
+            driverLocationUploader: DriverLocationUploader,
+            trackingCoordinator: DriverTrackingCoordinator,
+            permissionCoordinator: PermissionCoordinator = PermissionCoordinator()
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return DriverHomeViewModel(
+                    driverRepository = driverRepository,
+                    driverLocationUploader = driverLocationUploader,
+                    trackingCoordinator = trackingCoordinator,
+                    permissionCoordinator = permissionCoordinator
+                ) as T
+            }
+        }
     }
 }

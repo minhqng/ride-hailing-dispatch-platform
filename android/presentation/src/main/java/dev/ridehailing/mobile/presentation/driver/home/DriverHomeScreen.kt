@@ -18,11 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationPrecision
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.location.LocationUploadState
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
@@ -42,8 +43,8 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
  */
 @Composable
 fun DriverHomeScreen(
-    modifier: Modifier = Modifier,
-    viewModel: DriverHomeViewModel = viewModel()
+    viewModel: DriverHomeViewModel,
+    modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -100,13 +101,47 @@ fun DriverHomeScreenContent(
                             .padding(bottom = Spacing.medium)
                     )
 
+                    val (chipLabel, chipStyle) = when {
+                        uiState.driverState?.status == DriverStatus.AVAILABLE -> "Driver Online" to StatusStyle.SUCCESS
+                        uiState.driverState?.status == DriverStatus.OFFLINE -> "Driver Offline" to StatusStyle.WARNING
+                        uiState.driverState?.status == DriverStatus.RESERVED -> "Driver Reserved" to StatusStyle.NEUTRAL
+                        uiState.driverState?.status == DriverStatus.ON_TRIP -> "Driver On Trip" to StatusStyle.SUCCESS
+                        uiState.isBackendAvailable -> "Dispatch Connected" to StatusStyle.NEUTRAL
+                        else -> "Dispatch Offline" to StatusStyle.WARNING
+                    }
+
                     StatusChip(
-                        label = if (uiState.isBackendAvailable) "Online Dispatch" else "Dispatch Offline",
-                        style = if (uiState.isBackendAvailable) StatusStyle.SUCCESS else StatusStyle.WARNING,
+                        label = chipLabel,
+                        style = chipStyle,
                         modifier = Modifier.padding(bottom = Spacing.large)
                     )
 
-                    // Dimension 1: Backend Driver Status
+                    if (uiState.errorMessage != null) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = Spacing.medium),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer
+                            )
+                        ) {
+                            Column(modifier = Modifier.padding(Spacing.medium)) {
+                                Text(
+                                    text = "Notice",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                                Text(
+                                    text = uiState.errorMessage,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(top = Spacing.extraSmall)
+                                )
+                            }
+                        }
+                    }
+
+                    // Dimension 1: Backend Driver Status & Authoritative State
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -117,15 +152,22 @@ fun DriverHomeScreenContent(
                     ) {
                         Column(modifier = Modifier.padding(Spacing.medium)) {
                             Text(
-                                text = "Dispatch Service",
+                                text = "Dispatch & Driver State",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            val driverStatusText = uiState.driverState?.status?.name ?: "UNKNOWN (Not Loaded)"
+                            Text(
+                                text = "Driver Authority: $driverStatusText",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (uiState.driverState != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = Spacing.small)
+                            )
                             Text(
                                 text = uiState.backendStatusText,
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = if (uiState.isBackendAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(top = Spacing.small)
+                                modifier = Modifier.padding(top = Spacing.extraSmall)
                             )
                             if (uiState.backendNotice != null) {
                                 Text(
@@ -240,7 +282,37 @@ fun DriverHomeScreenContent(
                         }
                     }
 
-                    // Dimension 4: Tracking Lifecycle State
+                    // Dimension 4: Telemetry Upload Seam State
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = Spacing.medium),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(Spacing.medium)) {
+                            Text(
+                                text = "Telemetry Upload Health",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            val uploadText = when (val u = uiState.uploadState) {
+                                is LocationUploadState.Idle -> "Upload Seam: Idle"
+                                is LocationUploadState.Buffering -> "Upload Seam: Buffering (${u.count} samples)"
+                                is LocationUploadState.Unavailable -> "Upload Seam: Unavailable (${u.reason})"
+                                is LocationUploadState.Failed -> "Upload Seam: Failed (${u.message})"
+                            }
+                            Text(
+                                text = uploadText,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = Spacing.small)
+                            )
+                        }
+                    }
+
+                    // Dimension 5: Active Tracking & Dispatch Actions
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -270,26 +342,45 @@ fun DriverHomeScreenContent(
                                 modifier = Modifier.padding(top = Spacing.small)
                             )
 
-                            if (uiState.trackingState is TrackingState.Running) {
+                            if (uiState.isMutatingState) {
+                                Text(
+                                    text = "Updating dispatch state…",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = Spacing.small)
+                                )
+                            }
+
+                            if (uiState.driverState?.status == DriverStatus.AVAILABLE) {
                                 PrimaryButton(
-                                    text = "Stop Tracking",
-                                    onClick = { onAction(DriverHomeUiAction.StopTracking) },
+                                    text = "Go Offline",
+                                    onClick = { onAction(DriverHomeUiAction.GoOffline) },
+                                    enabled = uiState.canGoOffline,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(top = Spacing.medium)
                                 )
                             } else {
                                 PrimaryButton(
-                                    text = "Start Tracking",
-                                    onClick = { onAction(DriverHomeUiAction.StartTracking) },
-                                    enabled = uiState.canStartTracking,
+                                    text = "Go Online",
+                                    onClick = { onAction(DriverHomeUiAction.GoOnline) },
+                                    enabled = uiState.canGoOnline,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(top = Spacing.medium)
                                 )
-                                if (!uiState.canStartTracking) {
+                                if (!uiState.canGoOnline) {
+                                    val reason = when {
+                                        !uiState.isBackendAvailable -> "Dispatch service is disconnected."
+                                        uiState.driverState == null -> "Driver authority state is not yet loaded. Tap Refresh."
+                                        uiState.driverState.status != DriverStatus.OFFLINE -> "Driver is currently ${uiState.driverState.status.name}."
+                                        uiState.permissionState !is PermissionState.Granted -> "Location permission must be granted."
+                                        uiState.locationServiceState !is LocationServiceState.Enabled -> "Device location switch is turned off."
+                                        uiState.isMutatingState -> "Operation in progress."
+                                        else -> "Requirements to go online not met."
+                                    }
                                     Text(
-                                        text = "Tracking requires connected dispatch service and granted location settings.",
+                                        text = "Cannot go online: $reason",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(top = Spacing.small)
