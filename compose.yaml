@@ -145,6 +145,11 @@ services:
         ASSEMBLY_NAME: Matching
     ports:
       - "127.0.0.1:${MATCHING_PORT:-8084}:8080"
+    environment:
+      # Matching-owned database only (W5 Slice 2 durable state). Password
+      # arrives from .env; never commit credentials. Required: without it
+      # /health/ready truthfully reports NOT READY.
+      ConnectionStrings__MatchingDatabase: Host=postgres;Database=${POSTGRES_DB_MATCHING:-matching_db};Username=matching_app;Password=${MATCHING_DB_PASSWORD:?set in .env}
 
   payment:
     <<: *backend
