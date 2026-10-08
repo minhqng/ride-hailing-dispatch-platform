@@ -1,0 +1,44 @@
+package dev.ridehailing.mobile.presentation.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import androidx.navigation.navigation
+import androidx.navigation.toRoute
+
+/**
+ * Type-safe Driver navigation graph (D-W02-01).
+ * Registers DriverHome, DriverOffer, DriverTrip, and TripDetail destinations.
+ * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
+ */
+fun NavGraphBuilder.driverNavGraph() {
+    navigation<DriverGraph>(
+        startDestination = DriverHome
+    ) {
+        composable<DriverHome> {
+            dev.ridehailing.mobile.presentation.driver.home.DriverHomeScreen()
+        }
+        composable<DriverOffer> { backStackEntry ->
+            val route = backStackEntry.toRoute<DriverOffer>()
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Driver Offer: ${route.tripId}")
+            }
+        }
+        composable<DriverTrip> { backStackEntry ->
+            val route = backStackEntry.toRoute<DriverTrip>()
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Driver Trip: ${route.tripId}")
+            }
+        }
+        composable<TripDetail> { backStackEntry ->
+            val route = backStackEntry.toRoute<TripDetail>()
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Trip Detail: ${route.tripId}")
+            }
+        }
+    }
+}
