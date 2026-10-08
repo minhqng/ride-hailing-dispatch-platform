@@ -15,3 +15,17 @@ Receipt PENDING/CAPTURE_PENDING means checking status, never definite failure.
 The amount/currency originate in the trusted Trip/Fare request, not mobile input.
 Trip decides Trip transitions; these events never write its database. A/D still
 need to approve the wire contract and connect the authenticated receipt route.
+
+## Reconciliation and explicit retry
+
+GET `/dev/payment/operations/{key}/reconcile` reads durable outcome without calling
+the provider. POST `/dev/payment/operations/{key}/retry` with `{"mode":"SUCCESS"}`
+executes pending work under its existing key and immutable request. Both require
+PostgreSQL and Development. A missing operation returns 404; retry response is
+current state (inspect the body, not HTTP 200 alone). A lost response after effect
+commit reconciles to that existing result. This is the transactional simulator,
+not an external financial provider. Saga scheduling belongs to A.
+
+`RideHailing.Payment` Meter exposes idempotency, unknown, reconciliation and mode
+outcome counters without per-trip/operation tags. N=10/50/100 tests synchronize
+callers and assert operation/event counts in PostgreSQL for all three effect types.

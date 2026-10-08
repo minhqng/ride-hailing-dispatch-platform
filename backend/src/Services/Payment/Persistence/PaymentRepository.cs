@@ -19,6 +19,35 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
         string operationKey, Guid tripId, PaymentOperationType type, long amountMinor,
         string currency, PaymentProviderMode mode, DateTimeOffset now, TimeSpan? delay = null,
         string? authorizationOperationKey = null, CancellationToken cancellationToken = default)
+        => await ExecuteCoreAsync(operationKey, tripId, type, amountMinor, currency, mode, now, delay,
+            authorizationOperationKey, false, cancellationToken);
+
+    public async Task<PaymentCommandResult?> RetryAsync(string operationKey, PaymentProviderMode mode,
+        CancellationToken cancellationToken = default)
+    {
+        var operation = await GetAsync(operationKey, cancellationToken);
+        if (operation is null) return null;
+        return await ExecuteCoreAsync(operationKey, operation.TripId, operation.OperationType,
+            operation.AmountMinor, operation.Currency, mode, DateTimeOffset.UtcNow, null,
+            operation.AuthorizationOperationKey, true, cancellationToken);
+    }
+
+    public async Task<PaymentReconciliation> ReconcileAsync(string operationKey, CancellationToken cancellationToken = default)
+    {
+        var operation = await GetAsync(operationKey, cancellationToken);
+        PaymentTelemetry.Reconciliations.Add(1);
+        return new(operationKey, operation is null ? "NOT_FOUND" : operation.State switch
+        {
+            PaymentOperationState.Authorized => "AUTHORIZED", PaymentOperationState.AuthFailed => "DECLINED",
+            PaymentOperationState.Captured => "CAPTURED", PaymentOperationState.Voided => "VOIDED",
+            PaymentOperationState.RequiresReview => "REQUIRES_REVIEW", _ => "PENDING"
+        }, operation?.CurrentResult());
+    }
+
+    private async Task<PaymentCommandResult> ExecuteCoreAsync(string operationKey, Guid tripId,
+        PaymentOperationType type, long amountMinor, string currency, PaymentProviderMode mode,
+        DateTimeOffset now, TimeSpan? delay, string? authorizationOperationKey, bool retry,
+        CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -30,7 +59,8 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
             $"SELECT {Columns} FROM payment_operations WHERE trip_id=@TripId OR operation_key=@OperationKey",
             new { TripId = tripId, OperationKey = operationKey }, transaction, cancellationToken: cancellationToken));
         var ledger = new PaymentDatabase(rows.Select(x => x.ToDomain()));
-        var result = ledger.Execute(operationKey, tripId, type, amountMinor, currency, mode, now, delay, authorizationOperationKey);
+        var result = retry ? ledger.Retry(operationKey, mode, now, delay)
+            : ledger.Execute(operationKey, tripId, type, amountMinor, currency, mode, now, delay, authorizationOperationKey);
         if (result.Disposition != PaymentCommandDisposition.Conflict)
         {
             var operation = ledger.Snapshot().Single(x => x.OperationKey == operationKey);
@@ -54,6 +84,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
                         paymentEvent.OccurredAt }, transaction, cancellationToken: cancellationToken));
         }
         await transaction.CommitAsync(cancellationToken);
+        PaymentTelemetry.Record(result, mode);
         return result;
     }
 
