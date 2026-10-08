@@ -6,4 +6,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- B-W05-01: reuse the centrally-pinned Redis client (W4). No new client library. -->
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+
+  <!-- Test seam only: deterministic taxonomy tests read the internal failure
+       classifier. No behavior or public surface change. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>Matching.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
 </Project>
