@@ -1,0 +1,88 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
+
+namespace RideHailing.Messaging;
+
+public sealed class MessageHandlingException(FailureClass failure) : Exception("Classified message handling failure.")
+{
+    public FailureClass Failure { get; } = failure;
+}
+
+public static class ManualAckConsumer
+{
+    // handler must finish its durable transaction before returning. No automatic
+    // transaction or dedup is implied: the business owner implements both locally.
+    public static async Task RunAsync<T>(IConnection connection, string queue,
+        Func<MessageEnvelopeV1<T>, CancellationToken, Task> handler, CancellationToken cancellationToken,
+        Action? onAcknowledged = null)
+    {
+        if (!RabbitTopologyV1.Queues.Any(x => x.Name == queue)) throw new ArgumentException("Unknown owned queue.");
+        await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+        await using var failures = await FailureRouter.CreateAsync(connection, cancellationToken: cancellationToken);
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await channel.BasicQosAsync(0, RetryPolicy.Default.Prefetch, false, cancellationToken);
+        var consumer = new AsyncEventingBasicConsumer(channel);
+        consumer.ShutdownAsync += (_, _) => { completion.TrySetException(new IOException("Consumer channel closed.")); stopping.Cancel(); return Task.CompletedTask; };
+        consumer.UnregisteredAsync += (_, _) => { completion.TrySetException(new IOException("Consumer registration cancelled.")); stopping.Cancel(); return Task.CompletedTask; };
+        consumer.ReceivedAsync += async (_, delivery) =>
+        {
+            var body = delivery.Body.ToArray();
+            MessageEnvelopeV1<T>? message = null;
+            var now = DateTimeOffset.UtcNow;
+            try
+            {
+                var headers = new Dictionary<string, string?>();
+                foreach (var name in new[] { TraceContextHeaders.TraceParent, TraceContextHeaders.TraceState })
+                    if (delivery.BasicProperties.Headers?.TryGetValue(name, out var value) == true)
+                        headers[name] = value is byte[] bytes ? Encoding.UTF8.GetString(bytes) : value as string;
+                using var span = MessagingTrace.Source.StartActivity("messaging.process", ActivityKind.Consumer, TraceContextHeaders.Extract(headers));
+                span?.SetTag("messaging.system", "rabbitmq");
+                try
+                {
+                    message = JsonSerializer.Deserialize<MessageEnvelopeV1<T>>(body, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                    if (message is null) throw new JsonException();
+                    message.Validate();
+                    if (delivery.BasicProperties.MessageId != message.MessageId.ToString("D")) throw new JsonException();
+                }
+                catch (Exception ex) when (ex is JsonException or ArgumentException)
+                { throw new MessageHandlingException(FailureClass.PermanentSchema); }
+                if (FailureRouter.Attempt(delivery.BasicProperties) > RetryPolicy.Default.MaxAttempts)
+                    throw new MessageHandlingException(FailureClass.PermanentSchema);
+                await handler(message, stopping.Token);
+                stopping.Token.ThrowIfCancellationRequested();
+                await channel.BasicAckAsync(delivery.DeliveryTag, false, stopping.Token);
+                onAcknowledged?.Invoke();
+            }
+            catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }
+            catch (Exception error)
+            {
+                try
+                {
+                    var failureClass = error is MessageHandlingException classified ? classified.Failure : FailureClass.TransientDependency;
+                    var firstFailure = now;
+                    if (delivery.BasicProperties.Headers?.TryGetValue("rh-first-failure", out var firstValue) == true)
+                    {
+                        var text = firstValue is byte[] bytes ? Encoding.UTF8.GetString(bytes) : firstValue as string;
+                        if (DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)) firstFailure = parsed;
+                    }
+                    var metadata = new FailureMetadata(message?.MessageId.ToString("D") ?? delivery.BasicProperties.MessageId
+                        ?? Convert.ToHexString(SHA256.HashData(body)), message?.MessageType ?? delivery.BasicProperties.Type ?? "Malformed",
+                        message?.SchemaVersion ?? 0, message?.CorrelationId ?? delivery.BasicProperties.CorrelationId ?? "unavailable",
+                        FailureRouter.Attempt(delivery.BasicProperties), failureClass, firstFailure, now);
+                    await failures.TransferAsync(queue, body, delivery.BasicProperties, metadata, stopping.Token);
+                    await channel.BasicAckAsync(delivery.DeliveryTag, false, stopping.Token);
+                }
+                catch (Exception transferError) { completion.TrySetException(transferError); stopping.Cancel(); }
+            }
+        };
+        await channel.BasicConsumeAsync(queue, autoAck: false, consumer: consumer, cancellationToken: cancellationToken);
+        try { await completion.Task.WaitAsync(cancellationToken); }
+        finally { stopping.Cancel(); }
+    }
+}

@@ -17,4 +17,5 @@
 
 
 
+  <ItemGroup><ProjectReference Include="../../BuildingBlocks/Messaging/Messaging.csproj" /></ItemGroup>
 </Project>

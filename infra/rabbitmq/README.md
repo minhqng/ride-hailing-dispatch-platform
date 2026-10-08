@@ -35,6 +35,29 @@ messageId and business key. Never replay everything or silently create new IDs.
 Original event payloads must obey the no-secret contract; failure headers exclude
 exception text and arbitrary headers. FCM failure is delivery retry, not Trip retry.
 
+## W8 runtime lifecycle
+
+`ConfirmedPublisher.CreateAsync` owns a confirm-tracking channel, serializes its
+publishes, sets persistent/mandatory properties and propagates W3C headers. The
+result is Confirmed, Nacked, Unroutable or Unknown. UNKNOWN is never evidence of
+non-delivery: callers retain the original identity and reconcile/retry safely.
+
+`ManualAckConsumer.RunAsync<T>` owns a manual-ACK channel. The awaited handler
+must commit its local transaction before returning. Cancellation or uncertain
+failure transfer faults/stops the run and disposes the channel without ACK, so
+unacked work becomes redeliverable. Consumer cancellation is observable to the
+host. Configure `RideHailing.Messaging` in the host's OTel sources to export spans.
+
+Payment's hosted worker demonstrates AuthorizePayment -> PostgreSQL operation +
+event -> ACK. It starts in Compose with broker settings and retries connection
+setup at most three times with delay before host failure. Broker recovery is not
+silently layered on business retries. Publisher confirm and consumer ACK protect
+different boundaries. General consumer dedup/Outbox relay remains W9+ work.
+
+A/B walkthrough: publish confirmed but consumer not committed; process killed
+before commit; commit completed but ACK lost; transfer to DLQ confirmed but original
+ACK lost. For each, preserve messageId/operationKey and identify who owns recovery.
+Notification payloads remain resource hints for client refetch, never business truth.
 ## Critical dead-letter retention and existing volumes
 
 Payment main/retry quorum queues use `x-dead-letter-strategy=at-least-once` and
