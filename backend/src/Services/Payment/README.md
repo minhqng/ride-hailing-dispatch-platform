@@ -29,3 +29,7 @@ not an external financial provider. Saga scheduling belongs to A.
 `RideHailing.Payment` Meter exposes idempotency, unknown, reconciliation and mode
 outcome counters without per-trip/operation tags. N=10/50/100 tests synchronize
 callers and assert operation/event counts in PostgreSQL for all three effect types.
+
+`python scripts/test/payment-smoke.py` requires a disposable Compose project: it
+sends SIGKILL to Payment for authorize/capture/void, restarts the service and checks
+stable provider/result identity. Do not run it against a shared demo instance.
