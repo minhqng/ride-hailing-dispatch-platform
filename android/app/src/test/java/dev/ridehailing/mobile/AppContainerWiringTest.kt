@@ -4,12 +4,15 @@ import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.di.DataModule
 import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
 import dev.ridehailing.mobile.data.driver.RealDriverRepository
+import dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepository
+import dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepository
 import dev.ridehailing.mobile.data.location.FixtureDriverLocationUploader
 import dev.ridehailing.mobile.data.location.RealDriverLocationUploader
 import dev.ridehailing.mobile.data.trip.FixtureTripRepository
 import dev.ridehailing.mobile.data.trip.RealTripRepository
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.auth.SessionProvider
+import dev.ridehailing.mobile.di.AppContainer
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -105,6 +108,7 @@ class AppContainerWiringTest {
         )
         val driverRepo = DataModule.createDriverRepository(config)
         val uploader = DataModule.createDriverLocationUploader(config)
+        val offerRepo = DataModule.createDriverOfferRepository(config)
         assertTrue(
             "Debug build with useFixtures=true should bind FixtureDriverRepository",
             driverRepo is FixtureDriverRepository
@@ -112,6 +116,10 @@ class AppContainerWiringTest {
         assertTrue(
             "Debug build with useFixtures=true should bind FixtureDriverLocationUploader",
             uploader is FixtureDriverLocationUploader
+        )
+        assertTrue(
+            "Debug build with useFixtures=true should bind FixtureDriverOfferRepository",
+            offerRepo is FixtureDriverOfferRepository
         )
     }
 
@@ -123,6 +131,7 @@ class AppContainerWiringTest {
         )
         val driverRepo = DataModule.createDriverRepository(config)
         val uploader = DataModule.createDriverLocationUploader(config)
+        val offerRepo = DataModule.createDriverOfferRepository(config)
         assertTrue(
             "Debug build with useFixtures=false should bind RealDriverRepository now that the W05 Driver HTTP seam is mapped",
             driverRepo is RealDriverRepository
@@ -130,6 +139,10 @@ class AppContainerWiringTest {
         assertTrue(
             "Debug build with useFixtures=false should bind RealDriverLocationUploader now that the W05 telemetry route is mapped",
             uploader is RealDriverLocationUploader
+        )
+        assertTrue(
+            "Debug build with useFixtures=false should bind UnavailableDriverOfferRepository",
+            offerRepo is UnavailableDriverOfferRepository
         )
     }
 
@@ -142,6 +155,7 @@ class AppContainerWiringTest {
         )
         val driverRepo = DataModule.createDriverRepository(config)
         val uploader = DataModule.createDriverLocationUploader(config)
+        val offerRepo = DataModule.createDriverOfferRepository(config)
         assertTrue(
             "Release builds must strictly bind RealDriverRepository and ignore useFixtures=true",
             driverRepo is RealDriverRepository
@@ -150,6 +164,10 @@ class AppContainerWiringTest {
             "Release builds must strictly bind RealDriverLocationUploader and ignore useFixtures=true",
             uploader is RealDriverLocationUploader
         )
+        assertTrue(
+            "Release builds must strictly bind UnavailableDriverOfferRepository and ignore useFixtures=true",
+            offerRepo is UnavailableDriverOfferRepository
+        )
     }
 
     @Test
@@ -157,6 +175,7 @@ class AppContainerWiringTest {
         val defaultConfig = TransportConfig()
         val driverRepo = DataModule.createDriverRepository(defaultConfig)
         val uploader = DataModule.createDriverLocationUploader(defaultConfig)
+        val offerRepo = DataModule.createDriverOfferRepository(defaultConfig)
         assertTrue(
             "Default TransportConfig must bind RealDriverRepository now that the W05 Driver HTTP seam is mapped",
             driverRepo is RealDriverRepository
@@ -165,5 +184,17 @@ class AppContainerWiringTest {
             "Default TransportConfig must bind RealDriverLocationUploader now that the W05 telemetry route is mapped",
             uploader is RealDriverLocationUploader
         )
+        assertTrue(
+            "Default TransportConfig must bind UnavailableDriverOfferRepository",
+            offerRepo is UnavailableDriverOfferRepository
+        )
+    }
+
+    @Test
+    fun `AppContainer interface declares driverOfferRepository property`() {
+        val hasDriverOfferRepo = AppContainer::class.java.methods.any {
+            it.name == "getDriverOfferRepository"
+        }
+        assertTrue("AppContainer must expose driverOfferRepository", hasDriverOfferRepo)
     }
 }
