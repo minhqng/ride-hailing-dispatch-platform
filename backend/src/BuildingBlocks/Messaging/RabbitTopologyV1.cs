@@ -42,6 +42,10 @@ public static class RabbitTopologyV1
         foreach (var queue in Queues)
         {
             var dead = queue.Name + ".dead";
+            foreach (var suffix in new[] { ".reconcile", ".rejected" })
+                await channel.QueueDeclareAsync(queue.Name + suffix, durable: true, exclusive: false, autoDelete: false,
+                    arguments: new Dictionary<string, object?> { ["x-queue-type"] = queue.Critical ? "quorum" : "classic" },
+                    cancellationToken: cancellationToken);
             await channel.QueueDeclareAsync(dead, durable: true, exclusive: false, autoDelete: false,
                 arguments: new Dictionary<string, object?> { ["x-queue-type"] = queue.Critical ? "quorum" : "classic" },
                 cancellationToken: cancellationToken);
@@ -57,7 +61,7 @@ public static class RabbitTopologyV1
             await channel.QueueDeclareAsync(queue.Name + ".retry", durable: true, exclusive: false, autoDelete: false,
                 arguments: new Dictionary<string, object?> {
                     ["x-queue-type"] = queue.Critical ? "quorum" : "classic",
-                    ["x-message-ttl"] = 5000,
+                    ["x-message-ttl"] = RetryPolicy.Default.DelayMilliseconds,
                     ["x-dead-letter-exchange"] = "", ["x-dead-letter-routing-key"] = queue.Name
                 }, cancellationToken: cancellationToken);
         }
