@@ -1,3 +1,4 @@
+using Payment;
 using Npgsql;
 using Payment.Domain;
 using Payment.Persistence;
@@ -29,6 +30,12 @@ else if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironmen
 else
 {
     throw new InvalidOperationException("A Payment-owned database connection string is required outside Development/Testing.");
+}
+if (builder.Configuration.GetValue<bool>("Messaging:Enabled"))
+{
+    if (string.IsNullOrWhiteSpace(paymentConnectionString)) throw new InvalidOperationException("Message handling requires durable Payment storage.");
+    builder.Services.AddSingleton<PaymentMessageHandler>();
+    builder.Services.AddHostedService<PaymentMessageWorker>();
 }
 var app = builder.Build();
 

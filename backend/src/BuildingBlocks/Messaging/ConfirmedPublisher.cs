@@ -1,0 +1,52 @@
+using System.Diagnostics;
+using System.Text.Json;
+using RabbitMQ.Client;
+using RabbitMQ.Client.Exceptions;
+
+namespace RideHailing.Messaging;
+
+public enum PublishOutcome { Confirmed, Nacked, Unroutable, Unknown }
+public static class MessagingTrace
+{
+    public static readonly ActivitySource Source = new("RideHailing.Messaging", "1.0.0");
+}
+
+public sealed class ConfirmedPublisher : IAsyncDisposable
+{
+    private readonly IChannel _channel;
+    private readonly SemaphoreSlim _gate = new(1);
+    private ConfirmedPublisher(IChannel channel) => _channel = channel;
+    public static async Task<ConfirmedPublisher> CreateAsync(IConnection connection, CancellationToken cancellationToken = default) =>
+        new(await connection.CreateChannelAsync(new CreateChannelOptions(true, true), cancellationToken));
+
+    public async Task<PublishOutcome> PublishAsync<T>(string exchange, string routingKey, MessageEnvelopeV1<T> message,
+        CancellationToken cancellationToken = default)
+    {
+        message.Validate();
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(message, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            using var span = MessagingTrace.Source.StartActivity("messaging.publish", ActivityKind.Producer);
+            span?.SetTag("messaging.system", "rabbitmq");
+            span?.SetTag("messaging.destination.name", exchange);
+            var properties = new BasicProperties { Persistent = true, ContentType = "application/json",
+                MessageId = message.MessageId.ToString("D"), Type = message.MessageType, CorrelationId = message.CorrelationId,
+                Headers = TraceContextHeaders.Capture().ToDictionary(x => x.Key, x => (object?)x.Value) };
+            try
+            {
+                await _channel.BasicPublishAsync(exchange, routingKey, mandatory: true, properties, bytes, cancellationToken);
+                span?.SetTag("messaging.publish.outcome", "confirmed");
+                return PublishOutcome.Confirmed;
+            }
+            catch (PublishException ex) { return ex.IsReturn ? PublishOutcome.Unroutable : PublishOutcome.Nacked; }
+            catch (Exception ex) when (ex is OperationCanceledException or IOException or RabbitMQClientException)
+            {
+                span?.SetStatus(ActivityStatusCode.Error, "publish-outcome-unknown");
+                return PublishOutcome.Unknown;
+            }
+        }
+        finally { _gate.Release(); }
+    }
+    public async ValueTask DisposeAsync() { await _channel.DisposeAsync(); _gate.Dispose(); }
+}
