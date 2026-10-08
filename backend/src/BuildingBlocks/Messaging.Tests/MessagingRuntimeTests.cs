@@ -19,7 +19,16 @@ public sealed class MessagingRuntimeTests
         var message = new MessageEnvelopeV1<object>(Guid.NewGuid(), "Test", 1, DateTimeOffset.UtcNow, "flow", null, "aggregate", 1, new { });
         Assert.Equal(PublishOutcome.Unroutable, await publisher.PublishAsync("", "missing", message));
         Assert.Equal(PublishOutcome.Confirmed, await publisher.PublishAsync("", "bounded", message));
-        Assert.Equal(PublishOutcome.Nacked, await publisher.PublishAsync("", "bounded", message));
+        // Quorum length-limit enforcement may overshoot by a small number of
+        // messages while its replicated log applies the limit. Require a NACK
+        // within a bounded number of confirmed writes, not on the exact second write.
+        var overflow = PublishOutcome.Confirmed;
+        for (var attempt = 0; attempt < 20 && overflow == PublishOutcome.Confirmed; attempt++)
+        {
+            overflow = await publisher.PublishAsync("", "bounded", message);
+            if (overflow == PublishOutcome.Confirmed) await Task.Delay(50);
+        }
+        Assert.Equal(PublishOutcome.Nacked, overflow);
         await connection.CloseAsync();
         Assert.Equal(PublishOutcome.Unknown, await publisher.PublishAsync("", "bounded", message));
     }
