@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Payment.Contracts;
 using Dapper;
 using Npgsql;
 using Payment.Domain;
@@ -42,6 +44,14 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
                     OperationType = operation.OperationType.ToString(), operation.AmountMinor, operation.Currency,
                     operation.RequestFingerprint, operation.AuthorizationOperationKey, State = operation.State.ToString(), operation.ProviderEffectId, operation.ProviderErrorCode,
                     operation.CreatedAt, operation.UpdatedAt }, transaction, cancellationToken: cancellationToken));
+            if (PaymentEventV1.From(operation) is { } paymentEvent)
+                await connection.ExecuteAsync(new CommandDefinition("""
+                    INSERT INTO payment_events(message_id, operation_id, message_type, payload, created_at)
+                    VALUES (@MessageId, @OperationId, @MessageType, CAST(@Payload AS jsonb), @OccurredAt)
+                    ON CONFLICT (message_id) DO NOTHING
+                    """, new { paymentEvent.MessageId, paymentEvent.OperationId, paymentEvent.MessageType,
+                        Payload = JsonSerializer.Serialize(paymentEvent, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
+                        paymentEvent.OccurredAt }, transaction, cancellationToken: cancellationToken));
         }
         await transaction.CommitAsync(cancellationToken);
         return result;

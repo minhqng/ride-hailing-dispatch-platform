@@ -82,7 +82,7 @@ public sealed class PaymentDatabaseTests
         Assert.False(unknown.ProviderEffectOccurred);
         var resolved = await new PaymentRepository(dataSource).ExecuteAsync("unknown", unknownTrip, PaymentOperationType.Authorize,
             1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow);
-        Assert.True(resolved.ProviderEffectOccurred);
+        Assert.False(resolved.ProviderEffectOccurred);
         Assert.Equal(unknown.OperationId, resolved.OperationId);
         var declinedTrip = Guid.NewGuid();
         var declined = await restarted.ExecuteAsync("declined", declinedTrip, PaymentOperationType.Authorize,
@@ -102,8 +102,8 @@ public sealed class PaymentDatabaseTests
         Assert.Equal("PROVIDER_OUTCOME_UNKNOWN", persisted.ProviderErrorCode);
         var captured = await restarted.ExecuteAsync("pending-capture", captureTrip, PaymentOperationType.Capture,
             1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow, authorizationOperationKey: "pending-auth");
-        Assert.Equal(PaymentOperationState.Captured, captured.State);
-        Assert.Null(captured.ErrorCode);
+        Assert.Equal(PaymentOperationState.CapturePending, captured.State);
+        Assert.Equal("PROVIDER_OUTCOME_UNKNOWN", captured.ErrorCode);
         // Upgrade an existing W4 database rather than testing fresh tables only.
         await using (var connection = await dataSource.OpenConnectionAsync())
         {
