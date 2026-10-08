@@ -167,8 +167,13 @@ services:
       Database__Name: payment_db
       Database__Username: payment_app
       Database__Password: ${PAYMENT_DB_PASSWORD:?set in .env}
+      Messaging__Enabled: "true"
+      Messaging__Host: rabbitmq
+      Messaging__Username: ${RABBITMQ_USER:-ride}
+      Messaging__Password: ${RABBITMQ_PASSWORD:?set in .env}
     depends_on:
       postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
   notification:
     build:
