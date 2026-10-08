@@ -7,6 +7,7 @@ namespace Matching.Infrastructure;
 /// </summary>
 public sealed record MatchingDbOptions
 {
+    public const string ConnectionStringName = "MatchingDatabase";
     public string Host { get; init; } = Environment.GetEnvironmentVariable("POSTGRES_HOST") ?? "postgres";
     public string Database { get; init; } = Environment.GetEnvironmentVariable("POSTGRES_DB_MATCHING") ?? "matching_db";
     public string Username { get; init; } = "matching_app";

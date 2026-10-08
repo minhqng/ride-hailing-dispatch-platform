@@ -60,7 +60,7 @@ public abstract record DiscoveryOutcome
 /// (driver:candidates, driver:projection:{id}, derivedStatus,
 /// aggregateVersion, capturedAt). No Driver assembly reference by design.
 /// </summary>
-public sealed class CandidateDiscoveryAdapter
+public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
 {
     public const string CandidatesGeoKey = "driver:candidates";
 
