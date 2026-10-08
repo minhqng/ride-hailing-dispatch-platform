@@ -24,7 +24,7 @@ public sealed class PaymentDatabase
             {
                 if (existing.RequestFingerprint != proposed.RequestFingerprint)
                     return Conflict(existing, "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST");
-                return existing.Execute(mode, now, delay);
+                return existing.CurrentResult();
             }
             var tripOperations = _operations.Values.Where(x => x.TripId == tripId).ToArray();
             if (tripOperations.Any(x => x.OperationType is PaymentOperationType.Capture or PaymentOperationType.Void))

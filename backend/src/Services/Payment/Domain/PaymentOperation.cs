@@ -118,6 +118,8 @@ public sealed class PaymentOperation
         }, now);
     }
 
+    public PaymentCommandResult CurrentResult() => Result(PaymentCommandDisposition.ExistingResult);
+
     public PaymentCommandResult Execute(PaymentProviderMode mode, DateTimeOffset now, TimeSpan? delay = null)
     {
         if (now < UpdatedAt) now = UpdatedAt;
