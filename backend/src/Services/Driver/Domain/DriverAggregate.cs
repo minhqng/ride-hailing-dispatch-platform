@@ -2,8 +2,12 @@ namespace Driver.Domain;
 
 /// <summary>
 /// Pure Driver aggregate for W04 (B-W04-01).
-/// Domain state guards only. No DB/OCC/fencing — those arrive W06/W07.
-/// Version increments on every legal transition; illegal transitions rejected.
+/// Domain state guards only: legal source state + version increment.
+/// No persistence, no DB/OCC, no reservation identity fencing — those
+/// arrive W06/W07. Calling these methods alone never reserves, releases,
+/// or moves a driver authoritatively; they are structural primitives the
+/// future fenced commands will reuse. Version increments on every legal
+/// transition; illegal transitions are rejected without mutation.
 /// </summary>
 public sealed class DriverAggregate
 {
@@ -39,6 +43,14 @@ public sealed class DriverAggregate
         return true;
     }
 
+    /// <summary>
+    /// W4 structural guard only (AVAILABLE → RESERVED). A production
+    /// reservation additionally requires W06 OCC (expected-version
+    /// conditional update) plus W06/W07 reservation identity
+    /// (tripId + reservationId fencing, same-R replay, conflict vs unknown).
+    /// This method provides none of that and must not be mistaken for
+    /// ReserveDriver.
+    /// </summary>
     public bool TryReserve()
     {
         // Domain guard only (AVAILABLE → RESERVED). DB OCC + identity fencing arrive W06/W07.
@@ -48,6 +60,13 @@ public sealed class DriverAggregate
         return true;
     }
 
+    /// <summary>
+    /// W4 structural guard only (RESERVED → AVAILABLE/OFFLINE). Production
+    /// release additionally requires the exact current
+    /// (tripId + reservationId) fence (W07): a stale release must be a
+    /// no-op, never free a newer reservation. This method carries no
+    /// reservation identity and must not be mistaken for fenced release.
+    /// </summary>
     public bool TryRelease(bool goOffline = false)
     {
         if (Status != DriverStatus.Reserved) return false;
@@ -56,6 +75,12 @@ public sealed class DriverAggregate
         return true;
     }
 
+    /// <summary>
+    /// W4 structural guard only (RESERVED → ON_TRIP). Production trip start
+    /// additionally requires the current assignment context
+    /// (tripId + matchingRound + reservationId) plus Trip-side guards
+    /// (W07/W10). This method verifies state shape only.
+    /// </summary>
     public bool TryMarkOnTrip()
     {
         if (Status != DriverStatus.Reserved) return false;

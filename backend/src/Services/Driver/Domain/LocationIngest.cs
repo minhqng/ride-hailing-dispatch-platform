@@ -34,11 +34,24 @@ public static class LocationValidator
 
 /// <summary>
 /// Duplicate message identity guard (B-W04-04). Same messageId → safe no-op.
-/// In-memory only for W04; durable dedup arrives with persistence work.
+///
+/// PROCESS-LOCAL OPTIMIZATION ONLY, not correctness authority: this instance
+/// suppresses duplicate handling inside one process. Distributed
+/// replay/reorder authority lives in the server-side projection guard
+/// (<see cref="ProjectionGuard"/> + the atomic Redis function), which applies
+/// per-key regardless of which process delivers the packet. Thread-safe for
+/// shared/singleton lifetimes.
 /// </summary>
 public sealed class LocationDedup
 {
     private readonly HashSet<string> _seen = new(StringComparer.Ordinal);
+    private readonly object _gate = new();
 
-    public bool TryAdd(string messageId) => _seen.Add(messageId);
+    public bool TryAdd(string messageId)
+    {
+        lock (_gate)
+        {
+            return _seen.Add(messageId);
+        }
+    }
 }

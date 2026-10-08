@@ -14,7 +14,11 @@ public sealed record DriverProjection(
     string LastLocationMessageId);
 
 /// <summary>
-/// Pure reorder guards for RHI-011/012 (B-W04-07). Real-Redis execution blocked on C packages.
+/// Pure reorder guards for RHI-011/012 (B-W04-07). These mirror the ordering
+/// predicates inside the atomic Redis function for unit-level reasoning;
+/// the function itself is the distributed authority (real-Redis proof in
+/// DriverProjectionRedisTests). Corrupt stored metadata is NOT representable
+/// here — the function degrades safely on it server-side.
 /// </summary>
 public static class ProjectionGuard
 {

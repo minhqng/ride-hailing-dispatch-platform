@@ -3,8 +3,10 @@ using Driver.Infrastructure;
 
 namespace Driver.Tests;
 
-// B-W04-05/06/07: metadata shape + atomic script + reorder guards (RHI-011/012).
-// Real-Redis execution blocked on client package (owner C); guards tested pure here.
+// B-W04-05/06/07: metadata shape + reorder guards (RHI-011/012).
+// Pure ordering predicates mirror the server-side function; executable
+// real-Redis proof lives in DriverProjectionRedisTests. The shape test below
+// is supplementary structure evidence, not atomicity proof.
 public sealed class ProjectionGuardTests
 {
     [Fact]
@@ -55,12 +57,13 @@ public sealed class ProjectionGuardTests
     [Fact]
     public void RedisFunction_AtomicGuardShape()
     {
-        var s = RedisProjectionFunction.Script;
+        var s = RedisProjectionFunction.LibrarySource;
+        Assert.Contains("#!lua name=driver_projection_v1", s);
+        Assert.Contains("redis.register_function('update_driver_projection'", s);
         Assert.Contains("aggregateVersion", s);
         Assert.Contains("deviceSessionId", s);
         Assert.Contains("capturedAt", s);
         Assert.Contains("GEOADD", s);
         Assert.Contains("ZREM", s);
-        Assert.Contains("if ver < storedVer", s);
     }
 }

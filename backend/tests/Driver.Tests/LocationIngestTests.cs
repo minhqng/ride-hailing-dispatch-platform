@@ -48,4 +48,20 @@ public sealed class LocationIngestTests
         Assert.False(dedup.TryAdd("m1"));
         Assert.True(dedup.TryAdd("m2"));
     }
+
+    [Fact]
+    public void ConcurrentDuplicateMessageId_ExactlyOneWinner()
+    {
+        // Process-local optimization may be shared across handlers: exactly
+        // one caller wins per messageId, with no lost or duplicated wins.
+        var dedup = new LocationDedup();
+        var wins = 0;
+        Parallel.For(0, 64, _ =>
+        {
+            if (dedup.TryAdd("m-shared"))
+                Interlocked.Increment(ref wins);
+        });
+        Assert.Equal(1, wins);
+        Assert.False(dedup.TryAdd("m-shared"));
+    }
 }

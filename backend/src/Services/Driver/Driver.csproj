@@ -6,4 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- W4 executable Redis projection path (derived only, never authority). -->
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+
 </Project>
