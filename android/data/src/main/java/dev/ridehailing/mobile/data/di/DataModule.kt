@@ -17,9 +17,12 @@ import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
 import dev.ridehailing.mobile.data.driver.UnavailableDriverRepository
 import dev.ridehailing.mobile.data.location.FixtureDriverLocationUploader
 import dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploader
+import dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepository
+import dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepository
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
@@ -70,6 +73,16 @@ object DataModule {
             FixtureDriverLocationUploader()
         } else {
             UnavailableDriverLocationUploader()
+        }
+    }
+
+    fun createDriverOfferRepository(config: TransportConfig): DriverOfferRepository {
+        // Enforces ARCH-RH-004: Release builds never bind fixtures.
+        // Binds UnavailableDriverOfferRepository in release and normal debug while backend offer wire is unmapped.
+        return if (config.isDebug && config.useFixtures) {
+            FixtureDriverOfferRepository()
+        } else {
+            UnavailableDriverOfferRepository()
         }
     }
 
