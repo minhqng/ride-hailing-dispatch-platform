@@ -1,9 +1,20 @@
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using OpenTelemetry.Metrics;
 using Payment;
 using Npgsql;
 using Payment.Domain;
 using Payment.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddOpenTelemetry().ConfigureResource(resource => resource.AddService("ride-hailing-payment"))
+    .WithTracing(traces => {
+        traces.AddAspNetCoreInstrumentation().AddSource("RideHailing.Messaging");
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])) traces.AddOtlpExporter();
+    }).WithMetrics(metrics => {
+        metrics.AddMeter("RideHailing.Payment", "RideHailing.Messaging");
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])) metrics.AddOtlpExporter();
+    });
 var paymentConnectionString = builder.Configuration.GetConnectionString("Payment")
     ?? Environment.GetEnvironmentVariable("PAYMENT_DB_CONNECTION_STRING");
 if (string.IsNullOrWhiteSpace(paymentConnectionString) && builder.Configuration["Database:Host"] is { } databaseHost)
