@@ -172,6 +172,8 @@ services:
       Database__Name: payment_db
       Database__Username: payment_app
       Database__Password: ${PAYMENT_DB_PASSWORD:?set in .env}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
       Messaging__Enabled: "true"
       Messaging__Host: rabbitmq
       Messaging__Username: ${RABBITMQ_USER:-ride}
