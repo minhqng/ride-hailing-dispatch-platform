@@ -93,6 +93,26 @@ if (app.Environment.IsDevelopment())
         }
     }).WithName("DevelopmentPaymentOperation");
 
+    app.MapGet("/dev/payment/operations/{operationKey}/reconcile", async Task<IResult> (
+        string operationKey, IServiceProvider services, CancellationToken cancellationToken) =>
+    {
+        if (services.GetService<PaymentRepository>() is not { } repository)
+            return Results.Problem("Reconciliation requires the durable Payment database.", statusCode: 503);
+        var result = await repository.ReconcileAsync(operationKey, cancellationToken);
+        return result.Outcome == "NOT_FOUND" ? Results.NotFound(result) : Results.Ok(result);
+    });
+
+    app.MapPost("/dev/payment/operations/{operationKey}/retry", async Task<IResult> (
+        string operationKey, PaymentRetry request, IServiceProvider services, CancellationToken cancellationToken) =>
+    {
+        if (!Enum.TryParse<PaymentProviderMode>(request.Mode?.Replace("_", ""), true, out var mode) || !Enum.IsDefined(mode))
+            return Results.BadRequest(new { code = "INVALID_PROVIDER_MODE" });
+        if (services.GetService<PaymentRepository>() is not { } repository)
+            return Results.Problem("Retry requires the durable Payment database.", statusCode: 503);
+        var result = await repository.RetryAsync(operationKey, mode, cancellationToken);
+        return result is null ? Results.NotFound() : Results.Ok(result);
+    });
+
     app.MapGet("/dev/payment/operations", async (IServiceProvider services, CancellationToken cancellationToken) =>
     {
         var operations = services.GetService<PaymentRepository>() is { } repository
@@ -135,6 +155,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+public sealed record PaymentRetry(string Mode);
 
 public sealed record PaymentCommand(
     Guid TripId,

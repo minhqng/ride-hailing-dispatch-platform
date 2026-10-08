@@ -45,6 +45,16 @@ public sealed class PaymentDatabase
         }
     }
 
+    public PaymentCommandResult Retry(string operationKey, PaymentProviderMode mode, DateTimeOffset now, TimeSpan? delay = null)
+    {
+        lock (_gate)
+        {
+            if (!_operations.TryGetValue(operationKey, out var operation))
+                throw new KeyNotFoundException("Payment operation not found.");
+            return operation.Execute(mode, now, delay);
+        }
+    }
+
     private static PaymentCommandResult Conflict(PaymentOperation operation, string code) =>
         new(PaymentCommandDisposition.Conflict, operation.State, operation.Id,
             operation.ProviderEffectOccurred, operation.ProviderEffectId, code);
