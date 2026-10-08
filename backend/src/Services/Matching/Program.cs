@@ -2,12 +2,43 @@
 // W03 (B-W03-02/B-W03-06): boundary + owned-DB/Redis config + Driver client shell + health only.
 // W05 Slice 1 (B-W05-01/03): derived Redis discovery + versioned server policy (pure computation,
 // no durability, no reservation).
+// W05 Slice 2: Matching-owned PostgreSQL durability (round + frozen snapshot + READY ledger).
+// Durable matching execution REQUIRES the Matching database: the host registers
+// the full durable-readiness graph (context, clock, discovery, application
+// service) only when a Matching-owned connection string is configured
+// (ConnectionStrings:MatchingDatabase), and /health/ready reports NOT READY
+// without it. /health/live stays green for process bootstrap either way.
+// (Deviation note: Trip/Driver foundation hosts keep readiness green without
+// a database because no foundation capability requires one yet; Slice 2 is
+// the first capability whose execution is impossible without its database,
+// so its readiness must say so.) No auto-migration at startup: tests migrate
+// explicitly; deployment migration strategy belongs to repository/platform
+// conventions.
+using Matching.Application;
 using Matching.Domain;
 using Matching.Infrastructure;
+using Matching.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(new MatchingDbOptions());
+var matchingConnection = builder.Configuration.GetConnectionString(MatchingDbContext.ConnectionStringName);
+var matchingDbConfigured = !string.IsNullOrWhiteSpace(matchingConnection);
+if (matchingDbConfigured)
+{
+    builder.Services.AddDbContext<MatchingDbContext>(options => options.UseNpgsql(matchingConnection));
+    // Production clock for the single frozen evaluatedAt read per round.
+    builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+    // Single shared adapter instance serves both the concrete Slice-1 type
+    // and the narrow Slice-2 discovery seam.
+    builder.Services.AddSingleton<ICandidateDiscoverySource>(sp => sp.GetRequiredService<CandidateDiscoveryAdapter>());
+    // Scoped application service: per-operation state only, fresh
+    // DbContexts per call; all dependencies are singletons so no
+    // scoped-into-singleton violation. Resolvable only when the required
+    // Matching database is configured — never falsely usable without it.
+    builder.Services.AddScoped<MatchingRoundService>();
+}
 builder.Services.AddSingleton(new MatchingRedisOptions());
 // B-W05-03: server-side policy only. Validated at startup so bad static
 // config fails deployment, never random per-request calls.
@@ -38,7 +69,13 @@ builder.Services.AddHttpClient<DriverApiClient>(c =>
 var app = builder.Build();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "matching" }));
-app.MapGet("/health/ready", () => Results.Ok(new { status = "ready", service = "matching" }));
+// Ready = required W5 durability configuration present. Without
+// ConnectionStrings:MatchingDatabase no durable round can execute, so ready
+// is truthfully NOT READY (503); this dials nothing (config presence only,
+// no DB/Redis connection at startup).
+app.MapGet("/health/ready", () => matchingDbConfigured
+    ? Results.Ok(new { status = "ready", service = "matching" })
+    : Results.Json(new { status = "not-ready", service = "matching", reason = "missing-required:MatchingDatabase" }, statusCode: 503));
 app.MapGet("/info", () => Results.Ok(new { service = "matching", status = "foundation" }));
 
 app.Run();

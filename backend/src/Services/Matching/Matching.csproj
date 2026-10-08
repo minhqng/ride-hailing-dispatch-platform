@@ -9,6 +9,11 @@
   <ItemGroup>
     <!-- B-W05-01: reuse the centrally-pinned Redis client (W4). No new client library. -->
     <PackageReference Include="StackExchange.Redis" />
+    <!-- Slice 2: Matching-owned PostgreSQL durability (EF + Npgsql provider,
+         centrally pinned — no new version pins). Design is build-time only. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="All" />
   </ItemGroup>
 
   <!-- Test seam only: deterministic taxonomy tests read the internal failure
