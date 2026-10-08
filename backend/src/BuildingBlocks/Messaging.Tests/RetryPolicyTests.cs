@@ -1,0 +1,77 @@
+using RabbitMQ.Client;
+using RideHailing.Messaging;
+using Testcontainers.RabbitMq;
+
+namespace Messaging.Tests;
+
+public sealed class RetryPolicyTests
+{
+    [Theory]
+    [InlineData(FailureClass.TransientDependency, 1, FailureAction.Retry)]
+    [InlineData(FailureClass.TransientDependency, 3, FailureAction.DeadLetter)]
+    [InlineData(FailureClass.PermanentSchema, 1, FailureAction.DeadLetter)]
+    [InlineData(FailureClass.DomainConflict, 1, FailureAction.Reject)]
+    [InlineData(FailureClass.Duplicate, 1, FailureAction.Acknowledge)]
+    [InlineData(FailureClass.UnknownSideEffect, 1, FailureAction.Reconcile)]
+    [InlineData(FailureClass.AuthOrConfiguration, 1, FailureAction.DeadLetter)]
+    public void Failure_classes_have_one_explicit_owner(FailureClass failure, int attempt, FailureAction action) =>
+        Assert.Equal(action, RetryPolicy.Default.Decide(failure, attempt));
+
+    [Fact]
+    public async Task Poison_is_parked_once_and_healthy_message_is_not_starved()
+    {
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build(); await broker.StartAsync();
+        var factory = new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) };
+        await using var connection = await factory.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
+        await RabbitTopologyV1.DeclareAsync(channel);
+        await using var router = await FailureRouter.CreateAsync(connection);
+        var queue = "payment.commands.v1";
+        await channel.BasicPublishAsync("", queue, true, new BasicProperties { Persistent = true, MessageId = "poison" }, new byte[] { 1 });
+        await channel.BasicPublishAsync("", queue, true, new BasicProperties { Persistent = true, MessageId = "healthy" }, new byte[] { 2 });
+        var bad = await GetAsync(channel, queue);
+        var now = DateTimeOffset.UtcNow;
+        var action = await router.TransferAsync(queue, bad.Body, bad.BasicProperties,
+            new("poison", "Unsupported", 99, "flow", 1, FailureClass.PermanentSchema, now, now));
+        Assert.Equal(FailureAction.DeadLetter, action);
+        await channel.BasicAckAsync(bad.DeliveryTag, false);
+        var good = await GetAsync(channel, queue); Assert.Equal("healthy", good.BasicProperties.MessageId);
+        await channel.BasicAckAsync(good.DeliveryTag, false);
+        var parked = await GetAsync(channel, queue + ".dead"); Assert.Equal("poison", parked.BasicProperties.MessageId);
+        Assert.Equal(1, FailureRouter.Attempt(parked.BasicProperties));
+        await channel.BasicAckAsync(parked.DeliveryTag, false);
+        Assert.Null(await channel.BasicGetAsync(queue, false));
+    }
+
+    [Fact]
+    public async Task Transient_delivery_has_finite_delayed_attempts()
+    {
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build(); await broker.StartAsync();
+        await using var connection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
+        await RabbitTopologyV1.DeclareAsync(channel); await using var router = await FailureRouter.CreateAsync(connection);
+        const string queue = "payment.commands.v1";
+        await channel.BasicPublishAsync("", queue, true, new BasicProperties { Persistent = true, MessageId = "retry" }, new byte[] { 1 });
+        for (var attempt = 1; attempt <= 3; attempt++)
+        {
+            var delivery = await GetAsync(channel, queue); Assert.Equal(attempt, FailureRouter.Attempt(delivery.BasicProperties));
+            var now = DateTimeOffset.UtcNow;
+            var action = await router.TransferAsync(queue, delivery.Body, delivery.BasicProperties,
+                new("retry", "AuthorizePayment", 1, "flow", attempt, FailureClass.TransientDependency, now, now));
+            Assert.Equal(attempt < 3 ? FailureAction.Retry : FailureAction.DeadLetter, action);
+            await channel.BasicAckAsync(delivery.DeliveryTag, false);
+        }
+        var dead = await GetAsync(channel, queue + ".dead"); Assert.Equal(3, FailureRouter.Attempt(dead.BasicProperties));
+    }
+
+    internal static async Task<BasicGetResult> GetAsync(IChannel channel, string queue)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        while (true)
+        {
+            var result = await channel.BasicGetAsync(queue, false, timeout.Token);
+            if (result is not null) return result;
+            await Task.Delay(50, timeout.Token);
+        }
+    }
+}
