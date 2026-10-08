@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- B-W05-01: real-Redis proof uses the centrally-pinned Testcontainers.Redis. -->
+    <PackageReference Include="Testcontainers.Redis" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/Services/Matching/Matching.csproj" />
   </ItemGroup>
 
