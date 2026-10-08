@@ -24,3 +24,11 @@ CREATE INDEX IF NOT EXISTS ix_payment_operations_trip_id
 ALTER TABLE payment_operations ADD COLUMN IF NOT EXISTS provider_error_code text NULL;
 UPDATE payment_operations SET provider_error_code = 'PROVIDER_DECLINED'
 WHERE state IN ('AuthFailed', 'RequiresReview') AND provider_error_code IS NULL;
+
+CREATE TABLE IF NOT EXISTS payment_events (
+    message_id uuid PRIMARY KEY,
+    operation_id uuid NOT NULL REFERENCES payment_operations(id),
+    message_type text NOT NULL,
+    payload jsonb NOT NULL,
+    created_at timestamptz NOT NULL
+);
