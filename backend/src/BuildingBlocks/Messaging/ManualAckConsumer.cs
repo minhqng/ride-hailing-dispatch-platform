@@ -35,6 +35,7 @@ public static class ManualAckConsumer
             var body = delivery.Body.ToArray();
             MessageEnvelopeV1<T>? message = null;
             var now = DateTimeOffset.UtcNow;
+            var handlerCommitted = false;
             try
             {
                 var headers = new Dictionary<string, string?>();
@@ -55,11 +56,19 @@ public static class ManualAckConsumer
                 if (FailureRouter.Attempt(delivery.BasicProperties) > RetryPolicy.Default.MaxAttempts)
                     throw new MessageHandlingException(FailureClass.PermanentSchema);
                 await handler(message, stopping.Token);
+                handlerCommitted = true;
                 stopping.Token.ThrowIfCancellationRequested();
                 await channel.BasicAckAsync(delivery.DeliveryTag, false, stopping.Token);
                 onAcknowledged?.Invoke();
             }
             catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }
+            catch (Exception error) when (handlerCommitted)
+            {
+                // An ACK/observer failure cannot undo the business commit. Stop
+                // this channel; any redelivery retains the original identity.
+                completion.TrySetException(error);
+                stopping.Cancel();
+            }
             catch (Exception error)
             {
                 try
