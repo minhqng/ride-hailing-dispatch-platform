@@ -3,6 +3,9 @@
 // W05 Slice 1 (B-W05-01/03): derived Redis discovery + versioned server policy (pure computation,
 // no durability, no reservation).
 // W05 Slice 2: Matching-owned PostgreSQL durability (round + frozen snapshot + READY ledger).
+// W07 U1: Matching-local durable attempt-state foundation (READY→IN_FLIGHT,
+// IN_FLIGHT→UNKNOWN, dual gating, ordered progression, restart inspection).
+// Driver-independent: no Driver HTTP, no Trip writes, no transport/worker.
 // Durable matching execution REQUIRES the Matching database: the host registers
 // the full durable-readiness graph (context, clock, discovery, application
 // service) only when a Matching-owned connection string is configured
@@ -38,6 +41,11 @@ if (matchingDbConfigured)
     // scoped-into-singleton violation. Resolvable only when the required
     // Matching database is configured — never falsely usable without it.
     builder.Services.AddScoped<MatchingRoundService>();
+    // W7 U1 local claim/uncertainty/recovery primitive. Driver-independent,
+    // no network I/O, no background worker. Same DB-gate as the round
+    // service: unresolvable without ConnectionStrings:MatchingDatabase.
+    // Uses the shared TimeProvider singleton for updated_at.
+    builder.Services.AddScoped<MatchingAttemptClaimService>();
 }
 builder.Services.AddSingleton(new MatchingRedisOptions());
 // B-W05-03: server-side policy only. Validated at startup so bad static
