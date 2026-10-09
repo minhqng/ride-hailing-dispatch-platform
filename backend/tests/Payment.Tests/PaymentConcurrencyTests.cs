@@ -73,4 +73,44 @@ public sealed class PaymentConcurrencyTests(PaymentFixture fixture) : IClassFixt
         Assert.True(retried.ProviderEffectOccurred);
         Assert.Equal("NOT_FOUND", (await restarted.ReconcileAsync(Guid.NewGuid().ToString())).Outcome);
     }
+    [Theory]
+    [InlineData(PaymentOperationType.Authorize, PaymentProviderMode.TimeoutBeforeEffect)]
+    [InlineData(PaymentOperationType.Capture, PaymentProviderMode.TimeoutBeforeEffect)]
+    [InlineData(PaymentOperationType.Void, PaymentProviderMode.TimeoutBeforeEffect)]
+    [InlineData(PaymentOperationType.Authorize, PaymentProviderMode.TimeoutAfterEffect)]
+    [InlineData(PaymentOperationType.Capture, PaymentProviderMode.TimeoutAfterEffect)]
+    [InlineData(PaymentOperationType.Void, PaymentProviderMode.TimeoutAfterEffect)]
+    public async Task Concurrent_recovery_and_reconcile_preserve_one_effect(PaymentOperationType type, PaymentProviderMode mode)
+    {
+        var repo = new PaymentRepository(fixture.Source);
+        var key = Guid.NewGuid().ToString();
+        var trip = Guid.NewGuid();
+        var auth = key + "-auth";
+        if (type != PaymentOperationType.Authorize)
+            await repo.ExecuteAsync(auth, trip, PaymentOperationType.Authorize, 1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow);
+        var first = await repo.ExecuteAsync(key, trip, type, 1000, "USD", mode, DateTimeOffset.UtcNow,
+            authorizationOperationKey: type == PaymentOperationType.Authorize ? null : auth);
+        var before = (await repo.GetAsync(key, CancellationToken.None))!;
+        for (var i = 0; i < 3; i++) await repo.ReconcileAsync(key);
+        var after = (await repo.GetAsync(key, CancellationToken.None))!;
+        Assert.Equal(before.UpdatedAt, after.UpdatedAt);
+        Assert.Equal(before.CurrentResult(), after.CurrentResult());
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tasks = Enumerable.Range(0, 100).Select(async _ => {
+            await gate.Task;
+            return (await repo.RetryAsync(key, PaymentProviderMode.Success))!;
+        }).ToArray();
+        gate.SetResult();
+        var results = await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.All(results, result => { Assert.Equal(first.OperationId, result.OperationId); Assert.True(result.ProviderEffectOccurred); });
+        Assert.Single(results.Select(x => x.ProviderEffectId).Distinct());
+        Assert.Equal(mode == PaymentProviderMode.TimeoutBeforeEffect ? 1 : 0,
+            results.Count(x => x.Disposition == PaymentCommandDisposition.Applied));
+        await using var connection = await fixture.Source.OpenConnectionAsync();
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>("SELECT count(*) FROM payment_operations WHERE operation_key=@key", new { key }));
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
+            "SELECT count(*) FROM payment_events WHERE operation_id=@id AND message_type=@name",
+            new { id = first.OperationId, name = type switch { PaymentOperationType.Authorize => "PaymentAuthorized", PaymentOperationType.Capture => "PaymentCaptured", _ => "PaymentVoided" } }));
+    }
+
 }
