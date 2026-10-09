@@ -15,10 +15,18 @@ public sealed class MatchingDbContext : DbContext
     // Physical constraint names. The application service narrows
     // PostgreSQL 23505 handling to exactly RoundPkName: any other unique
     // violation (attempt PK, reservation UNIQUE, unexpected) stays loud.
+    // U1 adds RoundClaimIndexName: the partial-unique defense covering
+    // (trip_id, matching_round) WHERE status IN
+    // ('IN_FLIGHT','UNKNOWN','RESERVED'). Only that index may ever be
+    // classified as claim contention, and only after re-reading canonical
+    // state; every other 23505 stays loud.
     public const string RoundPkName = "PK_matching_rounds";
     public const string AttemptPkName = "PK_matching_attempts";
     public const string ReservationUniqueName = "UQ_matching_attempts_reservation_id";
     public const string AttemptRoundFkName = "FK_matching_attempts_round";
+    public const string AttemptStatusCheckW5Name = "CK_matching_attempts_status_w5";
+    public const string AttemptStatusCheckW7Name = "CK_matching_attempts_status_w7";
+    public const string RoundClaimIndexName = "UX_matching_attempts_round_claim";
 
     public MatchingDbContext(DbContextOptions<MatchingDbContext> options)
         : base(options)
@@ -71,11 +79,26 @@ public sealed class MatchingDbContext : DbContext
             entity.Property(a => a.ObservedDriverVersion).HasColumnName("observed_driver_version");
             entity.Property(a => a.Status).HasColumnName("status").IsRequired().HasMaxLength(32);
             entity.Property(a => a.CreatedAt).HasColumnName("created_at");
+            entity.Property(a => a.UpdatedAt).HasColumnName("updated_at");
 
             // One reservation identity maps to one logical attempt ever
             // (docs/00 §5.1, docs/01 §1.3 rule 2): a duplicate persisted
             // reservationId is always a defect, never replay convergence.
             entity.HasIndex(a => a.ReservationId).IsUnique().HasDatabaseName(ReservationUniqueName);
+
+            // U1 dual-gate defense-in-depth (docs/01 RHI-008): at most one
+            // unresolved-or-winning owner per (trip_id, matching_round).
+            // Covers IN_FLIGHT (claimed intent), UNKNOWN (inconclusive), and
+            // RESERVED (confirmed winner fence) so a RESERVED row keeps
+            // protecting the round after IN_FLIGHT→RESERVED. REJECTED rows are
+            // conclusively non-winning and excluded, permitting ordered
+            // progression. Transactional claim logic remains the primary gate;
+            // this index is the database-level backstop for writers that skip
+            // the round lock.
+            entity.HasIndex(a => new { a.TripId, a.MatchingRound })
+                .IsUnique()
+                .HasDatabaseName(RoundClaimIndexName)
+                .HasFilter("status IN ('IN_FLIGHT', 'UNKNOWN', 'RESERVED')");
 
             // Same-service FK only: attempt rows cannot exist without their
             // canonical round/snapshot. No Trip / Driver FK by design.
@@ -87,12 +110,18 @@ public sealed class MatchingDbContext : DbContext
 
             // Ordinal is a dense 0-based position, never remapped. Version 0
             // is valid per the W4/Slice-1 contract, so the bound is >= 0.
-            // W5 owns only READY.
+            // W7 U1 expands the attempt CHECK to the full local vocabulary:
+            // READY (persisted, unclaimed), IN_FLIGHT (durable intent),
+            // UNKNOWN (durable uncertainty, never auto-rejected), RESERVED
+            // (conclusive success, production-written only with trustworthy
+            // Driver evidence in a later slice), REJECTED (conclusive
+            // rejection, same authority rule). U1 production mutates only
+            // READY→IN_FLIGHT and IN_FLIGHT→UNKNOWN.
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_matching_attempts_ordinal_nonnegative", "ordinal >= 0");
                 t.HasCheckConstraint("CK_matching_attempts_version_nonnegative", "observed_driver_version >= 0");
-                t.HasCheckConstraint("CK_matching_attempts_status_w5", "status IN ('READY')");
+                t.HasCheckConstraint(AttemptStatusCheckW7Name, "status IN ('READY', 'IN_FLIGHT', 'UNKNOWN', 'RESERVED', 'REJECTED')");
             });
         });
 
