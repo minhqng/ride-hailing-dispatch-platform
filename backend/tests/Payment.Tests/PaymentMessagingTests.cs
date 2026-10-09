@@ -68,4 +68,63 @@ public sealed class PaymentMessagingTests(PaymentFixture database) : IClassFixtu
         Assert.True(delivery.Redelivered); Assert.Equal(message.MessageId.ToString("D"), delivery.BasicProperties.MessageId);
         await channel.BasicAckAsync(delivery.DeliveryTag, false);
     }
+    [Theory]
+    [InlineData("empty-key")]
+    [InlineData("empty-trip")]
+    [InlineData("bad-amount")]
+    [InlineData("bad-currency")]
+    [InlineData("wrong-aggregate")]
+    [InlineData("missing-payload")]
+    public async Task Invalid_command_is_permanent_even_when_database_is_unreachable(string fault)
+    {
+        await using var source = Npgsql.NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=unreachable;Username=test;Timeout=1");
+        var trip = Guid.NewGuid();
+        var payload = new PaymentMessage(trip, "key", 1000, "USD");
+        payload = fault switch {
+            "empty-key" => payload with { OperationKey = "" },
+            "empty-trip" => payload with { TripId = Guid.Empty },
+            "bad-amount" => payload with { AmountMinor = -1 },
+            "bad-currency" => payload with { Currency = "bad-code" },
+            "missing-payload" => null!, _ => payload
+        };
+        var message = new MessageEnvelopeV1<PaymentMessage>(Guid.NewGuid(), "AuthorizePayment", 1, DateTimeOffset.UtcNow,
+            "flow", null, fault == "wrong-aggregate" ? "wrong" : trip.ToString("D"), 1, payload);
+        var error = await Assert.ThrowsAsync<MessageHandlingException>(() =>
+            new PaymentMessageHandler(new PaymentRepository(source)).HandleAsync(message, CancellationToken.None));
+        Assert.Equal(FailureClass.PermanentSchema, error.Failure);
+    }
+
+    [Fact]
+    public async Task Connection_loss_before_commit_is_observable_and_redelivers_original()
+    {
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build(); await broker.StartAsync();
+        var factory = new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()), AutomaticRecoveryEnabled = false };
+        await using var connection = await factory.CreateConnectionAsync();
+        await using (var channel = await connection.CreateChannelAsync()) await RabbitTopologyV1.DeclareAsync(channel);
+        await using var publisher = await ConfirmedPublisher.CreateAsync(connection);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var trip = Guid.NewGuid(); var key = Guid.NewGuid().ToString();
+        var message = new MessageEnvelopeV1<PaymentMessage>(Guid.NewGuid(), "AuthorizePayment", 1, DateTimeOffset.UtcNow,
+            "flow", null, trip.ToString("D"), 1, new(trip, key, 1000, "USD"));
+        var run = ManualAckConsumer.RunAsync<PaymentMessage>(connection, "payment.commands.v1", async (_, token) => {
+            entered.TrySetResult(); await Task.Delay(Timeout.Infinite, token);
+        }, timeout.Token);
+        await publisher.PublishAsync("", "payment.commands.v1", message);
+        await entered.Task.WaitAsync(timeout.Token);
+        await connection.CloseAsync();
+        await Assert.ThrowsAsync<IOException>(() => run);
+        Assert.Null(await new PaymentRepository(database.Source).GetAsync(key, timeout.Token));
+        await using var recovered = await factory.CreateConnectionAsync();
+        await using var reader = await recovered.CreateChannelAsync();
+        BasicGetResult? delivery;
+        do {
+            delivery = await reader.BasicGetAsync("payment.commands.v1", false, timeout.Token);
+            if (delivery is null) await Task.Delay(50, timeout.Token);
+        } while (delivery is null);
+        Assert.True(delivery.Redelivered);
+        Assert.Equal(message.MessageId.ToString("D"), delivery.BasicProperties.MessageId);
+        await reader.BasicAckAsync(delivery.DeliveryTag, false);
+    }
+
 }
