@@ -11,7 +11,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
     private const string Columns = """
         id, operation_key AS "OperationKey", trip_id AS "TripId",
         operation_type AS "OperationType", amount_minor AS "AmountMinor", currency,
-        request_fingerprint AS "RequestFingerprint", authorization_operation_key AS "AuthorizationOperationKey", state,
+        attempt_count AS "AttemptCount", request_fingerprint AS "RequestFingerprint", authorization_operation_key AS "AuthorizationOperationKey", state,
         provider_effect_id AS "ProviderEffectId", provider_error_code AS "ProviderErrorCode", created_at AS "CreatedAt", updated_at AS "UpdatedAt"
         """;
 
@@ -66,14 +66,14 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
             var operation = ledger.Snapshot().Single(x => x.OperationKey == operationKey);
             await connection.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO payment_operations
-                    (id,operation_key,trip_id,operation_type,amount_minor,currency,request_fingerprint,authorization_operation_key,state,provider_effect_id,provider_error_code,created_at,updated_at)
-                VALUES (@Id,@OperationKey,@TripId,@OperationType,@AmountMinor,@Currency,@RequestFingerprint,@AuthorizationOperationKey,@State,@ProviderEffectId,@ProviderErrorCode,@CreatedAt,@UpdatedAt)
+                    (id,operation_key,trip_id,operation_type,amount_minor,currency,request_fingerprint,authorization_operation_key,state,provider_effect_id,provider_error_code,attempt_count,created_at,updated_at)
+                VALUES (@Id,@OperationKey,@TripId,@OperationType,@AmountMinor,@Currency,@RequestFingerprint,@AuthorizationOperationKey,@State,@ProviderEffectId,@ProviderErrorCode,@AttemptCount,@CreatedAt,@UpdatedAt)
                 ON CONFLICT (operation_key) DO UPDATE SET
-                    state=EXCLUDED.state, provider_effect_id=EXCLUDED.provider_effect_id, provider_error_code=EXCLUDED.provider_error_code, updated_at=EXCLUDED.updated_at
+                    attempt_count=EXCLUDED.attempt_count, state=EXCLUDED.state, provider_effect_id=EXCLUDED.provider_effect_id, provider_error_code=EXCLUDED.provider_error_code, updated_at=EXCLUDED.updated_at
                 """, new { operation.Id, operation.OperationKey, operation.TripId,
                     OperationType = operation.OperationType.ToString(), operation.AmountMinor, operation.Currency,
                     operation.RequestFingerprint, operation.AuthorizationOperationKey, State = operation.State.ToString(), operation.ProviderEffectId, operation.ProviderErrorCode,
-                    operation.CreatedAt, operation.UpdatedAt }, transaction, cancellationToken: cancellationToken));
+                    operation.AttemptCount, operation.CreatedAt, operation.UpdatedAt }, transaction, cancellationToken: cancellationToken));
             if (PaymentEventV1.From(operation) is { } paymentEvent)
                 await connection.ExecuteAsync(new CommandDefinition("""
                     INSERT INTO payment_events(message_id, operation_id, message_type, payload, created_at)
@@ -107,6 +107,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
 
     private sealed class PaymentOperationRow
     {
+        public int AttemptCount { get; init; }
         public Guid Id { get; init; }
         public string OperationKey { get; init; } = string.Empty;
         public Guid TripId { get; init; }
@@ -128,7 +129,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
                 Enum.Parse<PaymentOperationType>(OperationType, ignoreCase: true),
                 AmountMinor, Currency,
                 Enum.Parse<PaymentOperationState>(State, ignoreCase: true),
-                ProviderEffectId, CreatedAt, UpdatedAt, AuthorizationOperationKey, ProviderErrorCode);
+                ProviderEffectId, CreatedAt, UpdatedAt, AuthorizationOperationKey, ProviderErrorCode, AttemptCount);
             if (operation.RequestFingerprint != RequestFingerprint)
                 throw new InvalidOperationException("Persisted Payment request fingerprint does not match the operation fields.");
             return operation;

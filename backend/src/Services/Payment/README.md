@@ -33,3 +33,12 @@ callers and assert operation/event counts in PostgreSQL for all three effect typ
 `python scripts/test/payment-smoke.py` requires a disposable Compose project: it
 sends SIGKILL to Payment for authorize/capture/void, restarts the service and checks
 stable provider/result identity. Do not run it against a shared demo instance.
+
+Capture recovery in the simulator has a durable budget of three provider attempts
+(initial attempt included). Timeout, transient failure or decline on the final
+attempt transitions to REQUIRES_REVIEW and stages PaymentRequiresReview atomically.
+Replay does not spend the budget; further automatic retries cannot perform an
+effect after review is required. Human resolution is a later owned workflow.
+This business budget is separate from broker delivery attempts. Trip completion
+is unchanged. Existing rows migrate to a lower bound of one attempt because old
+versions did not retain retry counts; exact historical counts cannot be recovered.
