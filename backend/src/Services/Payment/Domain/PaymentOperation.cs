@@ -12,6 +12,8 @@ public sealed class PaymentOperation
     private PaymentOperation() { }
 
 
+    public const int MaxCaptureAttempts = 3;
+    public int AttemptCount { get; private set; }
     public Guid Id { get; private set; }
     public string OperationKey { get; private set; } = string.Empty;
     public Guid TripId { get; private set; }
@@ -67,7 +69,7 @@ public sealed class PaymentOperation
     public static PaymentOperation Rehydrate(
         Guid id, string operationKey, Guid tripId, PaymentOperationType operationType,
         long amountMinor, string currency, PaymentOperationState state,
-        Guid? providerEffectId, DateTimeOffset createdAt, DateTimeOffset updatedAt, string? authorizationOperationKey = null, string? providerErrorCode = null)
+        Guid? providerEffectId, DateTimeOffset createdAt, DateTimeOffset updatedAt, string? authorizationOperationKey = null, string? providerErrorCode = null, int attemptCount = 0)
     {
         var op = Create(operationKey, tripId, operationType, amountMinor, currency, createdAt, authorizationOperationKey);
         if (id == Guid.Empty || updatedAt < createdAt)
@@ -86,6 +88,8 @@ public sealed class PaymentOperation
         var effectRequired = state is PaymentOperationState.Authorized or PaymentOperationState.Captured or PaymentOperationState.Voided;
         if (effectRequired != providerEffectId.HasValue)
             throw new ArgumentException("Provider effect identity is inconsistent with the payment state.");
+        if (attemptCount < 0) throw new ArgumentOutOfRangeException(nameof(attemptCount));
+        op.AttemptCount = attemptCount;
         op.Id = id;
         op.State = state;
         op.ProviderEffectId = providerEffectId;
@@ -102,7 +106,7 @@ public sealed class PaymentOperation
         RequestFingerprint == Fingerprint(tripId, type, amountMinor, currency, AuthorizationOperationKey);
 
     public PaymentOperation CopyForUpdate() => Rehydrate(Id, OperationKey, TripId, OperationType,
-        AmountMinor, Currency, State, ProviderEffectId, CreatedAt, UpdatedAt, AuthorizationOperationKey, ProviderErrorCode);
+        AmountMinor, Currency, State, ProviderEffectId, CreatedAt, UpdatedAt, AuthorizationOperationKey, ProviderErrorCode, AttemptCount);
 
     public void BeginAttempt(DateTimeOffset now)
     {
@@ -132,10 +136,12 @@ public sealed class PaymentOperation
         if (State == PaymentOperationState.NotStarted && OperationType != PaymentOperationType.Void)
             throw new InvalidOperationException("BeginAttempt is required before executing a provider operation.");
 
+        AttemptCount++;
         if (mode is PaymentProviderMode.TimeoutBeforeEffect or PaymentProviderMode.Transient503)
         {
             if (OperationType == PaymentOperationType.Capture)
-                Transition(PaymentOperationState.CapturePending, now);
+                Transition(AttemptCount >= MaxCaptureAttempts
+                    ? PaymentOperationState.RequiresReview : PaymentOperationState.CapturePending, now);
             ProviderErrorCode = mode == PaymentProviderMode.TimeoutBeforeEffect
                 ? "PROVIDER_OUTCOME_UNKNOWN" : "PROVIDER_TRANSIENT_FAILURE";
             UpdatedAt = now;
@@ -149,7 +155,8 @@ public sealed class PaymentOperation
             Transition(OperationType switch
             {
                 PaymentOperationType.Authorize => PaymentOperationState.AuthFailed,
-                PaymentOperationType.Capture => PaymentOperationState.CapturePending,
+                PaymentOperationType.Capture => AttemptCount >= MaxCaptureAttempts
+                    ? PaymentOperationState.RequiresReview : PaymentOperationState.CapturePending,
                 PaymentOperationType.Void => PaymentOperationState.RequiresReview,
                 _ => throw new ArgumentOutOfRangeException()
             }, now);
