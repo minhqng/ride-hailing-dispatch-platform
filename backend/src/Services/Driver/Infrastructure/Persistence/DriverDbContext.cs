@@ -1,0 +1,94 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+
+namespace Driver.Infrastructure.Persistence;
+
+// Driver-owned persistence boundary (W6). Owns ONLY the drivers table
+// inside driver_db: no Matching / Trip / Payment / Saga / Outbox objects.
+// Cross-service writes are forbidden (docs/01 §2.4); Matching attempt
+// progress and Trip state are reached through explicit contracts in later
+// slices, never through this context.
+public sealed class DriverDbContext : DbContext
+{
+    public const string ConnectionStringName = "DriverDatabase";
+
+    // Physical constraint/index names. The application service narrows
+    // PostgreSQL 23505 handling to exactly one name each: reservation
+    // identity vs active-trip ownership. Any other unique violation stays
+    // loud.
+    public const string DriversPkName = "PK_drivers";
+    public const string ReservationUniqueName = "UQ_drivers_reservation_id";
+    public const string ActiveTripIndexName = "IX_drivers_active_trip";
+
+    public DriverDbContext(DbContextOptions<DriverDbContext> options)
+        : base(options)
+    {
+    }
+
+    public DbSet<DriverRecord> Drivers => Set<DriverRecord>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<DriverRecord>(entity =>
+        {
+            entity.ToTable("drivers");
+            entity.HasKey(r => r.DriverId).HasName(DriversPkName);
+            entity.Property(r => r.DriverId).HasColumnName("driver_id");
+            entity.Property(r => r.Status).HasColumnName("status").IsRequired().HasMaxLength(16);
+            entity.Property(r => r.Version).HasColumnName("version");
+            entity.Property(r => r.ReservationId).HasColumnName("reservation_id");
+            entity.Property(r => r.ReservedTripId).HasColumnName("reserved_trip_id");
+            entity.Property(r => r.CreatedAt).HasColumnName("created_at");
+            entity.Property(r => r.UpdatedAt).HasColumnName("updated_at");
+
+            // One reservation identity owns at most one driver row
+            // (docs/01 §1.3 rule 2, RHI-001 fencing input). NULLs are
+            // unaffected: many non-reserved rows carry NULL.
+            entity.HasIndex(r => r.ReservationId).IsUnique().HasDatabaseName(ReservationUniqueName);
+
+            // One active trip is owned by at most one driver
+            // (RHI-003 driver-side defense; 05B B-W06-04). Partial: only rows
+            // that actively own a trip participate. ON_TRIP is included
+            // because the canonical lifecycle (01 §3.1) keeps the assignment
+            // across RESERVED → ON_TRIP; W6 never writes ON_TRIP rows, so the
+            // predicate is future-proof without affecting W6 behavior.
+            // NOTE: EF Core cannot express a filtered unique constraint via
+            // HasIndex alone with a CHECK-style predicate portably here, so
+            // the partial predicate is applied in the generated migration.
+            entity.HasIndex(r => r.ReservedTripId)
+                .IsUnique()
+                .HasDatabaseName(ActiveTripIndexName)
+                .HasFilter("reserved_trip_id IS NOT NULL AND status IN ('RESERVED', 'ON_TRIP')");
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_drivers_version_nonnegative", "version >= 0");
+                t.HasCheckConstraint(
+                    "CK_drivers_status_w6",
+                    "status IN ('OFFLINE', 'AVAILABLE', 'RESERVED', 'ON_TRIP')");
+                // A RESERVED row without identity is a defect, never a legal
+                // reservation. Non-RESERVED rows may carry NULL identity
+                // (future ON_TRIP keeps its assignment; no NULL-forcing rule
+                // is imposed without reconciling that lifecycle).
+                t.HasCheckConstraint(
+                    "CK_drivers_reserved_requires_identity",
+                    "status <> 'RESERVED' OR (reservation_id IS NOT NULL AND reserved_trip_id IS NOT NULL)");
+            });
+        });
+    }
+}
+
+// Design-time factory for reproducible `dotnet ef` migrations. The connection
+// string is never opened during scaffolding (model building only); runtime
+// configuration comes from ConnectionStrings:DriverDatabase.
+public sealed class DriverDbContextFactory : IDesignTimeDbContextFactory<DriverDbContext>
+{
+    public DriverDbContext CreateDbContext(string[] args)
+    {
+        var options = new DbContextOptionsBuilder<DriverDbContext>()
+            .UseNpgsql("Host=localhost;Database=driver_db;Username=driver_app;Password=design-time-only")
+            .Options;
+
+        return new DriverDbContext(options);
+    }
+}
