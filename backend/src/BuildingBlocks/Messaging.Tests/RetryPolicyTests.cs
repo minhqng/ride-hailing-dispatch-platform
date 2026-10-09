@@ -64,6 +64,34 @@ public sealed class RetryPolicyTests
         var dead = await GetAsync(channel, queue + ".dead"); Assert.Equal(3, FailureRouter.Attempt(dead.BasicProperties));
     }
 
+
+    [Fact]
+    public async Task Expired_critical_retry_survives_temporarily_missing_destination()
+    {
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
+        await broker.StartAsync();
+        await using var connection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
+        await RabbitTopologyV1.DeclareAsync(channel);
+        const string queue = "payment.commands.v1";
+        await channel.QueueDeleteAsync(queue, false, false);
+        await channel.BasicPublishAsync("", queue + ".retry", true,
+            new BasicProperties { Persistent = true, MessageId = "retained-retry", Headers = new Dictionary<string, object?> { ["rh-attempt"] = 2 } }, new byte[] { 7 });
+        // Force TTL expiry while there is no queue to accept the dead-letter.
+        await Task.Delay(RetryPolicy.Default.DelayMilliseconds + 2000);
+        await RabbitTopologyV1.DeclareAsync(channel);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+        BasicGetResult? delivery;
+        do {
+            delivery = await channel.BasicGetAsync(queue, false, timeout.Token);
+            if (delivery is null) await Task.Delay(100, timeout.Token);
+        } while (delivery is null);
+        Assert.Equal("retained-retry", delivery.BasicProperties.MessageId);
+        Assert.Equal(2, FailureRouter.Attempt(delivery.BasicProperties));
+        Assert.Equal(new byte[] { 7 }, delivery.Body.ToArray());
+        await channel.BasicAckAsync(delivery.DeliveryTag, false);
+    }
+
     internal static async Task<BasicGetResult> GetAsync(IChannel channel, string queue)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
