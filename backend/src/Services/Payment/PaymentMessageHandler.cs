@@ -15,11 +15,15 @@ public sealed class PaymentMessageHandler(PaymentRepository repository)
         var type = envelope.MessageType switch {
             "AuthorizePayment" => PaymentOperationType.Authorize, "CapturePayment" => PaymentOperationType.Capture,
             "VoidPayment" => PaymentOperationType.Void, _ => throw new MessageHandlingException(FailureClass.PermanentSchema) };
-        if (envelope.AggregateId != envelope.Payload.TripId.ToString("D"))
-            throw new MessageHandlingException(FailureClass.PermanentSchema);
         try
         {
+            envelope.Validate();
             var request = envelope.Payload;
+            if (envelope.AggregateId != request.TripId.ToString("D"))
+                throw new MessageHandlingException(FailureClass.PermanentSchema);
+            // Validate poison input before opening a dependency connection.
+            _ = PaymentOperation.Create(request.OperationKey, request.TripId, type,
+                request.AmountMinor, request.Currency, DateTimeOffset.UtcNow, request.AuthorizationOperationKey);
             var result = await repository.ExecuteAsync(request.OperationKey, request.TripId, type,
                 request.AmountMinor, request.Currency, PaymentProviderMode.Success, DateTimeOffset.UtcNow,
                 authorizationOperationKey: request.AuthorizationOperationKey, cancellationToken: cancellationToken);
@@ -27,6 +31,10 @@ public sealed class PaymentMessageHandler(PaymentRepository repository)
                 throw new MessageHandlingException(FailureClass.DomainConflict);
         }
         catch (ArgumentException) { throw new MessageHandlingException(FailureClass.PermanentSchema); }
-        catch (NpgsqlException) { throw new MessageHandlingException(FailureClass.TransientDependency); }
+        catch (NpgsqlException error)
+        {
+            throw new MessageHandlingException(error.IsTransient
+                ? FailureClass.TransientDependency : FailureClass.AuthOrConfiguration);
+        }
     }
 }
