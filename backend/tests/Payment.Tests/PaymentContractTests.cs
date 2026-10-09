@@ -46,4 +46,53 @@ public sealed class PaymentContractTests
         Assert.DoesNotContain("Provider", json);
         Assert.DoesNotContain(op.OperationKey, json);
     }
+    public static IEnumerable<object[]> ReplayCases() =>
+        from type in Enum.GetValues<PaymentOperationType>()
+        from mode in Enum.GetValues<PaymentProviderMode>()
+        select new object[] { type, mode };
+
+    [Theory]
+    [MemberData(nameof(ReplayCases))]
+    public void Replay_preserves_every_canonical_result_and_timestamp(PaymentOperationType type, PaymentProviderMode mode)
+    {
+        var ledger = new PaymentDatabase();
+        var trip = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        if (type != PaymentOperationType.Authorize)
+            ledger.Execute("auth", trip, PaymentOperationType.Authorize, 1000, "USD", PaymentProviderMode.Success, now);
+        var authorization = type == PaymentOperationType.Authorize ? null : "auth";
+        ledger.Execute("key", trip, type, 1000, "USD", mode, now, authorizationOperationKey: authorization);
+        var saved = ledger.Snapshot().Single(x => x.OperationKey == "key");
+        var replay = ledger.Execute("key", trip, type, 1000, "usd", PaymentProviderMode.Success,
+            now.AddMinutes(1), authorizationOperationKey: authorization);
+        Assert.Equal(saved.CurrentResult(), replay);
+        Assert.Equal(saved.UpdatedAt, ledger.Snapshot().Single(x => x.OperationKey == "key").UpdatedAt);
+        Assert.Equal(PaymentEventV1.From(saved), PaymentEventV1.From(ledger.Snapshot().Single(x => x.OperationKey == "key")));
+    }
+
+    [Theory]
+    [InlineData(PaymentOperationType.Authorize, PaymentProviderMode.Success, "PaymentAuthorized", "AUTHORIZED")]
+    [InlineData(PaymentOperationType.Authorize, PaymentProviderMode.Decline, "PaymentAuthorizationFailed", "AUTH_FAILED")]
+    [InlineData(PaymentOperationType.Capture, PaymentProviderMode.Success, "PaymentCaptured", "CAPTURED")]
+    [InlineData(PaymentOperationType.Capture, PaymentProviderMode.TimeoutBeforeEffect, "PaymentCapturePending", "CAPTURE_PENDING")]
+    [InlineData(PaymentOperationType.Void, PaymentProviderMode.Decline, "PaymentRequiresReview", "REQUIRES_REVIEW")]
+    [InlineData(PaymentOperationType.Void, PaymentProviderMode.Success, "PaymentVoided", "VOIDED")]
+    public void All_six_wire_events_have_stable_identity_and_safe_receipt(
+        PaymentOperationType type, PaymentProviderMode mode, string name, string status)
+    {
+        var op = PaymentOperation.Create("stable-key", Guid.NewGuid(), type, 1000, "USD", DateTimeOffset.UtcNow);
+        op.BeginAttempt(op.CreatedAt);
+        op.Execute(mode, op.CreatedAt);
+        var message = PaymentEventV1.From(op)!;
+        Assert.Equal(name, message.MessageType);
+        Assert.Equal(1, message.SchemaVersion);
+        Assert.Equal(op.Id, message.OperationId);
+        Assert.Equal(op.TripId, message.TripId);
+        Assert.Equal(op.OperationKey, message.OperationKey);
+        Assert.Equal(op.UpdatedAt, message.OccurredAt);
+        Assert.Equal(status, message.PaymentStatus);
+        Assert.Equal(status, PaymentReceiptV1.From(op).PaymentStatus);
+        Assert.Equal(message, PaymentEventV1.From(op.CopyForUpdate()));
+    }
+
 }
