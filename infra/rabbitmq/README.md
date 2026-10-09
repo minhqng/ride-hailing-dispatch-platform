@@ -48,3 +48,20 @@ A/B walkthrough: publish confirmed but consumer not committed; process killed
 before commit; commit completed but ACK lost; transfer to DLQ confirmed but original
 ACK lost. For each, preserve messageId/operationKey and identify who owns recovery.
 Notification payloads remain resource hints for client refetch, never business truth.
+## Critical dead-letter retention and existing volumes
+
+Payment main/retry quorum queues use `x-dead-letter-strategy=at-least-once` and
+`x-overflow=reject-publish`. A TTL expiry retains the original message until its
+target accepts it, including when the target queue is temporarily missing.
+Publisher confirmation into `.retry` alone does not prove this later transfer.
+The integration test removes the target beyond TTL, restores it, and checks the
+same payload/identity/attempt arrives. Notification classic queues retain their
+weaker signal-delivery semantics and must not carry critical payment commands.
+See [RabbitMQ's dead-letter guarantees](https://www.rabbitmq.com/docs/quorum-queues#dead-lettering).
+
+These declaration arguments differ from the earlier W2/W7 dev topology. An
+existing queue with different arguments fails declaration explicitly; do not
+silently downgrade or delete a queue containing work. For a disposable empty dev
+project recreate only its broker volume. For retained environments stop producers,
+drain/inspect existing work and coordinate a queue migration with its owner before
+starting this declaration version. CI always uses fresh disposable volumes.
