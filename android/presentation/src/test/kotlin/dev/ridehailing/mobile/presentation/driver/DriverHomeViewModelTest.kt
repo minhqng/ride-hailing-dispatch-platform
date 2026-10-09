@@ -17,6 +17,8 @@ import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinator
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -53,22 +55,49 @@ class DriverHomeViewModelTest {
         var onGoOnlineInvoked: (() -> Unit)? = null
         var onGoOfflineInvoked: (() -> Unit)? = null
 
+        // Test-only suspension gates. Null (default) preserves immediate behavior.
+        var queryGate: CompletableDeferred<Unit>? = null
+        var goOnlineGate: CompletableDeferred<Unit>? = null
+        var goOfflineGate: CompletableDeferred<Unit>? = null
+
+        // Test-only non-cooperative mode: when true, a cancelled query still produces a
+        // late Result instead of propagating cancellation. Proves authorityEpoch discards
+        // obsolete results even if cancellation does not stop underlying work.
+        var swallowQueryCancellation = false
+        var lateQueryResult: Result<DriverState>? = null
+
         override suspend fun getDriverState(): Result<DriverState> {
             callLog.add("getDriverState")
+            val gate = queryGate
+            if (gate != null) {
+                try {
+                    gate.await()
+                } catch (e: CancellationException) {
+                    if (!swallowQueryCancellation) throw e
+                }
+            }
+            lateQueryResult?.let { late ->
+                lateQueryResult = null
+                return late
+            }
             return stateResult
         }
 
         override suspend fun goOnline(): Result<DriverState> {
             callLog.add("goOnline")
             onGoOnlineInvoked?.invoke()
+            goOnlineGate?.await()
             return goOnlineResult
         }
 
         override suspend fun goOffline(): Result<DriverState> {
             callLog.add("goOffline")
             onGoOfflineInvoked?.invoke()
+            goOfflineGate?.await()
             return goOfflineResult
         }
+
+        fun getDriverStateCalls(): Int = callLog.count { it == "getDriverState" }
     }
 
     private class FakeDriverLocationUploader : DriverLocationUploader {
@@ -522,5 +551,378 @@ class DriverHomeViewModelTest {
         // Mutation disabled
         assertFalse(content.canGoOffline)
         assertFalse(content.canGoOnline)
+    }
+
+    // W7-S1-01. Init performs exactly one Driver-state read.
+    @Test
+    fun `w7s1 init performs exactly one driver-state read`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+    }
+
+    // W7-S1-02. Foreground after a loaded state requests a new reconciliation.
+    @Test
+    fun `w7s1 foreground after loaded state requests reconciliation`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onForegroundResumed()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertTrue(content.isBackendAvailable)
+    }
+
+    // W7-S1-03. Foreground during a CURRENT active query produces zero additional calls.
+    @Test
+    fun `w7s1 foreground during current active query adds zero calls`() = runTest {
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+
+        viewModel.onForegroundResumed()
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.queryGate?.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+    }
+
+    // W7-S1-04. Manual Refresh + foreground during the same CURRENT query share single-flight.
+    @Test
+    fun `w7s1 manual refresh and foreground share single-flight`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        viewModel.onForegroundResumed()
+        testDispatcher.scheduler.runCurrent()
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.queryGate?.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+    }
+
+    // W7-S1-05. Foreground while a mutation is active starts zero read queries.
+    @Test
+    fun `w7s1 foreground during active mutation starts zero queries`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.goOnlineGate = CompletableDeferred()
+        fakeRepository.goOnlineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.runCurrent()
+
+        viewModel.onForegroundResumed()
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.goOnlineGate?.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+    }
+
+    // W7-S1-06. Stale query SUCCESS began before a later mutation is discarded after success.
+    @Test
+    fun `w7s1 stale query success discarded after mutation success`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        // Stale Q1 would return OFFLINE v1 if it ever completed.
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.goOnlineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertEquals(2, content.driverState?.version)
+        assertTrue(content.isBackendAvailable)
+    }
+
+    // W7-S1-07. Stale query SUCCESS discarded even when the later mutation FAILS.
+    @Test
+    fun `w7s1 stale query success discarded after mutation failure`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 9)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.goOnlineResult = Result.failure(RuntimeException("Dispatch 503"))
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        // Pre-mutation OFFLINE retained; stale AVAILABLE v9 never applied.
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+        assertEquals(1, content.driverState?.version)
+        assertEquals("Dispatch 503", content.errorMessage)
+    }
+
+    // W7-S1-08. Stale query FAILURE discarded; cannot downgrade newer presentation.
+    @Test
+    fun `w7s1 stale query failure discarded after mutation success`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.failure(RuntimeException("Stale query path failed"))
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.goOnlineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue(content.isBackendAvailable)
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertNull(content.backendNotice)
+    }
+
+    // W7-S1-09. A query started AFTER mutation completion applies normally.
+    @Test
+    fun `w7s1 post-mutation query applies normally`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.RESERVED, version = 3)
+        )
+        viewModel.onForegroundResumed()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.RESERVED, content.driverState?.status)
+        assertTrue(content.isBackendAvailable)
+    }
+
+    // W7-S1-10. Invalidated Q1 cannot swallow a later valid refresh (counterexample regression).
+    @Test
+    fun `w7s1 invalidated query does not swallow later refresh`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+
+        // Q1 starts and stays physically active behind a gate.
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        // Mutation invalidates/untracks Q1 and completes.
+        fakeRepository.goOnlineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.runCurrent()
+
+        // Foreground arrives while Q1 is still physically gated: must start Q2.
+        fakeRepository.queryGate = null
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onForegroundResumed()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(3, fakeRepository.getDriverStateCalls())
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertTrue(content.isBackendAvailable)
+    }
+
+    // W7-S1-11a. Non-cooperative late SUCCESS cannot overwrite the fresh result or handle.
+    @Test
+    fun `w7s1 non-cooperative late success cannot overwrite fresh query`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        // Q1 becomes non-cooperative: cancellation is swallowed, late stale result follows.
+        fakeRepository.swallowQueryCancellation = true
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.lateQueryResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.goOnlineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.runCurrent()
+
+        // Fresh Q2 starts despite Q1 still outstanding.
+        fakeRepository.swallowQueryCancellation = false
+        fakeRepository.queryGate = null
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onForegroundResumed()
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(3, fakeRepository.getDriverStateCalls())
+
+        testDispatcher.scheduler.advanceUntilIdle()
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertEquals(2, content.driverState?.version)
+        assertTrue(content.isBackendAvailable)
+    }
+
+    // W7-S1-11b. Non-cooperative late FAILURE cannot downgrade newer presentation.
+    @Test
+    fun `w7s1 non-cooperative late failure cannot downgrade fresh presentation`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.swallowQueryCancellation = true
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.lateQueryResult = Result.failure(RuntimeException("Late stale failure"))
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+
+        fakeRepository.goOnlineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.runCurrent()
+
+        fakeRepository.swallowQueryCancellation = false
+        fakeRepository.queryGate = null
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onForegroundResumed()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue(content.isBackendAvailable)
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertNull(content.backendNotice)
+    }
+
+    // W7-S1-12. No local Driver authority state is ever synthesized.
+    @Test
+    fun `w7s1 driver state only comes from repository or retained state`() = runTest {
+        val offline = DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        fakeRepository.stateResult = Result.success(offline)
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(offline, content.driverState)
+
+        // Failure retains the exact previous instance; nothing fabricated.
+        fakeRepository.stateResult = Result.failure(RuntimeException("Down"))
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(offline, content.driverState)
+        assertFalse(content.isBackendAvailable)
     }
 }
