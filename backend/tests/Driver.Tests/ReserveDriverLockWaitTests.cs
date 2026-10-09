@@ -86,7 +86,11 @@ public sealed class ReserveDriverLockWaitTests
         // Deterministic proof that B is waiting inside FOR UPDATE.
         await WaitForLockWaiterAsync(_pg.ConnectionString, TimeSpan.FromSeconds(30));
 
-        // A reserves R1 and commits while B waits.
+        // A reserves R1 and commits while B waits. W7 Slice 1: the holder
+        // writes the REQUIRED history row in the same out-of-band
+        // transaction, so the committed state is a valid migrated W7
+        // database (current RESERVED + active history). Business assertions
+        // below are unchanged W6 assertions.
         await using (var reserve = new NpgsqlCommand(
             "UPDATE drivers SET status = 'RESERVED', reservation_id = $1, reserved_trip_id = $2, " +
             "version = 3, updated_at = now() WHERE driver_id = $3", holder))
@@ -95,6 +99,17 @@ public sealed class ReserveDriverLockWaitTests
             reserve.Parameters.AddWithValue(t1);
             reserve.Parameters.AddWithValue(driverId);
             Assert.Equal(1, await reserve.ExecuteNonQueryAsync());
+        }
+
+        await using (var history = new NpgsqlCommand(
+            "INSERT INTO driver_reservation_history (reservation_id, driver_id, trip_id, " +
+            "reserved_at, released_at, release_reason, version_at_reserve) " +
+            "VALUES ($1, $2, $3, now(), NULL, NULL, 3)", holder))
+        {
+            history.Parameters.AddWithValue(r1);
+            history.Parameters.AddWithValue(driverId);
+            history.Parameters.AddWithValue(t1);
+            Assert.Equal(1, await history.ExecuteNonQueryAsync());
         }
 
         await using (var commit = new NpgsqlCommand("COMMIT", holder))
@@ -129,6 +144,7 @@ public sealed class ReserveDriverLockWaitTests
 
         await WaitForLockWaiterAsync(_pg.ConnectionString, TimeSpan.FromSeconds(30));
 
+        // W7 Slice 1: same valid-migrated-DB adjustment as above.
         await using (var reserve = new NpgsqlCommand(
             "UPDATE drivers SET status = 'RESERVED', reservation_id = $1, reserved_trip_id = $2, " +
             "version = 1, updated_at = now() WHERE driver_id = $3", holder))
@@ -137,6 +153,17 @@ public sealed class ReserveDriverLockWaitTests
             reserve.Parameters.AddWithValue(t1);
             reserve.Parameters.AddWithValue(driverId);
             Assert.Equal(1, await reserve.ExecuteNonQueryAsync());
+        }
+
+        await using (var history = new NpgsqlCommand(
+            "INSERT INTO driver_reservation_history (reservation_id, driver_id, trip_id, " +
+            "reserved_at, released_at, release_reason, version_at_reserve) " +
+            "VALUES ($1, $2, $3, now(), NULL, NULL, 1)", holder))
+        {
+            history.Parameters.AddWithValue(r1);
+            history.Parameters.AddWithValue(driverId);
+            history.Parameters.AddWithValue(t1);
+            Assert.Equal(1, await history.ExecuteNonQueryAsync());
         }
 
         await using (var commit = new NpgsqlCommand("COMMIT", holder))

@@ -65,13 +65,19 @@ public sealed class ReserveDriverFailureTests
         var reservationId = Guid.NewGuid();
 
         // The "lost" commit, applied out-of-band (what the caller could not
-        // observe). Same write the service would have performed.
+        // observe). Same writes the service would have performed: driver row
+        // plus the REQUIRED W7 history row (valid migrated state).
         await using (var db = new DriverDbContext(options))
         {
             await db.Database.ExecuteSqlRawAsync(
                 "UPDATE drivers SET status = 'RESERVED', reservation_id = {0}, " +
                 "reserved_trip_id = {1}, version = 1, updated_at = now() " +
                 "WHERE driver_id = {2}", reservationId, tripId, driverId);
+            await db.Database.ExecuteSqlRawAsync(
+                "INSERT INTO driver_reservation_history (reservation_id, driver_id, trip_id, " +
+                "reserved_at, released_at, release_reason, version_at_reserve) " +
+                "VALUES ({0}, {1}, {2}, now(), NULL, NULL, 1)",
+                reservationId, driverId, tripId);
         }
 
         var svc = DriverBuilders.Service(options);
