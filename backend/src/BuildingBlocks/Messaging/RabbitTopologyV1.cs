@@ -50,22 +50,32 @@ public static class RabbitTopologyV1
                 arguments: new Dictionary<string, object?> { ["x-queue-type"] = queue.Critical ? "quorum" : "classic" },
                 cancellationToken: cancellationToken);
             await channel.QueueDeclareAsync(queue.Name, durable: true, exclusive: false, autoDelete: false,
-                arguments: new Dictionary<string, object?> {
-                    ["x-queue-type"] = queue.Critical ? "quorum" : "classic",
-                    ["x-dead-letter-exchange"] = "", ["x-dead-letter-routing-key"] = dead
-                }, cancellationToken: cancellationToken);
+                arguments: DeadLetterArguments(queue, dead), cancellationToken: cancellationToken);
             await channel.QueueBindAsync(queue.Name, queue.Exchange, queue.RoutingKey,
                 cancellationToken: cancellationToken);
             // Consumers publish explicitly to retry after incrementing a bounded attempt counter.
             // Exhausted messages are rejected to .dead; there is no automatic retry loop.
             await channel.QueueDeclareAsync(queue.Name + ".retry", durable: true, exclusive: false, autoDelete: false,
-                arguments: new Dictionary<string, object?> {
-                    ["x-queue-type"] = queue.Critical ? "quorum" : "classic",
-                    ["x-message-ttl"] = RetryPolicy.Default.DelayMilliseconds,
-                    ["x-dead-letter-exchange"] = "", ["x-dead-letter-routing-key"] = queue.Name
-                }, cancellationToken: cancellationToken);
+                arguments: DeadLetterArguments(queue, queue.Name, RetryPolicy.Default.DelayMilliseconds), cancellationToken: cancellationToken);
         }
     }
+
+    private static Dictionary<string, object?> DeadLetterArguments(QueueDeclaration queue, string destination, int? ttl = null)
+    {
+        var arguments = new Dictionary<string, object?> {
+            ["x-queue-type"] = queue.Critical ? "quorum" : "classic",
+            ["x-dead-letter-exchange"] = "", ["x-dead-letter-routing-key"] = destination
+        };
+        if (ttl.HasValue) arguments["x-message-ttl"] = ttl.Value;
+        if (queue.Critical)
+        {
+            // Retain expired/rejected commands until their target confirms receipt.
+            arguments["x-dead-letter-strategy"] = "at-least-once";
+            arguments["x-overflow"] = "reject-publish";
+        }
+        return arguments;
+    }
+
 }
 
 public sealed record ExchangeDeclaration(string Name, string Type, bool Durable);
