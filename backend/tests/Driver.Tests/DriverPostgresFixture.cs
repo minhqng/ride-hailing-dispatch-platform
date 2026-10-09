@@ -105,5 +105,38 @@ public static class DriverBuilders
         Guid tripId,
         Guid reservationId,
         int expectedVersion) => new(driverId, tripId, reservationId, expectedVersion);
+
+    public static Application.ReleaseDriverService ReleaseService(
+        DbContextOptions<DriverDbContext> options,
+        TimeProvider? clock = null,
+        Application.IDriverReservationProjection? projection = null) => new(
+            options,
+            clock ?? Clock(),
+            projection ?? DeferredProjection());
+
+    public static Application.ReleaseDriverRequest Release(
+        string driverId,
+        Guid tripId,
+        Guid reservationId,
+        string? reason = null) => new(driverId, tripId, reservationId, reason);
+
+    public static Application.GoOfflineService GoOfflineService(
+        DbContextOptions<DriverDbContext> options,
+        TimeProvider? clock = null,
+        Application.IDriverReservationProjection? projection = null) => new(
+            options,
+            clock ?? Clock(),
+            projection ?? DeferredProjection());
+
+    public static Application.GoOfflineRequest GoOffline(string driverId, int expectedVersion) =>
+        new(driverId, expectedVersion);
+
+    public static Application.QueryReservationOutcomeService QueryService(
+        DbContextOptions<DriverDbContext> options) => new(options);
+
+    public static Application.QueryReservationOutcomeRequest Query(
+        string driverId,
+        Guid tripId,
+        Guid reservationId) => new(driverId, tripId, reservationId);
 }
 

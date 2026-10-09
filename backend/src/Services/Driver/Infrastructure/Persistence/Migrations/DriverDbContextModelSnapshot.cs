@@ -75,6 +75,55 @@ namespace Driver.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_drivers_version_nonnegative", "version >= 0");
                         });
                 });
+
+            modelBuilder.Entity("Driver.Infrastructure.Persistence.DriverReservationHistoryRecord", b =>
+                {
+                    b.Property<Guid>("ReservationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("reservation_id");
+
+                    b.Property<string>("DriverId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("driver_id");
+
+                    b.Property<string>("ReleaseReason")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("release_reason");
+
+                    b.Property<DateTime?>("ReleasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("released_at");
+
+                    b.Property<DateTime>("ReservedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reserved_at");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<int>("VersionAtReserve")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_at_reserve");
+
+                    b.HasKey("ReservationId")
+                        .HasName("PK_driver_reservation_history");
+
+                    b.HasIndex("DriverId")
+                        .HasDatabaseName("IX_driver_reservation_history_driver");
+
+                    b.ToTable("driver_reservation_history", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_history_release_reason", "release_reason IS NULL OR release_reason IN ('released', 'rejected', 'expired', 'cancelled', 'rescue')");
+
+                            t.HasCheckConstraint("CK_history_released_order", "released_at IS NULL OR released_at >= reserved_at");
+
+                            t.HasCheckConstraint("CK_history_version_nonnegative", "version_at_reserve >= 0");
+                        });
+                });
 #pragma warning restore 612, 618
         }
     }

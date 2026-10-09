@@ -20,12 +20,23 @@ public sealed class DriverDbContext : DbContext
     public const string ReservationUniqueName = "UQ_drivers_reservation_id";
     public const string ActiveTripIndexName = "IX_drivers_active_trip";
 
+    // W7 Slice 1 durable reservation history (B-W07-01…B-W07-03). The PK is
+    // the cross-generation identity arbiter; the driver index serves
+    // driver-side replay/lookup probes. No FK by design (see
+    // DriverReservationHistoryRecord): history is the immutable identity
+    // authority, independent of driver-row lifecycle.
+    public const string HistoryTableName = "driver_reservation_history";
+    public const string HistoryPkName = "PK_driver_reservation_history";
+    public const string HistoryDriverIndexName = "IX_driver_reservation_history_driver";
+
     public DriverDbContext(DbContextOptions<DriverDbContext> options)
         : base(options)
     {
     }
 
     public DbSet<DriverRecord> Drivers => Set<DriverRecord>();
+
+    public DbSet<DriverReservationHistoryRecord> ReservationHistory => Set<DriverReservationHistoryRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -73,6 +84,35 @@ public sealed class DriverDbContext : DbContext
                 t.HasCheckConstraint(
                     "CK_drivers_reserved_requires_identity",
                     "status <> 'RESERVED' OR (reservation_id IS NOT NULL AND reserved_trip_id IS NOT NULL)");
+            });
+        });
+
+        modelBuilder.Entity<DriverReservationHistoryRecord>(entity =>
+        {
+            entity.ToTable(HistoryTableName);
+            entity.HasKey(r => r.ReservationId).HasName(HistoryPkName);
+            entity.Property(r => r.ReservationId).HasColumnName("reservation_id");
+            entity.Property(r => r.DriverId).HasColumnName("driver_id").IsRequired();
+            entity.Property(r => r.TripId).HasColumnName("trip_id");
+            entity.Property(r => r.ReservedAt).HasColumnName("reserved_at");
+            entity.Property(r => r.ReleasedAt).HasColumnName("released_at");
+            entity.Property(r => r.ReleaseReason).HasColumnName("release_reason").HasMaxLength(16);
+            entity.Property(r => r.VersionAtReserve).HasColumnName("version_at_reserve");
+
+            // Driver-side replay/lookup probe. Routine outcome queries use
+            // the reservation_id PK; this index exists only for justified
+            // driver-scoped diagnostics — never a full-history scan.
+            entity.HasIndex(r => r.DriverId).HasDatabaseName(HistoryDriverIndexName);
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_history_version_nonnegative", "version_at_reserve >= 0");
+                t.HasCheckConstraint(
+                    "CK_history_release_reason", DriverHistoryReasons.CheckPredicate);
+                t.HasCheckConstraint(
+                    "CK_history_released_order",
+                    "released_at IS NULL OR released_at >= reserved_at");
             });
         });
     }
