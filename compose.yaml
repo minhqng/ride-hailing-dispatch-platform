@@ -119,6 +119,11 @@ services:
         ASSEMBLY_NAME: Driver
     ports:
       - "127.0.0.1:${DRIVER_PORT:-8082}:8080"
+    environment:
+      # Driver-owned database only (W6 reservation guard). Password arrives
+      # from .env; never commit credentials. Required: without it
+      # /health/ready truthfully reports NOT READY.
+      ConnectionStrings__DriverDatabase: Host=postgres;Database=${POSTGRES_DB_DRIVER:-driver_db};Username=driver_app;Password=${DRIVER_DB_PASSWORD:?set in .env}
 
   trip:
     <<: *backend
