@@ -23,10 +23,24 @@
     <!-- W4 real-Redis proof (Testcontainers family already approved in props). -->
     <PackageReference Include="StackExchange.Redis" />
     <PackageReference Include="Testcontainers.Redis" />
+    <!-- W6 real-PostgreSQL proof. EF/Npgsql/Testcontainers families reuse
+         the centrally-pinned versions (owner: C) — no new version pins. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../src/Services/Driver/Driver.csproj" />
+    <!-- TEST-ONLY cross-service harness boundary (W6 §27): the W5 ledger
+         harness test resolves stable attempt identities through the real
+         Matching application service. Aliased so the two services' entry
+         points never collide in this test assembly; the harness file must
+         use MatchingSvc:: explicitly. No production cross-service
+         reference exists (Driver.csproj and Matching.csproj reference
+         nothing outside BuildingBlocks; enforced by CI service isolation). -->
+    <ProjectReference Include="../../src/Services/Matching/Matching.csproj" Aliases="MatchingSvc" />
   </ItemGroup>
 
 </Project>
