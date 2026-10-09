@@ -9,6 +9,20 @@
   <ItemGroup>
     <!-- W4 executable Redis projection path (derived only, never authority). -->
     <PackageReference Include="StackExchange.Redis" />
+    <!-- W6 Driver-owned reservation persistence (EF + Npgsql provider,
+         centrally pinned — no new version pins). Design is build-time only. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="All" />
+  </ItemGroup>
+
+  <!-- Test seam only: deterministic taxonomy tests read the internal failure
+       classifier. No behavior or public surface change. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>Driver.Tests</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 
 </Project>
