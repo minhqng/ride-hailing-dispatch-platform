@@ -60,6 +60,10 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
 
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
                     b.HasKey("TripId", "MatchingRound", "Ordinal")
                         .HasName("PK_matching_attempts");
 
@@ -67,11 +71,16 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UQ_matching_attempts_reservation_id");
 
+                    b.HasIndex("TripId", "MatchingRound")
+                        .IsUnique()
+                        .HasDatabaseName("UX_matching_attempts_round_claim")
+                        .HasFilter("status IN ('IN_FLIGHT', 'UNKNOWN', 'RESERVED')");
+
                     b.ToTable("matching_attempts", null, t =>
                         {
                             t.HasCheckConstraint("CK_matching_attempts_ordinal_nonnegative", "ordinal >= 0");
 
-                            t.HasCheckConstraint("CK_matching_attempts_status_w5", "status IN ('READY')");
+                            t.HasCheckConstraint("CK_matching_attempts_status_w7", "status IN ('READY', 'IN_FLIGHT', 'UNKNOWN', 'RESERVED', 'REJECTED')");
 
                             t.HasCheckConstraint("CK_matching_attempts_version_nonnegative", "observed_driver_version >= 0");
                         });
