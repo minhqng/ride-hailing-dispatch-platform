@@ -22,9 +22,9 @@ public static class ManualAckConsumer
         Action? onAcknowledged = null)
     {
         if (!RabbitTopologyV1.Queues.Any(x => x.Name == queue)) throw new ArgumentException("Unknown owned queue.");
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
         await using var failures = await FailureRouter.CreateAsync(connection, cancellationToken: cancellationToken);
-        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await channel.BasicQosAsync(0, RetryPolicy.Default.Prefetch, false, cancellationToken);
         var consumer = new AsyncEventingBasicConsumer(channel);
@@ -90,8 +90,24 @@ public static class ManualAckConsumer
                 catch (Exception transferError) { completion.TrySetException(transferError); stopping.Cancel(); }
             }
         };
-        await channel.BasicConsumeAsync(queue, autoAck: false, consumer: consumer, cancellationToken: cancellationToken);
-        try { await completion.Task.WaitAsync(cancellationToken); }
-        finally { stopping.Cancel(); }
+        // Consumer shutdown callbacks share the delivery dispatcher and can sit
+        // behind a blocked handler. Channel shutdown must cancel it directly.
+        Task OnChannelShutdown(object sender, ShutdownEventArgs reason)
+        {
+            completion.TrySetException(new IOException("Consumer transport closed."));
+            stopping.Cancel();
+            return Task.CompletedTask;
+        }
+        channel.ChannelShutdownAsync += OnChannelShutdown;
+        try
+        {
+            await channel.BasicConsumeAsync(queue, autoAck: false, consumer: consumer, cancellationToken: cancellationToken);
+            await completion.Task.WaitAsync(cancellationToken);
+        }
+        finally
+        {
+            channel.ChannelShutdownAsync -= OnChannelShutdown;
+            stopping.Cancel();
+        }
     }
 }
