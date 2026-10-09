@@ -113,4 +113,32 @@ public sealed class PaymentConcurrencyTests(PaymentFixture fixture) : IClassFixt
             new { id = first.OperationId, name = type switch { PaymentOperationType.Authorize => "PaymentAuthorized", PaymentOperationType.Capture => "PaymentCaptured", _ => "PaymentVoided" } }));
     }
 
+    [Theory]
+    [InlineData(PaymentProviderMode.TimeoutBeforeEffect)]
+    [InlineData(PaymentProviderMode.Transient503)]
+    [InlineData(PaymentProviderMode.Decline)]
+    public async Task Capture_retry_budget_survives_restart_and_concurrent_retries(PaymentProviderMode failure)
+    {
+        var repo = new PaymentRepository(fixture.Source);
+        var trip = Guid.NewGuid(); var key = Guid.NewGuid().ToString(); var auth = key + "-auth";
+        await repo.ExecuteAsync(auth, trip, PaymentOperationType.Authorize, 1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow);
+        await repo.ExecuteAsync(key, trip, PaymentOperationType.Capture, 1000, "USD", failure, DateTimeOffset.UtcNow,
+            authorizationOperationKey: auth);
+        var restarted = new PaymentRepository(fixture.Source);
+        await Task.WhenAll(Enumerable.Range(0, 100).Select(_ => restarted.RetryAsync(key, failure)));
+        var saved = (await new PaymentRepository(fixture.Source).GetAsync(key, CancellationToken.None))!;
+        Assert.Equal(PaymentOperation.MaxCaptureAttempts, saved.AttemptCount);
+        Assert.Equal(PaymentOperationState.RequiresReview, saved.State);
+        Assert.False(saved.ProviderEffectOccurred);
+        var replay = await restarted.RetryAsync(key, PaymentProviderMode.Success);
+        Assert.Equal(saved.CurrentResult(), replay);
+        Assert.Equal(saved.AttemptCount, (await restarted.GetAsync(key, CancellationToken.None))!.AttemptCount);
+        Assert.Equal("REQUIRES_REVIEW", (await restarted.ReconcileAsync(key)).Outcome);
+        await using var connection = await fixture.Source.OpenConnectionAsync();
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
+            "SELECT count(*) FROM payment_events WHERE operation_id=@id AND message_type='PaymentRequiresReview'", new { id = saved.Id }));
+        Assert.Equal(1, await connection.ExecuteScalarAsync<int>(
+            "SELECT count(*) FROM payment_events WHERE operation_id=@id AND message_type='PaymentCapturePending'", new { id = saved.Id }));
+    }
+
 }
