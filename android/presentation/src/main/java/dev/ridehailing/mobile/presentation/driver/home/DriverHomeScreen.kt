@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationPrecision
@@ -37,6 +38,10 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
  *
  * Rules:
  * - Collects [DriverHomeUiState] lifecycle-aware via [collectAsStateWithLifecycle].
+ * - Requests bounded Driver-state reconciliation on genuine RESUME via [LifecycleResumeEffect]
+ *   (D-W07-05 Home scope): read-only refetch through the shared single-flight query owner.
+ *   Recomposition alone never issues a refresh; the ViewModel ignores duplicates while a
+ *   current query is active or an authority mutation is in flight.
  * - Displays 4 separate dimensions: backend status, permission state, location service state, tracking state.
  * - Free of internal milestone text or temporary schedule placeholders.
  * - Prevents starting tracking when backend dispatch service is unavailable.
@@ -47,6 +52,11 @@ fun DriverHomeScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.onForegroundResumed()
+        onPauseOrDispose { }
+    }
 
     DriverHomeScreenContent(
         uiState = uiState,

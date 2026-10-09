@@ -12,6 +12,7 @@ import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinator
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +31,11 @@ import kotlinx.coroutines.launch
  * - GoOffline follows canonical backend-first ordering: backend call commits before local tracking stop.
  * - Telemetry upload state is observed and exposed without mutating authoritative DriverState.
  * - Raw tracking bypass is eliminated: no direct StartTracking/StopTracking handlers in production.
+ * - Foreground reconciliation (D-W07-05): every genuine Home RESUME re-requests Driver-state
+ *   reconciliation through the single shared query owner. The bound is concurrency/authority
+ *   based (single-flight + mutation guard), never time based.
+ * - authorityEpoch invalidates every read that began before a later GoOnline/GoOffline ATTEMPT,
+ *   including attempts that later fail. Query cancellation is local cleanup only, never authority.
  */
 class DriverHomeViewModel(
     private val driverRepository: DriverRepository,
@@ -56,6 +62,25 @@ class DriverHomeViewModel(
     private val _locationServiceState = MutableStateFlow<LocationServiceState>(LocationServiceState.Disabled)
     private val _isMutatingState = MutableStateFlow(false)
     private val _errorMessage = MutableStateFlow<String?>(null)
+
+    /**
+     * Local generation invalidating stale Driver-state reads (D-W07-05).
+     *
+     * Incremented ONLY when an accepted GoOnline/GoOffline mutation ATTEMPT begins —
+     * never on queries or on mutation completion. A read captures this value before its
+     * repository call and may apply its result only when the value is unchanged, so reads
+     * older than a later attempt (including failed attempts) are always discarded.
+     * Main-thread ViewModel entries mutate this synchronously before suspension.
+     */
+    private var authorityEpoch: Long = 0
+
+    /**
+     * Single tracked current Driver read query shared by init, manual Refresh and
+     * foreground resume. A second read request while this Job is active is ignored.
+     * Cancelled at mutation-attempt start so an invalidated read cannot swallow a later
+     * valid refresh; cancellation is cleanup only, epoch mismatch remains the guard.
+     */
+    private var activeQueryJob: Job? = null
 
     private val backendReachabilityFlow = combine(
         _isBackendAvailable,
@@ -109,14 +134,23 @@ class DriverHomeViewModel(
     )
 
     init {
-        fetchDriverState()
+        requestDriverStateRefresh()
+    }
+
+    /**
+     * Foreground reconciliation entry (D-W07-05 Home scope).
+     * Called on genuine Home RESUME / navigation re-entry. Read-only refetch request;
+     * bounded by the shared single-flight owner and the mutation guard. Never invents state.
+     */
+    fun onForegroundResumed() {
+        requestDriverStateRefresh()
     }
 
     fun onAction(action: DriverHomeUiAction) {
         when (action) {
             is DriverHomeUiAction.Refresh -> {
                 _errorMessage.value = null
-                fetchDriverState()
+                requestDriverStateRefresh()
             }
             is DriverHomeUiAction.DismissError -> {
                 _errorMessage.value = null
@@ -145,30 +179,51 @@ class DriverHomeViewModel(
         }
     }
 
-    private fun fetchDriverState() {
-        viewModelScope.launch {
-            driverRepository.getDriverState().fold(
-                onSuccess = { state ->
-                    _driverState.value = state
-                    _isBackendAvailable.value = true
-                    _backendStatusText.value = when (state.status) {
-                        DriverStatus.OFFLINE -> "Dispatch Connected — Offline"
-                        DriverStatus.AVAILABLE -> "Dispatch Connected — Available"
-                        DriverStatus.RESERVED -> "Dispatch Connected — Reserved"
-                        DriverStatus.ON_TRIP -> "Dispatch Connected — On Trip"
+    /**
+     * Single shared Driver-state read entry for init, manual Refresh and foreground resume.
+     *
+     * Rules:
+     * - No new query while [_isMutatingState] is true (authority intent in flight).
+     * - No second query while a logically-current query is active (single-flight).
+     * - Captures [authorityEpoch] before the repository call; a result (success or failure)
+     *   applies only when the captured epoch still matches and no mutation is active.
+     *   Stale results are discarded completely, including stale failures (which must not
+     *   downgrade newer presentation to backend-unavailable).
+     * - CancellationException is never mapped to UI state; coroutine cancellation propagates.
+     */
+    private fun requestDriverStateRefresh() {
+        if (_isMutatingState.value) return
+        if (activeQueryJob?.isActive == true) return
+        val capturedEpoch = authorityEpoch
+        activeQueryJob = viewModelScope.launch {
+            try {
+                driverRepository.getDriverState().fold(
+                    onSuccess = { state ->
+                        if (capturedEpoch != authorityEpoch || _isMutatingState.value) return@fold
+                        _driverState.value = state
+                        _isBackendAvailable.value = true
+                        _backendStatusText.value = when (state.status) {
+                            DriverStatus.OFFLINE -> "Dispatch Connected — Offline"
+                            DriverStatus.AVAILABLE -> "Dispatch Connected — Available"
+                            DriverStatus.RESERVED -> "Dispatch Connected — Reserved"
+                            DriverStatus.ON_TRIP -> "Dispatch Connected — On Trip"
+                        }
+                        _backendNotice.value = null
+                    },
+                    onFailure = {
+                        if (capturedEpoch != authorityEpoch || _isMutatingState.value) return@fold
+                        _isBackendAvailable.value = false
+                        _backendStatusText.value = "Dispatch status unavailable"
+                        if (_driverState.value != null) {
+                            _backendNotice.value = "Dispatch service unreachable. Showing last known state."
+                        } else {
+                            _backendNotice.value = "Driver dispatch service is disconnected. Background matching is currently unavailable."
+                        }
                     }
-                    _backendNotice.value = null
-                },
-                onFailure = {
-                    _isBackendAvailable.value = false
-                    _backendStatusText.value = "Dispatch status unavailable"
-                    if (_driverState.value != null) {
-                        _backendNotice.value = "Dispatch service unreachable. Showing last known state."
-                    } else {
-                        _backendNotice.value = "Driver dispatch service is disconnected. Background matching is currently unavailable."
-                    }
-                }
-            )
+                )
+            } finally {
+                if (activeQueryJob === coroutineContext[Job]) activeQueryJob = null
+            }
         }
     }
 
@@ -176,6 +231,13 @@ class DriverHomeViewModel(
         val content = uiState.value as? DriverHomeUiState.Content ?: return
         if (!content.canGoOnline) return
 
+        // Authority-attempt invalidation (D-W07-05): every accepted mutation attempt
+        // invalidates older reads, including attempts that later fail. Synchronous on the
+        // Main thread before suspension so no in-flight query can slip a completion between
+        // acceptance and invalidation. Query cancellation below is cleanup only, never authority.
+        authorityEpoch++
+        activeQueryJob?.cancel()
+        activeQueryJob = null
         _isMutatingState.value = true
         _errorMessage.value = null
 
@@ -206,6 +268,10 @@ class DriverHomeViewModel(
         val content = uiState.value as? DriverHomeUiState.Content ?: return
         if (!content.canGoOffline) return
 
+        // Authority-attempt invalidation (D-W07-05): symmetric to goOnline().
+        authorityEpoch++
+        activeQueryJob?.cancel()
+        activeQueryJob = null
         _isMutatingState.value = true
         _errorMessage.value = null
 
