@@ -68,7 +68,12 @@ public sealed class RetryPolicyTests
     [Fact]
     public async Task Expired_critical_retry_survives_temporarily_missing_destination()
     {
-        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management")
+            // Only this fault fixture accelerates the broker's default 3-minute
+            // dead-letter confirm retry interval; retention semantics are unchanged.
+            .WithEnvironment("RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS",
+                "-rabbit dead_letter_worker_publisher_confirm_timeout 1000")
+            .Build();
         await broker.StartAsync();
         await using var connection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync();
         await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
