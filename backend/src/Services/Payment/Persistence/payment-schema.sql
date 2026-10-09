@@ -32,3 +32,9 @@ CREATE TABLE IF NOT EXISTS payment_events (
     payload jsonb NOT NULL,
     created_at timestamptz NOT NULL
 );
+
+-- Earlier simulator rows represent at least one completed provider attempt.
+-- Historical retry counts were not recorded; exact counts begin with this upgrade.
+ALTER TABLE payment_operations ADD COLUMN IF NOT EXISTS attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count >= 0);
+UPDATE payment_operations SET attempt_count = 1
+WHERE attempt_count = 0 AND (state <> 'NotStarted' OR provider_error_code IS NOT NULL);
