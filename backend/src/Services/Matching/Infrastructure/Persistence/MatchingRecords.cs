@@ -13,14 +13,24 @@ public static class MatchingRoundStatuses
 }
 
 /// <summary>
-/// Durable attempt vocabulary owned by Matching (Slice 2, W5 only).
-/// Only <c>READY</c> exists now: a persisted logical attempt position with a
-/// stable reservation identity and an observed Driver version. W6 execution
-/// states (IN_FLIGHT / UNKNOWN / RESERVED / REJECTED / ...) arrive later.
+/// Durable attempt vocabulary owned by Matching (W7 U1 foundation).
+/// <c>READY</c> is the W5 persisted-but-unclaimed state. <c>IN_FLIGHT</c> is
+/// durable execution intent (a remote side effect may be pending or may never
+/// have started). <c>UNKNOWN</c> is durable inconclusive uncertainty (remote
+/// effect may have committed; never auto-resolved to rejection). <c>RESERVED</c>
+/// and <c>REJECTED</c> are conclusive terminal states persisted only when
+/// trustworthy Driver evidence becomes available (U1 production code never
+/// writes them; tests seed them via explicitly labeled fixtures to prove
+/// gating). Schema recognizes all five; production U1 mutates only
+/// READY→IN_FLIGHT and IN_FLIGHT→UNKNOWN.
 /// </summary>
 public static class MatchingAttemptStatuses
 {
     public const string Ready = "READY";
+    public const string InFlight = "IN_FLIGHT";
+    public const string Unknown = "UNKNOWN";
+    public const string Reserved = "RESERVED";
+    public const string Rejected = "REJECTED";
 }
 
 /// <summary>
@@ -136,6 +146,13 @@ public sealed class MatchingAttemptRecord
 
     public DateTime CreatedAt { get; private set; }
 
+    /// <summary>
+    /// Last durable workflow mutation instant (claim/uncertainty). Initialized
+    /// to <see cref="CreatedAt"/> on first persistence; advanced on every
+    /// U1 status transition. Never participates in freshness/ranking semantics.
+    /// </summary>
+    public DateTime UpdatedAt { get; private set; }
+
     // EF Core materialization only.
     private MatchingAttemptRecord()
     {
@@ -162,6 +179,7 @@ public sealed class MatchingAttemptRecord
             ObservedDriverVersion = observedDriverVersion,
             Status = MatchingAttemptStatuses.Ready,
             CreatedAt = DateTime.SpecifyKind(createdAtUtc, DateTimeKind.Utc),
+            UpdatedAt = DateTime.SpecifyKind(createdAtUtc, DateTimeKind.Utc),
         };
     }
 }
