@@ -112,11 +112,37 @@ public sealed class DriverAggregate
     /// (tripId + reservationId) fence (W07): a stale release must be a
     /// no-op, never free a newer reservation. This method carries no
     /// reservation identity and must not be mistaken for fenced release.
+    /// Prefer <see cref="TryReleaseExact(Guid, Guid)"/>.
     /// </summary>
     public bool TryRelease(bool goOffline = false)
     {
         if (Status != DriverStatus.Reserved) return false;
         Status = goOffline ? DriverStatus.Offline : DriverStatus.Available;
+        Version++;
+        return true;
+    }
+
+    /// <summary>
+    /// W7 fenced release guard (RESERVED(R,T) → AVAILABLE with exact
+    /// identity). The ONLY production release transition for Slice 1:
+    /// the caller proves the CURRENT row is RESERVED under exactly
+    /// (reservationId, tripId), then this clears the current identity and
+    /// increments once. Target state is always AVAILABLE — OFFLINE is
+    /// reachable only via explicit <see cref="TryGoOffline"/> (docs/01 §3.1
+    /// "according to policy"; Slice-1 policy freezes release → AVAILABLE
+    /// because eligibility additionally requires fresh location, so an
+    /// AVAILABLE row without a fresh sample is merely ineligible, never
+    /// unsafe). Stale identity, empty identity or non-RESERVED status
+    /// returns false without mutation.
+    /// </summary>
+    public bool TryReleaseExact(Guid reservationId, Guid tripId)
+    {
+        if (reservationId == Guid.Empty || tripId == Guid.Empty) return false;
+        if (Status != DriverStatus.Reserved) return false;
+        if (ReservationId != reservationId || ReservedTripId != tripId) return false;
+        Status = DriverStatus.Available;
+        ReservationId = null;
+        ReservedTripId = null;
         Version++;
         return true;
     }
