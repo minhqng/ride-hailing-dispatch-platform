@@ -90,4 +90,76 @@ public sealed class MessagingRuntimeTests
             Assert.Equal(0u, (await channel.QueueDeclarePassiveAsync("payment.commands.v1" + suffix, timeout.Token)).MessageCount);
     }
 
+    [Theory]
+    [InlineData(FailureClass.PermanentSchema, ".dead", 1)]
+    [InlineData(FailureClass.TransientDependency, ".dead", 3)]
+    [InlineData(FailureClass.DomainConflict, ".rejected", 1)]
+    [InlineData(FailureClass.UnknownSideEffect, ".reconcile", 1)]
+    [InlineData(FailureClass.AuthOrConfiguration, ".dead", 1)]
+    public async Task Real_consumer_routes_failures_without_starving_healthy_work(
+        FailureClass failure, string suffix, int expectedAttempts)
+    {
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
+        await broker.StartAsync();
+        await using var connection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
+        await RabbitTopologyV1.DeclareAsync(channel);
+        const string queue = "payment.commands.v1";
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+        var healthy = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var badId = Guid.NewGuid();
+        var bad = new MessageEnvelopeV1<object>(badId, "Poison", 1, DateTimeOffset.UtcNow, "flow", null, "trip", 1, new { value = 1 });
+        var body = JsonSerializer.SerializeToUtf8Bytes(bad);
+        var calls = 0;
+        var run = ManualAckConsumer.RunAsync<object>(connection, queue, (message, _) => {
+            if (message.MessageId == badId) { Interlocked.Increment(ref calls); throw new MessageHandlingException(failure); }
+            healthy.TrySetResult(); return Task.CompletedTask;
+        }, timeout.Token);
+        var first = DateTimeOffset.UtcNow.AddMinutes(-1);
+        await channel.BasicPublishAsync("", queue, true,
+            new BasicProperties { Persistent = true, MessageId = badId.ToString("D"), Headers = new Dictionary<string, object?> {
+                ["rh-first-failure"] = first.ToString("O"), ["private-header"] = "must-not-transfer" } }, body);
+        await using var publisher = await ConfirmedPublisher.CreateAsync(connection);
+        await publisher.PublishAsync("", queue, bad with { MessageId = Guid.NewGuid(), MessageType = "Healthy" });
+        await healthy.Task.WaitAsync(timeout.Token);
+        var parked = await RetryPolicyTests.GetAsync(channel, queue + suffix);
+        Assert.Equal(expectedAttempts, calls);
+        Assert.Equal(expectedAttempts, FailureRouter.Attempt(parked.BasicProperties));
+        Assert.Equal(badId.ToString("D"), parked.BasicProperties.MessageId);
+        Assert.Equal("Poison", parked.BasicProperties.Type);
+        Assert.Equal("flow", parked.BasicProperties.CorrelationId);
+        Assert.Equal(body, parked.Body.ToArray());
+        var headers = parked.BasicProperties.Headers!;
+        Assert.False(headers.ContainsKey("private-header"));
+        Assert.Equal(failure.ToString(), System.Text.Encoding.UTF8.GetString((byte[])headers["rh-failure-class"]!));
+        Assert.Equal(first.ToString("O"), System.Text.Encoding.UTF8.GetString((byte[])headers["rh-first-failure"]!));
+        Assert.True(headers.ContainsKey("rh-last-failure"));
+        await channel.BasicAckAsync(parked.DeliveryTag, false);
+        timeout.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+    }
+
+    [Fact]
+    public async Task Unsupported_wire_version_never_enters_handler()
+    {
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
+        await broker.StartAsync();
+        await using var connection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
+        await RabbitTopologyV1.DeclareAsync(channel);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var calls = 0;
+        var run = ManualAckConsumer.RunAsync<object>(connection, "payment.commands.v1", (_, _) => {
+            Interlocked.Increment(ref calls); return Task.CompletedTask;
+        }, timeout.Token);
+        var bad = new MessageEnvelopeV1<object>(Guid.NewGuid(), "UnknownVersion", 99, DateTimeOffset.UtcNow, "flow", null, "trip", 1, new { });
+        await channel.BasicPublishAsync("", "payment.commands.v1", true,
+            new BasicProperties { Persistent = true, MessageId = bad.MessageId.ToString("D") }, JsonSerializer.SerializeToUtf8Bytes(bad));
+        var parked = await RetryPolicyTests.GetAsync(channel, "payment.commands.v1.dead");
+        Assert.Equal(0, calls);
+        Assert.Equal(1, FailureRouter.Attempt(parked.BasicProperties));
+        Assert.Equal(99, parked.BasicProperties.Headers!["rh-schema-version"]);
+        timeout.Cancel(); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+    }
+
 }
