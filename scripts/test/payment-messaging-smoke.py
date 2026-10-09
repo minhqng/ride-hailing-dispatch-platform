@@ -1,9 +1,10 @@
 """Exercise the deployed RabbitMQ -> Payment -> PostgreSQL path in disposable CI."""
 import base64,json,os,time,urllib.request,urllib.error,uuid
+from datetime import datetime, timezone
 trip,key,message_id=str(uuid.uuid4()),str(uuid.uuid4()),str(uuid.uuid4())
 trace_id=uuid.uuid4().hex
 body=dict(messageId=message_id,messageType="AuthorizePayment",schemaVersion=1,
-    occurredAt="2026-10-08T00:00:00Z",correlationId="ci-payment-message",causationId=None,
+    occurredAt=datetime.now(timezone.utc).isoformat(),correlationId="ci-payment-message",causationId=None,
     aggregateId=trip,aggregateVersion=1,payload=dict(tripId=trip,operationKey=key,amountMinor=1000,currency="USD"))
 auth=base64.b64encode((os.environ.get('RABBITMQ_USER','ride')+':'+os.environ['RABBITMQ_PASSWORD']).encode()).decode()
 publish=dict(properties=dict(message_id=message_id,delivery_mode=2,content_type='application/json',
