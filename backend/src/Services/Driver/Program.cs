@@ -7,6 +7,9 @@
 // tests migrate explicitly; deployment migration strategy belongs to
 // repository/platform conventions. No ReserveDriver HTTP route in W6 (the
 // primitive is DI-usable for future orchestration; W7 owns remote calls).
+// W7 Slice 1 (B-W07-01…B-W07-03): durable reservation history,
+// ReleaseDriverService, GoOfflineService, QueryReservationOutcomeService —
+// still no HTTP routes, no cross-service access, no auto-migration.
 using Driver.Application;
 using Driver.Infrastructure;
 using Driver.Infrastructure.Persistence;
@@ -51,6 +54,14 @@ if (driverDbConfigured)
     // scoped-into-singleton violation. Resolvable only when the required
     // Driver database is configured — never falsely usable without it.
     builder.Services.AddScoped<ReserveDriverService>();
+    // W7 Slice 1 Driver-local authority (B-W07-01…B-W07-03): persisted
+    // GoOffline arbitration, guarded ReleaseDriver with durable history
+    // fencing, and the read-only reservation outcome lookup. Same lifetime
+    // and configuration gate as ReserveDriverService; no HTTP routes, no
+    // cross-service access.
+    builder.Services.AddScoped<ReleaseDriverService>();
+    builder.Services.AddScoped<GoOfflineService>();
+    builder.Services.AddScoped<QueryReservationOutcomeService>();
 }
 
 var app = builder.Build();
