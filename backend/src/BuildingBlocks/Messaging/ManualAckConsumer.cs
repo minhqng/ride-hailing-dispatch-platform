@@ -34,10 +34,10 @@ public static class ManualAckConsumer
         {
             var body = delivery.Body.ToArray();
             MessageEnvelopeV1<T>? message = null;
-            var now = DateTimeOffset.UtcNow;
             var handlerCommitted = false;
             try
             {
+                stopping.Token.ThrowIfCancellationRequested();
                 var headers = new Dictionary<string, string?>();
                 foreach (var name in new[] { TraceContextHeaders.TraceParent, TraceContextHeaders.TraceState })
                     if (delivery.BasicProperties.Headers?.TryGetValue(name, out var value) == true)
@@ -74,16 +74,17 @@ public static class ManualAckConsumer
                 try
                 {
                     var failureClass = error is MessageHandlingException classified ? classified.Failure : FailureClass.TransientDependency;
-                    var firstFailure = now;
+                    var failedAt = DateTimeOffset.UtcNow;
+                    var firstFailure = failedAt;
                     if (delivery.BasicProperties.Headers?.TryGetValue("rh-first-failure", out var firstValue) == true)
                     {
                         var text = firstValue is byte[] bytes ? Encoding.UTF8.GetString(bytes) : firstValue as string;
-                        if (DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)) firstFailure = parsed;
+                        if (DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed) && parsed <= failedAt) firstFailure = parsed;
                     }
-                    var metadata = new FailureMetadata(message?.MessageId.ToString("D") ?? delivery.BasicProperties.MessageId
+                    var metadata = new FailureMetadata(delivery.BasicProperties.MessageId ?? message?.MessageId.ToString("D")
                         ?? Convert.ToHexString(SHA256.HashData(body)), message?.MessageType ?? delivery.BasicProperties.Type ?? "Malformed",
                         message?.SchemaVersion ?? 0, message?.CorrelationId ?? delivery.BasicProperties.CorrelationId ?? "unavailable",
-                        FailureRouter.Attempt(delivery.BasicProperties), failureClass, firstFailure, now);
+                        FailureRouter.Attempt(delivery.BasicProperties), failureClass, firstFailure, failedAt);
                     await failures.TransferAsync(queue, body, delivery.BasicProperties, metadata, stopping.Token);
                     await channel.BasicAckAsync(delivery.DeliveryTag, false, stopping.Token);
                 }

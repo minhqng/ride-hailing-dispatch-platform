@@ -162,4 +162,70 @@ public sealed class MessagingRuntimeTests
         timeout.Cancel(); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
     }
 
+    [Fact]
+    public async Task Identity_mismatch_stays_invalid_after_parking_and_redrive()
+    {
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
+        await broker.StartAsync();
+        await using var connection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
+        await RabbitTopologyV1.DeclareAsync(channel);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        var calls = 0;
+        var run = ManualAckConsumer.RunAsync<object>(connection, "payment.commands.v1", (_, _) => {
+            Interlocked.Increment(ref calls); return Task.CompletedTask;
+        }, timeout.Token);
+        var message = new MessageEnvelopeV1<object>(Guid.NewGuid(), "Command", 1, DateTimeOffset.UtcNow, "flow", null, "trip", 1, new { });
+        var transportId = Guid.NewGuid().ToString("D");
+        var body = JsonSerializer.SerializeToUtf8Bytes(message);
+        var properties = new BasicProperties { Persistent = true, MessageId = transportId };
+        await channel.BasicPublishAsync("", "payment.commands.v1", true, properties, body);
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var parked = await RetryPolicyTests.GetAsync(channel, "payment.commands.v1.dead");
+            Assert.Equal(transportId, parked.BasicProperties.MessageId);
+            Assert.Equal(body, parked.Body.ToArray());
+            Assert.Equal(0, calls);
+            if (attempt == 0)
+            {
+                // Explicit single-message test redrive must not silently repair identity.
+                await channel.BasicPublishAsync("", "payment.commands.v1", true,
+                    new BasicProperties { Persistent = true, MessageId = parked.BasicProperties.MessageId,
+                        Headers = parked.BasicProperties.Headers?.ToDictionary(x => x.Key, x => x.Value) }, parked.Body);
+            }
+            await channel.BasicAckAsync(parked.DeliveryTag, false);
+        }
+        timeout.Cancel(); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+    }
+
+    [Fact]
+    public async Task Failure_timestamps_describe_failure_not_delivery_start()
+    {
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
+        await broker.StartAsync();
+        await using var connection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
+        await RabbitTopologyV1.DeclareAsync(channel);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var failedAt = DateTimeOffset.MinValue;
+        var run = ManualAckConsumer.RunAsync<object>(connection, "payment.commands.v1", async (_, token) => {
+            await Task.Delay(100, token);
+            failedAt = DateTimeOffset.UtcNow;
+            throw new MessageHandlingException(FailureClass.UnknownSideEffect);
+        }, timeout.Token);
+        var message = new MessageEnvelopeV1<object>(Guid.NewGuid(), "Command", 1, DateTimeOffset.UtcNow, "flow", null, "trip", 1, new { });
+        await channel.BasicPublishAsync("", "payment.commands.v1", true,
+            new BasicProperties { Persistent = true, MessageId = message.MessageId.ToString("D"),
+                Headers = new Dictionary<string, object?> { ["rh-first-failure"] = DateTimeOffset.UtcNow.AddDays(1).ToString("O") } },
+            JsonSerializer.SerializeToUtf8Bytes(message));
+        var parked = await RetryPolicyTests.GetAsync(channel, "payment.commands.v1.reconcile");
+        var headers = parked.BasicProperties.Headers!;
+        var first = DateTimeOffset.Parse(System.Text.Encoding.UTF8.GetString((byte[])headers["rh-first-failure"]!), System.Globalization.CultureInfo.InvariantCulture);
+        var last = DateTimeOffset.Parse(System.Text.Encoding.UTF8.GetString((byte[])headers["rh-last-failure"]!), System.Globalization.CultureInfo.InvariantCulture);
+        Assert.True(first >= failedAt);
+        Assert.True(last >= first);
+        Assert.True(last <= DateTimeOffset.UtcNow);
+        timeout.Cancel(); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+    }
+
 }
