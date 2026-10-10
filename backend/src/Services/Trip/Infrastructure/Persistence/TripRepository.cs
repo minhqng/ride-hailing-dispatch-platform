@@ -1,0 +1,217 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Trip.Infrastructure.Persistence;
+
+// Minimal Trip-specific persistence adapter for Slice 1: add, reload as a
+// detached domain aggregate, and save one authoritative mutation with guarded
+// optimistic concurrency. No generic repository, no unit of work, no interface
+// ceremony: one concrete class is sufficient until Slice 2 proves more.
+//
+// Concurrency design: SaveAsync reloads the row TRACKED in the calling
+// context and maps the domain's N+1 values onto it. EF therefore keeps
+// OriginalValue = N (loaded from the database) while CurrentValue = N+1, so
+// the UPDATE carries WHERE version = N. Detached attach (which would set
+// OriginalValue = CurrentValue and destroy stale-write protection) is never
+// used. A fast pre-check turns obviously stale or double saves into the same
+// narrow conflict; the database WHERE remains the authoritative guard.
+public sealed class TripRepository(TripDbContext db)
+{
+    public async Task AddAsync(Domain.Trip trip, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trip);
+
+        db.Trips.Add(TripMapper.ToRecord(trip));
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        trip.MarkPersisted();
+    }
+
+    // Returns a detached domain aggregate: tracking is cleared by projection
+    // (AsNoTracking), so later mutation + SaveAsync is the only write path and
+    // mapping alone can never bump Version.
+    public async Task<Domain.Trip?> GetAsync(Guid tripId, CancellationToken cancellationToken = default)
+    {
+        var record = await db.Trips
+            .AsNoTracking()
+            .SingleOrDefaultAsync(r => r.TripId == tripId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return record is null ? null : TripMapper.ToDomain(record);
+    }
+
+    // Persists the aggregate's current state with guarded optimistic
+    // concurrency. The writer declares its base via PersistedVersion (the
+    // revision this instance was loaded/created at): the database row must
+    // still be at that base, otherwise the writer is stale and loses with a
+    // narrow conflict. Comparing against the declared base — not against
+    // Version - 1 — is what distinguishes "no mutation yet" (base == Version
+    // == database: harmless no-op) from "stale writer" (same in-memory
+    // Version, older base than the database: conflict).
+    public async Task SaveAsync(Domain.Trip trip, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trip);
+
+        var tracked = await db.Trips
+            .SingleOrDefaultAsync(r => r.TripId == trip.TripId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (tracked is null)
+        {
+            throw new TripNotFoundException(trip.TripId);
+        }
+
+        if (tracked.Version != trip.PersistedVersion)
+        {
+            throw new TripConcurrencyConflictException(trip.TripId, trip.Version);
+        }
+
+        TripMapper.ApplyToRecord(trip, tracked);
+
+        // Pin the concurrency guard to the declared base (equal to the just
+        // loaded database value here) while CurrentValue carries the new
+        // revision, so the UPDATE is WHERE version = base. Never attach a
+        // detached record: that would set OriginalValue = CurrentValue and
+        // silently disable stale-write protection.
+        db.Entry(tracked).Property(r => r.Version).OriginalValue = trip.PersistedVersion;
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new TripConcurrencyConflictException(trip.TripId, trip.Version, ex);
+        }
+
+        trip.MarkPersisted();
+    }
+
+    // Slice-2 CreateRide reads. RideCreateKey rows are Trip-owned rows in the
+    // same database; these lookups decide replay vs conflict vs create.
+    public async Task<RideCreateKey?> FindClaimAsync(
+        string riderId, string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        return await db.RideCreateKeys
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                r => r.RiderId == riderId && r.IdempotencyKey == idempotencyKey, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // The canonical active Trip for one Rider, if any. Application pre-check
+    // only: under race both contenders can observe none, so the partial
+    // unique index remains final authority (see TryCreateWithClaimAsync).
+    public async Task<Guid?> FindActiveTripIdAsync(
+        string riderId, CancellationToken cancellationToken = default)
+    {
+        return await db.Trips
+            .AsNoTracking()
+            .Where(r => r.RiderId == riderId &&
+                r.State != "COMPLETED" && r.State != "CANCELLED" && r.State != "MATCH_FAILED")
+            .Select(r => (Guid?)r.TripId)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // Atomic Slice-2 create: idempotency claim + authoritative Trip commit in
+    // ONE PostgreSQL transaction (default Read Committed; unique indexes
+    // arbitrate, no serializable, no in-memory locks).
+    //
+    // Returns (claimed: true) when this call won the (rider,key) identity and
+    // committed claim + Trip atomically; (claimed: false, winner) when a
+    // concurrent or earlier winner already owns the key and this call wrote
+    // nothing. Throws ActiveRiderConflictException when the one-active-Rider
+    // partial unique index rejects the Trip insert: the transaction is rolled
+    // back first, so the loser's claim vanishes together with its Trip and no
+    // orphan identity remains.
+    //
+    // Repository owns the persistence lifecycle: it is the only production
+    // caller of TripMapper.CreateAuthoritative (via ToRecord) and
+    // MarkPersisted on this path, exactly as Slice 1 established.
+    public async Task<(bool Claimed, RideCreateKey? Winner)> TryCreateWithClaimAsync(
+        Domain.Trip trip,
+        string idempotencyKey,
+        string requestFingerprint,
+        DateTime nowUtc,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(trip);
+        ArgumentException.ThrowIfNullOrWhiteSpace(idempotencyKey);
+        ArgumentException.ThrowIfNullOrWhiteSpace(requestFingerprint);
+
+        var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+
+        await using var tx = await db.Database
+            .BeginTransactionAsync(cancellationToken)
+            .ConfigureAwait(false);
+        try
+        {
+            // Claim-first arbitration: the unique index decides same-key
+            // winners without aborting the loser's transaction (ON CONFLICT
+            // DO NOTHING reports 0 rows instead of raising 23505). A blocked
+            // contender waits for the winner's commit/rollback, then sees the
+            // decided outcome: correct under Read Committed.
+            var claimed = await db.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO ride_create_keys (rider_id, idempotency_key, request_fingerprint, trip_id, created_at)
+                VALUES ({0}, {1}, {2}, {3}, {4})
+                ON CONFLICT (rider_id, idempotency_key) DO NOTHING
+                """,
+                [trip.RiderId, idempotencyKey, requestFingerprint, trip.TripId, now],
+                cancellationToken).ConfigureAwait(false);
+
+            if (claimed == 0)
+            {
+                var winner = await FindClaimAsync(trip.RiderId, idempotencyKey, cancellationToken)
+                    .ConfigureAwait(false);
+                await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+                return (false, winner);
+            }
+
+            // The claim is ours: persist the authoritative aggregate in the
+            // SAME transaction so claim<->Trip commit atomically (no orphan
+            // claim, no untracked Trip).
+            db.Trips.Add(TripMapper.ToRecord(trip));
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+            trip.MarkPersisted();
+            return (true, null);
+        }
+        catch (DbUpdateException ex) when (IsActiveRiderConflict(ex))
+        {
+            try
+            {
+                await tx.RollbackAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Rollback best effort; the conflict is what matters.
+            }
+
+            db.ChangeTracker.Clear();
+            throw new ActiveRiderConflictException(trip.RiderId);
+        }
+        catch (Exception)
+        {
+            // Any other failure leaves the transaction uncommitted (rolled
+            // back on disposal) and the change tracker clean, so a later
+            // same-key retry on this context starts from a known state.
+            db.ChangeTracker.Clear();
+            throw;
+        }
+    }
+
+    // Provider-specific inspection stays in Infrastructure: 23505 on the
+    // active-Rider index means the Rider already owns an active Trip. Any
+    // other unique violation (e.g. PK) is NOT an active conflict and must
+    // never be misclassified as one.
+    private static bool IsActiveRiderConflict(DbUpdateException ex)
+    {
+        var pg = ex.InnerException as PostgresException;
+        pg ??= ex.InnerException?.InnerException as PostgresException;
+        return pg is not null &&
+            pg.SqlState == PostgresErrorCodes.UniqueViolation &&
+            string.Equals(pg.ConstraintName, "ux_trips_rider_one_active", StringComparison.Ordinal);
+    }
+}
