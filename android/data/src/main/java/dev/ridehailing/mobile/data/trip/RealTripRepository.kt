@@ -1,15 +1,26 @@
 package dev.ridehailing.mobile.data.trip
 
 import dev.ridehailing.mobile.data.remote.api.TripApiService
+import dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto
+import dev.ridehailing.mobile.data.remote.dto.GeoDto
 import dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapper
 import dev.ridehailing.mobile.data.remote.mapper.TripSnapshotMapper
+import dev.ridehailing.mobile.domain.error.AppError
+import dev.ridehailing.mobile.domain.error.AppErrorException
+import dev.ridehailing.mobile.domain.error.RetryDirective
+import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 /**
  * Production implementation of [TripRepository] connecting to the backend Gateway (D-W03-05).
  * Consumes the real GET /rides/active endpoint from Member A's published API contract.
+ *
+ * A-W04 adds the POST /rides CreateRide command (docs/05A §8.3 A-W04-M01). Both commands
+ * classify outcomes through [ErrorEnvelopeMapper] with mutating/read awareness, and every
+ * failure carries [AppErrorException] so callers branch on typed errors, never message text.
  */
 class RealTripRepository(
     private val tripApiService: TripApiService
@@ -35,11 +46,65 @@ class RealTripRepository(
                     rawBody = errorBody,
                     isMutating = false
                 )
-                Result.failure(Exception(appError.message))
+                Result.failure(AppErrorException(appError))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             val appError = ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false)
-            Result.failure(Exception(appError.message, e))
+            Result.failure(AppErrorException(appError, e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun createRide(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        idempotencyKey: String
+    ): Result<TripSnapshot> {
+        return try {
+            val response = tripApiService.createRide(
+                idempotencyKey = idempotencyKey,
+                body = CreateRideRequestDto(
+                    pickup = GeoDto(latitude = pickup.latitude, longitude = pickup.longitude),
+                    dropoff = GeoDto(latitude = dropoff.latitude, longitude = dropoff.longitude)
+                )
+            )
+            if (response.isSuccessful) {
+                // 201 Created and 200 OK (same-key replay) both return the canonical
+                // TripSnapshotDto; mapping is identical so replay preserves stored fare.
+                val body = response.body()
+                if (body != null) {
+                    Result.success(TripSnapshotMapper.toDomain(body))
+                } else {
+                    Result.failure(
+                        AppErrorException(
+                            AppError.Transient(
+                                message = "Ride creation returned an empty response.",
+                                retryDirective = RetryDirective.DO_NOT_RETRY
+                            )
+                        )
+                    )
+                }
+            } else {
+                val errorBody = response.errorBody()?.string()
+                // Mutating classification: timeouts and 5xx become UnknownOutcome
+                // (RECONCILE_EXISTING) because the server may have committed.
+                val appError = ErrorEnvelopeMapper.mapHttpError(
+                    statusCode = response.code(),
+                    rawBody = errorBody,
+                    isMutating = true
+                )
+                Result.failure(AppErrorException(appError))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            // Mutating classification: interruption during POST is outcome-unknown;
+            // only unreachable-host failures are NetworkUnavailable.
+            val appError = ErrorEnvelopeMapper.mapNetworkException(e, isMutating = true)
+            Result.failure(AppErrorException(appError, e))
         } catch (e: Exception) {
             Result.failure(e)
         }

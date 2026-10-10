@@ -9,13 +9,21 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreen
+import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 
 /**
  * Type-safe Rider navigation graph (D-W02-01).
  * Registers RiderHome, RiderBooking, and RiderTrip destinations.
  * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
+ *
+ * The RiderBooking destination receives its ViewModel factory downward from the
+ * application composition root (F1 repair): the graph never reaches upward into
+ * the container itself, it only accepts the narrow screen-level factory.
  */
-fun NavGraphBuilder.riderNavGraph() {
+fun NavGraphBuilder.riderNavGraph(
+    riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null
+) {
     navigation<RiderGraph>(
         startDestination = RiderHome
     ) {
@@ -23,9 +31,7 @@ fun NavGraphBuilder.riderNavGraph() {
             dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen()
         }
         composable<RiderBooking> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Rider Booking (Shell)")
-            }
+            RiderBookingScreen(viewModelFactory = riderBookingViewModelFactory)
         }
         composable<RiderTrip> { backStackEntry ->
             val route = backStackEntry.toRoute<RiderTrip>()

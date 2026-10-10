@@ -71,6 +71,7 @@ public sealed class TripPersistenceTests
 
         // Service-isolation property: the Trip context must never map a
         // Driver / Matching / Payment / Saga / Outbox / PickupChallenge table.
+        // Slice 2 adds the Trip-owned ride_create_keys idempotency table.
         var tables = db.Model.GetEntityTypes()
             .Select(e => e.GetTableName())
             .OfType<string>()
@@ -78,6 +79,6 @@ public sealed class TripPersistenceTests
             .OrderBy(t => t, StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(["trips"], tables);
+        Assert.Equal(["ride_create_keys", "trips"], tables);
     }
 }
