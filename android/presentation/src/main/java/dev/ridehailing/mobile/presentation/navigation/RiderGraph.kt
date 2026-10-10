@@ -20,15 +20,22 @@ import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
  * The RiderBooking destination receives its ViewModel factory downward from the
  * application composition root (F1 repair): the graph never reaches upward into
  * the container itself, it only accepts the narrow screen-level factory.
+ *
+ * Leader W4 glue: reuses D's RiderHome "Book a Ride" navigation seam
+ * (onNavigateToBooking) without changing A's booking ownership, factory,
+ * idempotency or reconciliation semantics.
  */
 fun NavGraphBuilder.riderNavGraph(
-    riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null
+    riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
+    onNavigateToBooking: () -> Unit = {}
 ) {
     navigation<RiderGraph>(
         startDestination = RiderHome
     ) {
         composable<RiderHome> {
-            dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen()
+            dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen(
+                onNavigateToBooking = onNavigateToBooking
+            )
         }
         composable<RiderBooking> {
             RiderBookingScreen(viewModelFactory = riderBookingViewModelFactory)
