@@ -47,7 +47,10 @@ fun RideHailingNavHost(
             }
         )
         riderNavGraph(
-            riderBookingViewModelFactory = riderBookingViewModelFactory
+            riderBookingViewModelFactory = riderBookingViewModelFactory,
+            onNavigateToBooking = {
+                navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderBooking)
+            }
         )
         driverNavGraph()
     }
