@@ -2,47 +2,110 @@ package dev.ridehailing.mobile.presentation.driver.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ridehailing.mobile.domain.driver.LocationServiceState
+import dev.ridehailing.mobile.domain.driver.PermissionState
+import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinator
+import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 
 /**
- * State holder and ViewModel for Driver Home shell (D-W03-M01, docs/02 §3.1).
+ * State holder and ViewModel for Driver Home platform layer (D-W04-01, D-W04-08).
  *
  * Rules:
- * - Does NOT claim OFFLINE as authoritative backend Driver status while Member B's contract is pending.
- * - Truthfully reports service status as unavailable without claiming fake online/offline state.
- * - Does NOT initiate location permissions, GPS, or foreground services in W3.
+ * - Does NOT claim OFFLINE or AVAILABLE as backend authority while dispatch contract is pending.
+ * - Separates backend status, permission state, location services state, and local tracking state.
+ * - Prevents production tracking start when backend dispatch authority is unavailable.
  */
-class DriverHomeViewModel : ViewModel() {
+class DriverHomeViewModel(
+    val permissionCoordinator: PermissionCoordinator = PermissionCoordinator(),
+    val trackingCoordinator: DriverTrackingCoordinator? = null
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Loading)
-    val uiState: StateFlow<DriverHomeUiState> = _uiState.asStateFlow()
+    private val _isBackendAvailable = MutableStateFlow(false)
+    private val _backendStatusText = MutableStateFlow("Dispatch status unavailable")
+    private val _backendNotice = MutableStateFlow<String?>(
+        "Driver dispatch service is disconnected. Background matching is currently unavailable."
+    )
+    private val _locationServiceState = MutableStateFlow<LocationServiceState>(LocationServiceState.Disabled)
 
-    init {
-        loadDriverState()
+    private val backendStatusFlow = combine(
+        _backendStatusText,
+        _isBackendAvailable,
+        _backendNotice
+    ) { text, isAvail, notice ->
+        Triple(text, isAvail, notice)
     }
+
+    val uiState: StateFlow<DriverHomeUiState> = combine(
+        backendStatusFlow,
+        permissionCoordinator.permissionState,
+        _locationServiceState,
+        trackingCoordinator?.trackingState ?: MutableStateFlow(TrackingState.Stopped),
+        trackingCoordinator?.lastSample ?: MutableStateFlow(null)
+    ) { (backendText, isBackendAvail, notice), permState, locSvcState, trackState, lastSample ->
+        val canStart = isBackendAvail &&
+            permState is PermissionState.Granted &&
+            locSvcState is LocationServiceState.Enabled &&
+            (trackState is TrackingState.Stopped || trackState is TrackingState.Error)
+
+        DriverHomeUiState.Content(
+            backendStatusText = backendText,
+            isBackendAvailable = isBackendAvail,
+            backendNotice = notice,
+            permissionState = permState,
+            locationServiceState = locSvcState,
+            trackingState = trackState,
+            lastSample = lastSample,
+            canStartTracking = canStart
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = DriverHomeUiState.Content()
+    )
 
     fun onAction(action: DriverHomeUiAction) {
         when (action) {
-            is DriverHomeUiAction.Refresh -> loadDriverState()
-            is DriverHomeUiAction.DismissError -> {
-                _uiState.value = DriverHomeUiState.Content()
+            is DriverHomeUiAction.Refresh -> refresh()
+            is DriverHomeUiAction.DismissError -> Unit
+            is DriverHomeUiAction.UpdatePermissionResult -> {
+                permissionCoordinator.onPermissionResult(
+                    coarseGranted = action.coarseGranted,
+                    fineGranted = action.fineGranted,
+                    shouldShowRationale = action.shouldShowRationale
+                )
             }
+            is DriverHomeUiAction.UpdateLocationServiceState -> {
+                _locationServiceState.value = if (action.isEnabled) {
+                    LocationServiceState.Enabled
+                } else {
+                    LocationServiceState.Disabled
+                }
+            }
+            is DriverHomeUiAction.StartTracking -> {
+                if (_isBackendAvailable.value) {
+                    trackingCoordinator?.startTracking(viewModelScope)
+                }
+            }
+            is DriverHomeUiAction.StopTracking -> {
+                trackingCoordinator?.stopTracking()
+            }
+            is DriverHomeUiAction.RequestPermission -> {
+                permissionCoordinator.markRequestInitiated()
+            }
+            is DriverHomeUiAction.OpenSettings,
+            is DriverHomeUiAction.EnableLocationServices -> Unit
         }
     }
 
-    private fun loadDriverState() {
-        viewModelScope.launch {
-            _uiState.value = DriverHomeUiState.Loading
-            // In W3, backend Driver dispatch service is pending from Member B.
-            // Truthfully report dispatch service as unavailable rather than fabricating OFFLINE authority.
-            _uiState.value = DriverHomeUiState.Content(
-                dispatchStatus = "Dispatch Service Unavailable",
-                isDispatchAvailable = false,
-                statusNotice = "Driver dispatch services are currently disconnected from backend."
-            )
-        }
+    private fun refresh() {
+        _isBackendAvailable.value = false
+        _backendStatusText.value = "Dispatch status unavailable"
+        _backendNotice.value = "Driver dispatch service is disconnected. Background matching is currently unavailable."
     }
 }
