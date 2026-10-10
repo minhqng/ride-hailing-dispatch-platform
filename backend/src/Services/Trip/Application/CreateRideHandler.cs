@@ -90,10 +90,25 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
         // create must conflict without touching the database further. This is
         // an optimization only; the partial unique index is final authority
         // under race (both contenders can observe none here).
+        //
+        // Same-key precedence (RHI-006 before RHI-031): a concurrent winner
+        // may have committed our key between the claim read above and this
+        // active read. Re-resolve the key first so the loser of a same-key
+        // race replays instead of misreporting ActiveTripConflict. Each read
+        // observes a fresh Read Committed snapshot, so a just-committed
+        // winner is visible here.
         var visibleActive = await repository.FindActiveTripIdAsync(riderId, cancellationToken)
             .ConfigureAwait(false);
         if (visibleActive is not null)
         {
+            var lateClaim = await repository.FindClaimAsync(riderId, key, cancellationToken)
+                .ConfigureAwait(false);
+            if (lateClaim is not null)
+            {
+                return await ResolveExistingClaimAsync(lateClaim, fingerprint, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             return CreateRideResult.ActiveConflict(visibleActive.Value);
         }
 
@@ -133,6 +148,54 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
         }
         catch (ActiveRiderConflictException)
         {
+            // Same-key precedence before reporting the active winner: our
+            // claim rolled back with the Trip, but the committed winner of
+            // this key (if any) owns the canonical result. Resolve RHI-006
+            // first through fresh committed state, never the rolled-back
+            // request context. A recheck outage fails closed so the key stays
+            // retryable instead of reporting a possibly wrong conflict.
+            RideCreateKey? committedWinner;
+            try
+            {
+                committedWinner = await committed.FindClaimAsync(riderId, key, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return CreateRideResult.Failure();
+            }
+
+            if (committedWinner is not null)
+            {
+                if (!string.Equals(committedWinner.RequestFingerprint, fingerprint, StringComparison.Ordinal))
+                {
+                    return CreateRideResult.Conflict(committedWinner.TripId);
+                }
+
+                Domain.Trip? committedTrip;
+                try
+                {
+                    committedTrip = await committed.GetTripAsync(committedWinner.TripId, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                    return CreateRideResult.Failure();
+                }
+
+                return committedTrip is null
+                    ? CreateRideResult.Failure()
+                    : CreateRideResult.Replay(committedTrip);
+            }
+
             // Different-key same-Rider race lost: the partial unique index is
             // final authority, and our claim already rolled back with the
             // Trip (no orphan loser identity). Report the canonical winner.
