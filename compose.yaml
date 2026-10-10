@@ -158,7 +158,10 @@ services:
       - "127.0.0.1:${PAYMENT_PORT:-8085}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__Payment: Host=postgres;Database=${POSTGRES_DB_PAYMENT:-payment_db};Username=payment_app;Password=${PAYMENT_DB_PASSWORD:?set in .env}
+      Database__Host: postgres
+      Database__Name: payment_db
+      Database__Username: payment_app
+      Database__Password: ${PAYMENT_DB_PASSWORD:?set in .env}
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -175,11 +178,10 @@ services:
     environment:
       DOTNET_ENVIRONMENT: Development
       # Own database only. No other service credential, no superuser.
-      POSTGRES_HOST: postgres
-      POSTGRES_DB: ${POSTGRES_DB_NOTIFICATION:-notification_db}
-      POSTGRES_USER: notification_app
-      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?set in .env}
-      ConnectionStrings__Notification: Host=postgres;Database=${POSTGRES_DB_NOTIFICATION:-notification_db};Username=notification_app;Password=${NOTIFICATION_DB_PASSWORD:?set in .env}
+      Database__Host: postgres
+      Database__Name: notification_db
+      Database__Username: notification_app
+      Database__Password: ${NOTIFICATION_DB_PASSWORD:?set in .env}
     healthcheck:
       test: ["CMD-SHELL", "test -f /tmp/notification-heartbeat && test $$(($$(date +%s)-$$(stat -c %Y /tmp/notification-heartbeat))) -lt 30"]
       interval: 10s
