@@ -44,11 +44,7 @@ fun RideHailingNavHost(
                 }
             }
         )
-        riderNavGraph(
-            onNavigateToBooking = {
-                navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderBooking)
-            }
-        )
+        riderNavGraph()
         driverNavGraph()
     }
 }
