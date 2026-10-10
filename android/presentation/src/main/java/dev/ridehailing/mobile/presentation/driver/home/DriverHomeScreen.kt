@@ -19,6 +19,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ridehailing.mobile.domain.driver.LocationPrecision
+import dev.ridehailing.mobile.domain.driver.LocationServiceState
+import dev.ridehailing.mobile.domain.driver.PermissionState
+import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
@@ -28,12 +32,13 @@ import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 
 /**
- * Driver Home screen architectural shell (D-W03-M01, docs/02 §2.4).
+ * Driver Home screen platform layer (D-W04-08, docs/02 §2.4).
  *
  * Rules:
  * - Collects [DriverHomeUiState] lifecycle-aware via [collectAsStateWithLifecycle].
- * - Truthfully presents driver dispatch status without claiming OFFLINE authority before backend contract exists.
- * - Does not request runtime permissions, start foreground services, or initiate GPS tracking in W3.
+ * - Displays 4 separate dimensions: backend status, permission state, location service state, tracking state.
+ * - Free of internal milestone text or temporary schedule placeholders.
+ * - Prevents starting tracking when backend dispatch service is unavailable.
  */
 @Composable
 fun DriverHomeScreen(
@@ -96,11 +101,146 @@ fun DriverHomeScreenContent(
                     )
 
                     StatusChip(
-                        label = "Driver Shell",
-                        style = StatusStyle.WARNING,
+                        label = if (uiState.isBackendAvailable) "Online Dispatch" else "Dispatch Offline",
+                        style = if (uiState.isBackendAvailable) StatusStyle.SUCCESS else StatusStyle.WARNING,
                         modifier = Modifier.padding(bottom = Spacing.large)
                     )
 
+                    // Dimension 1: Backend Driver Status
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = Spacing.medium),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(Spacing.medium)) {
+                            Text(
+                                text = "Dispatch Service",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = uiState.backendStatusText,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (uiState.isBackendAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = Spacing.small)
+                            )
+                            if (uiState.backendNotice != null) {
+                                Text(
+                                    text = uiState.backendNotice,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = Spacing.small)
+                                )
+                            }
+                        }
+                    }
+
+                    // Dimension 2: Permission State
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = Spacing.medium),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(Spacing.medium)) {
+                            Text(
+                                text = "Location Permission",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            val (permLabel, permDesc) = when (val p = uiState.permissionState) {
+                                is PermissionState.NotDetermined -> "Not Requested" to "Location access is required to receive ride orders."
+                                is PermissionState.Denied -> "Permission Denied" to "Location access was denied. Please grant permission to continue."
+                                is PermissionState.PermanentlyDenied -> "Permanently Denied" to "Location permission is disabled in system settings."
+                                is PermissionState.Granted -> when (p.precision) {
+                                    LocationPrecision.PRECISE -> "Precise Location Granted" to "High accuracy GPS is active."
+                                    LocationPrecision.APPROXIMATE -> "Approximate Location Only" to "Coarse location active; precise location recommended."
+                                }
+                            }
+                            Text(
+                                text = permLabel,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (uiState.permissionState is PermissionState.Granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = Spacing.small)
+                            )
+                            Text(
+                                text = permDesc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = Spacing.extraSmall)
+                            )
+
+                            when (uiState.permissionState) {
+                                is PermissionState.NotDetermined,
+                                is PermissionState.Denied -> {
+                                    PrimaryButton(
+                                        text = "Grant Location Access",
+                                        onClick = { onAction(DriverHomeUiAction.RequestPermission) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = Spacing.medium)
+                                    )
+                                }
+                                is PermissionState.PermanentlyDenied -> {
+                                    PrimaryButton(
+                                        text = "Open App Settings",
+                                        onClick = { onAction(DriverHomeUiAction.OpenSettings) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = Spacing.medium)
+                                    )
+                                }
+                                is PermissionState.Granted -> Unit
+                            }
+                        }
+                    }
+
+                    // Dimension 3: Device Location Service State
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = Spacing.medium),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(Spacing.medium)) {
+                            Text(
+                                text = "Device Location Setting",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            val isEnabled = uiState.locationServiceState is LocationServiceState.Enabled
+                            Text(
+                                text = if (isEnabled) "System Location Enabled" else "System Location Disabled",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = Spacing.small)
+                            )
+                            if (!isEnabled) {
+                                Text(
+                                    text = "Device location switch is currently turned off.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = Spacing.extraSmall)
+                                )
+                                PrimaryButton(
+                                    text = "Enable Location in Settings",
+                                    onClick = { onAction(DriverHomeUiAction.EnableLocationServices) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = Spacing.medium)
+                                )
+                            }
+                        }
+                    }
+
+                    // Dimension 4: Tracking Lifecycle State
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -111,29 +251,56 @@ fun DriverHomeScreenContent(
                     ) {
                         Column(modifier = Modifier.padding(Spacing.medium)) {
                             Text(
-                                text = "Dispatch Status",
+                                text = "Active Location Tracking",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            val trackText = when (val t = uiState.trackingState) {
+                                is TrackingState.Stopped -> "Tracking Inactive"
+                                is TrackingState.Starting -> "Starting Tracking…"
+                                is TrackingState.Running -> "Tracking Active (Session: ${t.sessionId.take(8)})"
+                                is TrackingState.Stopping -> "Stopping Tracking…"
+                                is TrackingState.RecoveryRequired -> "Tracking Interrupted: ${t.reason}"
+                                is TrackingState.Error -> "Tracking Error: ${t.message}"
+                            }
                             Text(
-                                text = uiState.dispatchStatus,
+                                text = trackText,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.error,
+                                color = if (uiState.trackingState is TrackingState.Running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = Spacing.small)
                             )
-                            if (uiState.statusNotice != null) {
-                                Text(
-                                    text = uiState.statusNotice,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = Spacing.small)
+
+                            if (uiState.trackingState is TrackingState.Running) {
+                                PrimaryButton(
+                                    text = "Stop Tracking",
+                                    onClick = { onAction(DriverHomeUiAction.StopTracking) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = Spacing.medium)
                                 )
+                            } else {
+                                PrimaryButton(
+                                    text = "Start Tracking",
+                                    onClick = { onAction(DriverHomeUiAction.StartTracking) },
+                                    enabled = uiState.canStartTracking,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = Spacing.medium)
+                                )
+                                if (!uiState.canStartTracking) {
+                                    Text(
+                                        text = "Tracking requires connected dispatch service and granted location settings.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = Spacing.small)
+                                    )
+                                }
                             }
                         }
                     }
 
                     PrimaryButton(
-                        text = "Refresh Dispatch Status",
+                        text = "Refresh Status",
                         onClick = { onAction(DriverHomeUiAction.Refresh) },
                         modifier = Modifier.fillMaxWidth()
                     )
