@@ -26,4 +26,14 @@
     <ProjectReference Include="../../src/Workers/Notification/Notification.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Dapper" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="../../src/Workers/Notification/notification-schema.sql" Link="notification-schema.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

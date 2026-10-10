@@ -25,6 +25,9 @@ jobs:
       - name: Test Release
         working-directory: backend
         run: dotnet test -c Release --no-build --logger "trx" --results-directory TestResults
+      - name: Repeat full backend suite to check isolation and repeatability
+        working-directory: backend
+        run: dotnet test -c Release --no-build --logger "trx" --results-directory TestResults/repeat
       - name: Service isolation check
         working-directory: backend
         run: |
