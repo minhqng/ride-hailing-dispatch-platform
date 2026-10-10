@@ -1,0 +1,67 @@
+package dev.ridehailing.mobile.presentation.rider.booking
+
+/**
+ * Rider booking form input holder (A-W04-M02).
+ * Raw strings: parsing and range validation happen on submit; the server remains authoritative.
+ */
+data class RiderBookingInput(
+    val pickupLatitude: String = "",
+    val pickupLongitude: String = "",
+    val dropoffLatitude: String = "",
+    val dropoffLongitude: String = ""
+) {
+    val isComplete: Boolean =
+        pickupLatitude.isNotBlank() && pickupLongitude.isNotBlank() &&
+            dropoffLatitude.isNotBlank() && dropoffLongitude.isNotBlank()
+}
+
+/**
+ * Screen UiState for Rider booking (A-W04-M02, docs/05A §8.3).
+ * Preserves the canonical CreateRide semantics: Submitting, Created, CheckingExistingTrip,
+ * ValidationError and NetworkUnavailable, plus an initial Editing state and a fail-closed
+ * Failed terminal for rejections that must never auto-retry (key conflict, auth).
+ *
+ * Rules:
+ * - While Submitting or CheckingExistingTrip no second logical operation may start.
+ * - Created is the W4 terminal state; onward RiderTrip navigation belongs to W5.
+ * - No state ever carries a fabricated Trip; Created only wraps a server snapshot.
+ */
+sealed interface RiderBookingUiState {
+
+    data class Editing(
+        val input: RiderBookingInput = RiderBookingInput(),
+        val canSubmit: Boolean = false
+    ) : RiderBookingUiState
+
+    data class Submitting(
+        val statusMessage: String = "Submitting ride request…"
+    ) : RiderBookingUiState
+
+    data class CheckingExistingTrip(
+        val statusMessage: String = "Checking existing trip with server…"
+    ) : RiderBookingUiState
+
+    data class Created(
+        val tripId: String,
+        val tripState: String,
+        val statusVersion: Long,
+        val fareAmountMinor: Long,
+        val fareCurrency: String,
+        val createdAt: String
+    ) : RiderBookingUiState
+
+    data class ValidationError(
+        val message: String,
+        val input: RiderBookingInput
+    ) : RiderBookingUiState
+
+    data class NetworkUnavailable(
+        val message: String,
+        val input: RiderBookingInput
+    ) : RiderBookingUiState
+
+    data class Failed(
+        val message: String,
+        val input: RiderBookingInput
+    ) : RiderBookingUiState
+}

@@ -47,6 +47,16 @@ class RiderHomeViewModelTest {
             getActiveTripCalls++
             return activeTripResult
         }
+
+        override suspend fun createRide(
+            pickup: GeoPoint,
+            dropoff: GeoPoint,
+            idempotencyKey: String
+        ): Result<TripSnapshot> {
+            // RiderHome never issues CreateRide; the A-W04 member is required only
+            // because TripRepository gained the Rider booking command.
+            throw UnsupportedOperationException("RiderHome never issues CreateRide")
+        }
     }
 
     private class FakeRecoveryPreferencesRepository(
