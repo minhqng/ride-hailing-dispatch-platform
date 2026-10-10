@@ -9,31 +9,23 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
-import dev.ridehailing.mobile.domain.map.GeoPoint
-import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreen
-import dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen
 
 /**
- * Type-safe Rider navigation graph (D-W02-01, docs/04 §W4).
+ * Type-safe Rider navigation graph (D-W02-01).
  * Registers RiderHome, RiderBooking, and RiderTrip destinations.
  * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
  */
-fun NavGraphBuilder.riderNavGraph(
-    onNavigateToBooking: () -> Unit = {},
-    onBookRideClick: ((GeoPoint, GeoPoint) -> Unit)? = null
-) {
+fun NavGraphBuilder.riderNavGraph() {
     navigation<RiderGraph>(
         startDestination = RiderHome
     ) {
         composable<RiderHome> {
-            RiderHomeScreen(
-                onNavigateToBooking = onNavigateToBooking
-            )
+            dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen()
         }
         composable<RiderBooking> {
-            RiderBookingScreen(
-                onBookRideClick = onBookRideClick
-            )
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Rider Booking (Shell)")
+            }
         }
         composable<RiderTrip> { backStackEntry ->
             val route = backStackEntry.toRoute<RiderTrip>()
