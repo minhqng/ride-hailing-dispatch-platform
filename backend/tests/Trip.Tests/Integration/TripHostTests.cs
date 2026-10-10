@@ -1,5 +1,7 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Trip.Application;
 using Trip.Infrastructure.Persistence;
 using Xunit;
 
@@ -55,6 +57,32 @@ public sealed class TripHostTests : IClassFixture<TripApiFactory>
         var loaded = await db.Trips.SingleAsync(t => t.TripId == TripId);
         Assert.Equal("rider-w3-002", loaded.RiderId);
         Assert.Equal("MATCHING", loaded.State);
+    }
+
+    [Fact]
+    public async Task Host_ResolvesCommittedRepairWiring_WithSameConfiguredDatabase()
+    {
+        // RHI-006 repair wiring proof on the REAL production host: the
+        // CreateRide handler resolves together with its committed-state
+        // reader (both scoped, no singleton/scoped lifetime conflict), and
+        // the reader queries the host's configured database through its own
+        // independent contexts (a reader bound to stale or unconfigured
+        // options would throw here instead of returning empty).
+        var host = _factory.CreateHostWithDatabase(_db.ConnectionString);
+        using var scope = host.Services.CreateScope();
+
+        var handler = scope.ServiceProvider.GetRequiredService<CreateRideHandler>();
+        var reader = scope.ServiceProvider.GetRequiredService<CommittedRideReader>();
+        Assert.NotNull(handler);
+        Assert.NotNull(reader);
+
+        var probeRider = "rider-di-probe-" + Guid.NewGuid().ToString("N");
+        Assert.Null(await reader.FindClaimAsync(probeRider, "key-di-probe"));
+        Assert.Null(await reader.GetTripAsync(Guid.NewGuid()));
+
+        using var client = host.CreateClient();
+        var health = await client.GetAsync("/health/live");
+        Assert.Equal(HttpStatusCode.OK, health.StatusCode);
     }
 
     [Fact]

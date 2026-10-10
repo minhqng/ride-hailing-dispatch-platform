@@ -42,7 +42,13 @@ public sealed class TripApiFactory : WebApplicationFactory<Program>
     // host; the process environment is never touched. The full migration
     // chain is applied idempotently before the client is returned, so API
     // tests exercise real migrated schema without global setup.
-    public HttpClient CreateClientWithDatabase(string connectionString)
+    public HttpClient CreateClientWithDatabase(string connectionString) =>
+        CreateHostWithDatabase(connectionString).CreateClient();
+
+    // Builds the configured host behind CreateClientWithDatabase and returns
+    // it so tests can additionally resolve production services from its
+    // provider (DI wiring proofs) besides driving HTTP.
+    public WebApplicationFactory<Program> CreateHostWithDatabase(string connectionString)
     {
         var host = WithWebHostBuilder(builder =>
         {
@@ -65,6 +71,6 @@ public sealed class TripApiFactory : WebApplicationFactory<Program>
             scope.ServiceProvider.GetRequiredService<TripDbContext>().Database.Migrate();
         }
 
-        return host.CreateClient();
+        return host;
     }
 }

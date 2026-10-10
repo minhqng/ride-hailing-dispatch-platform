@@ -28,7 +28,17 @@ namespace Trip.Application;
 //   after claim, before Trip -> uncommitted; rollback removes claim.
 //   after COMMIT, response lost -> same-key retry hits the fast-path claim
 //     lookup and returns the canonical Trip; no second Trip (RHI-006/031).
-public sealed class CreateRideHandler(TripRepository repository)
+//
+// Exception-path recheck (RHI-006 Ghost Replay repair): the generic catch
+// below NEVER reuses the failed request context. PostgreSQL Read Committed
+// lets a transaction read its own uncommitted writes, so rechecking through
+// the failed context could mistake uncommitted claim/Trip rows for durable
+// truth and return Replay for an operation that never committed. Replay
+// therefore requires a committed claim AND its committed canonical Trip
+// observed through CommittedRideReader (fresh context, separate
+// connection); anything less fails closed as InfrastructureFailure so a
+// later same-key retry can converge. A recheck outage also fails closed.
+public sealed class CreateRideHandler(TripRepository repository, CommittedRideReader committed)
 {
     public async Task<CreateRideResult> HandleAsync(
         string riderId,
@@ -132,21 +142,75 @@ public sealed class CreateRideHandler(TripRepository repository)
                 ? CreateRideResult.Failure()
                 : CreateRideResult.ActiveConflict(active.Value);
         }
+        catch (OperationCanceledException)
+        {
+            // Cancellation is not a business outcome: propagate so the caller
+            // observes cancellation, never a fabricated Created/Replay.
+            throw;
+        }
         catch (Exception)
         {
-            // Defensive: a same-key claim conflict surfacing as an exception
-            // (rather than a 0-row ON CONFLICT) re-resolves as replay or
-            // conflict instead of a generic failure.
-            var recheck = await repository.FindClaimAsync(riderId, key, cancellationToken)
+            // Committed-only reconciliation: resolve exclusively from
+            // independently visible committed state (see class header).
+            return await ReconcileCommittedAsync(riderId, key, fingerprint, cancellationToken)
                 .ConfigureAwait(false);
-            if (recheck is not null)
-            {
-                return await ResolveExistingClaimAsync(recheck, fingerprint, cancellationToken)
-                    .ConfigureAwait(false);
-            }
+        }
+    }
 
+    // Committed-only exception reconciliation (RHI-006 Ghost Replay repair).
+    // Returns Replay solely for a durably committed claim with matching
+    // fingerprint AND its durably committed Trip, both read on fresh contexts
+    // outside the failed transaction. Returns Conflict for a committed
+    // same-key mismatch. Every other case — absent claim, committed claim
+    // without its Trip, recheck outage — fails closed as
+    // InfrastructureFailure so the original logical key stays retryable and
+    // no second Trip is ever fabricated here.
+    private async Task<CreateRideResult> ReconcileCommittedAsync(
+        string riderId, string key, string fingerprint, CancellationToken cancellationToken)
+    {
+        RideCreateKey? recheck;
+        try
+        {
+            recheck = await committed.FindClaimAsync(riderId, key, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
             return CreateRideResult.Failure();
         }
+
+        if (recheck is null)
+        {
+            return CreateRideResult.Failure();
+        }
+
+        if (!string.Equals(recheck.RequestFingerprint, fingerprint, StringComparison.Ordinal))
+        {
+            return CreateRideResult.Conflict(recheck.TripId);
+        }
+
+        Domain.Trip? trip;
+        try
+        {
+            trip = await committed.GetTripAsync(recheck.TripId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return CreateRideResult.Failure();
+        }
+
+        // Committed claim without its Trip: atomicity broken durably. Never
+        // invent a Trip; surface infrastructure failure.
+        return trip is null ? CreateRideResult.Failure() : CreateRideResult.Replay(trip);
     }
 
     private async Task<CreateRideResult> ResolveExistingClaimAsync(

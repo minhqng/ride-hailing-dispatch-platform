@@ -22,7 +22,15 @@ public sealed class CreateRideTests
     }
 
     private TripDbContext CreateDbContext() =>
-        new(new DbContextOptionsBuilder<TripDbContext>().UseNpgsql(_fixture.ConnectionString).Options);
+        new(DbOptions());
+
+    private DbContextOptions<TripDbContext> DbOptions() =>
+        new DbContextOptionsBuilder<TripDbContext>().UseNpgsql(_fixture.ConnectionString).Options;
+
+    // Production handler shape: the committed reader targets the same
+    // configured database as the request context (production DI wiring).
+    private CreateRideHandler CreateHandler(TripDbContext db) =>
+        new(new TripRepository(db), new CommittedRideReader(DbOptions()));
 
     private static string Rider() => "rider-s2-" + Guid.NewGuid().ToString("N");
 
@@ -36,7 +44,7 @@ public sealed class CreateRideTests
         var key = Key();
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
-        var handler = new CreateRideHandler(new TripRepository(db));
+        var handler = CreateHandler(db);
 
         var result = await handler.HandleAsync(
             rider, key, 10.772, 106.698, 10.818, 106.652, Now);
@@ -63,7 +71,7 @@ public sealed class CreateRideTests
         var key = Key();
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
-        var handler = new CreateRideHandler(new TripRepository(db));
+        var handler = CreateHandler(db);
 
         var first = await handler.HandleAsync(rider, key, 10.772, 106.698, 10.818, 106.652, Now);
         db.ChangeTracker.Clear();
@@ -90,7 +98,7 @@ public sealed class CreateRideTests
         var key = Key();
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
-        var handler = new CreateRideHandler(new TripRepository(db));
+        var handler = CreateHandler(db);
 
         var first = await handler.HandleAsync(rider, key, 10.772, 106.698, 10.818, 106.652, Now);
         db.ChangeTracker.Clear();
@@ -116,7 +124,7 @@ public sealed class CreateRideTests
         var rider = Rider();
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
-        var handler = new CreateRideHandler(new TripRepository(db));
+        var handler = CreateHandler(db);
 
         var first = await handler.HandleAsync(rider, Key(), 10.772, 106.698, 10.818, 106.652, Now);
         db.ChangeTracker.Clear();
@@ -141,7 +149,7 @@ public sealed class CreateRideTests
         var rider = Rider();
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
-        var handler = new CreateRideHandler(new TripRepository(db));
+        var handler = CreateHandler(db);
 
         var first = await handler.HandleAsync(rider, Key(), 10.772, 106.698, 10.818, 106.652, Now);
         Assert.Equal(CreateRideStatus.Created, first.Status);
@@ -168,7 +176,7 @@ public sealed class CreateRideTests
         var key = Key();
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
-        var handler = new CreateRideHandler(new TripRepository(db));
+        var handler = CreateHandler(db);
 
         var committed = await handler.HandleAsync(rider, key, 10.772, 106.698, 10.818, 106.652, Now);
         Assert.Equal(CreateRideStatus.Created, committed.Status);
@@ -201,7 +209,7 @@ public sealed class CreateRideTests
         var rider = Rider();
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
-        var handler = new CreateRideHandler(new TripRepository(db));
+        var handler = CreateHandler(db);
 
         var result = await handler.HandleAsync(rider, Key(), pickupLat, pickupLon, dropoffLat, dropoffLon, Now);
 
@@ -249,7 +257,7 @@ public sealed class CreateRideTests
         var rider = Rider();
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
-        var handler = new CreateRideHandler(new TripRepository(db));
+        var handler = CreateHandler(db);
 
         var result = await handler.HandleAsync(rider, key!, 10.772, 106.698, 10.818, 106.652, Now);
 

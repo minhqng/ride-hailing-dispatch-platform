@@ -42,6 +42,12 @@ else
 }
 
 builder.Services.AddScoped<TripRepository>();
+
+// RHI-006 Ghost Replay repair: committed-only exception-path recheck reads
+// through fresh contexts built from the same configured options (see
+// CommittedRideReader). Scoped like the repository; no new lifetime,
+// package, or configuration source.
+builder.Services.AddScoped<CommittedRideReader>();
 builder.Services.AddScoped<CreateRideHandler>();
 
 var app = builder.Build();

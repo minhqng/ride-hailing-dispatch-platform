@@ -22,7 +22,15 @@ public sealed class CreateRideConcurrencyTests
     }
 
     private TripDbContext CreateDbContext() =>
-        new(new DbContextOptionsBuilder<TripDbContext>().UseNpgsql(_fixture.ConnectionString).Options);
+        new(DbOptions());
+
+    private DbContextOptions<TripDbContext> DbOptions() =>
+        new DbContextOptionsBuilder<TripDbContext>().UseNpgsql(_fixture.ConnectionString).Options;
+
+    // Production handler shape: the committed reader targets the same
+    // configured database as the request context (production DI wiring).
+    private CreateRideHandler CreateHandler(TripDbContext db) =>
+        new(new TripRepository(db), new CommittedRideReader(DbOptions()));
 
     // Proof A (S3): same Rider + same key + same request, concurrent.
     // Exactly one logical Trip; both outcomes resolve to the same tripId;
@@ -41,7 +49,7 @@ public sealed class CreateRideConcurrencyTests
         async Task<CreateRideResult> AttemptAsync()
         {
             await using var db = CreateDbContext();
-            var handler = new CreateRideHandler(new TripRepository(db));
+            var handler = CreateHandler(db);
             barrier.SignalAndWait(TimeSpan.FromSeconds(30));
             return await handler.HandleAsync(
                 rider, key, 10.772, 106.698, 10.818, 106.652, Now);
@@ -53,8 +61,21 @@ public sealed class CreateRideConcurrencyTests
 
         var created = results.Count(r => r.Status == CreateRideStatus.Created);
         var replayed = results.Count(r => r.Status == CreateRideStatus.Replay);
-        Assert.Equal(1, created);
-        Assert.Equal(1, replayed);
+
+        // Failure-only diagnostic (RHI-006 repair): a past CI failure
+        // reported only "expected 1 Created, actual 0" with no contender
+        // detail. The pass conditions below are unchanged; the message pins
+        // stable result kinds plus durable row counts for the next failure.
+        // No identities, keys, or credentials are printed.
+        await using var diag = CreateDbContext();
+        var diagTrips = await diag.Trips.CountAsync(r => r.RiderId == rider);
+        var diagClaims = await diag.RideCreateKeys.CountAsync(
+            r => r.RiderId == rider && r.IdempotencyKey == key);
+        var diagKinds = string.Join(
+            ",", results.Select(r => r.Status.ToString()).OrderBy(s => s));
+        Assert.True(
+            created == 1 && replayed == 1,
+            $"SameKeyConcurrent expected 1 Created + 1 Replay but observed kinds=[{diagKinds}] trips={diagTrips} claims={diagClaims}.");
 
         var tripIds = results.Select(r => r.Trip!.TripId).Distinct().ToList();
         Assert.Single(tripIds);
@@ -89,14 +110,14 @@ public sealed class CreateRideConcurrencyTests
         {
             await using var db = CreateDbContext();
             barrier.SignalAndWait(TimeSpan.FromSeconds(30));
-            return await new CreateRideHandler(new TripRepository(db)).HandleAsync(
+            return await CreateHandler(db).HandleAsync(
                 rider, key, 10.772, 106.698, 10.818, 106.652, Now);
         });
         var taskY = Task.Run(async () =>
         {
             await using var db = CreateDbContext();
             barrier.SignalAndWait(TimeSpan.FromSeconds(30));
-            return await new CreateRideHandler(new TripRepository(db)).HandleAsync(
+            return await CreateHandler(db).HandleAsync(
                 rider, key, 10.775, 106.700, 10.820, 106.660, Now);
         });
 
@@ -138,7 +159,7 @@ public sealed class CreateRideConcurrencyTests
         {
             await using var db = CreateDbContext();
             barrier.SignalAndWait(TimeSpan.FromSeconds(30));
-            return await new CreateRideHandler(new TripRepository(db)).HandleAsync(
+            return await CreateHandler(db).HandleAsync(
                 rider, attemptKey, 10.772, 106.698, 10.818, 106.652, Now);
         });
 
