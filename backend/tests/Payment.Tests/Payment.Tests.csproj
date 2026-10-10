@@ -26,4 +26,14 @@
     <ProjectReference Include="../../src/Services/Payment/Payment.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Dapper" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="../../src/Services/Payment/Persistence/payment-schema.sql" Link="payment-schema.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

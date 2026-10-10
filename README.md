@@ -1,9 +1,11 @@
 # Ride-Hailing Mobile / Ride-Hailing & Dispatch Platform
 
-> **Status: repository foundation / architecture scaffold.** Nothing below the
-> foundation compiles into product behavior yet: no Rider/Driver flows, no
-> matching, no Ride Rescue, no Pickup PIN, no Saga/Outbox, no payment logic.
-> See `docs/` for the frozen product and correctness contracts.
+> **Status: repository foundation / architecture scaffold.** It does not yet
+> provide an end-to-end product flow. Member C W2–W4 Payment and messaging
+> groundwork is partial, Development-only, and not integrated with a Trip
+> Saga. There is no completed Rider/Driver lifecycle, matching, Ride Rescue,
+> Pickup PIN, Saga/Outbox, FCM, or production Payment path. See `docs/` and
+> `evidence/member-c/` for implementation and proof boundaries.
 
 ## Thesis
 
@@ -62,6 +64,9 @@ Backend platform:
 cp .env.example .env   # fill local-only values; NEVER commit .env
 docker compose config  # validate topology without booting
 docker compose up -d postgres redis rabbitmq
+# Optional: one local trace to the Collector debug exporter
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317 docker compose --profile obs up --build -d otel-collector identity gateway
+curl http://localhost:8080/dev/trace-sample
 ```
 
 Android build/run:
@@ -94,4 +99,17 @@ Shared files have single owners (`libs.versions.toml` → D,
 ## Current implementation status
 
 - [x] Foundation scaffold (Gradle modules, .NET solution, compose topology, CI)
-- [ ] Everything else — tracked per `04-team-execution-plan.md` from W1
+- [x] Member C W2–W4 groundwork (partial): envelope/trace contracts, v1 Rabbit
+  exchange declarations, Payment simulator/domain/schema, Notification owned
+  delivery skeleton. See `evidence/member-c/` for proof scope and pending runs.
+- [ ] Product flows and remaining reliability capabilities — tracked per
+  `04-team-execution-plan.md` and `docs/05A–05D`.
+
+## Member C platform foundation (W2)
+
+- Versioned `MessageEnvelopeV1` and W3C trace-header helpers live in
+  `backend/src/BuildingBlocks/Messaging`.
+- Core v1 durable topic exchange names are defined in code; see
+  `infra/rabbitmq/README.md` for scope and delivery guarantees deliberately not
+  claimed at this stage.
+- W2 scope/evidence: `evidence/member-c/w02-platform/validation.md`.
