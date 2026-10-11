@@ -1,36 +1,67 @@
 package dev.ridehailing.mobile.presentation.rider.booking
 
-import dev.ridehailing.mobile.domain.map.GeoPoint
-
 /**
- * Screen state representation for Fare Preview contract (docs/04 §W4).
- * Truthfully exposes preview states without fabricating backend endpoints.
+ * Rider booking form input holder (A-W04-M02).
+ * Raw strings: parsing and range validation happen on submit; the server remains authoritative.
  */
-sealed interface FarePreviewState {
-    data object NotRequested : FarePreviewState
-    data object Loading : FarePreviewState
-    data class Available(
-        val amountMinor: Long,
-        val currency: String,
-        val estimateNotice: String
-    ) : FarePreviewState
-    data class Unavailable(
-        val message: String
-    ) : FarePreviewState
+data class RiderBookingInput(
+    val pickupLatitude: String = "",
+    val pickupLongitude: String = "",
+    val dropoffLatitude: String = "",
+    val dropoffLongitude: String = ""
+) {
+    val isComplete: Boolean =
+        pickupLatitude.isNotBlank() && pickupLongitude.isNotBlank() &&
+            dropoffLatitude.isNotBlank() && dropoffLongitude.isNotBlank()
 }
 
 /**
- * Screen UiState for Rider Booking form (docs/04 §W4).
+ * Screen UiState for Rider booking (A-W04-M02, docs/05A §8.3).
+ * Preserves the canonical CreateRide semantics: Submitting, Created, CheckingExistingTrip,
+ * ValidationError and NetworkUnavailable, plus an initial Editing state and a fail-closed
+ * Failed terminal for rejections that must never auto-retry (key conflict, auth).
+ *
+ * Rules:
+ * - While Submitting or CheckingExistingTrip no second logical operation may start.
+ * - Created is the W4 terminal state; onward RiderTrip navigation belongs to W5.
+ * - No state ever carries a fabricated Trip; Created only wraps a server snapshot.
  */
-data class RiderBookingUiState(
-    val pickupLatText: String = "10.762622",
-    val pickupLonText: String = "106.660172",
-    val dropoffLatText: String = "10.772622",
-    val dropoffLonText: String = "106.670172",
-    val validationError: String? = null,
-    val validatedPickup: GeoPoint? = null,
-    val validatedDropoff: GeoPoint? = null,
-    val farePreviewState: FarePreviewState = FarePreviewState.NotRequested,
-    val isBookingInProgress: Boolean = false,
-    val bookingError: String? = null
-)
+sealed interface RiderBookingUiState {
+
+    data class Editing(
+        val input: RiderBookingInput = RiderBookingInput(),
+        val canSubmit: Boolean = false
+    ) : RiderBookingUiState
+
+    data class Submitting(
+        val statusMessage: String = "Submitting ride request…"
+    ) : RiderBookingUiState
+
+    data class CheckingExistingTrip(
+        val statusMessage: String = "Checking existing trip with server…"
+    ) : RiderBookingUiState
+
+    data class Created(
+        val tripId: String,
+        val tripState: String,
+        val statusVersion: Long,
+        val fareAmountMinor: Long,
+        val fareCurrency: String,
+        val createdAt: String
+    ) : RiderBookingUiState
+
+    data class ValidationError(
+        val message: String,
+        val input: RiderBookingInput
+    ) : RiderBookingUiState
+
+    data class NetworkUnavailable(
+        val message: String,
+        val input: RiderBookingInput
+    ) : RiderBookingUiState
+
+    data class Failed(
+        val message: String,
+        val input: RiderBookingInput
+    ) : RiderBookingUiState
+}

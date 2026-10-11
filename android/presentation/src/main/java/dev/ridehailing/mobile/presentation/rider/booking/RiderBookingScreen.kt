@@ -2,12 +2,10 @@ package dev.ridehailing.mobile.presentation.rider.booking
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -20,28 +18,37 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
+import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatusIndicator
+import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
+import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
+import dev.ridehailing.mobile.presentation.designsystem.components.OfflineBanner
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 
 /**
- * Rider Booking screen for destination input and fare preview contract (docs/04 §W4).
+ * Rider Booking screen for the A-W04 CreateRide vertical (docs/05A §8.3 A-W04-M02).
+ *
+ * Rules:
+ * - Collects [RiderBookingUiState] lifecycle-aware via [collectAsStateWithLifecycle].
+ * - Renders canonical CreateRide semantics only: editing, submitting, checking-existing,
+ *   created, validation error, network-unavailable and fail-closed failure.
+ * - Never shows "create new" after an ambiguous timeout: [RiderBookingUiState.NetworkUnavailable]
+ *   offers same-key retry only, never a fresh submit.
+ * - Created is the W4 terminal state; no W5 RiderTrip navigation is emitted here.
+ * - Coordinates are plain decimal inputs (no geocoding/routing/map validation in W4).
  */
 @Composable
 fun RiderBookingScreen(
     modifier: Modifier = Modifier,
-    viewModel: RiderBookingViewModel = viewModel(),
-    onBookRideClick: ((GeoPoint, GeoPoint) -> Unit)? = null
+    viewModelFactory: RiderBookingViewModel.Factory? = null,
+    viewModel: RiderBookingViewModel =
+        if (viewModelFactory != null) viewModel(factory = viewModelFactory) else viewModel()
 ) {
-    if (onBookRideClick != null) {
-        viewModel.onBookRide = onBookRideClick
-    }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     RiderBookingScreenContent(
@@ -58,194 +65,220 @@ fun RiderBookingScreenContent(
     modifier: Modifier = Modifier
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
-                .padding(Spacing.large)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top
-        ) {
-            Text(
-                text = "Book a Ride",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .semantics { heading() }
-                    .padding(bottom = Spacing.medium)
-            )
-
-            StatusChip(
-                label = "Trip Request Form",
-                style = StatusStyle.NEUTRAL,
-                modifier = Modifier.padding(bottom = Spacing.large)
-            )
-
-            // Pickup Location Section
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = Spacing.medium),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(modifier = Modifier.padding(Spacing.medium)) {
-                    Text(
-                        text = "Pickup Location",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = Spacing.small),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.small)
-                    ) {
-                        OutlinedTextField(
-                            value = uiState.pickupLatText,
-                            onValueChange = { onAction(RiderBookingUiAction.UpdatePickupLat(it)) },
-                            label = { Text("Latitude") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = uiState.pickupLonText,
-                            onValueChange = { onAction(RiderBookingUiAction.UpdatePickupLon(it)) },
-                            label = { Text("Longitude") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-
-            // Dropoff Location Section
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = Spacing.medium),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(modifier = Modifier.padding(Spacing.medium)) {
-                    Text(
-                        text = "Dropoff Location",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = Spacing.small),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.small)
-                    ) {
-                        OutlinedTextField(
-                            value = uiState.dropoffLatText,
-                            onValueChange = { onAction(RiderBookingUiAction.UpdateDropoffLat(it)) },
-                            label = { Text("Latitude") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f)
-                        )
-                        OutlinedTextField(
-                            value = uiState.dropoffLonText,
-                            onValueChange = { onAction(RiderBookingUiAction.UpdateDropoffLon(it)) },
-                            label = { Text("Longitude") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-
-            // Validation Error if any
-            if (uiState.validationError != null) {
-                Text(
-                    text = uiState.validationError,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+        when (uiState) {
+            is RiderBookingUiState.Editing -> {
+                BookingForm(
+                    input = uiState.input,
+                    canSubmit = uiState.canSubmit,
+                    onAction = onAction,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Spacing.medium)
+                        .fillMaxSize()
+                        .padding(contentPadding)
                 )
             }
-
-            // Fare Preview Section
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = Spacing.large),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+            is RiderBookingUiState.Submitting -> {
+                LoadingState(
+                    message = uiState.statusMessage,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding)
                 )
-            ) {
-                Column(modifier = Modifier.padding(Spacing.medium)) {
+            }
+            is RiderBookingUiState.CheckingExistingTrip -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding)
+                        .padding(Spacing.large),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    CheckingStatusIndicator(statusText = uiState.statusMessage)
                     Text(
-                        text = "Fare Estimate",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "The request may already exist on the server. No duplicate will be created.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = Spacing.medium)
                     )
-                    when (val fare = uiState.farePreviewState) {
-                        is FarePreviewState.NotRequested -> {
+                }
+            }
+            is RiderBookingUiState.Created -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding)
+                        .padding(Spacing.large)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Top
+                ) {
+                    BookingHeader()
+                    StatusChip(
+                        label = "Ride Created",
+                        style = StatusStyle.SUCCESS,
+                        modifier = Modifier.padding(bottom = Spacing.large)
+                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(Spacing.medium)) {
                             Text(
-                                text = "Fare preview is available upon request.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = Spacing.extraSmall)
+                                text = "Trip ID: ${uiState.tripId}",
+                                style = MaterialTheme.typography.bodyMedium
                             )
-                        }
-                        is FarePreviewState.Loading -> {
                             Text(
-                                text = "Estimating trip fare…",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = Spacing.extraSmall)
-                            )
-                        }
-                        is FarePreviewState.Available -> {
-                            Text(
-                                text = "${fare.amountMinor / 100} ${fare.currency}",
-                                style = MaterialTheme.typography.headlineSmall,
+                                text = "Status: ${uiState.tripState}",
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = Spacing.small)
-                            )
-                            Text(
-                                text = fare.estimateNotice,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = Spacing.extraSmall)
                             )
-                        }
-                        is FarePreviewState.Unavailable -> {
                             Text(
-                                text = fare.message,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = "Fare: ${uiState.fareAmountMinor} ${uiState.fareCurrency}",
+                                style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(top = Spacing.extraSmall)
                             )
                         }
                     }
-
-                    PrimaryButton(
-                        text = "Calculate Fare Preview",
-                        onClick = { onAction(RiderBookingUiAction.RequestFarePreview) },
-                        enabled = uiState.validationError == null,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = Spacing.medium)
-                    )
                 }
             }
-
-            // Submit Booking Button (Member A handoff)
-            PrimaryButton(
-                text = "Request Ride",
-                onClick = { onAction(RiderBookingUiAction.SubmitBooking) },
-                enabled = uiState.validationError == null && !uiState.isBookingInProgress,
-                modifier = Modifier.fillMaxWidth()
-            )
+            is RiderBookingUiState.ValidationError -> {
+                ErrorState(
+                    title = "Check ride details",
+                    message = uiState.message,
+                    retryText = "Edit details",
+                    onRetryClick = { onAction(RiderBookingUiAction.DismissError) },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding)
+                )
+            }
+            is RiderBookingUiState.NetworkUnavailable -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding)
+                ) {
+                    OfflineBanner(message = uiState.message)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Spacing.large),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Your retry resumes the same request.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = Spacing.medium)
+                        )
+                        PrimaryButton(
+                            text = "Retry request",
+                            onClick = { onAction(RiderBookingUiAction.RetryPending) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+            is RiderBookingUiState.Failed -> {
+                ErrorState(
+                    title = "Ride request failed",
+                    message = uiState.message,
+                    retryText = "Edit details",
+                    onRetryClick = { onAction(RiderBookingUiAction.DismissError) },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding)
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun BookingForm(
+    input: RiderBookingInput,
+    canSubmit: Boolean,
+    onAction: (RiderBookingUiAction) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .padding(Spacing.large)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Top
+    ) {
+        BookingHeader()
+
+        StatusChip(
+            label = "Rider Booking",
+            style = StatusStyle.NEUTRAL,
+            modifier = Modifier.padding(bottom = Spacing.large)
+        )
+
+        OutlinedTextField(
+            value = input.pickupLatitude,
+            onValueChange = { onAction(RiderBookingUiAction.PickupLatitudeChanged(it)) },
+            label = { Text("Pickup Latitude") },
+            placeholder = { Text("10.772") },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = Spacing.medium)
+        )
+        OutlinedTextField(
+            value = input.pickupLongitude,
+            onValueChange = { onAction(RiderBookingUiAction.PickupLongitudeChanged(it)) },
+            label = { Text("Pickup Longitude") },
+            placeholder = { Text("106.698") },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = Spacing.medium)
+        )
+        OutlinedTextField(
+            value = input.dropoffLatitude,
+            onValueChange = { onAction(RiderBookingUiAction.DropoffLatitudeChanged(it)) },
+            label = { Text("Dropoff Latitude") },
+            placeholder = { Text("10.818") },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = Spacing.medium)
+        )
+        OutlinedTextField(
+            value = input.dropoffLongitude,
+            onValueChange = { onAction(RiderBookingUiAction.DropoffLongitudeChanged(it)) },
+            label = { Text("Dropoff Longitude") },
+            placeholder = { Text("106.652") },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = Spacing.medium)
+        )
+
+        PrimaryButton(
+            text = "Request Ride",
+            onClick = { onAction(RiderBookingUiAction.SubmitRide) },
+            enabled = canSubmit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = Spacing.small)
+        )
+    }
+}
+
+@Composable
+private fun BookingHeader() {
+    Text(
+        text = "Rider Booking",
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier
+            .semantics { heading() }
+            .padding(bottom = Spacing.medium)
+    )
 }
