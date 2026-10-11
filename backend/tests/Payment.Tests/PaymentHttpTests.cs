@@ -40,4 +40,26 @@ public sealed class PaymentHttpTests
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/dev/payment/operations/auth",
             new PaymentCommand(Guid.NewGuid(), "Authorize", 1000, "USD", "SUCCESS"))).StatusCode);
     }
+    [Theory]
+    [InlineData("999")]
+    [InlineData("-1")]
+    public async Task Undefined_numeric_mode_is_rejected_for_new_and_replayed_commands(string mode)
+    {
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
+        using var client = factory.CreateClient();
+        var request = new PaymentCommand(Guid.NewGuid(), "Authorize", 1000, "USD", "SUCCESS");
+        var first = await client.PostAsJsonAsync("/dev/payment/operations/key", request);
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        var invalidReplay = await client.PostAsJsonAsync("/dev/payment/operations/key", request with { Mode = mode });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidReplay.StatusCode);
+        var invalidNew = await client.PostAsJsonAsync("/dev/payment/operations/new-key", request with { TripId = Guid.NewGuid(), Mode = mode });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidNew.StatusCode);
+        var validReplay = await client.PostAsJsonAsync("/dev/payment/operations/key", request);
+        Assert.Equal(HttpStatusCode.OK, validReplay.StatusCode);
+        var original = (await first.Content.ReadFromJsonAsync<Payment.Domain.PaymentCommandResult>())!;
+        var replayed = (await validReplay.Content.ReadFromJsonAsync<Payment.Domain.PaymentCommandResult>())!;
+        Assert.Equal(original.OperationId, replayed.OperationId);
+        Assert.Equal(original.ProviderEffectId, replayed.ProviderEffectId);
+    }
+
 }
