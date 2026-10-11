@@ -14,6 +14,7 @@ import dev.ridehailing.mobile.presentation.navigation.RootDestinationResolver
 import dev.ridehailing.mobile.presentation.navigation.authNavGraph
 import dev.ridehailing.mobile.presentation.navigation.driverNavGraph
 import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
+import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 
 /**
  * Root navigation host in the application composition root (:app).
@@ -25,7 +26,8 @@ fun RideHailingNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     sessionState: SessionState = SessionState.Unauthenticated,
-    startDestination: Any = RootDestinationResolver.resolve(sessionState)
+    startDestination: Any = RootDestinationResolver.resolve(sessionState),
+    riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null
 ) {
     NavHost(
         navController = navController,
@@ -44,7 +46,12 @@ fun RideHailingNavHost(
                 }
             }
         )
-        riderNavGraph()
+        riderNavGraph(
+            riderBookingViewModelFactory = riderBookingViewModelFactory,
+            onNavigateToBooking = {
+                navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderBooking)
+            }
+        )
         driverNavGraph()
     }
 }

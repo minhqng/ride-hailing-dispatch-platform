@@ -7,11 +7,15 @@ import androidx.datastore.preferences.preferencesDataStore
 import dev.ridehailing.mobile.data.auth.DefaultAuthRepository
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepository
+import dev.ridehailing.mobile.data.location.AndroidLocationServicesChecker
+import dev.ridehailing.mobile.data.location.AndroidLocationSource
 import dev.ridehailing.mobile.data.remote.api.TripApiService
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
 import dev.ridehailing.mobile.data.trip.FixtureTripRepository
 import dev.ridehailing.mobile.data.trip.RealTripRepository
 import dev.ridehailing.mobile.domain.auth.AuthRepository
+import dev.ridehailing.mobile.domain.location.DriverLocationSource
+import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 
@@ -45,5 +49,13 @@ object DataModule {
 
     fun createRecoveryPreferencesRepository(context: Context): RecoveryPreferencesRepository {
         return DataStoreRecoveryPreferencesRepository(context.recoveryPreferencesDataStore)
+    }
+
+    fun createLocationServicesChecker(context: Context): LocationServicesChecker {
+        return AndroidLocationServicesChecker(context)
+    }
+
+    fun createDriverLocationSource(context: Context): DriverLocationSource {
+        return AndroidLocationSource(context)
     }
 }
