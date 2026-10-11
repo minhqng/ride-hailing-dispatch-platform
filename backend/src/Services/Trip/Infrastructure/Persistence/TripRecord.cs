@@ -53,6 +53,19 @@ public sealed class TripRecord
 
     public DateTime? FareFrozenAt { get; private set; }
 
+    // W05 assignment/payment reference (docs/01 §1.4, §3.2). Both driver and
+    // reservation are null (no assignment) or both set (one active assignment,
+    // RHI-003). Retained after terminal states for exact cleanup evidence;
+    // cleared only by the guarded release path. Payment fields record the
+    // trusted authorization result, never invented locally.
+    public string? AssignedDriverId { get; private set; }
+
+    public Guid? ReservationId { get; private set; }
+
+    public bool IsPaymentAuthorized { get; private set; }
+
+    public string? PaymentOperationKey { get; private set; }
+
     // EF Core materialization only.
     private TripRecord()
     {
@@ -70,7 +83,11 @@ public sealed class TripRecord
         string fareCurrency,
         string farePriceVersion,
         DateTime fareFrozenAtUtc,
-        DateTime updatedAtUtc)
+        DateTime updatedAtUtc,
+        string? assignedDriverId = null,
+        Guid? reservationId = null,
+        bool isPaymentAuthorized = false,
+        string? paymentOperationKey = null)
     {
         State = state;
         MatchingRound = matchingRound;
@@ -84,6 +101,10 @@ public sealed class TripRecord
         FarePriceVersion = farePriceVersion;
         FareFrozenAt = DateTime.SpecifyKind(fareFrozenAtUtc, DateTimeKind.Utc);
         UpdatedAt = DateTime.SpecifyKind(updatedAtUtc, DateTimeKind.Utc);
+        AssignedDriverId = assignedDriverId;
+        ReservationId = reservationId;
+        IsPaymentAuthorized = isPaymentAuthorized;
+        PaymentOperationKey = paymentOperationKey;
     }
 
     internal static TripRecord CreateAuthoritative(
@@ -101,7 +122,11 @@ public sealed class TripRecord
         string farePriceVersion,
         DateTime fareFrozenAtUtc,
         DateTime createdAtUtc,
-        DateTime updatedAtUtc)
+        DateTime updatedAtUtc,
+        string? assignedDriverId = null,
+        Guid? reservationId = null,
+        bool isPaymentAuthorized = false,
+        string? paymentOperationKey = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
@@ -116,7 +141,8 @@ public sealed class TripRecord
         record.ApplyAuthoritySnapshot(
             state, matchingRound, version,
             pickupLatitude, pickupLongitude, dropoffLatitude, dropoffLongitude,
-            fareAmountMinor, fareCurrency, farePriceVersion, fareFrozenAtUtc, updatedAtUtc);
+            fareAmountMinor, fareCurrency, farePriceVersion, fareFrozenAtUtc, updatedAtUtc,
+            assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey);
 
         return record;
     }
