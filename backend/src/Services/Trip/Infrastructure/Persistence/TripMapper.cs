@@ -4,8 +4,8 @@ namespace Trip.Infrastructure.Persistence;
 
 // Explicit domain <-> persistence translation. The aggregate never knows how
 // EF stores it; TripRecord never validates transitions. Mapping preserves
-// every authoritative Slice-1 fact and never derives a new fare, resets or
-// increments Version.
+// every authoritative fact (including W05 assignment/payment reference) and
+// never derives a new fare, resets or increments Version.
 internal static class TripMapper
 {
     public static TripRecord ToRecord(Domain.Trip trip) =>
@@ -24,7 +24,11 @@ internal static class TripMapper
             trip.Fare.PriceVersion,
             trip.Fare.FrozenAt,
             trip.CreatedAt,
-            trip.UpdatedAt);
+            trip.UpdatedAt,
+            trip.AssignedDriverId,
+            trip.ReservationId,
+            trip.IsPaymentAuthorized,
+            trip.PaymentOperationKey);
 
     public static void ApplyToRecord(Domain.Trip trip, TripRecord record)
     {
@@ -45,7 +49,11 @@ internal static class TripMapper
             trip.Fare.Currency,
             trip.Fare.PriceVersion,
             trip.Fare.FrozenAt,
-            trip.UpdatedAt);
+            trip.UpdatedAt,
+            trip.AssignedDriverId,
+            trip.ReservationId,
+            trip.IsPaymentAuthorized,
+            trip.PaymentOperationKey);
     }
 
     public static Domain.Trip ToDomain(TripRecord record)
@@ -85,7 +93,11 @@ internal static class TripMapper
                 new GeoPoint(dropoffLat, dropoffLon),
                 new FareSnapshot(fareAmount, fareCurrency, farePriceVersion, fareFrozenAt),
                 record.CreatedAt,
-                record.UpdatedAt);
+                record.UpdatedAt,
+                record.AssignedDriverId,
+                record.ReservationId,
+                record.IsPaymentAuthorized,
+                record.PaymentOperationKey);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {

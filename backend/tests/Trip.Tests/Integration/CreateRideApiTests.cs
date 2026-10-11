@@ -78,9 +78,12 @@ public sealed class CreateRideApiTests : IClassFixture<TripApiFactory>
         Assert.True(body.TryGetProperty("pickup", out _));
         Assert.True(body.TryGetProperty("dropoff", out _));
         Assert.True(body.TryGetProperty("matchingRound", out _));
-        // No future authorities leak into the snapshot.
-        Assert.False(body.TryGetProperty("assignedDriverId", out _));
-        Assert.False(body.TryGetProperty("reservationId", out _));
+        // W05 assignment reference: present as null when no assignment yet
+        // (explicit null, not absent, so clients can distinguish "no assignment"
+        // from "contract without assignment").
+        Assert.True(body.TryGetProperty("assignedDriverId", out var ad) && ad.ValueKind == System.Text.Json.JsonValueKind.Null);
+        Assert.True(body.TryGetProperty("reservationId", out var rs) && rs.ValueKind == System.Text.Json.JsonValueKind.Null);
+        Assert.True(body.TryGetProperty("isPaymentAuthorized", out var pa) && pa.GetBoolean() == false);
     }
 
     [Fact]

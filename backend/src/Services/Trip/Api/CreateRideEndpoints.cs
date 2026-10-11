@@ -5,9 +5,13 @@ using Trip.Infrastructure.Persistence;
 namespace Trip.Api;
 
 // Minimal production surface: POST /rides (CreateRide) + GET /rides/active
-// (reconciliation lookup). Request bodies carry only Rider-controlled ride
-// intent; riderId/tripId/state/Version/fare/Driver never come from the
-// client. Rider identity comes from auth context; role Rider enforced.
+// (reconciliation lookup) + GET /rides/{tripId} (W05 canonical snapshot
+// readback for lifecycle/assignment progress and Rider recovery refetch).
+// Request bodies carry only Rider-controlled ride intent;
+// riderId/tripId/state/Version/fare/Driver never come from the client. Rider
+// identity comes from auth context; role Rider enforced; Trip reads are
+// scoped to the authenticated Rider (cross-Rider access is 404, never 403
+// leakage of existence beyond the envelope).
 public static class CreateRideEndpoints
 {
     public const string IdempotencyKeyHeader = "Idempotency-Key";
@@ -16,6 +20,7 @@ public static class CreateRideEndpoints
     {
         app.MapPost("/rides", HandleCreateRideAsync).RequireAuthorization("Rider");
         app.MapGet("/rides/active", HandleGetActiveAsync).RequireAuthorization("Rider");
+        app.MapGet("/rides/{tripId:guid}", HandleGetByIdAsync).RequireAuthorization("Rider");
     }
 
     private static async Task<IResult> HandleCreateRideAsync(
@@ -100,6 +105,47 @@ public static class CreateRideEndpoints
             return Results.NotFound(new ErrorEnvelope(
                 ErrorCodes.ActiveTripNotFound,
                 "No active Trip exists for the Rider.",
+                RetryDirectives.DoNotRetry,
+                null,
+                http.TraceIdentifier));
+        }
+
+        try
+        {
+            return Results.Ok(TripSnapshotDto.FromDomain(TripMapper.ToDomain(record)));
+        }
+        catch (TripDataException)
+        {
+            return InfrastructureFailure(http);
+        }
+    }
+
+    private static async Task<IResult> HandleGetByIdAsync(
+        HttpContext http, Guid tripId, TripDbContext db, CancellationToken ct)
+    {
+        if (!RiderIdentity.TryGetAuthenticatedRiderId(http.User, out var riderId))
+        {
+            return Unauthorized(http, ErrorCodes.Unauthenticated, "Authentication is required.");
+        }
+
+        if (!RiderIdentity.IsInRiderRole(http.User))
+        {
+            return Forbidden(http, ErrorCodes.Forbidden, "The Rider role is required.");
+        }
+
+        var record = await db.Trips
+            .AsNoTracking()
+            .SingleOrDefaultAsync(r => r.TripId == tripId, ct)
+            .ConfigureAwait(false);
+
+        // Scoped to the authenticated Rider: a foreign Trip is indistinguishable
+        // from a missing Trip (no cross-Rider existence leak beyond the stable
+        // envelope). Terminal Trips remain readable for receipt/history.
+        if (record is null || !string.Equals(record.RiderId, riderId, StringComparison.Ordinal))
+        {
+            return Results.NotFound(new ErrorEnvelope(
+                ErrorCodes.ActiveTripNotFound,
+                "The Trip does not exist for the Rider.",
                 RetryDirectives.DoNotRetry,
                 null,
                 http.TraceIdentifier));
