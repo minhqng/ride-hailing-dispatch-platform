@@ -64,6 +64,11 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("trip_id");
 
+                    b.Property<string>("AssignedDriverId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("assigned_driver_id");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -94,9 +99,18 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("fare_price_version");
 
+                    b.Property<bool>("IsPaymentAuthorized")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_payment_authorized");
+
                     b.Property<int>("MatchingRound")
                         .HasColumnType("integer")
                         .HasColumnName("matching_round");
+
+                    b.Property<string>("PaymentOperationKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("payment_operation_key");
 
                     b.Property<double?>("PickupLatitude")
                         .HasColumnType("double precision")
@@ -105,6 +119,10 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.Property<double?>("PickupLongitude")
                         .HasColumnType("double precision")
                         .HasColumnName("pickup_longitude");
+
+                    b.Property<Guid?>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reservation_id");
 
                     b.Property<string>("RiderId")
                         .IsRequired()

@@ -3,9 +3,11 @@ using Trip.Domain;
 namespace Trip.Api;
 
 // Snapshot-first API: Android consumes canonical resource snapshots, never
-// TripRecord/EF entities/database column models. Only fields with an
-// authority NOW are exposed; assignment/payment/pickup/rescue summaries wait
-// for their owning Slices (absent rather than fake-null-heavy).
+// TripRecord/EF entities/database column models. W05 exposes the current
+// assignment reference (assignedDriverId, reservationId) plus the Trip-side
+// payment authorization flag so Rider/Matching clients can render the current
+// lifecycle without inferring authority. Null assignment means no current
+// assignment; later slices add rescue/pickup/saga summaries (absent, not fake).
 public sealed record GeoDto(double Latitude, double Longitude);
 
 public sealed record FareDto(long AmountMinor, string Currency, string PriceVersion, DateTime FrozenAt);
@@ -18,6 +20,9 @@ public sealed record TripSnapshotDto(
     GeoDto Dropoff,
     FareDto Fare,
     int MatchingRound,
+    string? AssignedDriverId,
+    Guid? ReservationId,
+    bool IsPaymentAuthorized,
     DateTime CreatedAt,
     DateTime LastUpdatedAt)
 {
@@ -29,6 +34,9 @@ public sealed record TripSnapshotDto(
         new GeoDto(trip.Dropoff.Latitude, trip.Dropoff.Longitude),
         new FareDto(trip.Fare.AmountMinor, trip.Fare.Currency, trip.Fare.PriceVersion, trip.Fare.FrozenAt),
         trip.MatchingRound,
+        trip.AssignedDriverId,
+        trip.ReservationId,
+        trip.IsPaymentAuthorized,
         trip.CreatedAt,
         trip.UpdatedAt);
 }
