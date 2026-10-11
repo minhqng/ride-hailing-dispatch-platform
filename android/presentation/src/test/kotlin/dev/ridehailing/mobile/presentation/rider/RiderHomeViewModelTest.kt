@@ -48,6 +48,8 @@ class RiderHomeViewModelTest {
             return activeTripResult
         }
 
+        override suspend fun getTripById(tripId: String): Result<TripSnapshot?> = Result.success(null)
+
         override suspend fun createRide(
             pickup: GeoPoint,
             dropoff: GeoPoint,

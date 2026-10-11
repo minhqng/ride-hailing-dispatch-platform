@@ -7,6 +7,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.Path
 
 /**
  * Retrofit service boundary for Trip endpoints matching Member A's published contract (A-W04 CreateRideEndpoints.cs).
@@ -17,6 +18,9 @@ import retrofit2.http.POST
 interface TripApiService {
     @GET("rides/active")
     suspend fun getActiveTrip(): Response<TripSnapshotDto>
+
+    @GET("rides/{tripId}")
+    suspend fun getTripById(@Path("tripId") tripId: String): Response<TripSnapshotDto>
 
     @POST("rides")
     suspend fun createRide(

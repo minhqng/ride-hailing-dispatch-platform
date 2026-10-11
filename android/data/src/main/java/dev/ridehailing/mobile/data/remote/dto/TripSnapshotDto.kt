@@ -27,6 +27,15 @@ data class FareDto(
  * Canonical remote trip snapshot wire DTO (TripContracts.cs TripSnapshotDto).
  * Matches Member A's published API contract on origin/feature/A-W04-trip-authority
  * and supports the five canonical Rider development fixtures from origin/feature/A-W03-trip-foundation.
+ *
+ * A-W05 extends the wire shape with the current assignment reference
+ * ([assignedDriverId]/[reservationId], both null when no assignment is current)
+ * plus the Trip-side payment authorization flag ([isPaymentAuthorized]).
+ * All three default so legacy W04 payloads without those fields still parse;
+ * [HttpClientFactory.defaultJson] keeps `ignoreUnknownKeys = true` so future
+ * slices (rescue/pickup/saga summaries) never break this DTO.
+ * Assignment fields are read-only to Rider; the internal payment operation key
+ * is never exposed on this contract.
  */
 @Serializable
 data class TripSnapshotDto(
@@ -38,6 +47,9 @@ data class TripSnapshotDto(
     val fare: FareDto? = null,
     val fareSnapshot: FareDto? = null,
     val matchingRound: Int = 0,
+    val assignedDriverId: String? = null,
+    val reservationId: String? = null,
+    val isPaymentAuthorized: Boolean = false,
     val createdAt: String,
     val lastUpdatedAt: String
 ) {
