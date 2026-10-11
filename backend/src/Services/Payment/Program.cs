@@ -54,9 +54,9 @@ if (app.Environment.IsDevelopment())
         string operationKey, PaymentCommand request, IServiceProvider services,
         CancellationToken cancellationToken) =>
     {
-        if (!Enum.TryParse<PaymentProviderMode>(request.Mode?.Replace("_", ""), ignoreCase: true, out var mode))
+        if (!Enum.TryParse<PaymentProviderMode>(request.Mode?.Replace("_", ""), ignoreCase: true, out var mode) || !Enum.IsDefined(mode))
             return Results.BadRequest(new { code = "INVALID_PROVIDER_MODE" });
-        if (!Enum.TryParse<PaymentOperationType>(request.OperationType, ignoreCase: true, out var type))
+        if (!Enum.TryParse<PaymentOperationType>(request.OperationType, ignoreCase: true, out var type) || !Enum.IsDefined(type))
             return Results.BadRequest(new { code = "INVALID_OPERATION_TYPE" });
         try
         {
