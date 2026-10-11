@@ -97,6 +97,29 @@ public sealed class RetryPolicyTests
         await channel.BasicAckAsync(delivery.DeliveryTag, false);
     }
 
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("original-transport-id")]
+    public async Task Error_transfer_preserves_transport_identity_and_separate_diagnostic_id(string? transportId)
+    {
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
+        await broker.StartAsync();
+        await using var connection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync();
+        await RabbitTopologyV1.DeclareAsync(channel);
+        await using var router = await FailureRouter.CreateAsync(connection);
+        var diagnosticId = Guid.NewGuid().ToString("D");
+        var now = DateTimeOffset.UtcNow;
+        await router.TransferAsync("payment.commands.v1", new byte[] { 1 },
+            new BasicProperties { MessageId = transportId },
+            new(diagnosticId, "Malformed", 1, "flow", 1, FailureClass.PermanentSchema, now, now));
+        var parked = await GetAsync(channel, "payment.commands.v1.dead");
+        Assert.Equal(transportId, parked.BasicProperties.MessageId);
+        Assert.Equal(diagnosticId, System.Text.Encoding.UTF8.GetString((byte[])parked.BasicProperties.Headers!["rh-message-id"]!));
+        await channel.BasicAckAsync(parked.DeliveryTag, false);
+    }
+
     internal static async Task<BasicGetResult> GetAsync(IChannel channel, string queue)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
