@@ -40,12 +40,15 @@ public sealed class FailureRouter : IAsyncDisposable
             ["rh-failure-class"] = failure.FailureClass.ToString(),
             ["rh-first-failure"] = failure.FirstFailure.ToString("O", CultureInfo.InvariantCulture),
             ["rh-last-failure"] = failure.LastFailure.ToString("O", CultureInfo.InvariantCulture),
-            ["rh-schema-version"] = failure.SchemaVersion
+            ["rh-schema-version"] = failure.SchemaVersion,
+            ["rh-message-id"] = failure.MessageId
         };
         foreach (var name in new[] { TraceContextHeaders.TraceParent, TraceContextHeaders.TraceState })
             if (properties.Headers?.TryGetValue(name, out var value) == true) headers[name] = value;
         var outgoing = new BasicProperties { Persistent = true, ContentType = "application/json",
-            MessageId = failure.MessageId, Type = failure.MessageType, CorrelationId = failure.CorrelationId, Headers = headers };
+            // Keep the original transport identity, including absence. Filling a
+            // missing ID would silently repair rejected input during redrive.
+            MessageId = properties.MessageId, Type = failure.MessageType, CorrelationId = failure.CorrelationId, Headers = headers };
         await _gate.WaitAsync(cancellationToken);
         try { await _publisher.BasicPublishAsync("", destination, mandatory: true, outgoing, body, cancellationToken); }
         finally { _gate.Release(); }
