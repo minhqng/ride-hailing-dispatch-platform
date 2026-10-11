@@ -41,11 +41,17 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
  *   offers same-key retry only, never a fresh submit.
  * - Created is the W4 terminal state; no W5 RiderTrip navigation is emitted here.
  * - Coordinates are plain decimal inputs (no geocoding/routing/map validation in W4).
+ *
+ * A-W05 adds an explicit onward seam: the Created card offers entry into the
+ * single canonical RiderTrip destination via [onNavigateToTrip]. Navigation is
+ * user-initiated only, so the back stack never duplicates CreateRide and the
+ * terminal Created state never re-submits.
  */
 @Composable
 fun RiderBookingScreen(
     modifier: Modifier = Modifier,
     viewModelFactory: RiderBookingViewModel.Factory? = null,
+    onNavigateToTrip: (String) -> Unit = {},
     viewModel: RiderBookingViewModel =
         if (viewModelFactory != null) viewModel(factory = viewModelFactory) else viewModel()
 ) {
@@ -54,6 +60,7 @@ fun RiderBookingScreen(
     RiderBookingScreenContent(
         uiState = uiState,
         onAction = viewModel::onAction,
+        onNavigateToTrip = onNavigateToTrip,
         modifier = modifier
     )
 }
@@ -62,6 +69,7 @@ fun RiderBookingScreen(
 fun RiderBookingScreenContent(
     uiState: RiderBookingUiState,
     onAction: (RiderBookingUiAction) -> Unit,
+    onNavigateToTrip: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
@@ -142,6 +150,13 @@ fun RiderBookingScreenContent(
                             )
                         }
                     }
+                    PrimaryButton(
+                        text = "View active trip",
+                        onClick = { onNavigateToTrip(uiState.tripId) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = Spacing.medium)
+                    )
                 }
             }
             is RiderBookingUiState.ValidationError -> {

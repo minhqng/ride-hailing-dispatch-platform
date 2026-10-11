@@ -50,6 +50,8 @@ class CreateRideUseCaseTest {
             return activeOutcomes.removeFirstOrNull() ?: Result.success(null)
         }
 
+        override suspend fun getTripById(tripId: String): Result<TripSnapshot?> = Result.success(null)
+
         override suspend fun createRide(
             pickup: GeoPoint,
             dropoff: GeoPoint,

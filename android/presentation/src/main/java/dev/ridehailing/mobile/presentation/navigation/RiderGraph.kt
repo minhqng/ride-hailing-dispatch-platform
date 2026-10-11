@@ -1,14 +1,11 @@
 package dev.ridehailing.mobile.presentation.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreen
+import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreen
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 
@@ -24,27 +21,37 @@ import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
  * Leader W4 glue: reuses D's RiderHome "Book a Ride" navigation seam
  * (onNavigateToBooking) without changing A's booking ownership, factory,
  * idempotency or reconciliation semantics.
+ *
+ * A-W05 binds the single canonical RiderTrip(tripId) destination to the real
+ * active-trip screen: the graph accepts a narrow per-trip factory provider
+ * downward (never reaches upward into the container) plus navigation seams
+ * for booking and active-trip entry. No duplicate Rider destinations exist.
  */
 fun NavGraphBuilder.riderNavGraph(
     riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
-    onNavigateToBooking: () -> Unit = {}
+    activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null,
+    onNavigateToBooking: () -> Unit = {},
+    onNavigateToTrip: (String) -> Unit = {}
 ) {
     navigation<RiderGraph>(
         startDestination = RiderHome
     ) {
         composable<RiderHome> {
             dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen(
-                onNavigateToBooking = onNavigateToBooking
+                onNavigateToBooking = onNavigateToBooking,
+                onNavigateToTrip = onNavigateToTrip
             )
         }
         composable<RiderBooking> {
-            RiderBookingScreen(viewModelFactory = riderBookingViewModelFactory)
+            RiderBookingScreen(
+                viewModelFactory = riderBookingViewModelFactory,
+                onNavigateToTrip = onNavigateToTrip
+            )
         }
         composable<RiderTrip> { backStackEntry ->
             val route = backStackEntry.toRoute<RiderTrip>()
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Rider Trip: ${route.tripId}")
-            }
+            val factory = activeTripViewModelFactoryProvider?.invoke(route.tripId)
+            RiderActiveTripScreen(viewModelFactory = factory)
         }
     }
 }

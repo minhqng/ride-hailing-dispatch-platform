@@ -32,6 +32,11 @@ class FixtureTripRepository(
         return Result.success(fixtureSnapshot)
     }
 
+    override suspend fun getTripById(tripId: String): Result<TripSnapshot?> {
+        val snapshot = fixtureSnapshot
+        return Result.success(if (snapshot != null && snapshot.tripId == tripId) snapshot else null)
+    }
+
     override suspend fun createRide(
         pickup: GeoPoint,
         dropoff: GeoPoint,

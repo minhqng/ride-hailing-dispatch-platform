@@ -58,6 +58,40 @@ class RealTripRepository(
         }
     }
 
+    override suspend fun getTripById(tripId: String): Result<TripSnapshot?> {
+        return try {
+            val response = tripApiService.getTripById(tripId)
+            if (response.isSuccessful) {
+                val body = response.body()
+                if (body != null) {
+                    Result.success(TripSnapshotMapper.toDomain(body))
+                } else {
+                    Result.success(null)
+                }
+            } else if (response.code() == 404) {
+                // Rider-scoped read: a foreign Trip is indistinguishable from a
+                // missing Trip server-side, so 404 reads as null without leaking
+                // another Rider's existence.
+                Result.success(null)
+            } else {
+                val errorBody = response.errorBody()?.string()
+                val appError = ErrorEnvelopeMapper.mapHttpError(
+                    statusCode = response.code(),
+                    rawBody = errorBody,
+                    isMutating = false
+                )
+                Result.failure(AppErrorException(appError))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            val appError = ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false)
+            Result.failure(AppErrorException(appError, e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun createRide(
         pickup: GeoPoint,
         dropoff: GeoPoint,

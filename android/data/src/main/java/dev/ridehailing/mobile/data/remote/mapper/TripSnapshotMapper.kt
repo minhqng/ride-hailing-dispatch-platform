@@ -7,6 +7,10 @@ import dev.ridehailing.mobile.domain.trip.TripSnapshot
 /**
  * Maps remote [TripSnapshotDto] to pure domain [TripSnapshot].
  * Ensures no framework or network metadata leaks into the domain layer (ARCH-RH-001).
+ *
+ * A-W05 passes the canonical assignment reference and payment flag through
+ * verbatim: null assignment stays null (never fabricated), and the fare stays
+ * server-provided (never recalculated).
  */
 object TripSnapshotMapper {
     fun toDomain(dto: TripSnapshotDto): TripSnapshot {
@@ -26,6 +30,9 @@ object TripSnapshotMapper {
             fareAmountMinor = fare?.amountMinor ?: 0L,
             fareCurrency = fare?.currency ?: "VND",
             matchingRound = dto.matchingRound,
+            assignedDriverId = dto.assignedDriverId,
+            reservationId = dto.reservationId,
+            isPaymentAuthorized = dto.isPaymentAuthorized,
             createdAt = dto.createdAt,
             lastUpdatedAt = dto.lastUpdatedAt
         )

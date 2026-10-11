@@ -14,6 +14,14 @@ interface TripRepository {
     suspend fun getActiveTrip(): Result<TripSnapshot?>
 
     /**
+     * Reads the canonical Trip snapshot for [tripId] (GET /rides/{tripId}).
+     * Rider-scoped server-side: a foreign or missing Trip reads as null, never
+     * as another Rider's data. Terminal Trips remain readable for receipt/history.
+     * Failures carry [dev.ridehailing.mobile.domain.error.AppErrorException].
+     */
+    suspend fun getTripById(tripId: String): Result<TripSnapshot?>
+
+    /**
      * Creates a Rider ride under [idempotencyKey] (opaque, caller-owned, stable per logical
      * submit). Rider identity is derived server-side from auth context; pickup/dropoff carry
      * only Rider-controlled ride intent.

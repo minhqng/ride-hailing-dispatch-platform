@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import dev.ridehailing.mobile.navigation.RideHailingNavHost
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
+import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 
 class MainActivity : ComponentActivity() {
@@ -25,6 +26,17 @@ class MainActivity : ComponentActivity() {
             tripRepository = container.tripRepository,
             recoveryPreferencesRepository = container.recoveryPreferencesRepository
         )
+        // A-W05 active-trip composition: one narrow per-trip factory bound at
+        // navigation time to the canonical RiderTrip(tripId) route. No
+        // container object travels through composables.
+        val activeTripViewModelFactoryProvider: (String) -> RiderActiveTripViewModel.Factory =
+            { tripId ->
+                RiderActiveTripViewModel.Factory(
+                    tripId = tripId,
+                    tripRepository = container.tripRepository,
+                    recoveryPreferencesRepository = container.recoveryPreferencesRepository
+                )
+            }
         setContent {
             RideHailingTheme {
                 Surface(
@@ -32,7 +44,8 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     RideHailingNavHost(
-                        riderBookingViewModelFactory = riderBookingViewModelFactory
+                        riderBookingViewModelFactory = riderBookingViewModelFactory,
+                        activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider
                     )
                 }
             }

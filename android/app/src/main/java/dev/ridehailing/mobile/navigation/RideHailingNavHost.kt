@@ -14,6 +14,7 @@ import dev.ridehailing.mobile.presentation.navigation.RootDestinationResolver
 import dev.ridehailing.mobile.presentation.navigation.authNavGraph
 import dev.ridehailing.mobile.presentation.navigation.driverNavGraph
 import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
+import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 
 /**
@@ -27,7 +28,8 @@ fun RideHailingNavHost(
     navController: NavHostController = rememberNavController(),
     sessionState: SessionState = SessionState.Unauthenticated,
     startDestination: Any = RootDestinationResolver.resolve(sessionState),
-    riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null
+    riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
+    activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null
 ) {
     NavHost(
         navController = navController,
@@ -48,8 +50,12 @@ fun RideHailingNavHost(
         )
         riderNavGraph(
             riderBookingViewModelFactory = riderBookingViewModelFactory,
+            activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider,
             onNavigateToBooking = {
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderBooking)
+            },
+            onNavigateToTrip = { tripId ->
+                navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTrip(tripId))
             }
         )
         driverNavGraph()
