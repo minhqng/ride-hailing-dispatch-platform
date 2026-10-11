@@ -162,8 +162,12 @@ public sealed class MessagingRuntimeTests
         timeout.Cancel(); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
     }
 
-    [Fact]
-    public async Task Identity_mismatch_stays_invalid_after_parking_and_redrive()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("not-a-uuid")]
+    [InlineData("00000000-0000-0000-0000-000000000001")]
+    public async Task Invalid_transport_identity_stays_invalid_after_parking_and_redrive(string? transportId)
     {
         await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
         await broker.StartAsync();
@@ -176,7 +180,6 @@ public sealed class MessagingRuntimeTests
             Interlocked.Increment(ref calls); return Task.CompletedTask;
         }, timeout.Token);
         var message = new MessageEnvelopeV1<object>(Guid.NewGuid(), "Command", 1, DateTimeOffset.UtcNow, "flow", null, "trip", 1, new { });
-        var transportId = Guid.NewGuid().ToString("D");
         var body = JsonSerializer.SerializeToUtf8Bytes(message);
         var properties = new BasicProperties { Persistent = true, MessageId = transportId };
         await channel.BasicPublishAsync("", "payment.commands.v1", true, properties, body);
