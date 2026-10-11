@@ -44,6 +44,13 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.FareCurrency).HasColumnName("fare_currency").HasMaxLength(8);
             entity.Property(r => r.FarePriceVersion).HasColumnName("fare_price_version").HasMaxLength(32);
             entity.Property(r => r.FareFrozenAt).HasColumnName("fare_frozen_at");
+            // W05 assignment/payment reference: nullable driver/reservation pair
+            // (both null or both set), non-nullable authorization flag, nullable
+            // operation key. No CHECK that would freeze future lifecycle vocabulary.
+            entity.Property(r => r.AssignedDriverId).HasColumnName("assigned_driver_id").HasMaxLength(128);
+            entity.Property(r => r.ReservationId).HasColumnName("reservation_id");
+            entity.Property(r => r.IsPaymentAuthorized).HasColumnName("is_payment_authorized");
+            entity.Property(r => r.PaymentOperationKey).HasColumnName("payment_operation_key").HasMaxLength(128);
 
             // Slice-2 one-active-Rider defense (RHI-031): the database is the
             // final authority, not the application pre-check. A partial unique
