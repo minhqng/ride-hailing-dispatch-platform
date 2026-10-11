@@ -22,11 +22,20 @@ import dev.ridehailing.mobile.presentation.navigation.authNavGraph
 import dev.ridehailing.mobile.presentation.navigation.driverNavGraph
 import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
+import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 
 /**
  * Root navigation host in the application composition root (:app).
  * Registers type-safe AuthGraph, RiderGraph, and DriverGraph (D-W02-01).
  * Resolves start destination from authoritative [SessionState] via [RootDestinationResolver] (D-W02-02).
+ *
+ * Member A wiring: [riderBookingViewModelFactory] is built once in MainActivity from the
+ * application container and passed downward (F1 repair). The graph never reaches upward
+ * into the container for Rider booking.
+ *
+ * Member D W5 wiring: Driver online/location composition resolves [AppContainer] from the
+ * application (or injected override for tests) and builds the Driver tracking coordinator
+ * plus [DriverHomeViewModel] factory. FGS state never substitutes backend Driver authority.
  */
 @Composable
 fun RideHailingNavHost(
@@ -34,6 +43,7 @@ fun RideHailingNavHost(
     navController: NavHostController = rememberNavController(),
     sessionState: SessionState = SessionState.Unauthenticated,
     startDestination: Any = RootDestinationResolver.resolve(sessionState),
+    riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
     appContainer: AppContainer? = null
 ) {
     val context = LocalContext.current
@@ -63,6 +73,7 @@ fun RideHailingNavHost(
             }
         )
         riderNavGraph(
+            riderBookingViewModelFactory = riderBookingViewModelFactory,
             onNavigateToBooking = {
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderBooking)
             }

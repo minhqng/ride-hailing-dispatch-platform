@@ -1,0 +1,147 @@
+package dev.ridehailing.mobile.presentation.rider.booking
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
+import org.junit.Rule
+import org.junit.Test
+
+/**
+ * Instrumented Compose proofs for the A-W04 Rider booking states (A-W04-M02, §49).
+ * Renders [RiderBookingScreenContent] per state with semantic/text selectors per D policy
+ * (D-W02-08); no testTag usage. Requires a device/emulator (same harness as
+ * ResilienceComponentsTest); ViewModel unit tests carry the state-machine proof.
+ */
+class RiderBookingScreenTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private fun setContent(
+        uiState: RiderBookingUiState,
+        onAction: (RiderBookingUiAction) -> Unit = {}
+    ) {
+        composeTestRule.setContent {
+            RideHailingTheme {
+                RiderBookingScreenContent(uiState = uiState, onAction = onAction)
+            }
+        }
+    }
+
+    @Test
+    fun editing_rendersCoordinateInputsAndDisabledSubmit() {
+        var submitted = false
+        setContent(
+            RiderBookingUiState.Editing(canSubmit = false),
+            onAction = { if (it is RiderBookingUiAction.SubmitRide) submitted = true }
+        )
+
+        composeTestRule.onNodeWithText("Pickup Latitude").assertExists()
+        composeTestRule.onNodeWithText("Pickup Longitude").assertExists()
+        composeTestRule.onNodeWithText("Dropoff Latitude").assertExists()
+        composeTestRule.onNodeWithText("Dropoff Longitude").assertExists()
+        composeTestRule.onNodeWithText("Request Ride").assertExists()
+        composeTestRule.onNodeWithText("Request Ride").performClick()
+        assert(!submitted) { "Disabled submit must not emit SubmitRide." }
+    }
+
+    @Test
+    fun editing_routesFieldInputIntoActions() {
+        val actions = mutableListOf<RiderBookingUiAction>()
+        setContent(
+            RiderBookingUiState.Editing(
+                input = RiderBookingInput(),
+                canSubmit = true
+            ),
+            onAction = { actions.add(it) }
+        )
+
+        composeTestRule.onNodeWithText("Pickup Latitude").performTextInput("10.772")
+
+        assert(actions.any { it is RiderBookingUiAction.PickupLatitudeChanged }) {
+            "Expected PickupLatitudeChanged, got $actions."
+        }
+    }
+
+    @Test
+    fun submitting_rendersSubmittingStatus() {
+        setContent(RiderBookingUiState.Submitting())
+
+        composeTestRule.onNodeWithText("Submitting ride request…").assertExists()
+    }
+
+    @Test
+    fun checkingExistingTrip_rendersReconciliationStatus() {
+        setContent(RiderBookingUiState.CheckingExistingTrip())
+
+        composeTestRule.onNodeWithText("Checking existing trip with server…").assertExists()
+    }
+
+    @Test
+    fun validationError_rendersMessageWithEditAction() {
+        var dismissed = false
+        setContent(
+            RiderBookingUiState.ValidationError(
+                message = "Enter valid decimal coordinates.",
+                input = RiderBookingInput()
+            ),
+            onAction = { if (it is RiderBookingUiAction.DismissError) dismissed = true }
+        )
+
+        composeTestRule.onNodeWithText("Enter valid decimal coordinates.").assertExists()
+        composeTestRule.onNodeWithText("Edit details").performClick()
+        assert(dismissed) { "Edit details must emit DismissError." }
+    }
+
+    @Test
+    fun networkUnavailable_rendersOfflineBannerWithSameKeyRetry() {
+        var retried = false
+        setContent(
+            RiderBookingUiState.NetworkUnavailable(
+                message = "Network connection is unavailable.",
+                input = RiderBookingInput()
+            ),
+            onAction = { if (it is RiderBookingUiAction.RetryPending) retried = true }
+        )
+
+        composeTestRule.onNodeWithText("Network connection is unavailable.").assertExists()
+        composeTestRule.onNodeWithText("Retry request").performClick()
+        assert(retried) { "Retry request must emit RetryPending." }
+    }
+
+    @Test
+    fun created_rendersCanonicalTripSnapshot() {
+        setContent(
+            RiderBookingUiState.Created(
+                tripId = "trip-1",
+                tripState = "MATCHING",
+                statusVersion = 1L,
+                fareAmountMinor = 185000L,
+                fareCurrency = "VND",
+                createdAt = "2026-10-05T09:00:00Z"
+            )
+        )
+
+        composeTestRule.onNodeWithText("Trip ID: trip-1").assertExists()
+        composeTestRule.onNodeWithText("Status: MATCHING").assertExists()
+        composeTestRule.onNodeWithText("Fare: 185000 VND").assertExists()
+    }
+
+    @Test
+    fun failed_rendersTerminalMessageWithEditAction() {
+        var dismissed = false
+        setContent(
+            RiderBookingUiState.Failed(
+                message = "The Idempotency-Key was already used with a different request.",
+                input = RiderBookingInput()
+            ),
+            onAction = { if (it is RiderBookingUiAction.DismissError) dismissed = true }
+        )
+
+        composeTestRule.onNodeWithText("Ride request failed").assertExists()
+        composeTestRule.onNodeWithText("Edit details").performClick()
+        assert(dismissed) { "Edit details must emit DismissError." }
+    }
+}

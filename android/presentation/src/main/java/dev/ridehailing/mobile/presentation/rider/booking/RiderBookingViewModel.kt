@@ -1,142 +1,236 @@
 package dev.ridehailing.mobile.presentation.rider.booking
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
+import dev.ridehailing.mobile.domain.trip.CreateRideDecision
+import dev.ridehailing.mobile.domain.trip.CreateRideUseCase
+import dev.ridehailing.mobile.domain.trip.TripRepository
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
- * State holder and ViewModel for Rider Booking form (docs/04 §W4).
+ * State holder and ViewModel for Rider booking (A-W04-M02, docs/05A §8.3, docs/02 §3.1).
  *
  * Rules:
- * - Validates coordinate input locally using domain [GeoPoint].
- * - Exposes [FarePreviewState] contract without fabricating server pricing endpoints.
- * - Hands off validated intent to Member A's CreateRide binding.
+ * - Exposes a single immutable StateFlow of [RiderBookingUiState]; events arrive as [RiderBookingUiAction].
+ * - Owns the [CreateRideUseCase] instance, so the pending logical submit and its stable
+ *   idempotency key live in ViewModel scope and survive configuration changes. No composable
+ *   `remember` value ever owns the key.
+ * - Duplicate submits while Submitting/CheckingExistingTrip are dropped by a synchronous
+ *   in-flight gate (Main thread) backed by the use-case pending guard (D §3.6, UX only;
+ *   backend RHI-006 is final authority).
+ * - A key is generated only when a VALID logical submit begins; local validation failures
+ *   never mint one.
+ * - `activeTripId` is written to [RecoveryPreferencesRepository] ONLY after canonical server
+ *   evidence (Created from fresh create, same-key replay, or active-trip reconciliation),
+ *   never optimistically. Local storage stays a recovery marker, not Trip authority.
+ * - Auth/session failures surface as fail-closed terminal state; no fake credential is ever
+ *   introduced (session ownership stays with the platform auth flow).
+ * - When no repository is wired (standalone shell, same precedent as RiderHomeViewModel),
+ *   the form renders with submit disabled instead of fabricating behavior.
  */
 class RiderBookingViewModel(
-    var onBookRide: ((pickup: GeoPoint, dropoff: GeoPoint) -> Unit)? = null
+    tripRepository: TripRepository? = null,
+    private val recoveryPreferencesRepository: RecoveryPreferencesRepository? = null,
+    keyGenerator: () -> String = { UUID.randomUUID().toString() }
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(RiderBookingUiState())
-    val uiState: StateFlow<RiderBookingUiState> = _uiState.asStateFlow()
+    private val createRideUseCase = tripRepository?.let { CreateRideUseCase(it, keyGenerator) }
 
-    init {
-        validateInputs()
+    private val _uiState =
+        MutableStateFlow<RiderBookingUiState>(
+            RiderBookingUiState.Editing(canSubmit = createRideUseCase != null && RiderBookingInput().isComplete)
+        )
+    val uiState: StateFlow<RiderBookingUiState> =
+        _uiState.asStateFlow()
+
+    private var submissionInFlight = false
+
+    /**
+     * Production composition factory for the RiderBooking destination (F1 repair).
+     *
+     * The normal production route MUST be built through this factory with the real
+     * repositories supplied downward by the application composition root, never
+     * through the nullable standalone-shell constructor defaults. Parameters are
+     * non-null by construction; the nullable constructor remains only as an
+     * explicit test/preview seam (same precedent as RiderHomeViewModel).
+     */
+    class Factory(
+        private val tripRepository: TripRepository,
+        private val recoveryPreferencesRepository: RecoveryPreferencesRepository,
+        private val keyGenerator: () -> String = { UUID.randomUUID().toString() }
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            require(modelClass.isAssignableFrom(RiderBookingViewModel::class.java)) {
+                "RiderBookingViewModel.Factory can only create RiderBookingViewModel."
+            }
+            return RiderBookingViewModel(
+                tripRepository = tripRepository,
+                recoveryPreferencesRepository = recoveryPreferencesRepository,
+                keyGenerator = keyGenerator
+            ) as T
+        }
     }
 
     fun onAction(action: RiderBookingUiAction) {
         when (action) {
-            is RiderBookingUiAction.UpdatePickupLat -> {
-                _uiState.update { it.copy(pickupLatText = action.value) }
-                validateInputs()
-            }
-            is RiderBookingUiAction.UpdatePickupLon -> {
-                _uiState.update { it.copy(pickupLonText = action.value) }
-                validateInputs()
-            }
-            is RiderBookingUiAction.UpdateDropoffLat -> {
-                _uiState.update { it.copy(dropoffLatText = action.value) }
-                validateInputs()
-            }
-            is RiderBookingUiAction.UpdateDropoffLon -> {
-                _uiState.update { it.copy(dropoffLonText = action.value) }
-                validateInputs()
-            }
-            is RiderBookingUiAction.RequestFarePreview -> {
-                validateInputs()
-                if (_uiState.value.validationError == null) {
-                    _uiState.update {
-                        it.copy(
-                            farePreviewState = FarePreviewState.Unavailable(
-                                "Authoritative fare estimate is calculated by server upon ride creation."
-                            )
-                        )
-                    }
-                }
-            }
-            is RiderBookingUiAction.SubmitBooking -> {
-                validateInputs()
-                val current = _uiState.value
-                if (current.validationError == null && current.validatedPickup != null && current.validatedDropoff != null) {
-                    onBookRide?.invoke(current.validatedPickup, current.validatedDropoff)
-                }
-            }
-            is RiderBookingUiAction.ClearError -> {
-                _uiState.update { it.copy(bookingError = null) }
+            is RiderBookingUiAction.PickupLatitudeChanged ->
+                updateInput { copy(pickupLatitude = action.value) }
+            is RiderBookingUiAction.PickupLongitudeChanged ->
+                updateInput { copy(pickupLongitude = action.value) }
+            is RiderBookingUiAction.DropoffLatitudeChanged ->
+                updateInput { copy(dropoffLatitude = action.value) }
+            is RiderBookingUiAction.DropoffLongitudeChanged ->
+                updateInput { copy(dropoffLongitude = action.value) }
+            is RiderBookingUiAction.SubmitRide -> submitRide()
+            is RiderBookingUiAction.RetryPending -> retryPending()
+            is RiderBookingUiAction.DismissError -> dismissError()
+        }
+    }
+
+    private fun currentInput(): RiderBookingInput? = when (val state = _uiState.value) {
+        is RiderBookingUiState.Editing -> state.input
+        is RiderBookingUiState.ValidationError -> state.input
+        is RiderBookingUiState.Failed -> state.input
+        // NetworkUnavailable retains pending under its original key: field edits must not
+        // fork a second logical submit, and in-flight/terminal states carry no form.
+        else -> null
+    }
+
+    private fun updateInput(transform: RiderBookingInput.() -> RiderBookingInput) {
+        val input = currentInput() ?: return
+        val updated = input.transform()
+        _uiState.value = RiderBookingUiState.Editing(
+            input = updated,
+            canSubmit = createRideUseCase != null && updated.isComplete
+        )
+    }
+
+    private fun dismissError() {
+        val input = currentInput() ?: return
+        _uiState.value = RiderBookingUiState.Editing(
+            input = input,
+            canSubmit = createRideUseCase != null && input.isComplete
+        )
+    }
+
+    private fun submitRide() {
+        val useCase = createRideUseCase ?: return
+        val input = currentInput() ?: return
+        if (submissionInFlight || useCase.hasPendingSubmit()) return
+        val coordinates = parseCoordinates(input) ?: return
+
+        submissionInFlight = true
+        _uiState.value = RiderBookingUiState.Submitting()
+        viewModelScope.launch {
+            try {
+                applyDecision(useCase.submit(coordinates.first, coordinates.second), input)
+            } finally {
+                submissionInFlight = false
             }
         }
     }
 
-    private fun validateInputs() {
-        val state = _uiState.value
-        val pLat = state.pickupLatText.toDoubleOrNull()
-        val pLon = state.pickupLonText.toDoubleOrNull()
-        val dLat = state.dropoffLatText.toDoubleOrNull()
-        val dLon = state.dropoffLonText.toDoubleOrNull()
+    private fun retryPending() {
+        val useCase = createRideUseCase ?: return
+        if (_uiState.value !is RiderBookingUiState.NetworkUnavailable) return
+        if (submissionInFlight || !useCase.hasPendingSubmit()) return
 
-        if (pLat == null || pLon == null) {
-            _uiState.update {
-                it.copy(
-                    validationError = "Invalid pickup coordinates.",
-                    validatedPickup = null
-                )
+        submissionInFlight = true
+        val retainedInput = (_uiState.value as RiderBookingUiState.NetworkUnavailable).input
+        _uiState.value = RiderBookingUiState.CheckingExistingTrip()
+        viewModelScope.launch {
+            try {
+                applyDecision(useCase.retryPending(), retainedInput)
+            } finally {
+                submissionInFlight = false
             }
-            return
         }
+    }
 
-        if (dLat == null || dLon == null) {
-            _uiState.update {
-                it.copy(
-                    validationError = "Invalid dropoff coordinates.",
-                    validatedDropoff = null
-                )
-            }
-            return
-        }
-
-        val pickup = try {
-            GeoPoint(pLat, pLon)
-        } catch (_: IllegalArgumentException) {
-            _uiState.update {
-                it.copy(
-                    validationError = "Pickup coordinates out of geographic range.",
-                    validatedPickup = null
-                )
-            }
-            return
-        }
-
-        val dropoff = try {
-            GeoPoint(dLat, dLon)
-        } catch (_: IllegalArgumentException) {
-            _uiState.update {
-                it.copy(
-                    validationError = "Dropoff coordinates out of geographic range.",
-                    validatedDropoff = null
-                )
-            }
-            return
-        }
-
-        if (pickup.latitude == dropoff.latitude && pickup.longitude == dropoff.longitude) {
-            _uiState.update {
-                it.copy(
-                    validationError = "Pickup and dropoff locations cannot be identical.",
-                    validatedPickup = pickup,
-                    validatedDropoff = dropoff
-                )
-            }
-            return
-        }
-
-        _uiState.update {
-            it.copy(
-                validationError = null,
-                validatedPickup = pickup,
-                validatedDropoff = dropoff
+    /** Structural local validation only; the server remains authoritative. */
+    private fun parseCoordinates(input: RiderBookingInput): Pair<GeoPoint, GeoPoint>? {
+        val pickupLat = input.pickupLatitude.toDoubleOrNull()
+        val pickupLon = input.pickupLongitude.toDoubleOrNull()
+        val dropoffLat = input.dropoffLatitude.toDoubleOrNull()
+        val dropoffLon = input.dropoffLongitude.toDoubleOrNull()
+        if (pickupLat == null || pickupLon == null || dropoffLat == null || dropoffLon == null) {
+            _uiState.value = RiderBookingUiState.ValidationError(
+                message = "Enter valid decimal coordinates for pickup and dropoff.",
+                input = input
             )
+            return null
+        }
+        return try {
+            Pair(GeoPoint(pickupLat, pickupLon), GeoPoint(dropoffLat, dropoffLon))
+        } catch (_: IllegalArgumentException) {
+            _uiState.value = RiderBookingUiState.ValidationError(
+                message = "Coordinates are out of range: latitude -90..90, longitude -180..180.",
+                input = input
+            )
+            null
+        }
+    }
+
+    private suspend fun applyDecision(decision: CreateRideDecision, input: RiderBookingInput) {
+        when (decision) {
+            is CreateRideDecision.Created -> {
+                // Canonical server evidence only: persist the recovery marker, then render.
+                // A failing marker write must not hide an authoritative Trip.
+                try {
+                    recoveryPreferencesRepository?.setActiveTripId(decision.snapshot.tripId)
+                } catch (_: Exception) {
+                }
+                _uiState.value = RiderBookingUiState.Created(
+                    tripId = decision.snapshot.tripId,
+                    tripState = decision.snapshot.state,
+                    statusVersion = decision.snapshot.statusVersion,
+                    fareAmountMinor = decision.snapshot.fareAmountMinor,
+                    fareCurrency = decision.snapshot.fareCurrency,
+                    createdAt = decision.snapshot.createdAt
+                )
+            }
+            // Ambiguous POST with no active Trip after the bounded automatic re-POST:
+            // keep the pending submit and let an explicit user retry resume it.
+            is CreateRideDecision.AwaitingConfirm ->
+                _uiState.value = RiderBookingUiState.NetworkUnavailable(
+                    message = "The ride request could not be confirmed with the server. " +
+                        "Retry to resume the same request; no duplicate will be created.",
+                    input = input
+                )
+            is CreateRideDecision.ReconciliationUnavailable ->
+                _uiState.value = RiderBookingUiState.NetworkUnavailable(
+                    message = decision.error.message,
+                    input = input
+                )
+            is CreateRideDecision.Rejected ->
+                _uiState.value = when (val error = decision.error) {
+                    is AppError.Validation -> RiderBookingUiState.ValidationError(
+                        message = error.message,
+                        input = input
+                    )
+                    is AppError.Auth, is AppError.Permission ->
+                        RiderBookingUiState.Failed(
+                            message = error.message,
+                            input = input
+                        )
+                    else ->
+                        RiderBookingUiState.Failed(
+                            message = error.message,
+                            input = input
+                        )
+                }
+            // Defensive: the synchronous gate above should have dropped these already.
+            is CreateRideDecision.AlreadyInProgress,
+            is CreateRideDecision.NoPendingOperation -> Unit
         }
     }
 }
