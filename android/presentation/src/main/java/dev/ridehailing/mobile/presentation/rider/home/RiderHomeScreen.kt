@@ -40,7 +40,8 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 fun RiderHomeScreen(
     modifier: Modifier = Modifier,
     viewModel: RiderHomeViewModel = viewModel(),
-    onNavigateToBooking: () -> Unit = {}
+    onNavigateToBooking: () -> Unit = {},
+    onNavigateToTrip: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -48,6 +49,7 @@ fun RiderHomeScreen(
         uiState = uiState,
         onAction = viewModel::onAction,
         onNavigateToBooking = onNavigateToBooking,
+        onNavigateToTrip = onNavigateToTrip,
         modifier = modifier
     )
 }
@@ -57,6 +59,7 @@ fun RiderHomeScreenContent(
     uiState: RiderHomeUiState,
     onAction: (RiderHomeUiAction) -> Unit,
     onNavigateToBooking: () -> Unit = {},
+    onNavigateToTrip: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
@@ -140,6 +143,18 @@ fun RiderHomeScreenContent(
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.padding(top = Spacing.extraSmall)
+                                    )
+                                }
+                                // Explicit entry into the single canonical RiderTrip
+                                // destination; only when the Trip is server-confirmed
+                                // (never while the status is still being checked).
+                                if (!uiState.isCheckingActiveTrip) {
+                                    PrimaryButton(
+                                        text = "View active trip",
+                                        onClick = { onNavigateToTrip(uiState.activeTripId) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = Spacing.medium)
                                     )
                                 }
                             }

@@ -1,0 +1,126 @@
+package dev.ridehailing.mobile.data.remote.mapper
+
+import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
+import dev.ridehailing.mobile.data.remote.dto.TripSnapshotDto
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * DTO/domain mapping proofs for the A-W05 wire extension
+ * (TripContracts.cs: assignedDriverId, reservationId, isPaymentAuthorized).
+ *
+ * The wire contract pins: explicit nulls for absent assignment on new Trips,
+ * camelCase names, and backward compatibility with W04 payloads that carry no
+ * assignment fields at all.
+ */
+class TripSnapshotDtoMappingTest {
+
+    private val json = HttpClientFactory.defaultJson
+
+    private fun w05Body(
+        state: String = "DRIVER_RESERVED",
+        assignedDriverId: String? = "\"driver-w05-a\"",
+        reservationId: String? = "\"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\"",
+        isPaymentAuthorized: Boolean = false
+    ): String = """
+        {
+          "tripId": "11111111-1111-1111-1111-111111111111",
+          "state": "$state",
+          "statusVersion": 5,
+          "pickup": {"latitude": 10.772, "longitude": 106.698},
+          "dropoff": {"latitude": 10.818, "longitude": 106.652},
+          "fare": {"amountMinor": 185000, "currency": "VND", "priceVersion": "v1", "frozenAt": "2026-10-05T09:00:00Z"},
+          "matchingRound": 1,
+          "assignedDriverId": ${assignedDriverId ?: "null"},
+          "reservationId": ${reservationId ?: "null"},
+          "isPaymentAuthorized": $isPaymentAuthorized,
+          "createdAt": "2026-10-05T09:00:00Z",
+          "lastUpdatedAt": "2026-10-05T09:01:00Z"
+        }
+    """.trimIndent()
+
+    @Test
+    fun `w05 assigned payload maps assignment reference and payment flag`() {
+        val dto = json.decodeFromString<TripSnapshotDto>(w05Body())
+
+        assertEquals("driver-w05-a", dto.assignedDriverId)
+        assertEquals("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", dto.reservationId)
+        assertFalse(dto.isPaymentAuthorized)
+
+        val domain = TripSnapshotMapper.toDomain(dto)
+        assertEquals("driver-w05-a", domain.assignedDriverId)
+        assertEquals("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", domain.reservationId)
+        assertFalse(domain.isPaymentAuthorized)
+        assertEquals(1, domain.matchingRound)
+        assertEquals(5L, domain.statusVersion)
+    }
+
+    @Test
+    fun `w05 matching payload keeps explicit null assignment`() {
+        val dto = json.decodeFromString<TripSnapshotDto>(
+            w05Body(state = "MATCHING", assignedDriverId = null, reservationId = null)
+        )
+
+        assertNull(dto.assignedDriverId)
+        assertNull(dto.reservationId)
+
+        val domain = TripSnapshotMapper.toDomain(dto)
+        assertNull(domain.assignedDriverId)
+        assertNull(domain.reservationId)
+    }
+
+    @Test
+    fun `w04 legacy payload without assignment fields defaults safely`() {
+        val legacy = """
+            {
+              "tripId": "11111111-1111-1111-1111-111111111111",
+              "state": "MATCHING",
+              "statusVersion": 1,
+              "pickup": {"latitude": 10.772, "longitude": 106.698},
+              "dropoff": {"latitude": 10.818, "longitude": 106.652},
+              "fare": {"amountMinor": 185000, "currency": "VND", "priceVersion": "v1", "frozenAt": "2026-10-05T09:00:00Z"},
+              "matchingRound": 0,
+              "createdAt": "2026-10-05T09:00:00Z",
+              "lastUpdatedAt": "2026-10-05T09:00:00Z"
+            }
+        """.trimIndent()
+        val dto = json.decodeFromString<TripSnapshotDto>(legacy)
+
+        assertNull(dto.assignedDriverId)
+        assertNull(dto.reservationId)
+        assertFalse(dto.isPaymentAuthorized)
+
+        val domain = TripSnapshotMapper.toDomain(dto)
+        assertNull(domain.assignedDriverId)
+        assertNull(domain.reservationId)
+        assertFalse(domain.isPaymentAuthorized)
+        assertEquals(185000L, domain.fareAmountMinor)
+    }
+
+    @Test
+    fun `w05 accepted payload carries authorized payment flag`() {
+        val dto = json.decodeFromString<TripSnapshotDto>(
+            w05Body(state = "READY_TO_START", isPaymentAuthorized = true)
+        )
+
+        assertTrue(dto.isPaymentAuthorized)
+        assertEquals("driver-w05-a", TripSnapshotMapper.toDomain(dto).assignedDriverId)
+        assertTrue(TripSnapshotMapper.toDomain(dto).isPaymentAuthorized)
+    }
+
+    @Test
+    fun `future unknown wire fields are ignored without losing canonical data`() {
+        val withFuture = w05Body().replace(
+            "\"matchingRound\": 1,",
+            "\"matchingRound\": 1,\"rescueSummary\": null,\"pickupVerification\": {\"state\": \"PENDING\"},"
+        )
+        val domain = TripSnapshotMapper.toDomain(json.decodeFromString(withFuture))
+
+        assertEquals("driver-w05-a", domain.assignedDriverId)
+        assertEquals(1, domain.matchingRound)
+        assertEquals(185000L, domain.fareAmountMinor)
+    }
+}
