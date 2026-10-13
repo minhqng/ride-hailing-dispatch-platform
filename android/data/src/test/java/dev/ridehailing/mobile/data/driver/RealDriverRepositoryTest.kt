@@ -134,6 +134,32 @@ class RealDriverRepositoryTest {
     }
 
     @Test
+    fun `goOffline sequence is monotonic per device session`() = runTest {
+        repeat(2) {
+            server.enqueue(MockResponse().setResponseCode(200).setBody(stateBody(status = "OFFLINE", version = 2)))
+        }
+        val repo = repository()
+        assertTrue(repo.goOffline().isSuccess)
+        assertTrue(repo.goOffline().isSuccess)
+        val first = server.takeRequest()
+        val second = server.takeRequest()
+        assertEquals("/driver/go-offline", first.path)
+        assertEquals("/driver/go-offline", second.path)
+        val firstBody = first.body.readUtf8()
+        val secondBody = second.body.readUtf8()
+        // First uses 0, second uses 1; same session, monotonic, no hardcoded repeat.
+        assertTrue(firstBody.contains("\"sequenceNo\":0"))
+        assertTrue(secondBody.contains("\"sequenceNo\":1"))
+        // Same deviceSessionId across both (monotonic within session).
+        fun sessionOf(body: String): String {
+            val key = "\"deviceSessionId\":\""
+            val start = body.indexOf(key) + key.length
+            return body.substring(start, body.indexOf('"', start))
+        }
+        assertEquals(sessionOf(firstBody), sessionOf(secondBody))
+    }
+
+    @Test
     fun `conflict surfaces typed failure, never fabricated state`() = runTest {
         server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"STATE_CONFLICT"}"""))
         val result = repository().goOnline(

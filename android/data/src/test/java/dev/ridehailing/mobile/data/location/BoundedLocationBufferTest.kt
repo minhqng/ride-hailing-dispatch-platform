@@ -120,4 +120,42 @@ class BoundedLocationBufferTest {
         assertTrue(buffer.isEmpty)
         assertEquals(0, buffer.size)
     }
+
+    @Test
+    fun `prependAll preserves FIFO with new arrivals behind retained batch`() {
+        val buffer = BoundedLocationBuffer(maxCapacity = 5)
+        buffer.enqueue(sample(seq = 1, lat = 10.1, lon = 106.1))
+        buffer.enqueue(sample(seq = 2, lat = 10.2, lon = 106.2))
+        val pending = buffer.drain()
+        assertEquals(0, buffer.size)
+        // New arrival during flush.
+        buffer.enqueue(sample(seq = 4, lat = 10.4, lon = 106.4))
+        // Retain failed + unattempted [1,2] at front; new [4] stays behind.
+        buffer.prependAll(pending)
+        val drained = buffer.drain()
+        assertEquals(3, drained.size)
+        assertEquals(1L, drained[0].sequenceNo)
+        assertEquals(2L, drained[1].sequenceNo)
+        assertEquals(4L, drained[2].sequenceNo)
+    }
+
+    @Test
+    fun `prependAll respects bound by dropping newest`() {
+        val buffer = BoundedLocationBuffer(maxCapacity = 3)
+        buffer.enqueue(sample(seq = 10, lat = 10.1, lon = 106.1))
+        buffer.enqueue(sample(seq = 11, lat = 10.2, lon = 106.2))
+        buffer.enqueue(sample(seq = 12, lat = 10.3, lon = 106.3))
+        // Retain [1,2] at front over full [10,11,12]: newest dropped to keep bound.
+        buffer.prependAll(
+            listOf(
+                sample(seq = 1, lat = 9.1, lon = 105.1),
+                sample(seq = 2, lat = 9.2, lon = 105.2)
+            )
+        )
+        assertEquals(3, buffer.size)
+        val drained = buffer.drain()
+        assertEquals(1L, drained[0].sequenceNo)
+        assertEquals(2L, drained[1].sequenceNo)
+        assertEquals(10L, drained[2].sequenceNo)
+    }
 }

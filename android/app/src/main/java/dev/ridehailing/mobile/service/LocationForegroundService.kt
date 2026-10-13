@@ -13,43 +13,36 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import dev.ridehailing.mobile.RideHailingApp
-import dev.ridehailing.mobile.data.location.AndroidLocationSource
-import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationSample
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.launch
 import java.util.UUID
 
 /**
- * Android Location Foreground Service (D-W04-05, docs/02 §7.2).
+ * Android Location Foreground Service (D-W04-05, docs/02 §7.2; F-05 production bridge).
+ *
+ * Production role (F-05): foreground-only lifecycle holder. The single
+ * location collector is [dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator]
+ * (source → coordinator → uploader → backend). This service never creates a
+ * second location client; it only holds the user-visible foreground
+ * notification while authorized tracking runs, started/stopped from
+ * [dev.ridehailing.mobile.navigation.RideHailingNavHost] observing tracking
+ * state (foreground-eligible only, no background start).
  *
  * Rules:
  * - Declared with android:foregroundServiceType="location" in manifest.
  * - Promotes immediately to foreground upon start intent with ongoing user-visible notification.
- * - Stop intent deterministically halts tracking and removes foreground state.
- * - Obtains dependencies through explicit application composition root ([RideHailingApp.container]).
+ * - Stop intent deterministically removes foreground state.
  * - Safe exception handling for platform security/start rejections.
+ * - Debug harness uses start/stop + isServiceRunning for platform verification;
+ *   live samples in production flow through the coordinator, not this service.
  */
 class LocationForegroundService : Service() {
-
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var trackingJob: Job? = null
-    private var driverLocationSource: DriverLocationSource? = null
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        val app = application as? RideHailingApp
-        driverLocationSource = app?.container?.driverLocationSource ?: AndroidLocationSource(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -61,7 +54,7 @@ class LocationForegroundService : Service() {
             }
             ACTION_START -> {
                 val sessionId = intent?.getStringExtra(EXTRA_SESSION_ID) ?: UUID.randomUUID().toString()
-                startTrackingService(sessionId)
+                startForegroundOnly(sessionId)
             }
         }
         return START_STICKY
@@ -72,11 +65,10 @@ class LocationForegroundService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         stopTrackingService()
-        serviceScope.cancel()
         _isServiceRunning.value = false
     }
 
-    private fun startTrackingService(sessionId: String) {
+    private fun startForegroundOnly(sessionId: String) {
         val notification = buildForegroundNotification()
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -90,6 +82,7 @@ class LocationForegroundService : Service() {
                 startForeground(NOTIFICATION_ID, notification)
             }
             _isServiceRunning.value = true
+            _lastCapturedSampleSession.value = sessionId
         } catch (_: SecurityException) {
             stopSelf()
             return
@@ -97,23 +90,9 @@ class LocationForegroundService : Service() {
             stopSelf()
             return
         }
-
-        trackingJob?.cancel()
-        trackingJob = serviceScope.launch {
-            driverLocationSource?.updates()
-                ?.catch {
-                    // Sensor error handled safely without crashing service
-                }
-                ?.collect { sample ->
-                    _lastCapturedSampleSession.value = sample.deviceSessionId
-                    _latestLocation.value = sample
-                }
-        }
     }
 
     private fun stopTrackingService() {
-        trackingJob?.cancel()
-        trackingJob = null
         try {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         } catch (_: Exception) {

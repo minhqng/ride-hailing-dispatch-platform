@@ -78,6 +78,25 @@ class BoundedLocationBuffer(
         return list
     }
 
+    /**
+     * Requeues retained samples at the front preserving FIFO order (F-06).
+     * Samples already in the buffer (enqueued during a flush) stay behind
+     * the retained batch. If over capacity, drops from the back (newest) to
+     * preserve the failed retry batch; bound is never exceeded.
+     */
+    fun prependAll(items: List<LocationSample>) {
+        synchronized(lock) {
+            if (items.isEmpty()) return
+            // Insert in reverse so final front order matches input order.
+            for (i in items.indices.reversed()) {
+                queue.addFirst(items[i])
+            }
+            while (queue.size > maxCapacity) {
+                queue.removeLast()
+            }
+        }
+    }
+
     fun clear() = synchronized(lock) {
         queue.clear()
     }
