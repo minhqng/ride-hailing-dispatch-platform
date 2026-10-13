@@ -7,6 +7,7 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -337,5 +339,48 @@ class RiderActiveTripViewModelTest {
 
         assertEquals(2, repo.byIdCalls.size)
         assertTrue(viewModel.uiState.value is RiderActiveTripUiState.Matching)
+    }
+
+    @Test
+    fun `older overlapping failure never overlays newer success`() = runTest {
+        // L-01 repair proof: the initial load gates on a slow backend while an
+        // overlapping refresh succeeds; when the older load finally fails, its
+        // stale failure must not replace the newer authoritative success.
+        val gate = CompletableDeferred<Unit>()
+        val calls = AtomicInteger(0)
+        val repo = object : TripRepository {
+            override suspend fun getActiveTrip(): Result<TripSnapshot?> = Result.success(null)
+
+            override suspend fun getTripById(tripId: String): Result<TripSnapshot?> {
+                return if (calls.incrementAndGet() == 1) {
+                    gate.await()
+                    Result.failure(networkFailure())
+                } else {
+                    Result.success(snapshot())
+                }
+            }
+
+            override suspend fun createRide(
+                pickup: GeoPoint,
+                dropoff: GeoPoint,
+                idempotencyKey: String
+            ): Result<TripSnapshot> {
+                throw UnsupportedOperationException("Active-trip flow never issues CreateRide")
+            }
+        }
+        val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-active-1")
+        val viewModel = RiderActiveTripViewModel("trip-active-1", repo, recovery)
+        viewModel.onAction(RiderActiveTripUiAction.Refresh)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value is RiderActiveTripUiState.Matching)
+
+        gate.complete(Unit)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(
+            "A stale overlapping failure must not overlay the newer success.",
+            viewModel.uiState.value is RiderActiveTripUiState.Matching
+        )
     }
 }

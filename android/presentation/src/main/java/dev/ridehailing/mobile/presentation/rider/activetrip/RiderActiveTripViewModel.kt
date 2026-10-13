@@ -58,6 +58,16 @@ class RiderActiveTripViewModel(
     private var lastSeenVersion: Long = Long.MIN_VALUE
     private var refreshInFlight = false
 
+    /**
+     * Monotonic load generation (L-01 repair). Overlapping loads are possible
+     * because [refreshInFlight] is set inside the launched coroutine: two
+     * rapid refreshes can both launch before either observes the flag. A
+     * stale load's failure must never overlay a newer authoritative result,
+     * so failures apply only when their generation is still current.
+     * Successes keep their existing version guard in [acceptSnapshot].
+     */
+    private var loadGeneration = 0L
+
     init {
         loadActiveTrip(preserveLastKnown = null)
     }
@@ -129,6 +139,7 @@ class RiderActiveTripViewModel(
             // instead of fabricating a Trip.
             return
         }
+        val generation = ++loadGeneration
         viewModelScope.launch {
             refreshInFlight = true
             try {
@@ -137,7 +148,7 @@ class RiderActiveTripViewModel(
 
                 val byIdSnapshot = if (requestedTripId != null) {
                     repository.getTripById(requestedTripId).getOrElse { throwable ->
-                        applyFailure(throwable, preserveLastKnown, requestedTripId)
+                        applyFailure(throwable, preserveLastKnown, requestedTripId, generation)
                         return@launch
                     }
                 } else {
@@ -153,7 +164,7 @@ class RiderActiveTripViewModel(
                 // active lookup before concluding anything (a known TripId is
                 // never marked terminal solely because active lookup is empty).
                 val activeSnapshot = repository.getActiveTrip().getOrElse { throwable ->
-                    applyFailure(throwable, preserveLastKnown, requestedTripId)
+                    applyFailure(throwable, preserveLastKnown, requestedTripId, generation)
                     return@launch
                 }
 
@@ -228,8 +239,14 @@ class RiderActiveTripViewModel(
     private fun applyFailure(
         throwable: Throwable,
         preserveLastKnown: RiderActiveTripUiState.Canonical?,
-        requestedTripId: String?
+        requestedTripId: String?,
+        generation: Long
     ) {
+        if (generation != loadGeneration) {
+            // A newer load has since started: this stale failure must not
+            // overlay its authoritative result.
+            return
+        }
         val lastKnown = preserveLastKnown ?: lastKnownCanonicalForFailure()
         val error = (throwable as? AppErrorException)?.error
         _uiState.value = when (error) {
