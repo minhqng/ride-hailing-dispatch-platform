@@ -39,7 +39,12 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 @Composable
 fun RiderHomeScreen(
     modifier: Modifier = Modifier,
-    viewModel: RiderHomeViewModel = viewModel(),
+    viewModelFactory: RiderHomeViewModel.Factory? = null,
+    viewModel: RiderHomeViewModel = if (viewModelFactory != null) {
+        viewModel(factory = viewModelFactory)
+    } else {
+        viewModel()
+    },
     onNavigateToBooking: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {}
 ) {
