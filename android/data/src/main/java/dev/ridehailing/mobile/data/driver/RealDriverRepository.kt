@@ -81,6 +81,7 @@ class RealDriverRepository(
             IllegalStateException("No location fix is available; cannot authorize GoOnline.")
         )
         return goOnline(
+            deviceSessionId = fix.deviceSessionId,
             latitude = fix.latitude,
             longitude = fix.longitude,
             capturedAt = Instant.ofEpochMilli(fix.capturedAt),
@@ -92,13 +93,17 @@ class RealDriverRepository(
     /**
      * GoOnline authorized by an explicit fresh location fix (D-W05-01).
      * The fix is the caller's latest tracked sample; coordinates are never invented here.
+     * Session and sequence travel together from the same location flow (F-14):
+     * mixing the repo session with a foreign flow sequence would regress
+     * freshness ordering after offline. Callers pass the fix session verbatim.
      */
     suspend fun goOnline(
         latitude: Double,
         longitude: Double,
         capturedAt: Instant,
         sequenceNo: Long,
-        accuracyMeters: Double? = null
+        accuracyMeters: Double? = null,
+        deviceSessionId: String = this.deviceSessionId
     ): Result<DriverState> {
         return try {
             val response = driverApiService.goOnline(

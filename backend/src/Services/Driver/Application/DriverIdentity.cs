@@ -38,6 +38,15 @@ public static class DriverIdentity
             return false;
         }
 
+        // Defense-in-depth (F-07): role is enforced at routing by
+        // RequireAuthorization("Driver"), but the identity adapter must not
+        // mint a Driver id for a non-Driver principal even if the policy is
+        // misconfigured or bypassed.
+        if (!IsInDriverRole(user))
+        {
+            return false;
+        }
+
         var id = GetDriverId(user);
         if (string.IsNullOrWhiteSpace(id))
         {
