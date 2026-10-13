@@ -12,6 +12,7 @@ import dev.ridehailing.mobile.navigation.RideHailingNavHost
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
+import dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -22,6 +23,10 @@ class MainActivity : ComponentActivity() {
         // downward. No container object travels through composables, and no
         // presentation code reaches upward into :app.
         val container = (application as RideHailingApp).container
+        val riderHomeViewModelFactory = RiderHomeViewModel.Factory(
+            tripRepository = container.tripRepository,
+            recoveryPreferencesRepository = container.recoveryPreferencesRepository
+        )
         val riderBookingViewModelFactory = RiderBookingViewModel.Factory(
             tripRepository = container.tripRepository,
             recoveryPreferencesRepository = container.recoveryPreferencesRepository
@@ -44,6 +49,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     RideHailingNavHost(
+                        riderHomeViewModelFactory = riderHomeViewModelFactory,
                         riderBookingViewModelFactory = riderBookingViewModelFactory,
                         activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider
                     )

@@ -36,6 +36,7 @@ fun RideHailingNavHost(
     navController: NavHostController = rememberNavController(),
     sessionState: SessionState = SessionState.Unauthenticated,
     startDestination: Any = RootDestinationResolver.resolve(sessionState),
+    riderHomeViewModelFactory: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory? = null,
     riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
     activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null,
     appContainer: AppContainer? = null
@@ -67,6 +68,11 @@ fun RideHailingNavHost(
             }
         )
         riderNavGraph(
+            riderHomeViewModelFactory = riderHomeViewModelFactory
+                ?: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory(
+                    tripRepository = container.tripRepository,
+                    recoveryPreferencesRepository = container.recoveryPreferencesRepository
+                ),
             riderBookingViewModelFactory = riderBookingViewModelFactory,
             activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider,
             onNavigateToBooking = {

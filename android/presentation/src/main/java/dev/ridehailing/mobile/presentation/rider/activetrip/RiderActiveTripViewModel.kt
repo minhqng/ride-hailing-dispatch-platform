@@ -59,12 +59,16 @@ class RiderActiveTripViewModel(
     private var refreshInFlight = false
 
     /**
-     * Monotonic load generation (L-01 repair). Overlapping loads are possible
-     * because [refreshInFlight] is set inside the launched coroutine: two
-     * rapid refreshes can both launch before either observes the flag. A
-     * stale load's failure must never overlay a newer authoritative result,
-     * so failures apply only when their generation is still current.
-     * Successes keep their existing version guard in [acceptSnapshot].
+     * Monotonic load generation (F-01 repair). Every load captures its
+     * generation synchronously before launch; a stale load must never mutate
+     * UI, lastKnown snapshot, recovery marker, loading flags, terminal
+     * cleanup, not-found resolution or error presentation after a newer
+     * authoritative result has been accepted. Successes are fenced by both
+     * generation and same-Trip statusVersion; failures are fenced by
+     * generation. Request identity (TripId) is fenced by generation: a high
+     * version from Trip X never replaces Trip Y from a newer generation.
+     * Intentional reconciliation (server-confirmed active Trip replacing an
+     * obsolete marker) is preserved, but only for the current generation.
      */
     private var loadGeneration = 0L
 
@@ -115,7 +119,6 @@ class RiderActiveTripViewModel(
         }
 
     private fun refresh() {
-        if (refreshInFlight) return
         val lastKnown = lastKnownCanonical()
         if (lastKnown != null) {
             _uiState.value = RiderActiveTripUiState.Refreshing(lastKnown)
@@ -140,8 +143,8 @@ class RiderActiveTripViewModel(
             return
         }
         val generation = ++loadGeneration
+        refreshInFlight = true
         viewModelScope.launch {
-            refreshInFlight = true
             try {
                 val markerTripId = recoveryPreferencesRepository?.activeTripId?.firstOrNull()
                 val requestedTripId = markerTripId ?: tripId.ifBlank { null }
@@ -154,9 +157,12 @@ class RiderActiveTripViewModel(
                 } else {
                     null
                 }
+                if (generation != loadGeneration) return@launch
 
                 if (byIdSnapshot != null) {
-                    if (!acceptSnapshot(byIdSnapshot)) revertStaleRefresh()
+                    if (!acceptSnapshot(byIdSnapshot, generation)) {
+                        if (generation == loadGeneration) revertStaleRefresh()
+                    }
                     return@launch
                 }
 
@@ -167,25 +173,35 @@ class RiderActiveTripViewModel(
                     applyFailure(throwable, preserveLastKnown, requestedTripId, generation)
                     return@launch
                 }
+                if (generation != loadGeneration) return@launch
 
                 if (activeSnapshot != null) {
                     if (requestedTripId != null && activeSnapshot.tripId != requestedTripId) {
-                        // Stale marker: reconcile to the server-confirmed active Trip.
-                        try {
-                            recoveryPreferencesRepository?.setActiveTripId(activeSnapshot.tripId)
-                        } catch (_: Exception) {
+                        // Stale marker: reconcile to the server-confirmed active Trip,
+                        // but only for the current generation.
+                        if (generation == loadGeneration) {
+                            try {
+                                recoveryPreferencesRepository?.setActiveTripId(activeSnapshot.tripId)
+                            } catch (_: Exception) {
+                            }
                         }
                     }
-                    if (!acceptSnapshot(activeSnapshot)) revertStaleRefresh()
+                    if (generation != loadGeneration) return@launch
+                    if (!acceptSnapshot(activeSnapshot, generation)) {
+                        if (generation == loadGeneration) revertStaleRefresh()
+                    }
                 } else {
                     // Server confirms no active Trip for this Rider: clear the
-                    // stale marker under the established verified rule.
+                    // stale marker under the established verified rule, but
+                    // only when still current.
+                    if (generation != loadGeneration) return@launch
                     if (requestedTripId != null) {
                         try {
                             recoveryPreferencesRepository?.clearActiveTripId()
                         } catch (_: Exception) {
                         }
                     }
+                    if (generation != loadGeneration) return@launch
                     _uiState.value = RiderActiveTripUiState.TripNotFound(
                         message = "No active ride found. It may have finished, " +
                             "been cancelled, or belong to another session.",
@@ -193,7 +209,9 @@ class RiderActiveTripViewModel(
                     )
                 }
             } finally {
-                refreshInFlight = false
+                if (generation == loadGeneration) {
+                    refreshInFlight = false
+                }
             }
         }
     }
@@ -211,9 +229,14 @@ class RiderActiveTripViewModel(
 
     /**
      * Applies a canonical snapshot unless it is stale relative to the newest
-     * confirmed snapshot for the same Trip. Returns whether the UI advanced.
+     * confirmed snapshot for the same Trip, or its generation is superseded.
+     * A high version from Trip X never replaces Trip Y from a newer
+     * generation. Returns whether the UI advanced.
      */
-    private suspend fun acceptSnapshot(snapshot: TripSnapshot): Boolean {
+    private suspend fun acceptSnapshot(snapshot: TripSnapshot, generation: Long): Boolean {
+        if (generation != loadGeneration) {
+            return false
+        }
         val sameTrip = snapshot.tripId == lastSeenTripId
         if (sameTrip && snapshot.statusVersion < lastSeenVersion) {
             // Delayed older response: never regress a newer confirmed Trip.
@@ -224,10 +247,16 @@ class RiderActiveTripViewModel(
             if (sameTrip) maxOf(lastSeenVersion, snapshot.statusVersion)
             else snapshot.statusVersion
         val mapped = RiderActiveTripMapper.map(snapshot)
+        if (generation != loadGeneration) {
+            return false
+        }
         _uiState.value = mapped
         if (mapped is RiderActiveTripUiState.Canonical && mapped.isTerminal()) {
             // Server-confirmed end of the active Trip: clear the recovery
-            // marker under the established verified rule.
+            // marker under the established verified rule, only when current.
+            if (generation != loadGeneration) {
+                return true
+            }
             try {
                 recoveryPreferencesRepository?.clearActiveTripId()
             } catch (_: Exception) {
