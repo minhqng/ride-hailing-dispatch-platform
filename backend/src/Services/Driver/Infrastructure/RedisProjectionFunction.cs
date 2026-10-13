@@ -53,6 +53,7 @@ public static class RedisProjectionFunction
     public const int Applied = 1;
     public const int MetadataAppliedGeoSkipped = 2;
     public const int IgnoredAsStale = 0;
+    public const int RejectedNotAvailable = 3;
     public const int DegradedWrongType = -1;
     public const int DegradedBadArguments = -2;
     public const int DegradedCorruptMetadata = -3;
@@ -143,6 +144,21 @@ public static class RedisProjectionFunction
             end
           else
             apply_loc = (stored_at == false) or (incoming_at > stored_at)
+          end
+          -- F-02: location-type write (incoming AVAILABLE without a version
+          -- advance) must never advance metadata or report APPLIED while the
+          -- retained status is OFFLINE. A new location sample does not
+          -- resurrect an OFFLINE Driver (01 section 10.4). Ensure GEO absent
+          -- without HSET and report a distinct rejection so the HTTP layer
+          -- returns 409 instead of a misleading APPLIED. A duplicate that
+          -- would otherwise be stale stays 0 to preserve canonical replay.
+          if status == 'AVAILABLE' and (not apply_state) and has_row and stored_status == 'OFFLINE' then
+            redis.call('ZREM', keys[2], args[9])
+            if apply_loc then
+              return 3
+            else
+              return 0
+            end
           end
           if (not apply_state) and (not apply_loc) then
             return 0
