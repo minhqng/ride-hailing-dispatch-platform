@@ -28,6 +28,7 @@ import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
  * for booking and active-trip entry. No duplicate Rider destinations exist.
  */
 fun NavGraphBuilder.riderNavGraph(
+    riderHomeViewModelFactory: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory? = null,
     riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
     activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null,
     onNavigateToBooking: () -> Unit = {},
@@ -38,6 +39,7 @@ fun NavGraphBuilder.riderNavGraph(
     ) {
         composable<RiderHome> {
             dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen(
+                viewModelFactory = riderHomeViewModelFactory,
                 onNavigateToBooking = onNavigateToBooking,
                 onNavigateToTrip = onNavigateToTrip
             )

@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.home
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
@@ -92,6 +93,28 @@ class RiderHomeViewModel(
                     isCheckingActiveTrip = recoveryTripId != null
                 )
             }
+        }
+    }
+
+    /**
+     * Production composition factory for the RiderHome destination.
+     * Repositories arrive downward from the application composition root.
+     * Nullable constructor defaults remain only as an explicit test/preview
+     * seam (same precedent as RiderBookingViewModel / RiderActiveTripViewModel).
+     */
+    class Factory(
+        private val tripRepository: TripRepository,
+        private val recoveryPreferencesRepository: RecoveryPreferencesRepository
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            require(modelClass.isAssignableFrom(RiderHomeViewModel::class.java)) {
+                "RiderHomeViewModel.Factory can only create RiderHomeViewModel."
+            }
+            return RiderHomeViewModel(
+                tripRepository = tripRepository,
+                recoveryPreferencesRepository = recoveryPreferencesRepository
+            ) as T
         }
     }
 }
