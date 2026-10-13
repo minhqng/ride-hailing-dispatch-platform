@@ -16,6 +16,18 @@ sealed interface DriverHomeUiAction {
         val fineGranted: Boolean,
         val shouldShowRationale: Boolean
     ) : DriverHomeUiAction
+    /**
+     * Production OS state re-synchronization (P1): dispatched on Activity
+     * resume and settings return with freshly inspected grant/rationale
+     * values. Unlike [UpdatePermissionResult] (an actual OS dialog result),
+     * this preserves [dev.ridehailing.mobile.domain.driver.PermissionState.NotDetermined]
+     * when the user was never prompted.
+     */
+    data class SyncPermissionState(
+        val coarseGranted: Boolean,
+        val fineGranted: Boolean,
+        val shouldShowRationale: Boolean
+    ) : DriverHomeUiAction
     data class UpdateLocationServiceState(
         val isEnabled: Boolean
     ) : DriverHomeUiAction
