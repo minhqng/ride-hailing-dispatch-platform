@@ -46,7 +46,7 @@ class DefaultAppContainer(
     override val locationServicesChecker: LocationServicesChecker =
         DataModule.createLocationServicesChecker(context)
     override val driverRepository: DriverRepository =
-        DataModule.createDriverRepository(transportConfig)
+        DataModule.createDriverRepository(transportConfig, driverLocationSource)
     override val driverLocationUploader: DriverLocationUploader =
         DataModule.createDriverLocationUploader(transportConfig)
 }
