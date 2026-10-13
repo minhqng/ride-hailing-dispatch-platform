@@ -3,7 +3,6 @@ package dev.ridehailing.mobile.service
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -30,6 +29,17 @@ import java.util.UUID
  * [dev.ridehailing.mobile.navigation.RideHailingNavHost] observing tracking
  * state (foreground-eligible only, no background start).
  *
+ * P2: the notification carries no Stop action. A service-local stop cannot
+ * reach the ViewModel-scoped coordinator, so a notification Stop button would
+ * leave the collector Running while the UI/FGS claim stopped — a dishonest
+ * state. In-app GoOffline is the single stop path (backend-first, then
+ * coordinator stop, then FGS stop via NavHost).
+ *
+ * P3: START_NOT_STICKY with null/unknown-intent refusal. The collector and
+ * upload buffer are process-local and W05 has no process-death recovery
+ * (deferred to W09/W13); resurrecting a notification without a live
+ * coordinator would be a ghost FGS with a fabricated session.
+ *
  * Rules:
  * - Declared with android:foregroundServiceType="location" in manifest.
  * - Promotes immediately to foreground upon start intent with ongoing user-visible notification.
@@ -46,18 +56,19 @@ class LocationForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action ?: ACTION_START
-        when (action) {
+        when (intent?.action) {
             ACTION_STOP -> {
                 stopTrackingService()
-                return START_NOT_STICKY
             }
             ACTION_START -> {
-                val sessionId = intent?.getStringExtra(EXTRA_SESSION_ID) ?: UUID.randomUUID().toString()
+                val sessionId = intent.getStringExtra(EXTRA_SESSION_ID) ?: UUID.randomUUID().toString()
                 startForegroundOnly(sessionId)
             }
+            // P3: null or unknown actions (including OS restart redelivery
+            // without the original intent) never resurrect tracking UI.
+            else -> { /* refuse: no live coordinator owns this session */ }
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -119,27 +130,13 @@ class LocationForegroundService : Service() {
     }
 
     private fun buildForegroundNotification(): Notification {
-        val stopIntent = Intent(this, LocationForegroundService::class.java).apply {
-            action = ACTION_STOP
-        }
-        val stopPendingIntent = PendingIntent.getService(
-            this,
-            0,
-            stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
+        // P2: intentionally no Stop action. See class KDoc.
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Driver Online Tracking Active")
             .setContentText("Recording driver location for ride dispatch.")
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .addAction(
-                android.R.drawable.ic_media_pause,
-                "Stop Tracking",
-                stopPendingIntent
-            )
             .build()
     }
 

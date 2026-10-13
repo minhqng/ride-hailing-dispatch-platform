@@ -1,5 +1,14 @@
 package dev.ridehailing.mobile.presentation.driver.home
 
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,18 +21,31 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationPrecision
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.domain.location.LocationUploadState
+import kotlinx.coroutines.launch
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
@@ -44,14 +66,119 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 @Composable
 fun DriverHomeScreen(
     viewModel: DriverHomeViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    locationServicesChecker: LocationServicesChecker? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val onAction = viewModel::onAction
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+
+    fun currentRationale(): Boolean {
+        val activity = context as? Activity ?: return false
+        return activity.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) ||
+            activity.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+
+    // P1: real OS permission request. Launched from the user's Grant tap only
+    // (see onGrantLocationAccess below) — never on recomposition, never on
+    // screen visibility. The OS result updates the ViewModel; denial stays
+    // denied under existing UI policy (no infinite request loop here).
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        onAction(
+            DriverHomeUiAction.UpdatePermissionResult(
+                coarseGranted = results[Manifest.permission.ACCESS_COARSE_LOCATION] == true,
+                fineGranted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true,
+                shouldShowRationale = currentRationale()
+            )
+        )
+    }
+
+    // §6: POST_NOTIFICATIONS (API 33+) is offered once tracking actually
+    // starts so the FGS notification is visible. The result is recorded only;
+    // denial never blocks GoOnline or FGS eligibility.
+    var askedNotifications by rememberSaveable { mutableStateOf(false) }
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* recorded only; never a gate */ }
+
+    // P1: re-observe the real OS state on every resume — first composition,
+    // Activity recreation, and return from system settings. State always
+    // reflects the last OS inspection, never invented in-memory success.
+    // checkPermission semantics (via SyncPermissionState) preserve
+    // NotDetermined when the user was never prompted.
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val fineGranted = ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.ACCESS_FINE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+                val coarseGranted = ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+                onAction(
+                    DriverHomeUiAction.SyncPermissionState(
+                        coarseGranted = coarseGranted,
+                        fineGranted = fineGranted,
+                        shouldShowRationale = currentRationale()
+                    )
+                )
+                scope.launch {
+                    val enabled = locationServicesChecker?.isLocationEnabled() ?: false
+                    onAction(DriverHomeUiAction.UpdateLocationServiceState(isEnabled = enabled))
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val trackingRunning = (uiState as? DriverHomeUiState.Content)?.trackingState is TrackingState.Running
+    LaunchedEffect(trackingRunning) {
+        if (trackingRunning && !askedNotifications &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            askedNotifications = true
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     DriverHomeScreenContent(
         uiState = uiState,
-        onAction = viewModel::onAction,
-        modifier = modifier
+        onAction = onAction,
+        modifier = modifier,
+        onGrantLocationAccess = {
+            onAction(DriverHomeUiAction.RequestPermission)
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        },
+        onOpenAppSettings = {
+            onAction(DriverHomeUiAction.OpenSettings)
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        },
+        onOpenLocationSettings = {
+            onAction(DriverHomeUiAction.EnableLocationServices)
+            context.startActivity(
+                Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            )
+        }
     )
 }
 
@@ -59,7 +186,10 @@ fun DriverHomeScreen(
 fun DriverHomeScreenContent(
     uiState: DriverHomeUiState,
     onAction: (DriverHomeUiAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onGrantLocationAccess: () -> Unit = { onAction(DriverHomeUiAction.RequestPermission) },
+    onOpenAppSettings: () -> Unit = { onAction(DriverHomeUiAction.OpenSettings) },
+    onOpenLocationSettings: () -> Unit = { onAction(DriverHomeUiAction.EnableLocationServices) }
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (uiState) {
@@ -222,7 +352,7 @@ fun DriverHomeScreenContent(
                                 is PermissionState.Denied -> {
                                     PrimaryButton(
                                         text = "Grant Location Access",
-                                        onClick = { onAction(DriverHomeUiAction.RequestPermission) },
+                                        onClick = onGrantLocationAccess,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(top = Spacing.medium)
@@ -231,7 +361,7 @@ fun DriverHomeScreenContent(
                                 is PermissionState.PermanentlyDenied -> {
                                     PrimaryButton(
                                         text = "Open App Settings",
-                                        onClick = { onAction(DriverHomeUiAction.OpenSettings) },
+                                        onClick = onOpenAppSettings,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(top = Spacing.medium)
@@ -273,7 +403,7 @@ fun DriverHomeScreenContent(
                                 )
                                 PrimaryButton(
                                     text = "Enable Location in Settings",
-                                    onClick = { onAction(DriverHomeUiAction.EnableLocationServices) },
+                                    onClick = onOpenLocationSettings,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(top = Spacing.medium)

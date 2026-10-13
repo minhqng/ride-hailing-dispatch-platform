@@ -139,6 +139,19 @@ class DriverHomeViewModel(
                 )
                 stopTrackingIfPrerequisitesLost()
             }
+            is DriverHomeUiAction.SyncPermissionState -> {
+                // P1 production sync: resume/settings-return re-observation of
+                // the real OS state. Uses checkPermission (not
+                // onPermissionResult) so a fresh install that never prompted
+                // stays NotDetermined instead of being misread as
+                // PermanentlyDenied.
+                permissionCoordinator.checkPermission(
+                    hasCoarse = action.coarseGranted,
+                    hasFine = action.fineGranted,
+                    shouldShowRationale = action.shouldShowRationale
+                )
+                stopTrackingIfPrerequisitesLost()
+            }
             is DriverHomeUiAction.UpdateLocationServiceState -> {
                 _locationServiceState.value = if (action.isEnabled) {
                     LocationServiceState.Enabled
