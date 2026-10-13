@@ -14,7 +14,11 @@ import dev.ridehailing.mobile.domain.trip.TripSnapshot
  */
 object TripSnapshotMapper {
     fun toDomain(dto: TripSnapshotDto): TripSnapshot {
+        // F-09: fare is server-authoritative and required. A missing fare is a
+        // contract violation, never a free ride: fail honestly instead of
+        // fabricating 0 VND. Callers map the throw to typed failure.
         val fare = dto.resolvedFare
+            ?: throw IllegalStateException("Trip ${dto.tripId} is missing required fare.")
         return TripSnapshot(
             tripId = dto.tripId,
             state = dto.state,
@@ -27,8 +31,8 @@ object TripSnapshotMapper {
                 latitude = dto.dropoff.latitude,
                 longitude = dto.dropoff.longitude
             ),
-            fareAmountMinor = fare?.amountMinor ?: 0L,
-            fareCurrency = fare?.currency ?: "VND",
+            fareAmountMinor = fare.amountMinor,
+            fareCurrency = fare.currency,
             matchingRound = dto.matchingRound,
             assignedDriverId = dto.assignedDriverId,
             reservationId = dto.reservationId,
