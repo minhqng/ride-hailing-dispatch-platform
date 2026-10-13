@@ -1,9 +1,12 @@
 package dev.ridehailing.mobile.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -13,6 +16,7 @@ import dev.ridehailing.mobile.di.AppContainer
 import dev.ridehailing.mobile.di.DefaultAppContainer
 import dev.ridehailing.mobile.domain.auth.SessionState
 import dev.ridehailing.mobile.domain.auth.UserRole
+import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.presentation.navigation.AuthGraph
 import dev.ridehailing.mobile.presentation.navigation.DriverGraph
@@ -24,6 +28,7 @@ import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
+import dev.ridehailing.mobile.service.LocationForegroundService
 
 /**
  * Root navigation host in the application composition root (:app).
@@ -47,7 +52,39 @@ fun RideHailingNavHost(
     }
 
     val trackingCoordinator = remember(container) {
-        DriverTrackingCoordinator(container.driverLocationSource)
+        DriverTrackingCoordinator(
+            locationSource = container.driverLocationSource,
+            uploader = container.driverLocationUploader
+        )
+    }
+
+    // Production FGS lifecycle (F-05): foreground-only, tied to authorized
+    // tracking. Tracking starts only after backend GoOnline success with
+    // permission/service prerequisites (ViewModel gates); FGS starts when
+    // tracking is Running (foreground, eligible) and stops when tracking
+    // leaves Running. No background start, no unrestricted background location.
+    val trackingState by trackingCoordinator.trackingState.collectAsStateWithLifecycle()
+    LaunchedEffect(trackingState) {
+        when (val s = trackingState) {
+            is TrackingState.Running -> {
+                try {
+                    LocationForegroundService.start(context, s.sessionId)
+                } catch (_: Exception) {
+                }
+            }
+            is TrackingState.Stopped,
+            is TrackingState.Stopping,
+            is TrackingState.Error,
+            is TrackingState.RecoveryRequired -> {
+                try {
+                    if (LocationForegroundService.isServiceRunning.value) {
+                        LocationForegroundService.stop(context)
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            is TrackingState.Starting -> Unit
+        }
     }
 
     NavHost(

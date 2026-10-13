@@ -12,6 +12,7 @@ import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import java.io.IOException
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeoutOrNull
@@ -31,6 +32,14 @@ class RealDriverRepository(
     private val clock: () -> Instant = Instant::now,
     private val fixTimeoutMs: Long = 10_000L
 ) : DriverRepository {
+
+    /**
+     * Monotonic GoOffline sequence per device session (F-06). The previous
+     * hardcoded 0 broke monotonicity across repeated offline commands with
+     * the same session; each offline now uses the next sequence so freshness
+     * ordering stays consistent with session/sequence assumptions.
+     */
+    private val offlineSequence = AtomicLong(0L)
 
     override suspend fun getDriverState(): Result<DriverState> {
         return try {
@@ -127,7 +136,7 @@ class RealDriverRepository(
             val response = driverApiService.goOffline(
                 GoOfflineRequestDto(
                     deviceSessionId = deviceSessionId,
-                    sequenceNo = 0,
+                    sequenceNo = offlineSequence.getAndIncrement(),
                     messageId = messageIdFactory()
                 )
             )

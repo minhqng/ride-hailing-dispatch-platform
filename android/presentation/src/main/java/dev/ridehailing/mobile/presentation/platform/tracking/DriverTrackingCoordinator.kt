@@ -3,6 +3,7 @@ package dev.ridehailing.mobile.presentation.platform.tracking
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationCaptureConfig
 import dev.ridehailing.mobile.domain.location.LocationSample
@@ -18,14 +19,23 @@ import java.util.UUID
 /**
  * Presentation-level coordinator for local driver location tracking (D-W04-06, D-W04-07).
  *
+ * Production bridge (F-05): the single collector of [locationSource] in
+ * production. Each validated sample is stored as [_lastSample] for UI and
+ * forwarded to [uploader] (bounded buffer → backend). No second location
+ * client is created; the foreground service is lifecycle-only (notification),
+ * never a parallel collector.
+ *
  * Invariants:
  * - Validates legal prerequisites before starting.
  * - Does NOT mutate backend Driver state.
  * - Manages local [TrackingState] deterministically.
+ * - Transport failures never mutate authoritative Driver state; uploader
+ *   unavailable never fabricates delivery success.
  */
 class DriverTrackingCoordinator(
     private val locationSource: DriverLocationSource,
-    private val captureConfig: LocationCaptureConfig = LocationCaptureConfig()
+    private val captureConfig: LocationCaptureConfig = LocationCaptureConfig(),
+    private val uploader: DriverLocationUploader? = null
 ) {
     private val _trackingState = MutableStateFlow<TrackingState>(TrackingState.Stopped)
     val trackingState: StateFlow<TrackingState> = _trackingState.asStateFlow()
@@ -70,6 +80,13 @@ class DriverTrackingCoordinator(
                     }
                     .collect { sample ->
                         _lastSample.value = sample
+                        // Production bridge: validated sample → bounded buffer → uploader.
+                        // Uploader unavailable returns false; never fabricated as success.
+                        try {
+                            uploader?.enqueueSample(sample)
+                        } catch (_: Exception) {
+                            // Enqueue must never crash tracking; uploader surfaces Failed.
+                        }
                     }
             } finally {
                 if (_trackingState.value is TrackingState.Running) {
