@@ -14,9 +14,12 @@ import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
 import dev.ridehailing.mobile.data.trip.FixtureTripRepository
 import dev.ridehailing.mobile.data.trip.RealTripRepository
 import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
+import dev.ridehailing.mobile.data.driver.RealDriverRepository
 import dev.ridehailing.mobile.data.driver.UnavailableDriverRepository
 import dev.ridehailing.mobile.data.location.FixtureDriverLocationUploader
+import dev.ridehailing.mobile.data.location.RealDriverLocationUploader
 import dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploader
+import dev.ridehailing.mobile.data.remote.api.DriverApiService
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
@@ -53,23 +56,34 @@ object DataModule {
         }
     }
 
-    fun createDriverRepository(config: TransportConfig): DriverRepository {
+    fun createDriverRepository(
+        config: TransportConfig,
+        locationSource: DriverLocationSource? = null
+    ): DriverRepository {
         // Enforces ARCH-RH-004: Release builds never bind fixtures.
-        // Binds UnavailableDriverRepository in release and normal debug while Member B wire contract is unmapped.
+        // The W05 Driver HTTP seam is mapped, so production binds the real
+        // repository; Unavailable* adapters are retained for explicit
+        // fallback only and are no longer the default.
         return if (config.isDebug && config.useFixtures) {
             FixtureDriverRepository()
         } else {
-            UnavailableDriverRepository()
+            val okHttpClient = HttpClientFactory.createOkHttpClient(config)
+            val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
+            val driverApi = retrofit.create(DriverApiService::class.java)
+            RealDriverRepository(driverApi, locationSource)
         }
     }
 
     fun createDriverLocationUploader(config: TransportConfig): DriverLocationUploader {
         // Enforces ARCH-RH-004: Release builds never bind fixtures.
-        // Binds UnavailableDriverLocationUploader in release and normal debug while Member B wire contract is unmapped.
+        // Production binds the real uploader against the W05 telemetry route.
         return if (config.isDebug && config.useFixtures) {
             FixtureDriverLocationUploader()
         } else {
-            UnavailableDriverLocationUploader()
+            val okHttpClient = HttpClientFactory.createOkHttpClient(config)
+            val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
+            val driverApi = retrofit.create(DriverApiService::class.java)
+            RealDriverLocationUploader(driverApi)
         }
     }
 

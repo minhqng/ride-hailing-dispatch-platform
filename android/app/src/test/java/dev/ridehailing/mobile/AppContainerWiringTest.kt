@@ -3,9 +3,9 @@ package dev.ridehailing.mobile
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.di.DataModule
 import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
-import dev.ridehailing.mobile.data.driver.UnavailableDriverRepository
+import dev.ridehailing.mobile.data.driver.RealDriverRepository
 import dev.ridehailing.mobile.data.location.FixtureDriverLocationUploader
-import dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploader
+import dev.ridehailing.mobile.data.location.RealDriverLocationUploader
 import dev.ridehailing.mobile.data.trip.FixtureTripRepository
 import dev.ridehailing.mobile.data.trip.RealTripRepository
 import dev.ridehailing.mobile.domain.auth.AuthRepository
@@ -116,7 +116,7 @@ class AppContainerWiringTest {
     }
 
     @Test
-    fun `debug build with useFixtures false binds UnavailableDriverRepository and UnavailableDriverLocationUploader`() {
+    fun `debug build with useFixtures false binds RealDriverRepository and RealDriverLocationUploader`() {
         val config = TransportConfig(
             isDebug = true,
             useFixtures = false
@@ -124,12 +124,12 @@ class AppContainerWiringTest {
         val driverRepo = DataModule.createDriverRepository(config)
         val uploader = DataModule.createDriverLocationUploader(config)
         assertTrue(
-            "Debug build with useFixtures=false should bind UnavailableDriverRepository",
-            driverRepo is UnavailableDriverRepository
+            "Debug build with useFixtures=false should bind RealDriverRepository now that the W05 Driver HTTP seam is mapped",
+            driverRepo is RealDriverRepository
         )
         assertTrue(
-            "Debug build with useFixtures=false should bind UnavailableDriverLocationUploader",
-            uploader is UnavailableDriverLocationUploader
+            "Debug build with useFixtures=false should bind RealDriverLocationUploader now that the W05 telemetry route is mapped",
+            uploader is RealDriverLocationUploader
         )
     }
 
@@ -143,27 +143,27 @@ class AppContainerWiringTest {
         val driverRepo = DataModule.createDriverRepository(config)
         val uploader = DataModule.createDriverLocationUploader(config)
         assertTrue(
-            "Release builds must strictly bind UnavailableDriverRepository and ignore useFixtures=true",
-            driverRepo is UnavailableDriverRepository
+            "Release builds must strictly bind RealDriverRepository and ignore useFixtures=true",
+            driverRepo is RealDriverRepository
         )
         assertTrue(
-            "Release builds must strictly bind UnavailableDriverLocationUploader and ignore useFixtures=true",
-            uploader is UnavailableDriverLocationUploader
+            "Release builds must strictly bind RealDriverLocationUploader and ignore useFixtures=true",
+            uploader is RealDriverLocationUploader
         )
     }
 
     @Test
-    fun `default TransportConfig binds fail-closed driver repository and uploader by default`() {
+    fun `default TransportConfig binds real driver repository and uploader by default`() {
         val defaultConfig = TransportConfig()
         val driverRepo = DataModule.createDriverRepository(defaultConfig)
         val uploader = DataModule.createDriverLocationUploader(defaultConfig)
         assertTrue(
-            "Default TransportConfig must bind UnavailableDriverRepository",
-            driverRepo is UnavailableDriverRepository
+            "Default TransportConfig must bind RealDriverRepository now that the W05 Driver HTTP seam is mapped",
+            driverRepo is RealDriverRepository
         )
         assertTrue(
-            "Default TransportConfig must bind UnavailableDriverLocationUploader",
-            uploader is UnavailableDriverLocationUploader
+            "Default TransportConfig must bind RealDriverLocationUploader now that the W05 telemetry route is mapped",
+            uploader is RealDriverLocationUploader
         )
     }
 }
