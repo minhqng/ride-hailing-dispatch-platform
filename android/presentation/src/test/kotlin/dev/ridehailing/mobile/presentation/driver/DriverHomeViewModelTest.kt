@@ -609,9 +609,14 @@ class DriverHomeViewModelTest {
         assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
     }
 
-    // W7-S1-04. Manual Refresh + foreground during the same CURRENT query share single-flight.
+    // W7-S1-04 (leader-unified with W05 F-03). Manual Refresh during a gated active query
+    // issues a new sequence-fenced read (rapid taps converge on the latest tap); only
+    // system-driven foreground resume coalesces with a running query. D-W07's draft
+    // single-flight-ignore for manual Refresh regressed F-03's `concurrent refresh taps
+    // keep latest` oracle on delivered main, so the unified read path keeps foreground
+    // coalescing but always issues manual Refresh.
     @Test
-    fun `w7s1 manual refresh and foreground share single-flight`() = runTest {
+    fun `w7s1 manual refresh during active query issues fenced read, foreground coalesces`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -627,15 +632,19 @@ class DriverHomeViewModelTest {
         testDispatcher.scheduler.runCurrent()
         assertEquals(2, fakeRepository.getDriverStateCalls())
 
+        // Foreground during the gated query coalesces: no new call.
         viewModel.onForegroundResumed()
-        testDispatcher.scheduler.runCurrent()
-        viewModel.onAction(DriverHomeUiAction.Refresh)
         testDispatcher.scheduler.runCurrent()
         assertEquals(2, fakeRepository.getDriverStateCalls())
 
+        // Manual Refresh during the same gated query issues a new fenced read (F-03).
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(3, fakeRepository.getDriverStateCalls())
+
         fakeRepository.queryGate?.complete(Unit)
         testDispatcher.scheduler.advanceUntilIdle()
-        assertEquals(2, fakeRepository.getDriverStateCalls())
+        assertEquals(3, fakeRepository.getDriverStateCalls())
         val content = viewModel.uiState.value as DriverHomeUiState.Content
         assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
     }

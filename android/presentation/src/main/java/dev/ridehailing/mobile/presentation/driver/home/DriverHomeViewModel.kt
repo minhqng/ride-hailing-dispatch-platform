@@ -32,8 +32,9 @@ import kotlinx.coroutines.launch
  * - Telemetry upload state is observed and exposed without mutating authoritative DriverState.
  * - Raw tracking bypass is eliminated: no direct StartTracking/StopTracking handlers in production.
  * - Foreground reconciliation (D-W07-05): every genuine Home RESUME re-requests Driver-state
- *   reconciliation through the single shared query owner. The bound is concurrency/authority
- *   based (single-flight + mutation guard), never time based.
+ *   reconciliation unless a query is already running (resume storms coalesce) or an
+ *   authority mutation is in flight. Manual Refresh always issues a new sequence-fenced
+ *   read so rapid taps converge on the latest tap (W05 F-03 latest-wins).
  * - authorityEpoch invalidates every read that began before a later GoOnline/GoOffline ATTEMPT,
  *   including attempts that later fail. Query cancellation is local cleanup only, never authority.
  */
@@ -78,12 +79,35 @@ class DriverHomeViewModel(
     private var authorityEpoch: Long = 0
 
     /**
-     * Single tracked current Driver read query shared by init, manual Refresh and
-     * foreground resume. A second read request while this Job is active is ignored.
-     * Cancelled at mutation-attempt start so an invalidated read cannot swallow a later
-     * valid refresh; cancellation is cleanup only, epoch mismatch remains the guard.
+     * Latest-wins sequence for concurrent Driver-state reads (W05 F-03, unified with
+     * D-W07-05 by leader repair).
+     *
+     * Every issued read (init, manual Refresh, non-coalesced foreground resume) takes
+     * the next sequence value; only the newest issued sequence may apply its result.
+     * Manual Refresh ALWAYS issues a new read so rapid taps converge on the latest
+     * tap (F-03); stale completions and stale failures are discarded. This replaces
+     * D-W07's draft single-flight-ignore, which dropped overlapping manual Refresh
+     * calls and regressed F-03. Foreground auto-resume still coalesces with an
+     * in-flight read (see [activeQueries]) because a resume storm adds no information
+     * beyond the already-running query; no W05 oracle covers foreground entry.
      */
-    private var activeQueryJob: Job? = null
+    private var readSequence = 0L
+    private var latestIssuedSequence = 0L
+
+    /**
+     * Currently running Driver-state read jobs. Used ONLY to coalesce system-driven
+     * foreground resumes with an already-running query (non-empty set ⇒ resume adds
+     * no new query). Manual Refresh never consults this set and always issues its own
+     * sequence-fenced read (W05 F-03 latest-wins).
+     *
+     * A mutation attempt cancels and untracks every job in this set (best-effort
+     * drain): cooperative reads abort, and non-cooperative reads that still produce
+     * a late result are discarded by [authorityEpoch]/sequence mismatch. Cancellation
+     * is therefore cleanup/drain only — never authority — but it IS load-bearing:
+     * without it, a swallowed late result lingers in test fakes (and conceivably in
+     * real transports) and poisons the next legitimately-issued query (D-W07 S1-11).
+     */
+    private val activeQueries = mutableSetOf<Job>()
 
     private val backendReachabilityFlow = combine(
         _isBackendAvailable,
@@ -143,10 +167,12 @@ class DriverHomeViewModel(
     /**
      * Foreground reconciliation entry (D-W07-05 Home scope).
      * Called on genuine Home RESUME / navigation re-entry. Read-only refetch request;
-     * bounded by the shared single-flight owner and the mutation guard. Never invents state.
+     * coalesced with an already-running query (resume storms add no information) and
+     * guarded by the mutation lock. Never invents state. Manual Refresh always issues
+     * its own fenced read (W05 F-03) and is unaffected by this coalescing.
      */
     fun onForegroundResumed() {
-        requestDriverStateRefresh()
+        requestDriverStateRefresh(fromForeground = true)
     }
 
     fun onAction(action: DriverHomeUiAction) {
@@ -200,24 +226,28 @@ class DriverHomeViewModel(
     /**
      * Single shared Driver-state read entry for init, manual Refresh and foreground resume.
      *
-     * Rules:
+     * Rules (leader-unified W05 F-03 + D-W07-05):
      * - No new query while [_isMutatingState] is true (authority intent in flight).
-     * - No second query while a logically-current query is active (single-flight).
-     * - Captures [authorityEpoch] before the repository call; a result (success or failure)
-     *   applies only when the captured epoch still matches and no mutation is active.
+     * - Foreground auto-resume coalesces with an already-running query (resume storms
+     *   add no information); manual Refresh ALWAYS issues so rapid taps converge on
+     *   the latest tap (F-03 latest-wins).
+     * - Captures [authorityEpoch] and a read sequence before the repository call; a
+     *   result (success or failure) applies only when the captured epoch still matches,
+     *   the sequence is still the newest issued, and no mutation is active.
      *   Stale results are discarded completely, including stale failures (which must not
      *   downgrade newer presentation to backend-unavailable).
-     * - CancellationException is never mapped to UI state; coroutine cancellation propagates.
      */
-    private fun requestDriverStateRefresh() {
+    private fun requestDriverStateRefresh(fromForeground: Boolean = false) {
         if (_isMutatingState.value) return
-        if (activeQueryJob?.isActive == true) return
+        if (fromForeground && activeQueries.isNotEmpty()) return
         val capturedEpoch = authorityEpoch
-        activeQueryJob = viewModelScope.launch {
+        val mySequence = ++readSequence
+        latestIssuedSequence = mySequence
+        val job = viewModelScope.launch {
             try {
                 driverRepository.getDriverState().fold(
                     onSuccess = { state ->
-                        if (capturedEpoch != authorityEpoch || _isMutatingState.value) return@fold
+                        if (capturedEpoch != authorityEpoch || mySequence != latestIssuedSequence || _isMutatingState.value) return@fold
                         _driverState.value = state
                         _isBackendAvailable.value = true
                         _backendStatusText.value = when (state.status) {
@@ -229,7 +259,7 @@ class DriverHomeViewModel(
                         _backendNotice.value = null
                     },
                     onFailure = {
-                        if (capturedEpoch != authorityEpoch || _isMutatingState.value) return@fold
+                        if (capturedEpoch != authorityEpoch || mySequence != latestIssuedSequence || _isMutatingState.value) return@fold
                         _isBackendAvailable.value = false
                         _backendStatusText.value = "Dispatch status unavailable"
                         if (_driverState.value != null) {
@@ -240,9 +270,10 @@ class DriverHomeViewModel(
                     }
                 )
             } finally {
-                if (activeQueryJob === coroutineContext[Job]) activeQueryJob = null
+                activeQueries.remove(coroutineContext[Job])
             }
         }
+        activeQueries.add(job)
     }
 
     private fun goOnline() {
@@ -252,10 +283,14 @@ class DriverHomeViewModel(
         // Authority-attempt invalidation (D-W07-05): every accepted mutation attempt
         // invalidates older reads, including attempts that later fail. Synchronous on the
         // Main thread before suspension so no in-flight query can slip a completion between
-        // acceptance and invalidation. Query cancellation below is cleanup only, never authority.
+        // acceptance and invalidation. In-flight reads are cancelled as a best-effort
+        // drain (cooperative reads abort; non-cooperative late results are still
+        // discarded by epoch/sequence mismatch) and untracked so a post-mutation
+        // foreground resume starts fresh. Cancellation is cleanup/drain only, never
+        // authority.
         authorityEpoch++
-        activeQueryJob?.cancel()
-        activeQueryJob = null
+        activeQueries.toList().forEach { it.cancel() }
+        activeQueries.clear()
         _isMutatingState.value = true
         _errorMessage.value = null
 
@@ -298,8 +333,8 @@ class DriverHomeViewModel(
 
         // Authority-attempt invalidation (D-W07-05): symmetric to goOnline().
         authorityEpoch++
-        activeQueryJob?.cancel()
-        activeQueryJob = null
+        activeQueries.toList().forEach { it.cancel() }
+        activeQueries.clear()
         _isMutatingState.value = true
         _errorMessage.value = null
 
