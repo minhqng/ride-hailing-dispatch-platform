@@ -144,7 +144,8 @@ public static class DriverEndpoints
             return Results.Ok(ToContract(driverId, DriverStatus.Available, aggregate.Version));
         }
 
-        if (outcome.Result == ProjectionResult.IgnoredAsStale)
+        if (outcome.Result == ProjectionResult.IgnoredAsStale ||
+            outcome.Result == ProjectionResult.RejectedNotAvailable)
         {
             return Results.Conflict(new { code = "STATE_CONFLICT", message = "A newer Driver revision already exists; refetch state." });
         }
@@ -215,7 +216,8 @@ public static class DriverEndpoints
             return Results.Ok(ToContract(driverId, DriverStatus.Offline, aggregate.Version));
         }
 
-        if (outcome.Result == ProjectionResult.IgnoredAsStale)
+        if (outcome.Result == ProjectionResult.IgnoredAsStale ||
+            outcome.Result == ProjectionResult.RejectedNotAvailable)
         {
             return Results.Conflict(new { code = "STATE_CONFLICT", message = "A newer Driver revision already exists; refetch state." });
         }
@@ -288,6 +290,11 @@ public static class DriverEndpoints
             {
                 code = "IGNORED_AS_STALE",
                 state = ToContract(driverId, DriverStatus.Available, current.Version),
+            }),
+            ProjectionResult.RejectedNotAvailable => Results.Conflict(new
+            {
+                code = "STATE_CONFLICT",
+                message = "Driver is no longer AVAILABLE; location rejected. Refetch state.",
             }),
             _ => Results.Json(
                 new { code = "PROJECTION_DEGRADED", message = "The projection is unavailable; the sample was not recorded." },
