@@ -18,6 +18,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Driver.Tests/Driver.Tests.csproj" />
+    <Project Path="tests/DriverMatching.Integration/DriverMatching.Integration.csproj" />
     <Project Path="tests/Gateway.Tests/Gateway.Tests.csproj" />
     <Project Path="tests/Identity.Tests/Identity.Tests.csproj" />
     <Project Path="tests/Matching.Tests/Matching.Tests.csproj" />
