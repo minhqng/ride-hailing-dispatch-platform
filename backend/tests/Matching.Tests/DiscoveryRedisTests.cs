@@ -414,12 +414,14 @@ public sealed class DiscoveryRedisTests
         // RedisTimeoutException through the real classifier, no timing).
         await _redis.FlushAsync();
         await SeedAsync("W5-T", MetersNorth(100), PickupLon);
-        await _redis.Db.ExecuteAsync("CLIENT", "PAUSE", "2000");
         var endpoint = _redis.Mux.GetEndPoints()[0].ToString();
         var options = ConfigurationOptions.Parse($"{endpoint},allowAdmin=true,abortConnect=false,syncTimeout=300,asyncTimeout=300,connectTimeout=2000");
         using var slow = await ConnectionMultiplexer.ConnectAsync(options);
         try
         {
+            // Warm the discovery connection so CLIENT PAUSE stalls commands, not handshake.
+            await slow.GetDatabase().PingAsync();
+            await _redis.Db.ExecuteAsync("CLIENT", "PAUSE", "2000", "ALL");
             var adapter = new CandidateDiscoveryAdapter(slow);
             var outcome = await adapter.DiscoverAsync(PickupLat, PickupLon, Policy(), T0);
             var unavailable = Assert.IsType<DiscoveryOutcome.DependencyUnavailable>(outcome);
