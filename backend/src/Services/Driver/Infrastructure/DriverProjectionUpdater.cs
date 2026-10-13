@@ -11,6 +11,7 @@ public enum ProjectionResult
 {
     Applied,
     IgnoredAsStale,
+    RejectedNotAvailable,
     Degraded,
 }
 
@@ -173,6 +174,8 @@ public sealed class DriverProjectionUpdater
             new ProjectionOutcome(ProjectionResult.Degraded, "degraded:geo-skipped-not-indexable-or-stale-position"),
         RedisProjectionFunction.IgnoredAsStale =>
             new ProjectionOutcome(ProjectionResult.IgnoredAsStale, "ignored-as-stale"),
+        RedisProjectionFunction.RejectedNotAvailable =>
+            new ProjectionOutcome(ProjectionResult.RejectedNotAvailable, "rejected:not-available"),
         RedisProjectionFunction.DegradedWrongType =>
             new ProjectionOutcome(ProjectionResult.Degraded, "degraded:wrong-type-key"),
         RedisProjectionFunction.DegradedBadArguments =>
