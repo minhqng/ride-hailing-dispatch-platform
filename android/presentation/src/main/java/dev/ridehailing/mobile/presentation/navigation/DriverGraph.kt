@@ -10,6 +10,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeScreen
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 
@@ -17,16 +18,22 @@ import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
  * Type-safe Driver navigation graph (D-W02-01).
  * Registers DriverHome, DriverOffer, DriverTrip, and TripDetail destinations.
  * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
+ *
+ * P1: the production [LocationServicesChecker] is supplied by `:app` so
+ * DriverHome re-observes the real OS Location Services state on resume.
+ * Null (tests/previews) preserves the previous behavior: no auto-observation.
  */
 fun NavGraphBuilder.driverNavGraph(
-    driverHomeViewModelFactory: @Composable () -> DriverHomeViewModel
+    driverHomeViewModelFactory: @Composable () -> DriverHomeViewModel,
+    locationServicesChecker: LocationServicesChecker? = null
 ) {
     navigation<DriverGraph>(
         startDestination = DriverHome
     ) {
         composable<DriverHome> {
             DriverHomeScreen(
-                viewModel = driverHomeViewModelFactory()
+                viewModel = driverHomeViewModelFactory(),
+                locationServicesChecker = locationServicesChecker
             )
         }
         composable<DriverOffer> { backStackEntry ->

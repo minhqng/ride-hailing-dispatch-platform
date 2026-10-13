@@ -128,7 +128,11 @@ fun RideHailingNavHost(
                         trackingCoordinator = trackingCoordinator
                     )
                 )
-            }
+            },
+            // P1: production Location Services observation. Without this,
+            // DriverHome can never learn the real OS toggle state and
+            // canGoOnline stays unreachable on production builds.
+            locationServicesChecker = container.locationServicesChecker
         )
     }
 }
