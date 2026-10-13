@@ -57,6 +57,14 @@ class DriverHomeViewModel(
     private val _isMutatingState = MutableStateFlow(false)
     private val _errorMessage = MutableStateFlow<String?>(null)
 
+    /**
+     * F-03 request generation. Concurrent fetchDriverState calls fence by
+     * generation; stale results never overwrite newer confirmed Driver state.
+     * GoOnline/GoOffline bump the generation on success so in-flight fetches
+     * cannot overlay the command result. No optimistic AVAILABLE status.
+     */
+    private var fetchGeneration = 0L
+
     private val backendReachabilityFlow = combine(
         _isBackendAvailable,
         _backendStatusText,
@@ -129,6 +137,7 @@ class DriverHomeViewModel(
                     fineGranted = action.fineGranted,
                     shouldShowRationale = action.shouldShowRationale
                 )
+                stopTrackingIfPrerequisitesLost()
             }
             is DriverHomeUiAction.UpdateLocationServiceState -> {
                 _locationServiceState.value = if (action.isEnabled) {
@@ -136,6 +145,7 @@ class DriverHomeViewModel(
                 } else {
                     LocationServiceState.Disabled
                 }
+                stopTrackingIfPrerequisitesLost()
             }
             is DriverHomeUiAction.RequestPermission -> {
                 permissionCoordinator.markRequestInitiated()
@@ -146,9 +156,11 @@ class DriverHomeViewModel(
     }
 
     private fun fetchDriverState() {
+        val generation = ++fetchGeneration
         viewModelScope.launch {
             driverRepository.getDriverState().fold(
                 onSuccess = { state ->
+                    if (generation != fetchGeneration) return@launch
                     _driverState.value = state
                     _isBackendAvailable.value = true
                     _backendStatusText.value = when (state.status) {
@@ -160,6 +172,7 @@ class DriverHomeViewModel(
                     _backendNotice.value = null
                 },
                 onFailure = {
+                    if (generation != fetchGeneration) return@launch
                     _isBackendAvailable.value = false
                     _backendStatusText.value = "Dispatch status unavailable"
                     if (_driverState.value != null) {
@@ -182,12 +195,23 @@ class DriverHomeViewModel(
         viewModelScope.launch {
             driverRepository.goOnline().fold(
                 onSuccess = { state ->
+                    fetchGeneration++
                     _driverState.value = state
                     _isBackendAvailable.value = true
                     _backendStatusText.value = "Dispatch Connected — Available"
                     _backendNotice.value = null
                     _isMutatingState.value = false
 
+                    // Defense-in-depth: verify prerequisites still hold after
+                    // backend success before starting collection. UI gate
+                    // (canGoOnline) already checked, but permission could have
+                    // been revoked during the network call.
+                    val permission = permissionCoordinator.permissionState.value
+                    val serviceState = _locationServiceState.value
+                    if (!trackingCoordinator.canStartTracking(permission, serviceState)) {
+                        _errorMessage.value = "Online dispatch confirmed, but background location tracking failed to start. Please check location settings."
+                        return@fold
+                    }
                     val started = trackingCoordinator.startTracking(viewModelScope)
                     if (!started && trackingCoordinator.trackingState.value !is TrackingState.Running) {
                         _errorMessage.value = "Online dispatch confirmed, but background location tracking failed to start. Please check location settings."
@@ -212,6 +236,7 @@ class DriverHomeViewModel(
         viewModelScope.launch {
             driverRepository.goOffline().fold(
                 onSuccess = { state ->
+                    fetchGeneration++
                     _driverState.value = state
                     _isBackendAvailable.value = true
                     _backendStatusText.value = "Dispatch Connected — Offline"
@@ -229,6 +254,28 @@ class DriverHomeViewModel(
                     _errorMessage.value = error.message ?: "Failed to go offline: backend operation failed."
                 }
             )
+        }
+    }
+
+    /**
+     * Stops collection when prerequisites are lost while tracking (permission
+     * revoked or location services disabled). No new unauthorized samples are
+     * collected; retained buffer handling stays with the uploader (no fake
+     * success, no auto-discard of transient). FGS stop follows via NavHost
+     * observing trackingState.
+     */
+    private fun stopTrackingIfPrerequisitesLost() {
+        val tracking = trackingCoordinator.trackingState.value
+        if (tracking !is TrackingState.Running) return
+        val permission = permissionCoordinator.permissionState.value
+        val serviceState = _locationServiceState.value
+        val hasPermission = permission is dev.ridehailing.mobile.domain.driver.PermissionState.Granted
+        val hasService = serviceState is dev.ridehailing.mobile.domain.driver.LocationServiceState.Enabled
+        if (!hasPermission || !hasService) {
+            try {
+                trackingCoordinator.stopTracking()
+            } catch (_: Exception) {
+            }
         }
     }
 
