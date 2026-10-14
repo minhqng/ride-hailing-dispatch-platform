@@ -132,7 +132,17 @@ fun RideHailingNavHost(
             // P1: production Location Services observation. Without this,
             // DriverHome can never learn the real OS toggle state and
             // canGoOnline stays unreachable on production builds.
-            locationServicesChecker = container.locationServicesChecker
+            locationServicesChecker = container.locationServicesChecker,
+            // D-W06-03: production Offer destination uses the real repository-bound
+            // ViewModel. While the backend offer wire is unmapped, the repository
+            // fails closed (Unavailable) and the screen surfaces honest Error state.
+            driverOfferViewModelFactory = { _ ->
+                viewModel(
+                    factory = dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModel.provideFactory(
+                        driverOfferRepository = container.driverOfferRepository
+                    )
+                )
+            }
         )
     }
 }

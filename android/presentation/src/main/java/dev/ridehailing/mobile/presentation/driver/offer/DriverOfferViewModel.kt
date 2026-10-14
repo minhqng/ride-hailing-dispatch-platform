@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.presentation.driver.offer
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRef
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
@@ -76,6 +77,19 @@ class DriverOfferViewModel(
                     )
                 }
             )
+        }
+    }
+
+    companion object {
+        fun provideFactory(
+            driverOfferRepository: DriverOfferRepository
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return DriverOfferViewModel(
+                    driverOfferRepository = driverOfferRepository
+                ) as T
+            }
         }
     }
 }
