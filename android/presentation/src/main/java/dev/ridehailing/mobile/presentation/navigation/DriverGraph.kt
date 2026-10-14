@@ -13,6 +13,8 @@ import androidx.navigation.toRoute
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeScreen
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
+import dev.ridehailing.mobile.presentation.driver.offer.DriverOfferScreen
+import dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModel
 
 /**
  * Type-safe Driver navigation graph (D-W02-01).
@@ -22,10 +24,16 @@ import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
  * P1: the production [LocationServicesChecker] is supplied by `:app` so
  * DriverHome re-observes the real OS Location Services state on resume.
  * Null (tests/previews) preserves the previous behavior: no auto-observation.
+ *
+ * D-W06-03: production DriverOffer destination constructs the real
+ * [DriverOfferViewModel] via [driverOfferViewModelFactory]. The factory is
+ * nullable only for legacy tests/previews; production always supplies it and
+ * the destination never renders placeholder text when a factory is present.
  */
 fun NavGraphBuilder.driverNavGraph(
     driverHomeViewModelFactory: @Composable () -> DriverHomeViewModel,
-    locationServicesChecker: LocationServicesChecker? = null
+    locationServicesChecker: LocationServicesChecker? = null,
+    driverOfferViewModelFactory: (@Composable (String) -> DriverOfferViewModel)? = null
 ) {
     navigation<DriverGraph>(
         startDestination = DriverHome
@@ -38,8 +46,13 @@ fun NavGraphBuilder.driverNavGraph(
         }
         composable<DriverOffer> { backStackEntry ->
             val route = backStackEntry.toRoute<DriverOffer>()
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Driver Offer: ${route.tripId}")
+            val factory = driverOfferViewModelFactory
+            if (factory != null) {
+                DriverOfferScreen(viewModel = factory(route.tripId))
+            } else {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = "Driver Offer: ${route.tripId}")
+                }
             }
         }
         composable<DriverTrip> { backStackEntry ->
