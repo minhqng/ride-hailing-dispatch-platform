@@ -296,11 +296,6 @@ public sealed class Trip
 
         if (TripStateRules.IsTerminal(State))
         {
-            if (State == TripState.DriverReserved)
-            {
-                // Unreachable: DRIVER_RESERVED is not terminal; kept for symmetry.
-            }
-
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
                 "cannot record a Driver reservation (RHI-004).");

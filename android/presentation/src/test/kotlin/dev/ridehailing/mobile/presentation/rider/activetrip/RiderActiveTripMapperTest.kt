@@ -12,6 +12,24 @@ import org.junit.Test
  */
 class RiderActiveTripMapperTest {
 
+    @Test
+    fun `MATCHING with retained assignment fails closed`() {
+        assertTrue(RiderActiveTripMapper.map(assigned("MATCHING")) is RiderActiveTripUiState.Inconsistent)
+    }
+
+    @Test
+    fun `partial assignment fails closed even during recovery`() {
+        assertTrue(RiderActiveTripMapper.map(snapshot("RECOVERING", assignedDriverId = "driver-a"))
+            is RiderActiveTripUiState.Inconsistent)
+    }
+
+    @Test
+    fun `RECOVERING preserves complete old assignment`() {
+        val mapped = RiderActiveTripMapper.map(assigned("RECOVERING"))
+        assertTrue(mapped is RiderActiveTripUiState.Recovering)
+        assertEquals("driver-w05-a", (mapped as RiderActiveTripUiState.Recovering).trip.assignedDriverId)
+    }
+
     private fun snapshot(
         state: String,
         assignedDriverId: String? = null,
