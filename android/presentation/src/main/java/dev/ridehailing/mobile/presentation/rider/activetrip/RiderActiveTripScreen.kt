@@ -295,7 +295,9 @@ private fun CanonicalCard(canonical: RiderActiveTripUiState.Canonical) {
             // actually carries a current assignment (never fabricated).
             if (trip.assignedDriverId != null) {
                 Text(
-                    text = "Driver reference: ${trip.assignedDriverId}",
+                    text = if (canonical is RiderActiveTripUiState.Recovering)
+                        "Previous driver reference: ${trip.assignedDriverId}"
+                    else "Driver reference: ${trip.assignedDriverId}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = Spacing.extraSmall)

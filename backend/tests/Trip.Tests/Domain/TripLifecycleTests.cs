@@ -284,6 +284,23 @@ public sealed class TripLifecycleTests
     }
 
     [Fact]
+    public void RepeatedSameReservation_IsReplayNoOp()
+    {
+        var t = NewTrip();
+        Assert.True(t.RecordDriverReservation(DriverA, ResA, 0, At(1)));
+        var version = t.Version;
+        var updated = t.UpdatedAt;
+
+        Assert.False(t.RecordDriverReservation(DriverA, ResA, 0, At(2)));
+
+        Assert.Equal(TripState.DriverReserved, t.State);
+        Assert.Equal(version, t.Version);
+        Assert.Equal(updated, t.UpdatedAt);
+        Assert.Equal(DriverA, t.AssignedDriverId);
+        Assert.Equal(ResA, t.ReservationId);
+    }
+
+    [Fact]
     public void DifferentReservationAcceptance_IsRejectedNotReplay()
     {
         var t = ReservedTrip();

@@ -173,6 +173,46 @@ public sealed class TripLifecyclePersistenceTests
     }
 
     [Fact]
+    public async Task AssignmentReplay_AfterCommittedReservation_IsDurableNoOp()
+    {
+        var tripId = Guid.NewGuid();
+        var rider = "rider-pg-replay-" + Guid.NewGuid().ToString("N");
+        var reservedAt = T0.AddMinutes(1);
+
+        await using (var db = CreateDbContext())
+        {
+            await db.Database.MigrateAsync();
+            var repo = new TripRepository(db);
+            var trip = Trip.Domain.Trip.Create(
+                tripId, rider,
+                new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652),
+                new FareSnapshot(185000, "VND", "v1", T0), T0);
+            await repo.AddAsync(trip);
+
+            Assert.True(trip.RecordDriverReservation(DriverA, ResA, 0, reservedAt));
+            await repo.SaveAsync(trip);
+        }
+
+        // Model a lost response after commit: a fresh process reloads the
+        // durable Trip and retries the same logical assignment identity.
+        await using (var db = CreateDbContext())
+        {
+            var reloaded = await new TripRepository(db).GetAsync(tripId);
+            Assert.NotNull(reloaded);
+            var version = reloaded.Version;
+            var updatedAt = reloaded.UpdatedAt;
+
+            Assert.False(reloaded.RecordDriverReservation(DriverA, ResA, 0, T0.AddMinutes(2)));
+
+            Assert.Equal(TripState.DriverReserved, reloaded.State);
+            Assert.Equal(version, reloaded.Version);
+            Assert.Equal(updatedAt, reloaded.UpdatedAt);
+            Assert.Equal(DriverA, reloaded.AssignedDriverId);
+            Assert.Equal(ResA, reloaded.ReservationId);
+        }
+    }
+
+    [Fact]
     public async Task TerminalState_CannotRegress_AfterReload()
     {
         var tripId = Guid.Parse("c4c4c4c4-4444-4444-8444-444444444444");
@@ -207,7 +247,7 @@ public sealed class TripLifecyclePersistenceTests
     }
 
     [Fact]
-    public async Task MigrationChain_ContainsAssignmentColumns_AndPreservesW4Rows()
+    public async Task MigrationChain_ContainsAssignmentAndW4Columns()
     {
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
