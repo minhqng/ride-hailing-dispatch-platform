@@ -22,6 +22,16 @@ import dev.ridehailing.mobile.domain.trip.TripSnapshot
 object RiderActiveTripMapper {
 
     fun map(snapshot: TripSnapshot): RiderActiveTripUiState {
+        val hasDriver = snapshot.assignedDriverId != null
+        val hasReservation = snapshot.reservationId != null
+        if (hasDriver != hasReservation ||
+            (hasDriver && !hasAssignment(snapshot)) ||
+            (snapshot.state == "MATCHING" && hasDriver)
+        ) {
+            return RiderActiveTripUiState.Inconsistent(
+                message = "Trip assignment is inconsistent; refresh for the current status."
+            )
+        }
         val info = RiderActiveTripUiState.ActiveTripInfo(
             tripId = snapshot.tripId,
             statusVersion = snapshot.statusVersion,

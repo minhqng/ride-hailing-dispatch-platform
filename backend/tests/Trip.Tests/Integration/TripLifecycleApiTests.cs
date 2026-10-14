@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Trip.Application;
 using Xunit;
 
 namespace Trip.Tests.Integration;
@@ -98,6 +100,37 @@ public sealed class TripLifecycleApiTests : IClassFixture<TripApiFactory>
         Assert.Equal("MATCHING", Str(fetchedBody, "state"));
         Assert.True(fetchedBody.TryGetProperty("matchingRound", out _));
         Assert.True(fetchedBody.TryGetProperty("statusVersion", out _));
+    }
+
+    [Fact]
+    public async Task GetById_ReturnsPersistedCurrentAssignmentForRiderSnapshot()
+    {
+        var rider = Rider();
+        var reservationId = Guid.NewGuid();
+        var now = new DateTime(2026, 10, 15, 8, 0, 0, DateTimeKind.Utc);
+        using var host = _factory.CreateHostWithDatabase(_db.ConnectionString);
+        using var client = host.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Sub", rider);
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Rider");
+        using var created = await client.SendAsync(PostRide(Key()));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var tripId = Guid.Parse(Str(await BodyAsync(created), "tripId"));
+        using (var scope = host.Services.CreateScope())
+        {
+            var handler = scope.ServiceProvider.GetRequiredService<RecordDriverReservationHandler>();
+            var recorded = await handler.HandleAsync(
+                new(tripId, "driver-a-w06", reservationId, 0, 1), now);
+            Assert.Equal(RecordDriverReservationStatus.Applied, recorded.Status);
+        }
+        using var response = await client.GetAsync($"/rides/{tripId}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Equal(tripId.ToString(), Str(body, "tripId"));
+        Assert.Equal("DRIVER_RESERVED", Str(body, "state"));
+        Assert.Equal("driver-a-w06", Str(body, "assignedDriverId"));
+        Assert.Equal(reservationId.ToString(), Str(body, "reservationId"));
+        Assert.Equal(0, body.GetProperty("matchingRound").GetInt32());
+        Assert.Equal(2, body.GetProperty("statusVersion").GetInt32());
     }
 
     [Fact]
