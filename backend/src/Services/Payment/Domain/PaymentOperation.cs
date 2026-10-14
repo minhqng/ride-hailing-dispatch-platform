@@ -13,6 +13,7 @@ public sealed class PaymentOperation
 
 
     public const int MaxCaptureAttempts = 3;
+    public const int MaxAuthorizeAttempts = 3;
     public int AttemptCount { get; private set; }
     public Guid Id { get; private set; }
     public string OperationKey { get; private set; } = string.Empty;
@@ -78,7 +79,7 @@ public sealed class PaymentOperation
             throw new ArgumentOutOfRangeException(nameof(state));
         var stateCompatible = operationType switch
         {
-            PaymentOperationType.Authorize => state is PaymentOperationState.NotStarted or PaymentOperationState.Authorizing or PaymentOperationState.Authorized or PaymentOperationState.AuthFailed,
+            PaymentOperationType.Authorize => state is PaymentOperationState.NotStarted or PaymentOperationState.Authorizing or PaymentOperationState.Authorized or PaymentOperationState.AuthFailed or PaymentOperationState.RequiresReview,
             PaymentOperationType.Capture => state is PaymentOperationState.NotStarted or PaymentOperationState.Capturing or PaymentOperationState.Captured or PaymentOperationState.CapturePending or PaymentOperationState.RequiresReview,
             PaymentOperationType.Void => state is PaymentOperationState.NotStarted or PaymentOperationState.Voided or PaymentOperationState.RequiresReview,
             _ => false
@@ -142,6 +143,8 @@ public sealed class PaymentOperation
             if (OperationType == PaymentOperationType.Capture)
                 Transition(AttemptCount >= MaxCaptureAttempts
                     ? PaymentOperationState.RequiresReview : PaymentOperationState.CapturePending, now);
+            else if (OperationType == PaymentOperationType.Authorize && AttemptCount >= MaxAuthorizeAttempts)
+                Transition(PaymentOperationState.RequiresReview, now);
             ProviderErrorCode = mode == PaymentProviderMode.TimeoutBeforeEffect
                 ? "PROVIDER_OUTCOME_UNKNOWN" : "PROVIDER_TRANSIENT_FAILURE";
             UpdatedAt = now;
@@ -193,7 +196,7 @@ public sealed class PaymentOperation
         {
             (PaymentOperationState.NotStarted, PaymentOperationState.Authorizing or PaymentOperationState.Capturing) => true,
             (PaymentOperationState.NotStarted, PaymentOperationState.Voided or PaymentOperationState.RequiresReview) => true,
-            (PaymentOperationState.Authorizing, PaymentOperationState.Authorized or PaymentOperationState.AuthFailed) => true,
+            (PaymentOperationState.Authorizing, PaymentOperationState.Authorized or PaymentOperationState.AuthFailed or PaymentOperationState.RequiresReview) => true,
             (PaymentOperationState.Capturing, PaymentOperationState.Captured or PaymentOperationState.CapturePending or PaymentOperationState.RequiresReview) => true,
             (PaymentOperationState.CapturePending, PaymentOperationState.Captured or PaymentOperationState.RequiresReview or PaymentOperationState.CapturePending) => true,
             _ => false
