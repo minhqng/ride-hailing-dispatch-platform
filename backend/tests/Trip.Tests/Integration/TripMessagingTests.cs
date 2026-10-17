@@ -1,4 +1,8 @@
 using System.Text.Json;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using RabbitMQ.Client;
@@ -32,6 +36,50 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
         new(Guid.NewGuid(), type, 1, DateTimeOffset.UtcNow, "flow-test", "cause-test",
             type.StartsWith("Driver") ? fact.DriverId! : fact.TripId.ToString("D"), version,
             JsonSerializer.SerializeToElement(fact, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+
+    [Fact]
+    public async Task Production_host_consumes_progress_and_Rider_refetch_returns_canonical_snapshot()
+    {
+        var trip = await Seed();
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
+        await broker.StartAsync();
+        var uri = new Uri(broker.GetConnectionString());
+        var credentials = uri.UserInfo.Split(':');
+        await using var factory = new TripApiFactory();
+        await using var host = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Messaging:Enabled", "true");
+            builder.UseSetting("Messaging:Host", uri.Host);
+            builder.UseSetting("Messaging:Port", uri.Port.ToString());
+            builder.UseSetting("Messaging:Username", Uri.UnescapeDataString(credentials[0]));
+            builder.UseSetting("Messaging:Password", Uri.UnescapeDataString(credentials[1]));
+            builder.ConfigureTestServices(services =>
+            {
+                var old = services.Single(x => x.ServiceType == typeof(DbContextOptions<TripDbContext>));
+                services.Remove(old);
+                services.AddDbContext<TripDbContext>(o => o.UseNpgsql(fixture.ConnectionString));
+            });
+        });
+        using var client = host.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Sub", trip.RiderId);
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Rider");
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (!(await client.GetAsync("/health/ready", deadline.Token)).IsSuccessStatusCode)
+            await Task.Delay(100, deadline.Token);
+        await using var connection = await new ConnectionFactory { Uri = uri }.CreateConnectionAsync(deadline.Token);
+        await using var publisher = await ConfirmedPublisher.CreateAsync(connection);
+        Assert.Equal(PublishOutcome.Confirmed, await publisher.PublishAsync(RabbitTopologyV1.EventsExchange,
+            "matching.progressed", Message("MatchingProgressed", new(trip.TripId, 0, Stage: "S1", Status: "OPEN"), 2), deadline.Token));
+        Trip.Api.TripSnapshotDto? snapshot;
+        do
+        {
+            snapshot = await client.GetFromJsonAsync<Trip.Api.TripSnapshotDto>($"/rides/{trip.TripId}", deadline.Token);
+            if (snapshot?.MatchingStage != "S1") await Task.Delay(100, deadline.Token);
+        } while (snapshot?.MatchingStage != "S1");
+        Assert.Equal("MATCHING", snapshot.State);
+        Assert.Equal(2, snapshot.StatusVersion);
+        Assert.Null(snapshot.ReservationId);
+    }
 
     [Fact]
     public async Task Concurrent_duplicate_commits_once_and_changed_content_conflicts()
