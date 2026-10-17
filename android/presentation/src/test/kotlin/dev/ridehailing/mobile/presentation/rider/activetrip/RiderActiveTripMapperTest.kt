@@ -19,6 +19,9 @@ class RiderActiveTripMapperTest {
                 as RiderActiveTripUiState.Matching
             assertEquals(label, RiderActiveTripMapper.searchLabel(mapped.trip))
         }
+        val exhausted = RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S2", matchingStatus = "EXHAUSTED"))
+            as RiderActiveTripUiState.Matching
+        assertEquals("Checking search outcome…", RiderActiveTripMapper.searchLabel(exhausted.trip))
         val unknown = RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S1", matchingStatus = "UNKNOWN"))
             as RiderActiveTripUiState.Matching
         assertEquals("Recovering search status…", RiderActiveTripMapper.searchLabel(unknown.trip))
