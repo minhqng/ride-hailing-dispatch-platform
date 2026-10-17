@@ -145,7 +145,7 @@ class RiderActiveTripViewModelTest {
         repo.cancelHandler = { _, _ ->
             value = snapshot(state = "DRIVER_RESERVED", statusVersion = 4,
                 assignedDriverId = "driver", reservationId = "reservation")
-            Result.failure(AppErrorException(AppError.Conflict("Ride advanced", RetryDirective.REFRESH_RESOURCE)))
+            Result.failure(AppErrorException(AppError.Conflict("Ride advanced", retryDirective = RetryDirective.REFRESH_RESOURCE)))
         }
         val vm = RiderActiveTripViewModel(value.tripId, repo)
         testDispatcher.scheduler.advanceUntilIdle()
