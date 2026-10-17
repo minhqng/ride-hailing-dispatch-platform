@@ -26,6 +26,9 @@ public sealed class TripRecord
     // Optimistic-concurrency token for future guarded mutations
     // (docs/02 §12.3). W4 owns increment discipline.
     public long Version { get; private set; }
+    public string? MatchingStage { get; private set; }
+    public string? MatchingStatus { get; private set; }
+    public long MatchingProgressVersion { get; private set; }
 
     public DateTime CreatedAt { get; private set; }
 
@@ -87,7 +90,8 @@ public sealed class TripRecord
         string? assignedDriverId = null,
         Guid? reservationId = null,
         bool isPaymentAuthorized = false,
-        string? paymentOperationKey = null)
+        string? paymentOperationKey = null,
+        string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0)
     {
         State = state;
         MatchingRound = matchingRound;
@@ -105,6 +109,9 @@ public sealed class TripRecord
         ReservationId = reservationId;
         IsPaymentAuthorized = isPaymentAuthorized;
         PaymentOperationKey = paymentOperationKey;
+        MatchingStage = matchingStage;
+        MatchingStatus = matchingStatus;
+        MatchingProgressVersion = matchingProgressVersion;
     }
 
     internal static TripRecord CreateAuthoritative(
@@ -126,7 +133,8 @@ public sealed class TripRecord
         string? assignedDriverId = null,
         Guid? reservationId = null,
         bool isPaymentAuthorized = false,
-        string? paymentOperationKey = null)
+        string? paymentOperationKey = null,
+        string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
@@ -142,7 +150,8 @@ public sealed class TripRecord
             state, matchingRound, version,
             pickupLatitude, pickupLongitude, dropoffLatitude, dropoffLongitude,
             fareAmountMinor, fareCurrency, farePriceVersion, fareFrozenAtUtc, updatedAtUtc,
-            assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey);
+            assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
+            matchingStage, matchingStatus, matchingProgressVersion);
 
         return record;
     }
