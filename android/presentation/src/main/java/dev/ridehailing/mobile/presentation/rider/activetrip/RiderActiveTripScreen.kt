@@ -70,6 +70,19 @@ fun RiderActiveTripScreenContent(
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (uiState) {
+            is RiderActiveTripUiState.CancelConfirm -> {
+                ActiveTripColumn(title = "Cancel this ride?", modifier = Modifier.padding(contentPadding)) {
+                    CanonicalCard(uiState.lastKnown)
+                    PrimaryButton(text = "Confirm cancellation", onClick = { onAction(RiderActiveTripUiAction.ConfirmCancel) })
+                    PrimaryButton(text = "Keep ride", onClick = { onAction(RiderActiveTripUiAction.DismissCancel) })
+                }
+            }
+            is RiderActiveTripUiState.Cancelling -> {
+                ActiveTripColumn(title = "Cancelling ride", modifier = Modifier.padding(contentPadding)) {
+                    CanonicalCard(uiState.lastKnown)
+                    CheckingStatusIndicator(statusText = "Checking cancellation…")
+                }
+            }
             is RiderActiveTripUiState.Loading -> {
                 LoadingState(
                     message = "Loading current rideâ€¦",
@@ -188,6 +201,10 @@ fun RiderActiveTripScreenContent(
                         )
                     }
                     CanonicalCard(canonical = uiState)
+                    if (uiState is RiderActiveTripUiState.Matching || uiState is RiderActiveTripUiState.Assigned ||
+                        uiState is RiderActiveTripUiState.Accepted || uiState is RiderActiveTripUiState.ReadyToStart) {
+                        PrimaryButton(text = "Cancel ride", onClick = { onAction(RiderActiveTripUiAction.RequestCancel) })
+                    }
                     RefreshButton(onAction = onAction)
                 }
             }

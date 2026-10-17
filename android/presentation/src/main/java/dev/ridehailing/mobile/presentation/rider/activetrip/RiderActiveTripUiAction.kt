@@ -6,6 +6,9 @@ package dev.ridehailing.mobile.presentation.rider.activetrip
  * never triggers network requests.
  */
 sealed interface RiderActiveTripUiAction {
+    data object RequestCancel : RiderActiveTripUiAction
+    data object ConfirmCancel : RiderActiveTripUiAction
+    data object DismissCancel : RiderActiveTripUiAction
     data object Refresh : RiderActiveTripUiAction
     data object DismissError : RiderActiveTripUiAction
 }
