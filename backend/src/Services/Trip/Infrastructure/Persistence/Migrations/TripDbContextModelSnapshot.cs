@@ -108,6 +108,51 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.ToTable("trip_cleanup_intents", (string)null);
                 });
 
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripMessageReceipt", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CausationId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CommittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("TripId", "Outcome");
+
+                    b.ToTable("trip_message_receipts", (string)null);
+                });
+
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripRecord", b =>
                 {
                     b.Property<Guid>("TripId")
@@ -154,9 +199,20 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_payment_authorized");
 
+                    b.Property<long>("MatchingProgressVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("MatchingRound")
                         .HasColumnType("integer")
                         .HasColumnName("matching_round");
+
+                    b.Property<string>("MatchingStage")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<string>("MatchingStatus")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<string>("PaymentOperationKey")
                         .HasMaxLength(128)
