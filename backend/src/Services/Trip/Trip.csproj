@@ -14,4 +14,5 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="All" />
   </ItemGroup>
 
+  <ItemGroup><ProjectReference Include="../../BuildingBlocks/Messaging/Messaging.csproj" /></ItemGroup>
 </Project>

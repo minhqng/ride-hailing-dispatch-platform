@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Trip.Api;
+using Trip.Messaging;
 using Trip.Application;
 using Trip.Infrastructure.Execution;
 using Trip.Infrastructure.Persistence;
@@ -85,10 +86,18 @@ if (cleanupOptions.Enabled)
     builder.Services.AddHostedService<TripCleanupExecutor>();
 }
 
+builder.Services.AddScoped<TripMessageHandler>();
+var messagingEnabled = builder.Configuration.GetValue<bool>("Messaging:Enabled");
+if (messagingEnabled)
+{
+    builder.Services.AddSingleton<TripMessageWorker>();
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<TripMessageWorker>());
+}
 var app = builder.Build();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "trip" }));
-app.MapGet("/health/ready", () => Results.Ok(new { status = "ready", service = "trip" }));
+app.MapGet("/health/ready", () => messagingEnabled && !app.Services.GetRequiredService<TripMessageWorker>().IsReady
+    ? Results.StatusCode(503) : Results.Ok(new { status = "ready", service = "trip" }));
 app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundation" }));
 
 app.MapTripEndpoints();
