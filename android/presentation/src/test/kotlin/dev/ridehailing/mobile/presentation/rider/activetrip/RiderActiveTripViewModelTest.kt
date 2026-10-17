@@ -156,6 +156,27 @@ class RiderActiveTripViewModelTest {
         assertEquals(0, repo.createCalls)
     }
 
+    @Test
+    fun cancellationConflictShowsAdvancedCanonicalState() = runTest(testDispatcher) {
+        val repo = FakeTripRepository()
+        var value = snapshot()
+        repo.byIdHandler = { Result.success(value) }
+        repo.cancelHandler = { _, _ ->
+            value = snapshot(state = "DRIVER_RESERVED", statusVersion = 4,
+                assignedDriverId = "driver", reservationId = "reservation")
+            Result.failure(AppErrorException(AppError.Conflict("Ride advanced", retryDirective = RetryDirective.REFRESH_RESOURCE)))
+        }
+        val vm = RiderActiveTripViewModel(value.tripId, repo)
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.onAction(RiderActiveTripUiAction.RequestCancel)
+        vm.onAction(RiderActiveTripUiAction.ConfirmCancel)
+        testDispatcher.scheduler.advanceUntilIdle()
+        val conflict = vm.uiState.value as RiderActiveTripUiState.CancelConflict
+        assertEquals("driver", conflict.lastKnown.trip.assignedDriverId)
+        assertEquals(4L, conflict.lastKnown.trip.statusVersion)
+        assertEquals(0, repo.createCalls)
+    }
+
     private class FakeRecoveryPreferencesRepository(
         initialTripId: String? = null
     ) : RecoveryPreferencesRepository {

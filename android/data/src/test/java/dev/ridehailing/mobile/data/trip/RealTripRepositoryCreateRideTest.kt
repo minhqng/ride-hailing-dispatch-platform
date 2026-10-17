@@ -104,6 +104,25 @@ class RealTripRepositoryCreateRideTest {
     }
 
     @Test
+    fun cancelSerializesVersionAndKeepsTripIdentity() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(snapshotBody(tripId = "cancel-trip")))
+        val result = repository().cancelTrip("cancel-trip", 7)
+        assertTrue(result.isSuccess)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/rides/cancel-trip/cancel", request.path)
+        assertEquals("7", json.parseToJsonElement(request.body.readUtf8()).jsonObject["expectedVersion"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun cancelLostResponseIsUnknown() = runTest {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        val result = repository(readTimeoutSeconds = 1).cancelTrip("cancel-trip", 7)
+        assertTrue((result.exceptionOrNull() as AppErrorException).error is AppError.UnknownOutcome)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
     fun `createRide posts to rides with idempotency key and intent-only body`() = runTest {
         server.enqueue(MockResponse().setResponseCode(201).setBody(snapshotBody()))
         val repository = repository()

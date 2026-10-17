@@ -84,6 +84,13 @@ fun RiderActiveTripScreenContent(
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (uiState) {
+            is RiderActiveTripUiState.CancelConflict -> {
+                ActiveTripColumn(title = "Ride already advanced", modifier = Modifier.padding(contentPadding)) {
+                    Text("Cancellation was not applied. Review the current ride status.")
+                    CanonicalCard(uiState.lastKnown)
+                    RefreshButton(onAction = onAction)
+                }
+            }
             is RiderActiveTripUiState.CancelConfirm -> {
                 ActiveTripColumn(title = "Cancel this ride?", modifier = Modifier.padding(contentPadding)) {
                     CanonicalCard(uiState.lastKnown)
