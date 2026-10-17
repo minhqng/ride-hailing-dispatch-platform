@@ -30,6 +30,8 @@ public sealed class TripDbContext : DbContext
         {
             entity.ToTable("trip_message_receipts");
             entity.HasKey(r => r.MessageId);
+            entity.Property(r => r.SourceAggregateId).HasMaxLength(256);
+            entity.HasIndex(r => new { r.TripId, r.SourceAggregateId, r.SourceVersion });
             entity.Property(r => r.Fingerprint).HasMaxLength(64);
             entity.Property(r => r.MessageType).HasMaxLength(128);
             entity.Property(r => r.Outcome).HasMaxLength(32);
