@@ -45,7 +45,7 @@ No best-effort Trip publisher was introduced; reliable outbound publication belo
 
 | Type / routing family | Required payload | Source aggregate |
 | --- | --- | --- |
-| DriverReserved, DriverAccepted, DriverReleased / `driver.#` | tripId, matchingRound, driverId, reservationId | Driver id |
+| DriverReserved, DriverAccepted, DriverReleased / `driver.#` | tripId, matchingRound, driverId, reservationId | Driver id; positive monotonic aggregateVersion |
 | MatchingProgressed / `matching.#` | tripId, matchingRound, stage S0/S1/S2, status OPEN/EXHAUSTED/UNKNOWN | Trip id; positive monotonic aggregateVersion |
 | C Payment events / `payment.#` | tripId, operationKey; full C payload preserved | Payment source identity retained |
 
@@ -72,3 +72,8 @@ M1 rehearsal tests inject deterministic S0 exhausted -> S1 open -> DriverReserve
 progress, against PostgreSQL. RabbitMQ tests close transport after database commit before ACK and
 prove redelivery has one durable effect. This is an A integration harness, not a claim of deployed
 B Matching, production Identity, Saga, Outbox, or automatic remote cleanup.
+
+Driver receipts retain the source aggregate version separately from Trip statusVersion. A delayed
+DriverReserved with a new messageId cannot reassign a reservation already released at a newer Driver
+revision; a stale Release cannot remove a replacement. Upgraded Driver receipts without a source
+revision require reconciliation before subsequent Driver effects, rather than guessing an ordering.
