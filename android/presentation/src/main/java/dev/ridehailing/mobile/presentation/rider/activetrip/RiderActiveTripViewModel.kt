@@ -123,6 +123,7 @@ class RiderActiveTripViewModel(
 
     private fun lastKnownCanonical(): RiderActiveTripUiState.Canonical? =
         when (val state = _uiState.value) {
+            is RiderActiveTripUiState.CancelConflict -> state.lastKnown
             is RiderActiveTripUiState.CancelConfirm -> state.lastKnown
             is RiderActiveTripUiState.Cancelling -> state.lastKnown
             is RiderActiveTripUiState.Canonical -> state
@@ -154,8 +155,19 @@ class RiderActiveTripViewModel(
                 val canonical = repository.getTripById(confirmed.lastKnown.trip.tripId)
                 if (generation != loadGeneration) return@launch
                 val refreshed = canonical.getOrNull()
+                val readError = (canonical.exceptionOrNull() as? AppErrorException)?.error
+                if (readError is AppError.Auth || readError is AppError.Permission) {
+                    applyFailure(canonical.exceptionOrNull()!!, null, confirmed.lastKnown.trip.tripId, generation)
+                    return@launch
+                }
                 if (refreshed != null && refreshed.tripId == confirmed.lastKnown.trip.tripId &&
-                    acceptSnapshot(refreshed, generation)) return@launch
+                    acceptSnapshot(refreshed, generation)) {
+                    val current = _uiState.value as? RiderActiveTripUiState.Canonical
+                    val commandError = (result.exceptionOrNull() as? AppErrorException)?.error
+                    if (commandError is AppError.Conflict && current != null && !current.isTerminal())
+                        _uiState.value = RiderActiveTripUiState.CancelConflict(current)
+                    return@launch
+                }
                 _uiState.value = RiderActiveTripUiState.UnknownOutcome(
                     "Cancellation is not confirmed. Check this ride again.", confirmed.lastKnown)
             }
@@ -354,6 +366,7 @@ class RiderActiveTripViewModel(
 
     private fun lastKnownCanonicalForFailure(): RiderActiveTripUiState.Canonical? =
         when (val state = _uiState.value) {
+            is RiderActiveTripUiState.CancelConflict -> state.lastKnown
             is RiderActiveTripUiState.CancelConfirm -> state.lastKnown
             is RiderActiveTripUiState.Cancelling -> state.lastKnown
             is RiderActiveTripUiState.Canonical -> state
