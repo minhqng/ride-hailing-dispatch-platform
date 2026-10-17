@@ -23,7 +23,7 @@ object RiderActiveTripMapper {
 
     fun searchLabel(info: RiderActiveTripUiState.ActiveTripInfo): String = when {
         info.matchingStatus == "UNKNOWN" -> "Recovering search status…"
-        info.matchingStatus == "EXHAUSTED" -> "Checking the next search area…"
+        info.matchingStatus == "EXHAUSTED" -> "Checking search outcome…"
         info.matchingStage == "S0" -> "Searching nearby…"
         info.matchingStage == "S1" -> "Expanding search…"
         info.matchingStage == "S2" -> "Final search expansion…"
