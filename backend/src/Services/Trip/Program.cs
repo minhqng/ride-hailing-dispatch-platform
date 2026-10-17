@@ -50,6 +50,7 @@ builder.Services.AddScoped<TripRepository>();
 builder.Services.AddScoped<CommittedRideReader>();
 builder.Services.AddScoped<CreateRideHandler>();
 builder.Services.AddScoped<RecordDriverReservationHandler>();
+builder.Services.AddScoped<CancelTripHandler>();
 
 var app = builder.Build();
 
