@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Trip.Application;
 using Trip.Domain;
 using Trip.Infrastructure.Persistence;
@@ -25,6 +26,27 @@ public sealed class TripCancellationTests(TripPostgresFixture fixture)
         if (phase >= 4) trip.StartTrip(trip.AssignedDriverId!, trip.ReservationId!.Value, 0, now);
         await new TripRepository(db).AddAsync(trip);
         return trip;
+    }
+
+    [Fact]
+    public async Task Failure_after_save_before_commit_rolls_back_Trip_and_cleanup_together()
+    {
+        var trip = await Seed(3);
+        var options = new DbContextOptionsBuilder<TripDbContext>().UseNpgsql(fixture.ConnectionString)
+            .AddInterceptors(new FailAfterSave()).Options;
+        var result = await new CancelTripHandler(options).HandleAsync(trip.TripId, trip.RiderId, trip.Version);
+        Assert.Equal(CancelTripStatus.Unknown, result.Status);
+        await using var db = new TripDbContext(Options);
+        var saved = (await new TripRepository(db).GetAsync(trip.TripId))!;
+        Assert.Equal(TripState.ReadyToStart, saved.State);
+        Assert.False(await db.CleanupIntents.AnyAsync(x => x.TripId == trip.TripId));
+        Assert.Equal(CancelTripStatus.Cancelled,
+            (await new CancelTripHandler(Options).HandleAsync(trip.TripId, trip.RiderId, trip.Version)).Status);
+    }
+    private sealed class FailAfterSave : SaveChangesInterceptor
+    {
+        public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData,
+            int result, CancellationToken cancellationToken = default) => throw new IOException("Injected before transaction commit");
     }
 
     [Theory]
