@@ -15,7 +15,7 @@ public sealed record RecordDriverReservationCommand(
 
 public enum RecordDriverReservationStatus
 {
-    Applied, Replay, NotFound, Invalid, Rejected, VersionConflict, Unknown
+    Applied, Replay, NotFound, Invalid, Rejected, VersionConflict, Unknown, CleanupRequired
 }
 
 public sealed record RecordDriverReservationResult(
@@ -41,6 +41,10 @@ public sealed class RecordDriverReservationHandler(DbContextOptions<TripDbContex
             await using var db = new TripDbContext(options);
             var repository = new TripRepository(db);
             var trip = await repository.GetAsync(command.TripId, cancellationToken);
+            if (trip?.State is TripState.Cancelled or TripState.MatchFailed)
+            {
+                return await RecordCleanupAsync(command, trip, nowUtc, cancellationToken);
+            }
             var decision = Decide(trip, command);
             if (decision is not null) return decision;
 
@@ -69,6 +73,8 @@ public sealed class RecordDriverReservationHandler(DbContextOptions<TripDbContex
         try
         {
             var trip = await new CommittedRideReader(options).GetTripAsync(command.TripId, cancellationToken);
+            if (trip?.State is TripState.Cancelled or TripState.MatchFailed)
+                return await RecordCleanupAsync(command, trip, DateTime.UtcNow, cancellationToken);
             var decision = Decide(trip, command);
             if (decision?.Status == RecordDriverReservationStatus.Replay) return decision;
             if (conflict)
@@ -79,6 +85,21 @@ public sealed class RecordDriverReservationHandler(DbContextOptions<TripDbContex
         {
             return new(RecordDriverReservationStatus.Unknown);
         }
+    }
+
+    private async Task<RecordDriverReservationResult> RecordCleanupAsync(
+        RecordDriverReservationCommand command, Domain.Trip trip, DateTime now, CancellationToken ct)
+    {
+        await using var db = new TripDbContext(options);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.Trips.FromSqlInterpolated(
+            $"SELECT * FROM trips WHERE trip_id = {command.TripId} FOR UPDATE").ToListAsync(ct);
+        await TripCleanupStore.AddAsync(db, command.TripId, "ReleaseReservation",
+            command.ReservationId.ToString("D"), command.DriverId, command.MatchingRound,
+            DateTime.SpecifyKind(now, DateTimeKind.Utc), ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new(RecordDriverReservationStatus.CleanupRequired, trip);
     }
 
     private static RecordDriverReservationResult? Decide(

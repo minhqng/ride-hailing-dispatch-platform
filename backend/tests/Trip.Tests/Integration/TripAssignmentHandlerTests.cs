@@ -137,7 +137,7 @@ public sealed class TripAssignmentHandlerTests(TripPostgresFixture fixture)
             await repo.SaveAsync(trip);
         }
         var result = await handler.HandleAsync(command, Now);
-        Assert.Equal(RecordDriverReservationStatus.Rejected, result.Status);
+        Assert.Equal(RecordDriverReservationStatus.CleanupRequired, result.Status);
         Assert.Equal(TripState.Cancelled, result.Snapshot!.State);
         Assert.Equal(3, result.Snapshot.Version);
     }
@@ -160,7 +160,7 @@ public sealed class TripAssignmentHandlerTests(TripPostgresFixture fixture)
         {
             Assert.Equal(TripState.Cancelled, final.State);
             Assert.Null(final.ReservationId);
-            Assert.Equal(RecordDriverReservationStatus.Rejected, assigned.Status);
+            Assert.Contains(assigned.Status, new[] { RecordDriverReservationStatus.Rejected, RecordDriverReservationStatus.CleanupRequired });
         }
         else
         {

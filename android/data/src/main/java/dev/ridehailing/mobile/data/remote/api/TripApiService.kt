@@ -15,7 +15,13 @@ import retrofit2.http.Path
  * A-W04 adds the POST /rides CreateRide command: the Idempotency-Key header carries the caller-owned
  * stable logical-submit identity (generated once above the HTTP layer, never per-request).
  */
+data class CancelTripRequestDto(val expectedVersion: Long)
+
 interface TripApiService {
+    @POST("rides/{tripId}/cancel")
+    suspend fun cancelTrip(@Path("tripId") tripId: String,
+        @Body body: CancelTripRequestDto): Response<TripSnapshotDto>
+
     @GET("rides/active")
     suspend fun getActiveTrip(): Response<TripSnapshotDto>
 

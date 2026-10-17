@@ -26,6 +26,27 @@ class RealTripRepository(
     private val tripApiService: TripApiService
 ) : TripRepository {
 
+    override suspend fun cancelTrip(tripId: String, expectedVersion: Long): Result<TripSnapshot> {
+        return try {
+            val response = tripApiService.cancelTrip(tripId,
+                dev.ridehailing.mobile.data.remote.api.CancelTripRequestDto(expectedVersion))
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(TripSnapshotMapper.toDomain(body))
+            } else {
+                Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                    if (response.isSuccessful) 503 else response.code(),
+                    response.errorBody()?.string(), isMutating = true)))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = true), e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun getActiveTrip(): Result<TripSnapshot?> {
         return try {
             val response = tripApiService.getActiveTrip()

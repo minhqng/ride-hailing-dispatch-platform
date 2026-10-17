@@ -20,8 +20,19 @@ public sealed class TripDbContext : DbContext
 
     public DbSet<RideCreateKey> RideCreateKeys => Set<RideCreateKey>();
 
+    public DbSet<TripCleanupIntent> CleanupIntents => Set<TripCleanupIntent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<TripCleanupIntent>(entity =>
+        {
+            entity.ToTable("trip_cleanup_intents");
+            entity.HasKey(r => new { r.TripId, r.Kind, r.Identity });
+            entity.Property(r => r.Kind).HasMaxLength(32);
+            entity.Property(r => r.Identity).HasMaxLength(128);
+            entity.Property(r => r.DriverId).HasMaxLength(128);
+            entity.HasOne<TripRecord>().WithMany().HasForeignKey(r => r.TripId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<TripRecord>(entity =>
         {
             entity.ToTable("trips");

@@ -103,6 +103,19 @@ class RiderActiveTripViewModel(
 
     fun onAction(action: RiderActiveTripUiAction) {
         when (action) {
+            RiderActiveTripUiAction.RequestCancel -> {
+                val current = _uiState.value as? RiderActiveTripUiState.Canonical
+                if (current is RiderActiveTripUiState.Matching || current is RiderActiveTripUiState.Assigned ||
+                    current is RiderActiveTripUiState.Accepted || current is RiderActiveTripUiState.ReadyToStart) {
+                    ++loadGeneration
+                    _uiState.value = RiderActiveTripUiState.CancelConfirm(current!!)
+                }
+            }
+            RiderActiveTripUiAction.ConfirmCancel -> cancel()
+            RiderActiveTripUiAction.DismissCancel -> {
+                val current = _uiState.value as? RiderActiveTripUiState.CancelConfirm
+                if (current != null) _uiState.value = current.lastKnown
+            }
             is RiderActiveTripUiAction.Refresh -> refresh()
             is RiderActiveTripUiAction.DismissError -> dismissTransientError()
         }
@@ -110,6 +123,8 @@ class RiderActiveTripViewModel(
 
     private fun lastKnownCanonical(): RiderActiveTripUiState.Canonical? =
         when (val state = _uiState.value) {
+            is RiderActiveTripUiState.CancelConfirm -> state.lastKnown
+            is RiderActiveTripUiState.Cancelling -> state.lastKnown
             is RiderActiveTripUiState.Canonical -> state
             is RiderActiveTripUiState.Refreshing -> state.lastKnown
             is RiderActiveTripUiState.NetworkUnavailable -> state.lastKnown
@@ -118,7 +133,37 @@ class RiderActiveTripViewModel(
             else -> null
         }
 
+    private fun cancel() {
+        val confirmed = _uiState.value as? RiderActiveTripUiState.CancelConfirm ?: return
+        val repository = tripRepository ?: return
+        val generation = ++loadGeneration
+        _uiState.value = RiderActiveTripUiState.Cancelling(confirmed.lastKnown)
+        viewModelScope.launch {
+            val result = repository.cancelTrip(confirmed.lastKnown.trip.tripId,
+                confirmed.lastKnown.trip.statusVersion)
+            if (generation != loadGeneration) return@launch
+            val snapshot = result.getOrNull()
+            if (snapshot != null && snapshot.tripId == confirmed.lastKnown.trip.tripId) {
+                if (!acceptSnapshot(snapshot, generation)) {
+                    _uiState.value = RiderActiveTripUiState.UnknownOutcome(
+                        "Cancellation is not confirmed. Check this ride again.", confirmed.lastKnown)
+                }
+            } else {
+                // Refetch the exact resource after UNKNOWN or conflict. Never call
+                // CreateRide and never treat an empty active lookup as cancellation.
+                val canonical = repository.getTripById(confirmed.lastKnown.trip.tripId)
+                if (generation != loadGeneration) return@launch
+                val refreshed = canonical.getOrNull()
+                if (refreshed != null && refreshed.tripId == confirmed.lastKnown.trip.tripId &&
+                    acceptSnapshot(refreshed, generation)) return@launch
+                _uiState.value = RiderActiveTripUiState.UnknownOutcome(
+                    "Cancellation is not confirmed. Check this ride again.", confirmed.lastKnown)
+            }
+        }
+    }
+
     private fun refresh() {
+        if (_uiState.value is RiderActiveTripUiState.Cancelling) return
         val lastKnown = lastKnownCanonical()
         if (lastKnown != null) {
             _uiState.value = RiderActiveTripUiState.Refreshing(lastKnown)
@@ -309,6 +354,8 @@ class RiderActiveTripViewModel(
 
     private fun lastKnownCanonicalForFailure(): RiderActiveTripUiState.Canonical? =
         when (val state = _uiState.value) {
+            is RiderActiveTripUiState.CancelConfirm -> state.lastKnown
+            is RiderActiveTripUiState.Cancelling -> state.lastKnown
             is RiderActiveTripUiState.Canonical -> state
             is RiderActiveTripUiState.Refreshing -> state.lastKnown
             is RiderActiveTripUiState.NetworkUnavailable -> state.lastKnown
