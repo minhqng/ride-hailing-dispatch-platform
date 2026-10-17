@@ -12,6 +12,7 @@ import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinator
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,7 +35,8 @@ import kotlinx.coroutines.launch
  * - Foreground reconciliation (D-W07-05): every genuine Home RESUME re-requests Driver-state
  *   reconciliation unless a query is already running (resume storms coalesce) or an
  *   authority mutation is in flight. Manual Refresh always issues a new sequence-fenced
- *   read so rapid taps converge on the latest tap (W05 F-03 latest-wins).
+ *   read (subject to the mutation guard) so rapid taps converge on the latest tap
+ *   (W05 F-03 latest-wins).
  * - authorityEpoch invalidates every read that began before a later GoOnline/GoOffline ATTEMPT,
  *   including attempts that later fail. Query cancellation is local cleanup only, never authority.
  */
@@ -84,8 +86,9 @@ class DriverHomeViewModel(
      *
      * Every issued read (init, manual Refresh, non-coalesced foreground resume) takes
      * the next sequence value; only the newest issued sequence may apply its result.
-     * Manual Refresh ALWAYS issues a new read so rapid taps converge on the latest
-     * tap (F-03); stale completions and stale failures are discarded. This replaces
+     * Manual Refresh always issues a new read while no authority mutation is in
+     * flight, so rapid taps converge on the latest tap (F-03); stale completions and
+     * stale failures are discarded. This replaces
      * D-W07's draft single-flight-ignore, which dropped overlapping manual Refresh
      * calls and regressed F-03. Foreground auto-resume still coalesces with an
      * in-flight read (see [activeQueries]) because a resume storm adds no information
@@ -229,8 +232,8 @@ class DriverHomeViewModel(
      * Rules (leader-unified W05 F-03 + D-W07-05):
      * - No new query while [_isMutatingState] is true (authority intent in flight).
      * - Foreground auto-resume coalesces with an already-running query (resume storms
-     *   add no information); manual Refresh ALWAYS issues so rapid taps converge on
-     *   the latest tap (F-03 latest-wins).
+     *   add no information); manual Refresh always issues (the mutation guard above
+     *   applies first) so rapid taps converge on the latest tap (F-03 latest-wins).
      * - Captures [authorityEpoch] and a read sequence before the repository call; a
      *   result (success or failure) applies only when the captured epoch still matches,
      *   the sequence is still the newest issued, and no mutation is active.
@@ -243,7 +246,11 @@ class DriverHomeViewModel(
         val capturedEpoch = authorityEpoch
         val mySequence = ++readSequence
         latestIssuedSequence = mySequence
-        val job = viewModelScope.launch {
+        // Lazy start + register-then-start: under Main.immediate a repository result
+        // that completes without suspending would otherwise finish the coroutine
+        // before activeQueries.add(job), leaving a dead job tracked indefinitely and
+        // silently coalescing every future foreground resume away (W7-S1-16).
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 driverRepository.getDriverState().fold(
                     onSuccess = { state ->
@@ -274,6 +281,7 @@ class DriverHomeViewModel(
             }
         }
         activeQueries.add(job)
+        job.start()
     }
 
     private fun goOnline() {
