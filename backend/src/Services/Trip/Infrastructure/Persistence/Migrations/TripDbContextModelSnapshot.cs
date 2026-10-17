@@ -57,6 +57,34 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.ToTable("ride_create_keys", (string)null);
                 });
 
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripCleanupIntent", b =>
+                {
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Identity")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DriverId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("MatchingRound")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TripId", "Kind", "Identity");
+
+                    b.ToTable("trip_cleanup_intents", (string)null);
+                });
+
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripRecord", b =>
                 {
                     b.Property<Guid>("TripId")
@@ -153,6 +181,15 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasFilter("state NOT IN ('COMPLETED', 'CANCELLED', 'MATCH_FAILED')");
 
                     b.ToTable("trips", (string)null);
+                });
+
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripCleanupIntent", b =>
+                {
+                    b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

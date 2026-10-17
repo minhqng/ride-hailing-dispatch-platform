@@ -42,6 +42,9 @@ sealed interface RiderActiveTripUiState {
         val lastUpdatedAt: String = ""
     )
 
+    data class CancelConfirm(val lastKnown: Canonical) : RiderActiveTripUiState
+    data class Cancelling(val lastKnown: Canonical) : RiderActiveTripUiState
+
     data object Loading : RiderActiveTripUiState
 
     data class Matching(

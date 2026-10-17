@@ -72,6 +72,12 @@ class RiderActiveTripViewModelTest {
         var byIdHandler: (String) -> Result<TripSnapshot?> = { Result.success(null) }
         var activeResult: Result<TripSnapshot?> = Result.success(null)
         val byIdCalls = mutableListOf<String>()
+        var cancelCalls = 0
+        var cancelHandler: (String, Long) -> Result<TripSnapshot> = { _, _ -> Result.failure(java.io.IOException("lost response")) }
+        override suspend fun cancelTrip(tripId: String, expectedVersion: Long): Result<TripSnapshot> {
+            cancelCalls++
+            return cancelHandler(tripId, expectedVersion)
+        }
         var activeCalls = 0
         var createCalls = 0
 
@@ -93,6 +99,42 @@ class RiderActiveTripViewModelTest {
             createCalls++
             throw UnsupportedOperationException("Active-trip flow never issues CreateRide")
         }
+    }
+
+    @Test
+    fun cancelUnknownRefetchesSameTripAndNeverCreates() = runTest(testDispatcher) {
+        val repo = FakeTripRepository()
+        var value = snapshot()
+        repo.byIdHandler = { Result.success(value) }
+        repo.cancelHandler = { id, version ->
+            assertEquals(value.tripId, id)
+            assertEquals(value.statusVersion, version)
+            value = value.copy(state = "CANCELLED", statusVersion = version + 1)
+            Result.failure(java.io.IOException("committed response lost"))
+        }
+        val vm = RiderActiveTripViewModel(value.tripId, repo)
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.onAction(RiderActiveTripUiAction.RequestCancel)
+        assertTrue(vm.uiState.value is RiderActiveTripUiState.CancelConfirm)
+        vm.onAction(RiderActiveTripUiAction.ConfirmCancel)
+        vm.onAction(RiderActiveTripUiAction.ConfirmCancel)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(vm.uiState.value is RiderActiveTripUiState.Cancelled)
+        assertEquals(1, repo.cancelCalls)
+        assertEquals(0, repo.createCalls)
+        assertEquals(listOf(value.tripId, value.tripId), repo.byIdCalls)
+    }
+
+    @Test
+    fun dismissCancelDoesNotSendCommand() = runTest(testDispatcher) {
+        val repo = FakeTripRepository()
+        repo.byIdHandler = { Result.success(snapshot()) }
+        val vm = RiderActiveTripViewModel("trip-active-1", repo)
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.onAction(RiderActiveTripUiAction.RequestCancel)
+        vm.onAction(RiderActiveTripUiAction.DismissCancel)
+        assertTrue(vm.uiState.value is RiderActiveTripUiState.Matching)
+        assertEquals(0, repo.cancelCalls)
     }
 
     private class FakeRecoveryPreferencesRepository(
