@@ -43,6 +43,7 @@ sealed interface RiderActiveTripUiState {
     )
 
     data class CancelConfirm(val lastKnown: Canonical) : RiderActiveTripUiState
+    data class CancelConflict(val lastKnown: Canonical) : RiderActiveTripUiState
     data class Cancelling(val lastKnown: Canonical) : RiderActiveTripUiState
 
     data object Loading : RiderActiveTripUiState
