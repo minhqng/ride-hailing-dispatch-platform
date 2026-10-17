@@ -21,6 +21,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,9 +30,11 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,6 +67,7 @@ class DriverHomeViewModelTest {
         // late Result instead of propagating cancellation. Proves authorityEpoch discards
         // obsolete results even if cancellation does not stop underlying work.
         var swallowQueryCancellation = false
+        var lateQueryGate: CompletableDeferred<Unit>? = null
         var lateQueryResult: Result<DriverState>? = null
 
         override suspend fun getDriverState(): Result<DriverState> {
@@ -75,6 +79,13 @@ class DriverHomeViewModelTest {
                 } catch (e: CancellationException) {
                     if (!swallowQueryCancellation) throw e
                 }
+            }
+            // Non-cooperative transports finish their work even after cancellation:
+            // hold the stale result until the test releases it, independent of the
+            // cancelled coroutine's job state.
+            val lateGate = lateQueryGate
+            if (lateGate != null) {
+                withContext(NonCancellable) { lateGate.await() }
             }
             lateQueryResult?.let { late ->
                 lateQueryResult = null
@@ -933,5 +944,148 @@ class DriverHomeViewModelTest {
         content = viewModel.uiState.value as DriverHomeUiState.Content
         assertEquals(offline, content.driverState)
         assertFalse(content.isBackendAvailable)
+    }
+
+    // W7-S1-13 (independent-review MEDIUM). A stale SUCCESS whose non-cooperative
+    // delivery lands only AFTER the mutation completes — no mutation active and no
+    // newer read issued — must still be discarded: only the attempt authority epoch
+    // can reject it in that window.
+    @Test
+    fun `w7s1 non-cooperative late success after mutation completion discarded`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.swallowQueryCancellation = true
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.lateQueryGate = CompletableDeferred()
+        fakeRepository.lateQueryResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.goOnlineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+
+        // Mutation is complete: release the stale read now.
+        fakeRepository.lateQueryGate?.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertEquals(2, content.driverState?.version)
+        assertTrue(content.isBackendAvailable)
+    }
+
+    // W7-S1-14 (independent-review MEDIUM). Attempt-start invalidation covers FAILED
+    // mutation attempts too: a stale success delivered after the failed attempt
+    // completes is discarded, never presented as authoritative.
+    @Test
+    fun `w7s1 non-cooperative late success after failed mutation discarded`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.swallowQueryCancellation = true
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.lateQueryGate = CompletableDeferred()
+        fakeRepository.lateQueryResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 9)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+
+        fakeRepository.goOnlineResult = Result.failure(RuntimeException("Dispatch 503"))
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        fakeRepository.lateQueryGate?.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        // Pre-mutation OFFLINE stays; the stale AVAILABLE v9 must never apply.
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+        assertEquals(1, content.driverState?.version)
+        assertFalse(content.isBackendAvailable)
+    }
+
+    // W7-S1-15 (independent-review MEDIUM). Symmetric GoOffline proof: a stale success
+    // delivered after the GoOffline attempt completes is discarded.
+    @Test
+    fun `w7s1 non-cooperative late success after goOffline discarded`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.swallowQueryCancellation = true
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.lateQueryGate = CompletableDeferred()
+        fakeRepository.lateQueryResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 9)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.goOfflineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 3)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOffline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+
+        fakeRepository.lateQueryGate?.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+        assertEquals(3, content.driverState?.version)
+    }
+
+    // W7-S1-16 (independent-review LOW). Under an immediate dispatcher (production
+    // Main.immediate) a repository that never suspends must not leave a dead job
+    // registered: a later foreground resume still issues its own read.
+    @Test
+    fun `w7s1 immediate completion does not disable later foreground resume`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            fakeRepository.stateResult = Result.success(
+                DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+            )
+            val viewModel = createViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(1, fakeRepository.getDriverStateCalls())
+
+            fakeRepository.stateResult = Result.success(
+                DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+            )
+            viewModel.onForegroundResumed()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(2, fakeRepository.getDriverStateCalls())
+            val content = viewModel.uiState.value as DriverHomeUiState.Content
+            assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        } finally {
+            Dispatchers.setMain(testDispatcher)
+        }
     }
 }
