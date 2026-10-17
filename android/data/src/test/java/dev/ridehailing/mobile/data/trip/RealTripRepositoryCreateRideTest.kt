@@ -118,8 +118,16 @@ class RealTripRepositoryCreateRideTest {
     fun cancelLostResponseIsUnknown() = runTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
         val result = repository(readTimeoutSeconds = 1).cancelTrip("cancel-trip", 7)
-        assertTrue((result.exceptionOrNull() as AppErrorException).error is AppError.UnknownOutcome)
-        assertEquals(1, server.requestCount)
+        val error = (result.exceptionOrNull() as AppErrorException).error
+        assertTrue("Expected unknown outcome but got $error", error is AppError.UnknownOutcome)
+        // OkHttp may retry a failed connection using the identical request.
+        // The invariant is one logical cancel identity, not one TCP attempt.
+        assertTrue("Unexpected request count: ${server.requestCount}", server.requestCount in 1..2)
+        repeat(server.requestCount) {
+            val request = server.takeRequest()
+            assertEquals("/rides/cancel-trip/cancel", request.path)
+            assertEquals("7", json.parseToJsonElement(request.body.readUtf8()).jsonObject["expectedVersion"]!!.jsonPrimitive.content)
+        }
     }
 
     @Test
