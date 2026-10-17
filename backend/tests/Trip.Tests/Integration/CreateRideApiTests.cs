@@ -62,6 +62,26 @@ public sealed class CreateRideApiTests : IClassFixture<TripApiFactory>
         el.TryGetProperty(name, out var v) ? v.GetString() ?? string.Empty : string.Empty;
 
     [Fact]
+    public async Task Cancel_is_rider_scoped_version_fenced_and_refetchable()
+    {
+        using var client = RiderClient(Rider());
+        using var created = await client.SendAsync(PostRide(10.772, 106.698, 10.818, 106.652, Key()));
+        var id = Str(await BodyAsync(created), "tripId");
+        using var foreign = RiderClient(Rider());
+        using var denied = await foreign.PostAsJsonAsync($"/rides/{id}/cancel", new { expectedVersion = 1 });
+        Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        using var stale = await client.PostAsJsonAsync($"/rides/{id}/cancel", new { expectedVersion = 99 });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        using var cancelled = await client.PostAsJsonAsync($"/rides/{id}/cancel", new { expectedVersion = 1 });
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        Assert.Equal("CANCELLED", Str(await BodyAsync(cancelled), "state"));
+        using var replay = await client.PostAsJsonAsync($"/rides/{id}/cancel", new { expectedVersion = 1 });
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        using var read = await client.GetAsync($"/rides/{id}");
+        Assert.Equal("CANCELLED", Str(await BodyAsync(read), "state"));
+    }
+
+    [Fact]
     public async Task ValidCreate_Returns201Snapshot()
     {
         using var client = RiderClient(Rider());

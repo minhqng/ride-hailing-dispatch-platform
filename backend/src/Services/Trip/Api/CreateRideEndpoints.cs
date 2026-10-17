@@ -18,9 +18,34 @@ public static class CreateRideEndpoints
 
     public static void MapTripEndpoints(this WebApplication app)
     {
+        app.MapPost("/rides/{tripId:guid}/cancel", HandleCancelAsync).RequireAuthorization("Rider");
         app.MapPost("/rides", HandleCreateRideAsync).RequireAuthorization("Rider");
         app.MapGet("/rides/active", HandleGetActiveAsync).RequireAuthorization("Rider");
         app.MapGet("/rides/{tripId:guid}", HandleGetByIdAsync).RequireAuthorization("Rider");
+    }
+
+    public sealed record CancelBody(long ExpectedVersion);
+
+    private static async Task<IResult> HandleCancelAsync(HttpContext http, Guid tripId,
+        CancelBody body, CancelTripHandler handler, CancellationToken ct)
+    {
+        if (!RiderIdentity.TryGetAuthenticatedRiderId(http.User, out var riderId))
+            return Unauthorized(http, ErrorCodes.Unauthenticated, "Authentication is required.");
+        if (body.ExpectedVersion < 1)
+            return BadRequest(http, ErrorCodes.ValidationFailed, "ExpectedVersion must be positive.");
+        var result = await handler.HandleAsync(tripId, riderId, body.ExpectedVersion, ct);
+        return result.Status switch
+        {
+            CancelTripStatus.Cancelled => Results.Ok(TripSnapshotDto.FromDomain(result.Snapshot!)),
+            CancelTripStatus.NotFound => Results.NotFound(new ErrorEnvelope(
+                ErrorCodes.ActiveTripNotFound, "The Trip does not exist for the Rider.",
+                RetryDirectives.DoNotRetry, null, http.TraceIdentifier)),
+            CancelTripStatus.Conflict => Results.Conflict(new ErrorEnvelope(
+                "CANCEL_CONFLICT", "Ride advanced; refresh its current status.",
+                RetryDirectives.RefreshResource, tripId, http.TraceIdentifier)),
+            _ => Results.Json(new ErrorEnvelope("CANCEL_UNKNOWN", "Refetch this ride to confirm cancellation.",
+                RetryDirectives.RefreshResource, tripId, http.TraceIdentifier), statusCode: 503)
+        };
     }
 
     private static async Task<IResult> HandleCreateRideAsync(
