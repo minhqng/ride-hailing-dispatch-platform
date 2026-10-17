@@ -3,8 +3,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Driver.Tests;
 
-// Foundation smoke test: proves the deployable boots and serves its health
-// contract. Business tests arrive with the service owner.
+// Foundation smoke tests: the deployable boots and serves its health
+// contract. W6 doctrine (W5/platform): /health/live stays green for process
+// bootstrap; /health/ready truthfully reports the required DriverDatabase
+// configuration (503 without it). Full composition proofs with a configured
+// database live in DriverHostTests.
 public sealed class HealthTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly HttpClient _client;
@@ -22,9 +25,12 @@ public sealed class HealthTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
-    public async Task Ready_Returns200()
+    public async Task Ready_WithoutDbConfig_Returns503()
     {
+        // Default factory has no ConnectionStrings:DriverDatabase, so the
+        // W6 reservation capability is truthfully NOT READY — never falsely
+        // claimed usable without its database.
         var response = await _client.GetAsync("/health/ready");
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 }

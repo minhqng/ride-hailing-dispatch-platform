@@ -11,7 +11,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
     private const string Columns = """
         id, operation_key AS "OperationKey", trip_id AS "TripId",
         operation_type AS "OperationType", amount_minor AS "AmountMinor", currency,
-        request_fingerprint AS "RequestFingerprint", authorization_operation_key AS "AuthorizationOperationKey", state,
+        attempt_count AS "AttemptCount", request_fingerprint AS "RequestFingerprint", authorization_operation_key AS "AuthorizationOperationKey", state,
         provider_effect_id AS "ProviderEffectId", provider_error_code AS "ProviderErrorCode", created_at AS "CreatedAt", updated_at AS "UpdatedAt"
         """;
 
@@ -19,6 +19,35 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
         string operationKey, Guid tripId, PaymentOperationType type, long amountMinor,
         string currency, PaymentProviderMode mode, DateTimeOffset now, TimeSpan? delay = null,
         string? authorizationOperationKey = null, CancellationToken cancellationToken = default)
+        => await ExecuteCoreAsync(operationKey, tripId, type, amountMinor, currency, mode, now, delay,
+            authorizationOperationKey, false, cancellationToken);
+
+    public async Task<PaymentCommandResult?> RetryAsync(string operationKey, PaymentProviderMode mode,
+        CancellationToken cancellationToken = default)
+    {
+        var operation = await GetAsync(operationKey, cancellationToken);
+        if (operation is null) return null;
+        return await ExecuteCoreAsync(operationKey, operation.TripId, operation.OperationType,
+            operation.AmountMinor, operation.Currency, mode, DateTimeOffset.UtcNow, null,
+            operation.AuthorizationOperationKey, true, cancellationToken);
+    }
+
+    public async Task<PaymentReconciliation> ReconcileAsync(string operationKey, CancellationToken cancellationToken = default)
+    {
+        var operation = await GetAsync(operationKey, cancellationToken);
+        PaymentTelemetry.Reconciliations.Add(1);
+        return new(operationKey, operation is null ? "NOT_FOUND" : operation.State switch
+        {
+            PaymentOperationState.Authorized => "AUTHORIZED", PaymentOperationState.AuthFailed => "DECLINED",
+            PaymentOperationState.Captured => "CAPTURED", PaymentOperationState.Voided => "VOIDED",
+            PaymentOperationState.RequiresReview => "REQUIRES_REVIEW", _ => "PENDING"
+        }, operation?.CurrentResult());
+    }
+
+    private async Task<PaymentCommandResult> ExecuteCoreAsync(string operationKey, Guid tripId,
+        PaymentOperationType type, long amountMinor, string currency, PaymentProviderMode mode,
+        DateTimeOffset now, TimeSpan? delay, string? authorizationOperationKey, bool retry,
+        CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -30,20 +59,21 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
             $"SELECT {Columns} FROM payment_operations WHERE trip_id=@TripId OR operation_key=@OperationKey",
             new { TripId = tripId, OperationKey = operationKey }, transaction, cancellationToken: cancellationToken));
         var ledger = new PaymentDatabase(rows.Select(x => x.ToDomain()));
-        var result = ledger.Execute(operationKey, tripId, type, amountMinor, currency, mode, now, delay, authorizationOperationKey);
+        var result = retry ? ledger.Retry(operationKey, mode, now, delay)
+            : ledger.Execute(operationKey, tripId, type, amountMinor, currency, mode, now, delay, authorizationOperationKey);
         if (result.Disposition != PaymentCommandDisposition.Conflict)
         {
             var operation = ledger.Snapshot().Single(x => x.OperationKey == operationKey);
             await connection.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO payment_operations
-                    (id,operation_key,trip_id,operation_type,amount_minor,currency,request_fingerprint,authorization_operation_key,state,provider_effect_id,provider_error_code,created_at,updated_at)
-                VALUES (@Id,@OperationKey,@TripId,@OperationType,@AmountMinor,@Currency,@RequestFingerprint,@AuthorizationOperationKey,@State,@ProviderEffectId,@ProviderErrorCode,@CreatedAt,@UpdatedAt)
+                    (id,operation_key,trip_id,operation_type,amount_minor,currency,request_fingerprint,authorization_operation_key,state,provider_effect_id,provider_error_code,attempt_count,created_at,updated_at)
+                VALUES (@Id,@OperationKey,@TripId,@OperationType,@AmountMinor,@Currency,@RequestFingerprint,@AuthorizationOperationKey,@State,@ProviderEffectId,@ProviderErrorCode,@AttemptCount,@CreatedAt,@UpdatedAt)
                 ON CONFLICT (operation_key) DO UPDATE SET
-                    state=EXCLUDED.state, provider_effect_id=EXCLUDED.provider_effect_id, provider_error_code=EXCLUDED.provider_error_code, updated_at=EXCLUDED.updated_at
+                    attempt_count=EXCLUDED.attempt_count, state=EXCLUDED.state, provider_effect_id=EXCLUDED.provider_effect_id, provider_error_code=EXCLUDED.provider_error_code, updated_at=EXCLUDED.updated_at
                 """, new { operation.Id, operation.OperationKey, operation.TripId,
                     OperationType = operation.OperationType.ToString(), operation.AmountMinor, operation.Currency,
                     operation.RequestFingerprint, operation.AuthorizationOperationKey, State = operation.State.ToString(), operation.ProviderEffectId, operation.ProviderErrorCode,
-                    operation.CreatedAt, operation.UpdatedAt }, transaction, cancellationToken: cancellationToken));
+                    operation.AttemptCount, operation.CreatedAt, operation.UpdatedAt }, transaction, cancellationToken: cancellationToken));
             if (PaymentEventV1.From(operation) is { } paymentEvent)
                 await connection.ExecuteAsync(new CommandDefinition("""
                     INSERT INTO payment_events(message_id, operation_id, message_type, payload, created_at)
@@ -54,6 +84,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
                         paymentEvent.OccurredAt }, transaction, cancellationToken: cancellationToken));
         }
         await transaction.CommitAsync(cancellationToken);
+        PaymentTelemetry.Record(result, mode);
         return result;
     }
 
@@ -76,6 +107,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
 
     private sealed class PaymentOperationRow
     {
+        public int AttemptCount { get; init; }
         public Guid Id { get; init; }
         public string OperationKey { get; init; } = string.Empty;
         public Guid TripId { get; init; }
@@ -97,7 +129,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
                 Enum.Parse<PaymentOperationType>(OperationType, ignoreCase: true),
                 AmountMinor, Currency,
                 Enum.Parse<PaymentOperationState>(State, ignoreCase: true),
-                ProviderEffectId, CreatedAt, UpdatedAt, AuthorizationOperationKey, ProviderErrorCode);
+                ProviderEffectId, CreatedAt, UpdatedAt, AuthorizationOperationKey, ProviderErrorCode, AttemptCount);
             if (operation.RequestFingerprint != RequestFingerprint)
                 throw new InvalidOperationException("Persisted Payment request fingerprint does not match the operation fields.");
             return operation;

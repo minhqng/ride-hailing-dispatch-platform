@@ -15,11 +15,38 @@ public sealed class DriverAggregate
     public DriverStatus Status { get; private set; }
     public int Version { get; private set; }
 
+    /// <summary>
+    /// Current reservation identity when <see cref="Status"/> is
+    /// <see cref="DriverStatus.Reserved"/>. Null otherwise. W6 owns the
+    /// reservation path; W4 structural <see cref="TryReserve()"/> leaves
+    /// these null by construction.
+    /// </summary>
+    public Guid? ReservationId { get; private set; }
+
+    /// <summary>
+    /// Trip currently owning this driver when <see cref="Status"/> is
+    /// <see cref="DriverStatus.Reserved"/> (or later <c>OnTrip</c>).
+    /// Null otherwise.
+    /// </summary>
+    public Guid? ReservedTripId { get; private set; }
+
     public DriverAggregate(string driverId, DriverStatus status, int version)
+        : this(driverId, status, version, reservationId: null, reservedTripId: null)
+    {
+    }
+
+    public DriverAggregate(
+        string driverId,
+        DriverStatus status,
+        int version,
+        Guid? reservationId,
+        Guid? reservedTripId)
     {
         DriverId = driverId;
         Status = status;
         Version = version;
+        ReservationId = reservationId;
+        ReservedTripId = reservedTripId;
     }
 
     public bool TryGoOnline(bool locationValidAndFresh)
@@ -44,12 +71,31 @@ public sealed class DriverAggregate
     }
 
     /// <summary>
+    /// W6 fenced reservation guard (AVAILABLE → RESERVED with identity).
+    /// Single coherent version source for the W6 write path: the caller
+    /// hydrates at the locked-row version v, calls this exactly once, and
+    /// persists the resulting v+1 — never a second separately computed
+    /// increment. Returns false without mutation unless status is AVAILABLE
+    /// and both identities are non-empty.
+    /// </summary>
+    public bool TryReserve(Guid reservationId, Guid tripId)
+    {
+        if (reservationId == Guid.Empty || tripId == Guid.Empty) return false;
+        if (Status != DriverStatus.Available) return false;
+        Status = DriverStatus.Reserved;
+        ReservationId = reservationId;
+        ReservedTripId = tripId;
+        Version++;
+        return true;
+    }
+
+    /// <summary>
     /// W4 structural guard only (AVAILABLE → RESERVED). A production
     /// reservation additionally requires W06 OCC (expected-version
     /// conditional update) plus W06/W07 reservation identity
     /// (tripId + reservationId fencing, same-R replay, conflict vs unknown).
     /// This method provides none of that and must not be mistaken for
-    /// ReserveDriver.
+    /// ReserveDriver. Prefer <see cref="TryReserve(Guid, Guid)"/>.
     /// </summary>
     public bool TryReserve()
     {

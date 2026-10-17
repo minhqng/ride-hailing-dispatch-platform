@@ -49,6 +49,7 @@ builder.Services.AddScoped<TripRepository>();
 // package, or configuration source.
 builder.Services.AddScoped<CommittedRideReader>();
 builder.Services.AddScoped<CreateRideHandler>();
+builder.Services.AddScoped<RecordDriverReservationHandler>();
 
 var app = builder.Build();
 
