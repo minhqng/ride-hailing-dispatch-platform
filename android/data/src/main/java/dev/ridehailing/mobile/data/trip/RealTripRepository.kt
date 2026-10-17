@@ -41,7 +41,11 @@ class RealTripRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = true), e))
+            // A reconnect failure may follow an earlier committed POST whose response
+            // was lost. Without transport phase evidence every cancel I/O failure
+            // requires same-resource reconciliation, including ConnectException.
+            Result.failure(AppErrorException(AppError.UnknownOutcome(
+                message = "Cancellation outcome is unknown. Refetch this ride.", resourceId = tripId), e))
         } catch (e: Exception) {
             Result.failure(e)
         }
