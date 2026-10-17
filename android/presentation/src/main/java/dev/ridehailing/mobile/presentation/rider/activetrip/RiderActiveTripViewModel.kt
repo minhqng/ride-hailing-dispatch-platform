@@ -162,11 +162,6 @@ class RiderActiveTripViewModel(
                 // CreateRide and never treat an empty active lookup as cancellation.
                 val canonical = repository.getTripById(confirmed.lastKnown.trip.tripId)
                 if (generation != loadGeneration) return@launch
-                val readError = (canonical.exceptionOrNull() as? AppErrorException)?.error
-                if (readError is AppError.Auth || readError is AppError.Permission) {
-                    applyFailure(canonical.exceptionOrNull()!!, null, confirmed.lastKnown.trip.tripId, generation)
-                    return@launch
-                }
                 val refreshed = canonical.getOrNull()
                 val readError = (canonical.exceptionOrNull() as? AppErrorException)?.error
                 if (readError is AppError.Auth || readError is AppError.Permission) {
