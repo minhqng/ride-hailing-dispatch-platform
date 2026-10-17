@@ -25,5 +25,7 @@ data class TripSnapshot(
     val reservationId: String? = null,
     val isPaymentAuthorized: Boolean = false,
     val createdAt: String,
-    val lastUpdatedAt: String
+    val lastUpdatedAt: String,
+    val matchingStage: String? = null,
+    val matchingStatus: String? = null
 )

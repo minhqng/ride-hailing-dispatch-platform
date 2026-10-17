@@ -24,7 +24,8 @@ public sealed record TripSnapshotDto(
     Guid? ReservationId,
     bool IsPaymentAuthorized,
     DateTime CreatedAt,
-    DateTime LastUpdatedAt)
+    DateTime LastUpdatedAt,
+    string? MatchingStage = null, string? MatchingStatus = null)
 {
     public static TripSnapshotDto FromDomain(Domain.Trip trip) => new(
         trip.TripId,
@@ -38,7 +39,7 @@ public sealed record TripSnapshotDto(
         trip.ReservationId,
         trip.IsPaymentAuthorized,
         trip.CreatedAt,
-        trip.UpdatedAt);
+        trip.UpdatedAt, trip.MatchingStage, trip.MatchingStatus);
 }
 
 public sealed record CreateRideBody(GeoDto? Pickup, GeoDto? Dropoff);

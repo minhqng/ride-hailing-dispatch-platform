@@ -5,6 +5,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Trip.Api;
+using Trip.Messaging;
 using Trip.Application;
 using Trip.Infrastructure.Persistence;
 
@@ -52,10 +53,18 @@ builder.Services.AddScoped<CreateRideHandler>();
 builder.Services.AddScoped<RecordDriverReservationHandler>();
 builder.Services.AddScoped<CancelTripHandler>();
 
+builder.Services.AddScoped<TripMessageHandler>();
+var messagingEnabled = builder.Configuration.GetValue<bool>("Messaging:Enabled");
+if (messagingEnabled)
+{
+    builder.Services.AddSingleton<TripMessageWorker>();
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<TripMessageWorker>());
+}
 var app = builder.Build();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "trip" }));
-app.MapGet("/health/ready", () => Results.Ok(new { status = "ready", service = "trip" }));
+app.MapGet("/health/ready", () => messagingEnabled && !app.Services.GetRequiredService<TripMessageWorker>().IsReady
+    ? Results.StatusCode(503) : Results.Ok(new { status = "ready", service = "trip" }));
 app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundation" }));
 
 app.MapTripEndpoints();

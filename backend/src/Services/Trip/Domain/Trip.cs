@@ -53,6 +53,24 @@ public sealed class Trip
     public int MatchingRound { get; }
 
     public long Version { get; private set; }
+    public string? MatchingStage { get; private set; }
+    public string? MatchingStatus { get; private set; }
+    public long MatchingProgressVersion { get; private set; }
+
+    public bool RecordMatchingProgress(int round, string stage, string status, long sourceVersion, DateTime now)
+    {
+        if (stage is not ("S0" or "S1" or "S2") || status is not ("OPEN" or "EXHAUSTED" or "UNKNOWN") || sourceVersion < 1)
+            throw new ArgumentException("Invalid matching progress.");
+        if (round != MatchingRound || State != TripState.Matching || sourceVersion <= MatchingProgressVersion)
+            return false;
+        if (MatchingStage is not null && string.CompareOrdinal(stage, MatchingStage) < 0) return false;
+        MatchingStage = stage;
+        MatchingStatus = status;
+        MatchingProgressVersion = sourceVersion;
+        Version++;
+        UpdatedAt = DateTime.SpecifyKind(now, DateTimeKind.Utc);
+        return true;
+    }
 
     // Current assignment reference. Both null (no assignment) or both set
     // (one active assignment, RHI-003). Retained after CANCELLED/COMPLETED/
@@ -98,7 +116,8 @@ public sealed class Trip
         string? assignedDriverId,
         Guid? reservationId,
         bool isPaymentAuthorized,
-        string? paymentOperationKey)
+        string? paymentOperationKey,
+        string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0)
     {
         TripId = tripId;
         RiderId = riderId;
@@ -115,6 +134,9 @@ public sealed class Trip
         ReservationId = reservationId;
         IsPaymentAuthorized = isPaymentAuthorized;
         PaymentOperationKey = paymentOperationKey;
+        MatchingStage = matchingStage;
+        MatchingStatus = matchingStatus;
+        MatchingProgressVersion = matchingProgressVersion;
     }
 
     // Called by the repository after a successful persist so a continued
@@ -178,7 +200,8 @@ public sealed class Trip
         string? assignedDriverId = null,
         Guid? reservationId = null,
         bool isPaymentAuthorized = false,
-        string? paymentOperationKey = null)
+        string? paymentOperationKey = null,
+        string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0)
     {
         if (tripId == Guid.Empty)
         {
@@ -202,6 +225,11 @@ public sealed class Trip
                 nameof(version), version, "Rehydrated authoritative Trip must have Version >= 1.");
         }
 
+        if ((matchingStage is null) != (matchingStatus is null) || matchingProgressVersion < 0 ||
+            (matchingStage is not null && (matchingStage is not ("S0" or "S1" or "S2") ||
+                matchingStatus is not ("OPEN" or "EXHAUSTED" or "UNKNOWN") || matchingProgressVersion < 1)))
+            throw new ArgumentException("Persisted matching progress is corrupted.");
+
         ValidateAssignmentPair(assignedDriverId, reservationId);
         ValidatePaymentPair(isPaymentAuthorized, paymentOperationKey, assignedDriverId, reservationId);
 
@@ -210,7 +238,8 @@ public sealed class Trip
             pickup, dropoff, fare,
             DateTime.SpecifyKind(createdAtUtc, DateTimeKind.Utc),
             DateTime.SpecifyKind(updatedAtUtc, DateTimeKind.Utc),
-            assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey);
+            assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
+            matchingStage, matchingStatus, matchingProgressVersion);
     }
 
     // Structural state transition + Version discipline shared by all intent
