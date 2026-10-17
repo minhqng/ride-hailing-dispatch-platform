@@ -26,12 +26,12 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
         {
             envelope.Validate();
             fact = envelope.Payload.Deserialize<TripIntegrationFact>(Json) ?? throw new ArgumentException();
-            if (fact.TripId == Guid.Empty || envelope.CorrelationId.Length > 256 ||
+            if (fact.TripId == Guid.Empty || envelope.AggregateId.Length > 256 || envelope.CorrelationId.Length > 256 ||
                 envelope.CausationId?.Length > 256) throw new ArgumentException();
             if (envelope.MessageType is "DriverReserved" or "DriverAccepted" or "DriverReleased")
             {
                 if (fact.MatchingRound is null or < 0 || string.IsNullOrWhiteSpace(fact.DriverId) ||
-                    fact.DriverId.Length > 128 || envelope.AggregateId != fact.DriverId || fact.ReservationId is null || fact.ReservationId == Guid.Empty)
+                    fact.DriverId.Length > 128 || envelope.AggregateId != fact.DriverId || envelope.AggregateVersion is null or < 1 || fact.ReservationId is null || fact.ReservationId == Guid.Empty)
                     throw new ArgumentException();
             }
             else if (envelope.MessageType == "MatchingProgressed")
@@ -63,9 +63,9 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
             // Claim first: same messageId on different Trips cannot evade dedup.
             var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO trip_message_receipts ("MessageId", "TripId", "Fingerprint", "MessageType", "Payload",
-                    "CorrelationId", "CausationId", "Outcome", "CommittedAt")
+                    "CorrelationId", "CausationId", "Outcome", "CommittedAt", "SourceAggregateId", "SourceVersion")
                 VALUES ({envelope.MessageId}, {fact.TripId}, {fingerprint}, {envelope.MessageType}, {payload},
-                    {envelope.CorrelationId}, {envelope.CausationId}, 'Processing', {DateTime.UtcNow})
+                    {envelope.CorrelationId}, {envelope.CausationId}, 'Processing', {DateTime.UtcNow}, {envelope.AggregateId}, {envelope.AggregateVersion})
                 ON CONFLICT ("MessageId") DO NOTHING
                 """, ct);
             var receipt = await db.MessageReceipts.SingleAsync(x => x.MessageId == envelope.MessageId, ct);
@@ -96,9 +96,21 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
             }
             else if (fact.MatchingRound == trip.MatchingRound && !TripStateRules.IsTerminal(trip.State))
             {
+                if (envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
+                    await db.MessageReceipts.AnyAsync(x => x.TripId == fact.TripId && x.MessageType.StartsWith("Driver") &&
+                        x.SourceVersion == null && x.MessageId != envelope.MessageId, ct))
+                    throw new MessageHandlingException(FailureClass.UnknownSideEffect);
+                // Driver source revision is independent of Trip statusVersion.
+                // Retain release knowledge even after the assignment pair is cleared:
+                // a new transport id cannot replay an older reservation into MATCHING.
+                var staleDriverVersion = envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
+                    await db.MessageReceipts.AnyAsync(x => x.TripId == fact.TripId &&
+                        x.SourceAggregateId == envelope.AggregateId && x.MessageType.StartsWith("Driver") &&
+                        (x.Outcome == "Applied" || x.Outcome == "NoOp") &&
+                        x.SourceVersion >= envelope.AggregateVersion, ct);
                 try
                 {
-                    var applied = envelope.MessageType switch
+                    var applied = staleDriverVersion ? false : envelope.MessageType switch
                     {
                         "DriverReserved" => trip.RecordDriverReservation(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
                         "DriverAccepted" when trip.State == TripState.Matching => throw new MessageHandlingException(FailureClass.TransientDependency),
@@ -107,7 +119,7 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                         "MatchingProgressed" => trip.RecordMatchingProgress(fact.MatchingRound.Value, fact.Stage!, fact.Status!, envelope.AggregateVersion!.Value, now),
                         _ => false
                     };
-                    receipt.Outcome = applied ? "Applied" : "NoOp";
+                    receipt.Outcome = staleDriverVersion ? "StaleNoOp" : applied ? "Applied" : "NoOp";
                 }
                 catch (InvalidOperationException) { receipt.Outcome = "StateConflict"; }
             }

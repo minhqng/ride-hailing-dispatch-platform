@@ -143,12 +143,22 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("SourceAggregateId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<long?>("SourceVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<Guid>("TripId")
                         .HasColumnType("uuid");
 
                     b.HasKey("MessageId");
 
                     b.HasIndex("TripId", "Outcome");
+
+                    b.HasIndex("TripId", "SourceAggregateId", "SourceVersion");
 
                     b.ToTable("trip_message_receipts", (string)null);
                 });

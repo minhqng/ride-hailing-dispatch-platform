@@ -38,6 +38,69 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
             JsonSerializer.SerializeToElement(fact, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
 
     [Fact]
+    public async Task Unversioned_legacy_Driver_receipt_requires_reconciliation_without_new_effect()
+    {
+        var trip = await Seed();
+        await using var db = new TripDbContext(Options);
+        db.MessageReceipts.Add(new TripMessageReceipt { MessageId = Guid.NewGuid(), TripId = trip.TripId,
+            MessageType = "DriverReleased", Fingerprint = "legacy", Payload = "{}", CorrelationId = "old",
+            Outcome = "NoOp", CommittedAt = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+        var message = Message("DriverReserved", new(trip.TripId, 0, "legacy-driver", Guid.NewGuid()), 2);
+        var error = await Assert.ThrowsAsync<MessageHandlingException>(() => Handler.HandleAsync(message, default));
+        Assert.Equal(FailureClass.UnknownSideEffect, error.Failure);
+        Assert.False(await db.MessageReceipts.AnyAsync(x => x.MessageId == message.MessageId));
+        Assert.Equal(TripState.Matching, (await new TripRepository(db).GetAsync(trip.TripId))!.State);
+    }
+
+    [Theory]
+    [InlineData("driver-other", 1)]
+    [InlineData("driver-schema", 0)]
+    public async Task Invalid_source_identity_or_version_cannot_change_Trip(string aggregateId, long version)
+    {
+        var trip = await Seed();
+        var message = Message("DriverReserved", new(trip.TripId, 0, "driver-schema", Guid.NewGuid()))
+            with { AggregateId = aggregateId, AggregateVersion = version };
+        var error = await Assert.ThrowsAsync<MessageHandlingException>(() => Handler.HandleAsync(message, default));
+        Assert.Equal(FailureClass.PermanentSchema, error.Failure);
+        await using var db = new TripDbContext(Options);
+        Assert.False(await db.MessageReceipts.AnyAsync(x => x.MessageId == message.MessageId));
+        Assert.Equal(1, (await new TripRepository(db).GetAsync(trip.TripId))!.Version);
+    }
+
+    [Fact]
+    public async Task Released_reservation_cannot_reappear_with_new_message_identity()
+    {
+        var trip = await Seed();
+        var old = new TripIntegrationFact(trip.TripId, 0, "driver-released", Guid.NewGuid());
+        await Handler.HandleAsync(Message("DriverReserved", old, 2), default);
+        await Handler.HandleAsync(Message("DriverReleased", old, 3), default);
+        await Handler.HandleAsync(Message("DriverReserved", old, 2), default);
+        await using var db = new TripDbContext(Options);
+        var saved = (await new TripRepository(db).GetAsync(trip.TripId))!;
+        Assert.Equal(TripState.Matching, saved.State);
+        Assert.Null(saved.ReservationId);
+        Assert.Equal(3, saved.Version);
+        var newer = old with { ReservationId = Guid.NewGuid() };
+        await Handler.HandleAsync(Message("DriverReserved", newer, 4), default);
+        await Handler.HandleAsync(Message("DriverReleased", old, 3), default);
+        saved = (await new TripRepository(db).GetAsync(trip.TripId))!;
+        Assert.Equal(newer.ReservationId, saved.ReservationId);
+        Assert.Equal(TripState.DriverReserved, saved.State);
+    }
+
+    [Fact]
+    public async Task Release_arriving_before_reserve_prevents_old_reservation_reactivation()
+    {
+        var trip = await Seed();
+        var old = new TripIntegrationFact(trip.TripId, 0, "driver-release-first", Guid.NewGuid());
+        await Handler.HandleAsync(Message("DriverReleased", old, 3), default);
+        await Handler.HandleAsync(Message("DriverReserved", old, 2), default);
+        await using var db = new TripDbContext(Options);
+        Assert.Equal(TripState.Matching, (await new TripRepository(db).GetAsync(trip.TripId))!.State);
+    }
+
+    [Fact]
     public async Task Production_host_consumes_progress_and_Rider_refetch_returns_canonical_snapshot()
     {
         var trip = await Seed();
@@ -146,7 +209,7 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
     {
         var trip = await Seed();
         var fact = new TripIntegrationFact(trip.TripId, 0, "driver-order", Guid.NewGuid());
-        var accepted = Message("DriverAccepted", fact);
+        var accepted = Message("DriverAccepted", fact, 2);
         var error = await Assert.ThrowsAsync<MessageHandlingException>(() => Handler.HandleAsync(accepted, default));
         Assert.Equal(FailureClass.TransientDependency, error.Failure);
         await using var db = new TripDbContext(Options);
