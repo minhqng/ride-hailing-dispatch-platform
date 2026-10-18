@@ -24,9 +24,7 @@ public sealed class PaymentMessageHandler(PaymentRepository repository)
             // Validate poison input before opening a dependency connection.
             _ = PaymentOperation.Create(request.OperationKey, request.TripId, type,
                 request.AmountMinor, request.Currency, DateTimeOffset.UtcNow, request.AuthorizationOperationKey);
-            var result = await repository.ExecuteAsync(request.OperationKey, request.TripId, type,
-                request.AmountMinor, request.Currency, PaymentProviderMode.Success, DateTimeOffset.UtcNow,
-                authorizationOperationKey: request.AuthorizationOperationKey, cancellationToken: cancellationToken);
+            var result = await repository.ExecuteMessageAsync(envelope, type, cancellationToken);
             if (result.Disposition == PaymentCommandDisposition.Conflict)
                 throw new MessageHandlingException(FailureClass.DomainConflict);
         }
