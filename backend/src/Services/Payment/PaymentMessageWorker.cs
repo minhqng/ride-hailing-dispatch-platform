@@ -48,6 +48,7 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, PaymentMe
         {
             var hadWork = await outbox.DispatchOneAsync((message, token) => publisher.PublishAsync(
                 RabbitTopologyV1.EventsExchange, "payment." + message.MessageType, message, token), ct);
+            if (!publisher.IsOpen) throw new IOException("Payment publisher channel closed; reconnect required.");
             if (!hadWork) await Task.Delay(TimeSpan.FromMilliseconds(500), ct);
         }
     }

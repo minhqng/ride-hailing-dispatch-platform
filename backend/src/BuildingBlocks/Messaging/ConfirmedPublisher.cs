@@ -14,6 +14,7 @@ public static class MessagingTrace
 public sealed class ConfirmedPublisher : IAsyncDisposable
 {
     private readonly IChannel _channel;
+    public bool IsOpen => _channel.IsOpen;
     private readonly SemaphoreSlim _gate = new(1);
     private readonly FaultPointProvider? faults;
     private ConfirmedPublisher(IChannel channel, FaultPointProvider? faults) { _channel = channel; this.faults = faults; }
