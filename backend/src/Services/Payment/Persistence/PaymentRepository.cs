@@ -103,12 +103,16 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
                     operation.AttemptCount, operation.CreatedAt, operation.UpdatedAt }, transaction, cancellationToken: cancellationToken));
             if (PaymentEventV1.From(operation) is { } paymentEvent)
                 await connection.ExecuteAsync(new CommandDefinition("""
-                    INSERT INTO payment_events(message_id, operation_id, message_type, payload, created_at)
-                    VALUES (@MessageId, @OperationId, @MessageType, CAST(@Payload AS jsonb), @OccurredAt)
+                    INSERT INTO payment_events(message_id, operation_id, message_type, payload, created_at, correlation_id, causation_id, trace_parent, trace_state)
+                    VALUES (@MessageId, @OperationId, @MessageType, CAST(@Payload AS jsonb), @OccurredAt, @CorrelationId, @CausationId, @TraceParent, @TraceState)
                     ON CONFLICT (message_id) DO NOTHING
                     """, new { paymentEvent.MessageId, paymentEvent.OperationId, paymentEvent.MessageType,
                         Payload = JsonSerializer.Serialize(paymentEvent, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
-                        paymentEvent.OccurredAt }, transaction, cancellationToken: cancellationToken));
+                        paymentEvent.OccurredAt,
+                        CorrelationId = message?.CorrelationId ?? operation.Id.ToString("D"),
+                        CausationId = message?.MessageId.ToString("D"),
+                        TraceParent = System.Diagnostics.Activity.Current?.Id,
+                        TraceState = System.Diagnostics.Activity.Current?.TraceStateString }, transaction, cancellationToken: cancellationToken));
         }
         if (message is not null)
         {
