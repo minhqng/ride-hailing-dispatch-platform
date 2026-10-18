@@ -28,6 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../src/BuildingBlocks/Messaging/Messaging.csproj" />
     <ProjectReference Include="../../src/Services/Driver/Driver.csproj" Aliases="DriverSvc" />
     <ProjectReference Include="../../src/Services/Matching/Matching.csproj" Aliases="MatchingSvc" />
   </ItemGroup>
