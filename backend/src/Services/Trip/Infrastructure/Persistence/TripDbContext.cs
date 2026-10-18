@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace Trip.Infrastructure.Persistence;
 
 // Trip-owned persistence boundary. Owns ONLY Trip schema inside trip_db:
-// no Driver / Matching / Payment / Saga / Outbox / PickupChallenge objects.
+// Trip aggregates and their local recovery/outbox state; no foreign service tables.
 // Cross-service writes are forbidden (docs/01 §2.4); other services are
 // reached through explicit contracts, never through this context.
 public sealed class TripDbContext : DbContext
@@ -24,8 +24,53 @@ public sealed class TripDbContext : DbContext
 
     public DbSet<TripCleanupIntent> CleanupIntents => Set<TripCleanupIntent>();
 
+    public DbSet<TripOutboxMessage> Outbox => Set<TripOutboxMessage>();
+
+    // Stage durable invalidation intents before EF opens its atomic SaveChanges
+    // transaction (or inside the caller's larger transaction). No network IO here.
+    private void StageTripIntents()
+    {
+        ChangeTracker.DetectChanges();
+        foreach (var entry in ChangeTracker.Entries<TripRecord>().ToArray())
+        {
+            var row = entry.Entity;
+            if (row.Version < 1 || !(entry.State == EntityState.Added ||
+                entry.State == EntityState.Modified && entry.Property(x => x.Version).IsModified)) continue;
+            var id = TripOutboxMessage.Identity(row.TripId, $"notify/{row.Version}");
+            if (Outbox.Local.Any(x => x.MessageId == id)) continue;
+            Outbox.Add(TripOutboxMessage.Create(row.TripId, row.Version, "NotificationRequested",
+                $"notify/{row.Version}", "notification.requested", new
+                {
+                    NotificationId = id, AccountId = row.RiderId, ResourceType = "Trip",
+                    ResourceId = row.TripId.ToString("D"), EventType = "TripChanged"
+                }, row.UpdatedAt));
+        }
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        StageTripIntents();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        StageTripIntents();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<TripOutboxMessage>(entity =>
+        {
+            entity.ToTable("trip_outbox");
+            entity.HasKey(x => x.MessageId);
+            entity.Property(x => x.Payload).HasColumnType("jsonb");
+            entity.Property(x => x.Headers).HasColumnType("jsonb");
+            entity.Property(x => x.Status).HasMaxLength(16);
+            entity.Property(x => x.LastError).HasMaxLength(64);
+            entity.HasIndex(x => new { x.Status, x.NextAttemptAt, x.OccurredAt });
+            entity.HasIndex(x => new { x.AggregateId, x.AggregateVersion });
+        });
         modelBuilder.Entity<TripMessageReceipt>(entity =>
         {
             entity.ToTable("trip_message_receipts");

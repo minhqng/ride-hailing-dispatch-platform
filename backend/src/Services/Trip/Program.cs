@@ -1,7 +1,7 @@
 // Trip Slice-2 host: Slice-1 domain authority + CreateRide correctness
 // boundary (authenticated Rider, idempotent atomic create, one-active-Rider
-// DB enforcement, snapshot/error semantics). Matching/Saga/Outbox arrive
-// later; this host starts no outbound side effects.
+// DB enforcement, snapshot/error semantics). Integration side effects
+// use durable service-owned intents when Messaging:Enabled is configured.
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Trip.Api;
