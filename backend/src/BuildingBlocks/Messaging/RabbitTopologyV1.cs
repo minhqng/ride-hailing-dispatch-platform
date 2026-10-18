@@ -24,6 +24,7 @@ public static class RabbitTopologyV1
         new("trip.matching.events.v1", EventsExchange, "matching.#", Critical: true),
         new("trip.payment.events.v1", EventsExchange, "payment.#", Critical: true),
         new("payment.commands.v1", CommandsExchange, "payment.#", Critical: true),
+        new("notification.commands.v1", CommandsExchange, "notification.#", Critical: false),
         new("notification.events.v1", EventsExchange, "trip.#", Critical: false)
     ];
 

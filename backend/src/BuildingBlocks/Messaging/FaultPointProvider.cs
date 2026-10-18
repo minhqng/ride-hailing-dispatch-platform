@@ -7,6 +7,8 @@ public sealed class FaultPointProvider
 {
     public const string AfterCommitBeforeAck = "Consumer.AfterBusinessCommitBeforeAck";
     public const string AfterConfirmBeforeMark = "Outbox.AfterConfirmBeforeMarkSent";
+    public const string AfterPaymentEffect = "Payment.AfterEffectBeforeResponse";
+    public const string BeforePublish = "Publisher.BeforePublish";
     public const string BeforeNotificationSend = "Notification.BeforeSend";
     private readonly ConcurrentDictionary<string, Barrier> points = new(StringComparer.Ordinal);
     private readonly bool enabled;

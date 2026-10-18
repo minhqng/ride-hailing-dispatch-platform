@@ -1,0 +1,22 @@
+# Opt-in local W11 integration. OAuth file is supplied/rotated by deployment, never committed.
+services:
+  notification:
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      Registration__Enabled: "true"
+      Auth__Issuer: ${AUTH_ISSUER:?set Auth issuer}
+      Auth__Audience: ${AUTH_AUDIENCE:?set Auth audience}
+      Auth__SigningKey: ${AUTH_SIGNING_KEY:?supply signing key through environment}
+      Messaging__Enabled: "true"
+      Messaging__Host: rabbitmq
+      Messaging__Username: ${RABBITMQ_USER:-ride}
+      Messaging__Password: ${RABBITMQ_PASSWORD:?set broker password}
+      Fcm__ProjectId: ${FCM_PROJECT_ID:?set Firebase project}
+      Fcm__AccessTokenFile: /run/secrets/fcm/access-token
+    volumes:
+      - type: bind
+        source: ${FCM_SECRET_DIRECTORY:?supply secret directory outside repository}
+        target: /run/secrets/fcm
+        read_only: true
+    ports:
+      - "127.0.0.1:8086:8080"
