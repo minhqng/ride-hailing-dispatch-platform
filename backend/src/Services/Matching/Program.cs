@@ -46,7 +46,12 @@ if (matchingDbConfigured)
     // service: unresolvable without ConnectionStrings:MatchingDatabase.
     // Uses the shared TimeProvider singleton for updated_at.
     builder.Services.AddScoped<MatchingAttemptClaimService>();
+    builder.Services.AddScoped<MatchingReservationExecutionService>();
 }
+// Explicitly disabled until authenticated Driver transport and Trip permission
+// are integrated. DRIVER_BASE_URL cannot enable reservation side effects.
+builder.Services.AddSingleton<IDriverReservationAuthority, UnavailableDriverReservationAuthority>();
+builder.Services.AddSingleton<ICandidateStartGate, UnavailableCandidateStartGate>();
 builder.Services.AddSingleton(new MatchingRedisOptions());
 // B-W05-03: server-side policy only. Validated at startup so bad static
 // config fails deployment, never random per-request calls.
