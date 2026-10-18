@@ -8,8 +8,8 @@ Ordinary POST replay returns the canonical current result and never retries work
 
 `Contracts/PaymentContracts.cs` defines six v1 events and a safe receipt view.
 Events are recorded in `payment_events` in the same transaction as state; event
-identity is stable for an operation/state. Broker publishing requires a later
-Outbox relay; no best-effort publish is used as a substitute for that relay.
+identity is stable for an operation/state. With Messaging:Enabled, the durable Outbox relay publishes these events and marks sent only
+after confirm. Unknown results retain the same messageId for delayed replay.
 
 Receipt PENDING/CAPTURE_PENDING means checking status, never definite failure.
 The amount/currency originate in the trusted Trip/Fare request, not mobile input.
