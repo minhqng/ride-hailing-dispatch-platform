@@ -38,3 +38,15 @@ CREATE TABLE IF NOT EXISTS payment_events (
 ALTER TABLE payment_operations ADD COLUMN IF NOT EXISTS attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count >= 0);
 UPDATE payment_operations SET attempt_count = 1
 WHERE attempt_count = 0 AND (state <> 'NotStarted' OR provider_error_code IS NOT NULL);
+
+-- Service-local inbox. Receipt, operation and staged result share one transaction.
+CREATE TABLE IF NOT EXISTS processed_messages (
+    consumer text NOT NULL,
+    message_id uuid NOT NULL,
+    fingerprint text NOT NULL,
+    operation_key text NOT NULL REFERENCES payment_operations(operation_key),
+    correlation_id text NOT NULL,
+    causation_id text NULL,
+    committed_at timestamptz NOT NULL,
+    PRIMARY KEY (consumer, message_id)
+);
