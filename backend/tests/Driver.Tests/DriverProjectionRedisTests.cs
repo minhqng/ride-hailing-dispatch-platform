@@ -346,6 +346,7 @@ public sealed class DriverProjectionRedisTests
         await _host.FlushAsync();
         await _host.Db.HashSetAsync(_host.MetaKey("d-cor"), new[]
         {
+            new HashEntry("projectionAuthority", RedisProjectionFunction.AuthorityDomain),
             new HashEntry("derivedStatus", "RESERVED"),
             new HashEntry("aggregateVersion", "9"),
             new HashEntry("capturedAt", T0),
@@ -369,6 +370,7 @@ public sealed class DriverProjectionRedisTests
         await _host.FlushAsync();
         await _host.Db.HashSetAsync(_host.MetaKey("d-corv"), new[]
         {
+            new HashEntry("projectionAuthority", RedisProjectionFunction.AuthorityDomain),
             new HashEntry("derivedStatus", "RESERVED"),
             new HashEntry("aggregateVersion", "not-a-version"),
             new HashEntry("capturedAt", T0),
@@ -393,6 +395,7 @@ public sealed class DriverProjectionRedisTests
         await _host.FlushAsync();
         await _host.Db.HashSetAsync(_host.MetaKey("d-heal"), new[]
         {
+            new HashEntry("projectionAuthority", RedisProjectionFunction.AuthorityDomain),
             new HashEntry("derivedStatus", "AVAILABLE"),
             new HashEntry("aggregateVersion", "5"),
             new HashEntry("capturedAt", "garbage"),

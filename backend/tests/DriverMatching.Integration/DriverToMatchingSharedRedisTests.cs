@@ -14,9 +14,19 @@ namespace DriverMatching.Integration;
 public sealed class DriverToMatchingSharedRedisTests : IAsyncLifetime
 {
     private readonly SharedRedisHost _redis = new();
+    private readonly SharedPostgresHost _postgres = new();
 
-    public Task InitializeAsync() => _redis.InitializeAsync();
-    public Task DisposeAsync() => _redis.DisposeAsync();
+    public async Task InitializeAsync()
+    {
+        await _postgres.InitializeAsync();
+        await _redis.InitializeAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _redis.DisposeAsync();
+        await _postgres.DisposeAsync();
+    }
 
     private static double MetersNorth(double meters) => 10.7620 + meters / 111320.0;
     private const double PickupLon = 106.6820;
@@ -24,7 +34,7 @@ public sealed class DriverToMatchingSharedRedisTests : IAsyncLifetime
 
     private HttpClient DriverClient(string driverId, out SharedDriverApiFactory factory)
     {
-        factory = new SharedDriverApiFactory(_redis.Mux);
+        factory = new SharedDriverApiFactory(_redis.Mux, _postgres.ConnectionString);
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Test-Sub", driverId);
         client.DefaultRequestHeaders.Add("X-Test-Role", "Driver");
@@ -44,6 +54,7 @@ public sealed class DriverToMatchingSharedRedisTests : IAsyncLifetime
     {
         await _redis.FlushAsync();
         var driverId = $"W5-X-{Guid.NewGuid():N}";
+        await _postgres.SeedOfflineAsync(driverId);
         using var client = DriverClient(driverId, out var factory);
         using (factory)
         {

@@ -60,8 +60,10 @@ public sealed class DriverMigrationTests
         // Expected constraint/index inventory.
         Assert.Equal(1, await CountAsync(
             "SELECT count(*) FROM pg_constraint WHERE conname = 'PK_drivers'"));
-        Assert.Equal(3, await CountAsync(
+        Assert.Equal(4, await CountAsync(
             "SELECT count(*) FROM pg_constraint WHERE conname LIKE 'CK_drivers\\_%' ESCAPE '\\'"));
+        Assert.Equal(1, await CountAsync(
+            "SELECT count(*) FROM pg_constraint WHERE conname = 'CK_drivers_lifecycle_fence_shape'"));
         Assert.Equal(1, await CountAsync(
             "SELECT count(*) FROM pg_indexes WHERE indexname = 'UQ_drivers_reservation_id'"));
         Assert.Equal(1, await CountAsync(
