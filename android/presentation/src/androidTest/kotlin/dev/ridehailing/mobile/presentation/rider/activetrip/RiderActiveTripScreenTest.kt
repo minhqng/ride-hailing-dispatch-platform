@@ -1,5 +1,8 @@
 package dev.ridehailing.mobile.presentation.rider.activetrip
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.performScrollTo
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -9,8 +12,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumented Compose proofs for the A-W05 Rider active-trip states
- * (A-W05-M02). Renders [RiderActiveTripScreenContent] per state with
+ * Instrumented Compose proofs for Rider active-trip, W7 cancellation and
+ * W8 progressive matching states. Renders [RiderActiveTripScreenContent] with
  * semantic/text selectors per D policy (D-W02-08); no testTag usage.
  * Requires a device/emulator; ViewModel unit tests carry the state-machine
  * proof.
@@ -34,15 +37,59 @@ class RiderActiveTripScreenTest {
         fareCurrency = "VND"
     )
 
+    private var installed = false
+    private val renderedState = mutableStateOf<RiderActiveTripUiState>(RiderActiveTripUiState.Loading)
+    private var actionHandler: (RiderActiveTripUiAction) -> Unit = {}
+
     private fun setContent(
         uiState: RiderActiveTripUiState,
         onAction: (RiderActiveTripUiAction) -> Unit = {}
     ) {
-        composeTestRule.setContent {
-            RideHailingTheme {
-                RiderActiveTripScreenContent(uiState = uiState, onAction = onAction)
+        if (installed) {
+            composeTestRule.runOnIdle {
+                actionHandler = onAction
+                renderedState.value = uiState
             }
+        } else {
+            actionHandler = onAction
+            renderedState.value = uiState
+            composeTestRule.setContent {
+                RideHailingTheme {
+                    RiderActiveTripScreenContent(uiState = renderedState.value, onAction = { actionHandler(it) })
+                }
+            }
+            installed = true
         }
+    }
+
+    @Test
+    fun cancelConfirmation_dispatchesOnlyExplicitConfirmation() {
+        val actions = mutableListOf<RiderActiveTripUiAction>()
+        setContent(RiderActiveTripUiState.CancelConfirm(RiderActiveTripUiState.Matching(info())), actions::add)
+        composeTestRule.onNodeWithText("Cancel this ride?").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Confirm cancellation").performScrollTo().performClick()
+        assertEquals(listOf(RiderActiveTripUiAction.ConfirmCancel), actions)
+    }
+
+    @Test
+    fun cancellingAndConflict_doNotPretendCancellationSucceeded() {
+        val matching = RiderActiveTripUiState.Matching(info())
+        setContent(RiderActiveTripUiState.Cancelling(matching))
+        composeTestRule.onNodeWithText("Checking cancellation…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Confirm cancellation").assertDoesNotExist()
+        setContent(RiderActiveTripUiState.CancelConflict(matching))
+        composeTestRule.onNodeWithText("Ride already advanced").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Cancellation was not applied. Review the current ride status.").assertIsDisplayed()
+    }
+
+    @Test
+    fun progressiveSearch_rendersServerStageAndUnknownOutcome() {
+        setContent(RiderActiveTripUiState.Matching(info().copy(matchingStage = "S1", matchingStatus = "OPEN")))
+        composeTestRule.onNodeWithText("Expanding search…").assertIsDisplayed()
+        setContent(RiderActiveTripUiState.Matching(info().copy(matchingStage = "S2", matchingStatus = "EXHAUSTED")))
+        composeTestRule.onNodeWithText("Checking search outcome…").assertIsDisplayed()
+        setContent(RiderActiveTripUiState.Matching(info().copy(matchingStage = "S2", matchingStatus = "UNKNOWN")))
+        composeTestRule.onNodeWithText("Recovering search status…").assertIsDisplayed()
     }
 
     @Test
@@ -104,9 +151,7 @@ class RiderActiveTripScreenTest {
 
         composeTestRule.onNodeWithText("Refresh status").performClick()
 
-        assert(actions.any { it is RiderActiveTripUiAction.Refresh }) {
-            "Expected Refresh, got $actions."
-        }
+        assertEquals(listOf(RiderActiveTripUiAction.Refresh), actions)
     }
 
     @Test
@@ -159,8 +204,6 @@ class RiderActiveTripScreenTest {
         composeTestRule.onNodeWithText("Network connection is unavailable.").assertIsDisplayed()
         composeTestRule.onNodeWithText("Driver reference: driver-w05-a").assertIsDisplayed()
         composeTestRule.onNodeWithText("Retry status check").performClick()
-        assert(actions.any { it is RiderActiveTripUiAction.Refresh }) {
-            "Expected Refresh, got $actions."
-        }
+        assertEquals(listOf(RiderActiveTripUiAction.Refresh), actions)
     }
 }
