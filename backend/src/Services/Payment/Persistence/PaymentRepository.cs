@@ -8,7 +8,7 @@ using Payment.Domain;
 
 namespace Payment.Persistence;
 
-public sealed class PaymentRepository(NpgsqlDataSource dataSource)
+public sealed class PaymentRepository(NpgsqlDataSource dataSource, FaultPointProvider? faults = null)
 {
     private const string Columns = """
         id, operation_key AS "OperationKey", trip_id AS "TripId",
@@ -125,6 +125,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
                     message.CorrelationId, message.CausationId, Now = now }, transaction, cancellationToken: cancellationToken));
         }
         await transaction.CommitAsync(cancellationToken);
+        if (faults is not null) await faults.HitAsync(FaultPointProvider.AfterPaymentEffect, cancellationToken);
         PaymentTelemetry.Record(result, mode);
         return result;
     }

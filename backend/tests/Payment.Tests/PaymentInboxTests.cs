@@ -15,6 +15,20 @@ public sealed class PaymentInboxTests(PaymentFixture database) : IClassFixture<P
     }
 
     [Fact]
+    public async Task Named_post_effect_fault_loses_response_but_same_key_reconcile_survives()
+    {
+        var faults = new FaultPointProvider("Testing", true);
+        var barrier = faults.Arm(FaultPointProvider.AfterPaymentEffect, TimeSpan.FromSeconds(10));
+        var message = Message();
+        var handling = new PaymentMessageHandler(new(database.Source, faults)).HandleAsync(message, default);
+        await barrier.Reached.WaitAsync(TimeSpan.FromSeconds(5)); barrier.Fail();
+        await Assert.ThrowsAsync<IOException>(() => handling);
+        await new PaymentMessageHandler(new(database.Source)).HandleAsync(message, default);
+        Assert.Equal("AUTHORIZED", (await new PaymentRepository(database.Source).ReconcileAsync(message.Payload.OperationKey)).Outcome);
+        Assert.Equal(1, (await new PaymentRepository(database.Source).GetAsync(message.Payload.OperationKey, default))!.AttemptCount);
+    }
+
+    [Fact]
     public async Task Concurrent_duplicate_and_changed_content_have_one_atomic_effect()
     {
         var handler = new PaymentMessageHandler(new(database.Source));
