@@ -1,0 +1,225 @@
+using System.Data;
+using Matching.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Matching.Application;
+
+/// <summary>Bounded, explicitly invoked local workflow; no worker or HTTP entrypoint.
+/// Every database scope ends before authority/gate I/O. Only the fresh claim winner
+/// starts a command; recovery queries an existing identity and may retry it once.</summary>
+public sealed class MatchingReservationExecutionService(
+    DbContextOptions<MatchingDbContext> options,
+    MatchingAttemptClaimService claims,
+    IDriverReservationAuthority authority,
+    ICandidateStartGate gate,
+    TimeProvider clock)
+{
+    private static readonly TimeSpan AuthorityBudget = TimeSpan.FromSeconds(5);
+
+    public Task<AttemptExecutionOutcome> StartAsync(Guid tripId, int round, int ordinal, CancellationToken ct = default) =>
+        WithLocalFailureSemanticsAsync(() => StartCoreAsync(tripId, round, ordinal, ct), ct);
+
+    private async Task<AttemptExecutionOutcome> StartCoreAsync(Guid tripId, int round, int ordinal, CancellationToken ct)
+    {
+        if (tripId == Guid.Empty || round < 0 || ordinal < 0)
+            return new(AttemptExecutionKind.ValidationFailure, "invalid-attempt-key");
+
+        // Permission is never inferred from a Matching-local row. This is not a
+        // distributed cancellation lock; late ownership still requires Trip cleanup.
+        using var permissionBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        permissionBudget.CancelAfter(AuthorityBudget);
+        CandidateStartVerdict permission;
+        try
+        {
+            permission = await gate.CheckAsync(tripId, round, permissionBudget.Token).WaitAsync(permissionBudget.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return new(AttemptExecutionKind.NotPermitted, "candidate-start-permission-timeout");
+        }
+        catch (TimeoutException)
+        {
+            return new(AttemptExecutionKind.NotPermitted, "candidate-start-permission-timeout");
+        }
+        catch (HttpRequestException)
+        {
+            return new(AttemptExecutionKind.NotPermitted, "candidate-start-permission-unavailable");
+        }
+        if (permission != CandidateStartVerdict.Permitted)
+            return new(AttemptExecutionKind.NotPermitted, "candidate-start:" + permission);
+
+        var claim = await claims.TryClaimAsync(tripId, round, ordinal, ct);
+        if (claim is not MatchingAttemptClaimOutcome.Claimed won)
+            return new(claim is MatchingAttemptClaimOutcome.DependencyUnavailable
+                ? AttemptExecutionKind.DependencyUnavailable : AttemptExecutionKind.LocalState, claim.GetType().Name);
+
+        var snapshot = await InspectAsync(won.Attempt, ct);
+        if (snapshot is null)
+            return new(AttemptExecutionKind.InvariantError, "claimed-attempt-missing", won.Attempt);
+        if (snapshot.Status != MatchingAttemptStatuses.InFlight)
+            return new(AttemptExecutionKind.StaleObservation, "claim-state-changed", won.Attempt, snapshot.Status);
+        return await InteractAsync(snapshot, queryFirst: false, retryNotObserved: false, ct);
+    }
+
+    public Task<AttemptExecutionOutcome> ReconcileAsync(Guid tripId, int round, int ordinal,
+        bool retryNotObserved = false, CancellationToken ct = default) =>
+        WithLocalFailureSemanticsAsync(() => ReconcileCoreAsync(tripId, round, ordinal, retryNotObserved, ct), ct);
+
+    private async Task<AttemptExecutionOutcome> ReconcileCoreAsync(Guid tripId, int round, int ordinal,
+        bool retryNotObserved, CancellationToken ct)
+    {
+        var inspection = await claims.InspectAttemptAsync(tripId, round, ordinal, ct);
+        if (inspection is not MatchingAttemptInspectOutcome.Found found)
+            return new(inspection switch
+            {
+                MatchingAttemptInspectOutcome.ValidationFailure => AttemptExecutionKind.ValidationFailure,
+                MatchingAttemptInspectOutcome.DependencyUnavailable => AttemptExecutionKind.DependencyUnavailable,
+                _ => AttemptExecutionKind.LocalState
+            }, inspection.GetType().Name);
+        var view = found.Attempt;
+        var id = new ClaimedAttempt(view.TripId, view.MatchingRound, view.Ordinal, view.DriverId, view.ReservationId, view.ObservedDriverVersion);
+        var snapshot = await InspectAsync(id, ct);
+        if (snapshot is null)
+            return new(AttemptExecutionKind.InvariantError, "inspected-attempt-missing", id);
+        if (snapshot.Status is not (MatchingAttemptStatuses.InFlight or MatchingAttemptStatuses.Unknown))
+            return new(AttemptExecutionKind.LocalState, "no-reconciliation-required", id, snapshot.Status);
+        // Reconciliation does not check candidate permission. Cancellation cannot
+        // erase uncertainty; Driver's existing R must still be observed.
+        return await InteractAsync(snapshot, queryFirst: true, retryNotObserved, ct);
+    }
+
+    private sealed record Snapshot(ClaimedAttempt Identity, string Status, DateTime UpdatedAt);
+
+    private static async Task<AttemptExecutionOutcome> WithLocalFailureSemanticsAsync(
+        Func<Task<AttemptExecutionOutcome>> execute, CancellationToken ct)
+    {
+        try { return await execute(); }
+        catch (Exception ex) when (MatchingAttemptClaimService.IsCallerCanceledQuery(ex, ct))
+        {
+            ct.ThrowIfCancellationRequested();
+            throw;
+        }
+        catch (Exception ex) when (MatchingAttemptClaimService.IsConnectionFailure(ex, ct))
+        {
+            return new(AttemptExecutionKind.DependencyUnavailable, "matching-db:operation-unconfirmed-inspect-same-attempt");
+        }
+    }
+
+    private async Task<Snapshot?> InspectAsync(ClaimedAttempt id, CancellationToken ct)
+    {
+        await using var db = new MatchingDbContext(options);
+        var row = await db.MatchingAttempts.AsNoTracking().SingleOrDefaultAsync(a =>
+            a.TripId == id.TripId && a.MatchingRound == id.MatchingRound && a.Ordinal == id.Ordinal, ct);
+        if (row is null) return null;
+        if (!SameIdentity(row, id)) throw new InvalidOperationException("Durable attempt identity changed.");
+        return new(id, row.Status, row.UpdatedAt);
+    }
+
+    private async Task<AttemptExecutionOutcome> InteractAsync(Snapshot snapshot, bool queryFirst, bool retryNotObserved, CancellationToken ct)
+    {
+        ReservationEvidence evidence;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(AuthorityBudget);
+        try
+        {
+            if (queryFirst)
+            {
+                var reply = await authority.QueryAsync(snapshot.Identity, budget.Token).WaitAsync(budget.Token);
+                evidence = ReservationEvidence.Query(snapshot.Identity, reply);
+                if (retryNotObserved && reply is ReservationQueryReply.NotObserved && evidence.Kind == AttemptExecutionKind.Unresolved &&
+                    await gate.CheckAsync(snapshot.Identity.TripId, snapshot.Identity.MatchingRound, budget.Token).WaitAsync(budget.Token)
+                        == CandidateStartVerdict.Permitted)
+                {
+                    // Existing operation only, exactly one reserve per invocation.
+                    // Negative retry replies never erase a possibly committed R.
+                    var retry = await authority.ReserveAsync(snapshot.Identity, budget.Token).WaitAsync(budget.Token);
+                    evidence = ReservationEvidence.Reserve(snapshot.Identity, retry);
+                }
+            }
+            else
+            {
+                var reply = await authority.ReserveAsync(snapshot.Identity, budget.Token).WaitAsync(budget.Token);
+                evidence = ReservationEvidence.Reserve(snapshot.Identity, reply);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Never classify caller cancellation as remote rejection. If this
+            // bounded best-effort write cannot commit, IN_FLIGHT still fences D2.
+            using var cleanup = new CancellationTokenSource(AuthorityBudget);
+            await FinalizeAsync(snapshot, ReservationEvidence.Unresolved("caller-cancelled:remote-effect-unknown"), cleanup.Token);
+            throw;
+        }
+        catch (OperationCanceledException) when (budget.IsCancellationRequested)
+        {
+            evidence = ReservationEvidence.Unresolved("authority-timeout:remote-effect-unknown");
+        }
+        catch (TimeoutException)
+        {
+            evidence = ReservationEvidence.Unresolved("transport-timeout:remote-effect-unknown");
+        }
+        catch (HttpRequestException)
+        {
+            evidence = new(null, AttemptExecutionKind.DependencyUnavailable, "degraded:driver-transport-unavailable");
+        }
+        return await FinalizeAsync(snapshot, evidence, ct);
+    }
+
+    private async Task<AttemptExecutionOutcome> FinalizeAsync(Snapshot snapshot, ReservationEvidence evidence, CancellationToken ct)
+    {
+        var id = snapshot.Identity;
+        try
+        {
+            await using var db = new MatchingDbContext(options);
+            await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+            var status = await MatchingAttemptClaimService.LockRoundAsync(db, id.TripId, id.MatchingRound, ct);
+            if (status != MatchingRoundStatuses.Processing)
+                return new(AttemptExecutionKind.StaleObservation, "round-no-longer-eligible", id);
+            var rows = await db.MatchingAttempts.AsNoTracking().Where(a =>
+                a.TripId == id.TripId && a.MatchingRound == id.MatchingRound).OrderBy(a => a.Ordinal).ToListAsync(ct);
+            if (rows.Where((row, index) => row.Ordinal != index).Any())
+                return new(AttemptExecutionKind.InvariantError, "non-dense-ledger", id);
+            var row = rows.SingleOrDefault(a => a.Ordinal == id.Ordinal);
+            if (row is null || !SameIdentity(row, id))
+                return new(AttemptExecutionKind.InvariantError, "finalization-binding-mismatch", id);
+            if (row.Status is MatchingAttemptStatuses.Reserved or MatchingAttemptStatuses.Rejected)
+                return new(row.Status == evidence.TerminalStatus ? evidence.Kind : AttemptExecutionKind.StaleObservation,
+                    "durable-decision-preserved", id, row.Status, evidence.DriverVersion);
+            if (row.Status != snapshot.Status || row.UpdatedAt != snapshot.UpdatedAt)
+                return new(AttemptExecutionKind.StaleObservation, "attempt-changed-during-authority-call", id, row.Status);
+            if (row.Status is not (MatchingAttemptStatuses.InFlight or MatchingAttemptStatuses.Unknown) ||
+                rows.Any(a => a.Ordinal < id.Ordinal && a.Status != MatchingAttemptStatuses.Rejected) ||
+                rows.Any(a => a.Ordinal != id.Ordinal && a.Status is MatchingAttemptStatuses.InFlight or MatchingAttemptStatuses.Unknown or MatchingAttemptStatuses.Reserved))
+                return new(AttemptExecutionKind.InvariantError, "finalization-ordering-violation", id, row.Status);
+            var next = evidence.TerminalStatus ?? MatchingAttemptStatuses.Unknown;
+            if (next != row.Status)
+            {
+                var now = clock.GetUtcNow().UtcDateTime;
+                var changed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE matching_attempts SET status = {next}, updated_at = {now}
+                    WHERE trip_id = {id.TripId} AND matching_round = {id.MatchingRound} AND ordinal = {id.Ordinal}
+                    AND driver_id = {id.DriverId} AND reservation_id = {id.ReservationId}
+                    AND observed_driver_version = {id.ObservedDriverVersion} AND status = {snapshot.Status}
+                    AND updated_at = {snapshot.UpdatedAt}
+                    """, ct);
+                if (changed != 1) throw new InvalidOperationException("Guarded finalization did not update exactly one attempt.");
+            }
+            await tx.CommitAsync(ct);
+            return new(evidence.Kind, evidence.Reason, id, next, evidence.DriverVersion);
+        }
+        catch (Exception ex) when (MatchingAttemptClaimService.IsCallerCanceledQuery(ex, ct))
+        {
+            ct.ThrowIfCancellationRequested();
+            throw;
+        }
+        catch (Exception ex) when (MatchingAttemptClaimService.IsConnectionFailure(ex, ct))
+        {
+            // Includes commit-ack ambiguity: inspect the SAME attempt later.
+            return new(AttemptExecutionKind.DependencyUnavailable, "matching-db:commit-unconfirmed-inspect-same-attempt", id);
+        }
+    }
+
+    private static bool SameIdentity(MatchingAttemptRecord row, ClaimedAttempt id) =>
+        row.TripId == id.TripId && row.MatchingRound == id.MatchingRound && row.Ordinal == id.Ordinal &&
+        row.DriverId == id.DriverId && row.ReservationId == id.ReservationId && row.ObservedDriverVersion == id.ObservedDriverVersion;
+}
