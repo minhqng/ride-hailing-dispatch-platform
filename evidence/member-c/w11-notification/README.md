@@ -20,3 +20,6 @@ fault endpoint are introduced. Evidence collector reads local artifacts and Git 
 
 User scope on 2026-10-18: complete code and local verification first; no Firebase project/device is available.
 Live FCM/device delivery is explicitly deferred, not a failed local acceptance test.
+
+`notification_delivery_audit` exposes outcome/attempt metadata only. A real restricted-role test proves
+SELECT works while token reads and UPDATE are denied. Deployment grants SELECT on this view only.

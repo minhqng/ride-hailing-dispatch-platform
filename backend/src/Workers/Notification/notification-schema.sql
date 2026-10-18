@@ -34,3 +34,8 @@ CREATE TABLE IF NOT EXISTS notification_jobs (
     PRIMARY KEY(notification_id,installation_id)
 );
 CREATE INDEX IF NOT EXISTS ix_notification_jobs_pending ON notification_jobs(next_attempt_at) WHERE state='Pending';
+
+-- Safe read-only auditor surface. Deployment grants SELECT on this view only.
+CREATE OR REPLACE VIEW notification_delivery_audit AS
+SELECT notification_id, installation_id, state, attempts, next_attempt_at, updated_at
+FROM notification_jobs;

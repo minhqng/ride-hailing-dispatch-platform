@@ -77,7 +77,7 @@ public sealed class NotificationStoreTests
         Assert.Equal(3, stale.AttemptCount);
         await using var verify = await dataSource.OpenConnectionAsync();
         var tables = (await Dapper.SqlMapper.QueryAsync<string>(verify,
-            "SELECT table_name FROM information_schema.tables WHERE table_schema='public'")).ToArray();
+            "SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")).ToArray();
         Assert.Equal(new[] { "device_registrations", "notification_deliveries", "notification_inbox", "notification_jobs" }, tables.Order().ToArray());
         await Assert.ThrowsAsync<InvalidOperationException>(() => repository.RecordAttemptAsync(
             "event-1", "other-trip", "TRIP_UPDATED", DateTimeOffset.UtcNow, CancellationToken.None));
