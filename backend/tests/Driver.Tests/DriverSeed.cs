@@ -7,6 +7,18 @@ namespace Driver.Tests;
 // plain EF inserts (test setup only) — never the production locking path.
 internal static class DriverSeed
 {
+    public static async Task SeedOfflineAsync(
+        DbContextOptions<DriverDbContext> options,
+        string driverId,
+        int version,
+        CancellationToken ct = default)
+    {
+        await using var db = new DriverDbContext(options);
+        db.Drivers.Add(DriverRecord.Create(
+            driverId, DriverRowStatuses.Offline, version, null, null, DriverBuilders.T0.UtcDateTime));
+        await db.SaveChangesAsync(ct);
+    }
+
     public static async Task SeedAvailableAsync(
         DbContextOptions<DriverDbContext> options,
         string driverId,
