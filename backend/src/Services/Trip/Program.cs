@@ -1,7 +1,7 @@
 // Trip Slice-2 host: Slice-1 domain authority + CreateRide correctness
 // boundary (authenticated Rider, idempotent atomic create, one-active-Rider
-// DB enforcement, snapshot/error semantics). Cancellation cleanup  is the only outbound side effect this host may own: a
-// durable, lease-claimed executor for committed trip_cleanup_intents rows.
+// DB enforcement, snapshot/error semantics). Integration side effects
+// use durable service-owned intents when Messaging:Enabled is configured.
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;

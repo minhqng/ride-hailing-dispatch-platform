@@ -12,6 +12,18 @@ public sealed class TripMessageWorker(IConfiguration configuration, IServiceScop
     private int connected;
     public bool IsReady => Volatile.Read(ref connected) == 3;
 
+    private static async Task RelayAsync(DbContextOptions<TripDbContext> options, ConfirmedPublisher publisher, CancellationToken ct)
+    {
+        var relay = new TripOutbox(options);
+        while (!ct.IsCancellationRequested)
+        {
+            if (!publisher.IsOpen) throw new IOException("Trip publisher channel closed.");
+            if (!await relay.DispatchOneAsync((exchange, key, message, token) =>
+                publisher.PublishAsync(exchange, key, message, token), ct))
+                await Task.Delay(TimeSpan.FromMilliseconds(250), ct);
+        }
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         for (var attempt = 1; ; attempt++)
@@ -34,9 +46,11 @@ public sealed class TripMessageWorker(IConfiguration configuration, IServiceScop
                 await using (var channel = await connection.CreateChannelAsync(cancellationToken: run.Token))
                     await RabbitTopologyV1.DeclareAsync(channel, run.Token);
                 var handler = scope.ServiceProvider.GetRequiredService<TripMessageHandler>();
+                await using var publisher = await ConfirmedPublisher.CreateAsync(connection, run.Token);
                 var consumers = new[] { "trip.driver.events.v1", "trip.matching.events.v1", "trip.payment.events.v1" }
                     .Select(queue => ManualAckConsumer.RunAsync<JsonElement>(connection, queue, handler.HandleAsync, run.Token,
-                        onSubscribed: () => Interlocked.Increment(ref connected))).ToArray();
+                        onSubscribed: () => Interlocked.Increment(ref connected))).Append(RelayAsync(
+                        scope.ServiceProvider.GetRequiredService<DbContextOptions<TripDbContext>>(), publisher, run.Token)).ToArray();
                 try { await await Task.WhenAny(consumers); }
                 finally
                 {
