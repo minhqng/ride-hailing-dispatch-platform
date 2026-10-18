@@ -1,3 +1,5 @@
+using RideHailing.Messaging;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Payment.Contracts;
 using Dapper;
@@ -21,6 +23,15 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
         string? authorizationOperationKey = null, CancellationToken cancellationToken = default)
         => await ExecuteCoreAsync(operationKey, tripId, type, amountMinor, currency, mode, now, delay,
             authorizationOperationKey, false, cancellationToken);
+
+    public Task<PaymentCommandResult> ExecuteMessageAsync(MessageEnvelopeV1<PaymentMessage> message,
+        PaymentOperationType type, CancellationToken ct)
+    {
+        var request = message.Payload;
+        return ExecuteCoreAsync(request.OperationKey, request.TripId, type, request.AmountMinor,
+            request.Currency, PaymentProviderMode.Success, DateTimeOffset.UtcNow, null,
+            request.AuthorizationOperationKey, false, ct, message);
+    }
 
     public async Task<PaymentCommandResult?> RetryAsync(string operationKey, PaymentProviderMode mode,
         CancellationToken cancellationToken = default)
@@ -47,7 +58,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
     private async Task<PaymentCommandResult> ExecuteCoreAsync(string operationKey, Guid tripId,
         PaymentOperationType type, long amountMinor, string currency, PaymentProviderMode mode,
         DateTimeOffset now, TimeSpan? delay, string? authorizationOperationKey, bool retry,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, MessageEnvelopeV1<PaymentMessage>? message = null)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -58,6 +69,22 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
         var rows = await connection.QueryAsync<PaymentOperationRow>(new CommandDefinition(
             $"SELECT {Columns} FROM payment_operations WHERE trip_id=@TripId OR operation_key=@OperationKey",
             new { TripId = tripId, OperationKey = operationKey }, transaction, cancellationToken: cancellationToken));
+        var fingerprint = message is null ? null : Convert.ToHexString(SHA256.HashData(
+            JsonSerializer.SerializeToUtf8Bytes(new { message.MessageType, message.AggregateId, message.AggregateVersion, message.Payload })));
+        if (message is not null)
+        {
+            var saved = await connection.QuerySingleOrDefaultAsync<string>(new CommandDefinition(
+                "SELECT fingerprint FROM processed_messages WHERE consumer='payment.commands.v1' AND message_id=@Id",
+                new { Id = message.MessageId }, transaction, cancellationToken: cancellationToken));
+            if (saved is not null)
+            {
+                if (saved != fingerprint) throw new MessageHandlingException(FailureClass.DomainConflict);
+                var existing = rows.Single(x => x.OperationKey == operationKey).ToDomain().CurrentResult();
+                await transaction.CommitAsync(cancellationToken);
+                MessagingMetrics.Duplicate.Add(1);
+                return existing;
+            }
+        }
         var ledger = new PaymentDatabase(rows.Select(x => x.ToDomain()));
         var result = retry ? ledger.Retry(operationKey, mode, now, delay)
             : ledger.Execute(operationKey, tripId, type, amountMinor, currency, mode, now, delay, authorizationOperationKey);
@@ -82,6 +109,16 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource)
                     """, new { paymentEvent.MessageId, paymentEvent.OperationId, paymentEvent.MessageType,
                         Payload = JsonSerializer.Serialize(paymentEvent, new JsonSerializerOptions(JsonSerializerDefaults.Web)),
                         paymentEvent.OccurredAt }, transaction, cancellationToken: cancellationToken));
+        }
+        if (message is not null)
+        {
+            if (result.Disposition == PaymentCommandDisposition.Conflict)
+                throw new MessageHandlingException(FailureClass.DomainConflict);
+            await connection.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO processed_messages(consumer,message_id,fingerprint,operation_key,correlation_id,causation_id,committed_at)
+                VALUES ('payment.commands.v1',@MessageId,@Fingerprint,@OperationKey,@CorrelationId,@CausationId,@Now)
+                """, new { message.MessageId, Fingerprint = fingerprint, OperationKey = operationKey,
+                    message.CorrelationId, message.CausationId, Now = now }, transaction, cancellationToken: cancellationToken));
         }
         await transaction.CommitAsync(cancellationToken);
         PaymentTelemetry.Record(result, mode);
