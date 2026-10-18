@@ -3,6 +3,7 @@ package dev.ridehailing.mobile.di
 import android.content.Context
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.di.DataModule
+import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.auth.SessionProvider
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
@@ -24,6 +25,7 @@ interface AppContainer {
     val recoveryPreferencesRepository: RecoveryPreferencesRepository
     val transportConfig: TransportConfig
     val driverLocationSource: DriverLocationSource
+    val driverLifecycleSessionStore: DriverLifecycleSessionStore
     val locationServicesChecker: LocationServicesChecker
     val driverRepository: DriverRepository
     val driverLocationUploader: DriverLocationUploader
@@ -38,17 +40,23 @@ class DefaultAppContainer(
     context: Context,
     override val transportConfig: TransportConfig = TransportConfig()
 ) : AppContainer {
-    override val authRepository: AuthRepository = DataModule.createAuthRepository()
+    // The durable lifecycle store is composed first: logout invalidation is
+    // wired into the auth repository and the stores guard both the Driver
+    // repository and the location source (D-W09-05). No production factory
+    // may silently fall back to an in-memory identity.
+    override val driverLifecycleSessionStore: DriverLifecycleSessionStore =
+        DataModule.createDriverLifecycleSessionStore(context)
+    override val authRepository: AuthRepository = DataModule.createAuthRepository(driverLifecycleSessionStore)
     override val sessionProvider: SessionProvider = authRepository
     override val tripRepository: TripRepository = DataModule.createTripRepository(transportConfig)
     override val recoveryPreferencesRepository: RecoveryPreferencesRepository =
         DataModule.createRecoveryPreferencesRepository(context)
     override val driverLocationSource: DriverLocationSource =
-        DataModule.createDriverLocationSource(context)
+        DataModule.createDriverLocationSource(context, driverLifecycleSessionStore)
     override val locationServicesChecker: LocationServicesChecker =
         DataModule.createLocationServicesChecker(context)
     override val driverRepository: DriverRepository =
-        DataModule.createDriverRepository(transportConfig, driverLocationSource)
+        DataModule.createDriverRepository(transportConfig, driverLocationSource, driverLifecycleSessionStore)
     override val driverLocationUploader: DriverLocationUploader =
         DataModule.createDriverLocationUploader(transportConfig)
     override val driverOfferRepository: DriverOfferRepository =

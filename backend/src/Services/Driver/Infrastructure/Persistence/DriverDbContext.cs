@@ -51,6 +51,11 @@ public sealed class DriverDbContext : DbContext
             entity.Property(r => r.ReservedTripId).HasColumnName("reserved_trip_id");
             entity.Property(r => r.CreatedAt).HasColumnName("created_at");
             entity.Property(r => r.UpdatedAt).HasColumnName("updated_at");
+            entity.Property(r => r.LifecycleSessionId).HasColumnName("lifecycle_session_id");
+            entity.Property(r => r.LifecycleSequenceNo).HasColumnName("lifecycle_sequence_no");
+            entity.Property(r => r.LifecycleMessageId).HasColumnName("lifecycle_message_id");
+            entity.Property(r => r.LifecycleCapturedAt).HasColumnName("lifecycle_captured_at");
+            entity.Property(r => r.LifecycleCommand).HasColumnName("lifecycle_command").HasMaxLength(16);
 
             // One reservation identity owns at most one driver row
             // (docs/01 §1.3 rule 2, RHI-001 fencing input). NULLs are
@@ -84,6 +89,13 @@ public sealed class DriverDbContext : DbContext
                 t.HasCheckConstraint(
                     "CK_drivers_reserved_requires_identity",
                     "status <> 'RESERVED' OR (reservation_id IS NOT NULL AND reserved_trip_id IS NOT NULL)");
+                t.HasCheckConstraint(
+                    "CK_drivers_lifecycle_fence_shape",
+                    "(lifecycle_session_id IS NULL AND lifecycle_sequence_no IS NULL AND " +
+                    "lifecycle_message_id IS NULL AND lifecycle_captured_at IS NULL AND lifecycle_command IS NULL) OR " +
+                    "(lifecycle_session_id IS NOT NULL AND lifecycle_sequence_no >= 0 AND " +
+                    "lifecycle_message_id IS NOT NULL AND lifecycle_captured_at IS NOT NULL AND " +
+                    "lifecycle_command IN ('GO_ONLINE', 'GO_OFFLINE'))");
             });
         });
 
