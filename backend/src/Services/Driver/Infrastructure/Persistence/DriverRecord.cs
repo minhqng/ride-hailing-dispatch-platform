@@ -35,6 +35,21 @@ public sealed class DriverRecord
 
     public DateTime UpdatedAt { get; private set; }
 
+    // Durable mobile lifecycle fence. These values are established only by a
+    // successful GoOnline command and advanced by a same-session GoOffline
+    // command. They are not location-projection metadata and never mint a
+    // Driver version; they let the authoritative transaction reject a delayed
+    // lifecycle command before it can overwrite a newer state.
+    public string? LifecycleSessionId { get; private set; }
+
+    public long? LifecycleSequenceNo { get; private set; }
+
+    public string? LifecycleMessageId { get; private set; }
+
+    public DateTime? LifecycleCapturedAt { get; private set; }
+
+    public string? LifecycleCommand { get; private set; }
+
     // EF Core materialization only.
     private DriverRecord()
     {

@@ -1,10 +1,14 @@
 using Driver.Infrastructure;
+using Driver.Application;
+using Driver.Infrastructure.Persistence;
 using Driver.Tests.TestAuth;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
 
 namespace Driver.Tests.Integration;
@@ -21,16 +25,44 @@ namespace Driver.Tests.Integration;
 public sealed class DriverApiFactory : WebApplicationFactory<Program>
 {
     private readonly IConnectionMultiplexer _mux;
+    private readonly string? _driverConnectionString;
 
-    public DriverApiFactory(IConnectionMultiplexer mux)
+    public DriverApiFactory(IConnectionMultiplexer mux, string? driverConnectionString = null)
     {
         _mux = mux;
+        _driverConnectionString = driverConnectionString;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        if (!string.IsNullOrWhiteSpace(_driverConnectionString))
+        {
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:DriverDatabase"] = _driverConnectionString,
+                }));
+        }
+
         builder.ConfigureTestServices(services =>
         {
+            if (!string.IsNullOrWhiteSpace(_driverConnectionString))
+            {
+                // Program deliberately does not register authority services
+                // without a production connection string. WebApplicationFactory
+                // config is established after that startup decision, so the
+                // test host supplies the same Driver-owned graph explicitly.
+                services.AddDbContext<DriverDbContext>(options => options.UseNpgsql(_driverConnectionString));
+                services.AddSingleton<TimeProvider>(TimeProvider.System);
+                services.AddSingleton<IDriverReservationProjection, RedisDriverReservationProjection>();
+                services.AddScoped<ReserveDriverService>();
+                services.AddScoped<ReleaseDriverService>();
+                services.AddScoped<GoOfflineService>();
+                services.AddScoped<GoOnlineService>();
+                services.AddScoped<DriverStateReader>();
+                services.AddScoped<QueryReservationOutcomeService>();
+            }
+
             services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = TestAuthHandler.Scheme;

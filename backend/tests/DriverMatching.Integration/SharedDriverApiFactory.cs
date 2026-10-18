@@ -2,12 +2,16 @@ extern alias DriverSvc;
 extern alias MatchingSvc;
 
 using DriverSvc::Driver.Infrastructure;
+using DriverSvc::Driver.Application;
+using DriverSvc::Driver.Infrastructure.Persistence;
 using DriverMatching.Integration.TestAuth;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
 
 namespace DriverMatching.Integration;
@@ -17,16 +21,34 @@ namespace DriverMatching.Integration;
 public sealed class SharedDriverApiFactory : WebApplicationFactory<DriverSvc::Program>
 {
     private readonly IConnectionMultiplexer _mux;
+    private readonly string _driverConnectionString;
 
-    public SharedDriverApiFactory(IConnectionMultiplexer mux)
+    public SharedDriverApiFactory(IConnectionMultiplexer mux, string driverConnectionString)
     {
         _mux = mux;
+        _driverConnectionString = driverConnectionString;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DriverDatabase"] = _driverConnectionString,
+            }));
+
         builder.ConfigureTestServices(services =>
         {
+            services.AddDbContext<DriverDbContext>(options => options.UseNpgsql(_driverConnectionString));
+            services.AddSingleton<TimeProvider>(TimeProvider.System);
+            services.AddSingleton<IDriverReservationProjection, RedisDriverReservationProjection>();
+            services.AddScoped<ReserveDriverService>();
+            services.AddScoped<ReleaseDriverService>();
+            services.AddScoped<GoOfflineService>();
+            services.AddScoped<GoOnlineService>();
+            services.AddScoped<DriverStateReader>();
+            services.AddScoped<QueryReservationOutcomeService>();
+
             services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = TestAuthHandler.Scheme;

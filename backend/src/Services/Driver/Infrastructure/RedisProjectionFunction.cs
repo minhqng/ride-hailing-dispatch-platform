@@ -25,8 +25,14 @@ namespace Driver.Infrastructure;
 /// </summary>
 public static class RedisProjectionFunction
 {
-    public const string LibraryName = "driver_projection_v1";
-    public const string FunctionName = "update_driver_projection";
+    // v2 deliberately has a new library identity. A v1 metadata row lacks
+    // the PostgreSQL authority-domain marker and is rejected until the
+    // coordinated deployment cutover rebuilds it; numeric versions from the
+    // former Redis lifecycle must never be compared with PostgreSQL versions.
+    public const string LibraryName = "driver_projection_v2";
+    public const string FunctionName = "update_driver_projection_v2";
+    public const string StatusFunctionName = "update_driver_status_v2";
+    public const string AuthorityDomain = "postgres-v1";
 
     /// <summary>
     /// B-owned key namespace. Only these two keys are ever touched.
@@ -57,9 +63,10 @@ public static class RedisProjectionFunction
     public const int DegradedWrongType = -1;
     public const int DegradedBadArguments = -2;
     public const int DegradedCorruptMetadata = -3;
+    public const int DegradedLegacyAuthorityDomain = -4;
 
     public const string LibrarySource = """
-        #!lua name=driver_projection_v1
+        #!lua name=driver_projection_v2
         -- B-W04-06 atomic availability/location projection (derived only).
         -- KEYS[1] metadata hash, KEYS[2] candidate GEO zset. Both supplied
         -- explicitly by the caller; no key names are generated here.
@@ -106,7 +113,15 @@ public static class RedisProjectionFunction
           local stored_seq_raw = redis.call('HGET', keys[1], 'sequenceNo')
           local stored_at = redis.call('HGET', keys[1], 'capturedAt')
           local stored_msg = redis.call('HGET', keys[1], 'lastLocationMessageId')
+          local stored_domain = redis.call('HGET', keys[1], 'projectionAuthority')
           local has_row = stored_status ~= false
+          -- A row produced by the legacy Redis-authoritative writer has no
+          -- domain marker. Do not compare its numeric version to a PostgreSQL
+          -- version or partially overwrite it: deployment must quiesce and
+          -- invalidate/rebuild the old projection first.
+          if has_row and stored_domain ~= 'postgres-v1' then
+            return -4
+          end
           local stored_ver = tonumber(stored_ver_raw or '0')
           if has_row and stored_ver == nil then
             return -3
@@ -160,10 +175,18 @@ public static class RedisProjectionFunction
               return 0
             end
           end
+          -- A location command can create GEO eligibility only for the exact
+          -- authoritative state revision it observed. This blocks an old
+          -- location replay from making a later AVAILABLE-after-release state
+          -- eligible merely because its session/sequence looks newer.
+          if status == 'AVAILABLE' and final_status == 'AVAILABLE' and ver ~= tonumber(final_ver) then
+            return 0
+          end
           if (not apply_state) and (not apply_loc) then
             return 0
           end
           redis.call('HSET', keys[1],
+            'projectionAuthority', 'postgres-v1',
             'derivedStatus', final_status,
             'aggregateVersion', final_ver,
             'capturedAt', apply_loc and incoming_at or (stored_at or incoming_at),
@@ -187,6 +210,52 @@ public static class RedisProjectionFunction
             return 1
           end
         end
-        redis.register_function('update_driver_projection', update_driver_projection)
+        -- Status-only post-commit projection. It accepts only Driver id
+        -- (ARGS[3]), authoritative status and authoritative version; no GPS
+        -- coordinate is invented. A new AVAILABLE state removes GEO and waits
+        -- for a later fresh location function call at the same revision.
+        local function update_driver_status(keys, args)
+          if #keys ~= 2 or #args ~= 3 then
+            return -2
+          end
+          local ver = tonumber(args[1])
+          local status = args[2]
+          if ver == nil or ver < 0 or args[3] == nil or args[3] == '' then
+            return -2
+          end
+          if status ~= 'AVAILABLE' and status ~= 'OFFLINE'
+              and status ~= 'RESERVED' and status ~= 'ON_TRIP' then
+            return -2
+          end
+          local meta_type = redis.call('TYPE', keys[1]).ok
+          local geo_type = redis.call('TYPE', keys[2]).ok
+          if (meta_type ~= 'none' and meta_type ~= 'hash')
+              or (geo_type ~= 'none' and geo_type ~= 'zset') then
+            return -1
+          end
+          local stored_status = redis.call('HGET', keys[1], 'derivedStatus')
+          local stored_domain = redis.call('HGET', keys[1], 'projectionAuthority')
+          if stored_status ~= false and stored_domain ~= 'postgres-v1' then
+            return -4
+          end
+          local stored_ver_raw = redis.call('HGET', keys[1], 'aggregateVersion')
+          local stored_ver = tonumber(stored_ver_raw or '0')
+          if stored_status ~= false and stored_ver == nil then
+            return -3
+          end
+          -- Equal versions are idempotent and leave any later fresh location
+          -- intact. Only a new authoritative version may remove eligibility.
+          if stored_status ~= false and ver <= stored_ver then
+            return 0
+          end
+          redis.call('HSET', keys[1],
+            'projectionAuthority', 'postgres-v1',
+            'derivedStatus', status,
+            'aggregateVersion', args[1])
+          redis.call('ZREM', keys[2], args[3])
+          return 1
+        end
+        redis.register_function('update_driver_projection_v2', update_driver_projection)
+        redis.register_function('update_driver_status_v2', update_driver_status)
         """;
 }

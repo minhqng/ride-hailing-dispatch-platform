@@ -9,8 +9,8 @@ using Npgsql;
 namespace Driver.Tests;
 
 // Production composition proofs against the REAL Driver host: with a valid
-// DriverDatabase connection string the W6 reservation graph resolves
-// (service + clock + deferred projection), readiness is healthy, and startup
+// DriverDatabase connection string the reservation graph resolves
+// (service + clock + status-only projection), readiness is healthy, and startup
 // performs no auto-migration. Configuration only via factory settings — no
 // process-global environment mutation.
 [Collection(DriverPostgresCollection.Name)]
@@ -48,7 +48,7 @@ public sealed class DriverHostTests
         var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
         Assert.Same(TimeProvider.System, clock);
         var projection = scope.ServiceProvider.GetRequiredService<IDriverReservationProjection>();
-        Assert.IsType<DeferredDriverReservationProjection>(projection);
+        Assert.IsType<RedisDriverReservationProjection>(projection);
     }
 
     [Fact]

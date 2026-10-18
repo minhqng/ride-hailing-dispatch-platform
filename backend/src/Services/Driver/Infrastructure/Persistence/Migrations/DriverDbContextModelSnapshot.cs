@@ -32,6 +32,27 @@ namespace Driver.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("LifecycleCapturedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lifecycle_captured_at");
+
+                    b.Property<string>("LifecycleCommand")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("lifecycle_command");
+
+                    b.Property<string>("LifecycleMessageId")
+                        .HasColumnType("text")
+                        .HasColumnName("lifecycle_message_id");
+
+                    b.Property<long?>("LifecycleSequenceNo")
+                        .HasColumnType("bigint")
+                        .HasColumnName("lifecycle_sequence_no");
+
+                    b.Property<string>("LifecycleSessionId")
+                        .HasColumnType("text")
+                        .HasColumnName("lifecycle_session_id");
+
                     b.Property<Guid?>("ReservationId")
                         .HasColumnType("uuid")
                         .HasColumnName("reservation_id");
@@ -69,6 +90,8 @@ namespace Driver.Infrastructure.Persistence.Migrations
                     b.ToTable("drivers", null, t =>
                         {
                             t.HasCheckConstraint("CK_drivers_reserved_requires_identity", "status <> 'RESERVED' OR (reservation_id IS NOT NULL AND reserved_trip_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_drivers_lifecycle_fence_shape", "(lifecycle_session_id IS NULL AND lifecycle_sequence_no IS NULL AND lifecycle_message_id IS NULL AND lifecycle_captured_at IS NULL AND lifecycle_command IS NULL) OR (lifecycle_session_id IS NOT NULL AND lifecycle_sequence_no >= 0 AND lifecycle_message_id IS NOT NULL AND lifecycle_captured_at IS NOT NULL AND lifecycle_command IN ('GO_ONLINE', 'GO_OFFLINE'))");
 
                             t.HasCheckConstraint("CK_drivers_status_w6", "status IN ('OFFLINE', 'AVAILABLE', 'RESERVED', 'ON_TRIP')");
 

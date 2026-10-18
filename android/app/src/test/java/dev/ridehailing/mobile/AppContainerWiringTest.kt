@@ -1,11 +1,13 @@
 package dev.ridehailing.mobile
 
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.di.DataModule
 import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
 import dev.ridehailing.mobile.data.driver.RealDriverRepository
 import dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepository
 import dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepository
+import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.data.location.FixtureDriverLocationUploader
 import dev.ridehailing.mobile.data.location.RealDriverLocationUploader
 import dev.ridehailing.mobile.data.trip.FixtureTripRepository
@@ -13,11 +15,46 @@ import dev.ridehailing.mobile.data.trip.RealTripRepository
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.auth.SessionProvider
 import dev.ridehailing.mobile.di.AppContainer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class AppContainerWiringTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    private val dataStoreScopes = mutableListOf<CoroutineScope>()
+
+    @After
+    fun tearDown() {
+        dataStoreScopes.forEach { it.cancel() }
+        dataStoreScopes.clear()
+    }
+
+    /**
+     * Builds the durable DataStore-backed lifecycle session store the same way
+     * production does (file-backed preferences), against a temporary folder.
+     */
+    private fun createLifecycleStore(): DriverLifecycleSessionStore {
+        val scope = CoroutineScope(Dispatchers.IO + Job())
+        dataStoreScopes.add(scope)
+        val file = File(tempFolder.newFolder(), "wiring_${System.nanoTime()}.preferences_pb")
+        return DriverLifecycleSessionStore(
+            PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
+        )
+    }
 
     @Test
     fun `debug build with useFixtures true binds FixtureTripRepository`() {
@@ -62,13 +99,33 @@ class AppContainerWiringTest {
     }
 
     @Test
-    fun `auth repository provides fail-closed session contract`() = kotlinx.coroutines.test.runTest {
-        val authRepo = DataModule.createAuthRepository()
+    fun `auth repository provides fail-closed session contract`() = runTest {
+        val authRepo = DataModule.createAuthRepository(createLifecycleStore())
         assertNotNull(authRepo)
         val sessionState = authRepo.getSessionState()
         assertTrue(
             "Auth repository must fail closed to Unauthenticated",
             sessionState is dev.ridehailing.mobile.domain.auth.SessionState.Unauthenticated
+        )
+    }
+
+    @Test
+    fun `logout invalidates the durable driver lifecycle generation`() = runTest {
+        // D-W09-05: logout hooks must invalidate the durable lifecycle
+        // generation so stale account callbacks cannot mint a new command
+        // identity for the next authenticated account.
+        val store = createLifecycleStore()
+        store.bindAuthenticatedDriver("driver-A")
+        assertEquals(1L, store.currentGeneration())
+        val authRepo = DataModule.createAuthRepository(store)
+        authRepo.logout()
+        assertEquals(2L, store.currentGeneration())
+        val failure = assertThrows(IllegalStateException::class.java) {
+            kotlinx.coroutines.runBlocking { store.nextCommandIdentity() }
+        }
+        assertTrue(
+            "Stale identity acquisition after logout must fail closed.",
+            failure.message?.contains("No authenticated Driver lifecycle session is bound") == true
         )
     }
 
@@ -126,10 +183,14 @@ class AppContainerWiringTest {
     @Test
     fun `debug build with useFixtures false binds RealDriverRepository and RealDriverLocationUploader`() {
         val config = TransportConfig(
+            gatewayBaseUrl = "http://10.0.2.2:8080/",
             isDebug = true,
             useFixtures = false
         )
-        val driverRepo = DataModule.createDriverRepository(config)
+        val driverRepo = DataModule.createDriverRepository(
+            config,
+            lifecycleSessionStore = createLifecycleStore()
+        )
         val uploader = DataModule.createDriverLocationUploader(config)
         val offerRepo = DataModule.createDriverOfferRepository(config)
         assertTrue(
@@ -153,7 +214,10 @@ class AppContainerWiringTest {
             isDebug = false,
             useFixtures = true
         )
-        val driverRepo = DataModule.createDriverRepository(config)
+        val driverRepo = DataModule.createDriverRepository(
+            config,
+            lifecycleSessionStore = createLifecycleStore()
+        )
         val uploader = DataModule.createDriverLocationUploader(config)
         val offerRepo = DataModule.createDriverOfferRepository(config)
         assertTrue(
@@ -173,7 +237,10 @@ class AppContainerWiringTest {
     @Test
     fun `default TransportConfig binds real driver repository and uploader by default`() {
         val defaultConfig = TransportConfig()
-        val driverRepo = DataModule.createDriverRepository(defaultConfig)
+        val driverRepo = DataModule.createDriverRepository(
+            defaultConfig,
+            lifecycleSessionStore = createLifecycleStore()
+        )
         val uploader = DataModule.createDriverLocationUploader(defaultConfig)
         val offerRepo = DataModule.createDriverOfferRepository(defaultConfig)
         assertTrue(
@@ -187,6 +254,40 @@ class AppContainerWiringTest {
         assertTrue(
             "Default TransportConfig must bind UnavailableDriverOfferRepository",
             offerRepo is UnavailableDriverOfferRepository
+        )
+    }
+
+    @Test
+    fun `production driver repository factory without durable lifecycle store fails closed`() {
+        // D-W09-05: real-transport production wiring must never silently fall
+        // back to an in-memory sequence counter; a missing durable store is a
+        // wiring error, not a feature.
+        val config = TransportConfig(gatewayBaseUrl = "http://10.0.2.2:8080/")
+        val failure = assertThrows(IllegalStateException::class.java) {
+            DataModule.createDriverRepository(
+                config,
+                locationSource = null,
+                lifecycleSessionStore = null
+            )
+        }
+        assertTrue(
+            failure.message?.contains("durable DriverLifecycleSessionStore") == true
+        )
+    }
+
+    @Test
+    fun `production driver location source factory without durable lifecycle store fails closed`() {
+        // D-W09-05: the same durable-store requirement holds for the real
+        // location source; a null store would mint per-sample identities in
+        // memory without any invalidation boundary.
+        val failure = assertThrows(IllegalStateException::class.java) {
+            DataModule.createDriverLocationSource(
+                android.content.ContextWrapper(null),
+                lifecycleSessionStore = null
+            )
+        }
+        assertTrue(
+            failure.message?.contains("durable DriverLifecycleSessionStore") == true
         )
     }
 

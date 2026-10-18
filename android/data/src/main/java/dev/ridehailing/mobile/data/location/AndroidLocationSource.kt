@@ -16,6 +16,7 @@ import dev.ridehailing.mobile.domain.location.LocationSample
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 /**
@@ -34,6 +35,7 @@ import java.util.UUID
  */
 class AndroidLocationSource(
     private val context: Context,
+    private val lifecycleSessionStore: DriverLifecycleSessionStore? = null,
     private val idGenerator: () -> String = { UUID.randomUUID().toString() },
     private val timeProvider: () -> Long = { System.currentTimeMillis() },
     private val hasPermission: (permission: String) -> Boolean = { permission ->
@@ -110,6 +112,22 @@ class AndroidLocationSource(
         if (provider != null) {
             val sessionId = idGenerator()
             var sequenceNo = 0L
+            // The collector pins the durable lifecycle generation observed at
+            // start (D-W09-05): after a logout or account switch the store's
+            // generation advances, so this collector's subsequent callbacks
+            // can no longer mint identities and a restarted collector for the
+            // new account is required. Legacy store-less adapters mint local
+            // identities as before.
+            val startGeneration = if (lifecycleSessionStore != null) {
+                try {
+                    lifecycleSessionStore.currentGeneration()
+                } catch (_: Exception) {
+                    close()
+                    return@callbackFlow
+                }
+            } else {
+                null
+            }
 
             val listener = object : LocationListener {
                 override fun onLocationChanged(location: Location) {
@@ -127,22 +145,33 @@ class AndroidLocationSource(
                         null
                     }
 
-                    val sample = try {
-                        LocationSample(
-                            messageId = idGenerator(),
-                            deviceSessionId = sessionId,
-                            sequenceNo = sequenceNo++,
-                            latitude = lat,
-                            longitude = lon,
-                            capturedAt = capturedAt,
-                            accuracyMeters = accuracy
-                        )
-                    } catch (_: IllegalArgumentException) {
-                        null
-                    }
-
-                    if (sample != null) {
-                        trySend(sample)
+                    // The shared store serializes allocation across the initial
+                    // GoOnline collector, restarted tracking collectors and
+                    // GoOffline. A superseded generation (invalidated scope)
+                    // fails the allocation and the sample is skipped rather
+                    // than appearing under the new account's session; legacy
+                    // test adapters retain local identities.
+                    launch {
+                        val identity = try {
+                            lifecycleSessionStore?.nextCommandIdentity(expectedGeneration = startGeneration)
+                                ?: DriverLifecycleSessionStore.CommandIdentity(sessionId, sequenceNo++)
+                        } catch (_: Exception) {
+                            return@launch
+                        }
+                        val sample = try {
+                            LocationSample(
+                                messageId = idGenerator(),
+                                deviceSessionId = identity.sessionId,
+                                sequenceNo = identity.sequenceNo,
+                                latitude = lat,
+                                longitude = lon,
+                                capturedAt = capturedAt,
+                                accuracyMeters = accuracy
+                            )
+                        } catch (_: IllegalArgumentException) {
+                            null
+                        }
+                        if (sample != null) trySend(sample)
                     }
                 }
 

@@ -9,21 +9,27 @@ namespace Driver.Tests.Integration;
 // real-Redis derived projection, discovered through the real Matching
 // candidate path shape (GEO + projection hash). Each test uses a unique
 // driver identity; FLUSHALL isolation per test.
-[Collection("redis")]
-public sealed class DriverOnlineLocationApiTests
+[Collection(DriverPostgresCollection.Name)]
+public sealed class DriverOnlineLocationApiTests : IAsyncLifetime
 {
+    private readonly DriverPostgresFixture _pg;
     private readonly RedisTestHost _redis;
 
-    public DriverOnlineLocationApiTests(RedisTestHost redis)
+    public DriverOnlineLocationApiTests(DriverPostgresFixture pg)
     {
-        _redis = redis;
+        _pg = pg;
+        _redis = new RedisTestHost();
     }
+
+    public Task InitializeAsync() => _redis.InitializeAsync();
+
+    public Task DisposeAsync() => _redis.DisposeAsync();
 
     private static double MetersNorth(double meters) => 10.7620 + meters / 111320.0;
 
     private HttpClient CreateDriverClient(string driverId, out DriverApiFactory factory)
     {
-        factory = new DriverApiFactory(_redis.Mux);
+        factory = new DriverApiFactory(_redis.Mux, _pg.ConnectionString);
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Test-Sub", driverId);
         client.DefaultRequestHeaders.Add("X-Test-Role", "Driver");
@@ -46,12 +52,13 @@ public sealed class DriverOnlineLocationApiTests
     {
         await _redis.FlushAsync();
         var driverId = $"W5-DRV-{Guid.NewGuid():N}";
+        await DriverSeed.SeedOfflineAsync(_pg.PgOptions(), driverId, 0);
         using var client = CreateDriverClient(driverId, out var factory);
         using (factory)
         {
-            // Unknown driver has no recorded state.
-            var unknown = await client.GetAsync("/driver/state");
-            Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+            // Existing authoritative row reads as OFFLINE before GoOnline.
+            var offlineState = await client.GetAsync("/driver/state");
+            Assert.Equal(HttpStatusCode.OK, offlineState.StatusCode);
 
             // GoOnline with a fresh fix records AVAILABLE v1.
             var online = await client.PostAsJsonAsync("/driver/go-online",
@@ -157,6 +164,7 @@ public sealed class DriverOnlineLocationApiTests
     {
         await _redis.FlushAsync();
         var driverId = $"W5-DRV-{Guid.NewGuid():N}";
+        await DriverSeed.SeedOfflineAsync(_pg.PgOptions(), driverId, 0);
         using var client = CreateDriverClient(driverId, out var factory);
         using (factory)
         {
@@ -191,6 +199,7 @@ public sealed class DriverOnlineLocationApiTests
     {
         await _redis.FlushAsync();
         var driverId = $"W5-DRV-{Guid.NewGuid():N}";
+        await DriverSeed.SeedOfflineAsync(_pg.PgOptions(), driverId, 0);
         using var client = CreateDriverClient(driverId, out var factory);
         using (factory)
         {

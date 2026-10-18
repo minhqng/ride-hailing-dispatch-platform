@@ -1,3 +1,6 @@
+using Driver.Domain;
+using Driver.Infrastructure;
+
 namespace Driver.Application;
 
 /// <summary>
@@ -68,4 +71,30 @@ public sealed class DeferredDriverReservationProjection : IDriverReservationProj
         Task.FromResult(new ReservationProjectionOutcome(
             ReservationProjectionResult.Deferred,
             "deferred:no-authoritative-location-in-w6"));
+}
+
+/// <summary>
+/// Production post-commit status projection. This is deliberately separate
+/// from location ingress: an authoritative status change never invents a
+/// coordinate and AVAILABLE stays GEO-ineligible until a fresh authorized
+/// sample is later accepted by <see cref="DriverProjectionUpdater"/>.
+/// </summary>
+public sealed class RedisDriverReservationProjection : IDriverReservationProjection
+{
+    private readonly DriverProjectionUpdater _updater;
+
+    public RedisDriverReservationProjection(DriverProjectionUpdater updater) =>
+        _updater = updater ?? throw new ArgumentNullException(nameof(updater));
+
+    public async Task<ReservationProjectionOutcome> RefreshAsync(
+        string driverId,
+        DriverStatus status,
+        int version,
+        CancellationToken ct = default)
+    {
+        var outcome = await _updater.UpdateStatusAsync(driverId, status, version, ct).ConfigureAwait(false);
+        return outcome.Result is ProjectionResult.Applied or ProjectionResult.IgnoredAsStale
+            ? new ReservationProjectionOutcome(ReservationProjectionResult.Applied, outcome.Reason)
+            : new ReservationProjectionOutcome(ReservationProjectionResult.Degraded, outcome.Reason);
+    }
 }

@@ -41,6 +41,9 @@ public abstract record GoOfflineOutcome
     /// </summary>
     public sealed record VersionConflict(int CurrentVersion) : GoOfflineOutcome;
 
+    /// <summary>A delayed lifecycle command lost the durable session/sequence fence.</summary>
+    public sealed record StaleCommand(string Reason) : GoOfflineOutcome;
+
     /// <summary>No driver row for this id. No mutation.</summary>
     public sealed record NotFound() : GoOfflineOutcome;
 
@@ -56,4 +59,10 @@ public abstract record GoOfflineOutcome
     /// <see cref="AlreadyOffline"/>.
     /// </summary>
     public sealed record DependencyUnavailable(string Reason) : GoOfflineOutcome;
+
+    /// <summary>
+    /// The connection failed while COMMIT was in flight. The caller must
+    /// read the Driver authority before treating the operation as rejected.
+    /// </summary>
+    public sealed record CommitOutcomeUnknown(string Reason) : GoOfflineOutcome;
 }

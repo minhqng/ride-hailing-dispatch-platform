@@ -1,36 +1,17 @@
-using System.Globalization;
 using Driver.Application;
 using Driver.Domain;
 using Driver.Infrastructure;
-using StackExchange.Redis;
 
 namespace Driver.Api;
 
-// Minimal W05 Driver online/location HTTP seam (D-W05-01/02/05/06).
-//
-// Scope: authenticated Driver transitions (GoOnline/GoOffline), validated
-// location ingress, and canonical state readback. These endpoints operate
-// strictly on the W04 derived projection (Redis) with aggregate guards and
-// version/freshness discipline; they do not invent a new authority store.
-// Durable Postgres-backed Driver state and reservation/OCC fencing arrive
-// with B-W06/W07 and must reuse these guards, never bypass them.
-//
-// Security: every endpoint requires the Driver role; driverId NEVER comes
-// from the request body/query and is always the authenticated subject.
-// No unauthenticated write exists on this surface.
+/// <summary>
+/// Authenticated Driver HTTP boundary. Lifecycle truth is read and committed
+/// in the Driver PostgreSQL authority; Redis is used only after commit for a
+/// rebuildable projection and never supplies an expected aggregate version.
+/// </summary>
 public static class DriverEndpoints
 {
-    /// <summary>
-    /// Maximum accepted age of the GoOnline fix location. Older fixes cannot
-    /// authorize OFFLINE → AVAILABLE (B-W04-02 freshness flag).
-    /// </summary>
-    public static readonly TimeSpan GoOnlineFixMaxAge = TimeSpan.FromMinutes(2);
-
-    /// <summary>
-    /// Maximum permitted future skew of client timestamps. Beyond this the
-    /// sample is rejected rather than trusted.
-    /// </summary>
-    public static readonly TimeSpan FutureSkewTolerance = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan FutureSkewTolerance = GoOnlineService.FutureSkewTolerance;
 
     public static void MapDriverEndpoints(this WebApplication app)
     {
@@ -40,6 +21,7 @@ public static class DriverEndpoints
         app.MapPost("/driver/location", HandleLocationAsync).RequireAuthorization("Driver");
     }
 
+    // Android wire DTOs remain unchanged.
     public sealed record GoOnlineBody(
         string? DeviceSessionId,
         long SequenceNo,
@@ -65,317 +47,251 @@ public static class DriverEndpoints
 
     private static async Task<IResult> HandleGetStateAsync(
         HttpContext http,
-        IConnectionMultiplexer mux,
+        IServiceProvider services,
         CancellationToken ct)
     {
         if (!DriverIdentity.TryGetAuthenticatedDriverId(http.User, out var driverId))
-        {
             return Results.Unauthorized();
-        }
 
-        var state = await ReadStateAsync(mux, driverId, ct).ConfigureAwait(false);
-        if (state is null)
+        var reader = services.GetService<DriverStateReader>();
+        if (reader is null)
+            return AuthorityUnavailable();
+
+        var outcome = await reader.ReadAsync(driverId, ct).ConfigureAwait(false);
+        return outcome switch
         {
-            return Results.NotFound(new { code = "DRIVER_UNKNOWN", message = "No Driver state is recorded for this identity." });
-        }
-
-        return Results.Ok(state);
+            DriverStateReadOutcome.Found state => Results.Ok(ToContract(state)),
+            DriverStateReadOutcome.NotFound => Results.NotFound(UnknownDriver()),
+            DriverStateReadOutcome.DependencyUnavailable => AuthorityUnavailable(),
+            _ => Results.BadRequest(new { code = "VALIDATION_FAILED", message = "The Driver identity is invalid." }),
+        };
     }
 
     private static async Task<IResult> HandleGoOnlineAsync(
         HttpContext http,
         GoOnlineBody? body,
-        IConnectionMultiplexer mux,
-        DriverProjectionUpdater updater,
+        IServiceProvider services,
         CancellationToken ct)
     {
         if (!DriverIdentity.TryGetAuthenticatedDriverId(http.User, out var driverId))
-        {
             return Results.Unauthorized();
-        }
+        if (!TryCreateLocation(body, out var sample, out var invalid))
+            return invalid!;
 
-        if (body is null || string.IsNullOrWhiteSpace(body.DeviceSessionId) || string.IsNullOrWhiteSpace(body.MessageId))
+        var service = services.GetService<GoOnlineService>();
+        if (service is null)
+            return AuthorityUnavailable();
+
+        var outcome = await service.GoOnlineAsync(new GoOnlineRequest(driverId, sample!), ct).ConfigureAwait(false);
+        return outcome switch
         {
-            return Results.BadRequest(new { code = "VALIDATION_FAILED", message = "deviceSessionId and messageId are required." });
-        }
-
-        var sample = new LocationSample(
-            body.MessageId, body.DeviceSessionId, body.SequenceNo,
-            body.CapturedAt, body.Lat, body.Lon, body.AccuracyMeters);
-
-        if (!LocationValidator.IsValid(sample))
-        {
-            return Results.BadRequest(new { code = "VALIDATION_FAILED", message = "The location sample is invalid." });
-        }
-
-        var now = DateTime.UtcNow;
-        if (sample.CapturedAt > now + FutureSkewTolerance)
-        {
-            return Results.BadRequest(new { code = "VALIDATION_FAILED", message = "The location timestamp is too far in the future." });
-        }
-
-        bool fresh = now - sample.CapturedAt.ToUniversalTime() <= GoOnlineFixMaxAge;
-        if (!fresh)
-        {
-            return Results.Conflict(new { code = "STALE_FIX", message = "The location fix is too old to authorize GoOnline." });
-        }
-
-        var current = await ReadProjectionAsync(mux, driverId, ct).ConfigureAwait(false);
-        var aggregate = new DriverAggregate(driverId, current.Status, current.Version);
-        if (!aggregate.TryGoOnline(locationValidAndFresh: true))
-        {
-            return Results.Conflict(new { code = "STATE_CONFLICT", message = $"GoOnline is not legal from {current.Status} (v{current.Version})." });
-        }
-
-        ProjectionOutcome outcome;
-        try
-        {
-            outcome = await updater.UpdateAsync(driverId, DriverStatus.Available, aggregate.Version, sample, ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is RedisException or OperationCanceledException or InvalidOperationException)
-        {
-            return Results.Json(
-                new { code = "PROJECTION_DEGRADED", message = "The projection is unavailable; the transition was not recorded." },
-                statusCode: StatusCodes.Status503ServiceUnavailable);
-        }
-
-        if (outcome.Result == ProjectionResult.Applied)
-        {
-            return Results.Ok(ToContract(driverId, DriverStatus.Available, aggregate.Version));
-        }
-
-        if (outcome.Result == ProjectionResult.IgnoredAsStale ||
-            outcome.Result == ProjectionResult.RejectedNotAvailable)
-        {
-            return Results.Conflict(new { code = "STATE_CONFLICT", message = "A newer Driver revision already exists; refetch state." });
-        }
-
-        return Results.Json(
-            new { code = "PROJECTION_DEGRADED", message = "The projection is unavailable; the transition was not recorded." },
-            statusCode: StatusCodes.Status503ServiceUnavailable);
+            GoOnlineOutcome.WentOnline success => AuthoritativeOk(
+                http, ToContract(success.DriverId, DriverStatus.Available, success.Version, null, null), success.Projection),
+            GoOnlineOutcome.ReplayAlreadyOnline replay => Results.Ok(
+                ToContract(replay.DriverId, DriverStatus.Available, replay.Version, null, null)),
+            GoOnlineOutcome.NotFound => Results.NotFound(UnknownDriver()),
+            GoOnlineOutcome.StaleFix => Results.Conflict(new { code = "STALE_FIX", message = "The location fix is too old to authorize GoOnline." }),
+            GoOnlineOutcome.StaleCommand stale => Results.Conflict(new { code = "STALE_COMMAND", message = stale.Reason }),
+            GoOnlineOutcome.StateConflict conflict => Results.Conflict(new
+            {
+                code = "STATE_CONFLICT",
+                message = $"GoOnline is not legal from {conflict.CurrentStatus} (v{conflict.CurrentVersion}).",
+            }),
+            GoOnlineOutcome.ValidationFailure failure => Results.BadRequest(new { code = "VALIDATION_FAILED", message = failure.Reason }),
+            GoOnlineOutcome.CommitOutcomeUnknown => CommitUnknown(),
+            GoOnlineOutcome.DependencyUnavailable => AuthorityUnavailable(),
+            _ => Results.Json(new { code = "DRIVER_OPERATION_UNAVAILABLE", message = "The Driver authority could not decide this command." }, statusCode: StatusCodes.Status503ServiceUnavailable),
+        };
     }
 
     private static async Task<IResult> HandleGoOfflineAsync(
         HttpContext http,
         GoOfflineBody? body,
-        IConnectionMultiplexer mux,
-        DriverProjectionUpdater updater,
+        IServiceProvider services,
         CancellationToken ct)
     {
         if (!DriverIdentity.TryGetAuthenticatedDriverId(http.User, out var driverId))
-        {
             return Results.Unauthorized();
-        }
-
-        if (body is null || string.IsNullOrWhiteSpace(body.DeviceSessionId) || string.IsNullOrWhiteSpace(body.MessageId))
+        if (body is null || string.IsNullOrWhiteSpace(body.DeviceSessionId) ||
+            string.IsNullOrWhiteSpace(body.MessageId) || body.SequenceNo < 0)
         {
-            return Results.BadRequest(new { code = "VALIDATION_FAILED", message = "deviceSessionId and messageId are required." });
+            return Results.BadRequest(new
+            {
+                code = "VALIDATION_FAILED",
+                message = "deviceSessionId, messageId and non-negative sequenceNo are required.",
+            });
         }
 
-        if (body.SequenceNo < 0)
+        var service = services.GetService<GoOfflineService>();
+        if (service is null)
+            return AuthorityUnavailable();
+
+        var outcome = await service.GoOfflineCurrentAsync(
+            new DriverLifecycleCommand(driverId, body.DeviceSessionId, body.SequenceNo, body.MessageId), ct)
+            .ConfigureAwait(false);
+        return outcome switch
         {
-            return Results.BadRequest(new { code = "VALIDATION_FAILED", message = "sequenceNo must be non-negative." });
-        }
-
-        var current = await ReadProjectionAsync(mux, driverId, ct).ConfigureAwait(false);
-        if (current.Status == DriverStatus.Offline)
-        {
-            // Idempotent same-state read: already offline is success without a write.
-            return Results.Ok(ToContract(driverId, DriverStatus.Offline, current.Version));
-        }
-
-        var aggregate = new DriverAggregate(driverId, current.Status, current.Version);
-        if (!aggregate.TryGoOffline())
-        {
-            return Results.Conflict(new { code = "STATE_CONFLICT", message = $"GoOffline is not legal from {current.Status} (v{current.Version})." });
-        }
-
-        // OFFLINE always removes GEO membership server-side; coordinates are
-        // not authoritative here, so the last indexed position is reused and
-        // (0,0) is used only when no position was ever indexed.
-        var position = await mux.GetDatabase().GeoPositionAsync(
-            RedisProjectionFunction.CandidatesGeoKey, driverId).ConfigureAwait(false);
-        var sample = new LocationSample(
-            body.MessageId, body.DeviceSessionId, body.SequenceNo,
-            DateTime.UtcNow, position?.Latitude ?? 0, position?.Longitude ?? 0, null);
-
-        ProjectionOutcome outcome;
-        try
-        {
-            outcome = await updater.UpdateAsync(driverId, DriverStatus.Offline, aggregate.Version, sample, ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is RedisException or OperationCanceledException or InvalidOperationException)
-        {
-            return Results.Json(
-                new { code = "PROJECTION_DEGRADED", message = "The projection is unavailable; the transition was not recorded." },
-                statusCode: StatusCodes.Status503ServiceUnavailable);
-        }
-
-        if (outcome.Result == ProjectionResult.Applied)
-        {
-            return Results.Ok(ToContract(driverId, DriverStatus.Offline, aggregate.Version));
-        }
-
-        if (outcome.Result == ProjectionResult.IgnoredAsStale ||
-            outcome.Result == ProjectionResult.RejectedNotAvailable)
-        {
-            return Results.Conflict(new { code = "STATE_CONFLICT", message = "A newer Driver revision already exists; refetch state." });
-        }
-
-        return Results.Json(
-            new { code = "PROJECTION_DEGRADED", message = "The projection is unavailable; the transition was not recorded." },
-            statusCode: StatusCodes.Status503ServiceUnavailable);
+            GoOfflineOutcome.WentOffline success => AuthoritativeOk(
+                http, ToContract(success.DriverId, DriverStatus.Offline, success.Version, null, null), success.Projection),
+            GoOfflineOutcome.AlreadyOffline replay => Results.Ok(
+                ToContract(replay.DriverId, DriverStatus.Offline, replay.Version, null, null)),
+            GoOfflineOutcome.NotFound => Results.NotFound(UnknownDriver()),
+            GoOfflineOutcome.StaleCommand stale => Results.Conflict(new { code = "STALE_COMMAND", message = stale.Reason }),
+            GoOfflineOutcome.NotAvailable blocked => Results.Conflict(new
+            {
+                code = "STATE_CONFLICT",
+                message = $"GoOffline is not legal from {blocked.Reason}.",
+            }),
+            GoOfflineOutcome.VersionConflict conflict => Results.Conflict(new
+            {
+                code = "STATE_CONFLICT",
+                message = $"GoOffline expected a stale Driver version; current is v{conflict.CurrentVersion}.",
+            }),
+            GoOfflineOutcome.ValidationFailure failure => Results.BadRequest(new { code = "VALIDATION_FAILED", message = failure.Reason }),
+            GoOfflineOutcome.CommitOutcomeUnknown => CommitUnknown(),
+            GoOfflineOutcome.DependencyUnavailable => AuthorityUnavailable(),
+            _ => Results.Json(new { code = "DRIVER_OPERATION_UNAVAILABLE", message = "The Driver authority could not decide this command." }, statusCode: StatusCodes.Status503ServiceUnavailable),
+        };
     }
 
     private static async Task<IResult> HandleLocationAsync(
         HttpContext http,
         LocationBody? body,
-        IConnectionMultiplexer mux,
+        IServiceProvider services,
         DriverProjectionUpdater updater,
         CancellationToken ct)
     {
         if (!DriverIdentity.TryGetAuthenticatedDriverId(http.User, out var driverId))
-        {
             return Results.Unauthorized();
-        }
-
-        if (body is null || string.IsNullOrWhiteSpace(body.DeviceSessionId) || string.IsNullOrWhiteSpace(body.MessageId))
-        {
-            return Results.BadRequest(new { code = "VALIDATION_FAILED", message = "deviceSessionId and messageId are required." });
-        }
-
-        var sample = new LocationSample(
-            body.MessageId, body.DeviceSessionId, body.SequenceNo,
-            body.CapturedAt, body.Lat, body.Lon, body.AccuracyMeters);
-
-        if (!LocationValidator.IsValid(sample))
-        {
-            return Results.BadRequest(new { code = "VALIDATION_FAILED", message = "The location sample is invalid." });
-        }
-
-        if (sample.CapturedAt > DateTime.UtcNow + FutureSkewTolerance)
-        {
+        if (!TryCreateLocation(body, out var sample, out var invalid))
+            return invalid!;
+        if (sample!.CapturedAt.ToUniversalTime() > DateTime.UtcNow + FutureSkewTolerance)
             return Results.BadRequest(new { code = "VALIDATION_FAILED", message = "The location timestamp is too far in the future." });
-        }
 
-        var current = await ReadProjectionAsync(mux, driverId, ct).ConfigureAwait(false);
-        if (current.Status != DriverStatus.Available)
-        {
-            return Results.Conflict(new { code = "STATE_CONFLICT", message = $"Location upload requires AVAILABLE state; current is {current.Status}." });
-        }
+        var reader = services.GetService<DriverStateReader>();
+        if (reader is null)
+            return AuthorityUnavailable();
+        var read = await reader.ReadAsync(driverId, ct).ConfigureAwait(false);
+        if (read is DriverStateReadOutcome.NotFound)
+            return Results.NotFound(UnknownDriver());
+        if (read is DriverStateReadOutcome.DependencyUnavailable)
+            return AuthorityUnavailable();
+        if (read is not DriverStateReadOutcome.Found state)
+            return Results.BadRequest(new { code = "VALIDATION_FAILED", message = "The Driver identity is invalid." });
 
-        // Same-version location advance: the atomic function applies the
-        // sample only when it is genuinely newer per the freshness ordering;
-        // duplicates and reordereds are IgnoredAsStale, never errors.
-        ProjectionOutcome outcome;
-        try
+        if (state.Status != DriverStatus.Available)
         {
-            outcome = await updater.UpdateAsync(driverId, DriverStatus.Available, current.Version, sample, ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is RedisException or OperationCanceledException or InvalidOperationException)
-        {
-            return Results.Json(
-                new { code = "PROJECTION_DEGRADED", message = "The projection is unavailable; the sample was not recorded." },
-                statusCode: StatusCodes.Status503ServiceUnavailable);
-        }
-
-        return outcome.Result switch
-        {
-            ProjectionResult.Applied => Results.Ok(new
-            {
-                code = "APPLIED",
-                state = ToContract(driverId, DriverStatus.Available, current.Version),
-            }),
-            ProjectionResult.IgnoredAsStale => Results.Ok(new
-            {
-                code = "IGNORED_AS_STALE",
-                state = ToContract(driverId, DriverStatus.Available, current.Version),
-            }),
-            ProjectionResult.RejectedNotAvailable => Results.Conflict(new
+            return Results.Conflict(new
             {
                 code = "STATE_CONFLICT",
-                message = "Driver is no longer AVAILABLE; location rejected. Refetch state.",
-            }),
-            _ => Results.Json(
-                new { code = "PROJECTION_DEGRADED", message = "The projection is unavailable; the sample was not recorded." },
-                statusCode: StatusCodes.Status503ServiceUnavailable),
+                message = $"Location upload requires AVAILABLE state; current is {state.Status.ToString().ToUpperInvariant()}.",
+            });
+        }
+        if (string.IsNullOrWhiteSpace(state.LifecycleSessionId) ||
+            !string.Equals(state.LifecycleSessionId, sample.DeviceSessionId, StringComparison.Ordinal))
+        {
+            return Results.Conflict(new { code = "STALE_COMMAND", message = "Location session is not the current authoritative online session." });
+        }
+        // A release may make the row AVAILABLE without a GPS sample. A fix
+        // captured before that authoritative transition cannot re-establish
+        // eligibility after the release.
+        if (sample.CapturedAt.ToUniversalTime() < state.UpdatedAt.ToUniversalTime())
+        {
+            return Results.Conflict(new { code = "STALE_FIX", message = "The location sample predates the current Driver state." });
+        }
+
+        var projection = await updater.UpdateAsync(driverId, state.Status, state.Version, sample, ct)
+            .ConfigureAwait(false);
+        var contract = ToContract(state);
+        return projection.Result switch
+        {
+            ProjectionResult.Applied => Results.Ok(new { code = "APPLIED", state = contract }),
+            ProjectionResult.IgnoredAsStale => Results.Ok(new { code = "IGNORED_AS_STALE", state = contract }),
+            ProjectionResult.RejectedNotAvailable => Results.Conflict(new { code = "STATE_CONFLICT", message = "Driver is no longer AVAILABLE; refetch state." }),
+            _ => Results.Json(new { code = "PROJECTION_DEGRADED", message = projection.Reason }, statusCode: StatusCodes.Status503ServiceUnavailable),
         };
     }
 
-    private sealed record CurrentProjection(DriverStatus Status, int Version);
+    private static bool TryCreateLocation(
+        GoOnlineBody? body,
+        out LocationSample? sample,
+        out IResult? invalid) => TryCreateLocationCore(
+            body?.DeviceSessionId, body?.SequenceNo, body?.MessageId, body?.Lat, body?.Lon,
+            body?.CapturedAt, body?.AccuracyMeters, out sample, out invalid);
 
-    private static async Task<CurrentProjection> ReadProjectionAsync(
-        IConnectionMultiplexer mux, string driverId, CancellationToken ct)
+    private static bool TryCreateLocation(
+        LocationBody? body,
+        out LocationSample? sample,
+        out IResult? invalid) => TryCreateLocationCore(
+            body?.DeviceSessionId, body?.SequenceNo, body?.MessageId, body?.Lat, body?.Lon,
+            body?.CapturedAt, body?.AccuracyMeters, out sample, out invalid);
+
+    private static bool TryCreateLocationCore(
+        string? session,
+        long? sequence,
+        string? message,
+        double? lat,
+        double? lon,
+        DateTime? capturedAt,
+        double? accuracy,
+        out LocationSample? sample,
+        out IResult? invalid)
     {
-        HashEntry[] hash;
-        try
+        sample = null;
+        invalid = null;
+        if (string.IsNullOrWhiteSpace(session) || string.IsNullOrWhiteSpace(message) ||
+            sequence is null || lat is null || lon is null || capturedAt is null)
         {
-            hash = await mux.GetDatabase().HashGetAllAsync(
-                RedisProjectionFunction.MetaKey(driverId)).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is RedisException or OperationCanceledException)
-        {
-            // A projection read failure degrades to unknown revision 0/OFFLINE
-            // only for guard evaluation; writes still go through the atomic
-            // function, which rejects stale versions server-side. Callers
-            // surface Degraded on write failure rather than trusting this.
-            return new CurrentProjection(DriverStatus.Offline, 0);
+            invalid = Results.BadRequest(new { code = "VALIDATION_FAILED", message = "deviceSessionId, sequenceNo, messageId and location are required." });
+            return false;
         }
 
-        if (hash.Length == 0)
+        sample = new LocationSample(message, session, sequence.Value, capturedAt.Value, lat.Value, lon.Value, accuracy);
+        if (!LocationValidator.IsValid(sample))
         {
-            return new CurrentProjection(DriverStatus.Offline, 0);
+            invalid = Results.BadRequest(new { code = "VALIDATION_FAILED", message = "The location sample is invalid." });
+            return false;
         }
-
-        DriverStatus status = DriverStatus.Offline;
-        int version = 0;
-        foreach (var entry in hash)
-        {
-            var name = (string?)entry.Name;
-            var value = (string?)entry.Value;
-            if (string.Equals(name, "derivedStatus", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(value))
-            {
-                status = value switch
-                {
-                    "AVAILABLE" => DriverStatus.Available,
-                    "RESERVED" => DriverStatus.Reserved,
-                    "ON_TRIP" => DriverStatus.OnTrip,
-                    _ => DriverStatus.Offline,
-                };
-            }
-            else if (string.Equals(name, "aggregateVersion", StringComparison.Ordinal)
-                && int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) && v >= 0)
-            {
-                version = v;
-            }
-        }
-
-        return new CurrentProjection(status, version);
+        return true;
     }
 
-    private static async Task<DriverStateContract?> ReadStateAsync(
-        IConnectionMultiplexer mux, string driverId, CancellationToken ct)
+    private static IResult AuthoritativeOk(HttpContext http, DriverStateContract state, ReservationProjectionOutcome projection)
     {
-        HashEntry[] hash;
-        try
-        {
-            hash = await mux.GetDatabase().HashGetAllAsync(
-                RedisProjectionFunction.MetaKey(driverId)).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is RedisException or OperationCanceledException)
-        {
-            return null;
-        }
-
-        if (hash.Length == 0)
-        {
-            return null;
-        }
-
-        var current = await ReadProjectionAsync(mux, driverId, ct).ConfigureAwait(false);
-        return ToContract(driverId, current.Status, current.Version);
+        // The body remains Android-compatible. Projection degradation is a
+        // separately observable post-commit condition, never a false claim
+        // about the committed PostgreSQL transition.
+        http.Response.Headers["X-Driver-Projection"] = projection.Result == ReservationProjectionResult.Applied
+            ? "applied"
+            : "degraded";
+        return Results.Ok(state);
     }
 
-    private static DriverStateContract ToContract(string driverId, DriverStatus status, int version) =>
-        new(driverId, status.ToString().ToUpperInvariant(), version, null, null);
+    private static IResult AuthorityUnavailable() => Results.Json(
+        new { code = "AUTHORITATIVE_STATE_UNAVAILABLE", message = "Driver state authority is unavailable; refetch before retrying." },
+        statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    private static IResult CommitUnknown() => Results.Json(
+        new { code = "UNKNOWN_COMMIT", message = "The Driver command may have committed; refetch authoritative state before retrying.", retryDirective = "RECONCILE_EXISTING" },
+        statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    private static object UnknownDriver() => new { code = "DRIVER_UNKNOWN", message = "No authorized Driver row exists for this identity." };
+
+    private static DriverStateContract ToContract(DriverStateReadOutcome.Found state) => ToContract(
+        state.DriverId,
+        state.Status,
+        state.Version,
+        state.CurrentTripId,
+        state.CurrentReservationId);
+
+    private static DriverStateContract ToContract(
+        string driverId,
+        DriverStatus status,
+        int version,
+        Guid? currentTripId,
+        Guid? currentReservationId) => new(
+            driverId,
+            status.ToString().ToUpperInvariant(),
+            version,
+            currentTripId?.ToString(),
+            currentReservationId?.ToString());
 }
