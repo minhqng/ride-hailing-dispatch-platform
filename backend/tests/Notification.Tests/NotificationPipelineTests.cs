@@ -25,6 +25,20 @@ public sealed class NotificationPipelineTests : IAsyncLifetime
     private async Task<int> Count(string sql) { await using var c = source.CreateCommand(sql); return Convert.ToInt32(await c.ExecuteScalarAsync()); }
 
     [Fact]
+    public async Task Auditor_can_read_outcomes_but_cannot_read_tokens_or_mutate_jobs()
+    {
+        await using var admin = await source.OpenConnectionAsync();
+        await admin.ExecuteAsync("CREATE ROLE audit_fixture LOGIN PASSWORD 'audit-fixture'; GRANT USAGE ON SCHEMA public TO audit_fixture; GRANT SELECT ON notification_delivery_audit TO audit_fixture");
+        var settings = new NpgsqlConnectionStringBuilder(postgres.GetConnectionString()) { Username = "audit_fixture", Password = "audit-fixture" };
+        await using var audit = new NpgsqlConnection(settings.ConnectionString); await audit.OpenAsync();
+        Assert.Equal(0, await audit.ExecuteScalarAsync<int>("SELECT count(*) FROM notification_delivery_audit"));
+        var deniedRead = await Assert.ThrowsAsync<PostgresException>(() => audit.ExecuteAsync("SELECT token FROM device_registrations"));
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, deniedRead.SqlState);
+        var deniedWrite = await Assert.ThrowsAsync<PostgresException>(() => audit.ExecuteAsync("UPDATE notification_delivery_audit SET state='Delivered'"));
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, deniedWrite.SqlState);
+    }
+
+    [Fact]
     public async Task Real_broker_worker_commits_intake_and_delivers_only_safe_signal()
     {
         await pipeline.RegisterAsync("rider", Guid.NewGuid(), "device", default);
