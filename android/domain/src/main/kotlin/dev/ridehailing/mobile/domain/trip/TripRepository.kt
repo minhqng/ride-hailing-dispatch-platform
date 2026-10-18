@@ -1,9 +1,34 @@
 package dev.ridehailing.mobile.domain.trip
 
+import dev.ridehailing.mobile.domain.map.GeoPoint
+
 /**
  * Domain port for Trip lifecycle queries and recovery (docs/04 §W3, docs/05D §7.2 D-W03-05).
  * W3 consumes read-only active trip lookup for Rider recovery; command mutations belong to W4+.
+ *
+ * A-W04 extends the port with the Rider CreateRide command (docs/05A §8.3 A-W04-M01):
+ * failures carry [dev.ridehailing.mobile.domain.error.AppErrorException] so callers branch on
+ * typed code/retryDirective/resourceId, never on message text.
  */
 interface TripRepository {
     suspend fun getActiveTrip(): Result<TripSnapshot?>
+
+    /**
+     * Reads the canonical Trip snapshot for [tripId] (GET /rides/{tripId}).
+     * Rider-scoped server-side: a foreign or missing Trip reads as null, never
+     * as another Rider's data. Terminal Trips remain readable for receipt/history.
+     * Failures carry [dev.ridehailing.mobile.domain.error.AppErrorException].
+     */
+    suspend fun getTripById(tripId: String): Result<TripSnapshot?>
+
+    /**
+     * Creates a Rider ride under [idempotencyKey] (opaque, caller-owned, stable per logical
+     * submit). Rider identity is derived server-side from auth context; pickup/dropoff carry
+     * only Rider-controlled ride intent.
+     */
+    suspend fun createRide(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        idempotencyKey: String
+    ): Result<TripSnapshot>
 }

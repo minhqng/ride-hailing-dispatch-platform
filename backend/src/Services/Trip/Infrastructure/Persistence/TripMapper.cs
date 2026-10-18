@@ -1,0 +1,107 @@
+using Trip.Domain;
+
+namespace Trip.Infrastructure.Persistence;
+
+// Explicit domain <-> persistence translation. The aggregate never knows how
+// EF stores it; TripRecord never validates transitions. Mapping preserves
+// every authoritative fact (including W05 assignment/payment reference) and
+// never derives a new fare, resets or increments Version.
+internal static class TripMapper
+{
+    public static TripRecord ToRecord(Domain.Trip trip) =>
+        TripRecord.CreateAuthoritative(
+            trip.TripId,
+            trip.RiderId,
+            TripStateRules.ToCanonicalName(trip.State),
+            trip.MatchingRound,
+            trip.Version,
+            trip.Pickup.Latitude,
+            trip.Pickup.Longitude,
+            trip.Dropoff.Latitude,
+            trip.Dropoff.Longitude,
+            trip.Fare.AmountMinor,
+            trip.Fare.Currency,
+            trip.Fare.PriceVersion,
+            trip.Fare.FrozenAt,
+            trip.CreatedAt,
+            trip.UpdatedAt,
+            trip.AssignedDriverId,
+            trip.ReservationId,
+            trip.IsPaymentAuthorized,
+            trip.PaymentOperationKey);
+
+    public static void ApplyToRecord(Domain.Trip trip, TripRecord record)
+    {
+        if (record.TripId != trip.TripId)
+        {
+            throw new InvalidOperationException("Cannot map a Trip onto a different Trip row.");
+        }
+
+        record.ApplyAuthoritySnapshot(
+            TripStateRules.ToCanonicalName(trip.State),
+            trip.MatchingRound,
+            trip.Version,
+            trip.Pickup.Latitude,
+            trip.Pickup.Longitude,
+            trip.Dropoff.Latitude,
+            trip.Dropoff.Longitude,
+            trip.Fare.AmountMinor,
+            trip.Fare.Currency,
+            trip.Fare.PriceVersion,
+            trip.Fare.FrozenAt,
+            trip.UpdatedAt,
+            trip.AssignedDriverId,
+            trip.ReservationId,
+            trip.IsPaymentAuthorized,
+            trip.PaymentOperationKey);
+    }
+
+    public static Domain.Trip ToDomain(TripRecord record)
+    {
+        if (record.PickupLatitude is not { } pickupLat
+            || record.PickupLongitude is not { } pickupLon
+            || record.DropoffLatitude is not { } dropoffLat
+            || record.DropoffLongitude is not { } dropoffLon
+            || record.FareAmountMinor is not { } fareAmount
+            || record.FareCurrency is not { } fareCurrency
+            || record.FarePriceVersion is not { } farePriceVersion
+            || record.FareFrozenAt is not { } fareFrozenAt)
+        {
+            throw new TripDataException(
+                record.TripId, "legacy W3 mechanical row without Slice-1 authority fields");
+        }
+
+        TripState state;
+        try
+        {
+            state = TripStateRules.ParseCanonicalName(record.State);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new TripDataException(record.TripId, $"unknown persisted state ({ex.Message})");
+        }
+
+        try
+        {
+            return Domain.Trip.Rehydrate(
+                record.TripId,
+                record.RiderId,
+                state,
+                record.MatchingRound,
+                record.Version,
+                new GeoPoint(pickupLat, pickupLon),
+                new GeoPoint(dropoffLat, dropoffLon),
+                new FareSnapshot(fareAmount, fareCurrency, farePriceVersion, fareFrozenAt),
+                record.CreatedAt,
+                record.UpdatedAt,
+                record.AssignedDriverId,
+                record.ReservationId,
+                record.IsPaymentAuthorized,
+                record.PaymentOperationKey);
+        }
+        catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
+        {
+            throw new TripDataException(record.TripId, $"corrupted persisted value ({ex.Message})");
+        }
+    }
+}

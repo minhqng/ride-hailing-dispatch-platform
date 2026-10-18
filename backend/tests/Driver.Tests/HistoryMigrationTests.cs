@@ -60,8 +60,10 @@ public sealed class HistoryMigrationTests
         // W6 inventory preserved untouched.
         Assert.Equal(1, await CountAsync(probe,
             "SELECT count(*) FROM pg_constraint WHERE conname = 'PK_drivers'"));
-        Assert.Equal(3, await CountAsync(probe,
+        Assert.Equal(4, await CountAsync(probe,
             "SELECT count(*) FROM pg_constraint WHERE conname LIKE 'CK_drivers\\_%' ESCAPE '\\'"));
+        Assert.Equal(1, await CountAsync(probe,
+            "SELECT count(*) FROM pg_constraint WHERE conname = 'CK_drivers_lifecycle_fence_shape'"));
         Assert.Equal(1, await CountAsync(probe,
             "SELECT count(*) FROM pg_indexes WHERE indexname = 'UQ_drivers_reservation_id'"));
         Assert.Equal(1, await CountAsync(probe,
@@ -92,16 +94,23 @@ public sealed class HistoryMigrationTests
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         var beforeUpgrade = new DateTime(2026, 10, 8, 12, 0, 0, DateTimeKind.Utc);
-        await using (var db = new DriverDbContext(options))
+        // The current EF model has lifecycle-fence columns, but this database
+        // intentionally stops at the pre-fence schema. Seed it through the
+        // historical physical contract, then apply every later migration.
+        await using (var seed = new NpgsqlConnection(cs))
         {
-            db.Drivers.Add(DriverRecord.Create(
-                driverId, DriverRowStatuses.Reserved, 2, r, t, beforeUpgrade));
-            await db.SaveChangesAsync();
-            // W6 production reserve stamps updated_at at commit; simulate by
-            // aligning updated_at with the reserve instant.
-            await db.Database.ExecuteSqlRawAsync(
-                "UPDATE drivers SET updated_at = {0} WHERE driver_id = {1}",
-                beforeUpgrade, driverId);
+            await seed.OpenAsync();
+            await using var command = new NpgsqlCommand(
+                "INSERT INTO drivers(driver_id,status,version,reservation_id,reserved_trip_id,created_at,updated_at) " +
+                "VALUES ($1,$2,$3,$4,$5,$6,$7)", seed);
+            command.Parameters.AddWithValue(driverId);
+            command.Parameters.AddWithValue(DriverRowStatuses.Reserved);
+            command.Parameters.AddWithValue(2);
+            command.Parameters.AddWithValue(r);
+            command.Parameters.AddWithValue(t);
+            command.Parameters.AddWithValue(beforeUpgrade);
+            command.Parameters.AddWithValue(beforeUpgrade);
+            Assert.Equal(1, await command.ExecuteNonQueryAsync());
         }
 
         // Apply the W7 migration on top of the W6 state.

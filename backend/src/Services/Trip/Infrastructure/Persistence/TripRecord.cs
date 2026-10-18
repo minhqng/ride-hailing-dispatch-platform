@@ -31,12 +31,128 @@ public sealed class TripRecord
 
     public DateTime UpdatedAt { get; private set; }
 
+    // Slice-1 authority fields (W4): validated server-side coordinates and the
+    // frozen FareSnapshot. Nullable as a migration bridge: W3 mechanical rows
+    // predate domain authority and carry no geo/fare facts. New production
+    // Trips always populate every field; the repository refuses to rehydrate
+    // a legacy row as an authoritative aggregate (fail closed) instead of
+    // inventing sentinel business values such as 0,0 or zero fare.
+    public double? PickupLatitude { get; private set; }
+
+    public double? PickupLongitude { get; private set; }
+
+    public double? DropoffLatitude { get; private set; }
+
+    public double? DropoffLongitude { get; private set; }
+
+    public long? FareAmountMinor { get; private set; }
+
+    public string? FareCurrency { get; private set; }
+
+    public string? FarePriceVersion { get; private set; }
+
+    public DateTime? FareFrozenAt { get; private set; }
+
+    // W05 assignment/payment reference (docs/01 §1.4, §3.2). Both driver and
+    // reservation are null (no assignment) or both set (one active assignment,
+    // RHI-003). Retained after terminal states for exact cleanup evidence;
+    // cleared only by the guarded release path. Payment fields record the
+    // trusted authorization result, never invented locally.
+    public string? AssignedDriverId { get; private set; }
+
+    public Guid? ReservationId { get; private set; }
+
+    public bool IsPaymentAuthorized { get; private set; }
+
+    public string? PaymentOperationKey { get; private set; }
+
     // EF Core materialization only.
     private TripRecord()
     {
     }
 
-    public static TripRecord Create(Guid tripId, string riderId, string state, DateTime createdAtUtc)
+    internal void ApplyAuthoritySnapshot(
+        string state,
+        int matchingRound,
+        long version,
+        double pickupLatitude,
+        double pickupLongitude,
+        double dropoffLatitude,
+        double dropoffLongitude,
+        long fareAmountMinor,
+        string fareCurrency,
+        string farePriceVersion,
+        DateTime fareFrozenAtUtc,
+        DateTime updatedAtUtc,
+        string? assignedDriverId = null,
+        Guid? reservationId = null,
+        bool isPaymentAuthorized = false,
+        string? paymentOperationKey = null)
+    {
+        State = state;
+        MatchingRound = matchingRound;
+        Version = version;
+        PickupLatitude = pickupLatitude;
+        PickupLongitude = pickupLongitude;
+        DropoffLatitude = dropoffLatitude;
+        DropoffLongitude = dropoffLongitude;
+        FareAmountMinor = fareAmountMinor;
+        FareCurrency = fareCurrency;
+        FarePriceVersion = farePriceVersion;
+        FareFrozenAt = DateTime.SpecifyKind(fareFrozenAtUtc, DateTimeKind.Utc);
+        UpdatedAt = DateTime.SpecifyKind(updatedAtUtc, DateTimeKind.Utc);
+        AssignedDriverId = assignedDriverId;
+        ReservationId = reservationId;
+        IsPaymentAuthorized = isPaymentAuthorized;
+        PaymentOperationKey = paymentOperationKey;
+    }
+
+    internal static TripRecord CreateAuthoritative(
+        Guid tripId,
+        string riderId,
+        string state,
+        int matchingRound,
+        long version,
+        double pickupLatitude,
+        double pickupLongitude,
+        double dropoffLatitude,
+        double dropoffLongitude,
+        long fareAmountMinor,
+        string fareCurrency,
+        string farePriceVersion,
+        DateTime fareFrozenAtUtc,
+        DateTime createdAtUtc,
+        DateTime updatedAtUtc,
+        string? assignedDriverId = null,
+        Guid? reservationId = null,
+        bool isPaymentAuthorized = false,
+        string? paymentOperationKey = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(state);
+
+        var record = new TripRecord
+        {
+            TripId = tripId,
+            RiderId = riderId,
+            CreatedAt = DateTime.SpecifyKind(createdAtUtc, DateTimeKind.Utc),
+        };
+
+        record.ApplyAuthoritySnapshot(
+            state, matchingRound, version,
+            pickupLatitude, pickupLongitude, dropoffLatitude, dropoffLongitude,
+            fareAmountMinor, fareCurrency, farePriceVersion, fareFrozenAtUtc, updatedAtUtc,
+            assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey);
+
+        return record;
+    }
+
+    // Legacy W3 mechanical factory: internal migration bridge only. It builds a
+    // Version-0 row with nullable Slice-1 authority fields, so it must never be
+    // a public production construction path: authoritative creation goes
+    // through Trip.Create + TripMapper.CreateAuthoritative. Internal visibility
+    // keeps it usable for lower-stack regression tests over pre-authority rows.
+    internal static TripRecord Create(Guid tripId, string riderId, string state, DateTime createdAtUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);

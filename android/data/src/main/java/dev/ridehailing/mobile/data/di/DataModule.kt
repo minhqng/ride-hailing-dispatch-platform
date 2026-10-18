@@ -7,16 +7,36 @@ import androidx.datastore.preferences.preferencesDataStore
 import dev.ridehailing.mobile.data.auth.DefaultAuthRepository
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepository
+import dev.ridehailing.mobile.data.location.AndroidLocationServicesChecker
+import dev.ridehailing.mobile.data.location.AndroidLocationSource
+import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.data.remote.api.TripApiService
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
 import dev.ridehailing.mobile.data.trip.FixtureTripRepository
 import dev.ridehailing.mobile.data.trip.RealTripRepository
+import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
+import dev.ridehailing.mobile.data.driver.RealDriverRepository
+import dev.ridehailing.mobile.data.driver.UnavailableDriverRepository
+import dev.ridehailing.mobile.data.location.FixtureDriverLocationUploader
+import dev.ridehailing.mobile.data.location.RealDriverLocationUploader
+import dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploader
+import dev.ridehailing.mobile.data.remote.api.DriverApiService
+import dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepository
+import dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepository
 import dev.ridehailing.mobile.domain.auth.AuthRepository
+import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
+import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
+import dev.ridehailing.mobile.domain.location.DriverLocationSource
+import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 
 private val Context.recoveryPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "recovery_preferences"
+)
+private val Context.driverLifecyclePreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "driver_lifecycle_session"
 )
 
 /**
@@ -26,8 +46,14 @@ private val Context.recoveryPreferencesDataStore: DataStore<Preferences> by pref
  */
 object DataModule {
 
-    fun createAuthRepository(): AuthRepository {
-        return DefaultAuthRepository()
+    fun createAuthRepository(lifecycleSessionStore: DriverLifecycleSessionStore): AuthRepository {
+        // Logout must invalidate the durable Driver lifecycle generation
+        // (D-W09-05): stale account callbacks may not acquire a new command
+        // identity after an account switch. Wiring is mandatory so the
+        // invalidation hook cannot be silently dropped in production.
+        return DefaultAuthRepository(
+            lifecycleInvalidation = { lifecycleSessionStore.invalidate() }
+        )
     }
 
     fun createTripRepository(config: TransportConfig): TripRepository {
@@ -43,7 +69,81 @@ object DataModule {
         }
     }
 
+    fun createDriverRepository(
+        config: TransportConfig,
+        locationSource: DriverLocationSource? = null,
+        lifecycleSessionStore: DriverLifecycleSessionStore? = null
+    ): DriverRepository {
+        // Enforces ARCH-RH-004: Release builds never bind fixtures.
+        // The W05 Driver HTTP seam is mapped, so production binds the real
+        // repository; Unavailable* adapters are retained for explicit
+        // fallback only and are no longer the default.
+        if (config.isDebug && config.useFixtures) {
+            return FixtureDriverRepository()
+        }
+        // D-W09-05: production driver commands must allocate session and
+        // sequence identities from the durable DataStore-backed session
+        // store. A null store would silently fall back to an in-memory
+        // counter that resets on process restart; production wiring must
+        // pass the durable store instead of inheriting that fallback.
+        val store = lifecycleSessionStore
+            ?: throw IllegalStateException(
+                "Production driver repository requires a durable DriverLifecycleSessionStore."
+            )
+        val okHttpClient = HttpClientFactory.createOkHttpClient(config)
+        val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
+        val driverApi = retrofit.create(DriverApiService::class.java)
+        return RealDriverRepository(driverApi, locationSource, store)
+    }
+
+    fun createDriverLocationUploader(config: TransportConfig): DriverLocationUploader {
+        // Enforces ARCH-RH-004: Release builds never bind fixtures.
+        // Production binds the real uploader against the W05 telemetry route.
+        return if (config.isDebug && config.useFixtures) {
+            FixtureDriverLocationUploader()
+        } else {
+            val okHttpClient = HttpClientFactory.createOkHttpClient(config)
+            val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
+            val driverApi = retrofit.create(DriverApiService::class.java)
+            RealDriverLocationUploader(driverApi)
+        }
+    }
+
+    fun createDriverOfferRepository(config: TransportConfig): DriverOfferRepository {
+        // Enforces ARCH-RH-004: Release builds never bind fixtures.
+        // Binds UnavailableDriverOfferRepository in release and normal debug while backend offer wire is unmapped.
+        return if (config.isDebug && config.useFixtures) {
+            FixtureDriverOfferRepository()
+        } else {
+            UnavailableDriverOfferRepository()
+        }
+    }
+
     fun createRecoveryPreferencesRepository(context: Context): RecoveryPreferencesRepository {
         return DataStoreRecoveryPreferencesRepository(context.recoveryPreferencesDataStore)
+    }
+
+    fun createLocationServicesChecker(context: Context): LocationServicesChecker {
+        return AndroidLocationServicesChecker(context)
+    }
+
+    fun createDriverLifecycleSessionStore(context: Context): DriverLifecycleSessionStore {
+        return DriverLifecycleSessionStore(context.driverLifecyclePreferencesDataStore)
+    }
+
+    fun createDriverLocationSource(
+        context: Context,
+        lifecycleSessionStore: DriverLifecycleSessionStore? = null
+    ): DriverLocationSource {
+        // D-W09-05: production location minting must allocate identities
+        // from the durable store so a stale account callback can never mint
+        // the new account's session or sequence. A null store would silently
+        // fall back to an in-memory per-sample counter; production wiring
+        // must pass the durable store.
+        val store = lifecycleSessionStore
+            ?: throw IllegalStateException(
+                "Production driver location source requires a durable DriverLifecycleSessionStore."
+            )
+        return AndroidLocationSource(context, store)
     }
 }

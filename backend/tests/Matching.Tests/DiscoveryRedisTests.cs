@@ -404,23 +404,22 @@ public sealed class DiscoveryRedisTests
     [Fact]
     public async Task T_SlowDependency_TimeoutDegradesNeverEscapes()
     {
-        // F2: a genuinely slow dependency (server pauses past the client timeout)
-        // must surface as DependencyUnavailable — never an escaped exception,
-        // never candidates, never NO_DRIVER. CLIENT PAUSE stalls all connections
-        // deterministically (pause 2000ms >> client 300ms); UNPAUSE in finally so
-        // later tests never observe the stall. NOTE: on the pinned client this
-        // stall surfaces as connection loss; the redis-timeout arm itself is
-        // pinned deterministically by PinnedClientTimeoutInstance (real
-        // RedisTimeoutException through the real classifier, no timing).
+        // F2: a genuinely slow dependency (server pauses past the connected
+        // client's default timeout) must surface as DependencyUnavailable --
+        // never an escaped exception, never candidates, never NO_DRIVER.
+        // CLIENT PAUSE is a deterministic Redis fault; it is not a
+        // Thread.Sleep race. Reuse the fixture connection: an additional
+        // multiplexer cannot reliably reach a Windows-host Testcontainers
+        // mapped port from the SDK container even after the fixture has done
+        // so, which tested runner topology rather than timeout handling.
         await _redis.FlushAsync();
         await SeedAsync("W5-T", MetersNorth(100), PickupLon);
-        await _redis.Db.ExecuteAsync("CLIENT", "PAUSE", "2000");
-        var endpoint = _redis.Mux.GetEndPoints()[0].ToString();
-        var options = ConfigurationOptions.Parse($"{endpoint},allowAdmin=true,abortConnect=false,syncTimeout=300,asyncTimeout=300,connectTimeout=2000");
-        using var slow = await ConnectionMultiplexer.ConnectAsync(options);
         try
         {
-            var adapter = new CandidateDiscoveryAdapter(slow);
+            // 7500ms exceeds StackExchange.Redis's default 5000ms timeout
+            // while staying bounded for a real integration suite.
+            await _redis.Db.ExecuteAsync("CLIENT", "PAUSE", "7500", "ALL");
+            var adapter = new CandidateDiscoveryAdapter(_redis.Mux);
             var outcome = await adapter.DiscoverAsync(PickupLat, PickupLon, Policy(), T0);
             var unavailable = Assert.IsType<DiscoveryOutcome.DependencyUnavailable>(outcome);
             Assert.StartsWith("degraded:", unavailable.Reason);

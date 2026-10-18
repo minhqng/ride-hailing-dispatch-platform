@@ -11,13 +11,39 @@ import dev.ridehailing.mobile.domain.trip.TripSnapshot
  * Rules:
  * - Forbidden in Release builds (ARCH-RH-004, docs/05D §7.2 D-W03-06).
  * - Exposes zero fixture-only methods.
+ *
+ * A-W04 records the last CreateRide call (key + intent) and answers with the canonical
+ * matching fixture so debug booking flows exercise the same snapshot shape as production.
  */
 class FixtureTripRepository(
     private var fixtureSnapshot: TripSnapshot? = createDefaultMatchingFixture()
 ) : TripRepository {
 
+    data class RecordedCreateRide(
+        val idempotencyKey: String,
+        val pickup: GeoPoint,
+        val dropoff: GeoPoint
+    )
+
+    private val _recordedCreateRides = mutableListOf<RecordedCreateRide>()
+    val recordedCreateRides: List<RecordedCreateRide> = _recordedCreateRides
+
     override suspend fun getActiveTrip(): Result<TripSnapshot?> {
         return Result.success(fixtureSnapshot)
+    }
+
+    override suspend fun getTripById(tripId: String): Result<TripSnapshot?> {
+        val snapshot = fixtureSnapshot
+        return Result.success(if (snapshot != null && snapshot.tripId == tripId) snapshot else null)
+    }
+
+    override suspend fun createRide(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        idempotencyKey: String
+    ): Result<TripSnapshot> {
+        _recordedCreateRides.add(RecordedCreateRide(idempotencyKey, pickup, dropoff))
+        return Result.success(fixtureSnapshot ?: createDefaultMatchingFixture())
     }
 
     fun setFixtureSnapshot(snapshot: TripSnapshot?) {

@@ -11,6 +11,7 @@ public enum ProjectionResult
 {
     Applied,
     IgnoredAsStale,
+    RejectedNotAvailable,
     Degraded,
 }
 
@@ -131,7 +132,7 @@ public sealed class DriverProjectionUpdater
         try
         {
             ct.ThrowIfCancellationRequested();
-            var result = await CallAsync(db, metaKey, geoKey, args).ConfigureAwait(false);
+            var result = await CallAsync(db, RedisProjectionFunction.FunctionName, metaKey, geoKey, args).ConfigureAwait(false);
             return MapResult((int)result);
         }
         catch (RedisServerException ex) when (IsMissingFunction(ex))
@@ -142,7 +143,66 @@ public sealed class DriverProjectionUpdater
             try
             {
                 await EnsureFunctionAsync(ct).ConfigureAwait(false);
-                var result = await CallAsync(db, metaKey, geoKey, args).ConfigureAwait(false);
+                var result = await CallAsync(db, RedisProjectionFunction.FunctionName, metaKey, geoKey, args).ConfigureAwait(false);
+                return MapResult((int)result);
+            }
+            catch (Exception retry) when (retry is RedisException or OperationCanceledException or InvalidOperationException)
+            {
+                return DegradedFor(retry);
+            }
+        }
+        catch (Exception ex) when (ex is RedisException or OperationCanceledException)
+        {
+            return DegradedFor(ex);
+        }
+    }
+
+    /// <summary>
+    /// Atomically projects a committed authoritative status/version without
+    /// coordinates. OFFLINE/RESERVED/ON_TRIP remove GEO membership; AVAILABLE
+    /// also remains out of GEO until a later fresh location command at this
+    /// exact version is accepted. Redis does not mint or infer a version.
+    /// </summary>
+    public async Task<ProjectionOutcome> UpdateStatusAsync(
+        string driverId,
+        DriverStatus status,
+        int aggregateVersion,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(driverId))
+            return new ProjectionOutcome(ProjectionResult.Degraded, "degraded:invalid-input:driverId");
+        if (aggregateVersion < 0)
+            return new ProjectionOutcome(ProjectionResult.Degraded, "degraded:invalid-input:version");
+
+        var db = _mux.GetDatabase();
+        var args = new RedisValue[]
+        {
+            aggregateVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ToDerivedStatus(status),
+            driverId,
+        };
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            var result = await CallAsync(
+                db,
+                RedisProjectionFunction.StatusFunctionName,
+                RedisProjectionFunction.MetaKey(driverId),
+                RedisProjectionFunction.CandidatesGeoKey,
+                args).ConfigureAwait(false);
+            return MapResult((int)result);
+        }
+        catch (RedisServerException ex) when (IsMissingFunction(ex))
+        {
+            try
+            {
+                await EnsureFunctionAsync(ct).ConfigureAwait(false);
+                var result = await CallAsync(
+                    db,
+                    RedisProjectionFunction.StatusFunctionName,
+                    RedisProjectionFunction.MetaKey(driverId),
+                    RedisProjectionFunction.CandidatesGeoKey,
+                    args).ConfigureAwait(false);
                 return MapResult((int)result);
             }
             catch (Exception retry) when (retry is RedisException or OperationCanceledException or InvalidOperationException)
@@ -157,9 +217,9 @@ public sealed class DriverProjectionUpdater
     }
 
     private static Task<RedisResult> CallAsync(
-        IDatabase db, RedisKey metaKey, RedisKey geoKey, RedisValue[] args)
+        IDatabase db, string functionName, RedisKey metaKey, RedisKey geoKey, RedisValue[] args)
     {
-        var flat = new object[] { RedisProjectionFunction.FunctionName, 2, (string)metaKey!, (string)geoKey! }
+        var flat = new object[] { functionName, 2, (string)metaKey!, (string)geoKey! }
             .Concat(args.Select(v => (object)(string)v!))
             .ToArray();
         return db.ExecuteAsync("FCALL", flat);
@@ -173,12 +233,16 @@ public sealed class DriverProjectionUpdater
             new ProjectionOutcome(ProjectionResult.Degraded, "degraded:geo-skipped-not-indexable-or-stale-position"),
         RedisProjectionFunction.IgnoredAsStale =>
             new ProjectionOutcome(ProjectionResult.IgnoredAsStale, "ignored-as-stale"),
+        RedisProjectionFunction.RejectedNotAvailable =>
+            new ProjectionOutcome(ProjectionResult.RejectedNotAvailable, "rejected:not-available"),
         RedisProjectionFunction.DegradedWrongType =>
             new ProjectionOutcome(ProjectionResult.Degraded, "degraded:wrong-type-key"),
         RedisProjectionFunction.DegradedBadArguments =>
             new ProjectionOutcome(ProjectionResult.Degraded, "degraded:bad-arguments"),
         RedisProjectionFunction.DegradedCorruptMetadata =>
             new ProjectionOutcome(ProjectionResult.Degraded, "degraded:corrupt-metadata"),
+        RedisProjectionFunction.DegradedLegacyAuthorityDomain =>
+            new ProjectionOutcome(ProjectionResult.Degraded, "degraded:legacy-projection-domain"),
         _ => new ProjectionOutcome(ProjectionResult.Degraded, $"degraded:unknown-code:{code}"),
     };
 

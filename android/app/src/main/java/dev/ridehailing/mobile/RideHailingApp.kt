@@ -1,6 +1,8 @@
 package dev.ridehailing.mobile
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
+import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.di.AppContainer
 import dev.ridehailing.mobile.di.DefaultAppContainer
 
@@ -14,6 +16,10 @@ class RideHailingApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = DefaultAppContainer(this)
+        val isDebug = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        container = DefaultAppContainer(
+            context = this,
+            transportConfig = TransportConfig(isDebug = isDebug)
+        )
     }
 }

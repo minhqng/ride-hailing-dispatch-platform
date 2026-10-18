@@ -39,13 +39,22 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 @Composable
 fun RiderHomeScreen(
     modifier: Modifier = Modifier,
-    viewModel: RiderHomeViewModel = viewModel()
+    viewModelFactory: RiderHomeViewModel.Factory? = null,
+    viewModel: RiderHomeViewModel = if (viewModelFactory != null) {
+        viewModel(factory = viewModelFactory)
+    } else {
+        viewModel()
+    },
+    onNavigateToBooking: () -> Unit = {},
+    onNavigateToTrip: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     RiderHomeScreenContent(
         uiState = uiState,
         onAction = viewModel::onAction,
+        onNavigateToBooking = onNavigateToBooking,
+        onNavigateToTrip = onNavigateToTrip,
         modifier = modifier
     )
 }
@@ -54,6 +63,8 @@ fun RiderHomeScreen(
 fun RiderHomeScreenContent(
     uiState: RiderHomeUiState,
     onAction: (RiderHomeUiAction) -> Unit,
+    onNavigateToBooking: () -> Unit = {},
+    onNavigateToTrip: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
@@ -139,6 +150,18 @@ fun RiderHomeScreenContent(
                                         modifier = Modifier.padding(top = Spacing.extraSmall)
                                     )
                                 }
+                                // Explicit entry into the single canonical RiderTrip
+                                // destination; only when the Trip is server-confirmed
+                                // (never while the status is still being checked).
+                                if (!uiState.isCheckingActiveTrip) {
+                                    PrimaryButton(
+                                        text = "View active trip",
+                                        onClick = { onNavigateToTrip(uiState.activeTripId) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = Spacing.medium)
+                                    )
+                                }
                             }
                         }
                     } else {
@@ -164,6 +187,13 @@ fun RiderHomeScreenContent(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = Spacing.small)
+                                )
+                                PrimaryButton(
+                                    text = "Book a Ride",
+                                    onClick = onNavigateToBooking,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = Spacing.medium)
                                 )
                             }
                         }

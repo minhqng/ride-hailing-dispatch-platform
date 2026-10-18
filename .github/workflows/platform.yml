@@ -34,12 +34,15 @@ jobs:
       - name: Clean Compose bootstrap and trace smoke
         env:
           OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+          PAYMENT_DB_PASSWORD: 'ci;payment="quoted"'
+          NOTIFICATION_DB_PASSWORD: 'ci;notification="quoted"'
         run: |
           docker compose --profile obs up --build --wait --wait-timeout 240
           curl --fail --retry 5 --retry-delay 2 http://localhost:8080/dev/trace-sample
           for port in 8080 8081 8082 8083 8084 8085; do
             curl --fail http://localhost:$port/health/ready
           done
+          python3 scripts/test/payment-smoke.py
           for attempt in $(seq 1 20); do
             docker compose logs otel-collector > collector.log
             if grep -q foundation.trace.sample collector.log; then break; fi

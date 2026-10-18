@@ -1,48 +1,313 @@
 package dev.ridehailing.mobile.presentation.driver.home
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
+import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.DriverState
+import dev.ridehailing.mobile.domain.driver.DriverStatus
+import dev.ridehailing.mobile.domain.driver.LocationServiceState
+import dev.ridehailing.mobile.domain.driver.PermissionState
+import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinator
+import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * State holder and ViewModel for Driver Home shell (D-W03-M01, docs/02 §3.1).
+ * State holder and ViewModel for Driver Home platform layer (D-W04-01, D-W04-08, D-W05-01, D-W05-04, D-W05-05, D-W05-06).
  *
  * Rules:
- * - Does NOT claim OFFLINE as authoritative backend Driver status while Member B's contract is pending.
- * - Truthfully reports service status as unavailable without claiming fake online/offline state.
- * - Does NOT initiate location permissions, GPS, or foreground services in W3.
+ * - Requires non-null [DriverRepository], [DriverLocationUploader], and [DriverTrackingCoordinator].
+ * - Separates independent dimensions: authoritative DriverState, backend reachability, permissions, GPS,
+ *   tracking lifecycle, telemetry upload state, in-flight mutation lock, and user errors.
+ * - GoOnline requires known authoritative OFFLINE state and reachable backend before starting local tracking.
+ * - GoOffline follows canonical backend-first ordering: backend call commits before local tracking stop.
+ * - Telemetry upload state is observed and exposed without mutating authoritative DriverState.
+ * - Raw tracking bypass is eliminated: no direct StartTracking/StopTracking handlers in production.
  */
-class DriverHomeViewModel : ViewModel() {
+class DriverHomeViewModel(
+    private val driverRepository: DriverRepository,
+    private val driverLocationUploader: DriverLocationUploader,
+    private val trackingCoordinator: DriverTrackingCoordinator,
+    val permissionCoordinator: PermissionCoordinator = PermissionCoordinator()
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow<DriverHomeUiState>(DriverHomeUiState.Loading)
-    val uiState: StateFlow<DriverHomeUiState> = _uiState.asStateFlow()
+    private data class StateSlice(
+        val driverState: DriverState?,
+        val isBackendAvailable: Boolean,
+        val backendStatusText: String,
+        val backendNotice: String?,
+        val isMutating: Boolean,
+        val errorMessage: String?
+    )
+
+    private val _driverState = MutableStateFlow<DriverState?>(null)
+    private val _isBackendAvailable = MutableStateFlow(false)
+    private val _backendStatusText = MutableStateFlow("Dispatch status unavailable")
+    private val _backendNotice = MutableStateFlow<String?>(
+        "Driver dispatch service is disconnected. Background matching is currently unavailable."
+    )
+    private val _locationServiceState = MutableStateFlow<LocationServiceState>(LocationServiceState.Disabled)
+    private val _isMutatingState = MutableStateFlow(false)
+    private val _errorMessage = MutableStateFlow<String?>(null)
+
+    /**
+     * F-03 request generation. Concurrent fetchDriverState calls fence by
+     * generation; stale results never overwrite newer confirmed Driver state.
+     * GoOnline/GoOffline bump the generation on success so in-flight fetches
+     * cannot overlay the command result. No optimistic AVAILABLE status.
+     */
+    private var fetchGeneration = 0L
+
+    private val backendReachabilityFlow = combine(
+        _isBackendAvailable,
+        _backendStatusText,
+        _backendNotice
+    ) { isAvail, statusText, notice ->
+        Triple(isAvail, statusText, notice)
+    }
+
+    private val mutationFlow = combine(
+        _isMutatingState,
+        _errorMessage
+    ) { isMutating, err ->
+        isMutating to err
+    }
+
+    private val stateSliceFlow = combine(
+        _driverState,
+        backendReachabilityFlow,
+        mutationFlow
+    ) { dState, (isAvail, statusText, notice), (isMutating, err) ->
+        StateSlice(dState, isAvail, statusText, notice, isMutating, err)
+    }
+
+    val uiState: StateFlow<DriverHomeUiState> = combine(
+        stateSliceFlow,
+        permissionCoordinator.permissionState,
+        _locationServiceState,
+        trackingCoordinator.trackingState,
+        combine(trackingCoordinator.lastSample, driverLocationUploader.uploadState) { sample, upload ->
+            sample to upload
+        }
+    ) { slice, permState, locSvcState, trackState, (sample, upload) ->
+        DriverHomeUiState.Content(
+            driverState = slice.driverState,
+            isBackendAvailable = slice.isBackendAvailable,
+            backendStatusText = slice.backendStatusText,
+            backendNotice = slice.backendNotice,
+            permissionState = permState,
+            locationServiceState = locSvcState,
+            trackingState = trackState,
+            lastSample = sample,
+            uploadState = upload,
+            isMutatingState = slice.isMutating,
+            errorMessage = slice.errorMessage
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = DriverHomeUiState.Content()
+    )
 
     init {
-        loadDriverState()
+        fetchDriverState()
     }
 
     fun onAction(action: DriverHomeUiAction) {
         when (action) {
-            is DriverHomeUiAction.Refresh -> loadDriverState()
+            is DriverHomeUiAction.Refresh -> {
+                _errorMessage.value = null
+                fetchDriverState()
+            }
             is DriverHomeUiAction.DismissError -> {
-                _uiState.value = DriverHomeUiState.Content()
+                _errorMessage.value = null
+            }
+            is DriverHomeUiAction.GoOnline -> goOnline()
+            is DriverHomeUiAction.GoOffline -> goOffline()
+            is DriverHomeUiAction.UpdatePermissionResult -> {
+                permissionCoordinator.onPermissionResult(
+                    coarseGranted = action.coarseGranted,
+                    fineGranted = action.fineGranted,
+                    shouldShowRationale = action.shouldShowRationale
+                )
+                stopTrackingIfPrerequisitesLost()
+            }
+            is DriverHomeUiAction.SyncPermissionState -> {
+                // P1 production sync: resume/settings-return re-observation of
+                // the real OS state. Uses checkPermission (not
+                // onPermissionResult) so a fresh install that never prompted
+                // stays NotDetermined instead of being misread as
+                // PermanentlyDenied.
+                permissionCoordinator.checkPermission(
+                    hasCoarse = action.coarseGranted,
+                    hasFine = action.fineGranted,
+                    shouldShowRationale = action.shouldShowRationale
+                )
+                stopTrackingIfPrerequisitesLost()
+            }
+            is DriverHomeUiAction.UpdateLocationServiceState -> {
+                _locationServiceState.value = if (action.isEnabled) {
+                    LocationServiceState.Enabled
+                } else {
+                    LocationServiceState.Disabled
+                }
+                stopTrackingIfPrerequisitesLost()
+            }
+            is DriverHomeUiAction.RequestPermission -> {
+                permissionCoordinator.markRequestInitiated()
+            }
+            is DriverHomeUiAction.OpenSettings,
+            is DriverHomeUiAction.EnableLocationServices -> Unit
+        }
+    }
+
+    private fun fetchDriverState() {
+        val generation = ++fetchGeneration
+        viewModelScope.launch {
+            driverRepository.getDriverState().fold(
+                onSuccess = { state ->
+                    if (generation != fetchGeneration) return@launch
+                    _driverState.value = state
+                    _isBackendAvailable.value = true
+                    _backendStatusText.value = when (state.status) {
+                        DriverStatus.OFFLINE -> "Dispatch Connected — Offline"
+                        DriverStatus.AVAILABLE -> "Dispatch Connected — Available"
+                        DriverStatus.RESERVED -> "Dispatch Connected — Reserved"
+                        DriverStatus.ON_TRIP -> "Dispatch Connected — On Trip"
+                    }
+                    _backendNotice.value = null
+                },
+                onFailure = {
+                    if (generation != fetchGeneration) return@launch
+                    _isBackendAvailable.value = false
+                    _backendStatusText.value = "Dispatch status unavailable"
+                    if (_driverState.value != null) {
+                        _backendNotice.value = "Dispatch service unreachable. Showing last known state."
+                    } else {
+                        _backendNotice.value = "Driver dispatch service is disconnected. Background matching is currently unavailable."
+                    }
+                }
+            )
+        }
+    }
+
+    private fun goOnline() {
+        val content = uiState.value as? DriverHomeUiState.Content ?: return
+        if (!content.canGoOnline) return
+
+        _isMutatingState.value = true
+        _errorMessage.value = null
+
+        viewModelScope.launch {
+            driverRepository.goOnline().fold(
+                onSuccess = { state ->
+                    fetchGeneration++
+                    _driverState.value = state
+                    _isBackendAvailable.value = true
+                    _backendStatusText.value = "Dispatch Connected — Available"
+                    _backendNotice.value = null
+                    _isMutatingState.value = false
+
+                    // Defense-in-depth: verify prerequisites still hold after
+                    // backend success before starting collection. UI gate
+                    // (canGoOnline) already checked, but permission could have
+                    // been revoked during the network call.
+                    val permission = permissionCoordinator.permissionState.value
+                    val serviceState = _locationServiceState.value
+                    if (!trackingCoordinator.canStartTracking(permission, serviceState)) {
+                        _errorMessage.value = "Online dispatch confirmed, but background location tracking failed to start. Please check location settings."
+                        return@fold
+                    }
+                    val started = trackingCoordinator.startTracking(viewModelScope)
+                    if (!started && trackingCoordinator.trackingState.value !is TrackingState.Running) {
+                        _errorMessage.value = "Online dispatch confirmed, but background location tracking failed to start. Please check location settings."
+                    }
+                },
+                onFailure = { error ->
+                    _isMutatingState.value = false
+                    _isBackendAvailable.value = false
+                    _errorMessage.value = error.message ?: "Failed to go online: dispatch service is currently unavailable."
+                }
+            )
+        }
+    }
+
+    private fun goOffline() {
+        val content = uiState.value as? DriverHomeUiState.Content ?: return
+        if (!content.canGoOffline) return
+
+        _isMutatingState.value = true
+        _errorMessage.value = null
+
+        viewModelScope.launch {
+            driverRepository.goOffline().fold(
+                onSuccess = { state ->
+                    fetchGeneration++
+                    _driverState.value = state
+                    _isBackendAvailable.value = true
+                    _backendStatusText.value = "Dispatch Connected — Offline"
+                    _backendNotice.value = null
+                    _isMutatingState.value = false
+
+                    try {
+                        trackingCoordinator.stopTracking()
+                    } catch (e: Exception) {
+                        _errorMessage.value = "Went offline on dispatch, but local tracking stop failed: ${e.message}"
+                    }
+                },
+                onFailure = { error ->
+                    _isMutatingState.value = false
+                    _errorMessage.value = error.message ?: "Failed to go offline: backend operation failed."
+                }
+            )
+        }
+    }
+
+    /**
+     * Stops collection when prerequisites are lost while tracking (permission
+     * revoked or location services disabled). No new unauthorized samples are
+     * collected; retained buffer handling stays with the uploader (no fake
+     * success, no auto-discard of transient). FGS stop follows via NavHost
+     * observing trackingState.
+     */
+    private fun stopTrackingIfPrerequisitesLost() {
+        val tracking = trackingCoordinator.trackingState.value
+        if (tracking !is TrackingState.Running) return
+        val permission = permissionCoordinator.permissionState.value
+        val serviceState = _locationServiceState.value
+        val hasPermission = permission is dev.ridehailing.mobile.domain.driver.PermissionState.Granted
+        val hasService = serviceState is dev.ridehailing.mobile.domain.driver.LocationServiceState.Enabled
+        if (!hasPermission || !hasService) {
+            try {
+                trackingCoordinator.stopTracking()
+            } catch (_: Exception) {
             }
         }
     }
 
-    private fun loadDriverState() {
-        viewModelScope.launch {
-            _uiState.value = DriverHomeUiState.Loading
-            // In W3, backend Driver dispatch service is pending from Member B.
-            // Truthfully report dispatch service as unavailable rather than fabricating OFFLINE authority.
-            _uiState.value = DriverHomeUiState.Content(
-                dispatchStatus = "Dispatch Service Unavailable",
-                isDispatchAvailable = false,
-                statusNotice = "Driver dispatch services are currently disconnected from backend."
-            )
+    companion object {
+        fun provideFactory(
+            driverRepository: DriverRepository,
+            driverLocationUploader: DriverLocationUploader,
+            trackingCoordinator: DriverTrackingCoordinator,
+            permissionCoordinator: PermissionCoordinator = PermissionCoordinator()
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return DriverHomeViewModel(
+                    driverRepository = driverRepository,
+                    driverLocationUploader = driverLocationUploader,
+                    trackingCoordinator = trackingCoordinator,
+                    permissionCoordinator = permissionCoordinator
+                ) as T
+            }
         }
     }
 }
