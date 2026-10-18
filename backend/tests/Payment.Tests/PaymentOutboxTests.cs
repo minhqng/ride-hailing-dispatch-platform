@@ -15,6 +15,26 @@ public sealed class PaymentOutboxTests : IAsyncLifetime
     private async Task Seed() => await new PaymentRepository(database.Source).ExecuteAsync("outbox", Guid.NewGuid(),
         PaymentOperationType.Authorize, 1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow);
 
+    [Fact]
+    public async Task Closed_publish_channel_is_observable_and_new_publisher_recovers_pending_event()
+    {
+        await Seed();
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build(); await broker.StartAsync();
+        await using var connection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync(); await RabbitTopologyV1.DeclareAsync(channel);
+        await using var publisher = await ConfirmedPublisher.CreateAsync(connection);
+        Assert.True(publisher.IsOpen);
+        // A missing exchange closes only the publishing channel, not the connection/consumer.
+        await new PaymentOutbox(database.Source).DispatchOneAsync((m, ct) => publisher.PublishAsync("missing.fixture.exchange", "payment.authorized", m, ct), default);
+        Assert.False(publisher.IsOpen); Assert.True(connection.IsOpen);
+        await using var c = await database.Source.OpenConnectionAsync();
+        Assert.Equal(0, await c.ExecuteScalarAsync<int>("SELECT count(*) FROM payment_events WHERE sent_at IS NOT NULL"));
+        await c.ExecuteAsync("UPDATE payment_events SET next_attempt_at=now()");
+        await using var recovered = await ConfirmedPublisher.CreateAsync(connection);
+        await new PaymentOutbox(database.Source).DispatchOneAsync((m, ct) => recovered.PublishAsync(RabbitTopologyV1.EventsExchange, "payment.authorized", m, ct), default);
+        Assert.Equal(1, await c.ExecuteScalarAsync<int>("SELECT count(*) FROM payment_events WHERE sent_at IS NOT NULL"));
+    }
+
     [Theory]
     [InlineData(PublishOutcome.Unknown)]
     [InlineData(PublishOutcome.Unroutable)]
