@@ -75,7 +75,7 @@ public sealed class StaleRedisProofTests : IAsyncLifetime
         var t2 = Guid.NewGuid();
         var attack = await svc.ReserveAsync(
             DriverBuilders.Reserve(driverId, t2, r2, initialVersion));
-        var conflict = Assert.IsType<ReserveDriverOutcome.DifferentReservationConflict>(attack);
+        var conflict = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(attack);
         Assert.Equal("different-reservation", conflict.Reason);
 
         var row = await DriverSeed.LoadAsync(options, driverId);
