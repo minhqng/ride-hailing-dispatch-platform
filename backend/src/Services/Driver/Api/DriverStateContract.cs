@@ -9,4 +9,5 @@ public sealed record DriverStateContract(
     string Status,
     int Version,
     string? CurrentTripId,
-    string? CurrentReservationId);
+    string? CurrentReservationId,
+    long SessionEpoch = 0);

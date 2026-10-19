@@ -30,16 +30,7 @@ public sealed class DriverStateReader
             if (row is null)
                 return new DriverStateReadOutcome.NotFound();
 
-            return new DriverStateReadOutcome.Found(
-                row.DriverId,
-                ParseStatus(row.Status),
-                row.Version,
-                row.ReservedTripId,
-                row.ReservationId,
-                row.UpdatedAt,
-                row.LifecycleSessionId,
-                row.LifecycleSequenceNo,
-                row.LifecycleCapturedAt);
+            return ToFound(row);
         }
         catch (Exception ex) when (DriverDbErrors.IsCallerCanceledQuery(ex, ct))
         {
@@ -51,6 +42,18 @@ public sealed class DriverStateReader
             return new DriverStateReadOutcome.DependencyUnavailable("degraded:driver-db-unavailable");
         }
     }
+
+    internal static DriverStateReadOutcome.Found ToFound(DriverRecord row) => new(
+                row.DriverId,
+                ParseStatus(row.Status),
+                row.Version,
+                row.ReservedTripId,
+                row.ReservationId,
+                row.UpdatedAt,
+                row.LifecycleSessionId,
+                row.LifecycleSequenceNo,
+                row.LifecycleCapturedAt,
+                row.SessionEpoch);
 
     private static DriverStatus ParseStatus(string status) => status switch
     {
@@ -73,7 +76,8 @@ public abstract record DriverStateReadOutcome
         DateTime UpdatedAt,
         string? LifecycleSessionId,
         long? LifecycleSequenceNo,
-        DateTime? LifecycleCapturedAt) : DriverStateReadOutcome;
+        DateTime? LifecycleCapturedAt,
+        long SessionEpoch = 0) : DriverStateReadOutcome;
 
     public sealed record NotFound : DriverStateReadOutcome;
     public sealed record ValidationFailure(string Reason) : DriverStateReadOutcome;
