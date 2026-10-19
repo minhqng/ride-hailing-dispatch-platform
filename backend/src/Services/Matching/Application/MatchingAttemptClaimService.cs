@@ -416,13 +416,21 @@ public sealed class MatchingAttemptClaimService
     {
         ct.ThrowIfCancellationRequested();
         await using var db = new MatchingDbContext(_dbOptions);
-        var attempts = await LoadAttemptsAsync(db, tripId, matchingRound, ct).ConfigureAwait(false);
-        return attempts
-            .OrderBy(a => a.Ordinal)
-            .Select(a => new MatchingAttemptRecoveryView(
-                tripId, matchingRound, a.Ordinal, a.DriverId, a.ReservationId,
-                a.ObservedDriverVersion, a.Status, RecoveryReasonFor(a.Status)))
-            .ToList();
+        await db.Database.OpenConnectionAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var attempts = await LoadAttemptsAsync(db, tripId, matchingRound, ct).ConfigureAwait(false);
+            return attempts
+                .OrderBy(a => a.Ordinal)
+                .Select(a => new MatchingAttemptRecoveryView(
+                    tripId, matchingRound, a.Ordinal, a.DriverId, a.ReservationId,
+                    a.ObservedDriverVersion, a.Status, RecoveryReasonFor(a.Status)))
+                .ToList();
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync().ConfigureAwait(false);
+        }
     }
 
     private static string RecoveryReasonFor(string status) => status switch
