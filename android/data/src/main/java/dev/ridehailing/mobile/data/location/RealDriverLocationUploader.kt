@@ -83,7 +83,8 @@ class RealDriverLocationUploader(
                             lat = sample.latitude,
                             lon = sample.longitude,
                             capturedAt = Instant.ofEpochMilli(sample.capturedAt).toString(),
-                            accuracyMeters = sample.accuracyMeters?.toDouble()
+                            accuracyMeters = sample.accuracyMeters?.toDouble(),
+                            sessionEpoch = sample.sessionEpoch
                         )
                     )
                     if (response.isSuccessful) {
