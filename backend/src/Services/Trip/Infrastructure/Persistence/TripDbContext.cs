@@ -32,6 +32,12 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.Identity).HasMaxLength(128);
             entity.Property(r => r.DriverId).HasMaxLength(128);
             entity.HasOne<TripRecord>().WithMany().HasForeignKey(r => r.TripId).OnDelete(DeleteBehavior.Restrict);
+            // Execution columns are owned by the cleanup executor only
+            // (cancellation inserts rows inside its own transaction).
+            entity.Property(r => r.ExecutorState).HasConversion<int>();
+            entity.Property(r => r.ClaimedBy).HasMaxLength(128);
+            entity.Property(r => r.LastError).HasMaxLength(512);
+            entity.Property(r => r.CompletedUtc).HasColumnName("CompletedUtc");
         });
         modelBuilder.Entity<TripRecord>(entity =>
         {
