@@ -16,7 +16,19 @@ public sealed class FailureRouter : IAsyncDisposable
         CancellationToken cancellationToken = default)
     {
         policy ??= RetryPolicy.Default; policy.Validate();
-        return new(await connection.CreateChannelAsync(new CreateChannelOptions(true, true), cancellationToken), policy);
+        var publisher = await connection.CreateChannelAsync(new CreateChannelOptions(true, true), cancellationToken);
+        try
+        {
+            // Resolve policy once for topology and attempt decisions. A queue with a
+            // different immutable TTL must fail startup before any original is ACKed.
+            await RabbitTopologyV1.DeclareAsync(publisher, policy, cancellationToken);
+            return new(publisher, policy);
+        }
+        catch
+        {
+            await publisher.DisposeAsync();
+            throw;
+        }
     }
     public static int Attempt(IReadOnlyBasicProperties properties)
     {
