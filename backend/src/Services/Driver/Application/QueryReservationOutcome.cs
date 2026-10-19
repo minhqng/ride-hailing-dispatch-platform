@@ -10,6 +10,10 @@ namespace Driver.Application;
 /// </summary>
 public abstract record QueryReservationOutcome
 {
+    /// <summary>Permanent exact negative evidence; unlike NotObserved this operation cannot commit later.</summary>
+    public sealed record DefinitivelyRejected(string DriverId, Guid TripId, Guid ReservationId,
+        int ExpectedVersion, string Reason) : QueryReservationOutcome;
+
     /// <summary>
     /// The driver row is currently owned by exactly this (R,T) and durable
     /// history corroborates it. The only success-shaped answer.

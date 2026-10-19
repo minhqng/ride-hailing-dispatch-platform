@@ -117,7 +117,7 @@ public sealed class ReserveDriverLockWaitTests
 
         // B now acquires the UPDATED row: RESERVED R1 at v+1 → conflict for R2.
         var outcome = await bTask.WaitAsync(TimeSpan.FromSeconds(60));
-        var conflict = Assert.IsType<ReserveDriverOutcome.DifferentReservationConflict>(outcome);
+        var conflict = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(outcome);
         Assert.Equal("different-reservation", conflict.Reason);
 
         var row = await DriverSeed.LoadAsync(options, driverId);

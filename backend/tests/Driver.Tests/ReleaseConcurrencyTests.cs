@@ -148,7 +148,8 @@ public sealed class ReleaseConcurrencyTests
             var row = await DriverSeed.LoadAsync(options, driverId);
             Assert.NotNull(row);
 
-            if (reserveOutcome is ReserveDriverOutcome.DifferentReservationConflict)
+            var rejection = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(reserveOutcome);
+            if (rejection.Reason == "different-reservation")
             {
                 // Reserve locked first: saw R1, conflicted; release then won.
                 Assert.Equal(DriverRowStatuses.Available, row.Status);
@@ -158,8 +159,7 @@ public sealed class ReleaseConcurrencyTests
             else
             {
                 // Release committed first: reserve saw AVAILABLE v+1.
-                var versionConflict = Assert.IsType<ReserveDriverOutcome.VersionConflict>(reserveOutcome);
-                Assert.Equal(1, versionConflict.CurrentVersion);
+                Assert.Equal("version-conflict", rejection.Reason);
                 Assert.Equal(DriverRowStatuses.Available, row.Status);
                 Assert.Equal(1, row.Version);
                 Assert.Null(await DriverSeed.LoadHistoryAsync(options, r2));

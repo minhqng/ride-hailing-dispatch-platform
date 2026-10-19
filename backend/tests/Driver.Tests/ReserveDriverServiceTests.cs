@@ -116,7 +116,7 @@ public sealed class ReserveDriverServiceTests
         // Attacker presents the CURRENT version (6) with a new R: still conflict.
         var attacker = await svc.ReserveAsync(
             DriverBuilders.Reserve(driverId, Guid.NewGuid(), Guid.NewGuid(), 6));
-        var conflict = Assert.IsType<ReserveDriverOutcome.DifferentReservationConflict>(attacker);
+        var conflict = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(attacker);
         Assert.Equal("different-reservation", conflict.Reason);
 
         var row = await DriverSeed.LoadAsync(options, driverId);
@@ -136,8 +136,9 @@ public sealed class ReserveDriverServiceTests
         var outcome = await svc.ReserveAsync(
             DriverBuilders.Reserve(driverId, Guid.NewGuid(), Guid.NewGuid(), 8));
 
-        var conflict = Assert.IsType<ReserveDriverOutcome.VersionConflict>(outcome);
-        Assert.Equal(9, conflict.CurrentVersion);
+        var conflict = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(outcome);
+        Assert.Equal("version-conflict", conflict.Reason);
+        Assert.Equal(8, conflict.ExpectedVersion);
 
         var row = await DriverSeed.LoadAsync(options, driverId);
         Assert.NotNull(row);
@@ -160,8 +161,8 @@ public sealed class ReserveDriverServiceTests
         var outcome = await svc.ReserveAsync(
             DriverBuilders.Reserve(driverId, Guid.NewGuid(), Guid.NewGuid(), 2));
 
-        var unavailable = Assert.IsType<ReserveDriverOutcome.NotAvailable>(outcome);
-        Assert.Equal(status, unavailable.Reason);
+        var unavailable = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(outcome);
+        Assert.Equal("not-available:" + status, unavailable.Reason);
 
         var row = await DriverSeed.LoadAsync(options, driverId);
         Assert.NotNull(row);
@@ -170,13 +171,13 @@ public sealed class ReserveDriverServiceTests
     }
 
     [Fact]
-    public async Task MissingDriver_ReturnsNotFound()
+    public async Task MissingDriver_PersistsDefinitiveRejection()
     {
         var options = PgOptions();
         var svc = DriverBuilders.Service(options);
         var outcome = await svc.ReserveAsync(
             DriverBuilders.Reserve("W6-SVC-MISSING", Guid.NewGuid(), Guid.NewGuid(), 0));
-        Assert.IsType<ReserveDriverOutcome.NotFound>(outcome);
+        Assert.Equal("not-found", Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(outcome).Reason);
     }
 
     [Fact]

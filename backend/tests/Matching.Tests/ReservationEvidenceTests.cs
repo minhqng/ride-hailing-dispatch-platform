@@ -4,6 +4,30 @@ namespace Matching.Tests;
 
 public sealed class ReservationEvidenceTests
 {
+    [Theory]
+    [InlineData("exact", AttemptExecutionKind.Rejected)]
+    [InlineData("driver", AttemptExecutionKind.InvariantError)]
+    [InlineData("trip", AttemptExecutionKind.InvariantError)]
+    [InlineData("reservation", AttemptExecutionKind.InvariantError)]
+    [InlineData("version", AttemptExecutionKind.InvariantError)]
+    [InlineData("reason", AttemptExecutionKind.InvariantError)]
+    public void DurableRejection_RequiresEveryImmutableBinding(string changed, AttemptExecutionKind expected)
+    {
+        var driver = changed == "driver" ? "other" : Identity.DriverId;
+        var trip = changed == "trip" ? Guid.NewGuid() : Identity.TripId;
+        var reservation = changed == "reservation" ? Guid.NewGuid() : Identity.ReservationId;
+        var version = changed == "version" ? 8 : Identity.ObservedDriverVersion;
+        var reason = changed == "reason" ? "" : "not-found";
+        var reserve = ReservationEvidence.Reserve(Identity,
+            new ReservationReserveReply.DefinitivelyRejected(driver, trip, reservation, version, reason));
+        var query = ReservationEvidence.Query(Identity,
+            new ReservationQueryReply.DefinitivelyRejected(driver, trip, reservation, version, reason));
+        Assert.Equal(expected, reserve.Kind);
+        Assert.Equal(expected, query.Kind);
+        Assert.Equal(changed == "exact" ? "REJECTED" : null, reserve.TerminalStatus);
+        Assert.Equal(reserve.TerminalStatus, query.TerminalStatus);
+    }
+
     private static readonly ClaimedAttempt Identity = new(Guid.Parse("435443b7-fdb9-4263-9b64-07afdeee43bd"),
         7, 0, "driver", Guid.Parse("9963fe32-4a31-48f8-bf8e-4f16db0951a4"), 3);
 

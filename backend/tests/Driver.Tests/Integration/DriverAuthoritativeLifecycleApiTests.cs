@@ -358,8 +358,8 @@ public sealed class DriverAuthoritativeLifecycleApiTests : IAsyncLifetime
             var reserve = await DriverBuilders.Service(_pg.PgOptions()).ReserveAsync(
                 DriverBuilders.Reserve(id, trip, reservation, 2));
             Assert.Equal(HttpStatusCode.OK, offline.StatusCode);
-            var notAvailable = Assert.IsType<ReserveDriverOutcome.NotAvailable>(reserve);
-            Assert.Equal("OFFLINE", notAvailable.Reason);
+            var notAvailable = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(reserve);
+            Assert.Equal("not-available:OFFLINE", notAvailable.Reason);
         }
 
         var row = await DriverSeed.LoadAsync(_pg.PgOptions(), id);

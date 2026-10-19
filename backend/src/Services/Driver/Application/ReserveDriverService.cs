@@ -8,43 +8,18 @@ using Npgsql;
 namespace Driver.Application;
 
 /// <summary>
-/// W6 Driver-owned ReserveDriver application primitive (B-W06-01…B-W06-03),
-/// extended by W7 Slice 1 (B-W07-01…B-W07-03) with durable reservation
-/// history.
+/// Driver-owned reservation authority. Every request serializes on the stable
+/// reservation advisory lock before locking its Driver row. Exact immutable
+/// rejection evidence prevents delayed requests from committing after rejection,
+/// including when the Driver did not exist when the decision was made.
+/// Positive history is never rewritten as a never-committed decision.
 ///
-/// Algorithm (docs/01 §6.3, docs/02 §12.3, W7 history addendum):
-/// <code>
-/// BEGIN READ COMMITTED
-/// SELECT ... FROM drivers WHERE driver_id = @id FOR UPDATE  -- one row locked
-/// evaluate the FRESH locked row (never a pre-lock observation)
-/// same-R/T current → coherence probe on history PK → ReplaySuccess, no write
-/// AVAILABLE + expectedVersion match → history pre-check on R:
-///   R owned elsewhere / contradictory T / already consumed → typed conflict
-/// for a legal fresh reservation:
-///   INSERT history(R,D,T) + UPDATE driver AVAILABLE→RESERVED(v+1)
-/// COMMIT (both or neither)
-/// post-commit projection refresh outside the transaction (never authority)
-/// </code>
-///
-/// The history PK is the ultimate cross-generation arbiter: the pre-check
-/// SELECT is never the only defense — concurrent distinct-driver requests
-/// can both observe history missing, and the PK collision path classifies
-/// the loser from canonical committed data. Token discipline is
-/// timing-independent: pre-check and post-collision classification use the
-/// same stable reason tokens for the same durable truth.
-///
-/// Rules: exactly one Driver row locked first, then targeted history
-/// operations (never a table scan, never a reversed lock order); no Redis
-/// lock; no process-local semaphore as authority; no Matching DB operation;
-/// no HTTP/broker/Redis I/O inside the transaction; each call uses its own
-/// DbConnection (the service holds no mutable state and is safe to share
-/// across concurrent actors — the database row lock plus the history PK are
-/// the only contention controls).
-///
-/// Version accounting (single source): locked row v → aggregate(v) →
-/// TryReserve once → aggregate v+1 → persist v+1. No second SQL increment.
-/// Replays, conflicts, validation failures, lookups and history collisions
-/// never change the Driver version.
+/// A fresh reservation atomically inserts positive history and transitions the
+/// guarded AVAILABLE row exactly once. Replays preserve identity and version;
+/// rejection writes a separate durable decision without inventing a reserve or
+/// release fact or incrementing the Driver aggregate. No Redis, HTTP, broker or
+/// other-service database operation occurs inside the transaction.
+/// Projections run only after the authoritative transaction has ended.
 /// </summary>
 public sealed class ReserveDriverService
 {
@@ -85,13 +60,47 @@ public sealed class ReserveDriverService
                 .BeginTransactionAsync(IsolationLevel.ReadCommitted, ct)
                 .ConfigureAwait(false);
             {
+                await ReservationDecisions.LockAsync(db, request.ReservationId, ct).ConfigureAwait(false);
                 var row = await LockRowAsync(db, request.DriverId, ct).ConfigureAwait(false);
+                var priorHistory = await LookupHistoryAsync(db, request.ReservationId, ct).ConfigureAwait(false);
+                var decision = await ReservationDecisions.ReadAsync(db, request.ReservationId, ct).ConfigureAwait(false);
+                if (decision is not null)
+                {
+                    if (priorHistory is not null || row?.ReservationId == request.ReservationId)
+                        throw new InvalidOperationException("Reservation has contradictory positive and negative evidence.");
+                    if (!string.Equals(decision.DriverId, request.DriverId, StringComparison.Ordinal))
+                        return new ReserveDriverOutcome.DifferentReservationConflict("reservation-identity-unique");
+                    if (decision.TripId != request.TripId)
+                        return new ReserveDriverOutcome.DifferentReservationConflict("contradictory-trip-binding");
+                    if (decision.ExpectedVersion != request.ExpectedVersion)
+                        return new ReserveDriverOutcome.DifferentReservationConflict("contradictory-version-binding");
+                    return new ReserveDriverOutcome.DefinitivelyRejected(decision.DriverId, decision.TripId,
+                        decision.ReservationId, decision.ExpectedVersion, decision.Reason);
+                }
+                // Positive identity is global, even when the requested Driver is absent/offline.
+                if (priorHistory is not null && !string.Equals(priorHistory.DriverId, request.DriverId, StringComparison.Ordinal))
+                    return new ReserveDriverOutcome.DifferentReservationConflict("reservation-identity-unique");
+                if (priorHistory is not null && priorHistory.TripId != request.TripId)
+                    return new ReserveDriverOutcome.DifferentReservationConflict("contradictory-trip-binding");
+
+                async Task<ReserveDriverOutcome> RejectAsync(string reason, ReserveDriverOutcome historicalOutcome)
+                {
+                    // Existing positive lineage is never rewritten as never-committed.
+                    if (priorHistory is not null)
+                        return historicalOutcome;
+                    if (row?.ReservationId == request.ReservationId)
+                        throw new InvalidOperationException("Current reservation lacks required positive history.");
+                    var inserted = await ReservationDecisions.InsertAsync(db, request, reason, _clock.GetUtcNow().UtcDateTime, ct);
+                    if (inserted != 1) throw new InvalidOperationException("Reservation rejection did not insert exactly one decision.");
+                    await tx.CommitAsync(ct).ConfigureAwait(false);
+                    return new ReserveDriverOutcome.DefinitivelyRejected(request.DriverId, request.TripId,
+                        request.ReservationId, request.ExpectedVersion, reason);
+                }
 
                 // 1. Driver row missing → NotFound.
                 if (row is null)
                 {
-                    await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                    return new ReserveDriverOutcome.NotFound();
+                    return await RejectAsync("not-found", new ReserveDriverOutcome.NotFound());
                 }
 
                 // 2. Same R + same T already current → coherence probe on the
@@ -135,16 +144,15 @@ public sealed class ReserveDriverService
                 // 4. RESERVED by a different R → never overwrite.
                 if (row.Status == DriverStatus.Reserved)
                 {
-                    await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                    return new ReserveDriverOutcome.DifferentReservationConflict(
-                        "different-reservation");
+                    return await RejectAsync("different-reservation",
+                        new ReserveDriverOutcome.DifferentReservationConflict("different-reservation"));
                 }
 
                 // 5. Any other non-AVAILABLE status → NotAvailable.
                 if (row.Status != DriverStatus.Available)
                 {
-                    await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                    return new ReserveDriverOutcome.NotAvailable(ToStatusToken(row.Status));
+                    return await RejectAsync("not-available:" + ToStatusToken(row.Status),
+                        new ReserveDriverOutcome.NotAvailable(ToStatusToken(row.Status)));
                 }
 
                 // 6. AVAILABLE but stale expected version → VersionConflict.
@@ -154,8 +162,7 @@ public sealed class ReserveDriverService
                 // version truth first; neither path mutates.
                 if (row.Version != request.ExpectedVersion)
                 {
-                    await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                    return new ReserveDriverOutcome.VersionConflict(row.Version);
+                    return await RejectAsync("version-conflict", new ReserveDriverOutcome.VersionConflict(row.Version));
                 }
 
                 // 6b. W7 history pre-check: R must not already be consumed
@@ -190,8 +197,7 @@ public sealed class ReserveDriverService
                     row.DriverId, DriverStatus.Available, row.Version);
                 if (!aggregate.TryReserve(request.ReservationId, request.TripId))
                 {
-                    await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                    return new ReserveDriverOutcome.NotAvailable("reserve-guard-rejected");
+                    return await RejectAsync("reserve-guard-rejected", new ReserveDriverOutcome.NotAvailable("reserve-guard-rejected"));
                 }
 
                 var now = _clock.GetUtcNow().UtcDateTime;
@@ -343,18 +349,23 @@ public sealed class ReserveDriverService
         ReserveDriverRequest request,
         CancellationToken ct)
     {
-        await using var db = new DriverDbContext(_dbOptions);
-        // Fresh context outside the rolled-back transaction: open the
-        // connection explicitly (no ambient EF transaction opens it here).
-        await db.Database.OpenConnectionAsync(ct).ConfigureAwait(false);
-        try
+        ReserveDriverOutcome result;
+        await using (var db = new DriverDbContext(_dbOptions))
         {
-            return await ClassifyHistoryCollisionCoreAsync(db, request, ct).ConfigureAwait(false);
+            await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+            await ReservationDecisions.LockAsync(db, request.ReservationId, ct);
+            await LockRowAsync(db, request.DriverId, ct);
+            if (await ReservationDecisions.ReadAsync(db, request.ReservationId, ct) is not null)
+                throw new InvalidOperationException("History collision contradicts permanent negative evidence.");
+            result = await ClassifyHistoryCollisionCoreAsync(db, request, ct).ConfigureAwait(false);
+            await tx.CommitAsync(ct);
         }
-        finally
+        if (result is ReserveDriverOutcome.ReplaySuccess replay)
         {
-            await db.Database.CloseConnectionAsync().ConfigureAwait(false);
+            var projection = await SafeRefreshAsync(request.DriverId, DriverStatus.Reserved, replay.Version, ct);
+            return replay with { Projection = projection };
         }
+        return result;
     }
 
     private async Task<ReserveDriverOutcome> ClassifyHistoryCollisionCoreAsync(
@@ -387,11 +398,9 @@ public sealed class ReserveDriverService
             row.ReservationId == request.ReservationId &&
             row.ReservedTripId == request.TripId)
         {
-            var replayProjection = await SafeRefreshAsync(
-                request.DriverId, DriverStatus.Reserved, row.Version, ct).ConfigureAwait(false);
             return new ReserveDriverOutcome.ReplaySuccess(
                 request.DriverId, request.TripId, request.ReservationId,
-                row.Version, replayProjection);
+                row.Version, new ReservationProjectionOutcome(ReservationProjectionResult.Deferred, "awaiting-post-transaction-refresh"));
         }
 
         throw new InvalidOperationException(
@@ -411,6 +420,7 @@ public sealed class ReserveDriverService
     {
         var conn = db.Database.GetDbConnection();
         await using var cmd = conn.CreateCommand();
+        cmd.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
         cmd.CommandText =
             "SELECT driver_id, status, version, reservation_id, reserved_trip_id " +
             "FROM drivers WHERE driver_id = $1";

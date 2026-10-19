@@ -4,10 +4,9 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// The crucial absence-rule proof (§§31, 33): while another transaction holds
-// an UNCOMMITTED reserve of R, a concurrent lookup must observe
-// NOT_OBSERVED (never a definitive negative); after commit, the same lookup
-// observes CURRENTLY_OWNED. Controlled transaction gates — no sleeps.
+// Outcome queries serialize with in-flight Driver mutations. A query made
+// before any reserve may still return nonterminal NOT_OBSERVED. A blocked
+// query observes the final committed ownership/release, never false absence.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class NotObservedRaceTests
 {
@@ -27,8 +26,23 @@ public sealed class NotObservedRaceTests
         return conn;
     }
 
+    private async Task WaitForBlockedQueryAsync(int writerPid)
+    {
+        using var bounded = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var probe = new NpgsqlConnection(_pg.ConnectionString);
+        await probe.OpenAsync(bounded.Token);
+        while (true)
+        {
+            await using var command = new NpgsqlCommand(
+                "SELECT count(*) FROM pg_stat_activity WHERE @writer = ANY(pg_blocking_pids(pid))", probe);
+            command.Parameters.AddWithValue("writer", writerPid);
+            if ((long)(await command.ExecuteScalarAsync(bounded.Token))! > 0) return;
+            await Task.Yield();
+        }
+    }
+
     [Fact]
-    public async Task QueryDuringUncommittedReserve_NotObserved_ThenOwnedAfterCommit()
+    public async Task QueryDuringUncommittedReserve_WaitsThenObservesOwned()
     {
         for (var run = 0; run < 3; run++)
         {
@@ -38,6 +52,9 @@ public sealed class NotObservedRaceTests
 
             var r = Guid.NewGuid();
             var t = Guid.NewGuid();
+            var query = DriverBuilders.QueryService(options);
+            Assert.IsType<QueryReservationOutcome.NotObserved>(
+                await query.QueryAsync(DriverBuilders.Query(driverId, t, r)));
 
             // Transaction A: full W7 reserve (history INSERT + driver UPDATE)
             // staged but NOT committed — the in-flight window.
@@ -63,16 +80,18 @@ public sealed class NotObservedRaceTests
                 Assert.Equal(1, await update.ExecuteNonQueryAsync());
             }
 
-            // Transaction B (production query path) observes mid-flight.
-            var query = DriverBuilders.QueryService(options);
-            var during = await query.QueryAsync(DriverBuilders.Query(driverId, t, r));
-            var absent = Assert.IsType<QueryReservationOutcome.NotObserved>(during);
-            Assert.Equal(r, absent.ReservationId);
-
-            // Commit A; the same lookup now observes ownership. The first
-            // result was never treated as terminal.
-            await using (var commit = new NpgsqlCommand("COMMIT", writer))
+            var during = query.QueryAsync(DriverBuilders.Query(driverId, t, r));
+            try
+            {
+                await WaitForBlockedQueryAsync(writer.ProcessID);
+                Assert.False(during.IsCompleted);
+            }
+            finally
+            {
+                await using var commit = new NpgsqlCommand("COMMIT", writer);
                 await commit.ExecuteNonQueryAsync();
+            }
+            Assert.IsType<QueryReservationOutcome.CurrentlyOwned>(await during);
 
             var after = await query.QueryAsync(DriverBuilders.Query(driverId, t, r));
             var owned = Assert.IsType<QueryReservationOutcome.CurrentlyOwned>(after);
@@ -81,7 +100,7 @@ public sealed class NotObservedRaceTests
     }
 
     [Fact]
-    public async Task QueryDuringUncommittedRelease_StillOwned_ThenHistoricalAfterCommit()
+    public async Task QueryDuringUncommittedRelease_WaitsThenObservesHistorical()
     {
         // Mirror window on the release side: uncommitted release still reads
         // as currently owned; after commit it reads historically released.
@@ -122,11 +141,18 @@ public sealed class NotObservedRaceTests
             }
 
             var query = DriverBuilders.QueryService(options);
-            var during = await query.QueryAsync(DriverBuilders.Query(driverId, t, r));
-            Assert.IsType<QueryReservationOutcome.CurrentlyOwned>(during);
-
-            await using (var commit = new NpgsqlCommand("COMMIT", writer))
+            var during = query.QueryAsync(DriverBuilders.Query(driverId, t, r));
+            try
+            {
+                await WaitForBlockedQueryAsync(writer.ProcessID);
+                Assert.False(during.IsCompleted);
+            }
+            finally
+            {
+                await using var commit = new NpgsqlCommand("COMMIT", writer);
                 await commit.ExecuteNonQueryAsync();
+            }
+            Assert.IsType<QueryReservationOutcome.HistoricallyReleased>(await during);
 
             var after = await query.QueryAsync(DriverBuilders.Query(driverId, t, r));
             Assert.IsType<QueryReservationOutcome.HistoricallyReleased>(after);

@@ -35,6 +35,7 @@ internal sealed class ReservationAuthorityAdapter(DbContextOptions<DriverDbConte
     public async Task<ReservationReserveReply> ReserveRealAsync(ClaimedAttempt id, CancellationToken ct = default) =>
         await ReserveService.ReserveAsync(new(id.DriverId, id.TripId, id.ReservationId, id.ObservedDriverVersion), ct) switch
         {
+            ReserveDriverOutcome.DefinitivelyRejected r => new ReservationReserveReply.DefinitivelyRejected(r.DriverId, r.TripId, r.ReservationId, r.ExpectedVersion, r.Reason),
             ReserveDriverOutcome.Reserved r => new ReservationReserveReply.Reserved(r.DriverId, r.TripId, r.ReservationId, r.Version),
             ReserveDriverOutcome.ReplaySuccess r => new ReservationReserveReply.ReplaySuccess(r.DriverId, r.TripId, r.ReservationId, r.Version),
             ReserveDriverOutcome.DifferentReservationConflict r => new ReservationReserveReply.DifferentReservationConflict(r.Reason),
@@ -49,6 +50,7 @@ internal sealed class ReservationAuthorityAdapter(DbContextOptions<DriverDbConte
     public async Task<ReservationQueryReply> QueryRealAsync(ClaimedAttempt id, CancellationToken ct = default) =>
         await QueryService.QueryAsync(new(id.DriverId, id.TripId, id.ReservationId), ct) switch
         {
+            QueryReservationOutcome.DefinitivelyRejected r => new ReservationQueryReply.DefinitivelyRejected(r.DriverId, r.TripId, r.ReservationId, r.ExpectedVersion, r.Reason),
             QueryReservationOutcome.CurrentlyOwned r => new ReservationQueryReply.CurrentlyOwned(r.DriverId, r.TripId, r.ReservationId, r.Version),
             QueryReservationOutcome.HistoricallyReleased r => new ReservationQueryReply.HistoricallyReleased(r.DriverId, r.TripId, r.ReservationId, r.ReleasedAt),
             QueryReservationOutcome.CurrentlyOwnedByOther r => new ReservationQueryReply.CurrentlyOwnedByOther(r.DriverId, r.Status, r.CurrentReservationId, r.CurrentTripId),

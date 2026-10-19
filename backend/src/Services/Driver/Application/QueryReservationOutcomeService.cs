@@ -7,11 +7,11 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Driver.Application;
 
 /// <summary>
-/// W7 Driver-owned read-only reservation outcome query (task §§30–34;
-/// docs/01 §6.4). Observes ONE consistent snapshot
-/// (<c>REPEATABLE READ, READ ONLY</c>): the driver row by PK plus the
-/// history row by PK. No row locks (<c>FOR UPDATE</c> would be a
-/// write-intent lock) and no mutation on any path.
+/// Driver-owned outcome observation (docs/01 §6.4). Serializes with all
+/// Reserve calls on the reservation advisory lock, then locks the Driver row
+/// before reading positive history and permanent negative evidence. READ
+/// COMMITTED observes a decision committed while waiting for the lock.
+/// No business data is mutated by this query.
 ///
 /// Observation precedence (exact-identity first, current-vs-historical
 /// never confused):
@@ -55,13 +55,25 @@ public sealed class QueryReservationOutcomeService
         {
             await using var db = new DriverDbContext(_dbOptions);
             await using var tx = await db.Database
-                .BeginTransactionAsync(IsolationLevel.RepeatableRead, ct)
+                .BeginTransactionAsync(IsolationLevel.ReadCommitted, ct)
                 .ConfigureAwait(false);
             {
-                var row = await ReadDriverRowAsync(db, request.DriverId, ct).ConfigureAwait(false);
+                await ReservationDecisions.LockAsync(db, request.ReservationId, ct).ConfigureAwait(false);
+                var row = await ReserveDriverService.LockRowAsync(db, request.DriverId, ct).ConfigureAwait(false);
                 var history = await ReserveDriverService.LookupHistoryAsync(
                     db, request.ReservationId, ct).ConfigureAwait(false);
+                var decision = await ReservationDecisions.ReadAsync(db, request.ReservationId, ct).ConfigureAwait(false);
                 await tx.CommitAsync(ct).ConfigureAwait(false);
+
+                if (decision is not null)
+                {
+                    if (history is not null || row?.ReservationId == request.ReservationId)
+                        return new QueryReservationOutcome.ContradictoryIdentity("positive-and-negative-evidence");
+                    if (!string.Equals(decision.DriverId, request.DriverId, StringComparison.Ordinal) || decision.TripId != request.TripId)
+                        return new QueryReservationOutcome.ContradictoryIdentity("reservation-bound-elsewhere");
+                    return new QueryReservationOutcome.DefinitivelyRejected(decision.DriverId, decision.TripId,
+                        decision.ReservationId, decision.ExpectedVersion, decision.Reason);
+                }
 
                 var currentOwnedByThis =
                     row is not null &&
