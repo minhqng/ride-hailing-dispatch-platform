@@ -3,11 +3,13 @@ package dev.ridehailing.mobile.di
 import android.content.Context
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.di.DataModule
+import dev.ridehailing.mobile.data.location.DriverLifecycleSessionGrants
 import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.auth.SessionProvider
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.DriverSessionGrants
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
@@ -26,6 +28,7 @@ interface AppContainer {
     val transportConfig: TransportConfig
     val driverLocationSource: DriverLocationSource
     val driverLifecycleSessionStore: DriverLifecycleSessionStore
+    val driverSessionGrants: DriverSessionGrants
     val locationServicesChecker: LocationServicesChecker
     val driverRepository: DriverRepository
     val driverLocationUploader: DriverLocationUploader
@@ -46,6 +49,8 @@ class DefaultAppContainer(
     // may silently fall back to an in-memory identity.
     override val driverLifecycleSessionStore: DriverLifecycleSessionStore =
         DataModule.createDriverLifecycleSessionStore(context)
+    override val driverSessionGrants: DriverSessionGrants =
+        DriverLifecycleSessionGrants(driverLifecycleSessionStore)
     override val authRepository: AuthRepository = DataModule.createAuthRepository(driverLifecycleSessionStore)
     override val sessionProvider: SessionProvider = authRepository
     override val tripRepository: TripRepository = DataModule.createTripRepository(transportConfig)
@@ -58,7 +63,7 @@ class DefaultAppContainer(
     override val driverRepository: DriverRepository =
         DataModule.createDriverRepository(transportConfig, driverLocationSource, driverLifecycleSessionStore)
     override val driverLocationUploader: DriverLocationUploader =
-        DataModule.createDriverLocationUploader(transportConfig)
+        DataModule.createDriverLocationUploader(transportConfig, sessionGrants = driverSessionGrants)
     override val driverOfferRepository: DriverOfferRepository =
         DataModule.createDriverOfferRepository(transportConfig)
 }

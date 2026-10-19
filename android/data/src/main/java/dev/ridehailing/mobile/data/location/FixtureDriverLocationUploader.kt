@@ -32,4 +32,9 @@ class FixtureDriverLocationUploader(
         }
         return accepted
     }
+
+    override fun clearSamples() {
+        buffer.clear()
+        _uploadState.value = LocationUploadState.Idle
+    }
 }

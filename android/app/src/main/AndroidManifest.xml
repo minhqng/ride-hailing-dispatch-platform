@@ -13,6 +13,8 @@
     <application
         android:name=".RideHailingApp"
         android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Ride Hailing"
         android:supportsRtl="true"
         android:theme="@style/Theme.RideHailing"

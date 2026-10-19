@@ -51,6 +51,7 @@ import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
@@ -72,13 +73,19 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 fun DriverHomeScreen(
     viewModel: DriverHomeViewModel,
     modifier: Modifier = Modifier,
-    locationServicesChecker: LocationServicesChecker? = null
+    locationServicesChecker: LocationServicesChecker? = null,
+    onSessionEnded: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val onAction = viewModel::onAction
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
+
+    val sessionEnded by viewModel.sessionEnded.collectAsStateWithLifecycle()
+    LaunchedEffect(sessionEnded) {
+        if (sessionEnded) onSessionEnded()
+    }
 
     fun currentRationale(): Boolean {
         val activity = context as? Activity ?: return false
@@ -541,6 +548,15 @@ fun DriverHomeScreenContent(
                         text = "Refresh Status",
                         onClick = { onAction(DriverHomeUiAction.Refresh) },
                         modifier = Modifier.fillMaxWidth()
+                    )
+
+                    SecondaryButton(
+                        text = "Sign Out",
+                        onClick = { onAction(DriverHomeUiAction.EndSession) },
+                        enabled = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = Spacing.large)
                     )
                 }
             }

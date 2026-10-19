@@ -26,6 +26,7 @@ import dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepository
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.DriverSessionGrants
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
@@ -96,16 +97,17 @@ object DataModule {
         return RealDriverRepository(driverApi, locationSource, store)
     }
 
-    fun createDriverLocationUploader(config: TransportConfig): DriverLocationUploader {
-        // Enforces ARCH-RH-004: Release builds never bind fixtures.
-        // Production binds the real uploader against the W05 telemetry route.
+    fun createDriverLocationUploader(
+        config: TransportConfig,
+        sessionGrants: DriverSessionGrants? = null
+    ): DriverLocationUploader {
         return if (config.isDebug && config.useFixtures) {
             FixtureDriverLocationUploader()
         } else {
             val okHttpClient = HttpClientFactory.createOkHttpClient(config)
             val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
             val driverApi = retrofit.create(DriverApiService::class.java)
-            RealDriverLocationUploader(driverApi)
+            RealDriverLocationUploader(driverApi, sessionGrants = sessionGrants)
         }
     }
 

@@ -59,6 +59,14 @@ class DriverTrackingBridgeTest {
             enqueued.add(sample)
             return accept
         }
+
+        var clearSamplesCalls = 0
+        private set
+
+        override fun clearSamples() {
+            clearSamplesCalls++
+            enqueued.clear()
+        }
     }
 
     @Test

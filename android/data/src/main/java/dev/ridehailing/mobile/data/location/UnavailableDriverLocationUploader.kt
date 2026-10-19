@@ -31,4 +31,8 @@ class UnavailableDriverLocationUploader(
         // Telemetry service is unavailable; reject sample deterministically without retention
         return false
     }
+
+    override fun clearSamples() {
+        // Nothing retained by construction.
+    }
 }

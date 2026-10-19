@@ -44,6 +44,7 @@ class DriverTrackingCoordinator(
     val lastSample: StateFlow<LocationSample?> = _lastSample.asStateFlow()
 
     private var trackingJob: Job? = null
+    private var collectorGeneration = 0L
 
     fun canStartTracking(
         permissionState: PermissionState,
@@ -59,11 +60,16 @@ class DriverTrackingCoordinator(
         scope: CoroutineScope,
         sessionId: String = UUID.randomUUID().toString()
     ): Boolean {
-        if (_trackingState.value is TrackingState.Running || _trackingState.value is TrackingState.Starting) {
+        // RecoveryRequired refuses capture: only a confirmed recovery
+        // (clearRecoveryRequired → Stopped) may unlock tracking again.
+        if (_trackingState.value is TrackingState.Running || _trackingState.value is TrackingState.Starting ||
+            _trackingState.value is TrackingState.RecoveryRequired
+        ) {
             return false
         }
 
         _trackingState.value = TrackingState.Starting
+        val generation = ++collectorGeneration
         trackingJob?.cancel()
 
         trackingJob = scope.launch {
@@ -74,11 +80,13 @@ class DriverTrackingCoordinator(
             try {
                 locationSource.updates(captureConfig)
                     .catch { e ->
+                        if (generation != collectorGeneration) return@catch
                         _trackingState.value = TrackingState.Error(
                             e.message ?: "Location tracking encountered an unexpected error."
                         )
                     }
                     .collect { sample ->
+                        if (generation != collectorGeneration) return@collect
                         _lastSample.value = sample
                         // Production bridge: validated sample → bounded buffer → uploader.
                         // Uploader unavailable returns false; never fabricated as success.
@@ -89,7 +97,7 @@ class DriverTrackingCoordinator(
                         }
                     }
             } finally {
-                if (_trackingState.value is TrackingState.Running) {
+                if (generation == collectorGeneration && _trackingState.value is TrackingState.Running) {
                     _trackingState.value = TrackingState.Stopped
                 }
             }
@@ -98,11 +106,41 @@ class DriverTrackingCoordinator(
     }
 
     fun stopTracking() {
+        collectorGeneration++
         if (_trackingState.value is TrackingState.Stopped) return
 
         _trackingState.value = TrackingState.Stopping
         trackingJob?.cancel()
         trackingJob = null
         _trackingState.value = TrackingState.Stopped
+    }
+
+
+    fun markRecoveryRequired(reason: String) {
+        collectorGeneration++
+        val trackingJob = trackingJob
+        if (trackingJob != null) {
+            trackingJob.cancel()
+            this.trackingJob = null
+        }
+        _trackingState.value = TrackingState.RecoveryRequired(reason)
+    }
+
+    /**
+     * Exits the recovery requirement after a confirmed recovery (a grant was
+     * durably adopted from the server) so ordinary tracking can start again.
+     * No-op for any other state — silently restarting capture from
+     * RecoveryRequired without a recovered grant would risk stale-epoch
+     * writes, which this API refuses by construction.
+     */
+    fun clearRecoveryRequired() {
+        if (_trackingState.value is TrackingState.RecoveryRequired) {
+            _trackingState.value = TrackingState.Stopped
+        }
+    }
+
+    fun foregroundServiceFailed(message: String) {
+        stopTracking()
+        _trackingState.value = TrackingState.Error(message)
     }
 }
