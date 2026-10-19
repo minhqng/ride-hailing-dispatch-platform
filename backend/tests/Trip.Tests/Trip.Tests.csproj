@@ -29,6 +29,21 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Services/Trip/Trip.csproj" />
+    <!-- W07 follow-up N16: the cleanup E2E drives the REAL Driver release
+         endpoint and the REAL Payment simulator. Aliased references only
+         (extern alias DriverSvc / PaymentSvc) so test types never leak into
+         production code; Trip production itself keeps its HTTP-only seams. -->
+    <ProjectReference Include="../../src/Services/Driver/Driver.csproj" Aliases="DriverSvc" />
+    <ProjectReference Include="../../src/Services/Payment/Payment.csproj" Aliases="PaymentSvc" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="StackExchange.Redis" />
+    <PackageReference Include="Testcontainers.Redis" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="../../src/Services/Payment/Persistence/payment-schema.sql" Link="payment-schema.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
