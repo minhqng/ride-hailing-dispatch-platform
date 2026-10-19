@@ -10,6 +10,8 @@ public interface IDriverReservationAuthority
 
 public abstract record ReservationQueryReply
 {
+    public sealed record DefinitivelyRejected(string DriverId, Guid TripId, Guid ReservationId,
+        int ExpectedVersion, string Reason) : ReservationQueryReply;
     public sealed record CurrentlyOwned(string DriverId, Guid TripId, Guid ReservationId, int Version) : ReservationQueryReply;
     public sealed record HistoricallyReleased(string DriverId, Guid TripId, Guid ReservationId, DateTime ReleasedAt) : ReservationQueryReply;
     public sealed record CurrentlyOwnedByOther(string DriverId, string Status, Guid? CurrentReservationId, Guid? CurrentTripId) : ReservationQueryReply;
@@ -21,6 +23,8 @@ public abstract record ReservationQueryReply
 
 public abstract record ReservationReserveReply
 {
+    public sealed record DefinitivelyRejected(string DriverId, Guid TripId, Guid ReservationId,
+        int ExpectedVersion, string Reason) : ReservationReserveReply;
     public sealed record Reserved(string DriverId, Guid TripId, Guid ReservationId, int Version) : ReservationReserveReply;
     public sealed record ReplaySuccess(string DriverId, Guid TripId, Guid ReservationId, int Version) : ReservationReserveReply;
     public sealed record DifferentReservationConflict(string Reason) : ReservationReserveReply;

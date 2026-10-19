@@ -8,6 +8,7 @@ internal sealed record ReservationEvidence(string? TerminalStatus, AttemptExecut
 {
     internal static ReservationEvidence Query(ClaimedAttempt id, ReservationQueryReply reply) => reply switch
     {
+        ReservationQueryReply.DefinitivelyRejected r => Rejected(id, r.DriverId, r.TripId, r.ReservationId, r.ExpectedVersion, r.Reason),
         ReservationQueryReply.CurrentlyOwned r => Owned(id, r.DriverId, r.TripId, r.ReservationId, r.Version),
         ReservationQueryReply.HistoricallyReleased r => Exact(id, r.DriverId, r.TripId, r.ReservationId) && r.ReleasedAt != default
             ? new(MatchingAttemptStatuses.Rejected, AttemptExecutionKind.Rejected, "proven:historically-released")
@@ -27,6 +28,7 @@ internal sealed record ReservationEvidence(string? TerminalStatus, AttemptExecut
 
     internal static ReservationEvidence Reserve(ClaimedAttempt id, ReservationReserveReply reply) => reply switch
     {
+        ReservationReserveReply.DefinitivelyRejected r => Rejected(id, r.DriverId, r.TripId, r.ReservationId, r.ExpectedVersion, r.Reason),
         ReservationReserveReply.Reserved r => Owned(id, r.DriverId, r.TripId, r.ReservationId, r.Version),
         ReservationReserveReply.ReplaySuccess r => Owned(id, r.DriverId, r.TripId, r.ReservationId, r.Version),
         ReservationReserveReply.DifferentReservationConflict r => r.Reason switch
@@ -47,6 +49,12 @@ internal sealed record ReservationEvidence(string? TerminalStatus, AttemptExecut
         Exact(id, driver, trip, reservation) && version > id.ObservedDriverVersion
             ? new(MatchingAttemptStatuses.Reserved, AttemptExecutionKind.Reserved, "proven:currently-owned", version)
             : Invariant("success-binding-or-version-mismatch");
+
+    private static ReservationEvidence Rejected(ClaimedAttempt id, string driver, Guid trip, Guid reservation,
+        int expectedVersion, string reason) => Exact(id, driver, trip, reservation) &&
+        expectedVersion == id.ObservedDriverVersion && !string.IsNullOrWhiteSpace(reason)
+            ? new(MatchingAttemptStatuses.Rejected, AttemptExecutionKind.Rejected, "proven:never-committed:" + reason)
+            : Invariant("rejection-binding-or-version-mismatch");
 
     private static bool Exact(ClaimedAttempt id, string driver, Guid trip, Guid reservation) =>
         string.Equals(id.DriverId, driver, StringComparison.Ordinal) && id.TripId == trip && id.ReservationId == reservation;

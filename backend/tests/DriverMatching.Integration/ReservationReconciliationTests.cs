@@ -299,9 +299,11 @@ public sealed class ReservationReconciliationTests(ReservationReconciliationFixt
         else
         {
             Assert.Equal("OFFLINE", row.Status);
-            Assert.Equal(AttemptExecutionKind.Unresolved, result.Kind);
+            // The authority now commits a permanent never-reserved decision;
+            // ordinary conflict can conclude without treating absence as proof.
+            Assert.Equal(AttemptExecutionKind.Rejected, result.Kind);
             Assert.IsType<GoOfflineOutcome.WentOffline>(wentOffline);
-            Assert.Equal("UNKNOWN", (await AttemptAsync(id)).Status);
+            Assert.Equal("REJECTED", (await AttemptAsync(id)).Status);
         }
     }
 
@@ -560,22 +562,25 @@ public sealed class ReservationReconciliationTests(ReservationReconciliationFixt
     }
 
     [Fact]
-    public async Task DifferentReservation_AndOtherOwnerSnapshot_CannotProveCompleteHistory()
+    public async Task OtherOwnerSnapshotRemainsUnresolved_UntilDurableRejectionExists()
     {
         var id = (await fixture.SeedAsync())[0];
         var authority = Authority();
         var foreign = id with { TripId = Guid.NewGuid(), ReservationId = Guid.NewGuid() };
         await authority.ReserveRealAsync(foreign);
+        await UnknownAsync(id);
         var service = Service(authority);
-        var reserve = await service.StartAsync(id.TripId, 7, 0);
-        Assert.Equal(AttemptExecutionKind.Unresolved, reserve.Kind);
-        Assert.Equal("different-reservation:query-required", reserve.Reason);
         var observation = await service.ReconcileAsync(id.TripId, 7, 0, true);
         Assert.Equal(AttemptExecutionKind.Unresolved, observation.Kind);
         Assert.Equal("currently-owned-by-other:historical-fence-required", observation.Reason);
         Assert.Equal("UNKNOWN", (await AttemptAsync(id)).Status);
+        // A delayed original request now obtains permanent exact negative
+        // evidence; the prior other-owner snapshot alone did not permit this.
+        Assert.IsType<ReservationReserveReply.DefinitivelyRejected>(await authority.ReserveRealAsync(id));
+        Assert.Equal(AttemptExecutionKind.Rejected, (await service.ReconcileAsync(id.TripId, 7, 0)).Kind);
+        Assert.Equal("REJECTED", (await AttemptAsync(id)).Status);
         Assert.Equal(foreign.ReservationId, (await DriverAsync(id)).ReservationId);
-        Assert.Single(authority.Reserves);
-        Assert.Single(authority.Queries);
+        Assert.Empty(authority.Reserves);
+        Assert.Equal(2, authority.Queries.Count);
     }
 }

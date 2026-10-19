@@ -109,8 +109,8 @@ public sealed class GoOfflineReserveRaceTests
                 await commit.ExecuteNonQueryAsync();
 
             var outcome = await reserveTask.WaitAsync(TimeSpan.FromSeconds(60));
-            var na = Assert.IsType<ReserveDriverOutcome.NotAvailable>(outcome);
-            Assert.Equal("OFFLINE", na.Reason);
+            var na = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(outcome);
+            Assert.Equal("not-available:OFFLINE", na.Reason);
 
             var row = await DriverSeed.LoadAsync(options, driverId);
             Assert.NotNull(row);
@@ -218,8 +218,8 @@ public sealed class GoOfflineReserveRaceTests
 
             if (offlineOutcome is GoOfflineOutcome.WentOffline)
             {
-                var na = Assert.IsType<ReserveDriverOutcome.NotAvailable>(reserveOutcome);
-                Assert.Equal("OFFLINE", na.Reason);
+                var na = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(reserveOutcome);
+                Assert.Equal("not-available:OFFLINE", na.Reason);
                 Assert.Equal(DriverRowStatuses.Offline, row.Status);
                 Assert.Null(await DriverSeed.LoadHistoryAsync(options, r));
             }

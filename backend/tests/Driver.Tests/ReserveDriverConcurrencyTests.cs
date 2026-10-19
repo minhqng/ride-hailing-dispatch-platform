@@ -92,10 +92,11 @@ public sealed class ReserveDriverConcurrencyTests
             var outcomes = await RaceAsync(svc, requests);
 
             var reserved = outcomes.OfType<ReserveDriverOutcome.Reserved>().ToList();
-            var conflicts = outcomes.OfType<ReserveDriverOutcome.DifferentReservationConflict>().ToList();
+            var conflicts = outcomes.OfType<ReserveDriverOutcome.DefinitivelyRejected>().ToList();
             Assert.Equal(n, outcomes.Count);
             Assert.Single(reserved);
             Assert.Equal(n - 1, conflicts.Count);
+            Assert.All(conflicts, conflict => Assert.Equal("different-reservation", conflict.Reason));
             Assert.DoesNotContain(outcomes, o =>
                 o is ReserveDriverOutcome.ReplaySuccess or ReserveDriverOutcome.VersionConflict);
 
