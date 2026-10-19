@@ -66,6 +66,7 @@ class DriverHomeStaleRefetchTest {
         override val uploadState: StateFlow<LocationUploadState> =
             MutableStateFlow<LocationUploadState>(LocationUploadState.Idle).asStateFlow()
         override fun enqueueSample(sample: LocationSample): Boolean = true
+        override fun clearSamples() = Unit
     }
 
     private class EmptySource : DriverLocationSource {
