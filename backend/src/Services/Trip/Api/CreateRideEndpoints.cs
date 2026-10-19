@@ -44,7 +44,7 @@ public static class CreateRideEndpoints
                 "CANCEL_CONFLICT", "Ride advanced; refresh its current status.",
                 RetryDirectives.RefreshResource, tripId, http.TraceIdentifier)),
             _ => Results.Json(new ErrorEnvelope("CANCEL_UNKNOWN", "Refetch this ride to confirm cancellation.",
-                RetryDirectives.RefreshResource, tripId, http.TraceIdentifier), statusCode: 503)
+                RetryDirectives.ReconcileExisting, tripId, http.TraceIdentifier), statusCode: 503)
         };
     }
 
