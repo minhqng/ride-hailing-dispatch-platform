@@ -3,6 +3,7 @@ package dev.ridehailing.mobile.data.location
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.remote.api.DriverApiService
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
+import dev.ridehailing.mobile.domain.driver.DriverSessionGrants
 import dev.ridehailing.mobile.domain.location.LocationSample
 import dev.ridehailing.mobile.domain.location.LocationUploadState
 import java.util.concurrent.TimeUnit
@@ -15,6 +16,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -39,6 +41,12 @@ class RealDriverLocationUploaderTest {
         accuracyMeters = 5f
     )
 
+
+    private class FakeRetiredGrantMemory(var retired: Set<Long> = emptySet()) : DriverSessionGrants {
+        override suspend fun persistedSessionEpoch(): Long? = null
+        override suspend fun retiredSessionEpochs(): Set<Long> = retired
+    }
+
     @Before
     fun setUp() {
         server = MockWebServer()
@@ -50,7 +58,10 @@ class RealDriverLocationUploaderTest {
         server.shutdown()
     }
 
-    private fun uploader(scope: CoroutineScope): RealDriverLocationUploader {
+    private fun uploader(
+        scope: CoroutineScope,
+        sessionGrants: DriverSessionGrants? = null
+    ): RealDriverLocationUploader {
         val config = TransportConfig(
             gatewayBaseUrl = server.url("/").toString(),
             isDebug = false,
@@ -62,7 +73,8 @@ class RealDriverLocationUploaderTest {
         val retrofit = HttpClientFactory.createRetrofit(config, client)
         return RealDriverLocationUploader(
             retrofit.create(DriverApiService::class.java),
-            scope
+            scope,
+            sessionGrants = sessionGrants
         )
     }
 
@@ -165,6 +177,126 @@ class RealDriverLocationUploaderTest {
                 uploader.uploadState.value is LocationUploadState.Failed
         )
         // No extra retry storm: only 2 requests for 2 samples.
+        assertEquals(2, server.requestCount)
+    }
+
+
+    @Test
+    fun `retired epoch sample is suppressed before any request is sent`() = runBlocking {
+        val grants = FakeRetiredGrantMemory(retired = setOf(8L))
+        val uploader = uploader(CoroutineScope(SupervisorJob() + Dispatchers.IO), grants)
+        assertTrue(uploader.enqueueSample(sample().copy(sessionEpoch = 8)))
+        awaitSettled(uploader)
+        assertEquals(
+            "A known-retired epoch must never be transmitted into a guaranteed terminal rejection",
+            0,
+            server.requestCount
+        )
+        assertEquals("Suppressed samples must be invalidated, not silently retained", 0, uploader.buffer.size)
+        val failed = uploader.uploadState.value as? LocationUploadState.Failed
+        assertTrue(
+            "Suppression must surface as visible Failed, never fabricated delivery",
+            failed != null && failed.message.contains("Retired-session samples suppressed (1)")
+        )
+    }
+
+    @Test
+    fun `mixed batch transmits only non-retired samples in one request`() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setBody("""{"code":"APPLIED","state":null}""")
+        )
+        val grants = FakeRetiredGrantMemory(retired = setOf(8L))
+        val uploader = uploader(CoroutineScope(SupervisorJob() + Dispatchers.IO), grants)
+        assertTrue(uploader.enqueueSample(sample(seq = 1).copy(sessionEpoch = 8, messageId = "m-8")))
+        assertTrue(uploader.enqueueSample(sample(seq = 2).copy(sessionEpoch = 3, messageId = "m-3")))
+        awaitSettled(uploader)
+        // Exactly one HTTP request goes out, carrying the live epoch only.
+        val settled = run {
+            val deadline = System.currentTimeMillis() + 10_000
+            while (server.requestCount < 1 && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10)
+            }
+            server.requestCount
+        }
+        assertEquals(1, settled)
+        assertEquals(0, uploader.buffer.size)
+        val body = server.takeRequest(10, TimeUnit.SECONDS)!!.body.readUtf8()
+        assertTrue(body.contains("\"sessionEpoch\":3"))
+        assertFalse(body.contains("\"sessionEpoch\":8"))
+    }
+
+
+    @Test
+    fun `clearSamples invalidates retained transient-failed samples without a new request`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(500).setBody("""{"code":"TRANSIENT"}"""))
+        val uploader = uploader(CoroutineScope(SupervisorJob() + Dispatchers.IO))
+        assertTrue(uploader.enqueueSample(sample()))
+        server.takeRequest(10, TimeUnit.SECONDS)
+        awaitSettled(uploader)
+        assertEquals("Setup: the transient failure retains the sample", 1, uploader.buffer.size)
+
+        uploader.clearSamples()
+        assertEquals("Cleared buffer must be empty", 0, uploader.buffer.size)
+        assertTrue(uploader.uploadState.value is LocationUploadState.Idle)
+        // The clearing itself must not have flushed anything to the network:
+        // the only request so far is the failed transient attempt.
+        assertEquals(1, server.requestCount)
+
+        // The uploader stays healthy afterwards: a NEW enqueue transmits normally.
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setBody("""{"code":"APPLIED","state":null}""")
+        )
+        assertTrue(uploader.enqueueSample(sample(seq = 9)))
+        server.takeRequest(10, TimeUnit.SECONDS)
+        awaitSettled(uploader)
+        assertEquals(2, server.requestCount)
+        assertEquals(0, uploader.buffer.size)
+    }
+
+    @Test
+    fun `clearSamples during an in-flight flush does not resurrect cleared samples`() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(500).setBody("""{"code":"TRANSIENT"}""")
+                .setBodyDelay(300, TimeUnit.MILLISECONDS)
+        )
+        val uploader = uploader(CoroutineScope(SupervisorJob() + Dispatchers.IO))
+        assertTrue(uploader.enqueueSample(sample()))
+        assertTrue("HTTP dispatch must precede logout", server.takeRequest(10, TimeUnit.SECONDS) != null)
+
+        uploader.clearSamples()
+        // Cancellation fences the delayed failure before it can restore the batch.
+        val deadline = System.currentTimeMillis() + 10_000
+        while ((uploader.buffer.size > 0 || uploader.uploadState.value is LocationUploadState.Buffering) &&
+            System.currentTimeMillis() < deadline
+        ) {
+            Thread.sleep(10)
+        }
+        assertEquals("No cleared sample may be re-buffered after the flush settles", 0, uploader.buffer.size)
+        assertTrue(uploader.uploadState.value is LocationUploadState.Idle)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test fun `retirement learned during a batch fences each later send`() = runBlocking {
+        val grants = FakeRetiredGrantMemory()
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                grants.retired = setOf(3L)
+                return MockResponse().setResponseCode(200).setBody("""{"code":"APPLIED","state":null}""")
+            }
+        }
+        val uploader = uploader(CoroutineScope(SupervisorJob() + Dispatchers.IO), grants)
+        uploader.buffer.enqueue(sample(1).copy(sessionEpoch = 3))
+        uploader.buffer.enqueue(sample(2).copy(sessionEpoch = 3))
+        uploader.enqueueSample(sample(3).copy(sessionEpoch = 3))
+        assertTrue(server.takeRequest(10, TimeUnit.SECONDS) != null)
+        awaitSettled(uploader)
+        assertEquals(1, server.requestCount)
+        assertEquals(0, uploader.buffer.size)
+        uploader.enqueueSample(sample(4).copy(sessionEpoch = 4))
+        assertTrue(server.takeRequest(10, TimeUnit.SECONDS) != null)
+        awaitSettled(uploader)
         assertEquals(2, server.requestCount)
     }
 }

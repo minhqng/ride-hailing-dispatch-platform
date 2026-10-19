@@ -32,4 +32,7 @@ sealed interface DriverHomeUiAction {
     data class UpdateLocationServiceState(
         val isEnabled: Boolean
     ) : DriverHomeUiAction
+
+
+    data object EndSession : DriverHomeUiAction
 }
