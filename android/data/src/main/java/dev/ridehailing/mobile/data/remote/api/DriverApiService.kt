@@ -9,6 +9,9 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
+import dev.ridehailing.mobile.data.remote.dto.SessionGrantDto
+import dev.ridehailing.mobile.data.remote.dto.SessionRecoveryRequestDto
 
 /**
  * Retrofit service boundary for Driver endpoints matching the backend W05 contract
@@ -17,6 +20,12 @@ import retrofit2.http.POST
  * routing to the Driver service remains a platform dependency (same as Trip today).
  */
 interface DriverApiService {
+    @POST("driver/session-recoveries")
+    suspend fun recoverSession(@Body body: SessionRecoveryRequestDto): Response<SessionGrantDto>
+
+    @GET("driver/session-recoveries/{requestId}")
+    suspend fun getSessionRecovery(@Path("requestId") requestId: String): Response<SessionGrantDto>
+
     @GET("driver/state")
     suspend fun getDriverState(): Response<DriverStateDto>
 

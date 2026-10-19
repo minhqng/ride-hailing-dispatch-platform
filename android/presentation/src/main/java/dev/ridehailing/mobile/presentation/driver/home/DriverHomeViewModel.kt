@@ -189,6 +189,7 @@ class DriverHomeViewModel(
             }
             is DriverHomeUiAction.GoOnline -> goOnline()
             is DriverHomeUiAction.GoOffline -> goOffline()
+            is DriverHomeUiAction.RecoverSession -> recoverSession()
             is DriverHomeUiAction.UpdatePermissionResult -> {
                 permissionCoordinator.onPermissionResult(
                     coarseGranted = action.coarseGranted,
@@ -284,7 +285,38 @@ class DriverHomeViewModel(
         job.start()
     }
 
+    private fun recoverSession() {
+        if (_isMutatingState.value) return
+        authorityEpoch++
+        activeQueries.toList().forEach { it.cancel() }
+        activeQueries.clear()
+        _isMutatingState.value = true
+        _errorMessage.value = null
+        // Explicit takeover retires the prior grant; old collectors must stop before adoption.
+        trackingCoordinator.stopTracking()
+        viewModelScope.launch {
+            try {
+                driverRepository.recoverSession().fold(
+                    onSuccess = { state ->
+                        _driverState.value = state
+                        _isBackendAvailable.value = true
+                        _backendStatusText.value = "Dispatch Connected — ${state.status.name}"
+                        _backendNotice.value = "Driver session recovered. Tracking can resume when location requirements are met."
+                        if (state.status == DriverStatus.AVAILABLE && trackingCoordinator.canStartTracking(
+                                permissionCoordinator.permissionState.value, _locationServiceState.value)) {
+                            trackingCoordinator.startTracking(viewModelScope)
+                        }
+                    },
+                    onFailure = { error -> _errorMessage.value = error.message ?: "Driver session recovery could not be confirmed." }
+                )
+            } finally {
+                _isMutatingState.value = false
+            }
+        }
+    }
+
     private fun goOnline() {
+        if (_isMutatingState.value) return
         val content = uiState.value as? DriverHomeUiState.Content ?: return
         if (!content.canGoOnline) return
 
@@ -336,6 +368,7 @@ class DriverHomeViewModel(
     }
 
     private fun goOffline() {
+        if (_isMutatingState.value) return
         val content = uiState.value as? DriverHomeUiState.Content ?: return
         if (!content.canGoOffline) return
 

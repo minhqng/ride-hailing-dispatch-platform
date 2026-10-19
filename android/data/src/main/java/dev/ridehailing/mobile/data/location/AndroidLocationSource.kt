@@ -166,7 +166,8 @@ class AndroidLocationSource(
                                 latitude = lat,
                                 longitude = lon,
                                 capturedAt = capturedAt,
-                                accuracyMeters = accuracy
+                                accuracyMeters = accuracy,
+                                sessionEpoch = identity.epoch
                             )
                         } catch (_: IllegalArgumentException) {
                             null

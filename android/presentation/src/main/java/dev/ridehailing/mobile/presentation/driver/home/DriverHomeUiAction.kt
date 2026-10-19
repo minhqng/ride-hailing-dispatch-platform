@@ -11,6 +11,7 @@ sealed interface DriverHomeUiAction {
     data object EnableLocationServices : DriverHomeUiAction
     data object GoOnline : DriverHomeUiAction
     data object GoOffline : DriverHomeUiAction
+    data object RecoverSession : DriverHomeUiAction
     data class UpdatePermissionResult(
         val coarseGranted: Boolean,
         val fineGranted: Boolean,

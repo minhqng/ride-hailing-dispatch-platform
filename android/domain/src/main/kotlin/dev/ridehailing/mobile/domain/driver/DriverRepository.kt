@@ -14,4 +14,7 @@ interface DriverRepository {
     suspend fun getDriverState(): Result<DriverState>
     suspend fun goOnline(): Result<DriverState>
     suspend fun goOffline(): Result<DriverState>
+    /** Explicit authenticated takeover. Ordinary reads and commands never rotate a grant. */
+    suspend fun recoverSession(): Result<DriverState> =
+        Result.failure(UnsupportedOperationException("Driver session recovery is unavailable."))
 }

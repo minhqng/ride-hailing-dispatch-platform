@@ -1,267 +1,117 @@
-﻿package dev.ridehailing.mobile.data.location
+package dev.ridehailing.mobile.data.location
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
+import java.util.UUID
+import okio.Path.Companion.toPath
+import okio.FileSystem
+import androidx.datastore.core.okio.OkioStorage
+import androidx.datastore.preferences.core.PreferencesSerializer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
+import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/**
- * Driver lifecycle session store proofs (W7-RR-01 A1-A6).
- *
- * Every run binds through a real file-backed [androidx.datastore.core.DataStore]
- * (PreferenceDataStoreFactory on a temporary folder), never an in-memory stub,
- * and allocates under runTest coroutine scheduling - no Thread.sleep anywhere.
- * A "recreate" cancels the prior store's coroutine scope (the process-restart
- * boundary), then opens a brand-new DataStore instance over the same persisted
- * file; DataStore enforces one active instance per file per process.
- */
 class DriverLifecycleSessionStoreTest {
-
-    @get:Rule
-    val tempFolder = TemporaryFolder()
-
+    @get:Rule val tempFolder = TemporaryFolder()
     private val scopes = mutableListOf<CoroutineScope>()
-
-    @After
-    fun tearDown() {
-        scopes.forEach { it.cancel() }
-        scopes.clear()
-    }
-
-    private fun storeOver(file: File): DriverLifecycleSessionStore {
+    @After fun tearDown() { scopes.forEach { it.cancel() } }
+    private fun file() = File(tempFolder.newFolder(), "grant.preferences_pb")
+    private fun store(file: File): DriverLifecycleSessionStore {
         val scope = CoroutineScope(Dispatchers.IO + Job())
         scopes.add(scope)
-        return DriverLifecycleSessionStore(
-            PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
-        )
+        return DriverLifecycleSessionStore(PreferenceDataStoreFactory.create(
+            storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer, producePath = { file.absolutePath.toPath() }),
+            scope = scope
+        ))
+    }
+    private suspend fun grant(store: DriverLifecycleSessionStore, driver: String, epoch: Long = 1): Long {
+        val generation = store.bindAuthenticatedDriver(driver)
+        val operation = store.pendingRecovery(epoch - 1, 0, generation)
+        return store.adoptGrant(operation.requestId, UUID.randomUUID().toString(), epoch, generation)
     }
 
-    private fun newFile(): File = File(tempFolder.newFolder(), "lifecycle_${System.nanoTime()}.preferences_pb")
-
-    /** Recreate = prior scope dies (process restart), new instance over same file. */
-    private fun recreate(file: File): DriverLifecycleSessionStore {
-        scopes.forEach { it.cancel() }
-        runBlocking {
-            scopes.forEach { scope -> scope.coroutineContext[Job]?.children?.toList()?.joinAll() }
-        }
-        scopes.clear()
-        return storeOver(file)
-    }
-
-    private fun assertFailsWith(expectedMessagePart: String, block: () -> Unit): IllegalStateException {
-        try {
-            block()
-        } catch (e: IllegalStateException) {
-            assertTrue(
-                "Expected '$expectedMessagePart' in failure, got: ${e.message}",
-                e.message?.contains(expectedMessagePart) == true
-            )
-            return e
-        }
-        fail("Expected IllegalStateException containing '$expectedMessagePart'.")
-        throw AssertionError("unreachable")
-    }
-
-    /** A1: durable identity survives a process recreate and never repeats a sequence. */
-    @Test
-    fun `A1 bind and allocated identity persist across store recreate`() = runTest {
-        val file = newFile()
-        val store = storeOver(file)
-        val generation = store.bindAuthenticatedDriver("driver-A")
-        assertEquals(1L, generation)
-        val first = store.nextCommandIdentity()
-        val second = store.nextCommandIdentity()
-        assertEquals(0L, first.sequenceNo)
-        assertEquals(1L, second.sequenceNo)
-        assertEquals(first.sessionId, second.sessionId)
-
-        val snapshotBefore = store.snapshot()
-        val rebooted = recreate(file)
-
-        // A brand-new process cannot mint from the disk-persisted identity
-        // until authority rebinds the store: allocation fails closed first.
-        assertFailsWith("No authenticated Driver lifecycle session is bound") {
-            runBlocking { rebooted.nextCommandIdentity() }
-        }
-
-        // The same server-reported driver rebinds without a generation bump
-        // and arms the durable identity again: same session, sequence resumes.
-        val reboundGeneration = rebooted.bindAuthenticatedDriver("driver-A")
-        assertEquals(1L, reboundGeneration)
-        val snapshotAfter = rebooted.snapshot()
-        val third = rebooted.nextCommandIdentity(expectedGeneration = reboundGeneration)
-
-        assertNotNull(snapshotAfter)
-        assertEquals(snapshotBefore!!.driverId, snapshotAfter!!.driverId)
-        assertEquals(snapshotBefore.sessionId, snapshotAfter.sessionId)
-        assertEquals(2L, snapshotAfter.nextSequence)
-        assertEquals(1L, snapshotAfter.generation)
-        assertEquals(first.sessionId, third.sessionId)
-        assertEquals(2L, third.sequenceNo)
-    }
-
-    /** A2: pending offline command survives recreate and reuses the exact retry identity. */
-    @Test
-    fun `A2 pending offline command survives recreate and reuses same retry identity`() = runTest {
-        val file = newFile()
-        val store = storeOver(file)
-        store.bindAuthenticatedDriver("driver-A")
-        val pending = store.pendingOfflineCommand({ "offline-message-1" })
-        assertEquals(0L, pending.sequenceNo)
-        assertEquals("offline-message-1", pending.messageId)
-
-        val rebooted = recreate(file)
-        rebooted.bindAuthenticatedDriver("driver-A")
-        val retried = rebooted.pendingOfflineCommand({ "offline-message-2" })
-
-        assertEquals(pending.sessionId, retried.sessionId)
-        assertEquals(pending.sequenceNo, retried.sequenceNo)
-        assertEquals(pending.messageId, retried.messageId)
-
-        rebooted.confirmOfflineCommand(retried)
-        val next = rebooted.pendingOfflineCommand({ "offline-message-3" })
-        assertEquals(pending.sequenceNo + 1L, next.sequenceNo)
-        assertEquals("offline-message-3", next.messageId)
-    }
-
-    /** A3: account switch A->B advances the generation, mints a fresh session and resets the sequence. */
-    @Test
-    fun `A3 account switch advances generation and mints fresh session`() = runTest {
-        val store = storeOver(newFile())
-        val generationA = store.bindAuthenticatedDriver("driver-A")
-        val sessionA = store.nextCommandIdentity().sessionId
-        store.pendingOfflineCommand({ "empty" }) // leave pending intent on A
-
-        val generationB = store.bindAuthenticatedDriver("driver-B")
-        val snapshot = store.snapshot()
-
-        assertEquals(1L, generationA)
-        assertEquals(2L, generationB)
-        assertNotEquals(generationA, generationB)
-        assertNotNull(snapshot)
-        assertEquals("driver-B", snapshot!!.driverId)
-        assertNotEquals(sessionA, snapshot.sessionId)
-        assertEquals(0L, snapshot.nextSequence)
-        // A's account-scoped pending intent must not leak into B's identity space.
-        val pendingB = store.pendingOfflineCommand({ "driver-B-message" })
-        assertEquals(snapshot.sessionId, pendingB.sessionId)
-        assertEquals(0L, pendingB.sequenceNo)
-    }
-
-    /** A4: a callback holding a superseded generation can never mint the new account's identity. */
-    @Test
-    fun `A4 stale generation callback cannot acquire new account identity`() = runTest {
-        val store = storeOver(newFile())
-        val staleBeforeBind = 0L
-        val generationA = store.bindAuthenticatedDriver("driver-A") // durable generation 1
-
-        // A mint under the current generation succeeds.
-        assertNotNull(store.nextCommandIdentity(expectedGeneration = generationA))
-
-        // A pre-bind holder is stale the moment any account bound.
-        assertFailsWith("stale callback must not acquire") {
-            runBlocking {
-                store.nextCommandIdentity(expectedGeneration = staleBeforeBind)
-            }
-        }
-
-        // Account switch: A's collector holder must not mint under B, either
-        // from the identity path or the pending offline path.
-        store.bindAuthenticatedDriver("driver-B") // durable generation 2
-        val generationB = store.currentGeneration()
-        assertFailsWith("stale callback must not acquire") {
-            runBlocking {
-                store.nextCommandIdentity(expectedGeneration = generationA)
-            }
-        }
-        assertFailsWith("stale callback must not acquire") {
-            runBlocking {
-                store.pendingOfflineCommand({ "x" }, expectedGeneration = generationA)
-            }
-        }
-
-        // B still allocates under its own current generation, and the stale
-        // attempts consumed none of B's identities: this is the first mint
-        // under B's fresh session.
-        val minted = store.nextCommandIdentity(expectedGeneration = generationB)
-        assertEquals(0L, minted.sequenceNo)
-
-        // The durable view is account-scoped after the switch.
-        val snapshot = store.snapshot()
-        assertEquals("driver-B", snapshot!!.driverId)
-        assertEquals(generationB, snapshot.generation)
-    }
-
-    /** A5: logout invalidation is durable: identity gone, allocation refused, generation advanced. */
-    @Test
-    fun `A5 logout invalidation clears identity and blocks allocation across recreate`() = runTest {
-        val file = newFile()
-        val store = storeOver(file)
-        store.bindAuthenticatedDriver("driver-A")
-        assertEquals(0L, store.nextCommandIdentity().sequenceNo)
-        val invalidatedGeneration = store.invalidate()
-
-        // Durable invalidation: no snapshot, no allocation, generation advanced.
-        assertEquals(2L, invalidatedGeneration)
+    @Test fun bindNeverCreatesServerAuthority() = runTest {
+        val store = store(file())
+        store.bindAuthenticatedDriver("driver-A", 0)
         assertNull(store.snapshot())
-        assertFailsWith("No authenticated Driver lifecycle session is bound") {
-            runBlocking { store.nextCommandIdentity() }
-        }
-        assertFailsWith("No authenticated Driver lifecycle session is bound") {
-            runBlocking { store.pendingOfflineCommand({ "x" }) }
-        }
-
-        // A stale post-invalidate holder (captured = pre-invalidate generation 1)
-        // stays fenced even after a later same-account rebind re-binds fresh.
-        val rebooted = recreate(file)
-        assertEquals(2L, rebooted.currentGeneration())
-        val rebound = rebooted.bindAuthenticatedDriver("driver-A")
-        assertEquals(3L, rebound)
-        assertFailsWith("stale callback must not acquire") {
-            runBlocking { rebooted.nextCommandIdentity(expectedGeneration = 1L) }
-        }
-
-        // The freshly rebound identity is usable with its own generation.
-        val fresh = rebooted.nextCommandIdentity(expectedGeneration = rebound)
-        assertEquals(0L, fresh.sequenceNo)
-        assertNotNull(fresh.sessionId)
+        assertTrue(runCatching { store.nextCommandIdentity() }.isFailure)
+        assertTrue(runCatching { store.pendingOfflineCommand({ "message" }) }.isFailure)
     }
 
-    /** A6: a stale confirm after account switch is inert and cannot clear the new account's intent. */
-    @Test
-    fun `A6 stale confirm after account switch is inert for the new account`() = runTest {
-        val store = storeOver(newFile())
-        store.bindAuthenticatedDriver("driver-A")
-        val pendingA = store.pendingOfflineCommand({ "message-A" })
+    @Test fun serverGrantAndSequenceSurviveProcessRecreation() = runTest {
+        val file = file()
+        val original = store(file)
+        val generation = grant(original, "driver-A", 9)
+        val first = original.nextCommandIdentity(generation)
+        val pending = original.pendingOfflineCommand({ "offline-1" }, generation)
+        val snapshot = original.snapshot()
+        scopes.forEach { it.cancel() }
+        scopes.forEach { it.coroutineContext[Job]?.children?.toList()?.joinAll() }
+        val restarted = store(file)
+        assertTrue(runCatching { restarted.nextCommandIdentity() }.isFailure)
+        assertEquals(generation, restarted.bindAuthenticatedDriver("driver-A", generation))
+        assertEquals(snapshot, restarted.snapshot())
+        assertEquals(pending, restarted.pendingOfflineCommand({ "must-not-use" }, generation))
+        restarted.confirmOfflineCommand(pending)
+        val next = restarted.nextCommandIdentity(generation)
+        assertEquals(first.sessionId, next.sessionId)
+        assertEquals(9L, next.epoch)
+        assertEquals(2L, next.sequenceNo)
+    }
 
-        store.bindAuthenticatedDriver("driver-B")
-        val pendingB = store.pendingOfflineCommand({ "message-B" })
+    @Test fun pendingRecoveryKeepsOriginalIdentityAndExpectationsAcrossRestart() = runTest {
+        val file = file()
+        val original = store(file)
+        val generation = original.bindAuthenticatedDriver("driver-A")
+        val pending = original.pendingRecovery(5, 21, generation)
+        scopes.forEach { it.cancel() }
+        scopes.forEach { it.coroutineContext[Job]?.children?.toList()?.joinAll() }
+        val restarted = store(file)
+        restarted.bindAuthenticatedDriver("driver-A", generation)
+        assertEquals(pending, restarted.pendingRecovery(8, 99, generation))
+    }
 
-        // The stale A confirm targets the exact old tuple and must not clear B's intent.
-        store.confirmOfflineCommand(pendingA)
-        val still = store.pendingOfflineCommand({ "message-B-2" })
-        assertEquals(pendingB.sessionId, still.sessionId)
-        assertEquals(pendingB.sequenceNo, still.sequenceNo)
-        assertEquals(pendingB.messageId, still.messageId)
+    @Test fun logoutAndAccountSwitchFenceStaleBindingsAndGrantAdoption() = runTest {
+        val store = store(file())
+        val old = store.bindAuthenticatedDriver("driver-A", 0)
+        val pending = store.pendingRecovery(0, 0, old)
+        store.invalidate()
+        assertTrue(runCatching { store.bindAuthenticatedDriver("driver-A", old) }.isFailure)
+        assertTrue(runCatching { store.adoptGrant(pending.requestId, UUID.randomUUID().toString(), 1, old) }.isFailure)
+        val current = store.bindAuthenticatedDriver("driver-B", store.currentGeneration())
+        assertNull(store.snapshot())
+        assertTrue(runCatching { store.nextCommandIdentity(old) }.isFailure)
+        assertTrue(runCatching { store.nextCommandIdentity(current) }.isFailure)
+    }
 
-        // The current holder can still confirm its own pending command.
-        store.confirmOfflineCommand(pendingB)
-        val afterConfirm = store.pendingOfflineCommand({ "message-B-3" })
-        assertEquals(pendingB.sequenceNo + 1L, afterConfirm.sequenceNo)
+    @Test fun adoptionRetiresCollectorsAndCannotClearAnotherGrantOfflineIntent() = runTest {
+        val store = store(file())
+        val old = grant(store, "driver-A", 1)
+        val stale = store.pendingOfflineCommand({ "old" }, old)
+        val request = store.pendingRecovery(1, 4, old)
+        val current = store.adoptGrant(request.requestId, UUID.randomUUID().toString(), 2, old)
+        assertTrue(runCatching { store.nextCommandIdentity(old) }.isFailure)
+        val pending = store.pendingOfflineCommand({ "new" }, current)
+        store.confirmOfflineCommand(stale)
+        assertEquals(pending, store.pendingOfflineCommand({ "unused" }, current))
+        assertEquals(2L, pending.epoch)
+        assertEquals(0L, pending.sequenceNo)
+    }
+
+    @Test fun adoptionRequiresMatchingOperationAndNewerServerEpoch() = runTest {
+        val store = store(file())
+        val generation = store.bindAuthenticatedDriver("driver-A")
+        val request = store.pendingRecovery(5, 7, generation)
+        assertTrue(runCatching { store.adoptGrant("wrong", UUID.randomUUID().toString(), 6, generation) }.isFailure)
+        assertTrue(runCatching { store.adoptGrant(request.requestId, UUID.randomUUID().toString(), 5, generation) }.isFailure)
+        assertNull(store.snapshot())
     }
 }

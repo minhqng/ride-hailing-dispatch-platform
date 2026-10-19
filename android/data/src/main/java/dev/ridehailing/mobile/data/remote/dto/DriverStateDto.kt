@@ -12,7 +12,8 @@ data class DriverStateDto(
     val status: String,
     val version: Int,
     val currentTripId: String? = null,
-    val currentReservationId: String? = null
+    val currentReservationId: String? = null,
+    val sessionEpoch: Long = 0
 )
 
 /**
@@ -27,7 +28,8 @@ data class GoOnlineRequestDto(
     val lat: Double,
     val lon: Double,
     val capturedAt: String,
-    val accuracyMeters: Double? = null
+    val accuracyMeters: Double? = null,
+    val sessionEpoch: Long = 0
 )
 
 /**
@@ -37,7 +39,8 @@ data class GoOnlineRequestDto(
 data class GoOfflineRequestDto(
     val deviceSessionId: String,
     val sequenceNo: Long,
-    val messageId: String
+    val messageId: String,
+    val sessionEpoch: Long = 0
 )
 
 /**
@@ -60,5 +63,12 @@ data class LocationUploadRequestDto(
     val lat: Double,
     val lon: Double,
     val capturedAt: String,
-    val accuracyMeters: Double? = null
+    val accuracyMeters: Double? = null,
+    val sessionEpoch: Long = 0
 )
+
+@Serializable
+data class SessionRecoveryRequestDto(val requestId: String, val expectedEpoch: Long, val expectedVersion: Int)
+
+@Serializable
+data class SessionGrantDto(val requestId: String, val sessionId: String, val epoch: Long)
