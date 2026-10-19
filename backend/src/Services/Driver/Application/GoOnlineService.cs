@@ -38,6 +38,8 @@ public sealed class GoOnlineService
             return new GoOnlineOutcome.ValidationFailure("driverId must be non-blank.");
         if (!LocationValidator.IsValid(request.Location))
             return new GoOnlineOutcome.ValidationFailure("The location sample is invalid.");
+        if (request.SessionEpoch < 0)
+            return new GoOnlineOutcome.ValidationFailure("sessionEpoch must be non-negative.");
 
         var now = _clock.GetUtcNow().UtcDateTime;
         var capturedAt = request.Location.CapturedAt.ToUniversalTime();
@@ -61,6 +63,9 @@ public sealed class GoOnlineService
                 await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                 return new GoOnlineOutcome.NotFound();
             }
+
+            if (!MatchesSessionEpoch(row, request.Location.DeviceSessionId, request.SessionEpoch))
+                return new GoOnlineOutcome.StaleCommand("lifecycle-session-retired");
 
             if (row.Status == DriverStatus.Available)
             {
@@ -96,7 +101,7 @@ public sealed class GoOnlineService
             await tx.CommitAsync(ct).ConfigureAwait(false);
 
             var projection = await ProjectCommittedOnlineAsync(
-                request.DriverId, aggregate.Version, request.Location, ct).ConfigureAwait(false);
+                request.DriverId, aggregate.Version, request.Location, request.SessionEpoch, ct).ConfigureAwait(false);
             return new GoOnlineOutcome.WentOnline(request.DriverId, aggregate.Version, projection);
         }
         catch (Exception ex) when (DriverDbErrors.IsCallerCanceledQuery(ex, ct))
@@ -150,7 +155,7 @@ public sealed class GoOnlineService
 
         if (string.Equals(row.LifecycleSessionId, incoming.DeviceSessionId, StringComparison.Ordinal))
         {
-            if (incoming.SequenceNo > row.LifecycleSequenceNo!.Value)
+            if (incoming.SequenceNo > Math.Max(row.LifecycleSequenceNo!.Value, row.LocationSequenceNo ?? -1))
                 return true;
             reason = "same-session-sequence-not-new";
             return false;
@@ -167,6 +172,9 @@ public sealed class GoOnlineService
         row.LifecycleSessionId is null && row.LifecycleSequenceNo is null &&
         row.LifecycleMessageId is null && row.LifecycleCapturedAt is null &&
         row.LifecycleCommand is null;
+
+    internal static bool MatchesSessionEpoch(LifecycleDriverRow row, string session, long epoch) =>
+        epoch == row.SessionEpoch && (epoch == 0 || string.Equals(session, row.LifecycleSessionId, StringComparison.Ordinal));
 
     internal static bool HasCompleteLifecycleFence(LifecycleDriverRow row) =>
         !string.IsNullOrWhiteSpace(row.LifecycleSessionId) && row.LifecycleSequenceNo is not null &&
@@ -210,10 +218,11 @@ public sealed class GoOnlineService
         string driverId,
         int version,
         LocationSample location,
+        long sessionEpoch,
         CancellationToken ct)
     {
         var outcome = await _projectionUpdater
-            .UpdateAsync(driverId, DriverStatus.Available, version, location, ct)
+            .UpdateAsync(driverId, DriverStatus.Available, version, location, ct, sessionEpoch)
             .ConfigureAwait(false);
         return outcome.Result == ProjectionResult.Applied
             ? new ReservationProjectionOutcome(ReservationProjectionResult.Applied, outcome.Reason)
@@ -230,7 +239,9 @@ public sealed class GoOnlineService
         long? LifecycleSequenceNo,
         string? LifecycleMessageId,
         DateTime? LifecycleCapturedAt,
-        string? LifecycleCommand);
+        string? LifecycleCommand,
+        long SessionEpoch = 0,
+        long? LocationSequenceNo = null);
 
     internal static async Task<LifecycleDriverRow?> LockLifecycleRowAsync(
         DriverDbContext db,
@@ -242,7 +253,7 @@ public sealed class GoOnlineService
         cmd.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
         cmd.CommandText =
             "SELECT driver_id, status, version, reservation_id, reserved_trip_id, lifecycle_session_id, " +
-            "lifecycle_sequence_no, lifecycle_message_id, lifecycle_captured_at, lifecycle_command " +
+            "lifecycle_sequence_no, lifecycle_message_id, lifecycle_captured_at, lifecycle_command, session_epoch, location_sequence_no " +
             "FROM drivers WHERE driver_id = $1 FOR UPDATE";
         AddParam(cmd, driverId);
 
@@ -262,7 +273,9 @@ public sealed class GoOnlineService
             await reader.IsDBNullAsync(6, ct).ConfigureAwait(false) ? null : reader.GetInt64(6),
             await reader.IsDBNullAsync(7, ct).ConfigureAwait(false) ? null : reader.GetString(7),
             await reader.IsDBNullAsync(8, ct).ConfigureAwait(false) ? null : reader.GetDateTime(8),
-            await reader.IsDBNullAsync(9, ct).ConfigureAwait(false) ? null : reader.GetString(9));
+            await reader.IsDBNullAsync(9, ct).ConfigureAwait(false) ? null : reader.GetString(9),
+            reader.GetInt64(10),
+            await reader.IsDBNullAsync(11, ct).ConfigureAwait(false) ? null : reader.GetInt64(11));
     }
 
     internal static DriverStatus ParseStatus(string status) => status switch

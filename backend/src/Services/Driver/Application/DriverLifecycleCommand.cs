@@ -11,8 +11,10 @@ public sealed record DriverLifecycleCommand(
     string DriverId,
     string DeviceSessionId,
     long SequenceNo,
-    string MessageId);
+    string MessageId,
+    long SessionEpoch = 0);
 
 public sealed record GoOnlineRequest(
     string DriverId,
-    LocationSample Location);
+    LocationSample Location,
+    long SessionEpoch = 0);
