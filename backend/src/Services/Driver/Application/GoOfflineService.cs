@@ -56,7 +56,7 @@ public sealed class GoOfflineService
         if (string.IsNullOrWhiteSpace(command.DriverId) ||
             string.IsNullOrWhiteSpace(command.DeviceSessionId) ||
             string.IsNullOrWhiteSpace(command.MessageId) ||
-            command.SequenceNo < 0)
+            command.SequenceNo < 0 || command.SessionEpoch < 0)
             return new GoOfflineOutcome.ValidationFailure(
                 "driverId, deviceSessionId, messageId and non-negative sequenceNo are required.");
 
@@ -90,6 +90,10 @@ public sealed class GoOfflineService
                     await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                     return new GoOfflineOutcome.NotFound();
                 }
+
+                if (command is null ? row.SessionEpoch > 0 :
+                    !GoOnlineService.MatchesSessionEpoch(row, command.DeviceSessionId, command.SessionEpoch))
+                    return new GoOfflineOutcome.StaleCommand("lifecycle-session-retired");
 
                 // 2. Already OFFLINE → replay-safe success, no second lifecycle
                 //    transition. A strictly newer same-session command still
@@ -349,7 +353,7 @@ public sealed class GoOfflineService
             reason = "lifecycle-session-mismatch";
             return false;
         }
-        if (row.LifecycleSequenceNo is null || command.SequenceNo <= row.LifecycleSequenceNo.Value)
+        if (row.LifecycleSequenceNo is null || command.SequenceNo <= Math.Max(row.LifecycleSequenceNo.Value, row.LocationSequenceNo ?? -1))
         {
             reason = "same-session-sequence-not-new";
             return false;

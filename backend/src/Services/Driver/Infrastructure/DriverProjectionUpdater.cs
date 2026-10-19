@@ -102,7 +102,8 @@ public sealed class DriverProjectionUpdater
         DriverStatus status,
         int aggregateVersion,
         LocationSample location,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        long sessionEpoch = 0)
     {
         if (string.IsNullOrWhiteSpace(driverId))
             return new ProjectionOutcome(ProjectionResult.Degraded, "degraded:invalid-input:driverId");
@@ -127,6 +128,7 @@ public sealed class DriverProjectionUpdater
             location.Lat.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
             location.Lon.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
             driverId,
+            sessionEpoch.ToString(System.Globalization.CultureInfo.InvariantCulture),
         };
 
         try
@@ -211,6 +213,25 @@ public sealed class DriverProjectionUpdater
             }
         }
         catch (Exception ex) when (ex is RedisException or OperationCanceledException)
+        {
+            return DegradedFor(ex);
+        }
+    }
+
+    // A post-commit recovery fence removes old-session discovery eligibility.
+    // Repeated/delayed publication is monotonic and never downgrades an epoch.
+    public async Task<ProjectionOutcome> FenceSessionAsync(string driverId, long epoch, CancellationToken ct = default)
+    {
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            await EnsureFunctionAsync(ct).ConfigureAwait(false);
+            var result = await CallAsync(_mux.GetDatabase(), RedisProjectionFunction.SessionFunctionName,
+                RedisProjectionFunction.MetaKey(driverId), RedisProjectionFunction.CandidatesGeoKey,
+                [epoch.ToString(System.Globalization.CultureInfo.InvariantCulture), driverId]).ConfigureAwait(false);
+            return MapResult((int)result);
+        }
+        catch (Exception ex) when (ex is RedisException or OperationCanceledException or InvalidOperationException)
         {
             return DegradedFor(ex);
         }

@@ -38,6 +38,14 @@ builder.Services.AddSingleton<DriverProjectionUpdater>();
 // truthfully reports missing authority configuration without dialing it.
 var driverConnection = builder.Configuration.GetConnectionString(DriverDbContext.ConnectionStringName);
 var driverDbConfigured = !string.IsNullOrWhiteSpace(driverConnection);
+// These operations still require configured options; HTTP checks that boundary
+// before resolving them. This also permits per-host replacement of DB options.
+builder.Services.AddScoped(sp => new DriverSessionRecoveryService(
+    sp.GetRequiredService<DbContextOptions<DriverDbContext>>(),
+    sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<DriverProjectionUpdater>()));
+builder.Services.AddScoped(sp => new DriverLocationIngressService(
+    sp.GetRequiredService<DbContextOptions<DriverDbContext>>(),
+    sp.GetRequiredService<DriverProjectionUpdater>(), sp.GetRequiredService<TimeProvider>()));
 if (driverDbConfigured)
 {
     builder.Services.AddDbContext<DriverDbContext>(options => options.UseNpgsql(driverConnection));

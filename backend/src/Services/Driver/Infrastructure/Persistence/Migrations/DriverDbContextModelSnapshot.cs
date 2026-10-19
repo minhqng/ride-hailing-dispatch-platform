@@ -57,6 +57,14 @@ namespace Driver.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reservation_id");
 
+                    b.Property<long>("SessionEpoch").ValueGeneratedOnAdd().HasColumnType("bigint").HasDefaultValue(0L).HasColumnName("session_epoch");
+                    b.Property<long?>("LocationSequenceNo").HasColumnType("bigint").HasColumnName("location_sequence_no");
+                    b.Property<string>("LocationMessageId").HasColumnType("text").HasColumnName("location_message_id");
+                    b.Property<DateTime?>("LocationCapturedAt").HasColumnType("timestamp with time zone").HasColumnName("location_captured_at");
+                    b.Property<double?>("LocationLat").HasColumnType("double precision").HasColumnName("location_lat");
+                    b.Property<double?>("LocationLon").HasColumnType("double precision").HasColumnName("location_lon");
+                    b.Property<double?>("LocationAccuracyMeters").HasColumnType("double precision").HasColumnName("location_accuracy_meters");
+
                     b.Property<Guid?>("ReservedTripId")
                         .HasColumnType("uuid")
                         .HasColumnName("reserved_trip_id");
@@ -91,7 +99,8 @@ namespace Driver.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_drivers_reserved_requires_identity", "status <> 'RESERVED' OR (reservation_id IS NOT NULL AND reserved_trip_id IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_drivers_lifecycle_fence_shape", "(lifecycle_session_id IS NULL AND lifecycle_sequence_no IS NULL AND lifecycle_message_id IS NULL AND lifecycle_captured_at IS NULL AND lifecycle_command IS NULL) OR (lifecycle_session_id IS NOT NULL AND lifecycle_sequence_no >= 0 AND lifecycle_message_id IS NOT NULL AND lifecycle_captured_at IS NOT NULL AND lifecycle_command IN ('GO_ONLINE', 'GO_OFFLINE'))");
+                            t.HasCheckConstraint("CK_drivers_lifecycle_fence_shape", "(lifecycle_session_id IS NULL AND lifecycle_sequence_no IS NULL AND lifecycle_message_id IS NULL AND lifecycle_captured_at IS NULL AND lifecycle_command IS NULL) OR (lifecycle_session_id IS NOT NULL AND lifecycle_message_id IS NOT NULL AND lifecycle_captured_at IS NOT NULL AND ((lifecycle_sequence_no >= 0 AND lifecycle_command IN ('GO_ONLINE', 'GO_OFFLINE')) OR (lifecycle_sequence_no = -1 AND lifecycle_command = 'SESSION_RECOVERY')))");
+                            t.HasCheckConstraint("CK_drivers_session_epoch", "session_epoch >= 0 AND (session_epoch = 0 OR lifecycle_session_id IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_drivers_status_w6", "status IN ('OFFLINE', 'AVAILABLE', 'RESERVED', 'ON_TRIP')");
 
@@ -147,6 +156,20 @@ namespace Driver.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_history_version_nonnegative", "version_at_reserve >= 0");
                         });
                 });
+            modelBuilder.Entity("Driver.Infrastructure.Persistence.DriverSessionRecoveryRecord", b =>
+            {
+                b.Property<string>("DriverId").HasColumnType("text").HasColumnName("driver_id");
+                b.Property<Guid>("RequestId").HasColumnType("uuid").HasColumnName("request_id");
+                b.Property<long>("ExpectedEpoch").HasColumnType("bigint").HasColumnName("expected_epoch");
+                b.Property<int>("ExpectedVersion").HasColumnType("integer").HasColumnName("expected_version");
+                b.Property<string>("SessionId").IsRequired().HasColumnType("text").HasColumnName("session_id");
+                b.Property<long>("Epoch").HasColumnType("bigint").HasColumnName("epoch");
+                b.HasKey("DriverId", "RequestId");
+                b.HasIndex("DriverId", "Epoch").IsUnique();
+                b.ToTable("driver_session_recoveries");
+                b.HasOne("Driver.Infrastructure.Persistence.DriverRecord", null)
+                    .WithMany().HasForeignKey("DriverId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+            });
 #pragma warning restore 612, 618
         }
     }

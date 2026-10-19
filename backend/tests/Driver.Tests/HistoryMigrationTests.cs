@@ -57,22 +57,28 @@ public sealed class HistoryMigrationTests
         Assert.Equal(1, await CountAsync(probe,
             "SELECT count(*) FROM pg_indexes WHERE indexname = 'IX_driver_reservation_history_driver'"));
 
-        // W6 inventory preserved untouched.
+        // Existing Driver authority constraints plus explicit session epochs.
         Assert.Equal(1, await CountAsync(probe,
             "SELECT count(*) FROM pg_constraint WHERE conname = 'PK_drivers'"));
-        Assert.Equal(4, await CountAsync(probe,
+        Assert.Equal(5, await CountAsync(probe,
             "SELECT count(*) FROM pg_constraint WHERE conname LIKE 'CK_drivers\\_%' ESCAPE '\\'"));
         Assert.Equal(1, await CountAsync(probe,
             "SELECT count(*) FROM pg_constraint WHERE conname = 'CK_drivers_lifecycle_fence_shape'"));
+        Assert.Equal(1, await CountAsync(probe,
+            "SELECT count(*) FROM pg_constraint WHERE conname = 'CK_drivers_session_epoch'"));
         Assert.Equal(1, await CountAsync(probe,
             "SELECT count(*) FROM pg_indexes WHERE indexname = 'UQ_drivers_reservation_id'"));
         Assert.Equal(1, await CountAsync(probe,
             "SELECT count(*) FROM pg_indexes WHERE indexname = 'IX_drivers_active_trip'"));
 
-        // No FK anywhere in the Driver boundary (same-service history table
-        // included by design; no cross-service FK by contract).
-        Assert.Equal(0, await CountAsync(probe,
+        // Recovery operations reference their owning Driver in the same DB.
+        // Reservation history remains independent; no cross-service FK exists.
+        Assert.Equal(1, await CountAsync(probe,
             "SELECT count(*) FROM pg_constraint WHERE contype = 'f'"));
+        Assert.Equal(1, await CountAsync(probe,
+            "SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND conname = 'FK_driver_session_recoveries_drivers_driver_id' AND confrelid = 'drivers'::regclass"));
+        Assert.Equal(0, await CountAsync(probe,
+            "SELECT count(*) FROM pg_constraint WHERE contype = 'f' AND conrelid = 'driver_reservation_history'::regclass"));
     }
 
     [Fact]

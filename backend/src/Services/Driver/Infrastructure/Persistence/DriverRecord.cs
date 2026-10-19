@@ -50,6 +50,14 @@ public sealed class DriverRecord
 
     public string? LifecycleCommand { get; private set; }
 
+    public long SessionEpoch { get; private set; }
+    public long? LocationSequenceNo { get; private set; }
+    public string? LocationMessageId { get; private set; }
+    public DateTime? LocationCapturedAt { get; private set; }
+    public double? LocationLat { get; private set; }
+    public double? LocationLon { get; private set; }
+    public double? LocationAccuracyMeters { get; private set; }
+
     // EF Core materialization only.
     private DriverRecord()
     {
@@ -85,4 +93,16 @@ public sealed class DriverRecord
     /// </summary>
     public static DriverRecord Available(string driverId, int version, DateTime nowUtc) =>
         Create(driverId, DriverRowStatuses.Available, version, null, null, nowUtc);
+}
+
+// Immutable request binding: replay never issues another grant, and an older
+// operation remains queryable as retired after a later explicit recovery.
+public sealed class DriverSessionRecoveryRecord
+{
+    public string DriverId { get; set; } = "";
+    public Guid RequestId { get; set; }
+    public long ExpectedEpoch { get; set; }
+    public int ExpectedVersion { get; set; }
+    public string SessionId { get; set; } = "";
+    public long Epoch { get; set; }
 }

@@ -98,8 +98,8 @@ public sealed class DriverProjectionFunctionLifecycleTests
     {
         await _host.FlushAsync();
         await _host.Db.ExecuteAsync("FUNCTION", "FLUSH");
-        const string foreign =
-            "#!lua name=driver_projection_v2\n" +
+        var foreign =
+            $"#!lua name={RedisProjectionFunction.LibraryName}\n" +
             "redis.register_function('other_fn', function(keys, args) return 'foreign' end)";
         await _host.Db.ExecuteAsync("FUNCTION", "LOAD", foreign);
 

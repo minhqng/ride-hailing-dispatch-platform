@@ -25,13 +25,14 @@ namespace Driver.Infrastructure;
 /// </summary>
 public static class RedisProjectionFunction
 {
-    // v2 deliberately has a new library identity. A v1 metadata row lacks
+    // v3 adds server-epoch fencing under a distinct library identity. A v1 row lacks
     // the PostgreSQL authority-domain marker and is rejected until the
     // coordinated deployment cutover rebuilds it; numeric versions from the
     // former Redis lifecycle must never be compared with PostgreSQL versions.
-    public const string LibraryName = "driver_projection_v2";
-    public const string FunctionName = "update_driver_projection_v2";
-    public const string StatusFunctionName = "update_driver_status_v2";
+    public const string LibraryName = "driver_projection_v3";
+    public const string FunctionName = "update_driver_projection_v3";
+    public const string StatusFunctionName = "update_driver_status_v3";
+    public const string SessionFunctionName = "fence_driver_session_v3";
     public const string AuthorityDomain = "postgres-v1";
 
     /// <summary>
@@ -66,7 +67,13 @@ public static class RedisProjectionFunction
     public const int DegradedLegacyAuthorityDomain = -4;
 
     public const string LibrarySource = """
-        #!lua name=driver_projection_v2
+        #!lua name=driver_projection_v3
+        -- Epochs are decimal int64 strings: Lua doubles cannot safely compare
+        -- the entire PostgreSQL bigint range.
+        local function epoch_less(a, b)
+          if #a ~= #b then return #a < #b end
+          return a < b
+        end
         -- B-W04-06 atomic availability/location projection (derived only).
         -- KEYS[1] metadata hash, KEYS[2] candidate GEO zset. Both supplied
         -- explicitly by the caller; no key names are generated here.
@@ -114,6 +121,10 @@ public static class RedisProjectionFunction
           local stored_at = redis.call('HGET', keys[1], 'capturedAt')
           local stored_msg = redis.call('HGET', keys[1], 'lastLocationMessageId')
           local stored_domain = redis.call('HGET', keys[1], 'projectionAuthority')
+          local epoch = args[10] or '0'
+          local stored_epoch = redis.call('HGET', keys[1], 'sessionEpoch') or '0'
+          if not string.match(epoch, '^%d+$') or not string.match(stored_epoch, '^%d+$') then return -3 end
+          if epoch_less(epoch, stored_epoch) then return 0 end
           local has_row = stored_status ~= false
           -- A row produced by the legacy Redis-authoritative writer has no
           -- domain marker. Do not compare its numeric version to a PostgreSQL
@@ -149,7 +160,7 @@ public static class RedisProjectionFunction
           local incoming_at = args[3]
           local sess = args[4]
           local apply_loc
-          if stored_sess == false then
+          if epoch_less(stored_epoch, epoch) or stored_sess == false then
             apply_loc = true
           elseif sess == stored_sess then
             if seq ~= stored_seq then
@@ -186,6 +197,7 @@ public static class RedisProjectionFunction
             return 0
           end
           redis.call('HSET', keys[1],
+            'sessionEpoch', epoch,
             'projectionAuthority', 'postgres-v1',
             'derivedStatus', final_status,
             'aggregateVersion', final_ver,
@@ -255,7 +267,21 @@ public static class RedisProjectionFunction
           redis.call('ZREM', keys[2], args[3])
           return 1
         end
-        redis.register_function('update_driver_projection_v2', update_driver_projection)
-        redis.register_function('update_driver_status_v2', update_driver_status)
+        local function fence_driver_session(keys, args)
+          if #keys ~= 2 or #args ~= 2 or not string.match(args[1], '^%d+$') then return -2 end
+          local mt = redis.call('TYPE', keys[1]).ok
+          local gt = redis.call('TYPE', keys[2]).ok
+          if (mt ~= 'none' and mt ~= 'hash') or (gt ~= 'none' and gt ~= 'zset') then return -1 end
+          local prior = redis.call('HGET', keys[1], 'sessionEpoch') or '0'
+          if not string.match(prior, '^%d+$') then return -3 end
+          if not epoch_less(prior, args[1]) then return 0 end
+          redis.call('HSET', keys[1], 'sessionEpoch', args[1])
+          redis.call('HDEL', keys[1], 'capturedAt', 'deviceSessionId', 'sequenceNo', 'lastLocationMessageId')
+          redis.call('ZREM', keys[2], args[2])
+          return 1
+        end
+        redis.register_function('update_driver_projection_v3', update_driver_projection)
+        redis.register_function('update_driver_status_v3', update_driver_status)
+        redis.register_function('fence_driver_session_v3', fence_driver_session)
         """;
 }
