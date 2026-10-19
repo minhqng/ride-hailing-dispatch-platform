@@ -14,6 +14,10 @@ namespace Driver.Application;
 /// </summary>
 public abstract record ReserveDriverOutcome
 {
+    /// <summary>Exact never-committed decision, durably fenced against every later replay.</summary>
+    public sealed record DefinitivelyRejected(string DriverId, Guid TripId, Guid ReservationId,
+        int ExpectedVersion, string Reason) : ReserveDriverOutcome;
+
     /// <summary>
     /// First success: AVAILABLE + expectedVersion matched, now
     /// RESERVED(R,T) at exactly original version + 1. Carries the bounded
