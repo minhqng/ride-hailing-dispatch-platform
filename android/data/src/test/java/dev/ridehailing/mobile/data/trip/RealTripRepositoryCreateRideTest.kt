@@ -104,6 +104,26 @@ class RealTripRepositoryCreateRideTest {
     }
 
     @Test
+    fun cancelUnknownHttpEnvelopeRequiresSameResourceReconciliation() = runTest {
+        // The former server directive classified an unknown commit as Conflict.
+        server.enqueue(MockResponse().setResponseCode(503).setBody(errorBody("CANCEL_UNKNOWN", "REFRESH_RESOURCE", "cancel-trip")))
+        assertTrue(appError(repository().cancelTrip("cancel-trip", 7)) is AppError.Conflict)
+        server.enqueue(MockResponse().setResponseCode(503).setBody(errorBody("CANCEL_UNKNOWN", "RECONCILE_EXISTING", "cancel-trip")))
+        val repaired = appError(repository().cancelTrip("cancel-trip", 7))
+        assertTrue(repaired is AppError.UnknownOutcome)
+        assertEquals(RetryDirective.RECONCILE_EXISTING, repaired.retryDirective)
+        assertEquals("cancel-trip", (repaired as AppError.UnknownOutcome).resourceId)
+        repeat(2) { assertEquals("/rides/cancel-trip/cancel", server.takeRequest().path) }
+    }
+
+    @Test
+    fun cancelActual409RemainsConflict() = runTest {
+        server.enqueue(MockResponse().setResponseCode(409).setBody(errorBody("CANCEL_CONFLICT", "REFRESH_RESOURCE", "cancel-trip")))
+        assertTrue(appError(repository().cancelTrip("cancel-trip", 7)) is AppError.Conflict)
+        assertEquals("/rides/cancel-trip/cancel", server.takeRequest().path)
+    }
+
+    @Test
     fun cancelSerializesVersionAndKeepsTripIdentity() = runTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody(snapshotBody(tripId = "cancel-trip")))
         val result = repository().cancelTrip("cancel-trip", 7)

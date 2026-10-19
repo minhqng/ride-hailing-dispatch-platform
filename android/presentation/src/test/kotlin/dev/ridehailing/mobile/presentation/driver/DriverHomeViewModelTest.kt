@@ -53,6 +53,8 @@ class DriverHomeViewModelTest {
         var stateResult: Result<DriverState> = Result.failure(IllegalStateException("No state set"))
         var goOnlineResult: Result<DriverState> = Result.failure(IllegalStateException("Online unavailable"))
         var goOfflineResult: Result<DriverState> = Result.failure(IllegalStateException("Offline unavailable"))
+        var recoveryResult: Result<DriverState> = Result.failure(IllegalStateException("Recovery unavailable"))
+        var recoveryGate: CompletableDeferred<Unit>? = null
 
         val callLog = mutableListOf<String>()
         var onGoOnlineInvoked: (() -> Unit)? = null
@@ -109,6 +111,12 @@ class DriverHomeViewModelTest {
         }
 
         fun getDriverStateCalls(): Int = callLog.count { it == "getDriverState" }
+
+        override suspend fun recoverSession(): Result<DriverState> {
+            callLog.add("recoverSession")
+            recoveryGate?.await()
+            return recoveryResult
+        }
     }
 
     private class FakeDriverLocationUploader : DriverLocationUploader {
@@ -181,6 +189,30 @@ class DriverHomeViewModelTest {
     }
 
     // 1. driverState == null -> canGoOnline false
+    @Test
+    fun `recovery is explicit single flight and preserves reserved authority`() = runTest {
+        val reserved = DriverState("driver-1", DriverStatus.RESERVED, 7, "trip-1", "reservation-1")
+        fakeRepository.stateResult = Result.success(reserved)
+        fakeRepository.recoveryResult = Result.success(reserved)
+        fakeRepository.recoveryGate = CompletableDeferred()
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.runCurrent()
+        viewModel.onForegroundResumed()
+        testDispatcher.scheduler.runCurrent()
+        assertFalse(fakeRepository.callLog.contains("recoverSession"))
+        viewModel.onAction(DriverHomeUiAction.RecoverSession)
+        viewModel.onAction(DriverHomeUiAction.RecoverSession)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(1, fakeRepository.callLog.count { it == "recoverSession" })
+        fakeRepository.recoveryGate!!.complete(Unit)
+        testDispatcher.scheduler.runCurrent()
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(reserved, content.driverState)
+        assertFalse(content.isMutatingState)
+        assertFalse(fakeRepository.callLog.contains("goOnline"))
+        assertFalse(fakeRepository.callLog.contains("goOffline"))
+    }
+
     @Test
     fun `driverState is null blocks canGoOnline even if backend reachable and prerequisites met`() = runTest {
         // Repository failure on init leaves driverState == null

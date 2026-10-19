@@ -531,6 +531,13 @@ fun DriverHomeScreenContent(
                     }
 
                     PrimaryButton(
+                        text = "Recover Driver Session",
+                        onClick = { onAction(DriverHomeUiAction.RecoverSession) },
+                        enabled = !uiState.isMutatingState,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    PrimaryButton(
                         text = "Refresh Status",
                         onClick = { onAction(DriverHomeUiAction.Refresh) },
                         modifier = Modifier.fillMaxWidth()

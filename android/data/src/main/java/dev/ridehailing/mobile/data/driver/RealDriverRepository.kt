@@ -3,12 +3,15 @@ package dev.ridehailing.mobile.data.driver
 import dev.ridehailing.mobile.data.remote.api.DriverApiService
 import dev.ridehailing.mobile.data.remote.dto.GoOfflineRequestDto
 import dev.ridehailing.mobile.data.remote.dto.GoOnlineRequestDto
+import dev.ridehailing.mobile.data.remote.dto.SessionRecoveryRequestDto
+import dev.ridehailing.mobile.data.remote.dto.SessionGrantDto
 import dev.ridehailing.mobile.data.remote.mapper.DriverStateMapper
 import dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapper
 import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.error.AppErrorException
+import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import java.io.IOException
 import java.time.Instant
@@ -93,6 +96,7 @@ class RealDriverRepository(
             longitude = fix.longitude,
             capturedAt = Instant.ofEpochMilli(fix.capturedAt),
             sequenceNo = fix.sequenceNo,
+            sessionEpoch = fix.sessionEpoch,
             accuracyMeters = fix.accuracyMeters?.toDouble()
         )
     }
@@ -110,9 +114,15 @@ class RealDriverRepository(
         capturedAt: Instant,
         sequenceNo: Long,
         accuracyMeters: Double? = null,
-        deviceSessionId: String = this.deviceSessionId
+        deviceSessionId: String = this.deviceSessionId,
+        sessionEpoch: Long = 0
     ): Result<DriverState> {
         return try {
+            lifecycleSessionStore?.snapshot()?.let { grant ->
+                check(grant.sessionId == deviceSessionId && grant.epoch == sessionEpoch) {
+                    "Driver session recovery required; location belongs to another grant."
+                }
+            } ?: check(lifecycleSessionStore == null) { "Driver session recovery required." }
             val response = driverApiService.goOnline(
                 GoOnlineRequestDto(
                     deviceSessionId = deviceSessionId,
@@ -121,7 +131,8 @@ class RealDriverRepository(
                     lat = latitude,
                     lon = longitude,
                     capturedAt = capturedAt.toString(),
-                    accuracyMeters = accuracyMeters
+                    accuracyMeters = accuracyMeters,
+                    sessionEpoch = sessionEpoch
                 )
             )
             if (response.isSuccessful) {
@@ -168,7 +179,8 @@ class RealDriverRepository(
                 GoOfflineRequestDto(
                     deviceSessionId = pending?.sessionId ?: deviceSessionId,
                     sequenceNo = pending?.sequenceNo ?: fallbackOfflineSequence.getAndIncrement(),
-                    messageId = pending?.messageId ?: messageIdFactory()
+                    messageId = pending?.messageId ?: messageIdFactory(),
+                    sessionEpoch = pending?.epoch ?: 0
                 )
             )
             if (response.isSuccessful) {
@@ -209,13 +221,20 @@ class RealDriverRepository(
     private suspend fun bindLifecycleSessionFromAuthority(): LifecycleBind {
         val store = lifecycleSessionStore ?: return LifecycleBind.Legacy
         return try {
+            val expectedGeneration = store.currentGeneration()
             val response = driverApiService.getDriverState()
             if (!response.isSuccessful || response.body() == null) {
                 LifecycleBind.Failed(
                     mappedError(response.code(), response.errorBody()?.string(), isMutating = false)
                 )
             } else {
-                LifecycleBind.Bound(store.bindAuthenticatedDriver(response.body()!!.driverId))
+                val state = requireNotNull(response.body())
+                val generation = store.bindAuthenticatedDriver(state.driverId, expectedGeneration)
+                val grant = store.snapshot()
+                check(grant != null && grant.epoch == state.sessionEpoch) {
+                    "Driver session recovery required. Use Recover Driver Session."
+                }
+                LifecycleBind.Bound(generation)
             }
         } catch (e: CancellationException) {
             throw e
@@ -223,6 +242,69 @@ class RealDriverRepository(
             LifecycleBind.Failed(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e))
         } catch (e: Exception) {
             LifecycleBind.Failed(e)
+        }
+    }
+
+    /** Only this explicit action can request a new server grant. Reads/online/location never rotate. */
+    override suspend fun recoverSession(): Result<DriverState> {
+        val store = lifecycleSessionStore
+            ?: return Result.failure(IllegalStateException("Durable Driver session recovery is unavailable."))
+        return try {
+            val beforeGet = store.currentGeneration()
+            val response = driverApiService.getDriverState()
+            if (!response.isSuccessful) return Result.failure(mappedError(response.code(), response.errorBody()?.string(), false))
+            val state = requireNotNull(response.body()) { "Empty Driver state response" }
+            val generation = store.bindAuthenticatedDriver(state.driverId, beforeGet)
+            val persisted = store.snapshot()
+            // A grant adopted before a lost final refetch is already known. Reconcile it;
+            // retrying recovery must not rotate again. An unresolved earlier operation takes priority.
+            if (persisted != null && persisted.driverId == state.driverId && persisted.epoch == state.sessionEpoch &&
+                store.pendingRecoveryOrNull(generation) == null) {
+                check(store.currentGeneration() == generation) { "Driver lifecycle generation changed during recovery." }
+                return Result.success(DriverStateMapper.toDomain(state))
+            }
+            val request = store.pendingRecovery(state.sessionEpoch, state.version, generation)
+            var grantResponse = driverApiService.getSessionRecovery(request.requestId)
+            if (grantResponse.code() == 404) {
+                check(store.currentGeneration() == generation) { "Driver lifecycle generation changed before recovery dispatch." }
+                grantResponse = try {
+                    driverApiService.recoverSession(SessionRecoveryRequestDto(request.requestId, request.expectedEpoch, request.expectedVersion))
+                } catch (e: IOException) {
+                    // Resolve this exact operation. Never create another takeover on a lost response.
+                    driverApiService.getSessionRecovery(request.requestId)
+                }
+                if (grantResponse.code() >= 500) {
+                    grantResponse = driverApiService.getSessionRecovery(request.requestId)
+                }
+            }
+            if (!grantResponse.isSuccessful) {
+                if (grantResponse.code() == 409) store.clearRecovery(request.requestId, generation)
+                if (grantResponse.code() == 404 || grantResponse.code() >= 500) {
+                    return Result.failure(AppErrorException(AppError.UnknownOutcome(
+                        message = "Driver session recovery outcome is unconfirmed. Retry recovery to check the same operation.",
+                        resourceId = request.requestId
+                    )))
+                }
+                return Result.failure(mappedError(grantResponse.code(), grantResponse.errorBody()?.string(), true))
+            }
+            val grant: SessionGrantDto = requireNotNull(grantResponse.body()) { "Empty Driver session grant" }
+            check(grant.requestId == request.requestId) { "Recovery response belongs to another operation." }
+            val adoptedGeneration = store.adoptGrant(grant.requestId, grant.sessionId, grant.epoch, generation)
+            // Refetch after adoption before any reservation-sensitive command can proceed.
+            val refreshed = driverApiService.getDriverState()
+            check(store.currentGeneration() == adoptedGeneration) { "Driver lifecycle generation changed during recovery." }
+            if (!refreshed.isSuccessful) return Result.failure(mappedError(refreshed.code(), refreshed.errorBody()?.string(), false))
+            val current = requireNotNull(refreshed.body())
+            check(current.driverId == state.driverId && current.sessionEpoch == grant.epoch) {
+                "Driver session was superseded; recover the current session before continuing."
+            }
+            Result.success(DriverStateMapper.toDomain(current))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = true), e))
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 

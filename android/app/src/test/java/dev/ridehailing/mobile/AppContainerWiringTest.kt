@@ -1,6 +1,10 @@
 package dev.ridehailing.mobile
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.PreferencesSerializer
+import androidx.datastore.core.okio.OkioStorage
+import okio.FileSystem
+import okio.Path.Companion.toPath
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.di.DataModule
 import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
@@ -44,15 +48,17 @@ class AppContainerWiringTest {
     }
 
     /**
-     * Builds the durable DataStore-backed lifecycle session store the same way
-     * production does (file-backed preferences), against a temporary folder.
+     * Real file-backed preferences; Okio provides atomic replacement on the host JVM as well as Android.
      */
     private fun createLifecycleStore(): DriverLifecycleSessionStore {
         val scope = CoroutineScope(Dispatchers.IO + Job())
         dataStoreScopes.add(scope)
         val file = File(tempFolder.newFolder(), "wiring_${System.nanoTime()}.preferences_pb")
         return DriverLifecycleSessionStore(
-            PreferenceDataStoreFactory.create(scope = scope, produceFile = { file })
+            PreferenceDataStoreFactory.create(
+                storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer, producePath = { file.absolutePath.toPath() }),
+                scope = scope
+            )
         )
     }
 
