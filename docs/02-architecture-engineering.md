@@ -869,6 +869,25 @@ Rules:
 - an old unsent sample may be dropped under explicit low-value telemetry policy;
 - Android never changes Driver authoritative status based on sample send success alone.
 
+### Persisted Driver grant versus local lifecycle generation
+
+The leader-approved 2026-10-19 session contract is in Doc01 §1.5. Android stores
+the server-issued grant/epoch as a recovery reference and keeps local callback
+generation and sample sequence distinct. Recreating a process/uploader reuses a
+valid persisted reference. Loss/retirement of that reference requires an explicit
+authenticated recovery transition, not implicit creation through location/state
+traffic. Persist a stable recovery request identity before dispatch; reconcile
+its durable result after response loss, adopt only for the same authenticated
+local generation, then refetch current Driver/Trip authority before resuming
+reservation-sensitive operations. No token/provider fallback may fabricate an
+authenticated owner. Production Identity availability is an independent gate.
+
+Driver recovery and reservation decision records belong to driver_db. Their
+transactions arbitrate epoch/operation identity alongside the owning Driver
+guards. Definitive rejection evidence follows Doc01 §6.4; a missing record alone
+never proves that a delayed original command cannot still commit. Tests use
+real database arbitration and retain genuinely UNKNOWN results.
+
 ## 7.7 Sampling/backpressure
 
 Course-scale policy must be configurable.

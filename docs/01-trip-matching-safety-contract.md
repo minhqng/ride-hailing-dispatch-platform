@@ -183,6 +183,30 @@ A bare `driverId` is not sufficient for release/start/rescue correctness.
 
 ---
 
+## 1.5 Driver session continuity and explicit recovery
+
+Leader-approved clarification, 2026-10-19: Driver owns the online-session
+reference and a strictly increasing server epoch. Authentication identity,
+Android callback generation and telemetry sequence are separate identities.
+Background/foreground, Activity/process recreation, reconnect and uploader
+restart reuse a valid persisted grant; ordinary state/location requests never
+establish or replace a session.
+
+An explicit recovery/takeover command must authenticate the Driver owner and
+compare the expected current server epoch/version under the Driver PostgreSQL
+lock. Concurrent requests with the same expectation have at most one winner.
+The winner atomically retires the old epoch and receives a newer server-owned
+grant; retired epochs cannot mutate lifecycle or location. Stable request
+identity and durable authenticated lookup reconcile a lost takeover response
+without repeatedly rotating epochs. A stale retry cannot acquire new authority.
+
+Recovery is permitted in OFFLINE, AVAILABLE, RESERVED and ON_TRIP. It preserves
+status, Trip/reservation identity, Matching round and durable recovery evidence;
+it neither releases nor accepts/rejects an Offer nor restarts a Trip. The client
+must refetch authority after adoption before reservation-sensitive operations.
+Missing production authentication must fail closed, never use a development
+principal or arbitrary client session ID as a substitute for authorization.
+
 # 2. Authority matrix and trust boundary
 
 ## 2.1 Authority matrix
@@ -840,6 +864,24 @@ STILL_UNKNOWN / dependency unavailable
 ```
 
 Only a conclusive outcome allows Matching to advance.
+
+### Definitive negative reservation evidence
+
+Leader-approved clarification, 2026-10-19: a terminal rejection requires Driver
+authority proof that the exact attempt did not commit and cannot commit later.
+Bind the existing DriverId, TripId, ReservationId and applicable immutable
+version/fence; Matching retains its existing round/attempt binding. Persist a
+definitive non-committing decision durably and ensure every later replay checks
+its fence before a fresh reservation. Do not fabricate a reserved/released fact
+for an operation that never reserved. Current or historical positive ownership
+must not be overwritten by a concurrent negative decision.
+
+Only that conclusive evidence permits Matching to persist its terminal loser
+and pass existing next-candidate/round gates. A single NotFound/NotObserved,
+elapsed timeout, uncertain transaction or lost response is not such evidence.
+Retain UNKNOWN and exact identity until bounded reconciliation finds proof or
+escalates for review. Driver writes only Driver authority; Matching writes only
+its attempt authority. Crash/restart and repeated requests preserve decisions.
 
 ## 6.5 GoOffline versus Reserve
 
