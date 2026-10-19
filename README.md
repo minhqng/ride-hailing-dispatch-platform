@@ -85,6 +85,37 @@ cd android
   hardcoded IPs. Debug-only cleartext allowances, when needed, stay scoped to
   the debug manifest.
 
+## Cancellation cleanup runtime boundary
+
+Trip cancellation commits exact reservation/authorization cleanup obligations in
+the same Trip transaction. The opt-in [cleanup executor](backend/src/Services/Trip/Infrastructure/Execution/TripCleanupExecutor.cs)
+claims PostgreSQL rows with `FOR UPDATE SKIP LOCKED`, retains durable leases,
+fences settlement by worker and attempt, and retries the same downstream identity.
+Apply the Trip EF migration chain before enabling `Cleanup:Enabled`; configure
+`ConnectionStrings:TripDatabase`. Executor settings and defaults live in
+`TripCleanupExecutorOptions` in the linked source.
+
+HTTP adapters are **Development-only**: `Cleanup:DriverBaseUrl` targets Driver's
+Development-only `/internal/driver/release`, requiring an authenticated
+`CleanupExecutor` role and `Cleanup:DriverBearerToken`; `Cleanup:PaymentBaseUrl`
+targets the existing Development Payment simulator operation/reconcile routes.
+No token issuer or credential is supplied by this implementation. In Production,
+neither adapter nor the Driver release route is registered; obligations stay pending.
+Approved production service identity, Driver release transport and Payment
+void/reconcile interfaces remain dependencies. Development integration tests prove
+owned database effects, not a production cleanup path.
+
+Retryable and unknown outcomes wait `Cleanup:RetryDelaySeconds` between attempts.
+`Cleanup:MaxAttempts` bounds automatic dispatch, including expired crash leases.
+Retained `Exhausted` (5) and `PermanentFailure` (4) rows require operator review;
+only `Completed` (2) confirms the remote effect and has `CompletedUtc`.
+Inspect state, attempt count, lease and bounded error in `trip_cleanup_intents`;
+reconcile the exact original identity with its owning authority before any manual
+redrive. No redrive endpoint or automatic rekeying is provided. Keep the additive
+execution columns and obligation rows on rollback; disable the worker rather
+than dropping execution evidence. Cleanup and cross-service tests run through
+`backend/tests/Trip.Tests/Trip.Tests.csproj` with filter `FullyQualifiedName~TripCleanup`.
+
 ## Docs reading order
 
 `docs/README.md` → `00` product/scope → `01` safety contract (`RHI-*`) →
