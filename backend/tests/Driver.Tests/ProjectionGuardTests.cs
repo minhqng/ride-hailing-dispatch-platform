@@ -58,9 +58,12 @@ public sealed class ProjectionGuardTests
     public void RedisFunction_AtomicGuardShape()
     {
         var s = RedisProjectionFunction.LibrarySource;
-        Assert.Contains("#!lua name=driver_projection_v2", s);
-        Assert.Contains("redis.register_function('update_driver_projection_v2'", s);
-        Assert.Contains("redis.register_function('update_driver_status_v2'", s);
+        Assert.Equal("driver_projection_v3", RedisProjectionFunction.LibraryName);
+        Assert.Contains($"#!lua name={RedisProjectionFunction.LibraryName}", s);
+        Assert.Contains($"redis.register_function('{RedisProjectionFunction.FunctionName}'", s);
+        Assert.Contains($"redis.register_function('{RedisProjectionFunction.StatusFunctionName}'", s);
+        Assert.Contains($"redis.register_function('{RedisProjectionFunction.SessionFunctionName}'", s);
+        Assert.Contains("sessionEpoch", s);
         Assert.Contains("projectionAuthority", s);
         Assert.Contains("aggregateVersion", s);
         Assert.Contains("deviceSessionId", s);
