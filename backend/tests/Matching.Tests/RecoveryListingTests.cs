@@ -76,15 +76,37 @@ public sealed class RecoveryListingTests(MatchingPostgresFixture postgres)
     public async Task CancellationDuringReadClosesTheOwnedConnection()
     {
         var connections = new ConnectionBalance();
-        var command = new BlockListing();
+        var application = "recovery-cancel-" + Guid.NewGuid().ToString("N");
         var options = new DbContextOptionsBuilder<MatchingDbContext>()
-            .UseNpgsql(postgres.ConnectionString).AddInterceptors(connections, command).Options;
+            .UseNpgsql(postgres.ConnectionString + ";Application Name=" + application)
+            .AddInterceptors(connections).Options;
         var service = new MatchingAttemptClaimService(options, TimeProvider.System);
         using var canceled = new CancellationTokenSource();
+        await using var holder = new MatchingDbContext(Options);
+        await using var transaction = await holder.Database.BeginTransactionAsync();
+        await holder.Database.ExecuteSqlRawAsync("LOCK TABLE matching_attempts IN ACCESS EXCLUSIVE MODE");
         var read = service.ListRoundAttemptsAsync(Guid.NewGuid(), 0, canceled.Token);
-        await command.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        canceled.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read);
+        try
+        {
+            await using var probe = new Npgsql.NpgsqlConnection(postgres.ConnectionString);
+            await probe.OpenAsync();
+            using var bounded = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (true)
+            {
+                await using var query = new Npgsql.NpgsqlCommand(
+                    "SELECT count(*) FROM pg_stat_activity WHERE application_name = $1 AND cardinality(pg_blocking_pids(pid)) > 0", probe);
+                query.Parameters.AddWithValue(application);
+                if ((long)(await query.ExecuteScalarAsync(bounded.Token))! > 0) break;
+                await Task.Yield();
+            }
+            canceled.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read);
+        }
+        finally
+        {
+            canceled.Cancel();
+            await transaction.RollbackAsync();
+        }
         Assert.Equal(1, connections.Opened);
         Assert.Equal(connections.Opened, connections.Closed);
     }
@@ -106,18 +128,4 @@ public sealed class RecoveryListingTests(MatchingPostgresFixture postgres)
         }
     }
 
-    private sealed class BlockListing : DbCommandInterceptor
-    {
-        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
-            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
-        {
-            if (command.CommandText.Contains("FROM matching_attempts", StringComparison.Ordinal))
-            {
-                Started.TrySetResult();
-                await Task.Delay(Timeout.Infinite, cancellationToken);
-            }
-            return result;
-        }
-    }
 }
