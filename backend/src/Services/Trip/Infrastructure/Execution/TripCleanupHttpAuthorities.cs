@@ -88,9 +88,9 @@ public sealed class HttpPaymentVoidAuthority(HttpClient httpClient) : IPaymentVo
         JsonElement? body = null;
         if (response.Content.Headers.ContentType?.MediaType == "application/json")
             body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, cancellationToken);
-        // The Development surface returns two 409 shapes: anonymous records
-        // ("code") and PaymentCommandResult records ("errorCode"). Both carry
-        // the same stable Payment_* refusal codes.
+        // The owning API uses "code" for transition refusals and "errorCode"
+        // for ledger conflicts. A refused immutable request must never be
+        // reconciled by key alone: that key may belong to a different request.
         var code = body?.GetPropertyOrDefault("code") ?? body?.GetPropertyOrDefault("errorCode");
         switch (response.StatusCode)
         {
@@ -98,9 +98,15 @@ public sealed class HttpPaymentVoidAuthority(HttpClient httpClient) : IPaymentVo
                 // Wrong authorization identity — Payment refused to bind this
                 // void. The obligation is retained with refusal diagnostics.
                 return new PaymentVoidVerdict.PermanentFailure("PAYMENT_NOT_AUTHORIZED (wrong authorization identity).");
-            case HttpStatusCode.Conflict when code is not null && code.StartsWith("PAYMENT_"):
+            case HttpStatusCode.Conflict when code is
+                "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST" or
+                "PAYMENT_TERMINAL_OPERATION_EXISTS" or
+                "PAYMENT_AUTHORIZATION_EXISTS" or
+                "PAYMENT_TRANSITION_CONFLICT":
                 return new PaymentVoidVerdict.PermanentFailure($"{code} (Payment refused this void).");
-            case HttpStatusCode.OK or HttpStatusCode.Conflict:
+            case HttpStatusCode.Conflict:
+                return new PaymentVoidVerdict.Unknown("Payment returned an unrecognized conflict; void binding is unconfirmed.");
+            case HttpStatusCode.OK when code is null:
                 break;
             case HttpStatusCode.ServiceUnavailable:
                 return new PaymentVoidVerdict.Unknown("Payment transient failure (503); retrying same key.");
@@ -142,6 +148,7 @@ internal static class JsonElementExtensions
         {
             return value.ValueKind switch
             {
+                JsonValueKind.Null => null,
                 JsonValueKind.String => value.GetString(),
                 JsonValueKind.Number => value.GetRawText(),
                 JsonValueKind.True => "true",
