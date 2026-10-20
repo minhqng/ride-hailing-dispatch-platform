@@ -54,6 +54,12 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reservation_id");
 
+                    b.Property<int>("StageNo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("stage_no");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -76,14 +82,134 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UX_matching_attempts_round_claim")
                         .HasFilter("status IN ('IN_FLIGHT', 'UNKNOWN', 'RESERVED')");
 
+                    b.HasIndex("TripId", "MatchingRound", "DriverId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_matching_attempts_round_driver");
+
                     b.ToTable("matching_attempts", null, t =>
                         {
                             t.HasCheckConstraint("CK_matching_attempts_ordinal_nonnegative", "ordinal >= 0");
+
+                            t.HasCheckConstraint("CK_matching_attempts_stage", "stage_no BETWEEN 0 AND 2");
 
                             t.HasCheckConstraint("CK_matching_attempts_status_w7", "status IN ('READY', 'IN_FLIGHT', 'UNKNOWN', 'RESERVED', 'REJECTED')");
 
                             t.HasCheckConstraint("CK_matching_attempts_version_nonnegative", "observed_driver_version >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingInputRecord", b =>
+                {
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("MatchingRound")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("BusinessFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CausationId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double>("PickupLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("PickupLongitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("PolicyJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<long>("SourceVersion")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("TripId", "MatchingRound");
+
+                    b.ToTable("matching_inputs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_matching_inputs_source", "\"SourceVersion\" >= 0 AND \"PickupLatitude\" BETWEEN -90 AND 90 AND \"PickupLongitude\" BETWEEN -180 AND 180");
+                        });
+                });
+
+            modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingOutboxRecord", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EnvelopeJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("MatchingRound")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("TripId", "MatchingRound")
+                        .IsUnique();
+
+                    b.ToTable("matching_outbox", (string)null);
+                });
+
+            modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingReceiptRecord", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MatchingRound")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MessageFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("TripId", "MatchingRound");
+
+                    b.ToTable("matching_receipts", (string)null);
                 });
 
             modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingRoundRecord", b =>
@@ -96,6 +222,16 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("matching_round");
 
+                    b.Property<bool>("CancelRequested")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("cancel_requested");
+
+                    b.Property<long?>("CancellationSourceVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cancellation_source_version");
+
                     b.Property<int>("CandidateBudget")
                         .HasColumnType("integer")
                         .HasColumnName("candidate_budget");
@@ -104,6 +240,12 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<int>("CurrentStage")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(-1)
+                        .HasColumnName("current_stage");
+
                     b.Property<DateTime>("EvaluatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("evaluated_at");
@@ -111,6 +253,12 @@ namespace Matching.Infrastructure.Persistence.Migrations
                     b.Property<double>("FreshnessThresholdSeconds")
                         .HasColumnType("double precision")
                         .HasColumnName("freshness_threshold_seconds");
+
+                    b.Property<bool>("Progressive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("progressive");
 
                     b.Property<double>("RadiusMeters")
                         .HasColumnType("double precision")
@@ -127,6 +275,15 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("required_capability");
 
+                    b.Property<Guid?>("ResultIdentity")
+                        .HasColumnType("uuid")
+                        .HasColumnName("result_identity");
+
+                    b.Property<string>("SelectedDriverId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("selected_driver_id");
+
                     b.Property<string>("SnapshotJson")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -142,14 +299,77 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<Guid?>("WinningReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("winning_reservation_id");
+
+                    b.Property<long>("WorkflowRevision")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("workflow_revision");
+
                     b.HasKey("TripId", "MatchingRound")
                         .HasName("PK_matching_rounds");
 
                     b.ToTable("matching_rounds", null, t =>
                         {
+                            t.HasCheckConstraint("CK_matching_rounds_result", "(status = 'PROCESSING' AND result_identity IS NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'NO_DRIVER' AND current_stage = 2 AND result_identity IS NOT NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'RESERVED' AND result_identity IS NOT NULL AND winning_reservation_id IS NOT NULL AND selected_driver_id IS NOT NULL)");
+
                             t.HasCheckConstraint("CK_matching_rounds_round_nonnegative", "matching_round >= 0");
 
-                            t.HasCheckConstraint("CK_matching_rounds_status_w5", "status IN ('PROCESSING')");
+                            t.HasCheckConstraint("CK_matching_rounds_status_w5", "status IN ('PROCESSING', 'RESERVED', 'NO_DRIVER')");
+
+                            t.HasCheckConstraint("CK_matching_rounds_workflow", "current_stage BETWEEN -1 AND 2 AND workflow_revision >= 0 AND (progressive OR (status = 'PROCESSING' AND current_stage = -1))");
+                        });
+                });
+
+            modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingStageRecord", b =>
+                {
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("MatchingRound")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StageNo")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CandidateCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("EvaluatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("OpenedRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("PolicyJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("StartOrdinal")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TripId", "MatchingRound", "StageNo");
+
+                    b.ToTable("matching_stages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_matching_stages_bounds", "\"StageNo\" BETWEEN 0 AND 2 AND \"StartOrdinal\" >= 0 AND \"CandidateCount\" >= 0 AND \"OpenedRevision\" > 0");
+
+                            t.HasCheckConstraint("CK_matching_stages_status", "\"Status\" IN ('OPEN','EXHAUSTED','RESERVED')");
                         });
                 });
 
@@ -161,6 +381,42 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_matching_attempts_round");
+                });
+
+            modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingInputRecord", b =>
+                {
+                    b.HasOne("Matching.Infrastructure.Persistence.MatchingRoundRecord", null)
+                        .WithOne()
+                        .HasForeignKey("Matching.Infrastructure.Persistence.MatchingInputRecord", "TripId", "MatchingRound")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingOutboxRecord", b =>
+                {
+                    b.HasOne("Matching.Infrastructure.Persistence.MatchingRoundRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId", "MatchingRound")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingReceiptRecord", b =>
+                {
+                    b.HasOne("Matching.Infrastructure.Persistence.MatchingInputRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId", "MatchingRound")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingStageRecord", b =>
+                {
+                    b.HasOne("Matching.Infrastructure.Persistence.MatchingRoundRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId", "MatchingRound")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingRoundRecord", b =>
