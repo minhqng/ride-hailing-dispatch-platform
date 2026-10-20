@@ -80,6 +80,29 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.Property<int>("MatchingRound")
                         .HasColumnType("integer");
 
+                    b.Property<int>("ExecutorState")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ClaimedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime?>("ClaimExpiresUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastAttemptUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime?>("CompletedUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("TripId", "Kind", "Identity");
 
                     b.ToTable("trip_cleanup_intents", (string)null);

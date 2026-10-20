@@ -23,6 +23,16 @@ public static class DriverEndpoints
         app.MapPost("/driver/location", HandleLocationAsync).RequireAuthorization("Driver");
         app.MapPost("/driver/session-recoveries", HandleRecoveryAsync).RequireAuthorization("Driver");
         app.MapGet("/driver/session-recoveries/{requestId:guid}", HandleRecoveryLookupAsync).RequireAuthorization("Driver");
+        // service-to-service release surface for the Trip
+        // cancellation cleanup executor. Same authorization boundary as the
+        // Driver endpoints (authenticated, role-gated); the caller identity
+        // is a cleanup service principal, never a Driver. The ReleaseDriver
+        // fence below is the only writer of driver reservation state.
+        // Production service identity and transport approval are still dependencies.
+        // This route exercises the owned release authority only in development.
+        if (app.Environment.IsDevelopment())
+            app.MapPost("/internal/driver/release", HandleInternalReleaseAsync)
+                .RequireAuthorization("CleanupExecutor");
     }
 
     // Android wire DTOs remain unchanged.
@@ -297,4 +307,50 @@ public static class DriverEndpoints
             version,
             currentTripId?.ToString(),
             currentReservationId?.ToString(), sessionEpoch);
+
+    /// <summary>
+    /// Cleanup executor release request. Identity is the exact (driver,
+    /// reservation, trip) fence from the cancelling trip — never an expected
+    /// version, matching the ReleaseDriverService doc.
+    /// </summary>
+    public sealed record InternalReleaseBody(
+        Guid TripId,
+        string DriverId,
+        Guid ReservationId,
+        string? ReleaseReason);
+
+    public sealed record InternalReleaseOutcome(string Outcome, string? Detail);
+
+    /// <summary>
+    /// Service-surface release: same ReleaseDriverService guarded identity
+    /// (exactly-one-row update, history fence, replay idempotence under the
+    /// same (D,T,R)) regardless of who authenticated. 200 carries the
+    /// authoritative verdict; 503 UNKNOWN_COMMIT keeps possible-commit
+    /// semantics so callers reconcile the same identity. Errors never
+    /// promise a zero durable effect.
+    /// </summary>
+    private static async Task<IResult> HandleInternalReleaseAsync(
+        InternalReleaseBody request, IServiceProvider services, CancellationToken ct)
+    {
+        var service = services.GetService<ReleaseDriverService>();
+        if (service is null) return AuthorityUnavailable();
+
+        var outcome = await service.ReleaseAsync(new ReleaseDriverRequest(
+            request.DriverId, request.TripId, request.ReservationId, request.ReleaseReason), ct);
+        return outcome switch
+        {
+            ReleaseDriverOutcome.Released => Results.Ok(new InternalReleaseOutcome("Released", null)),
+            ReleaseDriverOutcome.ReplayAlreadyReleased => Results.Ok(new InternalReleaseOutcome("ReplayAlreadyReleased", null)),
+            ReleaseDriverOutcome.NotFound => Results.Ok(new InternalReleaseOutcome("NotFound", null)),
+            ReleaseDriverOutcome.NotApplicable notApplicable => Results.Ok(new InternalReleaseOutcome("NotApplicable", notApplicable.Reason)),
+            ReleaseDriverOutcome.StaleReservationConflict stale => Results.Json(
+                new InternalReleaseOutcome("StaleReservationConflict", stale.Reason),
+                statusCode: StatusCodes.Status409Conflict),
+            ReleaseDriverOutcome.ValidationFailure invalid => Results.Json(
+                new InternalReleaseOutcome("ValidationFailure", invalid.Reason),
+                statusCode: StatusCodes.Status400BadRequest),
+            ReleaseDriverOutcome.DependencyUnavailable => CommitUnknown(),
+            _ => AuthorityUnavailable(),
+        };
+    }
 }

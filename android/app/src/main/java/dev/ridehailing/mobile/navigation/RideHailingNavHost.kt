@@ -64,12 +64,21 @@ fun RideHailingNavHost(
     // tracking is Running (foreground, eligible) and stops when tracking
     // leaves Running. No background start, no unrestricted background location.
     val trackingState by trackingCoordinator.trackingState.collectAsStateWithLifecycle()
+    val serviceFailure by LocationForegroundService.startFailure.collectAsStateWithLifecycle()
+    LaunchedEffect(serviceFailure) {
+        serviceFailure?.let { failure ->
+            val running = trackingCoordinator.trackingState.value as? TrackingState.Running
+            if (running?.sessionId == failure.sessionId) trackingCoordinator.foregroundServiceFailed(failure.message)
+        }
+    }
     LaunchedEffect(trackingState) {
         when (val s = trackingState) {
             is TrackingState.Running -> {
                 try {
                     LocationForegroundService.start(context, s.sessionId)
-                } catch (_: Exception) {
+                } catch (error: Exception) {
+                    trackingCoordinator.foregroundServiceFailed(
+                        "Location foreground service could not start: ${error.message ?: "platform restriction"}")
                 }
             }
             is TrackingState.Stopped,
@@ -125,9 +134,16 @@ fun RideHailingNavHost(
                     factory = DriverHomeViewModel.provideFactory(
                         driverRepository = container.driverRepository,
                         driverLocationUploader = container.driverLocationUploader,
-                        trackingCoordinator = trackingCoordinator
+                        trackingCoordinator = trackingCoordinator,
+                        sessionGrants = container.driverSessionGrants,
+                        authRepository = container.authRepository
                     )
                 )
+            },
+            onSessionEnded = {
+                navController.navigate(AuthGraph) {
+                    popUpTo(DriverGraph) { inclusive = true }
+                }
             },
             // P1: production Location Services observation. Without this,
             // DriverHome can never learn the real OS toggle state and

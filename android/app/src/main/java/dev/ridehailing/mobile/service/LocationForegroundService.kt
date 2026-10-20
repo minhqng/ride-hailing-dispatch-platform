@@ -94,10 +94,8 @@ class LocationForegroundService : Service() {
             }
             _isServiceRunning.value = true
             _lastCapturedSampleSession.value = sessionId
-        } catch (_: SecurityException) {
-            stopSelf()
-            return
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            _startFailure.value = StartFailure(sessionId, error.message ?: "Foreground location execution was refused.")
             stopSelf()
             return
         }
@@ -141,6 +139,9 @@ class LocationForegroundService : Service() {
     }
 
     companion object {
+        data class StartFailure(val sessionId: String, val message: String)
+        private val _startFailure = MutableStateFlow<StartFailure?>(null)
+        val startFailure: StateFlow<StartFailure?> = _startFailure.asStateFlow()
         const val CHANNEL_ID = "driver_location_tracking"
         const val NOTIFICATION_ID = 4001
         const val ACTION_START = "dev.ridehailing.mobile.service.START_TRACKING"
@@ -157,6 +158,7 @@ class LocationForegroundService : Service() {
         val latestLocation: StateFlow<LocationSample?> = _latestLocation.asStateFlow()
 
         fun start(context: Context, sessionId: String = UUID.randomUUID().toString()) {
+            _startFailure.value = null
             val intent = Intent(context, LocationForegroundService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_SESSION_ID, sessionId)

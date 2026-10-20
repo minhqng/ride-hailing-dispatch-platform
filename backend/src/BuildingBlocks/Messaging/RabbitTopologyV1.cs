@@ -24,10 +24,30 @@ public static class RabbitTopologyV1
         new("notification.events.v1", EventsExchange, "trip.#", Critical: false)
     ];
 
-    /// <summary>Idempotently declares core exchanges using RabbitMQ.Client 7.x.</summary>
-    public static async Task DeclareAsync(IChannel channel, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Declares the default topology, preserving the positional cancellation-token contract.
+    /// Configured failure routing should use FailureRouter.CreateAsync, which declares
+    /// topology with the same effective policy used to bound retries.
+    /// </summary>
+    public static Task DeclareAsync(IChannel channel, CancellationToken cancellationToken = default) =>
+        DeclareAsync(channel, RetryPolicy.Default, cancellationToken);
+
+    /// <summary>
+    /// Declares durable integration queues with the supplied retry delay.
+    /// </summary>
+    /// <remarks>
+    /// Queue-argument immutability: RabbitMQ cannot alter queue arguments on
+    /// an existing queue, even when empty. A different retry delay fails with
+    /// PRECONDITION_FAILED (406), leaving queued messages and their timers intact.
+    /// Changing delay requires an owner-coordinated migration; see infra/rabbitmq/README.md.
+    /// This declaration never deletes or recreates queues.
+    /// </remarks>
+    public static async Task DeclareAsync(IChannel channel, RetryPolicy retryPolicy, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(channel);
+        ArgumentNullException.ThrowIfNull(retryPolicy);
+        var policy = retryPolicy;
+        policy.Validate();
         foreach (var exchange in Exchanges)
         {
             await channel.ExchangeDeclareAsync(
@@ -56,7 +76,7 @@ public static class RabbitTopologyV1
             // Consumers publish explicitly to retry after incrementing a bounded attempt counter.
             // Exhausted messages are rejected to .dead; there is no automatic retry loop.
             await channel.QueueDeclareAsync(queue.Name + ".retry", durable: true, exclusive: false, autoDelete: false,
-                arguments: DeadLetterArguments(queue, queue.Name, RetryPolicy.Default.DelayMilliseconds), cancellationToken: cancellationToken);
+                arguments: DeadLetterArguments(queue, queue.Name, policy.DelayMilliseconds), cancellationToken: cancellationToken);
         }
     }
 
