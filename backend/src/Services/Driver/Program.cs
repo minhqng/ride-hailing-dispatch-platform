@@ -14,8 +14,12 @@ builder.Services.AddSingleton(new DriverDbOptions());
 // fake issuer, hard-coded user, or magic development header; test hosts add
 // their test-only scheme in ConfigureTestServices.
 builder.Services.AddAuthentication();
-builder.Services.AddAuthorizationBuilder().AddPolicy(
-    "Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole));
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole));
+// Development proof role only; production service identity is not approved yet.
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddAuthorizationBuilder().AddPolicy("CleanupExecutor",
+        policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.CleanupExecutorRole));
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, DriverAuthResultHandler>();
 
 // Redis is only a rebuildable projection. Connection establishment is lazy

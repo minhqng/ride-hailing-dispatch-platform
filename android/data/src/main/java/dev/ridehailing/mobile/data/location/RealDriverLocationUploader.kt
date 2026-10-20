@@ -3,9 +3,14 @@ package dev.ridehailing.mobile.data.location
 import dev.ridehailing.mobile.data.remote.api.DriverApiService
 import dev.ridehailing.mobile.data.remote.dto.LocationUploadRequestDto
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
+import dev.ridehailing.mobile.domain.driver.DriverSessionGrants
 import dev.ridehailing.mobile.domain.location.LocationSample
 import dev.ridehailing.mobile.domain.location.LocationUploadState
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
 
 /**
  * Production implementation of [DriverLocationUploader] transmitting validated
@@ -42,13 +48,21 @@ import kotlinx.coroutines.sync.withLock
 class RealDriverLocationUploader(
     private val driverApiService: DriverApiService,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    val buffer: BoundedLocationBuffer = BoundedLocationBuffer()
+    val buffer: BoundedLocationBuffer = BoundedLocationBuffer(),
+    private val sessionGrants: DriverSessionGrants? = null
 ) : DriverLocationUploader {
 
     private val _uploadState = MutableStateFlow<LocationUploadState>(LocationUploadState.Idle)
     override val uploadState: StateFlow<LocationUploadState> = _uploadState.asStateFlow()
 
     private val flushMutex = Mutex()
+    private val lifecycle = AtomicLong()
+    private val activeFlush = AtomicReference<Job?>(null)
+
+    init {
+        // Application-scoped uploader observes logout even when Home is absent.
+        sessionGrants?.addInvalidationListener { clearSamples() }
+    }
 
     override fun enqueueSample(sample: LocationSample): Boolean {
         val accepted = buffer.enqueue(sample)
@@ -56,15 +70,41 @@ class RealDriverLocationUploader(
             return false
         }
         _uploadState.value = LocationUploadState.Buffering(buffer.size)
-        scope.launch { flushOldest() }
+        val generation = lifecycle.get()
+        scope.launch { flushOldest(generation) }
         return true
     }
 
-    private suspend fun flushOldest() {
+
+    override fun clearSamples() {
+        lifecycle.incrementAndGet()
+        activeFlush.getAndSet(null)?.cancel()
+        buffer.clear()
+        _uploadState.value = LocationUploadState.Idle
+    }
+
+    private suspend fun flushOldest(generation: Long) {
         flushMutex.withLock {
+            if (generation != lifecycle.get()) return
+            activeFlush.set(currentCoroutineContext()[Job])
             val pending = buffer.drain()
             if (pending.isEmpty()) {
                 _uploadState.value = LocationUploadState.Idle
+                return
+            }
+            val retiredEpochs = sessionGrants?.retiredSessionEpochs() ?: emptySet()
+            val pendingTransmit = pending.filter { it.sessionEpoch !in retiredEpochs }
+            val suppressed = pending.size - pendingTransmit.size
+            if (pendingTransmit.isEmpty()) {
+                if (buffer.size > 0) {
+                    _uploadState.value = LocationUploadState.Buffering(buffer.size)
+                } else if (suppressed > 0) {
+                    _uploadState.value = LocationUploadState.Failed(
+                        "Retired-session samples suppressed ($suppressed); no request sent."
+                    )
+                } else {
+                    _uploadState.value = LocationUploadState.Idle
+                }
                 return
             }
             // Upload oldest-first. Terminal rejections drop only the rejected
@@ -72,8 +112,11 @@ class RealDriverLocationUploader(
             // retain failed + unattempted at the front and stop (no retry storm).
             var sawTerminal = false
             var terminalCode = 0
-            for (index in pending.indices) {
-                val sample = pending[index]
+            for (index in pendingTransmit.indices) {
+                val sample = pendingTransmit[index]
+                if (generation != lifecycle.get()) return
+                if (sessionGrants?.canUpload(sample) == false) continue
+                if (generation != lifecycle.get()) return
                 try {
                     val response = driverApiService.uploadLocation(
                         LocationUploadRequestDto(
@@ -87,6 +130,7 @@ class RealDriverLocationUploader(
                             sessionEpoch = sample.sessionEpoch
                         )
                     )
+                    if (generation != lifecycle.get()) return
                     if (response.isSuccessful) {
                         continue
                     }
@@ -99,7 +143,7 @@ class RealDriverLocationUploader(
                     } else {
                         // Transient (5xx, 408, 429, 401, 403): retain failed +
                         // unattempted at front, stop.
-                        requeueFront(pending, index)
+                        requeueFront(pendingTransmit, index)
                         _uploadState.value = LocationUploadState.Failed(
                             "Upload failed ($code); sample retained."
                         )
@@ -107,16 +151,18 @@ class RealDriverLocationUploader(
                     }
                 } catch (e: CancellationException) {
                     // Cancellation: retain failed + unattempted, propagate.
-                    requeueFront(pending, index)
+                    if (generation == lifecycle.get()) requeueFront(pendingTransmit, index)
                     throw e
                 } catch (e: IOException) {
-                    requeueFront(pending, index)
+                    if (generation != lifecycle.get()) return
+                    requeueFront(pendingTransmit, index)
                     _uploadState.value = LocationUploadState.Failed(
                         "Upload failed: network unavailable; sample retained."
                     )
                     return
                 } catch (e: Exception) {
-                    requeueFront(pending, index)
+                    if (generation != lifecycle.get()) return
+                    requeueFront(pendingTransmit, index)
                     _uploadState.value = LocationUploadState.Failed(
                         "Upload failed: ${e.message}; sample retained."
                     )
@@ -128,13 +174,16 @@ class RealDriverLocationUploader(
                 sawTerminal -> LocationUploadState.Failed(
                     "Upload rejected ($terminalCode); rejected sample dropped."
                 )
+                suppressed > 0 -> LocationUploadState.Failed(
+                    "Retired-session samples suppressed ($suppressed); no request sent."
+                )
                 else -> LocationUploadState.Idle
             }
         }
     }
 
-    private fun requeueFront(pending: List<LocationSample>, fromIndex: Int) {
-        if (fromIndex >= pending.size) return
-        buffer.prependAll(pending.subList(fromIndex, pending.size))
+    private fun requeueFront(pendingTransmit: List<LocationSample>, fromIndex: Int) {
+        if (fromIndex >= pendingTransmit.size) return
+        buffer.prependAll(pendingTransmit.subList(fromIndex, pendingTransmit.size))
     }
 }

@@ -48,10 +48,9 @@ class RealDriverRepositoryLifecycleGenerationTest {
     private lateinit var server: MockWebServer
     @Before fun setUp() { server = MockWebServer(); server.start() }
     @After fun tearDown() { server.shutdown(); scopes.forEach { it.cancel() } }
-    private fun store(): DriverLifecycleSessionStore {
+    private fun store(file: File = File(tempFolder.newFolder(), "grant.preferences_pb")): DriverLifecycleSessionStore {
         val scope = CoroutineScope(Dispatchers.IO + Job())
         scopes.add(scope)
-        val file = File(tempFolder.newFolder(), "grant.preferences_pb")
         return DriverLifecycleSessionStore(PreferenceDataStoreFactory.create(
             storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer, producePath = { file.absolutePath.toPath() }),
             scope = scope
@@ -317,5 +316,52 @@ class RealDriverRepositoryLifecycleGenerationTest {
         server.enqueue(MockResponse().setResponseCode(401))
         assertTrue(repository(store).recoverSession().isFailure)
         assertEquals(3, server.requestCount)
+    }
+
+    @Test fun returningAccountReconcilesCommittedOperationWithoutAnotherRotation() = runTest {
+        val store = store()
+        val a = store.bindAuthenticatedDriver("driver-A")
+        val committed = store.pendingRecovery(1, 7, a)
+        store.invalidate()
+        val b = store.bindAuthenticatedDriver("driver-B", store.currentGeneration())
+        assertNull(store.pendingRecoveryOrNull(b))
+        store.pendingRecovery(8, 10, b)
+        store.invalidate()
+        val session = UUID.randomUUID().toString()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/driver/state" -> ok(state(2))
+                "/driver/session-recoveries/${committed.requestId}" -> ok(grant(committed.requestId, session, 2))
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+        assertTrue(repository(store).recoverSession().isSuccess)
+        assertEquals(3, server.requestCount)
+        repeat(3) { assertEquals("GET", server.takeRequest().method) }
+        assertEquals(session, store.snapshot()!!.sessionId)
+        assertEquals(2L, store.snapshot()!!.epoch)
+    }
+
+    @Test fun reconstructedRepositoryBindsPersistedGrantFromOrdinaryReadWithoutRecovery() = runTest {
+        val file = File(tempFolder.newFolder(), "grant.preferences_pb")
+        val original = store(file)
+        val initial = original.bindAuthenticatedDriver("driver-A")
+        val operation = original.pendingRecovery(2, 6, initial)
+        val session = UUID.randomUUID().toString()
+        val generation = original.adoptGrant(operation.requestId, session, 3, initial)
+        original.nextCommandIdentity(generation)
+        val scope = scopes.last()
+        scope.cancel()
+        scope.coroutineContext[Job]!!.join()
+        val restarted = store(file)
+        assertTrue(runCatching { restarted.nextCommandIdentity(generation) }.isFailure)
+        server.enqueue(ok(state(3)))
+        assertTrue(repository(restarted).getDriverState().isSuccess)
+        val next = restarted.nextCommandIdentity(generation)
+        assertEquals(session, next.sessionId)
+        assertEquals(3L, next.epoch)
+        assertEquals(1L, next.sequenceNo)
+        assertEquals(1, server.requestCount)
+        assertEquals("/driver/state", server.takeRequest().path)
     }
 }

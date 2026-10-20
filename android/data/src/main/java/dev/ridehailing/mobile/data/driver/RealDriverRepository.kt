@@ -45,11 +45,17 @@ class RealDriverRepository(
 
     override suspend fun getDriverState(): Result<DriverState> {
         return try {
+            val beforeGet = lifecycleSessionStore?.currentGeneration()
             val response = driverApiService.getDriverState()
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null) {
-                    Result.success(DriverStateMapper.toDomain(body))
+                    val state = DriverStateMapper.toDomain(body)
+                    lifecycleSessionStore?.let { store ->
+                        val generation = store.bindAuthenticatedDriver(state.driverId, beforeGet)
+                        store.reconcileServerEpoch(state.sessionEpoch, generation)
+                    }
+                    Result.success(state)
                 } else {
                     Result.failure(IllegalStateException("Empty Driver state response"))
                 }
@@ -278,7 +284,10 @@ class RealDriverRepository(
                 }
             }
             if (!grantResponse.isSuccessful) {
-                if (grantResponse.code() == 409) store.clearRecovery(request.requestId, generation)
+                if (grantResponse.code() == 409) {
+                    store.retireSessionEpoch(request.expectedEpoch, generation)
+                    store.clearRecovery(request.requestId, generation)
+                }
                 if (grantResponse.code() == 404 || grantResponse.code() >= 500) {
                     return Result.failure(AppErrorException(AppError.UnknownOutcome(
                         message = "Driver session recovery outcome is unconfirmed. Retry recovery to check the same operation.",

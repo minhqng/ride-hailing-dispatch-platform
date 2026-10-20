@@ -65,6 +65,7 @@ class DriverProductionPermissionBoundaryTest {
         private val _uploadState = MutableStateFlow<LocationUploadState>(LocationUploadState.Idle)
         override val uploadState: StateFlow<LocationUploadState> = _uploadState.asStateFlow()
         override fun enqueueSample(sample: LocationSample): Boolean = true
+        override fun clearSamples() = Unit
     }
 
     private class FakeDriverLocationSource : DriverLocationSource {

@@ -3,23 +3,30 @@ package dev.ridehailing.mobile.presentation.driver.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.DriverSessionGrants
 import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.error.AppErrorException
+import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinator
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
 
 /**
  * State holder and ViewModel for Driver Home platform layer (D-W04-01, D-W04-08, D-W05-01, D-W05-04, D-W05-05, D-W05-06).
@@ -44,8 +51,15 @@ class DriverHomeViewModel(
     private val driverRepository: DriverRepository,
     private val driverLocationUploader: DriverLocationUploader,
     private val trackingCoordinator: DriverTrackingCoordinator,
-    val permissionCoordinator: PermissionCoordinator = PermissionCoordinator()
+    val permissionCoordinator: PermissionCoordinator = PermissionCoordinator(),
+    private val sessionGrants: DriverSessionGrants? = null,
+    private val authRepository: AuthRepository? = null,
+    private val recoveryAttempts: Int = 2
 ) : ViewModel() {
+
+    init {
+        require(recoveryAttempts >= 1) { "recoveryAttempts must be positive" }
+    }
 
     private data class StateSlice(
         val driverState: DriverState?,
@@ -65,6 +79,10 @@ class DriverHomeViewModel(
     private val _locationServiceState = MutableStateFlow<LocationServiceState>(LocationServiceState.Disabled)
     private val _isMutatingState = MutableStateFlow(false)
     private val _errorMessage = MutableStateFlow<String?>(null)
+    private val _sessionEnded = MutableStateFlow(false)
+
+
+    val sessionEnded: StateFlow<Boolean> = _sessionEnded.asStateFlow()
 
     /**
      * Local generation invalidating stale Driver-state reads (D-W07-05).
@@ -79,6 +97,8 @@ class DriverHomeViewModel(
      * failed attempts as well, so no separate success-only generation is retained.
      */
     private var authorityEpoch: Long = 0
+    private var endingSession = false
+    private var logoutInProgress = false
 
     /**
      * Latest-wins sequence for concurrent Driver-state reads (W05 F-03, unified with
@@ -111,6 +131,7 @@ class DriverHomeViewModel(
      * real transports) and poisons the next legitimately-issued query (D-W07 S1-11).
      */
     private val activeQueries = mutableSetOf<Job>()
+    private var removeInvalidationListener: (() -> Unit)? = null
 
     private val backendReachabilityFlow = combine(
         _isBackendAvailable,
@@ -164,6 +185,18 @@ class DriverHomeViewModel(
     )
 
     init {
+        removeInvalidationListener = sessionGrants?.addInvalidationListener { owner ->
+            if (owner != null && _driverState.value?.driverId == owner) {
+                endingSession = true
+                authorityEpoch++
+                activeQueries.toList().forEach { it.cancel() }
+                activeQueries.clear()
+                trackingCoordinator.stopTracking()
+                driverLocationUploader.clearSamples()
+                _driverState.value = null
+                _isBackendAvailable.value = false
+            }
+        }
         requestDriverStateRefresh()
     }
 
@@ -179,6 +212,7 @@ class DriverHomeViewModel(
     }
 
     fun onAction(action: DriverHomeUiAction) {
+        if (endingSession && action !is DriverHomeUiAction.EndSession) return
         when (action) {
             is DriverHomeUiAction.Refresh -> {
                 _errorMessage.value = null
@@ -189,14 +223,18 @@ class DriverHomeViewModel(
             }
             is DriverHomeUiAction.GoOnline -> goOnline()
             is DriverHomeUiAction.GoOffline -> goOffline()
-            is DriverHomeUiAction.RecoverSession -> recoverSession()
+            is DriverHomeUiAction.RecoverSession -> {
+                _errorMessage.value = null
+                beginRecovery(recoveryAttempts)
+            }
+            is DriverHomeUiAction.EndSession -> endSession()
             is DriverHomeUiAction.UpdatePermissionResult -> {
                 permissionCoordinator.onPermissionResult(
                     coarseGranted = action.coarseGranted,
                     fineGranted = action.fineGranted,
                     shouldShowRationale = action.shouldShowRationale
                 )
-                stopTrackingIfPrerequisitesLost()
+                onTrackingPrerequisitesChanged()
             }
             is DriverHomeUiAction.SyncPermissionState -> {
                 // P1 production sync: resume/settings-return re-observation of
@@ -209,7 +247,7 @@ class DriverHomeViewModel(
                     hasFine = action.fineGranted,
                     shouldShowRationale = action.shouldShowRationale
                 )
-                stopTrackingIfPrerequisitesLost()
+                onTrackingPrerequisitesChanged()
             }
             is DriverHomeUiAction.UpdateLocationServiceState -> {
                 _locationServiceState.value = if (action.isEnabled) {
@@ -217,7 +255,7 @@ class DriverHomeViewModel(
                 } else {
                     LocationServiceState.Disabled
                 }
-                stopTrackingIfPrerequisitesLost()
+                onTrackingPrerequisitesChanged()
             }
             is DriverHomeUiAction.RequestPermission -> {
                 permissionCoordinator.markRequestInitiated()
@@ -242,7 +280,7 @@ class DriverHomeViewModel(
      *   downgrade newer presentation to backend-unavailable).
      */
     private fun requestDriverStateRefresh(fromForeground: Boolean = false) {
-        if (_isMutatingState.value) return
+        if (_isMutatingState.value || endingSession) return
         if (fromForeground && activeQueries.isNotEmpty()) return
         val capturedEpoch = authorityEpoch
         val mySequence = ++readSequence
@@ -257,6 +295,12 @@ class DriverHomeViewModel(
                     onSuccess = { state ->
                         if (capturedEpoch != authorityEpoch || mySequence != latestIssuedSequence || _isMutatingState.value) return@fold
                         _driverState.value = state
+                        if (state.status == DriverStatus.OFFLINE) {
+                            val tracking = trackingCoordinator.trackingState.value
+                            if (tracking is TrackingState.Running || tracking is TrackingState.Starting) {
+                                trackingCoordinator.stopTracking()
+                            }
+                        }
                         _isBackendAvailable.value = true
                         _backendStatusText.value = when (state.status) {
                             DriverStatus.OFFLINE -> "Dispatch Connected — Offline"
@@ -265,6 +309,12 @@ class DriverHomeViewModel(
                             DriverStatus.ON_TRIP -> "Dispatch Connected — On Trip"
                         }
                         _backendNotice.value = null
+                        val rotated = detectRotatedGrant(state)
+                        if (endingSession || capturedEpoch != authorityEpoch || mySequence != latestIssuedSequence) return@fold
+                        when (rotated) {
+                            true -> onGrantRotationDetected()
+                            false -> maybeResumeTracking(state, capturedEpoch, mySequence)
+                        }
                     },
                     onFailure = {
                         if (capturedEpoch != authorityEpoch || mySequence != latestIssuedSequence || _isMutatingState.value) return@fold
@@ -285,8 +335,9 @@ class DriverHomeViewModel(
         job.start()
     }
 
-    private fun recoverSession() {
-        if (_isMutatingState.value) return
+
+    private fun beginRecovery(attempts: Int) {
+        if (_isMutatingState.value || endingSession) return
         authorityEpoch++
         activeQueries.toList().forEach { it.cancel() }
         activeQueries.clear()
@@ -294,20 +345,43 @@ class DriverHomeViewModel(
         _errorMessage.value = null
         // Explicit takeover retires the prior grant; old collectors must stop before adoption.
         trackingCoordinator.stopTracking()
+        val recoveryEpoch = authorityEpoch
         viewModelScope.launch {
             try {
-                driverRepository.recoverSession().fold(
+                var attempt = 1
+                var outcome = driverRepository.recoverSession()
+                while (!endingSession && recoveryEpoch == authorityEpoch && outcome.isFailure && attempt < attempts && recoveryMayConverge(outcome.exceptionOrNull())) {
+                    attempt++
+                    outcome = driverRepository.recoverSession()
+                }
+                if (endingSession || recoveryEpoch != authorityEpoch) return@launch
+                outcome.fold(
                     onSuccess = { state ->
                         _driverState.value = state
                         _isBackendAvailable.value = true
                         _backendStatusText.value = "Dispatch Connected — ${state.status.name}"
                         _backendNotice.value = "Driver session recovered. Tracking can resume when location requirements are met."
+                        trackingCoordinator.clearRecoveryRequired()
                         if (state.status == DriverStatus.AVAILABLE && trackingCoordinator.canStartTracking(
                                 permissionCoordinator.permissionState.value, _locationServiceState.value)) {
                             trackingCoordinator.startTracking(viewModelScope)
                         }
                     },
-                    onFailure = { error -> _errorMessage.value = error.message ?: "Driver session recovery could not be confirmed." }
+                    onFailure = { error ->
+                        val confirmed = driverRepository.getDriverState().getOrNull()
+                        if (endingSession || recoveryEpoch != authorityEpoch) return@fold
+                        val authorized = confirmed != null && sessionGrants?.isCurrentGrantAuthorized(confirmed) == true
+                        if (endingSession || recoveryEpoch != authorityEpoch) return@fold
+                        if (authorized && confirmed != null) {
+                            _driverState.value = confirmed
+                            trackingCoordinator.clearRecoveryRequired()
+                            maybeResumeTracking(confirmed, recoveryEpoch)
+                        } else {
+                            trackingCoordinator.markRecoveryRequired(
+                                "Recovery not confirmed: ${error.message ?: "unknown failure"}.")
+                        }
+                        _errorMessage.value = error.message ?: "Driver session recovery could not be confirmed."
+                    }
                 )
             } finally {
                 _isMutatingState.value = false
@@ -315,8 +389,118 @@ class DriverHomeViewModel(
         }
     }
 
+
+    private fun recoveryMayConverge(error: Throwable?): Boolean {
+        val appError = (error as? AppErrorException)?.error
+        return when (appError?.retryDirective) {
+            RetryDirective.RETRY_SAME_COMMAND,
+            RetryDirective.RECONCILE_EXISTING,
+            RetryDirective.REFRESH_RESOURCE -> true
+            else -> false
+        }
+    }
+
+
+    private suspend fun detectRotatedGrant(state: DriverState): Boolean {
+        val grants = sessionGrants ?: return false
+        val persisted = grants.persistedSessionEpoch() ?: return false
+        return state.sessionEpoch > 0 && state.sessionEpoch != persisted
+    }
+
+
+    private fun onGrantRotationDetected() {
+        if (trackingCoordinator.trackingState.value is TrackingState.RecoveryRequired) {
+            // Already surfaced; a recovery may be in flight or awaited. A
+            // persistent mismatch stays user-visible and retriable — no loop.
+            return
+        }
+        trackingCoordinator.markRecoveryRequired(
+            "Driver session was rotated on the server. Recovery required before tracking can resume.")
+    }
+
+
+    private suspend fun maybeResumeTracking(state: DriverState, expectedAuthorityEpoch: Long, expectedReadSequence: Long? = null) {
+        val current = trackingCoordinator.trackingState.value
+        if (current !is TrackingState.Stopped && current !is TrackingState.Error) return
+        if (state.status != DriverStatus.AVAILABLE) return
+        val grants = sessionGrants ?: return
+        // No bound grant: the fresh-client flow requires an explicit recovery
+        // first; auto-starting capture without a grant would emit nothing
+        // (identity allocation fails closed) and would not resume upload.
+        val persisted = grants.persistedSessionEpoch() ?: return
+        if (state.sessionEpoch <= 0 || persisted != state.sessionEpoch || persisted in grants.retiredSessionEpochs()) return
+        if (!grants.isCurrentGrantAuthorized(state)) return
+        if (endingSession || expectedAuthorityEpoch != authorityEpoch) return
+        if (expectedReadSequence != null && expectedReadSequence != latestIssuedSequence) return
+        if (!trackingCoordinator.canStartTracking(
+                permissionCoordinator.permissionState.value, _locationServiceState.value)) return
+        trackingCoordinator.startTracking(viewModelScope)
+    }
+
+    private fun onTrackingPrerequisitesChanged() {
+        stopTrackingIfPrerequisitesLost()
+        if (endingSession || _isMutatingState.value || !_isBackendAvailable.value || activeQueries.isNotEmpty()) return
+        val state = _driverState.value ?: return
+        // Capture before launch: a later read or logout must not lend its
+        // generation to an already queued readiness callback.
+        val capturedEpoch = authorityEpoch
+        val capturedRead = latestIssuedSequence
+        viewModelScope.launch {
+            try {
+                maybeResumeTracking(state, capturedEpoch, capturedRead)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (!endingSession && capturedEpoch == authorityEpoch && capturedRead == latestIssuedSequence) {
+                    _errorMessage.value = "Tracking could not resume. Refresh status to retry."
+                }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        removeInvalidationListener?.invoke()
+        super.onCleared()
+    }
+
+
+    private fun endSession() {
+        if (authRepository == null) return
+        if (logoutInProgress || _sessionEnded.value) return
+        endingSession = true
+        logoutInProgress = true
+        authorityEpoch++
+        activeQueries.toList().forEach { it.cancel() }
+        activeQueries.clear()
+        trackingCoordinator.stopTracking()
+        try {
+            driverLocationUploader.clearSamples()
+        } catch (_: Exception) {
+            // User-facing logout must not fail on a best-effort buffer clear.
+        }
+        _driverState.value = null
+        _isBackendAvailable.value = false
+        _backendStatusText.value = "Dispatch status unavailable"
+        _backendNotice.value =
+            "Driver dispatch service is disconnected. Background matching is currently unavailable."
+        _errorMessage.value = null
+        viewModelScope.launch {
+            try {
+                authRepository.logout()
+                _sessionEnded.value = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep Driver actions fenced until the same auth owner can
+                // finish invalidation; a storage failure is not sign-out success.
+                _errorMessage.value = "Tracking stopped. Sign-out could not finish. Retry Sign Out."
+            } finally {
+                logoutInProgress = false
+            }
+        }
+    }
     private fun goOnline() {
-        if (_isMutatingState.value) return
+        if (_isMutatingState.value || endingSession) return
         val content = uiState.value as? DriverHomeUiState.Content ?: return
         if (!content.canGoOnline) return
 
@@ -334,9 +518,11 @@ class DriverHomeViewModel(
         _isMutatingState.value = true
         _errorMessage.value = null
 
+        val mutationEpoch = authorityEpoch
         viewModelScope.launch {
             driverRepository.goOnline().fold(
                 onSuccess = { state ->
+                    if (endingSession || mutationEpoch != authorityEpoch) return@fold
                     _driverState.value = state
                     _isBackendAvailable.value = true
                     _backendStatusText.value = "Dispatch Connected — Available"
@@ -359,6 +545,7 @@ class DriverHomeViewModel(
                     }
                 },
                 onFailure = { error ->
+                    if (endingSession || mutationEpoch != authorityEpoch) return@fold
                     _isMutatingState.value = false
                     _isBackendAvailable.value = false
                     _errorMessage.value = error.message ?: "Failed to go online: dispatch service is currently unavailable."
@@ -368,7 +555,7 @@ class DriverHomeViewModel(
     }
 
     private fun goOffline() {
-        if (_isMutatingState.value) return
+        if (_isMutatingState.value || endingSession) return
         val content = uiState.value as? DriverHomeUiState.Content ?: return
         if (!content.canGoOffline) return
 
@@ -379,9 +566,11 @@ class DriverHomeViewModel(
         _isMutatingState.value = true
         _errorMessage.value = null
 
+        val mutationEpoch = authorityEpoch
         viewModelScope.launch {
             driverRepository.goOffline().fold(
                 onSuccess = { state ->
+                    if (endingSession || mutationEpoch != authorityEpoch) return@fold
                     _driverState.value = state
                     _isBackendAvailable.value = true
                     _backendStatusText.value = "Dispatch Connected — Offline"
@@ -395,6 +584,7 @@ class DriverHomeViewModel(
                     }
                 },
                 onFailure = { error ->
+                    if (endingSession || mutationEpoch != authorityEpoch) return@fold
                     _isMutatingState.value = false
                     _errorMessage.value = error.message ?: "Failed to go offline: backend operation failed."
                 }
@@ -411,7 +601,7 @@ class DriverHomeViewModel(
      */
     private fun stopTrackingIfPrerequisitesLost() {
         val tracking = trackingCoordinator.trackingState.value
-        if (tracking !is TrackingState.Running) return
+        if (tracking !is TrackingState.Running && tracking !is TrackingState.Starting) return
         val permission = permissionCoordinator.permissionState.value
         val serviceState = _locationServiceState.value
         val hasPermission = permission is dev.ridehailing.mobile.domain.driver.PermissionState.Granted
@@ -429,7 +619,10 @@ class DriverHomeViewModel(
             driverRepository: DriverRepository,
             driverLocationUploader: DriverLocationUploader,
             trackingCoordinator: DriverTrackingCoordinator,
-            permissionCoordinator: PermissionCoordinator = PermissionCoordinator()
+            permissionCoordinator: PermissionCoordinator = PermissionCoordinator(),
+            sessionGrants: DriverSessionGrants? = null,
+            authRepository: AuthRepository? = null,
+            recoveryAttempts: Int = 2
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -437,7 +630,10 @@ class DriverHomeViewModel(
                     driverRepository = driverRepository,
                     driverLocationUploader = driverLocationUploader,
                     trackingCoordinator = trackingCoordinator,
-                    permissionCoordinator = permissionCoordinator
+                    permissionCoordinator = permissionCoordinator,
+                    sessionGrants = sessionGrants,
+                    authRepository = authRepository,
+                    recoveryAttempts = recoveryAttempts
                 ) as T
             }
         }

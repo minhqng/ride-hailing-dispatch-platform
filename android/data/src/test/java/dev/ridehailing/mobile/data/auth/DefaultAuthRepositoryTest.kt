@@ -1,7 +1,14 @@
 package dev.ridehailing.mobile.data.auth
 
 import dev.ridehailing.mobile.domain.auth.SessionState
+import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.IOException
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,6 +34,41 @@ class DefaultAuthRepositoryTest {
         assertTrue(result.isFailure)
         val exception = result.exceptionOrNull()
         assertTrue(exception?.message?.contains("unavailable") == true)
+    }
+
+    @Test
+    fun `failed lifecycle persistence follows session clearing and can be retried`() = runTest {
+        val persistence = object : DataStore<Preferences> {
+            override val data = MutableStateFlow(emptyPreferences())
+            var failWrites = false
+            override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+                if (failWrites) throw IOException("lifecycle persistence unavailable")
+                return transform(data.value).also { data.value = it }
+            }
+        }
+        val lifecycle = DriverLifecycleSessionStore(persistence)
+        val oldGeneration = lifecycle.bindAuthenticatedDriver("driver-A")
+        var invalidations = 0
+        lifecycle.addInvalidationListener { invalidations++ }
+        var sessionActive = true
+        val storage = object : SessionStorage {
+            override suspend fun hasSession() = sessionActive
+            override suspend fun clearSession() { sessionActive = false }
+        }
+        val repository = DefaultAuthRepository(storage) { lifecycle.invalidate() }
+        persistence.failWrites = true
+        val failure = runCatching { repository.logout() }.exceptionOrNull()
+        assertTrue(failure is IOException)
+        assertFalse(storage.hasSession())
+        assertEquals("A failed write is not a successful lifecycle invalidation", 0, invalidations)
+        assertTrue(repository.getSessionState() is SessionState.Unauthenticated)
+
+        persistence.failWrites = false
+        repository.logout()
+        assertFalse(storage.hasSession())
+        assertTrue(lifecycle.currentGeneration() > oldGeneration)
+        assertEquals(1, invalidations)
+        assertTrue(runCatching { lifecycle.bindAuthenticatedDriver("driver-A", oldGeneration) }.isFailure)
     }
 
     @Test
