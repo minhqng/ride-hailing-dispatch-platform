@@ -132,6 +132,14 @@ class DriverHomeViewModelTest {
             enqueuedSamples.add(sample)
             return true
         }
+
+        var clearSamplesCalls = 0
+        private set
+
+        override fun clearSamples() {
+            clearSamplesCalls++
+            enqueuedSamples.clear()
+        }
     }
 
     private class FakeDriverLocationSource : DriverLocationSource {

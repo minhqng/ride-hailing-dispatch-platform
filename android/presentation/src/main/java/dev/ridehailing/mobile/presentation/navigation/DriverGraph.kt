@@ -33,7 +33,8 @@ import dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModel
 fun NavGraphBuilder.driverNavGraph(
     driverHomeViewModelFactory: @Composable () -> DriverHomeViewModel,
     locationServicesChecker: LocationServicesChecker? = null,
-    driverOfferViewModelFactory: (@Composable (String) -> DriverOfferViewModel)? = null
+    driverOfferViewModelFactory: (@Composable (String) -> DriverOfferViewModel)? = null,
+    onSessionEnded: () -> Unit = {}
 ) {
     navigation<DriverGraph>(
         startDestination = DriverHome
@@ -41,7 +42,8 @@ fun NavGraphBuilder.driverNavGraph(
         composable<DriverHome> {
             DriverHomeScreen(
                 viewModel = driverHomeViewModelFactory(),
-                locationServicesChecker = locationServicesChecker
+                locationServicesChecker = locationServicesChecker,
+                onSessionEnded = onSessionEnded
             )
         }
         composable<DriverOffer> { backStackEntry ->

@@ -25,7 +25,8 @@ object DriverStateMapper {
             status = status,
             version = dto.version,
             currentTripId = dto.currentTripId,
-            currentReservationId = dto.currentReservationId
+            currentReservationId = dto.currentReservationId,
+            sessionEpoch = dto.sessionEpoch
         )
     }
 }

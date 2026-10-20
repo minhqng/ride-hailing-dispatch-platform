@@ -17,6 +17,13 @@ public static class DriverIdentity
 {
     public const string DriverRole = "Driver";
 
+    /// <summary>
+    /// Development proof role for the internal cleanup endpoint. Production
+    /// service authorization remains an external dependency. This role alone
+    /// does not authorize authenticated Driver lifecycle commands.
+    /// </summary>
+    public const string CleanupExecutorRole = "CleanupExecutor";
+
     public static string? GetDriverId(ClaimsPrincipal user)
     {
         ArgumentNullException.ThrowIfNull(user);

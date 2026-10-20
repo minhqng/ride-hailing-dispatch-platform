@@ -3,6 +3,7 @@ package dev.ridehailing.mobile.presentation.driver.home
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import dev.ridehailing.mobile.domain.driver.LocationPrecision
@@ -28,6 +29,13 @@ class DriverHomePermissionScreenTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    @Test fun signOutRemainsReachableDuringRecovery() {
+        val actions = mutableListOf<DriverHomeUiAction>()
+        setContent(DriverHomeUiState.Content(isMutatingState = true), onAction = { actions.add(it) })
+        composeTestRule.onNodeWithText("Sign Out").performScrollTo().assertIsEnabled().performClick()
+        org.junit.Assert.assertEquals(listOf(DriverHomeUiAction.EndSession), actions)
+    }
 
     private fun setContent(
         uiState: DriverHomeUiState,

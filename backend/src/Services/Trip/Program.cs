@@ -1,11 +1,13 @@
 // Trip Slice-2 host: Slice-1 domain authority + CreateRide correctness
 // boundary (authenticated Rider, idempotent atomic create, one-active-Rider
-// DB enforcement, snapshot/error semantics). Matching/Saga/Outbox arrive
-// later; this host starts no outbound side effects.
+// DB enforcement, snapshot/error semantics). Cancellation cleanup  is the only outbound side effect this host may own: a
+// durable, lease-claimed executor for committed trip_cleanup_intents rows.
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Trip.Api;
 using Trip.Application;
+using Trip.Infrastructure.Execution;
 using Trip.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -43,14 +45,45 @@ else
 
 builder.Services.AddScoped<TripRepository>();
 
-// RHI-006 Ghost Replay repair: committed-only exception-path recheck reads
-// through fresh contexts built from the same configured options (see
-// CommittedRideReader). Scoped like the repository; no new lifetime,
-// package, or configuration source.
 builder.Services.AddScoped<CommittedRideReader>();
 builder.Services.AddScoped<CreateRideHandler>();
 builder.Services.AddScoped<RecordDriverReservationHandler>();
 builder.Services.AddScoped<CancelTripHandler>();
+
+// Cancellation cleanup executor. Opt-in: without
+// Cleanup:Enabled nothing background starts at all. With Enable but no
+// configured transport the worker runs and keeps every obligation pending
+// with visible diagnostics — never a fabricated success. Each transport is
+// registered only in Development when its base URL is configured. Production
+// Driver/Payment transport contracts and service identity remain dependencies.
+builder.Services.Configure<TripCleanupExecutorOptions>(builder.Configuration.GetSection("Cleanup"));
+var cleanupOptions = builder.Configuration.GetSection("Cleanup").Get<TripCleanupExecutorOptions>() ?? new();
+if (cleanupOptions.Enabled)
+{
+    if (string.IsNullOrWhiteSpace(tripConnection))
+        throw new InvalidOperationException("Cleanup executor requires ConnectionStrings:TripDatabase.");
+    builder.Services.AddSingleton(NpgsqlDataSource.Create(tripConnection));
+    if (builder.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(cleanupOptions.DriverBaseUrl))
+    {
+        builder.Services.AddHttpClient<HttpDriverReleaseAuthority>((_, client) =>
+        {
+            client.BaseAddress = new Uri(cleanupOptions.DriverBaseUrl!);
+            if (!string.IsNullOrWhiteSpace(cleanupOptions.DriverBearerToken))
+                client.DefaultRequestHeaders.Authorization = new(
+                    "Bearer", cleanupOptions.DriverBearerToken);
+        });
+        builder.Services.AddSingleton<IDriverReleaseAuthority>(services =>
+            services.GetRequiredService<HttpDriverReleaseAuthority>());
+    }
+    if (builder.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(cleanupOptions.PaymentBaseUrl))
+    {
+        builder.Services.AddHttpClient<HttpPaymentVoidAuthority>((_, client) =>
+            client.BaseAddress = new Uri(cleanupOptions.PaymentBaseUrl!));
+        builder.Services.AddSingleton<IPaymentVoidAuthority>(services =>
+            services.GetRequiredService<HttpPaymentVoidAuthority>());
+    }
+    builder.Services.AddHostedService<TripCleanupExecutor>();
+}
 
 var app = builder.Build();
 
