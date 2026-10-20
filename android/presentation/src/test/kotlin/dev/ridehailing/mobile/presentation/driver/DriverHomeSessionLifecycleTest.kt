@@ -21,6 +21,7 @@ import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinator
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -114,6 +115,8 @@ class DriverHomeSessionLifecycleTest {
 
     private class FakeSessionGrants : DriverSessionGrants {
         var persistedEpoch: Long? = null
+        var boundOwner: String = "driver-1"
+        var authorizationChecks = 0
         var authorizationGate: CompletableDeferred<Unit>? = null
         var epochGate: CompletableDeferred<Unit>? = null
         val retired = mutableSetOf<Long>()
@@ -122,15 +125,17 @@ class DriverHomeSessionLifecycleTest {
             return persistedEpoch
         }
         override suspend fun isCurrentGrantAuthorized(state: DriverState): Boolean {
+            authorizationChecks++
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { authorizationGate?.await() }
-            return super.isCurrentGrantAuthorized(state)
+            return state.driverId == boundOwner && super.isCurrentGrantAuthorized(state)
         }
         override suspend fun retiredSessionEpochs(): Set<Long> = retired.toSet()
     }
 
     private class FakeAuthRepository(
         private val events: MutableList<String>,
-        private val logoutGate: CompletableDeferred<Unit>?
+        private val logoutGate: CompletableDeferred<Unit>?,
+        private val failure: () -> Throwable? = { null }
     ) : AuthRepository {
         override suspend fun getSessionState(): SessionState =
             SessionState.Authenticated(UserRole.DRIVER)
@@ -141,6 +146,7 @@ class DriverHomeSessionLifecycleTest {
         override suspend fun logout() {
             events.add("logout")
             logoutGate?.await()
+            failure()?.let { throw it }
         }
     }
 
@@ -150,6 +156,7 @@ class DriverHomeSessionLifecycleTest {
     private lateinit var locationSource: LiveLocationSource
     private val events = mutableListOf<String>()
     private var logoutGate: CompletableDeferred<Unit>? = null
+    private var logoutFailure: Throwable? = null
 
     @Before
     fun setUp() {
@@ -160,6 +167,7 @@ class DriverHomeSessionLifecycleTest {
         locationSource = LiveLocationSource()
         events.clear()
         logoutGate = null
+        logoutFailure = null
     }
 
     @After
@@ -170,15 +178,16 @@ class DriverHomeSessionLifecycleTest {
     private fun createViewModel(
         recoveryAttempts: Int = 2,
         withAuth: Boolean = true,
-        source: DriverLocationSource = locationSource
+        source: DriverLocationSource = locationSource,
+        coordinator: DriverTrackingCoordinator = DriverTrackingCoordinator(source)
     ): DriverHomeViewModel {
         return DriverHomeViewModel(
             driverRepository = repository,
             driverLocationUploader = uploader,
-            trackingCoordinator = DriverTrackingCoordinator(source),
+            trackingCoordinator = coordinator,
             permissionCoordinator = PermissionCoordinator(),
             sessionGrants = grants,
-            authRepository = if (withAuth) FakeAuthRepository(events, logoutGate) else null,
+            authRepository = if (withAuth) FakeAuthRepository(events, logoutGate) { logoutFailure } else null,
             recoveryAttempts = recoveryAttempts
         )
     }
@@ -450,6 +459,127 @@ class DriverHomeSessionLifecycleTest {
     }
 
     @Test
+    fun `GET first permission then GPS resumes the existing grant without another GET`() = readyAfterGet(gpsFirst = false)
+
+    @Test
+    fun `GET first GPS then permission sync resumes exactly one collector`() = readyAfterGet(gpsFirst = true)
+
+    private fun readyAfterGet(gpsFirst: Boolean) = runTest {
+        grants.persistedEpoch = 5
+        repository.stateResult = Result.success(availableState(5))
+        val coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader)
+        val viewModel = createViewModel(coordinator = coordinator)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
+        val oldSample = LocationSample("before-ready", "old-grant", 1, 10.0, 106.0, 1, sessionEpoch = 4)
+        locationSource.samples.emit(oldSample)
+        val permission = if (gpsFirst) {
+            DriverHomeUiAction.SyncPermissionState(true, true, false)
+        } else {
+            DriverHomeUiAction.UpdatePermissionResult(true, true, false)
+        }
+        val gps = DriverHomeUiAction.UpdateLocationServiceState(true)
+        viewModel.onAction(if (gpsFirst) gps else permission)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
+        viewModel.onAction(if (gpsFirst) permission else gps)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(content(viewModel).trackingState is TrackingState.Running)
+        viewModel.onAction(permission)
+        viewModel.onAction(gps)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, locationSource.samples.subscriptionCount.value)
+        val currentSample = oldSample.copy(messageId = "current", deviceSessionId = "persisted-grant", sessionEpoch = 5)
+        locationSource.samples.emit(currentSample)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(listOf(currentSample), uploader.enqueuedSamples)
+        assertEquals(5L, grants.persistedEpoch)
+        assertEquals(listOf("getDriverState"), repository.callLog)
+        coordinator.stopTracking()
+    }
+
+    @Test
+    fun `ready callbacks cannot bypass retired foreign or recovery-required authority`() = runTest {
+        for (boundary in listOf("retired", "foreign", "recovery", "offline")) {
+            grants = FakeSessionGrants().apply {
+                persistedEpoch = 5
+                if (boundary == "retired") retired.add(5)
+                if (boundary == "foreign") boundOwner = "another-driver"
+            }
+            repository = ScriptedDriverRepository().apply {
+                stateResult = Result.success(availableState(5).let {
+                    if (boundary == "offline") it.copy(status = DriverStatus.OFFLINE) else it
+                })
+            }
+            val coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader)
+            val viewModel = createViewModel(coordinator = coordinator)
+            testDispatcher.scheduler.advanceUntilIdle()
+            if (boundary == "recovery") coordinator.markRecoveryRequired("Takeover is not confirmed")
+            grantPermissionsAndEnableGps(viewModel)
+            assertFalse("Readiness must not bypass $boundary", content(viewModel).trackingState is TrackingState.Running)
+            assertEquals(0, locationSource.samples.subscriptionCount.value)
+            assertEquals(listOf("getDriverState"), repository.callLog)
+            assertTrue(uploader.enqueuedSamples.isEmpty())
+        }
+    }
+
+    @Test
+    fun `offline refetch cannot clear an unresolved recovery before readiness resumes`() = runTest {
+        grants.persistedEpoch = 5
+        repository.stateResult = Result.success(availableState(5))
+        val coordinator = DriverTrackingCoordinator(locationSource)
+        val viewModel = createViewModel(coordinator = coordinator)
+        testDispatcher.scheduler.advanceUntilIdle()
+        coordinator.markRecoveryRequired("Recovery must be confirmed")
+        repository.stateResult = Result.success(availableState(5).copy(status = DriverStatus.OFFLINE))
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(content(viewModel).trackingState is TrackingState.RecoveryRequired)
+        repository.stateResult = Result.success(availableState(5))
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+        assertTrue(content(viewModel).trackingState is TrackingState.RecoveryRequired)
+        assertEquals(0, locationSource.samples.subscriptionCount.value)
+        assertEquals(0, repository.recoverCalls())
+    }
+
+    @Test
+    fun `new state read fences a suspended readiness validation`() = suspendedReadinessInvalidated(logout = false)
+
+    @Test
+    fun `logout fences a suspended readiness validation`() = suspendedReadinessInvalidated(logout = true)
+
+    private fun suspendedReadinessInvalidated(logout: Boolean) = runTest {
+        grants.persistedEpoch = 5
+        repository.stateResult = Result.success(availableState(5))
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        val checksBeforeReadiness = grants.authorizationChecks
+        grants.authorizationGate = CompletableDeferred()
+        grantPermissionsAndEnableGps(viewModel)
+        assertTrue("Readiness validation must actually be suspended", grants.authorizationChecks > checksBeforeReadiness)
+        assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
+        if (logout) {
+            viewModel.onAction(DriverHomeUiAction.EndSession)
+        } else {
+            repository.stateResult = Result.success(availableState(5).copy(status = DriverStatus.OFFLINE))
+            viewModel.onAction(DriverHomeUiAction.Refresh)
+        }
+        testDispatcher.scheduler.runCurrent()
+        grants.authorizationGate!!.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
+        assertEquals(0, locationSource.samples.subscriptionCount.value)
+        if (logout) {
+            assertTrue(viewModel.sessionEnded.value)
+            assertNull(content(viewModel).driverState)
+        } else {
+            assertEquals(DriverStatus.OFFLINE, content(viewModel).driverState?.status)
+        }
+    }
+
+    @Test
     fun `no persisted grant blocks continuity resume`() = runTest {
         grants.persistedEpoch = null
         val viewModel = createViewModel()
@@ -530,6 +660,59 @@ class DriverHomeSessionLifecycleTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue("Navigation signal must fire after auth logout completes", viewModel.sessionEnded.value)
         assertNull("Authoritative driver state must drop with the dead session", content(viewModel).driverState)
+    }
+
+    @Test
+    fun `logout failure stays stopped reports incomplete sign out and safely retries`() = runTest {
+        val viewModel = createViewModel(coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader))
+        arrangeResumedTracking(viewModel)
+        repository.recoveryGate = CompletableDeferred()
+        repository.scriptRecovery(listOf(Result.success(availableState(5, 3))))
+        viewModel.onAction(DriverHomeUiAction.RecoverSession)
+        testDispatcher.scheduler.runCurrent()
+        logoutFailure = java.io.IOException("lifecycle storage unavailable")
+
+        viewModel.onAction(DriverHomeUiAction.EndSession)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse("Failed durable invalidation must not signal completed sign out", viewModel.sessionEnded.value)
+        assertTrue(content(viewModel).errorMessage?.contains("Retry Sign Out") == true)
+        assertNull(content(viewModel).driverState)
+        assertFalse(content(viewModel).canGoOnline)
+        assertFalse(content(viewModel).canGoOffline)
+        assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
+        assertEquals(1, uploader.clearSamplesCalls)
+
+        repository.recoveryGate!!.complete(Unit)
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        viewModel.onAction(DriverHomeUiAction.RecoverSession)
+        grantPermissionsAndEnableGps(viewModel)
+        locationSource.samples.emit(LocationSample("late", "old-grant", 1, 10.0, 106.0, 1, sessionEpoch = 5))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNull(content(viewModel).driverState)
+        assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
+        assertTrue(uploader.enqueuedSamples.isEmpty())
+        assertEquals(1, repository.recoverCalls())
+
+        logoutFailure = null
+        viewModel.onAction(DriverHomeUiAction.EndSession)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(2, events.count { it == "logout" })
+        assertTrue(viewModel.sessionEnded.value)
+        assertNull(content(viewModel).driverState)
+        assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
+    }
+
+    @Test
+    fun `cancelled logout does not signal successful invalidation`() = runTest {
+        val viewModel = createViewModel()
+        arrangeResumedTracking(viewModel)
+        logoutFailure = CancellationException("session scope cancelled")
+        viewModel.onAction(DriverHomeUiAction.EndSession)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(viewModel.sessionEnded.value)
+        assertNull(content(viewModel).errorMessage)
+        assertNull(content(viewModel).driverState)
+        assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
     }
 
     @Test
