@@ -261,6 +261,45 @@ public sealed class ReservationReconciliationTests(ReservationReconciliationFixt
     }
 
     [Fact]
+    public async Task ConcurrentNotObservedReconcilersRetrySameIdentityWithOneDriverEffect()
+    {
+        var id = (await fixture.SeedAsync())[0];
+        await UnknownAsync(id);
+        var both = Signal();
+        var count = 0;
+        var authority = Authority();
+        authority.QueryHook = async (sent, ct) =>
+        {
+            var reply = await authority.QueryRealAsync(sent, ct);
+            Assert.IsType<ReservationQueryReply.NotObserved>(reply);
+            if (Interlocked.Increment(ref count) == 2) both.TrySetResult();
+            await both.Task.WaitAsync(ct);
+            return reply;
+        };
+        var bothAdmitted = Signal();
+        var admitted = 0;
+        authority.ReserveHook = async (sent, ct) =>
+        {
+            // Both workers have finished local admission before either Driver
+            // effect/finalization, so this proves two exact retries deterministically.
+            if (Interlocked.Increment(ref admitted) == 2) bothAdmitted.TrySetResult();
+            await bothAdmitted.Task.WaitAsync(ct);
+            return await authority.ReserveRealAsync(sent, ct);
+        };
+        var results = await Task.WhenAll(Service(authority).ReconcileAsync(id.TripId, 7, 0, true),
+            Service(authority).ReconcileAsync(id.TripId, 7, 0, true));
+        Assert.All(results, result => Assert.Equal(AttemptExecutionKind.Reserved, result.Kind));
+        Assert.Equal(2, authority.Queries.Count);
+        Assert.Equal(2, authority.Reserves.Count);
+        Assert.All(authority.Reserves, sent => Assert.Equal(id, sent));
+        Assert.Equal("RESERVED", (await AttemptAsync(id)).Status);
+        Assert.Equal(id.ReservationId, (await DriverAsync(id)).ReservationId);
+        Assert.Equal(4, (await DriverAsync(id)).Version);
+        await using var db = new DriverDbContext(fixture.DriverOptions);
+        Assert.Single(await db.ReservationHistory.Where(h => h.TripId == id.TripId).ToListAsync());
+    }
+
+    [Fact]
     public async Task GoOfflineVersusExecution_UsesDriverPostgresRowArbitration()
     {
         var id = (await fixture.SeedAsync())[0];

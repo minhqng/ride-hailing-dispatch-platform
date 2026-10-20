@@ -98,6 +98,9 @@ public sealed class MatchingAttemptClaimService
     internal const string RoundExistsSql =
         "SELECT status FROM matching_rounds WHERE trip_id = $1 AND matching_round = $2";
 
+    internal static Task<int> TouchProgressiveAsync(MatchingDbContext db, Guid tripId, int round, DateTime now, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"UPDATE matching_rounds SET workflow_revision = workflow_revision + 1, updated_at = {now} WHERE trip_id = {tripId} AND matching_round = {round} AND progressive", ct);
+
     internal sealed record AttemptRow(
         int Ordinal,
         string DriverId,
@@ -148,6 +151,16 @@ public sealed class MatchingAttemptClaimService
 
             var attempts = await LoadAttemptsAsync(db, tripId, matchingRound, ct).ConfigureAwait(false);
             ValidateDense(attempts, tripId, matchingRound);
+
+            var workflow = await db.MatchingRounds.AsNoTracking().SingleAsync(r => r.TripId == tripId && r.MatchingRound == matchingRound, ct);
+            if (workflow.Progressive)
+            {
+                if (workflow.CancelRequested)
+                    return new MatchingAttemptClaimOutcome.InvalidTransition(tripId, matchingRound, ordinal, "cancel-requested");
+                var ledger = await db.MatchingAttempts.AsNoTracking().Where(a => a.TripId == tripId && a.MatchingRound == matchingRound)
+                    .OrderBy(a => a.Ordinal).ToListAsync(ct);
+                await ProgressiveLedgerValidator.ValidateAsync(db, workflow, ledger, ct);
+            }
 
             var target = attempts.FirstOrDefault(a => a.Ordinal == ordinal);
             if (target is null)
@@ -224,6 +237,8 @@ public sealed class MatchingAttemptClaimService
             if (affected != 1)
                 throw new InvalidOperationException(
                     $"Matching claim write affected {affected} rows for ({tripId}, {matchingRound}, {ordinal}); refusing to commit a partial mutation.");
+
+            await TouchProgressiveAsync(db, tripId, matchingRound, now, ct);
 
             await tx.CommitAsync(ct).ConfigureAwait(false);
 
@@ -330,6 +345,8 @@ public sealed class MatchingAttemptClaimService
             if (affected != 1)
                 throw new InvalidOperationException(
                     $"Matching UNKNOWN write affected {affected} rows for ({tripId}, {matchingRound}, {ordinal}); refusing to commit a partial mutation.");
+
+            await TouchProgressiveAsync(db, tripId, matchingRound, now, ct);
 
             await tx.CommitAsync(ct).ConfigureAwait(false);
 

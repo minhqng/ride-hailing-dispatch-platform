@@ -1,15 +1,14 @@
 namespace Matching.Infrastructure.Persistence;
 
 /// <summary>
-/// Durable state vocabulary owned by Matching (Slice 2, W5 only).
-/// Only <c>PROCESSING</c> exists now: a persisted round with a frozen
-/// snapshot and a stable READY attempt sequence. Future states
-/// (RESERVED / NO_DRIVER / CANCELLED / FAILED) arrive with their owning
-/// behavior in later slices via migrations that expand the CHECK.
+/// Matching-local round vocabulary. Legacy rounds retain PROCESSING;
+/// progressive rounds persist their conclusive winner or exhaustion result.
 /// </summary>
 public static class MatchingRoundStatuses
 {
     public const string Processing = "PROCESSING";
+    public const string Reserved = "RESERVED";
+    public const string NoDriver = "NO_DRIVER";
 }
 
 /// <summary>
@@ -38,11 +37,19 @@ public static class MatchingAttemptStatuses
 /// (docs/01 §3.4). Trip Service owns the current <c>matchingRound</c> value;
 /// Matching receives it as supplied command data and never increments the
 /// Trip row, writes the Trip DB, or references the Trip table (no
-/// cross-service FK). The snapshot is frozen ranking evidence, not workflow
-/// progress: future W6 resumes from the attempt ledger.
+/// cross-service FK). Legacy ranking evidence remains immutable. Progressive
+/// ranking evidence lives in stage snapshots; this row serializes workflow progress.
 /// </summary>
 public sealed class MatchingRoundRecord
 {
+    public bool Progressive { get; private set; }
+    public int CurrentStage { get; private set; } = -1;
+    public long WorkflowRevision { get; private set; }
+    public bool CancelRequested { get; private set; }
+    public long? CancellationSourceVersion { get; private set; }
+    public Guid? WinningReservationId { get; private set; }
+    public string? SelectedDriverId { get; private set; }
+    public Guid? ResultIdentity { get; private set; }
     public Guid TripId { get; private set; }
 
     public int MatchingRound { get; private set; }
@@ -82,6 +89,36 @@ public sealed class MatchingRoundRecord
     // EF Core materialization only.
     private MatchingRoundRecord()
     {
+    }
+
+    internal void EnableProgressive() => Progressive = true;
+
+    internal void OpenStage(int stage, DateTime now)
+    {
+        if (!Progressive || Status != MatchingRoundStatuses.Processing || CancelRequested || stage != CurrentStage + 1 || stage > 2)
+            throw new InvalidOperationException("Invalid progressive stage transition.");
+        CurrentStage = stage;
+        WorkflowRevision++;
+        UpdatedAt = now;
+    }
+
+    internal void CompleteWithoutDriver(Guid result, DateTime now)
+    {
+        if (!Progressive || CurrentStage != 2 || CancelRequested || Status != MatchingRoundStatuses.Processing)
+            throw new InvalidOperationException("Invalid NO_DRIVER transition.");
+        Status = MatchingRoundStatuses.NoDriver;
+        ResultIdentity = result;
+        WorkflowRevision++;
+        UpdatedAt = now;
+    }
+
+    internal void ObserveCancellation(long sourceVersion, DateTime now)
+    {
+        if (CancellationSourceVersion >= sourceVersion) return;
+        CancelRequested = true;
+        CancellationSourceVersion = sourceVersion;
+        WorkflowRevision++;
+        UpdatedAt = now;
     }
 
     public static MatchingRoundRecord Create(
@@ -130,6 +167,8 @@ public sealed class MatchingRoundRecord
 /// </summary>
 public sealed class MatchingAttemptRecord
 {
+    public int StageNo { get; private set; }
+    internal void OwnStage(int stage) => StageNo = stage;
     public Guid TripId { get; private set; }
 
     public int MatchingRound { get; private set; }

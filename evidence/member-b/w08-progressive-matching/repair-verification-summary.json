@@ -1,0 +1,1584 @@
+{
+  "testedTree": "b33dac2c2cf1e066bf49a788259205db4c960cc1",
+  "base": "825ca023001d2eec015ce11eb987503c84de9b9e",
+  "fileCount": 629,
+  "sourceManifestSha256": "073169658053ab4e25bab185209725dec73e451fbd7cb1944f63012c53786e4c",
+  "archiveSha256": "884ce3b976561b27f4fd79d10769f6dc5780494b050ceff6c37ee40e21bb9a34",
+  "buildLogSha256": "f1062ba6e5d4fca06434256bb4098243f152098d1fb3a9d6fa527cb235d19bbb",
+  "assembliesManifestSha256": "5fdb9134e7c1e6637fd2cacfe3127865b58f069149a647d135deeb25b0be3e8e",
+  "validationStartUtc": "2026-10-20T11:44:07Z",
+  "validationEndUtc": "2026-10-20T11:54:36Z",
+  "runs": [
+    {
+      "run": 1,
+      "startUtc": "2026-10-20T11:44:53Z",
+      "endUtc": "2026-10-20T11:49:34Z",
+      "total": 976,
+      "passed": 976,
+      "failed": 0,
+      "skipped": 0,
+      "criticalMethods": {
+        "DriverMatching.Integration.ProgressiveAuthorityTests.S0DefinitiveNegativeOpensDurableS1AndReservesCorrectDriver": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.ReserveCommitResponseLossBlocksExpansionAndReconcilesAfterCancellation": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.DurableCancellationPreventsNotObservedRetryEvenWithStaleLocalGate": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.S2ActiveLateWinnerCannotRaceIntoNoDriver": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.StaleDiscoveryResponseCannotOverwriteTerminalNoDriver": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.CancellationCommittedDuringPermissionMustFenceNotObservedRetry": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.RetryWithoutConfirmedPermissionPreservesUnknownAndDriverState": 3,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.CompetingDecisionWhilePermissionAwaitsCannotAuthorizeStaleRetry": 2,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.UncancelledPermissionAllowsBoundedExactRetry": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.CancellationAfterFinalRetryAdmissionRetainsLateWinnerForExactCleanup": 1,
+        "Matching.Tests.ProgressiveMatchingTests.PolicyRejectsMalformedOrContradictoryStages": 6,
+        "Matching.Tests.ProgressiveMatchingTests.ExhaustedStagesAppendDenseGlobalOrdinalsAndExcludePriorDriverBeforeBudget": 1,
+        "Matching.Tests.ProgressiveMatchingTests.ActiveOrUnknownBlocksSuccessorStageAndAnySecondCandidate": 4,
+        "Matching.Tests.ProgressiveMatchingTests.SubMicrosecondClockFreezesSameInstantInSnapshotAndPostgres": 1,
+        "Matching.Tests.ProgressiveMatchingTests.SameStageReplaySurvivesRedisClockAndPolicyChangesAndRestart": 1,
+        "Matching.Tests.ProgressiveMatchingTests.TwoStageWorkersConvergeToSingleCanonicalSnapshot": 2,
+        "Matching.Tests.ProgressiveMatchingTests.StageCommitResponseLossRecoversExactSnapshotWithoutRedis": 1,
+        "Matching.Tests.ProgressiveMatchingTests.IncompleteRealRedisScanCannotCreateEmptyStage": 1,
+        "Matching.Tests.ProgressiveMatchingTests.RedisConnectionLossDoesNotMeanZeroCandidates": 1,
+        "Matching.Tests.ProgressiveMatchingTests.IntakeDeduplicatesBothMessageAndLogicalInputAndRejectsContradictions": 1,
+        "Matching.Tests.ProgressiveMatchingTests.ConcurrentIntakeDuplicatesConvergeAfterReceiptAndRoundArbitration": 2,
+        "Matching.Tests.ProgressiveMatchingTests.LogicalInputCommittedBetweenLookupsIsReplayRatherThanLegacyConflict": 1,
+        "Matching.Tests.ProgressiveMatchingTests.ConcurrentContradictoryIntakePreservesOnlyWinningInputAndReceipt": 4,
+        "Matching.Tests.ProgressiveMatchingTests.InputReceiptAndRoundRollbackTogetherAfterWrites": 1,
+        "Matching.Tests.ProgressiveMatchingTests.IntakeCommitResponseLossIsNotAckEligibleAndSameMessageRecovers": 1,
+        "Matching.Tests.ProgressiveMatchingTests.TerminalTransitionAndOutboxRollbackTogetherThenReplaySameResult": 1,
+        "Matching.Tests.ProgressiveMatchingTests.TerminalCommitLossRecoversStableOutgoingIdentity": 1,
+        "Matching.Tests.ProgressiveMatchingTests.CancellationDuringDiscoveryFencesStageAndNewClaims": 1,
+        "Matching.Tests.ProgressiveMatchingTests.PermissionUnknownCannotOpenStageOrExhaustRound": 1,
+        "Matching.Tests.ProgressiveMatchingTests.AcceptedUnstartedInputIsDurablyDiscoverableAfterRestart": 1,
+        "Matching.Tests.ProgressiveMatchingTests.ContradictoryStageIntervalsOrPolicyFailLoudly": 2,
+        "Matching.Tests.ProgressiveMatchingTests.StageCannotSkipOrGoBackAndTerminalInvocationRequiresCurrentRevision": 1,
+        "Matching.Tests.ProgressiveMatchingTests.ProductionHostHasNoWorkerOrUnauthenticatedIntakeRoute": 1,
+        "Matching.Tests.ProgressiveMigrationTests.FreshMigrationHasStageReceiptInputOutboxAndRoundWideIndexes": 1,
+        "Matching.Tests.ProgressiveMigrationTests.PopulatedLegacyUnknownAndReservedUpgradeWithoutIdentityOrSnapshotChanges": 1,
+        "Matching.Tests.ProgressiveMigrationTests.DowngradeRefusesEvenAcceptedButNotStartedProgressiveInput": 1,
+        "Matching.Tests.ProgressiveMigrationTests.ContradictoryLegacyDuplicateDriverFailsUpgradeWithoutDeletingRows": 1,
+        "Matching.Tests.ProgressiveMigrationTests.PopulatedLegacyDownAndUpPreservesDataAndCatalog": 1,
+        "DriverMatching.Integration.ReservationReconciliationTests.ConcurrentNotObservedReconcilersRetrySameIdentityWithOneDriverEffect": 1
+      },
+      "projects": [
+        {
+          "project": "tests/Driver.Tests/Driver.Tests.csproj",
+          "trx": "full-1/Driver.Tests.trx",
+          "trxSha256": "acb8922b20ea010cb6a5200390421ffc1f5bd97158ff1b4e611792b00767e626",
+          "assembly": "final-build/bin/Driver.Tests/release/Driver.Tests.dll",
+          "assemblySha256": "5e6c18aa7f8173cd907ad052924f9846b1668ddd6b4f2eac85cfebfede9e198f",
+          "total": 258,
+          "executed": 258,
+          "passed": 258,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:46:05.8860939+00:00",
+          "resultFinish": "2026-10-20T11:47:50.9561174+00:00"
+        },
+        {
+          "project": "tests/DriverMatching.Integration/DriverMatching.Integration.csproj",
+          "trx": "full-1/DriverMatching.Integration.trx",
+          "trxSha256": "d95fa5f631f92391ea96b1cea53e0a62db91c60efb5eb424dbca7fb780f97113",
+          "assembly": "final-build/bin/DriverMatching.Integration/release/DriverMatching.Integration.dll",
+          "assemblySha256": "f8aee0f75198a0d2860ecd166706995842e786aa892a1648d840d912d6043189",
+          "total": 58,
+          "executed": 58,
+          "passed": 58,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:47:51.8268040+00:00",
+          "resultFinish": "2026-10-20T11:48:08.2170523+00:00"
+        },
+        {
+          "project": "tests/Gateway.Tests/Gateway.Tests.csproj",
+          "trx": "full-1/Gateway.Tests.trx",
+          "trxSha256": "fc27c687f8630130f8a4cb5a37dc14ae984c77a6e377e4dfe8661dc9c2803d42",
+          "assembly": "final-build/bin/Gateway.Tests/release/Gateway.Tests.dll",
+          "assemblySha256": "73b775079e701bd22105a72112015ccd7a50d6325f55c8f7733aaf63856433d6",
+          "total": 2,
+          "executed": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:48:09.0791348+00:00",
+          "resultFinish": "2026-10-20T11:48:10.0511155+00:00"
+        },
+        {
+          "project": "tests/Identity.Tests/Identity.Tests.csproj",
+          "trx": "full-1/Identity.Tests.trx",
+          "trxSha256": "1ca4951e4f547c21b5eba7cbabb363d523f15df3f19b955857f2cf114ab8ec5b",
+          "assembly": "final-build/bin/Identity.Tests/release/Identity.Tests.dll",
+          "assemblySha256": "3c70332d9ac300f360a35a4887841104e5ea216cf37d43104beca2810f97919b",
+          "total": 2,
+          "executed": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:48:10.8603151+00:00",
+          "resultFinish": "2026-10-20T11:48:11.7318195+00:00"
+        },
+        {
+          "project": "tests/Matching.Tests/Matching.Tests.csproj",
+          "trx": "full-1/Matching.Tests.trx",
+          "trxSha256": "e15f67e307f31b0a5d4681ad922a9e66fc72e646a0eecbc42a545a13bade4425",
+          "assembly": "final-build/bin/Matching.Tests/release/Matching.Tests.dll",
+          "assemblySha256": "65d4150260e42e04e62623037a76beeb3283588b1e6de6ba7b1965d8ad043d67",
+          "total": 275,
+          "executed": 275,
+          "passed": 275,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:48:12.5471282+00:00",
+          "resultFinish": "2026-10-20T11:48:52.2333334+00:00"
+        },
+        {
+          "project": "src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj",
+          "trx": "full-1/Messaging.Tests.trx",
+          "trxSha256": "00ad4fa8abefb57b0651982207d57bf4fb5ad7d0c0e363dfc8a3631f473182ae",
+          "assembly": "final-build/bin/Messaging.Tests/release/Messaging.Tests.dll",
+          "assemblySha256": "1f179eea28b3e4d6ccf3ad2cbc4d12bf54d4b82ebfe84002c24d897ef1b79cd3",
+          "total": 27,
+          "executed": 27,
+          "passed": 27,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:44:53.9335207+00:00",
+          "resultFinish": "2026-10-20T11:46:02.9414702+00:00"
+        },
+        {
+          "project": "tests/Notification.Tests/Notification.Tests.csproj",
+          "trx": "full-1/Notification.Tests.trx",
+          "trxSha256": "04b404ee60f73c9eebe52098c7fc8b94a3e75922b4d1295d74f17529293a395c",
+          "assembly": "final-build/bin/Notification.Tests/release/Notification.Tests.dll",
+          "assemblySha256": "66e856fa11cb56b1ecdaea0c22ff63bd4713c6e31ab613ba4ec325a3bec1e37c",
+          "total": 3,
+          "executed": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:48:53.0919634+00:00",
+          "resultFinish": "2026-10-20T11:48:59.3964717+00:00"
+        },
+        {
+          "project": "tests/Payment.Tests/Payment.Tests.csproj",
+          "trx": "full-1/Payment.Tests.trx",
+          "trxSha256": "a62c4d1312beab3bfc1ce0875808afe6a64f19ff140136e70b4c42d40d575b33",
+          "assembly": "final-build/bin/Payment.Tests/release/Payment.Tests.dll",
+          "assemblySha256": "ce17b4d16fd05edaa880ce81ac9d3db35b41b94914e47ce1cae80eebeb337b13",
+          "total": 90,
+          "executed": 90,
+          "passed": 90,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:49:00.1951600+00:00",
+          "resultFinish": "2026-10-20T11:49:16.0318429+00:00"
+        },
+        {
+          "project": "src/BuildingBlocks/Security.Tests/Security.Tests.csproj",
+          "trx": "full-1/Security.Tests.trx",
+          "trxSha256": "d1ce3f1bc2b6e77bb4e6bd96b5da06accde3195af2d681fd66814fa2f1974f59",
+          "assembly": "final-build/bin/Security.Tests/release/Security.Tests.dll",
+          "assemblySha256": "f30bd94b7fccede9c74cf3bc7586b37d6a93523d7a6a675f37689c1671a71a56",
+          "total": 13,
+          "executed": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:46:03.7451961+00:00",
+          "resultFinish": "2026-10-20T11:46:05.0522070+00:00"
+        },
+        {
+          "project": "tests/Trip.Tests/Trip.Tests.csproj",
+          "trx": "full-1/Trip.Tests.trx",
+          "trxSha256": "2204a6270b6f5e21de2e6165daccfb1e73acf316fb778fb7d01ec3088cf850f1",
+          "assembly": "final-build/bin/Trip.Tests/release/Trip.Tests.dll",
+          "assemblySha256": "caa6c7f924547804f3b875ead68317fec2bc77ba98db2ee1deb833691f69c97b",
+          "total": 248,
+          "executed": 248,
+          "passed": 248,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:49:16.9064883+00:00",
+          "resultFinish": "2026-10-20T11:49:34.0112879+00:00"
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "startUtc": "2026-10-20T11:49:34Z",
+      "endUtc": "2026-10-20T11:54:15Z",
+      "total": 976,
+      "passed": 976,
+      "failed": 0,
+      "skipped": 0,
+      "criticalMethods": {
+        "DriverMatching.Integration.ProgressiveAuthorityTests.S0DefinitiveNegativeOpensDurableS1AndReservesCorrectDriver": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.ReserveCommitResponseLossBlocksExpansionAndReconcilesAfterCancellation": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.DurableCancellationPreventsNotObservedRetryEvenWithStaleLocalGate": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.S2ActiveLateWinnerCannotRaceIntoNoDriver": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.StaleDiscoveryResponseCannotOverwriteTerminalNoDriver": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.CancellationCommittedDuringPermissionMustFenceNotObservedRetry": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.RetryWithoutConfirmedPermissionPreservesUnknownAndDriverState": 3,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.CompetingDecisionWhilePermissionAwaitsCannotAuthorizeStaleRetry": 2,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.UncancelledPermissionAllowsBoundedExactRetry": 1,
+        "DriverMatching.Integration.ProgressiveAuthorityTests.CancellationAfterFinalRetryAdmissionRetainsLateWinnerForExactCleanup": 1,
+        "Matching.Tests.ProgressiveMatchingTests.PolicyRejectsMalformedOrContradictoryStages": 6,
+        "Matching.Tests.ProgressiveMatchingTests.ExhaustedStagesAppendDenseGlobalOrdinalsAndExcludePriorDriverBeforeBudget": 1,
+        "Matching.Tests.ProgressiveMatchingTests.ActiveOrUnknownBlocksSuccessorStageAndAnySecondCandidate": 4,
+        "Matching.Tests.ProgressiveMatchingTests.SubMicrosecondClockFreezesSameInstantInSnapshotAndPostgres": 1,
+        "Matching.Tests.ProgressiveMatchingTests.SameStageReplaySurvivesRedisClockAndPolicyChangesAndRestart": 1,
+        "Matching.Tests.ProgressiveMatchingTests.TwoStageWorkersConvergeToSingleCanonicalSnapshot": 2,
+        "Matching.Tests.ProgressiveMatchingTests.StageCommitResponseLossRecoversExactSnapshotWithoutRedis": 1,
+        "Matching.Tests.ProgressiveMatchingTests.IncompleteRealRedisScanCannotCreateEmptyStage": 1,
+        "Matching.Tests.ProgressiveMatchingTests.RedisConnectionLossDoesNotMeanZeroCandidates": 1,
+        "Matching.Tests.ProgressiveMatchingTests.IntakeDeduplicatesBothMessageAndLogicalInputAndRejectsContradictions": 1,
+        "Matching.Tests.ProgressiveMatchingTests.ConcurrentIntakeDuplicatesConvergeAfterReceiptAndRoundArbitration": 2,
+        "Matching.Tests.ProgressiveMatchingTests.LogicalInputCommittedBetweenLookupsIsReplayRatherThanLegacyConflict": 1,
+        "Matching.Tests.ProgressiveMatchingTests.ConcurrentContradictoryIntakePreservesOnlyWinningInputAndReceipt": 4,
+        "Matching.Tests.ProgressiveMatchingTests.InputReceiptAndRoundRollbackTogetherAfterWrites": 1,
+        "Matching.Tests.ProgressiveMatchingTests.IntakeCommitResponseLossIsNotAckEligibleAndSameMessageRecovers": 1,
+        "Matching.Tests.ProgressiveMatchingTests.TerminalTransitionAndOutboxRollbackTogetherThenReplaySameResult": 1,
+        "Matching.Tests.ProgressiveMatchingTests.TerminalCommitLossRecoversStableOutgoingIdentity": 1,
+        "Matching.Tests.ProgressiveMatchingTests.CancellationDuringDiscoveryFencesStageAndNewClaims": 1,
+        "Matching.Tests.ProgressiveMatchingTests.PermissionUnknownCannotOpenStageOrExhaustRound": 1,
+        "Matching.Tests.ProgressiveMatchingTests.AcceptedUnstartedInputIsDurablyDiscoverableAfterRestart": 1,
+        "Matching.Tests.ProgressiveMatchingTests.ContradictoryStageIntervalsOrPolicyFailLoudly": 2,
+        "Matching.Tests.ProgressiveMatchingTests.StageCannotSkipOrGoBackAndTerminalInvocationRequiresCurrentRevision": 1,
+        "Matching.Tests.ProgressiveMatchingTests.ProductionHostHasNoWorkerOrUnauthenticatedIntakeRoute": 1,
+        "Matching.Tests.ProgressiveMigrationTests.FreshMigrationHasStageReceiptInputOutboxAndRoundWideIndexes": 1,
+        "Matching.Tests.ProgressiveMigrationTests.PopulatedLegacyUnknownAndReservedUpgradeWithoutIdentityOrSnapshotChanges": 1,
+        "Matching.Tests.ProgressiveMigrationTests.DowngradeRefusesEvenAcceptedButNotStartedProgressiveInput": 1,
+        "Matching.Tests.ProgressiveMigrationTests.ContradictoryLegacyDuplicateDriverFailsUpgradeWithoutDeletingRows": 1,
+        "Matching.Tests.ProgressiveMigrationTests.PopulatedLegacyDownAndUpPreservesDataAndCatalog": 1,
+        "DriverMatching.Integration.ReservationReconciliationTests.ConcurrentNotObservedReconcilersRetrySameIdentityWithOneDriverEffect": 1
+      },
+      "projects": [
+        {
+          "project": "tests/Driver.Tests/Driver.Tests.csproj",
+          "trx": "full-2/Driver.Tests.trx",
+          "trxSha256": "9964ddf3556bf8d57955f636d92b7f195f25cfaeedd13b7877a88d3666c25697",
+          "assembly": "final-build/bin/Driver.Tests/release/Driver.Tests.dll",
+          "assemblySha256": "5e6c18aa7f8173cd907ad052924f9846b1668ddd6b4f2eac85cfebfede9e198f",
+          "total": 258,
+          "executed": 258,
+          "passed": 258,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:50:46.5684457+00:00",
+          "resultFinish": "2026-10-20T11:52:33.1808060+00:00"
+        },
+        {
+          "project": "tests/DriverMatching.Integration/DriverMatching.Integration.csproj",
+          "trx": "full-2/DriverMatching.Integration.trx",
+          "trxSha256": "af9c8d274c3e687de4fdda917b50e8813676ec66796ea7e075e90f5a75d1f03d",
+          "assembly": "final-build/bin/DriverMatching.Integration/release/DriverMatching.Integration.dll",
+          "assemblySha256": "f8aee0f75198a0d2860ecd166706995842e786aa892a1648d840d912d6043189",
+          "total": 58,
+          "executed": 58,
+          "passed": 58,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:52:34.0742668+00:00",
+          "resultFinish": "2026-10-20T11:52:50.4646259+00:00"
+        },
+        {
+          "project": "tests/Gateway.Tests/Gateway.Tests.csproj",
+          "trx": "full-2/Gateway.Tests.trx",
+          "trxSha256": "c8a77f6368d8f1fe1ae4f0164646e1badb3540b420a3a02baa062cbfad1faabe",
+          "assembly": "final-build/bin/Gateway.Tests/release/Gateway.Tests.dll",
+          "assemblySha256": "73b775079e701bd22105a72112015ccd7a50d6325f55c8f7733aaf63856433d6",
+          "total": 2,
+          "executed": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:52:51.3001488+00:00",
+          "resultFinish": "2026-10-20T11:52:52.2630347+00:00"
+        },
+        {
+          "project": "tests/Identity.Tests/Identity.Tests.csproj",
+          "trx": "full-2/Identity.Tests.trx",
+          "trxSha256": "702c39b1a8c69817e4277e818c9d847f6a2cbe2bbda5146847ce3d7db4a10fe1",
+          "assembly": "final-build/bin/Identity.Tests/release/Identity.Tests.dll",
+          "assemblySha256": "3c70332d9ac300f360a35a4887841104e5ea216cf37d43104beca2810f97919b",
+          "total": 2,
+          "executed": 2,
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:52:53.1315738+00:00",
+          "resultFinish": "2026-10-20T11:52:54.1011216+00:00"
+        },
+        {
+          "project": "tests/Matching.Tests/Matching.Tests.csproj",
+          "trx": "full-2/Matching.Tests.trx",
+          "trxSha256": "ac4c93c9f4088a208ec12eaa73c0dfca45079d427b0253b05ae32e2c66063447",
+          "assembly": "final-build/bin/Matching.Tests/release/Matching.Tests.dll",
+          "assemblySha256": "65d4150260e42e04e62623037a76beeb3283588b1e6de6ba7b1965d8ad043d67",
+          "total": 275,
+          "executed": 275,
+          "passed": 275,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:52:54.9796184+00:00",
+          "resultFinish": "2026-10-20T11:53:34.8753370+00:00"
+        },
+        {
+          "project": "src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj",
+          "trx": "full-2/Messaging.Tests.trx",
+          "trxSha256": "6aff677b6d3bca93238cb408b4d8d718d3cdd839648c743ba63a1d02ccd7b638",
+          "assembly": "final-build/bin/Messaging.Tests/release/Messaging.Tests.dll",
+          "assemblySha256": "1f179eea28b3e4d6ccf3ad2cbc4d12bf54d4b82ebfe84002c24d897ef1b79cd3",
+          "total": 27,
+          "executed": 27,
+          "passed": 27,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:49:34.8900825+00:00",
+          "resultFinish": "2026-10-20T11:50:43.6596389+00:00"
+        },
+        {
+          "project": "tests/Notification.Tests/Notification.Tests.csproj",
+          "trx": "full-2/Notification.Tests.trx",
+          "trxSha256": "7dfd281cfafaa350464690ff862498c8b95406db02bc558cad8cbf8162c1ea8c",
+          "assembly": "final-build/bin/Notification.Tests/release/Notification.Tests.dll",
+          "assemblySha256": "66e856fa11cb56b1ecdaea0c22ff63bd4713c6e31ab613ba4ec325a3bec1e37c",
+          "total": 3,
+          "executed": 3,
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:53:35.7357236+00:00",
+          "resultFinish": "2026-10-20T11:53:42.0930648+00:00"
+        },
+        {
+          "project": "tests/Payment.Tests/Payment.Tests.csproj",
+          "trx": "full-2/Payment.Tests.trx",
+          "trxSha256": "bd8d7702f34f1dbb860a599ea1ad5fb7b2fb9ce9c5e494bf7b465455d4e92b6d",
+          "assembly": "final-build/bin/Payment.Tests/release/Payment.Tests.dll",
+          "assemblySha256": "ce17b4d16fd05edaa880ce81ac9d3db35b41b94914e47ce1cae80eebeb337b13",
+          "total": 90,
+          "executed": 90,
+          "passed": 90,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:53:42.9523033+00:00",
+          "resultFinish": "2026-10-20T11:53:58.8406661+00:00"
+        },
+        {
+          "project": "src/BuildingBlocks/Security.Tests/Security.Tests.csproj",
+          "trx": "full-2/Security.Tests.trx",
+          "trxSha256": "69fde6a73f6d417e76de9dc8db9a5e14d67514854d0534f6167e6f6a70f75f71",
+          "assembly": "final-build/bin/Security.Tests/release/Security.Tests.dll",
+          "assemblySha256": "f30bd94b7fccede9c74cf3bc7586b37d6a93523d7a6a675f37689c1671a71a56",
+          "total": 13,
+          "executed": 13,
+          "passed": 13,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:50:44.4829820+00:00",
+          "resultFinish": "2026-10-20T11:50:45.7621848+00:00"
+        },
+        {
+          "project": "tests/Trip.Tests/Trip.Tests.csproj",
+          "trx": "full-2/Trip.Tests.trx",
+          "trxSha256": "1b4de7390b45eb5f1249d30dc7797985047a1190bb4b9d9ceac81ee6dd76b48c",
+          "assembly": "final-build/bin/Trip.Tests/release/Trip.Tests.dll",
+          "assemblySha256": "caa6c7f924547804f3b875ead68317fec2bc77ba98db2ee1deb833691f69c97b",
+          "total": 248,
+          "executed": 248,
+          "passed": 248,
+          "failed": 0,
+          "skipped": 0,
+          "resultStart": "2026-10-20T11:53:59.6900581+00:00",
+          "resultFinish": "2026-10-20T11:54:15.7141347+00:00"
+        }
+      ]
+    }
+  ],
+  "sourceAndAssemblyVerification": {
+    "beforeFileCount": 629,
+    "afterFileCount": 629,
+    "beforeLogSha256": "3c52d87df5273493e3ee496905fa49eaa21a11e7382cf337d9cf549fccac04c1",
+    "afterLogSha256": "3c52d87df5273493e3ee496905fa49eaa21a11e7382cf337d9cf549fccac04c1",
+    "sourceModesAfterLogSha256": "7008bb1959e5ae9702db4fef504eb6d2d4638507dde9b4496f45387976c66634",
+    "assembliesAfterLogSha256": "56957f84c3ddc577b40fecbfa79dd63b2cf00675144dda50d6cbc30b3db4f616",
+    "unchangedSourceBytes": true,
+    "unchangedSourceModes": true,
+    "unchangedAssemblies": true
+  },
+  "testcontainers": {
+    "logSha256": "8c553c016e5cfe55d2284bd4f502fad3147dd169882e63c4da061706db79bdab",
+    "createsByImage": {
+      "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0": 14,
+      "rabbitmq:4.3.6-management": 22,
+      "postgres:18.6": 32,
+      "redis:8.10.2": 94
+    },
+    "containers": [
+      {
+        "id": "483212ebacc69b5146a5dce139d729aec631f5e6f817eeea021379e70dff3d27",
+        "name": "testcontainers-ryuk-e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:44:55.000Z"
+      },
+      {
+        "id": "874b5c05d4aa8c9b0d3eff1826c99c238351aa8466d756aa5a665dc9d7b66063",
+        "name": "optimistic_galois",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:44:56.000Z"
+      },
+      {
+        "id": "e5d2599082496c7e1146b591f4eb229cd894a083ecfd4ac65ea785aa7b912e52",
+        "name": "practical_shirley",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:44:56.000Z"
+      },
+      {
+        "id": "3ed453892b8bdec5461b6c3454414ad7509f585472051b4fe86ffb18aec457e8",
+        "name": "charming_kowalevski",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:45:04.000Z"
+      },
+      {
+        "id": "92cba0ced709a12fce90bc8962ffe1fcbfcea232299010b4ff5a8ce087b9cd0b",
+        "name": "jolly_proskuriakova",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:45:09.000Z"
+      },
+      {
+        "id": "91b194a927f6a372f6ab94810ddab877026b2815ed1e1a585ad08887fb2232fb",
+        "name": "nervous_franklin",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:45:17.000Z"
+      },
+      {
+        "id": "8e30e9639f85d7de489ec63ae5bc7f843c51d79af8d63e57b70148f908836e1a",
+        "name": "recursing_pasteur",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:45:21.000Z"
+      },
+      {
+        "id": "3c254c99dc4563f9d2f901944998edad2203aa14b1b54756fd3143e5b322120d",
+        "name": "trusting_northcutt",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:45:25.000Z"
+      },
+      {
+        "id": "820be38e108c72949b52740b3cabff2b366457a61d1a823456b889125cc46d47",
+        "name": "strange_wilson",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:45:29.000Z"
+      },
+      {
+        "id": "21c6ebbd30e1782c1e5f0cd4feba25b634b5f9d804bc8bdc39909a884baf21fb",
+        "name": "eloquent_yalow",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:45:32.000Z"
+      },
+      {
+        "id": "9ea061150496f4ffdcfbbbd3533bb40f37ab4e5e261151a5e39e0c99179a1058",
+        "name": "kind_ritchie",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:45:36.000Z"
+      },
+      {
+        "id": "5a21b8036b54ec9bdea1c16ec10206e6606d1e0fae4efdb68c37718a16738b16",
+        "name": "ecstatic_lederberg",
+        "image": "postgres:18.6",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:45:52.000Z"
+      },
+      {
+        "id": "21266a0fbea502f0358a83785cb0fcd00f6a886eb663fc14c95926eeee7dfaea",
+        "name": "happy_elbakyan",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "e02e7274-60e9-4ded-89d9-db7361d8fc89",
+        "createdAtUtc": "2026-10-20T11:45:55.000Z"
+      },
+      {
+        "id": "6841c0bc779d27da25ec3c039946b041b3d72b5747dde543824920d4b264a453",
+        "name": "testcontainers-ryuk-d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:07.000Z"
+      },
+      {
+        "id": "095d6a8061961c5374a524cf161e6cd8e36e5db6ff39cd931fdd27b4ec516077",
+        "name": "gracious_elgamal",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:08.000Z"
+      },
+      {
+        "id": "df4a6f975ca9c1e3c96bd790568ef9b63889379dbb3d15778828b2437cb97954",
+        "name": "stoic_volhard",
+        "image": "postgres:18.6",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:08.000Z"
+      },
+      {
+        "id": "365a45c47361a5a74647548da6ad5a9ae3a8f20e6e69da7943308e7f46e0c8ba",
+        "name": "gifted_carver",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:12.000Z"
+      },
+      {
+        "id": "3d4a4e1dc3ce119c26cf262b0461fd635d1d3fddb34ddb1e6b216d753f8cde23",
+        "name": "hardcore_kapitsa",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:13.000Z"
+      },
+      {
+        "id": "966bcf8e7aa1fe1ed8f9e34f881ec952fa798c0dda64f8bc78918e6b359073a0",
+        "name": "nifty_shirley",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:15.000Z"
+      },
+      {
+        "id": "04d540eb96529a29c212f341ab4792b6813580cf00f00c7a9603480f9f318cc7",
+        "name": "tender_joliot",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:15.000Z"
+      },
+      {
+        "id": "f1abd9c3c388ea40b86bfb56298e9033d47270899650565b186b01d0876a1cf6",
+        "name": "strange_jones",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:16.000Z"
+      },
+      {
+        "id": "be64bf7d308afb61fe87cd44b44732adf5bd1742de320a3e9e1997a956d70031",
+        "name": "ecstatic_vaughan",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:16.000Z"
+      },
+      {
+        "id": "81f71ae8661684a2e48f12dcb263c0f4f7301707b03d0a92b55b0666b7141351",
+        "name": "busy_shaw",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:17.000Z"
+      },
+      {
+        "id": "1a6d6f4150166798efec62f6866fc674ed12d7325781792a6ae11c2e73896512",
+        "name": "sleepy_wing",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:18.000Z"
+      },
+      {
+        "id": "86c07a767b346776fc48c3fe65db235211d447e170a24956841698a1653e80de",
+        "name": "nostalgic_darwin",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:19.000Z"
+      },
+      {
+        "id": "03351fd80c717aa4947379aef46a8450d74b2288747f786013df5e7be446d313",
+        "name": "gifted_euler",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:26.000Z"
+      },
+      {
+        "id": "dd78c100e7e4b085e8217c2d7fe7f6a78cc5d93e5ac9aaee6e9f41fcad0732b2",
+        "name": "sweet_hamilton",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:27.000Z"
+      },
+      {
+        "id": "876014563acc3928db70ed85974f0985248fbe896c07daf33eb7c44d7e3ebbc4",
+        "name": "objective_bartik",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:28.000Z"
+      },
+      {
+        "id": "3cfcd0da2ff876eca5a9cfbdc2b6cff3936a01433b11753ea072319627a934d0",
+        "name": "nostalgic_fermi",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:29.000Z"
+      },
+      {
+        "id": "b0dfc81c87098938595b4a1316c11ba6b00311c22fa2558bca1238df0bd44ab2",
+        "name": "condescending_kapitsa",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:29.000Z"
+      },
+      {
+        "id": "7d8401180aaae7610c1b2b7f008a641a6a5c2025e683a46667cb9de5f0d3bc6e",
+        "name": "infallible_dhawan",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:30.000Z"
+      },
+      {
+        "id": "b651eb6c9f1bf7351115984d58ea1ae7151ae4a8a5a71977f7fa91e464e2af53",
+        "name": "tender_haibt",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:31.000Z"
+      },
+      {
+        "id": "8403b902c9e18200e60927c9db863d460dfca201a2484ad51013775f836a6757",
+        "name": "bold_bardeen",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:32.000Z"
+      },
+      {
+        "id": "8bf56feedb582aad1fd50abe8fcb889a7851a7ae4bf98865126a6a81186f8701",
+        "name": "sharp_grothendieck",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:33.000Z"
+      },
+      {
+        "id": "9f1988eea5dfbda947c905b78057bf1b5e4e8d3c76f5b6f354e5071a8cbbac5e",
+        "name": "inspiring_stonebraker",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:46:34.000Z"
+      },
+      {
+        "id": "4e41b9df19f0f5b7844fdf81b1b2c27573628d0946e233ec629b296f564a8960",
+        "name": "distracted_proskuriakova",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:11.000Z"
+      },
+      {
+        "id": "5797a236a0c0b42d492bd0dfbe5e2a93c86f8b8fce69ddea1821cb63b816dbc8",
+        "name": "awesome_rhodes",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:12.000Z"
+      },
+      {
+        "id": "a15cb34ad4a79ca0fea53eb5e53e1876df2844f0ed88ad72d0baf1d46caf81d5",
+        "name": "cranky_feistel",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:13.000Z"
+      },
+      {
+        "id": "7d6a657a3c0e7d7d1abceb30bae56231621f00d857ef75bb253920d0d01d7ca9",
+        "name": "silly_turing",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:14.000Z"
+      },
+      {
+        "id": "7efb8fe29d28594c7ba8c75e86021b10a2d06b80525a34471592352337bcef19",
+        "name": "upbeat_newton",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:14.000Z"
+      },
+      {
+        "id": "43ae7a72c0e0e5b85e536c64678a3916876068df0494b5f21617a519a55fa305",
+        "name": "relaxed_banzai",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:15.000Z"
+      },
+      {
+        "id": "f809e430f06c65bff5dc412da8f00a7a27b7680a767892da628f4d0f58697e44",
+        "name": "eloquent_davinci",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:16.000Z"
+      },
+      {
+        "id": "ba0bad0945e73d1720c281f1dc57b650e12ccdf69efca2658078e63ffc4bd125",
+        "name": "relaxed_mcnulty",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:17.000Z"
+      },
+      {
+        "id": "21804b636a236e0d4e794eb9b7fb711f27d3fc13e55205c2c016d534300ad213",
+        "name": "boring_yonath",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:18.000Z"
+      },
+      {
+        "id": "b03fed9ec5a0edffc0a927d706f294b8cdb5662f48ba597a3af8bbfe5687c06a",
+        "name": "suspicious_zhukovsky",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:19.000Z"
+      },
+      {
+        "id": "db3855faf59764881b2e59f72497ec2467c8ad9ebd33bd77df644c088431734f",
+        "name": "gifted_kare",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:19.000Z"
+      },
+      {
+        "id": "b1df598f6c402a0446c3be6d50a8dfff3f7b40d04f3f10e79c80623edd39786f",
+        "name": "zealous_bhabha",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:20.000Z"
+      },
+      {
+        "id": "aca71ecbfd4f647b8bc5cfb011bad096805f54319fb886cb17a452d5fac4f55a",
+        "name": "heuristic_proskuriakova",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:21.000Z"
+      },
+      {
+        "id": "69402dbf1d0040f0f5dd24f4bd561f3615e85d656124a11e1166acddc1d99844",
+        "name": "fervent_feistel",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:22.000Z"
+      },
+      {
+        "id": "fe7dc5ce0eaea55c57d3b014a8c4e748b6b2c6dd01e348fa42d24f75d77c8f3c",
+        "name": "elegant_villani",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:23.000Z"
+      },
+      {
+        "id": "92b7ae4772a650d21ae331cbc333b174cad071c587bde096a063170ce62f3e04",
+        "name": "friendly_mclaren",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:24.000Z"
+      },
+      {
+        "id": "83a1df908f6edef5c289a7e265e9e1e8e4ef2894f76554068a8740de40cf4b77",
+        "name": "angry_swartz",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:25.000Z"
+      },
+      {
+        "id": "efb5ba95222062a7bb421d112e9d94da69f80ac44861891ef66698f1f8ae9288",
+        "name": "sleepy_murdock",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:25.000Z"
+      },
+      {
+        "id": "0a1c507aec0d21530bdc81c7dd10bab3b8a5f617018b42e6fafe45dd18acafe8",
+        "name": "sharp_einstein",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:26.000Z"
+      },
+      {
+        "id": "205d8f8d19d35cf563cdc674d5cc3e38aad9c7d13b4d531232b90516537613cd",
+        "name": "quirky_hellman",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:27.000Z"
+      },
+      {
+        "id": "4add2d5de6a34664334433935d5a351e46a6327cc46f65a7b29ac612ebce6b95",
+        "name": "bold_vaughan",
+        "image": "redis:8.10.2",
+        "session": "d0b362d0-bb33-459f-90df-f7c8e9b1ab9b",
+        "createdAtUtc": "2026-10-20T11:47:28.000Z"
+      },
+      {
+        "id": "c3a9c7967168224ed8ce863b2ccc175dee91a5a7fccbb2f2907b5310e6339fdb",
+        "name": "testcontainers-ryuk-77f8b103-f698-4dbe-b8c2-feb04a41099a",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "77f8b103-f698-4dbe-b8c2-feb04a41099a",
+        "createdAtUtc": "2026-10-20T11:47:52.000Z"
+      },
+      {
+        "id": "4298f5d86fa476aaf20bec85883e1c525ea45d4a0c6a8cd328c40885adac6bdb",
+        "name": "vigorous_allen",
+        "image": "postgres:18.6",
+        "session": "77f8b103-f698-4dbe-b8c2-feb04a41099a",
+        "createdAtUtc": "2026-10-20T11:47:54.000Z"
+      },
+      {
+        "id": "aab141f50e68281a87733118a062c80d9dd417286034d38ea9d5bc02a53ff4f4",
+        "name": "fervent_margulis",
+        "image": "postgres:18.6",
+        "session": "77f8b103-f698-4dbe-b8c2-feb04a41099a",
+        "createdAtUtc": "2026-10-20T11:47:54.000Z"
+      },
+      {
+        "id": "aadca4bb3b20937ed6a3852790f91c12649f14f609621b465bcb5a78dcdd6350",
+        "name": "exciting_goldwasser",
+        "image": "postgres:18.6",
+        "session": "77f8b103-f698-4dbe-b8c2-feb04a41099a",
+        "createdAtUtc": "2026-10-20T11:47:57.000Z"
+      },
+      {
+        "id": "16061c9f2eaa3b4b3f8c8bdeedd30655013ec96085fefc32393bf53f7c5bac48",
+        "name": "thirsty_dhawan",
+        "image": "redis:8.10.2",
+        "session": "77f8b103-f698-4dbe-b8c2-feb04a41099a",
+        "createdAtUtc": "2026-10-20T11:47:58.000Z"
+      },
+      {
+        "id": "baf39ca971fcdbcad6f078a2c34e443d890c34d9bb45f3d569e9831cc1a76731",
+        "name": "zen_mirzakhani",
+        "image": "redis:8.10.2",
+        "session": "77f8b103-f698-4dbe-b8c2-feb04a41099a",
+        "createdAtUtc": "2026-10-20T11:48:04.000Z"
+      },
+      {
+        "id": "ae95d8d050efeb94749dff41dc6281144069309a9563af0b2943d49580f3c3ab",
+        "name": "testcontainers-ryuk-7d738f07-d069-4f30-a7cb-377a3cc44d79",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "7d738f07-d069-4f30-a7cb-377a3cc44d79",
+        "createdAtUtc": "2026-10-20T11:48:13.000Z"
+      },
+      {
+        "id": "3e993ea5bf17b26ed778b3413b7dbba7fe0fd3f6c69810c2ae20a634791d4f2a",
+        "name": "focused_bouman",
+        "image": "redis:8.10.2",
+        "session": "7d738f07-d069-4f30-a7cb-377a3cc44d79",
+        "createdAtUtc": "2026-10-20T11:48:15.000Z"
+      },
+      {
+        "id": "ad97cb690f78abc6ca7c89f41a7c5dd80d36d6a1f18a3d9fa5551e1ecf3b5214",
+        "name": "gallant_stonebraker",
+        "image": "postgres:18.6",
+        "session": "7d738f07-d069-4f30-a7cb-377a3cc44d79",
+        "createdAtUtc": "2026-10-20T11:48:15.000Z"
+      },
+      {
+        "id": "f2363dcd74c60a4dfe45f8f78017b7f92a1dbcd835d95b0485b15b3482c1ec0b",
+        "name": "sad_snyder",
+        "image": "redis:8.10.2",
+        "session": "7d738f07-d069-4f30-a7cb-377a3cc44d79",
+        "createdAtUtc": "2026-10-20T11:48:21.000Z"
+      },
+      {
+        "id": "f1f34815a335f517b6e6aaca7001a1bbabcab4a50f14d6a545d9caa47e8dda30",
+        "name": "jovial_bardeen",
+        "image": "redis:8.10.2",
+        "session": "7d738f07-d069-4f30-a7cb-377a3cc44d79",
+        "createdAtUtc": "2026-10-20T11:48:32.000Z"
+      },
+      {
+        "id": "4a8e6a6c446986b59046a86283267d1a081451c0e583784028ce272cc64b7723",
+        "name": "testcontainers-ryuk-63ecb0f0-d94d-443c-b293-f48ee3365d5f",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "63ecb0f0-d94d-443c-b293-f48ee3365d5f",
+        "createdAtUtc": "2026-10-20T11:48:54.000Z"
+      },
+      {
+        "id": "c95715d991a90d9eb58f171906fe819098ded9c3e0348cde7de5299010b8d2de",
+        "name": "eager_dewdney",
+        "image": "postgres:18.6",
+        "session": "63ecb0f0-d94d-443c-b293-f48ee3365d5f",
+        "createdAtUtc": "2026-10-20T11:48:55.000Z"
+      },
+      {
+        "id": "9afc50e680eed860e032f86943702727c824d522a220e331d7986a706aefde73",
+        "name": "testcontainers-ryuk-d973ddaa-9127-4982-ba4f-19a892a2bd30",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "d973ddaa-9127-4982-ba4f-19a892a2bd30",
+        "createdAtUtc": "2026-10-20T11:49:01.000Z"
+      },
+      {
+        "id": "e23297e390bf4af510bbeeb099e4069760393dc6bdcfbf0d851206477e597f97",
+        "name": "zen_knuth",
+        "image": "postgres:18.6",
+        "session": "d973ddaa-9127-4982-ba4f-19a892a2bd30",
+        "createdAtUtc": "2026-10-20T11:49:03.000Z"
+      },
+      {
+        "id": "2a23c7d592be643d6bf9d50df2fedbf033d48e334e8768317082648e6fd948b3",
+        "name": "nifty_feynman",
+        "image": "postgres:18.6",
+        "session": "d973ddaa-9127-4982-ba4f-19a892a2bd30",
+        "createdAtUtc": "2026-10-20T11:49:03.000Z"
+      },
+      {
+        "id": "1ae645e44b4b084807bbfb0e8773e1f376230abbc577df28b2e037d7468b3f1f",
+        "name": "distracted_curran",
+        "image": "postgres:18.6",
+        "session": "d973ddaa-9127-4982-ba4f-19a892a2bd30",
+        "createdAtUtc": "2026-10-20T11:49:03.000Z"
+      },
+      {
+        "id": "fd64d6059141260d26bfc5687c07d907e1a9b3d5cd1e7ec585b4cc7d52d55477",
+        "name": "nifty_mccarthy",
+        "image": "postgres:18.6",
+        "session": "d973ddaa-9127-4982-ba4f-19a892a2bd30",
+        "createdAtUtc": "2026-10-20T11:49:03.000Z"
+      },
+      {
+        "id": "aa72f721a9510cc616c85d29be28f911fca9218d16a5b30f478321a47e7426da",
+        "name": "testcontainers-ryuk-f24c9a88-ae7e-4ae9-9744-8041ee42121e",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "f24c9a88-ae7e-4ae9-9744-8041ee42121e",
+        "createdAtUtc": "2026-10-20T11:49:18.000Z"
+      },
+      {
+        "id": "ddcd28176f0ba5ec8ad079b1716f87259ce34236db8a0e52e6a94b617dbb1f8c",
+        "name": "ecstatic_dewdney",
+        "image": "postgres:18.6",
+        "session": "f24c9a88-ae7e-4ae9-9744-8041ee42121e",
+        "createdAtUtc": "2026-10-20T11:49:19.000Z"
+      },
+      {
+        "id": "3f20a6ac4f175272e1190a20c7fc3a87ce9b869409ba234a8f14008c5921c888",
+        "name": "festive_snyder",
+        "image": "postgres:18.6",
+        "session": "f24c9a88-ae7e-4ae9-9744-8041ee42121e",
+        "createdAtUtc": "2026-10-20T11:49:19.000Z"
+      },
+      {
+        "id": "ee15ad77d9508e0627c9ff751c3f725f32fd469c6ad0590f849c65b45958ebfd",
+        "name": "pedantic_visvesvaraya",
+        "image": "postgres:18.6",
+        "session": "f24c9a88-ae7e-4ae9-9744-8041ee42121e",
+        "createdAtUtc": "2026-10-20T11:49:19.000Z"
+      },
+      {
+        "id": "fe4aad53ae3fb767ed2ae863a323371344570734bd093e0ed5253dd2e713cc74",
+        "name": "stupefied_mendeleev",
+        "image": "postgres:18.6",
+        "session": "f24c9a88-ae7e-4ae9-9744-8041ee42121e",
+        "createdAtUtc": "2026-10-20T11:49:23.000Z"
+      },
+      {
+        "id": "ebb244512f2ca4fb1d158a3efd3106136b10025ccf12daa8e706c1783ad33a36",
+        "name": "sharp_ride",
+        "image": "postgres:18.6",
+        "session": "f24c9a88-ae7e-4ae9-9744-8041ee42121e",
+        "createdAtUtc": "2026-10-20T11:49:26.000Z"
+      },
+      {
+        "id": "dc424726f0339cc8132f0acede02189b09546f4ef52aa79d212e782aee6d60f4",
+        "name": "dreamy_lovelace",
+        "image": "redis:8.10.2",
+        "session": "f24c9a88-ae7e-4ae9-9744-8041ee42121e",
+        "createdAtUtc": "2026-10-20T11:49:29.000Z"
+      },
+      {
+        "id": "cb59fa250a136c184da07c7adbeffaf5ca8ab703e0613ddd5145c4cdb8e8cc9e",
+        "name": "testcontainers-ryuk-eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:49:36.000Z"
+      },
+      {
+        "id": "12165413b92530b7673c4326ce3bbab1f67bef953a6a15a28c3c051484fcc332",
+        "name": "xenodochial_poitras",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:49:37.000Z"
+      },
+      {
+        "id": "803807d38d5017c9cc7761520b17c680c3de110231e7f395f789db021618b263",
+        "name": "dreamy_fermat",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:49:37.000Z"
+      },
+      {
+        "id": "9d909721277dbfc5f7a7ccb70878e0ab32e4d53581561f496dac80dd68d4fd4a",
+        "name": "recursing_bartik",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:49:45.000Z"
+      },
+      {
+        "id": "7e1c3f698ddb0ad826f01d85dc970b99c26f56387d9c4444c5bfb46b3ab6f25c",
+        "name": "nifty_goodall",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:49:50.000Z"
+      },
+      {
+        "id": "142397e6ffae20d994527a4ac3be0703f359ce710bc878b5ccf76abc7fe18d8d",
+        "name": "affectionate_raman",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:49:58.000Z"
+      },
+      {
+        "id": "0e1e4110d4fb413f1ec7185f6e14b7c8571f80779b32b8470f872ef53c83b328",
+        "name": "stoic_fermi",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:50:02.000Z"
+      },
+      {
+        "id": "fd6e251c129b70c51720cc5a77d4843b859d6a03ed9bd4506e0e97f7e1f1b4b1",
+        "name": "elated_visvesvaraya",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:50:06.000Z"
+      },
+      {
+        "id": "989b18ba0c6a10d233117c296493b58317dd24d30bcbf90db77ee30f2b4ca5be",
+        "name": "optimistic_lichterman",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:50:10.000Z"
+      },
+      {
+        "id": "62851a9a107ea1ec9053705f3556ab656a225a2545404a11d9a8df3c326ae51d",
+        "name": "distracted_visvesvaraya",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:50:13.000Z"
+      },
+      {
+        "id": "872d7b33f2f64d2e4d5b97b5dca1a61da542406a1de603a4ecb7c0875ed1869c",
+        "name": "funny_lewin",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:50:17.000Z"
+      },
+      {
+        "id": "503acbea640873369c4a4976a5a88542cc643de34bdc9f971d34ce5b8b4c8ec7",
+        "name": "heuristic_benz",
+        "image": "postgres:18.6",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:50:32.000Z"
+      },
+      {
+        "id": "fc411cfb632967fa18c5bf2a3460fd07e0f5279bc38365ea9c1127ac810b9da6",
+        "name": "practical_bassi",
+        "image": "rabbitmq:4.3.6-management",
+        "session": "eebda953-a962-45d8-9f51-87ad2c9ce959",
+        "createdAtUtc": "2026-10-20T11:50:36.000Z"
+      },
+      {
+        "id": "77c2f358bdf161e8fcae90933f40414e9cb1447caff567f836972498b7468af3",
+        "name": "testcontainers-ryuk-c453fd46-40a2-4737-9658-4f708b3edb83",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:47.000Z"
+      },
+      {
+        "id": "abe39a5ec87e5f3ac13d1f856bb4cd78d09f8ff485977a49ba868019c8b64432",
+        "name": "sharp_nightingale",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:49.000Z"
+      },
+      {
+        "id": "a2f87f2e2745b108f02817d06a711a0fbb9c39f06e1f6426e398694619370537",
+        "name": "xenodochial_murdock",
+        "image": "postgres:18.6",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:49.000Z"
+      },
+      {
+        "id": "78f69954e05b03cadfb5c0f6dd78f7197d379683cc31974d9783989b6cc565dd",
+        "name": "suspicious_nobel",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:53.000Z"
+      },
+      {
+        "id": "2aad89b6f2cae7ad382264e23ccd1455cdf73405539343037331dc4dcc91f832",
+        "name": "funny_tharp",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:54.000Z"
+      },
+      {
+        "id": "4cfcdb38d33bd19a380babaca6271dde6115a84b224a34f40c5b94240e50fd61",
+        "name": "recursing_ishizaka",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:55.000Z"
+      },
+      {
+        "id": "d7392559dd1d8888caab17e392a6ebcd1163e873bbf7199cd5d627408ac9d442",
+        "name": "inspiring_mclean",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:56.000Z"
+      },
+      {
+        "id": "a3f59123b99a4bd8d137fd4fb7295c398df902c530ad500e06863e2d1539e19c",
+        "name": "pensive_bassi",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:56.000Z"
+      },
+      {
+        "id": "eb6fa0b934ec9981d0469a747d054d722142ff8a0aec6075063d8769ec73f354",
+        "name": "fervent_austin",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:57.000Z"
+      },
+      {
+        "id": "ff02032bbb78728ecae51e9ad1ce4be3e37ce44b9c12c220dc31d3588c09f012",
+        "name": "condescending_cerf",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:57.000Z"
+      },
+      {
+        "id": "59e3e84fe0b432cf47cebcb00e3c80312ddc7d39eb0b7526c36234b016dc6066",
+        "name": "reverent_feynman",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:58.000Z"
+      },
+      {
+        "id": "69fce1a6a1610f5ee775979ec1054d8a07d62c4602a6c553be0628f34ea61d98",
+        "name": "practical_hawking",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:50:59.000Z"
+      },
+      {
+        "id": "5030d40e9fb40701c446000ebd8fff7f9f45ffd4d008969169e2a99f86715c48",
+        "name": "thirsty_tesla",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:06.000Z"
+      },
+      {
+        "id": "3a265df241968ce893e11b5970d53212fecefe504a2af9a34633c3df4066b2c1",
+        "name": "intelligent_wilbur",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:07.000Z"
+      },
+      {
+        "id": "72af5dcb9fa9d3d3700308c98cc712e09ab20f45dda6c7813776f21bcf82fca9",
+        "name": "laughing_ellis",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:08.000Z"
+      },
+      {
+        "id": "03f179a003a15628ac78c2de9ebf90d3d7d47fd6a211780d7f3d9567b230bb06",
+        "name": "trusting_colden",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:08.000Z"
+      },
+      {
+        "id": "744eab980597eedf544793d97042234925cfc98b550b0026ab2a0ce16ae0b00a",
+        "name": "festive_edison",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:09.000Z"
+      },
+      {
+        "id": "3de1be0c1ad2827f9a124b784573fe37c2af235b89e986c64212ed932f87ad69",
+        "name": "eager_wescoff",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:10.000Z"
+      },
+      {
+        "id": "f793107cda81c1020cca2b2bd344d39ca311ccff89635818245d452ae75b8510",
+        "name": "silly_jepsen",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:11.000Z"
+      },
+      {
+        "id": "19036a87572c86afe2da42aad873c5c44285519a8ca5d997790774b293fbe1f1",
+        "name": "angry_chaplygin",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:12.000Z"
+      },
+      {
+        "id": "261506e64d402c8da5ae71b44ff9f791697768e3db8e6a9cc53a37c6222adf97",
+        "name": "fervent_khorana",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:13.000Z"
+      },
+      {
+        "id": "14d84eb32638e6ca6fda4b9fa635a0180945da2ef065998af82214607f7d2e26",
+        "name": "pedantic_mendeleev",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:14.000Z"
+      },
+      {
+        "id": "e02d69d81bf76c63ce71c52a6a264c1498b274084ce9011d2fd4ad66829bf8f3",
+        "name": "fervent_pascal",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:51.000Z"
+      },
+      {
+        "id": "c692c8f8a44b5becbb93e1df000b8991a197cfb001f0cd1c15fb5e3791230387",
+        "name": "jovial_gould",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:52.000Z"
+      },
+      {
+        "id": "a8d97d7d0a5333d965c6f959ff6317b573ae930e7cf89347b315437a76dcad9a",
+        "name": "competent_allen",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:53.000Z"
+      },
+      {
+        "id": "01baf8409072c997189e0d89eb519335402e5942c8715a184a5bf824da9175e3",
+        "name": "inspiring_feynman",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:54.000Z"
+      },
+      {
+        "id": "ec1c11066e607d6d5214d82757449d15d6116ab5b3bc9a1a4b66761bb6f21b14",
+        "name": "relaxed_cray",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:55.000Z"
+      },
+      {
+        "id": "b8fc59c4bc840bccb9750d4ad840b90cbc7dada05464134b108c60338fdcbcc4",
+        "name": "nice_volhard",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:55.000Z"
+      },
+      {
+        "id": "e23d4f05d1be34e4d0e5cdc1188791ae2872ace9704c337d38e34de9dcd3f577",
+        "name": "brave_hopper",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:56.000Z"
+      },
+      {
+        "id": "2286e21dc92d937544aba35a3bee6ce64ef307fcceb98b018c7a122deb56fb70",
+        "name": "exciting_easley",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:57.000Z"
+      },
+      {
+        "id": "2bfe3db38ae8782604a5b68371d805ea6d4a3773edfe5b123bf67507c6ad9dda",
+        "name": "condescending_fermi",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:58.000Z"
+      },
+      {
+        "id": "f59be22e998cfd2df5eff00ac112fb5a9956527c75e1a46ad207d182241edeea",
+        "name": "elastic_benz",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:51:59.000Z"
+      },
+      {
+        "id": "7f81b34ecc5a2a77da29eab1690d6cd976dfc944cdba87139bf4b6d24ddca957",
+        "name": "sad_shamir",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:00.000Z"
+      },
+      {
+        "id": "24331b1f838c0cf76544d9d4a401039c5a9652fc7260b4d17e35950d31690173",
+        "name": "charming_chebyshev",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:00.000Z"
+      },
+      {
+        "id": "d7ce5974c3ba0a73878abc23d58c95134aa5e896cf7133d5972894caab07b653",
+        "name": "epic_liskov",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:01.000Z"
+      },
+      {
+        "id": "04aa82e38937ec4c770636a398a479e1f4334fd6c1a5722c82ad227863de0ab4",
+        "name": "hardcore_lehmann",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:02.000Z"
+      },
+      {
+        "id": "d3df6c768e3cec77aef97e9302f739db8c682ebf1b7c1461fad38ea1fe437f35",
+        "name": "boring_elgamal",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:03.000Z"
+      },
+      {
+        "id": "a4eaf2c685e8b6757a22ce947388b564defb67e1664be84f41bd4fc05c146e2f",
+        "name": "infallible_clarke",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:04.000Z"
+      },
+      {
+        "id": "a9abf94144d0f9e7b1de1ff0433da3975d7d3cc4ff24ec60512d4464617547a8",
+        "name": "loving_raman",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:05.000Z"
+      },
+      {
+        "id": "04d8b73b16c95a34f699152045e300fe3dab302c8550cc4fb6fcfeeb741d7d1a",
+        "name": "nostalgic_dirac",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:06.000Z"
+      },
+      {
+        "id": "24b34f12ea8758474ca1d80f42750fc2ea2379cb5dd12fc2fc8383a5b5e2c83e",
+        "name": "trusting_mendeleev",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:07.000Z"
+      },
+      {
+        "id": "871645faf19c23273f0b4709f814d2ba8806a0820165852eaae54a349d1aab58",
+        "name": "interesting_haslett",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:08.000Z"
+      },
+      {
+        "id": "5cd5dc9c2c977ec1bf19552fdbbb91946a9a991aa400b9a6ce801ca796d2d752",
+        "name": "hardcore_faraday",
+        "image": "redis:8.10.2",
+        "session": "c453fd46-40a2-4737-9658-4f708b3edb83",
+        "createdAtUtc": "2026-10-20T11:52:09.000Z"
+      },
+      {
+        "id": "9aa5689f46fcb8a82de42e7a4dc54ac8c0644495dcfba10ec1d96ad22886b281",
+        "name": "testcontainers-ryuk-331978b2-a155-40e9-8c41-041498f281bb",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "331978b2-a155-40e9-8c41-041498f281bb",
+        "createdAtUtc": "2026-10-20T11:52:35.000Z"
+      },
+      {
+        "id": "987027e302c3064e90e5a03598f025def40ba0bccb32b0698b2ef12fad709013",
+        "name": "peaceful_knuth",
+        "image": "postgres:18.6",
+        "session": "331978b2-a155-40e9-8c41-041498f281bb",
+        "createdAtUtc": "2026-10-20T11:52:36.000Z"
+      },
+      {
+        "id": "11e75a19a95d8ac9d862ded7a8d1f7f86ba9d88be6546066c3cbe2c9b1551d8c",
+        "name": "cranky_boyd",
+        "image": "postgres:18.6",
+        "session": "331978b2-a155-40e9-8c41-041498f281bb",
+        "createdAtUtc": "2026-10-20T11:52:36.000Z"
+      },
+      {
+        "id": "2d9ae94ef64c79805e44694b326d11ec6bcd5637f655e85799962be0214123d1",
+        "name": "strange_euler",
+        "image": "postgres:18.6",
+        "session": "331978b2-a155-40e9-8c41-041498f281bb",
+        "createdAtUtc": "2026-10-20T11:52:39.000Z"
+      },
+      {
+        "id": "0a2ce6101c1119d4baecc072b16e55f1a2d6bdecd2e8ad81fd31650a7b0f6545",
+        "name": "hardcore_feistel",
+        "image": "redis:8.10.2",
+        "session": "331978b2-a155-40e9-8c41-041498f281bb",
+        "createdAtUtc": "2026-10-20T11:52:40.000Z"
+      },
+      {
+        "id": "3a25db7a977eeb1015e0a998ab6b2501adec3c6e945091b256cb370f029a3b1a",
+        "name": "agitated_wozniak",
+        "image": "redis:8.10.2",
+        "session": "331978b2-a155-40e9-8c41-041498f281bb",
+        "createdAtUtc": "2026-10-20T11:52:46.000Z"
+      },
+      {
+        "id": "25c5e39797b6926dc6c7bd5c5597615d77e2b21cebae4075c9403477c3c0eeb1",
+        "name": "testcontainers-ryuk-65703dcf-4b56-461d-94ac-17af58951f68",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "65703dcf-4b56-461d-94ac-17af58951f68",
+        "createdAtUtc": "2026-10-20T11:52:56.000Z"
+      },
+      {
+        "id": "66c84f6db285db07c7d3ee678c637c639db22566a3f7d288d84771e2e2a98f3a",
+        "name": "elastic_lamport",
+        "image": "redis:8.10.2",
+        "session": "65703dcf-4b56-461d-94ac-17af58951f68",
+        "createdAtUtc": "2026-10-20T11:52:57.000Z"
+      },
+      {
+        "id": "e91279584bdc097c1cf06ff6661d5cbfc1149459c5e3d30e172b242e595c89c9",
+        "name": "relaxed_galois",
+        "image": "postgres:18.6",
+        "session": "65703dcf-4b56-461d-94ac-17af58951f68",
+        "createdAtUtc": "2026-10-20T11:52:57.000Z"
+      },
+      {
+        "id": "fe306b2e37ba17562a3200b4d51d9575e77c3950d4160de6c97cdee0756ece47",
+        "name": "thirsty_matsumoto",
+        "image": "redis:8.10.2",
+        "session": "65703dcf-4b56-461d-94ac-17af58951f68",
+        "createdAtUtc": "2026-10-20T11:53:03.000Z"
+      },
+      {
+        "id": "682850c2bd2779ece0ba8f3843d8751a4a79d97a2b384a856310d740590a9d8a",
+        "name": "reverent_meninsky",
+        "image": "redis:8.10.2",
+        "session": "65703dcf-4b56-461d-94ac-17af58951f68",
+        "createdAtUtc": "2026-10-20T11:53:15.000Z"
+      },
+      {
+        "id": "c05ee9b47bf3b3f763112c82f2b8c886764b3f5d429d670bb10455f703b5b20b",
+        "name": "testcontainers-ryuk-1d4f8dbb-4d61-4309-ac8a-6f232befd17f",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "1d4f8dbb-4d61-4309-ac8a-6f232befd17f",
+        "createdAtUtc": "2026-10-20T11:53:36.000Z"
+      },
+      {
+        "id": "7c107eab1b2ce18a7c506d3159501daf6d3e1b26c048f38c756fd4963b4b00eb",
+        "name": "priceless_elion",
+        "image": "postgres:18.6",
+        "session": "1d4f8dbb-4d61-4309-ac8a-6f232befd17f",
+        "createdAtUtc": "2026-10-20T11:53:38.000Z"
+      },
+      {
+        "id": "0c9a669266625da9ff56468f60abac85d0202cc75b8a3a7c8c1e259bcf4b50ed",
+        "name": "testcontainers-ryuk-5efe492b-f542-4e24-bbe1-0575d1f84bc2",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "5efe492b-f542-4e24-bbe1-0575d1f84bc2",
+        "createdAtUtc": "2026-10-20T11:53:44.000Z"
+      },
+      {
+        "id": "e24b88b1abd3350670a1208287ac6484e7830be56ea154a01bed368f5945d113",
+        "name": "wizardly_wu",
+        "image": "postgres:18.6",
+        "session": "5efe492b-f542-4e24-bbe1-0575d1f84bc2",
+        "createdAtUtc": "2026-10-20T11:53:45.000Z"
+      },
+      {
+        "id": "c9b664ed132f582a5184f3072b75dbd813b3b2567dd08c0d208e045fcc72541b",
+        "name": "quizzical_poincare",
+        "image": "postgres:18.6",
+        "session": "5efe492b-f542-4e24-bbe1-0575d1f84bc2",
+        "createdAtUtc": "2026-10-20T11:53:45.000Z"
+      },
+      {
+        "id": "68d025f0a8d6fc816334e93e74340308f6d149d1c9016f09c174b2e956cc1b85",
+        "name": "inspiring_beaver",
+        "image": "postgres:18.6",
+        "session": "5efe492b-f542-4e24-bbe1-0575d1f84bc2",
+        "createdAtUtc": "2026-10-20T11:53:45.000Z"
+      },
+      {
+        "id": "6e78b73c46ca1a9d92c55bcf582c5f6790bceda9b2c73294e2185279a50142d1",
+        "name": "nervous_franklin",
+        "image": "postgres:18.6",
+        "session": "5efe492b-f542-4e24-bbe1-0575d1f84bc2",
+        "createdAtUtc": "2026-10-20T11:53:45.000Z"
+      },
+      {
+        "id": "1f0889c2843874b18b6a8cec6e607b7277601fee3d47901abaa21baa877a8089",
+        "name": "testcontainers-ryuk-e2e205d4-6128-40f2-969b-8e97fe3f7b1a",
+        "image": "testcontainers/ryuk:0.14.0@sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0",
+        "session": "e2e205d4-6128-40f2-969b-8e97fe3f7b1a",
+        "createdAtUtc": "2026-10-20T11:54:00.000Z"
+      },
+      {
+        "id": "93a15be346b204a44ad634e267c0c850207e6c76e2e4b03921875df155c45671",
+        "name": "tender_herschel",
+        "image": "postgres:18.6",
+        "session": "e2e205d4-6128-40f2-969b-8e97fe3f7b1a",
+        "createdAtUtc": "2026-10-20T11:54:02.000Z"
+      },
+      {
+        "id": "ef2a2397eca7d5b94e79fc89ccac0a4c8fcdb324d31ea449494683ab76a6ee50",
+        "name": "goofy_wozniak",
+        "image": "postgres:18.6",
+        "session": "e2e205d4-6128-40f2-969b-8e97fe3f7b1a",
+        "createdAtUtc": "2026-10-20T11:54:02.000Z"
+      },
+      {
+        "id": "31fd5ca83f85055af5a63ee080db4e8f5a9f9b92c32d0ab60c5d2537a97a9d01",
+        "name": "zealous_feistel",
+        "image": "postgres:18.6",
+        "session": "e2e205d4-6128-40f2-969b-8e97fe3f7b1a",
+        "createdAtUtc": "2026-10-20T11:54:02.000Z"
+      },
+      {
+        "id": "7e9f189aeb3458653f0055fd7aa06a0f804d39f014966936dc4f248d7188db2a",
+        "name": "nostalgic_wiles",
+        "image": "postgres:18.6",
+        "session": "e2e205d4-6128-40f2-969b-8e97fe3f7b1a",
+        "createdAtUtc": "2026-10-20T11:54:05.000Z"
+      },
+      {
+        "id": "c53ba427252a0f771b0c813c48c96d6c919e8b83bc75c47803384eef26ff2442",
+        "name": "wonderful_chandrasekhar",
+        "image": "postgres:18.6",
+        "session": "e2e205d4-6128-40f2-969b-8e97fe3f7b1a",
+        "createdAtUtc": "2026-10-20T11:54:08.000Z"
+      },
+      {
+        "id": "4edbcafa49f5406661bfa3d4f1ed094b7532f52692cf2973e84bfa60a631be19",
+        "name": "admiring_ride",
+        "image": "redis:8.10.2",
+        "session": "e2e205d4-6128-40f2-969b-8e97fe3f7b1a",
+        "createdAtUtc": "2026-10-20T11:54:10.000Z"
+      }
+    ]
+  },
+  "repair": {
+    "initialCandidateTree": "dfcd5db43be115de1c9b9ee70968a8cc242f3979",
+    "previousBuildTestedTree": "5aa28c2f6d7acb622891df238fe031b0e5d7b461",
+    "originalIndependentVerdict": "INDEPENDENT_W8_REVIEW_REPAIR_REQUIRED",
+    "initialEntries": 628,
+    "initialChangedPaths": 23,
+    "baselineManifestSha256": "792f82a47f6905bfa6f7134f0c1ee961b75967b3713e04c3c68c94b72ef7fce8",
+    "reviewerArtifactsUnchanged": true,
+    "red": {
+      "test": "DriverMatching.Integration.ProgressiveAuthorityTests.CancellationCommittedDuringPermissionMustFenceNotObservedRetry",
+      "failed": 1,
+      "effect": "ReserveCalls=1; DriverHistory=1; Result=Reserved",
+      "trx": "D:/ride-hailing-w8-repair-artifacts-F01-F02/red/permission-cancellation-red.trx",
+      "trxSha256": "2ac48e689e372432ea377a01da977ccdbce82293f1a7de79e220eb0036f10628",
+      "logSha256": "9bbf901e846e5653a269e735e9fb4a143e1656b38432d62a5f9610e37b58ab79"
+    },
+    "focused": [
+      {
+        "trx": "D:/ride-hailing-w8-repair-artifacts-F01-F02/focused/driver-matching.trx",
+        "sha256": "ddf1c5528ffd9d110c6284b1e84b206f6c48e5de21cfa2de2c310481404c680e"
+      },
+      {
+        "trx": "D:/ride-hailing-w8-repair-artifacts-F01-F02/focused/matching-progressive.trx",
+        "sha256": "21012e0f51e8b49abb6fc4d9c751b5b79f615cab2eb22581a5b7bfcbab07c291"
+      }
+    ],
+    "repairedProductionPath": "backend/src/Services/Matching/Application/MatchingReservationExecutionService.cs",
+    "beforeProductionBlob": "dd233e27272fabf955b1086db50e6af5387e51b3",
+    "afterProductionBlob": "8e57ecc494ec3c9403b7e512c1b8f06a3fb74a2a",
+    "fullReportFileAvailability": "No standalone independent report located in supplied reviewer directory; reproduction and authorized findings read."
+  }
+}
