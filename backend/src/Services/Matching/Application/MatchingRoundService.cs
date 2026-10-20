@@ -198,6 +198,7 @@ public sealed class MatchingRoundService
         try
         {
             await using var db = new MatchingDbContext(_dbOptions);
+            await using var read = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
             var round = await db.MatchingRounds
                 .AsNoTracking()
                 .SingleOrDefaultAsync(r => r.TripId == tripId && r.MatchingRound == matchingRound, ct)
@@ -213,8 +214,13 @@ public sealed class MatchingRoundService
                 .ConfigureAwait(false);
 
             ValidateDenseOrdinals(attempts);
-            var snapshot = ParseSnapshot(round.SnapshotJson);
-            ValidateSnapshotLedgerCoherence(snapshot, attempts);
+            if (round.Progressive)
+                await ProgressiveLedgerValidator.ValidateAsync(db, round, attempts, ct);
+            else
+            {
+                var snapshot = ParseSnapshot(round.SnapshotJson);
+                ValidateSnapshotLedgerCoherence(snapshot, attempts);
+            }
 
             return new MatchingRoundOutcome.CanonicalRound(
                 round.TripId,
