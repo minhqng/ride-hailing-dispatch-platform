@@ -245,6 +245,134 @@ public sealed class TripCleanupE2ETests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Conflicting_payment_operation_never_completes_another_trips_cleanup()
+    {
+        var tripId = Guid.NewGuid();
+        var otherTripId = Guid.NewGuid();
+        var authKey = $"cleanup-collision-{tripId:N}";
+        var otherAuthKey = $"cleanup-other-{otherTripId:N}";
+        var voidKey = VoidKeyFor(authKey);
+        await SeedPaymentAuthorizationAsync(otherAuthKey, otherTripId, 185000, "VND");
+        using var payment = _e2e.PaymentHost.CreateClient();
+        using (var otherVoid = await payment.PostAsJsonAsync($"/dev/payment/operations/{voidKey}", new
+        {
+            tripId = otherTripId, operationType = "Void", amountMinor = 185000,
+            currency = "VND", mode = "Success", authorizationOperationKey = otherAuthKey,
+        }))
+            Assert.Equal(HttpStatusCode.OK, otherVoid.StatusCode);
+        var otherOperationBefore = await PaymentOperationJsonAsync(voidKey);
+
+        await SeedPaymentAuthorizationAsync(authKey, tripId, 185000, "VND");
+        await SeedReservedTripAsync(tripId, "cleanup-collision-driver", Guid.NewGuid(), true, authKey);
+        await using var cleanup = await StartCleanupConfiguredTripHostAsync(tripId);
+        Assert.Equal(HttpStatusCode.OK, await CancelRideAsync(cleanup.Client, tripId, previewRider(tripId), 4));
+
+        using (var refusal = await payment.PostAsJsonAsync($"/dev/payment/operations/{voidKey}", new
+        {
+            tripId, operationType = "Void", amountMinor = 185000,
+            currency = "VND", mode = "Success", authorizationOperationKey = authKey,
+        }))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, refusal.StatusCode);
+            var body = await refusal.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST", body.GetProperty("errorCode").GetString());
+        }
+
+        var authority = RealPaymentAuthority();
+        var verdict = await authority.VoidAsync(new(authKey, tripId, 185000, "VND"), CancellationToken.None);
+        Assert.IsType<PaymentVoidVerdict.PermanentFailure>(verdict);
+        Assert.Equal(new TripCleanupDrainSummary(1, 0, 1, 0),
+            await PumpCleanupAsync(cleanup, paymentAuthority: authority));
+        var obligation = await LoadIntentRowAsync(cleanup, tripId, VoidKind, authKey);
+        Assert.Equal((int)TripCleanupExecutionState.PermanentFailure, obligation!.ExecutorState);
+        Assert.Null(obligation.CompletedUtc);
+        Assert.Contains("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST", obligation.LastError);
+
+        using var reconcile = await payment.GetAsync($"/dev/payment/operations/{authKey}/reconcile");
+        reconcile.EnsureSuccessStatusCode();
+        Assert.Equal("AUTHORIZED", (await reconcile.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("outcome").GetString());
+        Assert.Equal(0, await CountConfirmedVoidEffectsAsync(tripId));
+        Assert.Equal(otherOperationBefore, await PaymentOperationJsonAsync(voidKey));
+        Assert.Equal(0, (await PumpCleanupAsync(cleanup, paymentAuthority: authority)).Claimed);
+    }
+
+    [Fact]
+    public async Task Lost_payment_response_replays_the_same_void_and_confirms_only_its_effect()
+    {
+        var tripId = Guid.NewGuid();
+        var authKey = $"cleanup-payment-lost-{tripId:N}";
+        await SeedPaymentAuthorizationAsync(authKey, tripId, 185000, "VND");
+        await SeedReservedTripAsync(tripId, "cleanup-payment-lost-driver", Guid.NewGuid(), true, authKey);
+        await using var cleanup = await StartCleanupConfiguredTripHostAsync(tripId);
+        Assert.Equal(HttpStatusCode.OK, await CancelRideAsync(cleanup.Client, tripId, previewRider(tripId), 4));
+        using var loss = new LoseFirstPaymentResponse(_e2e.PaymentHost.Server.CreateHandler());
+        using var client = new HttpClient(loss) { BaseAddress = new Uri("http://payment-e2e.test/") };
+        var authority = new HttpPaymentVoidAuthority(client);
+
+        Assert.Equal(0, (await PumpCleanupAsync(cleanup, paymentAuthority: authority)).Completed);
+        Assert.Equal(1, await CountConfirmedVoidEffectsAsync(tripId));
+        var committedVoid = await PaymentOperationJsonAsync(VoidKeyFor(authKey));
+        var pending = await LoadIntentRowAsync(cleanup, tripId, VoidKind, authKey);
+        Assert.Equal((int)TripCleanupExecutionState.Executing, pending!.ExecutorState);
+        Assert.Null(pending.CompletedUtc);
+        await using (var expire = cleanup.TripDataSource.CreateCommand(
+            "UPDATE trip_cleanup_intents SET \"ClaimExpiresUtc\" = now() - interval '1 second' WHERE \"TripId\" = @trip"))
+        {
+            expire.Parameters.AddWithValue("trip", tripId);
+            await expire.ExecuteNonQueryAsync();
+        }
+
+        Assert.Equal(1, (await PumpCleanupAsync(cleanup, paymentAuthority: authority)).Completed);
+        var settled = await LoadIntentRowAsync(cleanup, tripId, VoidKind, authKey);
+        Assert.Equal((int)TripCleanupExecutionState.Completed, settled!.ExecutorState);
+        Assert.Equal(2, settled.AttemptCount);
+        Assert.NotNull(settled.CompletedUtc);
+        Assert.IsType<PaymentVoidVerdict.Voided>(await authority.VoidAsync(
+            new(authKey, tripId, 185000, "VND"), CancellationToken.None));
+        Assert.Equal(1, await CountConfirmedVoidEffectsAsync(tripId));
+        Assert.Equal(committedVoid, await PaymentOperationJsonAsync(VoidKeyFor(authKey)));
+        Assert.Equal(3, loss.PostPaths.Count);
+        Assert.All(loss.PostPaths, path => Assert.Equal($"/dev/payment/operations/{VoidKeyFor(authKey)}", path));
+    }
+
+    private sealed class LoseFirstPaymentResponse(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        public List<string> PostPaths { get; } = [];
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var response = await base.SendAsync(request, cancellationToken);
+            if (request.Method == HttpMethod.Post)
+            {
+                PostPaths.Add(request.RequestUri!.AbsolutePath);
+                if (PostPaths.Count == 1)
+                {
+                    response.EnsureSuccessStatusCode();
+                    response.Dispose();
+                    throw new HttpRequestException("Response lost after the real Payment host committed the void.");
+                }
+            }
+            return response;
+        }
+    }
+
+    private async Task<string> PaymentOperationJsonAsync(string key)
+    {
+        await using var source = NpgsqlDataSource.Create(_e2e.PaymentConnectionString);
+        await using var command = source.CreateCommand("SELECT row_to_json(p)::text FROM payment_operations p WHERE operation_key=@key");
+        command.Parameters.AddWithValue("key", key);
+        return (string)(await command.ExecuteScalarAsync())!;
+    }
+
+    private async Task<long> CountConfirmedVoidEffectsAsync(Guid tripId)
+    {
+        await using var source = NpgsqlDataSource.Create(_e2e.PaymentConnectionString);
+        await using var command = source.CreateCommand(
+            "SELECT count(*) FROM payment_operations WHERE trip_id=@trip AND operation_type='Void' AND state='Voided'");
+        command.Parameters.AddWithValue("trip", tripId);
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
+    [Fact]
     public async Task Development_cleanup_wiring_registers_hosted_executor_and_transports()
     {
         await using var cleanup = await StartCleanupConfiguredTripHostAsync(Guid.NewGuid(), enableScheduler: true);
