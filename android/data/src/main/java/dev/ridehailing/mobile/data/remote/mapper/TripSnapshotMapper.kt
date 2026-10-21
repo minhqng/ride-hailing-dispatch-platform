@@ -38,7 +38,9 @@ object TripSnapshotMapper {
             reservationId = dto.reservationId,
             isPaymentAuthorized = dto.isPaymentAuthorized,
             createdAt = dto.createdAt,
-            lastUpdatedAt = dto.lastUpdatedAt
+            lastUpdatedAt = dto.lastUpdatedAt,
+            matchingStage = dto.matchingStage,
+            matchingStatus = dto.matchingStatus
         )
     }
 }

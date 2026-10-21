@@ -6,7 +6,7 @@ Database: trip_db.
 
 Dependencies: BuildingBlocks only; never another deployable service.
 
-Owner: A. Deferred: all lifecycle behavior.
+Owner: A. Persisted lifecycle, assignment, cancellation and guarded async receipt handling.
 
 ## W7 cancellation contract
 
@@ -29,3 +29,64 @@ Trip and `trip_cleanup_intents` commit atomically. Late confirmed reservations o
 persist an idempotent exact obligation without changing the Trip version or assignment. Migration backfills
 retained terminal identities. The table is an observable pending-work ledger; W7 does not claim a running
 Saga/Outbox cleanup dispatcher. B must release by tripId + reservationId; a newer reservation must survive.
+
+## W8 async ingress and Rider progress
+
+Requires C-W8 shared messaging dependency (included by merge). Enable `Messaging:Enabled=true`,
+configure `Messaging:Host`, `Messaging:Port`, `Messaging:Username`, `Messaging:Password` and the
+existing `ConnectionStrings:TripDatabase`. Enabled startup applies Trip migrations and declares
+three owned quorum queues: `trip.driver.events.v1`, `trip.matching.events.v1`, `trip.payment.events.v1`.
+Readiness waits for all three subscriptions; reconnect is bounded to three transport attempts.
+Default remains disabled until B/C producers and deployment credentials are coordinated.
+
+The delivered cleanup executor remains independently opt-in through `Cleanup:Enabled`.
+Enabling messaging does not enable cleanup transports or supply production authentication.
+Both workers retain their own registrations and durable responsibilities: message ingress
+records Trip effects/receipts, while cleanup executes existing exact obligations under leases.
+
+The migration chain retains `20261019141500_AddCleanupExecutorState` unchanged and adds
+`AddTripAsyncReceipts` and `AddDriverSourceFence`. Their earlier timestamps do not replace
+the delivered cleanup migration: EF applies the missing migrations to an existing database.
+Real PostgreSQL upgrade/failure tests preserve Trip rows, create keys, cleanup lease/attempt
+state, existing constraints and migration history. Operational rollback disables messaging
+and retains the schema and receipts; downgrading receipt/source-fence migrations would erase
+durable ordering evidence and is only appropriate for discarded empty test databases.
+
+Use C `MessageEnvelopeV1` v1 with persistent delivery and transport MessageId equal to envelope
+messageId. Confirm means broker accepted publication; ACK means A finished its database transaction.
+No best-effort Trip publisher was introduced; reliable outbound publication belongs to W9 Outbox.
+
+| Type / routing family | Required payload | Source aggregate |
+| --- | --- | --- |
+| DriverReserved, DriverAccepted, DriverReleased / `driver.#` | tripId, matchingRound, driverId, reservationId | Driver id; positive monotonic aggregateVersion |
+| MatchingProgressed / `matching.#` | tripId, matchingRound, stage S0/S1/S2, status OPEN/EXHAUSTED/UNKNOWN | Trip id; positive monotonic aggregateVersion |
+| C Payment events / `payment.#` | tripId, operationKey; full C payload preserved | Payment source identity retained |
+
+Driver/Matching payloads are a proposed joint A/B handoff, not a claim that B already publishes them.
+PaymentAuthorized, PaymentAuthorizationFailed, PaymentCaptured, PaymentCapturePending,
+PaymentRequiresReview and PaymentVoided retain `PendingWorkflow` receipts. Without persisted
+expected Saga operation lineage, W8 cannot safely authorize a Trip or invent a compensation key.
+
+One transaction claims messageId, locks the Trip, applies legal-state/fencing guards, stores the
+outcome and original canonical payload, then commits. Duplicate payload with the same messageId
+is a no-op; changed business content conflicts. Correlation/causation are stored, trace headers use
+C propagation, and changed diagnostic trace metadata does not change business identity. Missing
+Trip or acceptance before reservation rolls back the claim and uses bounded retry; exhausted
+messages remain in the durable dead queue with original payload. Terminal late reservation creates
+exact cleanup. Domain conflicts remain observable receipts, never blind state assignment.
+
+Snapshots add nullable matchingStage/matchingStatus. Progress increments Trip statusVersion, ignores
+older source versions/rounds, cannot regress S1 to S0 and cannot overwrite an assigned Trip. Rider
+polls while the screen is STARTED, preserves the last snapshot on failure, and labels UNKNOWN honestly.
+A notification is only `ResourceInvalidated(tripId)`: matching id refetches authoritative HTTP state;
+foreign id is ignored. No status, driver or fare is trusted from notification payload.
+
+M1 rehearsal tests inject deterministic S0 exhausted -> S1 open -> DriverReserved facts, plus stale
+progress, against PostgreSQL. RabbitMQ tests close transport after database commit before ACK and
+prove redelivery has one durable effect. This is an A integration harness, not a claim of deployed
+B Matching, production Identity, Saga, Outbox, or automatic remote cleanup.
+
+Driver receipts retain the source aggregate version separately from Trip statusVersion. A delayed
+DriverReserved with a new messageId cannot reassign a reservation already released at a newer Driver
+revision; a stale Release cannot remove a replacement. Upgraded Driver receipts without a source
+revision require reconciliation before subsequent Driver effects, rather than guessing an ordering.

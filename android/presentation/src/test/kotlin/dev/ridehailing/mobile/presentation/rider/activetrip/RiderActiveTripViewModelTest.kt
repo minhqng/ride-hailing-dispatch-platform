@@ -158,6 +158,25 @@ class RiderActiveTripViewModelTest {
         assertEquals(0, repo.createCalls)
     }
 
+    @Test
+    fun notificationIsOnlyAScopedRefetchHint() = runTest(testDispatcher) {
+        val repo = FakeTripRepository()
+        var value = snapshot().copy(matchingStage = "S0", matchingStatus = "EXHAUSTED")
+        repo.byIdHandler = { Result.success(value) }
+        val vm = RiderActiveTripViewModel(value.tripId, repo)
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.onAction(RiderActiveTripUiAction.ResourceInvalidated("foreign-trip"))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, repo.byIdCalls.size)
+        value = value.copy(statusVersion = 4, matchingStage = "S1", matchingStatus = "OPEN")
+        vm.onAction(RiderActiveTripUiAction.ResourceInvalidated(value.tripId))
+        testDispatcher.scheduler.advanceUntilIdle()
+        val matching = vm.uiState.value as RiderActiveTripUiState.Matching
+        assertEquals("S1", matching.trip.matchingStage)
+        assertEquals(2, repo.byIdCalls.size)
+        assertEquals(0, repo.createCalls)
+    }
+
     private class FakeRecoveryPreferencesRepository(
         initialTripId: String? = null
     ) : RecoveryPreferencesRepository {

@@ -108,6 +108,7 @@ class RiderActiveTripViewModel(
                 if (current is RiderActiveTripUiState.Matching || current is RiderActiveTripUiState.Assigned ||
                     current is RiderActiveTripUiState.Accepted || current is RiderActiveTripUiState.ReadyToStart) {
                     ++loadGeneration
+                    refreshInFlight = false
                     _uiState.value = RiderActiveTripUiState.CancelConfirm(current!!)
                 }
             }
@@ -115,6 +116,13 @@ class RiderActiveTripViewModel(
             RiderActiveTripUiAction.DismissCancel -> {
                 val current = _uiState.value as? RiderActiveTripUiState.CancelConfirm
                 if (current != null) _uiState.value = current.lastKnown
+            }
+            RiderActiveTripUiAction.Poll -> {
+                val current = _uiState.value as? RiderActiveTripUiState.Canonical
+                if (!refreshInFlight && current != null && !current.isTerminal()) loadActiveTrip(current)
+            }
+            is RiderActiveTripUiAction.ResourceInvalidated -> {
+                if (action.tripId == lastKnownCanonical()?.trip?.tripId) refresh()
             }
             is RiderActiveTripUiAction.Refresh -> refresh()
             is RiderActiveTripUiAction.DismissError -> dismissTransientError()

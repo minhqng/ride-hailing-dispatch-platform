@@ -39,7 +39,9 @@ sealed interface RiderActiveTripUiState {
         val fareAmountMinor: Long = 0L,
         val fareCurrency: String = "VND",
         val createdAt: String = "",
-        val lastUpdatedAt: String = ""
+        val lastUpdatedAt: String = "",
+        val matchingStage: String? = null,
+        val matchingStatus: String? = null
     )
 
     data class CancelConfirm(val lastKnown: Canonical) : RiderActiveTripUiState

@@ -28,7 +28,7 @@ internal static class TripMapper
             trip.AssignedDriverId,
             trip.ReservationId,
             trip.IsPaymentAuthorized,
-            trip.PaymentOperationKey);
+            trip.PaymentOperationKey, trip.MatchingStage, trip.MatchingStatus, trip.MatchingProgressVersion);
 
     public static void ApplyToRecord(Domain.Trip trip, TripRecord record)
     {
@@ -53,7 +53,7 @@ internal static class TripMapper
             trip.AssignedDriverId,
             trip.ReservationId,
             trip.IsPaymentAuthorized,
-            trip.PaymentOperationKey);
+            trip.PaymentOperationKey, trip.MatchingStage, trip.MatchingStatus, trip.MatchingProgressVersion);
     }
 
     public static Domain.Trip ToDomain(TripRecord record)
@@ -97,7 +97,7 @@ internal static class TripMapper
                 record.AssignedDriverId,
                 record.ReservationId,
                 record.IsPaymentAuthorized,
-                record.PaymentOperationKey);
+                record.PaymentOperationKey, record.MatchingStage, record.MatchingStatus, record.MatchingProgressVersion);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {

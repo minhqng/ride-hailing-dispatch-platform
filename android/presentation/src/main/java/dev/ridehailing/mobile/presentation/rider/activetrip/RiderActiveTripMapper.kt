@@ -21,7 +21,21 @@ import dev.ridehailing.mobile.domain.trip.TripSnapshot
  */
 object RiderActiveTripMapper {
 
+    fun searchLabel(info: RiderActiveTripUiState.ActiveTripInfo): String = when {
+        info.matchingStatus == "UNKNOWN" -> "Recovering search status…"
+        info.matchingStatus == "EXHAUSTED" -> "Checking search outcome…"
+        info.matchingStage == "S0" -> "Searching nearby…"
+        info.matchingStage == "S1" -> "Expanding search…"
+        info.matchingStage == "S2" -> "Final search expansion…"
+        else -> "Looking for a suitable driver…"
+    }
+
     fun map(snapshot: TripSnapshot): RiderActiveTripUiState {
+        if ((snapshot.matchingStage == null) != (snapshot.matchingStatus == null) ||
+            (snapshot.matchingStage != null && snapshot.matchingStage !in setOf("S0", "S1", "S2")) ||
+            (snapshot.matchingStatus != null && snapshot.matchingStatus !in setOf("OPEN", "EXHAUSTED", "UNKNOWN"))) {
+            return RiderActiveTripUiState.Inconsistent("Search progress is unknown; refresh this ride.")
+        }
         val hasDriver = snapshot.assignedDriverId != null
         val hasReservation = snapshot.reservationId != null
         if (hasDriver != hasReservation ||
@@ -42,7 +56,9 @@ object RiderActiveTripMapper {
             fareAmountMinor = snapshot.fareAmountMinor,
             fareCurrency = snapshot.fareCurrency,
             createdAt = snapshot.createdAt,
-            lastUpdatedAt = snapshot.lastUpdatedAt
+            lastUpdatedAt = snapshot.lastUpdatedAt,
+            matchingStage = snapshot.matchingStage,
+            matchingStatus = snapshot.matchingStatus
         )
         return when (snapshot.state) {
             "MATCHING" -> RiderActiveTripUiState.Matching(info)

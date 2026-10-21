@@ -9,6 +9,9 @@ sealed interface RiderActiveTripUiAction {
     data object RequestCancel : RiderActiveTripUiAction
     data object ConfirmCancel : RiderActiveTripUiAction
     data object DismissCancel : RiderActiveTripUiAction
+    data object Poll : RiderActiveTripUiAction
+    // Notification is only an invalidation hint; status/assignment never come from its payload.
+    data class ResourceInvalidated(val tripId: String) : RiderActiveTripUiAction
     data object Refresh : RiderActiveTripUiAction
     data object DismissError : RiderActiveTripUiAction
 }

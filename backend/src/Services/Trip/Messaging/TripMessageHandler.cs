@@ -1,0 +1,142 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using RideHailing.Messaging;
+using Trip.Domain;
+using Trip.Infrastructure.Persistence;
+
+namespace Trip.Messaging;
+
+// Driver/Matching contract proposed for joint A/B review. Payment facts are
+// retained verbatim for workflow reconciliation until expected Saga lineage exists.
+public sealed record TripIntegrationFact(Guid TripId, int? MatchingRound = null,
+    string? DriverId = null, Guid? ReservationId = null, string? Stage = null,
+    string? Status = null, string? OperationKey = null);
+
+public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public async Task HandleAsync(MessageEnvelopeV1<JsonElement> envelope, CancellationToken ct)
+    {
+        TripIntegrationFact fact;
+        try
+        {
+            envelope.Validate();
+            fact = envelope.Payload.Deserialize<TripIntegrationFact>(Json) ?? throw new ArgumentException();
+            if (fact.TripId == Guid.Empty || envelope.AggregateId.Length > 256 || envelope.CorrelationId.Length > 256 ||
+                envelope.CausationId?.Length > 256) throw new ArgumentException();
+            if (envelope.MessageType is "DriverReserved" or "DriverAccepted" or "DriverReleased")
+            {
+                if (fact.MatchingRound is null or < 0 || string.IsNullOrWhiteSpace(fact.DriverId) ||
+                    fact.DriverId.Length > 128 || envelope.AggregateId != fact.DriverId || envelope.AggregateVersion is null or < 1 || fact.ReservationId is null || fact.ReservationId == Guid.Empty)
+                    throw new ArgumentException();
+            }
+            else if (envelope.MessageType == "MatchingProgressed")
+            {
+                if (envelope.AggregateId != fact.TripId.ToString("D") || fact.MatchingRound is null or < 0 || fact.Stage is not ("S0" or "S1" or "S2") ||
+                    fact.Status is not ("OPEN" or "EXHAUSTED" or "UNKNOWN") || envelope.AggregateVersion is null or < 1)
+                    throw new ArgumentException();
+            }
+            else if (envelope.MessageType is "PaymentAuthorized" or "PaymentAuthorizationFailed" or
+                "PaymentVoided" or "PaymentCaptured" or "PaymentCapturePending" or "PaymentRequiresReview")
+            {
+                if (string.IsNullOrWhiteSpace(fact.OperationKey) || fact.OperationKey.Length > 128)
+                    throw new ArgumentException();
+            }
+            else throw new ArgumentException();
+        }
+        catch (Exception ex) when (ex is ArgumentException or JsonException)
+        { throw new MessageHandlingException(FailureClass.PermanentSchema); }
+
+        // Canonical JSON preserves every payload field (including future Payment
+        // lineage); object property order and whitespace are not business changes.
+        var payload = Canonical(envelope.Payload);
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"{envelope.MessageType}|{envelope.AggregateId}|{envelope.AggregateVersion}|{payload}")));
+        try
+        {
+            await using var db = new TripDbContext(options);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            // Claim first: same messageId on different Trips cannot evade dedup.
+            var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO trip_message_receipts ("MessageId", "TripId", "Fingerprint", "MessageType", "Payload",
+                    "CorrelationId", "CausationId", "Outcome", "CommittedAt", "SourceAggregateId", "SourceVersion")
+                VALUES ({envelope.MessageId}, {fact.TripId}, {fingerprint}, {envelope.MessageType}, {payload},
+                    {envelope.CorrelationId}, {envelope.CausationId}, 'Processing', {DateTime.UtcNow}, {envelope.AggregateId}, {envelope.AggregateVersion})
+                ON CONFLICT ("MessageId") DO NOTHING
+                """, ct);
+            var receipt = await db.MessageReceipts.SingleAsync(x => x.MessageId == envelope.MessageId, ct);
+            if (claimed == 0)
+            {
+                if (receipt.Fingerprint != fingerprint) throw new MessageHandlingException(FailureClass.DomainConflict);
+                await tx.CommitAsync(ct);
+                return;
+            }
+            var rows = await db.Trips.FromSqlInterpolated(
+                $"SELECT * FROM trips WHERE trip_id = {fact.TripId} FOR UPDATE").ToListAsync(ct);
+            var row = rows.SingleOrDefault();
+            if (row is null) throw new MessageHandlingException(FailureClass.TransientDependency);
+            var trip = TripMapper.ToDomain(row);
+            var now = DateTime.UtcNow;
+            receipt.Outcome = "StaleNoOp";
+            if (envelope.MessageType.StartsWith("Payment", StringComparison.Ordinal))
+            {
+                // W8 has no persisted expected authorize operation. Never turn an
+                // arbitrary old payment result into READY_TO_START or a new void.
+                receipt.Outcome = "PendingWorkflow";
+            }
+            else if (envelope.MessageType == "DriverReserved" && trip.State is TripState.Cancelled or TripState.MatchFailed)
+            {
+                await TripCleanupStore.AddAsync(db, fact.TripId, "ReleaseReservation",
+                    fact.ReservationId!.Value.ToString("D"), fact.DriverId, fact.MatchingRound!.Value, now, ct);
+                receipt.Outcome = "CleanupRequired";
+            }
+            else if (fact.MatchingRound == trip.MatchingRound && !TripStateRules.IsTerminal(trip.State))
+            {
+                if (envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
+                    await db.MessageReceipts.AnyAsync(x => x.TripId == fact.TripId && x.MessageType.StartsWith("Driver") &&
+                        x.SourceVersion == null && x.MessageId != envelope.MessageId, ct))
+                    throw new MessageHandlingException(FailureClass.UnknownSideEffect);
+                // Driver source revision is independent of Trip statusVersion.
+                // Retain release knowledge even after the assignment pair is cleared:
+                // a new transport id cannot replay an older reservation into MATCHING.
+                var staleDriverVersion = envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
+                    await db.MessageReceipts.AnyAsync(x => x.TripId == fact.TripId &&
+                        x.SourceAggregateId == envelope.AggregateId && x.MessageType.StartsWith("Driver") &&
+                        (x.Outcome == "Applied" || x.Outcome == "NoOp") &&
+                        x.SourceVersion >= envelope.AggregateVersion, ct);
+                try
+                {
+                    var applied = staleDriverVersion ? false : envelope.MessageType switch
+                    {
+                        "DriverReserved" => trip.RecordDriverReservation(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
+                        "DriverAccepted" when trip.State == TripState.Matching => throw new MessageHandlingException(FailureClass.TransientDependency),
+                        "DriverAccepted" => trip.RecordDriverAccepted(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
+                        "DriverReleased" => trip.ReturnToMatchingAfterGuardedRelease(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
+                        "MatchingProgressed" => trip.RecordMatchingProgress(fact.MatchingRound.Value, fact.Stage!, fact.Status!, envelope.AggregateVersion!.Value, now),
+                        _ => false
+                    };
+                    receipt.Outcome = staleDriverVersion ? "StaleNoOp" : applied ? "Applied" : "NoOp";
+                }
+                catch (InvalidOperationException) { receipt.Outcome = "StateConflict"; }
+            }
+            receipt.CommittedAt = now;
+            await new TripRepository(db).SaveAsync(trip, ct);
+            await tx.CommitAsync(ct);
+            // Only now may C's consumer ACK. A lost ACK replays this receipt.
+        }
+        catch (NpgsqlException ex)
+        { throw new MessageHandlingException(ex.IsTransient ? FailureClass.TransientDependency : FailureClass.AuthOrConfiguration); }
+    }
+
+    private static string Canonical(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Object => "{" + string.Join(",", element.EnumerateObject().OrderBy(x => x.Name, StringComparer.Ordinal)
+            .Select(x => JsonSerializer.Serialize(x.Name) + ":" + Canonical(x.Value))) + "}",
+        JsonValueKind.Array => "[" + string.Join(",", element.EnumerateArray().Select(Canonical)) + "]",
+        _ => element.GetRawText()
+    };
+}
