@@ -41,10 +41,14 @@ public sealed class MessagingRuntimeTests
         await using var connection = await factory.CreateConnectionAsync();
         await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
         await RabbitTopologyV1.DeclareAsync(channel);
-        await channel.QueueDeleteAsync("payment.commands.v1.dead", false, false);
         var message = new MessageEnvelopeV1<object>(Guid.NewGuid(), "Poison", 99, DateTimeOffset.UtcNow, "flow", null, "trip", 1, new { });
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var run = ManualAckConsumer.RunAsync<object>(connection, "payment.commands.v1", (_, _) => Task.CompletedTask, timeout.Token);
+        // Startup declares the failure destinations. Inject the outage only
+        // after subscription so startup cannot recreate the missing queue.
+        while ((await channel.QueueDeclarePassiveAsync("payment.commands.v1", timeout.Token)).ConsumerCount == 0)
+            await Task.Delay(25, timeout.Token);
+        await channel.QueueDeleteAsync("payment.commands.v1.dead", false, false, timeout.Token);
         await channel.BasicPublishAsync("", "payment.commands.v1", true,
             new BasicProperties { Persistent = true, MessageId = message.MessageId.ToString("D") }, JsonSerializer.SerializeToUtf8Bytes(message));
         await Assert.ThrowsAnyAsync<Exception>(() => run);
