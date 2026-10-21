@@ -1,0 +1,204 @@
+using System.Data;
+using System.Text.Json;
+using Matching.Domain;
+using Matching.Infrastructure;
+using Matching.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using RideHailing.Messaging;
+
+namespace Matching.Application;
+
+public sealed record MatchingProgress(Guid TripId, int MatchingRound, int StageNo, string Progress,
+    long WorkflowVersion, string RoundStatus, bool CancelRequested, Guid? ResultIdentity,
+    IReadOnlyList<MatchingStageRecord> Stages, IReadOnlyList<MatchingAttemptRecord> Attempts)
+{
+    // Proposed A/B progress payload only. A winning reservation is Driver-owned.
+    public MatchingProgressed? ToProgressed() => StageNo < 0 || RoundStatus == MatchingRoundStatuses.Reserved ? null :
+        new(TripId, MatchingRound, $"S{StageNo}", Progress, WorkflowVersion);
+}
+public sealed record MatchingProgressed(Guid TripId, int MatchingRound, string Stage, string Status, long WorkflowVersion);
+public sealed record MatchingRecoveryKey(Guid TripId, int MatchingRound, int CurrentStage, long WorkflowVersion, bool CancelRequested);
+public sealed record StageOutcome(string Kind, MatchingProgress? State = null);
+public sealed record MatchingFailed(Guid TripId, int MatchingRound, Guid ResultIdentity, long WorkflowVersion);
+
+/// <summary>Explicit local operations. No locks survive discovery/permission I/O.
+/// A caller resumes accepted inputs by inspecting the durable round, then invokes
+/// the exact next stage or the existing attempt identity. No automatic scheduler.</summary>
+public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContext> options,
+    ICandidateDiscoverySource discovery, ICandidateStartGate gate, TimeProvider clock)
+{
+    private sealed record State(MatchingRoundRecord Round, MatchingInputRecord Input,
+        List<MatchingAttemptRecord> Attempts, List<MatchingStageRecord> Stages);
+
+    public async Task<IReadOnlyList<MatchingRecoveryKey>> ListRecoverableAsync(int limit, CancellationToken ct = default)
+    {
+        if (limit is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(limit));
+        await using var db = new MatchingDbContext(options);
+        // Include cancelled rounds: uncertainty still needs exact reconciliation.
+        return await db.MatchingRounds.AsNoTracking().Where(r => r.Progressive && r.Status == MatchingRoundStatuses.Processing)
+            .OrderBy(r => r.UpdatedAt).ThenBy(r => r.TripId).ThenBy(r => r.MatchingRound).Take(limit)
+            .Select(r => new MatchingRecoveryKey(r.TripId, r.MatchingRound, r.CurrentStage, r.WorkflowRevision, r.CancelRequested))
+            .ToListAsync(ct);
+    }
+
+    public async Task<MatchingProgress?> InspectAsync(Guid tripId, int round, CancellationToken ct = default)
+    {
+        var state = await ReadAsync(tripId, round, ct);
+        return state is null ? null : View(state);
+    }
+
+    public async Task<StageOutcome> OpenStageAsync(Guid tripId, int round, int stageNo, CancellationToken ct = default)
+    {
+        if (tripId == Guid.Empty || round < 0 || stageNo is < 0 or > 2) return new("INVALID");
+        var before = await ReadAsync(tripId, round, ct);
+        if (before is null) return new("INPUT_NOT_FOUND_OR_LEGACY");
+        if (stageNo <= before.Round.CurrentStage) return new("REPLAY", View(before));
+        if (stageNo != before.Round.CurrentStage + 1) return new("STAGE_ORDER", View(before));
+        if (!CanAdvance(before)) return new("FENCED", View(before));
+
+        if (!await PermittedAsync(tripId, round, ct)) return new("PERMISSION_UNCONFIRMED", View(before));
+        var bundle = JsonSerializer.Deserialize<ProgressiveMatchingPolicy>(before.Input.PolicyJson)
+            ?? throw new InvalidOperationException("No frozen policy.");
+        bundle.ThrowIfInvalid();
+        var policy = bundle.Stage(stageNo);
+        var now = clock.GetUtcNow().UtcDateTime;
+        // PostgreSQL timestamps retain microseconds. Freeze that same instant
+        // in JSON and relational evidence before evaluating freshness.
+        now = new DateTime(now.Ticks - now.Ticks % 10, DateTimeKind.Utc);
+        var found = await discovery.DiscoverAsync(before.Input.PickupLatitude, before.Input.PickupLongitude, policy, now, ct);
+        if (found is not DiscoveryOutcome.Discovered complete)
+            return new(found is DiscoveryOutcome.Incomplete ? "DISCOVERY_INCOMPLETE" : "DISCOVERY_UNAVAILABLE", View(before));
+        // Exclude ALL previously admitted identities before ranking applies its cap.
+        var excluded = before.Attempts.Select(a => a.DriverId).ToHashSet(StringComparer.Ordinal);
+        var candidates = complete.Candidates.Where(c => !excluded.Contains(c.DriverId)).ToList();
+        var computation = MatchingComputation.Compute(candidates, complete.CorruptExcluded, policy, now);
+        var start = before.Attempts.Count;
+        var snapshot = MatchingRoundSnapshot.Create(tripId, round, policy, now, computation.Ranked);
+        snapshot = snapshot with { Candidates = snapshot.Candidates.Select(c => c with { Ordinal = start + c.Ordinal }).ToList() };
+
+        await using (var db = new MatchingDbContext(options))
+        await using (var tx = await db.Database.BeginTransactionAsync(ct))
+        {
+            await MatchingAttemptClaimService.LockRoundAsync(db, tripId, round, ct);
+            var current = await LoadAsync(db, tripId, round, ct);
+            if (current is null) return new("INPUT_NOT_FOUND_OR_LEGACY");
+            if (stageNo <= current.Round.CurrentStage) return new("REPLAY", View(current));
+            if (current.Round.WorkflowRevision != before.Round.WorkflowRevision || !CanAdvance(current))
+                return new("STALE_OR_FENCED", View(current));
+            current.Round.OpenStage(stageNo, now);
+            if (stageNo > 0)
+            {
+                current.Stages[^1].Status = "EXHAUSTED";
+                current.Stages[^1].UpdatedAt = now;
+            }
+            db.MatchingStages.Add(new MatchingStageRecord
+            {
+                TripId = tripId, MatchingRound = round, StageNo = stageNo, StartOrdinal = start,
+                CandidateCount = snapshot.Candidates.Count, PolicyJson = JsonSerializer.Serialize(policy),
+                SnapshotJson = JsonSerializer.Serialize(snapshot), EvaluatedAt = now, UpdatedAt = now,
+                OpenedRevision = current.Round.WorkflowRevision
+            });
+            foreach (var candidate in snapshot.Candidates)
+            {
+                var attempt = MatchingAttemptRecord.Create(tripId, round, candidate.Ordinal, candidate.DriverId,
+                    Guid.NewGuid(), candidate.ObservedDriverVersion, now);
+                attempt.OwnStage(stageNo);
+                db.MatchingAttempts.Add(attempt);
+            }
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        return new("OPENED", await InspectAsync(tripId, round, ct));
+    }
+
+    public async Task<StageOutcome> CompleteNoDriverAsync(Guid tripId, int round, long expectedRevision, CancellationToken ct = default)
+    {
+        var before = await ReadAsync(tripId, round, ct);
+        if (before is null) return new("INPUT_NOT_FOUND_OR_LEGACY");
+        if (before.Round.Status == MatchingRoundStatuses.NoDriver) return new("REPLAY", View(before));
+        if (before.Round.CurrentStage != 2 || !CanAdvance(before)) return new("FENCED", View(before));
+        if (!await PermittedAsync(tripId, round, ct)) return new("PERMISSION_UNCONFIRMED", View(before));
+        await using (var db = new MatchingDbContext(options))
+        await using (var tx = await db.Database.BeginTransactionAsync(ct))
+        {
+            await MatchingAttemptClaimService.LockRoundAsync(db, tripId, round, ct);
+            var state = await LoadAsync(db, tripId, round, ct);
+            if (state is null) return new("INPUT_NOT_FOUND_OR_LEGACY");
+            if (state.Round.Status == MatchingRoundStatuses.NoDriver) return new("REPLAY", View(state));
+            if (state.Round.WorkflowRevision != expectedRevision || state.Round.CurrentStage != 2 || !CanAdvance(state))
+                return new("STALE_OR_FENCED", View(state));
+            var now = clock.GetUtcNow().UtcDateTime;
+            var resultId = Guid.NewGuid();
+            state.Round.CompleteWithoutDriver(resultId, now);
+            state.Stages[^1].Status = "EXHAUSTED";
+            state.Stages[^1].UpdatedAt = now;
+            var envelope = new MessageEnvelopeV1<MatchingFailed>(resultId, "MatchingFailed", 1, now,
+                state.Input.CorrelationId, state.Input.MessageId.ToString("D"), tripId.ToString("D"),
+                state.Round.WorkflowRevision, new(tripId, round, resultId, state.Round.WorkflowRevision));
+            db.MatchingOutbox.Add(new MatchingOutboxRecord
+            {
+                MessageId = resultId, TripId = tripId, MatchingRound = round,
+                EnvelopeJson = JsonSerializer.Serialize(envelope), CreatedAt = now
+            });
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        return new("NO_DRIVER", await InspectAsync(tripId, round, ct));
+    }
+
+    /// <summary>Trusted application seam for Trip-origin cancellation evidence.
+    /// It supplies no permission and is not exposed over unauthenticated HTTP.
+    /// Reconciliation of exact existing reservations remains available.</summary>
+    public async Task<StageOutcome> ObserveCancellationAsync(Guid tripId, int round, long sourceVersion, CancellationToken ct = default)
+    {
+        await using var db = new MatchingDbContext(options);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await MatchingAttemptClaimService.LockRoundAsync(db, tripId, round, ct);
+        var state = await LoadAsync(db, tripId, round, ct);
+        if (state is null) return new("INPUT_NOT_FOUND_OR_LEGACY");
+        if (sourceVersion <= state.Input.SourceVersion) return new("STALE_SOURCE_VERSION", View(state));
+        state.Round.ObserveCancellation(sourceVersion, clock.GetUtcNow().UtcDateTime);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new("CANCELLATION_OBSERVED", View(state));
+    }
+
+    private async Task<bool> PermittedAsync(Guid trip, int round, CancellationToken ct)
+    {
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(TimeSpan.FromSeconds(5));
+        try { return await gate.CheckAsync(trip, round, budget.Token).WaitAsync(budget.Token) == CandidateStartVerdict.Permitted; }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return false; }
+        catch (TimeoutException) { return false; }
+        catch (HttpRequestException) { return false; }
+    }
+
+    private static bool CanAdvance(State s) => s.Round.Status == MatchingRoundStatuses.Processing && !s.Round.CancelRequested &&
+        s.Attempts.All(a => a.Status == MatchingAttemptStatuses.Rejected);
+
+    private async Task<State?> ReadAsync(Guid trip, int round, CancellationToken ct)
+    {
+        await using var db = new MatchingDbContext(options);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        var state = await LoadAsync(db, trip, round, ct);
+        await tx.CommitAsync(ct);
+        return state;
+    }
+
+    private static async Task<State?> LoadAsync(MatchingDbContext db, Guid trip, int round, CancellationToken ct)
+    {
+        var record = await db.MatchingRounds.SingleOrDefaultAsync(x => x.TripId == trip && x.MatchingRound == round, ct);
+        if (record is null || !record.Progressive) return null;
+        var input = await db.MatchingInputs.AsNoTracking().SingleAsync(x => x.TripId == trip && x.MatchingRound == round, ct);
+        var attempts = await db.MatchingAttempts.AsNoTracking().Where(x => x.TripId == trip && x.MatchingRound == round)
+            .OrderBy(x => x.Ordinal).ToListAsync(ct);
+        await ProgressiveLedgerValidator.ValidateAsync(db, record, attempts, ct);
+        var stages = await db.MatchingStages.Where(x => x.TripId == trip && x.MatchingRound == round).OrderBy(x => x.StageNo).ToListAsync(ct);
+        return new(record, input, attempts, stages);
+    }
+
+    private static MatchingProgress View(State s) => new(s.Round.TripId, s.Round.MatchingRound, s.Round.CurrentStage,
+        s.Attempts.Any(a => a.Status is MatchingAttemptStatuses.InFlight or MatchingAttemptStatuses.Unknown) ? "UNKNOWN" :
+        s.Round.CurrentStage < 0 ? "ACCEPTED" : s.Stages[^1].Status,
+        s.Round.WorkflowRevision, s.Round.Status, s.Round.CancelRequested, s.Round.ResultIdentity, s.Stages, s.Attempts);
+}

@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Matching.Infrastructure.Persistence;
 
-// Matching-owned persistence boundary (Slice 2). Owns ONLY Matching schema
-// inside matching_db: no Trip / Driver / Payment / Saga / Outbox objects.
+// Matching-owned persistence, including local pending outgoing intent.
+// No Trip / Driver / Payment / Saga objects or cross-service writes.
 // Cross-service writes are forbidden (docs/01 §2.4); Driver reservation and
 // Trip state are reached through explicit contracts in later slices, never
 // through this context.
@@ -36,6 +36,10 @@ public sealed class MatchingDbContext : DbContext
     public DbSet<MatchingRoundRecord> MatchingRounds => Set<MatchingRoundRecord>();
 
     public DbSet<MatchingAttemptRecord> MatchingAttempts => Set<MatchingAttemptRecord>();
+    public DbSet<MatchingInputRecord> MatchingInputs => Set<MatchingInputRecord>();
+    public DbSet<MatchingReceiptRecord> MatchingReceipts => Set<MatchingReceiptRecord>();
+    public DbSet<MatchingStageRecord> MatchingStages => Set<MatchingStageRecord>();
+    public DbSet<MatchingOutboxRecord> MatchingOutbox => Set<MatchingOutboxRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,6 +59,14 @@ public sealed class MatchingDbContext : DbContext
             entity.Property(r => r.SnapshotJson).HasColumnName("snapshot").HasColumnType("jsonb").IsRequired();
             entity.Property(r => r.CreatedAt).HasColumnName("created_at");
             entity.Property(r => r.UpdatedAt).HasColumnName("updated_at");
+            entity.Property(r => r.Progressive).HasColumnName("progressive").HasDefaultValue(false);
+            entity.Property(r => r.CurrentStage).HasColumnName("current_stage").HasDefaultValue(-1);
+            entity.Property(r => r.WorkflowRevision).HasColumnName("workflow_revision").HasDefaultValue(0L);
+            entity.Property(r => r.CancelRequested).HasColumnName("cancel_requested").HasDefaultValue(false);
+            entity.Property(r => r.CancellationSourceVersion).HasColumnName("cancellation_source_version");
+            entity.Property(r => r.WinningReservationId).HasColumnName("winning_reservation_id");
+            entity.Property(r => r.SelectedDriverId).HasColumnName("selected_driver_id").HasMaxLength(128);
+            entity.Property(r => r.ResultIdentity).HasColumnName("result_identity");
 
             // Invariant RHI-009 (one logical round per identity): the PK is
             // the duplicate-create arbiter. Round numbers are Trip-supplied
@@ -63,7 +75,9 @@ public sealed class MatchingDbContext : DbContext
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_matching_rounds_round_nonnegative", "matching_round >= 0");
-                t.HasCheckConstraint("CK_matching_rounds_status_w5", "status IN ('PROCESSING')");
+                t.HasCheckConstraint("CK_matching_rounds_status_w5", "status IN ('PROCESSING', 'RESERVED', 'NO_DRIVER')");
+                t.HasCheckConstraint("CK_matching_rounds_workflow", "current_stage BETWEEN -1 AND 2 AND workflow_revision >= 0 AND (progressive OR (status = 'PROCESSING' AND current_stage = -1))");
+                t.HasCheckConstraint("CK_matching_rounds_result", "(status = 'PROCESSING' AND result_identity IS NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'NO_DRIVER' AND current_stage = 2 AND result_identity IS NOT NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'RESERVED' AND result_identity IS NOT NULL AND winning_reservation_id IS NOT NULL AND selected_driver_id IS NOT NULL)");
             });
         });
 
@@ -80,6 +94,9 @@ public sealed class MatchingDbContext : DbContext
             entity.Property(a => a.Status).HasColumnName("status").IsRequired().HasMaxLength(32);
             entity.Property(a => a.CreatedAt).HasColumnName("created_at");
             entity.Property(a => a.UpdatedAt).HasColumnName("updated_at");
+            entity.Property(a => a.StageNo).HasColumnName("stage_no").HasDefaultValue(0);
+            entity.HasIndex(a => new { a.TripId, a.MatchingRound, a.DriverId }).IsUnique()
+                .HasDatabaseName("UX_matching_attempts_round_driver");
 
             // One reservation identity maps to one logical attempt ever
             // (docs/00 §5.1, docs/01 §1.3 rule 2): a duplicate persisted
@@ -121,16 +138,53 @@ public sealed class MatchingDbContext : DbContext
             {
                 t.HasCheckConstraint("CK_matching_attempts_ordinal_nonnegative", "ordinal >= 0");
                 t.HasCheckConstraint("CK_matching_attempts_version_nonnegative", "observed_driver_version >= 0");
+                t.HasCheckConstraint("CK_matching_attempts_stage", "stage_no BETWEEN 0 AND 2");
                 t.HasCheckConstraint(AttemptStatusCheckW7Name, "status IN ('READY', 'IN_FLIGHT', 'UNKNOWN', 'RESERVED', 'REJECTED')");
             });
         });
 
-        // No (tripId, matchingRound, driverId) uniqueness constraint by
-        // decision: W5 builds the entire immutable initial sequence
-        // atomically from a ranked set that construction already rejects
-        // duplicates in (MatchingRoundSnapshot.Create). A DB constraint is
-        // added only when a later slice gives that tuple its own invariant
-        // (e.g. staged appends with explicit semantics).
+        modelBuilder.Entity<MatchingInputRecord>(e =>
+        {
+            e.ToTable("matching_inputs");
+            e.HasKey(x => new { x.TripId, x.MatchingRound });
+            e.HasOne<MatchingRoundRecord>().WithOne().HasForeignKey<MatchingInputRecord>(x => new { x.TripId, x.MatchingRound });
+            e.Property(x => x.PolicyJson).HasColumnType("jsonb");
+            e.Property(x => x.BusinessFingerprint).HasMaxLength(64);
+            e.Property(x => x.CorrelationId).HasMaxLength(256);
+            e.Property(x => x.CausationId).HasMaxLength(256);
+            e.ToTable(t => t.HasCheckConstraint("CK_matching_inputs_source", "\"SourceVersion\" >= 0 AND \"PickupLatitude\" BETWEEN -90 AND 90 AND \"PickupLongitude\" BETWEEN -180 AND 180"));
+        });
+        modelBuilder.Entity<MatchingReceiptRecord>(e =>
+        {
+            e.ToTable("matching_receipts");
+            e.HasKey(x => x.MessageId);
+            e.Property(x => x.MessageFingerprint).HasMaxLength(64);
+            e.Property(x => x.Result).HasMaxLength(32);
+            e.HasOne<MatchingInputRecord>().WithMany().HasForeignKey(x => new { x.TripId, x.MatchingRound });
+        });
+        modelBuilder.Entity<MatchingStageRecord>(e =>
+        {
+            e.ToTable("matching_stages");
+            e.HasKey(x => new { x.TripId, x.MatchingRound, x.StageNo });
+            e.HasOne<MatchingRoundRecord>().WithMany().HasForeignKey(x => new { x.TripId, x.MatchingRound });
+            e.Property(x => x.Status).HasMaxLength(32);
+            e.Property(x => x.PolicyJson).HasColumnType("jsonb");
+            e.Property(x => x.SnapshotJson).HasColumnType("jsonb");
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_matching_stages_bounds", "\"StageNo\" BETWEEN 0 AND 2 AND \"StartOrdinal\" >= 0 AND \"CandidateCount\" >= 0 AND \"OpenedRevision\" > 0");
+                t.HasCheckConstraint("CK_matching_stages_status", "\"Status\" IN ('OPEN','EXHAUSTED','RESERVED')");
+            });
+        });
+        modelBuilder.Entity<MatchingOutboxRecord>(e =>
+        {
+            e.ToTable("matching_outbox");
+            e.HasKey(x => x.MessageId);
+            e.HasIndex(x => new { x.TripId, x.MatchingRound }).IsUnique();
+            e.HasOne<MatchingRoundRecord>().WithMany().HasForeignKey(x => new { x.TripId, x.MatchingRound });
+            e.Property(x => x.EnvelopeJson).HasColumnType("jsonb");
+            e.Property(x => x.MessageType).HasMaxLength(64);
+        });
     }
 }
 
