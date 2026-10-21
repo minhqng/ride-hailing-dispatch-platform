@@ -47,6 +47,8 @@ if (matchingDbConfigured)
     // Uses the shared TimeProvider singleton for updated_at.
     builder.Services.AddScoped<MatchingAttemptClaimService>();
     builder.Services.AddScoped<MatchingReservationExecutionService>();
+    builder.Services.AddScoped<RideRequestedIntakeService>();
+    builder.Services.AddScoped<ProgressiveMatchingService>();
 }
 // Explicitly disabled until authenticated Driver transport and Trip permission
 // are integrated. DRIVER_BASE_URL cannot enable reservation side effects.
@@ -58,6 +60,10 @@ builder.Services.AddSingleton(new MatchingRedisOptions());
 var matchingPolicy = MatchingPolicy.FromEnvironment();
 matchingPolicy.ThrowIfInvalid();
 builder.Services.AddSingleton(matchingPolicy);
+var progressivePolicy = builder.Configuration.GetSection("Matching:Progressive").Get<ProgressiveMatchingPolicy>()
+    ?? ProgressiveMatchingPolicy.Default;
+progressivePolicy.ThrowIfInvalid();
+builder.Services.AddSingleton(progressivePolicy);
 // One reusable process-level multiplexer owned by Matching (W4 lifecycle pattern:
 // created on first use, AbortOnConnectFail=false so health stays green when Redis
 // is down; discovery failure degrades, never blocks). No Driver reference.

@@ -88,7 +88,8 @@ public sealed class MatchingReservationExecutionService(
         return await InteractAsync(snapshot, queryFirst: true, retryNotObserved, ct);
     }
 
-    private sealed record Snapshot(ClaimedAttempt Identity, string Status, DateTime UpdatedAt);
+    private sealed record Snapshot(ClaimedAttempt Identity, string Status, DateTime UpdatedAt,
+        long WorkflowRevision, int CurrentStage, int StageNo, long? CancellationSourceVersion, bool CancelRequested);
 
     private static async Task<AttemptExecutionOutcome> WithLocalFailureSemanticsAsync(
         Func<Task<AttemptExecutionOutcome>> execute, CancellationToken ct)
@@ -108,11 +109,14 @@ public sealed class MatchingReservationExecutionService(
     private async Task<Snapshot?> InspectAsync(ClaimedAttempt id, CancellationToken ct)
     {
         await using var db = new MatchingDbContext(options);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
         var row = await db.MatchingAttempts.AsNoTracking().SingleOrDefaultAsync(a =>
             a.TripId == id.TripId && a.MatchingRound == id.MatchingRound && a.Ordinal == id.Ordinal, ct);
         if (row is null) return null;
         if (!SameIdentity(row, id)) throw new InvalidOperationException("Durable attempt identity changed.");
-        return new(id, row.Status, row.UpdatedAt);
+        var round = await db.MatchingRounds.AsNoTracking().SingleAsync(r => r.TripId == id.TripId && r.MatchingRound == id.MatchingRound, ct);
+        return new(id, row.Status, row.UpdatedAt, round.WorkflowRevision, round.CurrentStage, row.StageNo,
+            round.CancellationSourceVersion, round.CancelRequested);
     }
 
     private async Task<AttemptExecutionOutcome> InteractAsync(Snapshot snapshot, bool queryFirst, bool retryNotObserved, CancellationToken ct)
@@ -127,9 +131,12 @@ public sealed class MatchingReservationExecutionService(
                 var reply = await authority.QueryAsync(snapshot.Identity, budget.Token).WaitAsync(budget.Token);
                 evidence = ReservationEvidence.Query(snapshot.Identity, reply);
                 if (retryNotObserved && reply is ReservationQueryReply.NotObserved && evidence.Kind == AttemptExecutionKind.Unresolved &&
+                    !snapshot.CancelRequested &&
                     await gate.CheckAsync(snapshot.Identity.TripId, snapshot.Identity.MatchingRound, budget.Token).WaitAsync(budget.Token)
                         == CandidateStartVerdict.Permitted)
                 {
+                    var denied = await AdmitRetryAsync(snapshot, budget.Token);
+                    if (denied is not null) return denied;
                     // Existing operation only, exactly one reserve per invocation.
                     // Negative retry replies never erase a possibly committed R.
                     var retry = await authority.ReserveAsync(snapshot.Identity, budget.Token).WaitAsync(budget.Token);
@@ -203,6 +210,23 @@ public sealed class MatchingReservationExecutionService(
                     AND updated_at = {snapshot.UpdatedAt}
                     """, ct);
                 if (changed != 1) throw new InvalidOperationException("Guarded finalization did not update exactly one attempt.");
+                if (next == MatchingAttemptStatuses.Reserved)
+                {
+                    // Legacy rounds retain the W7 contract. Progressive winners close
+                    // the workflow in the same transaction as the exact attempt.
+                    var resultId = Guid.NewGuid();
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        UPDATE matching_rounds SET status = 'RESERVED', selected_driver_id = {id.DriverId},
+                        winning_reservation_id = {id.ReservationId}, result_identity = {resultId},
+                        workflow_revision = workflow_revision + 1, updated_at = {now}
+                        WHERE trip_id = {id.TripId} AND matching_round = {id.MatchingRound} AND progressive AND status = 'PROCESSING'
+                        """, ct);
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        UPDATE matching_stages SET "Status" = 'RESERVED', "UpdatedAt" = {now}
+                        WHERE "TripId" = {id.TripId} AND "MatchingRound" = {id.MatchingRound} AND "StageNo" = {row.StageNo}
+                        """, ct);
+                }
+                else await MatchingAttemptClaimService.TouchProgressiveAsync(db, id.TripId, id.MatchingRound, now, ct);
             }
             await tx.CommitAsync(ct);
             return new(evidence.Kind, evidence.Reason, id, next, evidence.DriverVersion);
@@ -222,4 +246,43 @@ public sealed class MatchingReservationExecutionService(
     private static bool SameIdentity(MatchingAttemptRecord row, ClaimedAttempt id) =>
         row.TripId == id.TripId && row.MatchingRound == id.MatchingRound && row.Ordinal == id.Ordinal &&
         row.DriverId == id.DriverId && row.ReservationId == id.ReservationId && row.ObservedDriverVersion == id.ObservedDriverVersion;
+
+    private async Task<AttemptExecutionOutcome?> AdmitRetryAsync(Snapshot snapshot, CancellationToken ct)
+    {
+        var id = snapshot.Identity;
+        await using var db = new MatchingDbContext(options);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        var status = await MatchingAttemptClaimService.LockRoundAsync(db, id.TripId, id.MatchingRound, ct);
+        if (status != MatchingRoundStatuses.Processing)
+            return new(AttemptExecutionKind.StaleObservation, "retry-round-no-longer-eligible", id);
+        var round = await db.MatchingRounds.AsNoTracking().SingleAsync(r => r.TripId == id.TripId && r.MatchingRound == id.MatchingRound, ct);
+        if (round.CancelRequested)
+            return new(AttemptExecutionKind.NotPermitted, "retry-durable-cancellation", id);
+        if (round.WorkflowRevision != snapshot.WorkflowRevision || round.CurrentStage != snapshot.CurrentStage ||
+            round.CancellationSourceVersion != snapshot.CancellationSourceVersion)
+            return new(AttemptExecutionKind.StaleObservation, "retry-workflow-observation-changed", id);
+        var rows = await db.MatchingAttempts.AsNoTracking().Where(a => a.TripId == id.TripId && a.MatchingRound == id.MatchingRound)
+            .OrderBy(a => a.Ordinal).ToListAsync(ct);
+        var row = rows.SingleOrDefault(a => a.Ordinal == id.Ordinal);
+        if (row is null || !SameIdentity(row, id))
+            return new(AttemptExecutionKind.InvariantError, "retry-binding-mismatch", id);
+        if (row.Status != snapshot.Status || row.UpdatedAt != snapshot.UpdatedAt || row.StageNo != snapshot.StageNo ||
+            row.Status is not (MatchingAttemptStatuses.InFlight or MatchingAttemptStatuses.Unknown))
+            return new(AttemptExecutionKind.StaleObservation, "retry-attempt-observation-changed", id, row.Status);
+        if (rows.Where((a, index) => a.Ordinal != index).Any() ||
+            rows.Any(a => a.Ordinal < id.Ordinal && a.Status != MatchingAttemptStatuses.Rejected) ||
+            rows.Any(a => a.Ordinal != id.Ordinal && a.Status is MatchingAttemptStatuses.InFlight or MatchingAttemptStatuses.Unknown or MatchingAttemptStatuses.Reserved))
+            return new(AttemptExecutionKind.InvariantError, "retry-round-ledger-violation", id, row.Status);
+        if (round.Progressive)
+        {
+            if (row.StageNo != round.CurrentStage)
+                return new(AttemptExecutionKind.InvariantError, "retry-stage-ownership-mismatch", id, row.Status);
+            await ProgressiveLedgerValidator.ValidateAsync(db, round, rows, ct);
+        }
+        // Final local admission follows the awaited permission observation.
+        // Finish and release this lock BEFORE Driver I/O. Cancellation after
+        // admission can still race remotely and requires exact late cleanup.
+        await tx.CommitAsync(ct);
+        return null;
+    }
 }
