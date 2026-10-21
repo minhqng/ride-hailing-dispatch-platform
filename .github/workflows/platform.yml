@@ -35,6 +35,7 @@ jobs:
         env:
           OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
           PAYMENT_DB_PASSWORD: 'ci;payment="quoted"'
+          RABBITMQ_PASSWORD: ci-local
           NOTIFICATION_DB_PASSWORD: 'ci;notification="quoted"'
         run: |
           docker compose --profile obs up --build --wait --wait-timeout 240
@@ -43,13 +44,15 @@ jobs:
             curl --fail http://localhost:$port/health/ready
           done
           python3 scripts/test/payment-smoke.py
+          python3 scripts/test/payment-messaging-smoke.py
           for attempt in $(seq 1 20); do
             docker compose logs otel-collector > collector.log
-            if grep -q foundation.trace.sample collector.log; then break; fi
+            if grep -q foundation.trace.sample collector.log && grep -q messaging.process collector.log; then break; fi
             sleep 2
           done
           grep -q foundation.trace.sample collector.log
           grep -q 'http.request.method' collector.log
+          grep -q messaging.process collector.log
       - name: Capture service logs
         if: always()
         run: docker compose --profile obs logs --no-color > compose.log
