@@ -20,11 +20,11 @@ public static class RabbitTopologyV1
 
     public static IReadOnlyList<QueueDeclaration> Queues { get; } =
     [
+        new("payment.commands.v1", CommandsExchange, "payment.#", Critical: true),
+        new("notification.events.v1", EventsExchange, "trip.#", Critical: false),
         new("trip.driver.events.v1", EventsExchange, "driver.#", Critical: true),
         new("trip.matching.events.v1", EventsExchange, "matching.#", Critical: true),
-        new("trip.payment.events.v1", EventsExchange, "payment.#", Critical: true),
-        new("payment.commands.v1", CommandsExchange, "payment.#", Critical: true),
-        new("notification.events.v1", EventsExchange, "trip.#", Critical: false)
+        new("trip.payment.events.v1", EventsExchange, "payment.#", Critical: true)
     ];
 
     /// <summary>
