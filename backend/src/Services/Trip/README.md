@@ -39,6 +39,19 @@ three owned quorum queues: `trip.driver.events.v1`, `trip.matching.events.v1`, `
 Readiness waits for all three subscriptions; reconnect is bounded to three transport attempts.
 Default remains disabled until B/C producers and deployment credentials are coordinated.
 
+The delivered cleanup executor remains independently opt-in through `Cleanup:Enabled`.
+Enabling messaging does not enable cleanup transports or supply production authentication.
+Both workers retain their own registrations and durable responsibilities: message ingress
+records Trip effects/receipts, while cleanup executes existing exact obligations under leases.
+
+The migration chain retains `20261019141500_AddCleanupExecutorState` unchanged and adds
+`AddTripAsyncReceipts` and `AddDriverSourceFence`. Their earlier timestamps do not replace
+the delivered cleanup migration: EF applies the missing migrations to an existing database.
+Real PostgreSQL upgrade/failure tests preserve Trip rows, create keys, cleanup lease/attempt
+state, existing constraints and migration history. Operational rollback disables messaging
+and retains the schema and receipts; downgrading receipt/source-fence migrations would erase
+durable ordering evidence and is only appropriate for discarded empty test databases.
+
 Use C `MessageEnvelopeV1` v1 with persistent delivery and transport MessageId equal to envelope
 messageId. Confirm means broker accepted publication; ACK means A finished its database transaction.
 No best-effort Trip publisher was introduced; reliable outbound publication belongs to W9 Outbox.
