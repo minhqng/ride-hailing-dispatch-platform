@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/Messaging/Messaging.csproj" />
     <!-- B-W05-01: reuse the centrally-pinned Redis client (W4). No new client library. -->
     <PackageReference Include="StackExchange.Redis" />
     <!-- Slice 2: Matching-owned PostgreSQL durability (EF + Npgsql provider,
