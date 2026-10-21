@@ -11,6 +11,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -54,6 +59,15 @@ fun RiderActiveTripScreen(
         if (viewModelFactory != null) viewModel(factory = viewModelFactory) else viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, viewModel) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(3000)
+                viewModel.onAction(RiderActiveTripUiAction.Poll)
+            }
+        }
+    }
 
     RiderActiveTripScreenContent(
         uiState = uiState,
@@ -274,7 +288,7 @@ private fun CanonicalCard(canonical: RiderActiveTripUiState.Canonical) {
     val trip = canonical.trip
     val (chipLabel, chipStyle, headline) = when (canonical) {
         is RiderActiveTripUiState.Matching ->
-            Triple("Matching", StatusStyle.NEUTRAL, "Looking for a suitable driver…")
+            Triple("Matching", StatusStyle.NEUTRAL, RiderActiveTripMapper.searchLabel(canonical.trip))
         is RiderActiveTripUiState.Assigned ->
             Triple("Driver reserved", StatusStyle.WARNING, "A driver has been reserved")
         is RiderActiveTripUiState.Accepted ->

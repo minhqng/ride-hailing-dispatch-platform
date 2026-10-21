@@ -13,6 +13,22 @@ import org.junit.Test
 class RiderActiveTripMapperTest {
 
     @Test
+    fun `progress labels use canonical stages and unknown stays visible`() {
+        for ((stage, label) in listOf("S0" to "Searching nearby…", "S1" to "Expanding search…", "S2" to "Final search expansion…")) {
+            val mapped = RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = stage, matchingStatus = "OPEN"))
+                as RiderActiveTripUiState.Matching
+            assertEquals(label, RiderActiveTripMapper.searchLabel(mapped.trip))
+        }
+        val exhausted = RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S2", matchingStatus = "EXHAUSTED"))
+            as RiderActiveTripUiState.Matching
+        assertEquals("Checking search outcome…", RiderActiveTripMapper.searchLabel(exhausted.trip))
+        val unknown = RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S1", matchingStatus = "UNKNOWN"))
+            as RiderActiveTripUiState.Matching
+        assertEquals("Recovering search status…", RiderActiveTripMapper.searchLabel(unknown.trip))
+        assertTrue(RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S9")) is RiderActiveTripUiState.Inconsistent)
+    }
+
+    @Test
     fun `MATCHING with retained assignment fails closed`() {
         assertTrue(RiderActiveTripMapper.map(assigned("MATCHING")) is RiderActiveTripUiState.Inconsistent)
     }

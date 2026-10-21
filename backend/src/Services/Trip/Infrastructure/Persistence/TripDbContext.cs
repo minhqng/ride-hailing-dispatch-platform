@@ -20,10 +20,23 @@ public sealed class TripDbContext : DbContext
 
     public DbSet<RideCreateKey> RideCreateKeys => Set<RideCreateKey>();
 
+    public DbSet<TripMessageReceipt> MessageReceipts => Set<TripMessageReceipt>();
+
     public DbSet<TripCleanupIntent> CleanupIntents => Set<TripCleanupIntent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<TripMessageReceipt>(entity =>
+        {
+            entity.ToTable("trip_message_receipts");
+            entity.HasKey(r => r.MessageId);
+            entity.Property(r => r.SourceAggregateId).HasMaxLength(256);
+            entity.HasIndex(r => new { r.TripId, r.SourceAggregateId, r.SourceVersion });
+            entity.Property(r => r.Fingerprint).HasMaxLength(64);
+            entity.Property(r => r.MessageType).HasMaxLength(128);
+            entity.Property(r => r.Outcome).HasMaxLength(32);
+            entity.HasIndex(r => new { r.TripId, r.Outcome });
+        });
         modelBuilder.Entity<TripCleanupIntent>(entity =>
         {
             entity.ToTable("trip_cleanup_intents");
@@ -47,6 +60,8 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.RiderId).HasColumnName("rider_id").IsRequired().HasMaxLength(128);
             entity.Property(r => r.State).HasColumnName("state").IsRequired().HasMaxLength(32);
             entity.Property(r => r.MatchingRound).HasColumnName("matching_round");
+            entity.Property(r => r.MatchingStage).HasMaxLength(2);
+            entity.Property(r => r.MatchingStatus).HasMaxLength(16);
             entity.Property(r => r.Version).HasColumnName("version").IsConcurrencyToken();
             entity.Property(r => r.CreatedAt).HasColumnName("created_at");
             entity.Property(r => r.UpdatedAt).HasColumnName("updated_at");
