@@ -165,6 +165,9 @@ public sealed class GoOfflineService
                 await PersistOfflineAsync(
                     db, driverId, row.Version, aggregate.Version, command, now, ct)
                     .ConfigureAwait(false);
+                await DriverOutboxWriter.WriteAsync(db, driverId, aggregate.Version,
+                    Driver.Messaging.DriverTransitionEvents.Offline, now,
+                    command is null ? null : new(CausationId: command.MessageId), ct: ct);
                 commitStarted = true;
                 await tx.CommitAsync(ct).ConfigureAwait(false);
 

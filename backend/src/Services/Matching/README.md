@@ -30,3 +30,24 @@ it cannot enable reservation execution. Real Driver application-service adapters
 exist only in integration tests. Trip permission/epoch integration, Driver-owned
 event publication, late-reservation cleanup and C-owned transport remain external
 acceptance gates. See [reconciliation evidence](../../../../evidence/member-b/w07-unknown-reconciliation/README.md).
+
+## Local Outbox delivery readiness
+
+Apply `20261022020732_AddMatchingOutboxDelivery` before using this build.
+It extends the existing W8 `matching_outbox`; the terminal writer and atomic
+`NO_DRIVER + MatchingFailed` transaction remain unchanged. Existing rows retain
+their MessageId, Trip/round, type, stored envelope and creation time, with delivery
+state `PENDING` and attempt count zero.
+
+`MatchingOutboxStore` claims with `FOR UPDATE SKIP LOCKED` in a short transaction,
+then returns the original stored envelope after commit. It requires explicit,
+validated attempt/lease/retry policy, parks exhausted work, and fences settlement
+by current worker, token and unexpired lease. Unknown outcomes cannot set `SENT`.
+Delivery updates never rebuild an envelope from the round's newer revision,
+including after cancellation, or change round/stage/attempt/result identity.
+Downgrade refuses to discard delivery evidence once a row has been processed.
+
+No publisher, relay, worker or new endpoint is enabled. Trip's lack of
+`MatchingFailed` handling, joint wire/routing approval, authenticated transport
+and connected consumer acceptance remain production gates. Local settlement
+tests simulate shared publish outcomes and are not RabbitMQ end-to-end proof.
