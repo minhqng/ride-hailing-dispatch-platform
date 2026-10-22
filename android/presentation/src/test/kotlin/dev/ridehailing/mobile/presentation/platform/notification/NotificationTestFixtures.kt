@@ -44,7 +44,7 @@ internal class FakeSessionProvider(
  * routing path at all.
  */
 internal class RecordingTripRepository : TripRepository {
-    var byIdHandler: (String) -> Result<TripSnapshot?> = { Result.success(null) }
+    var byIdHandler: suspend (String) -> Result<TripSnapshot?> = { Result.success(null) }
     val byIdCalls: MutableList<String> = mutableListOf()
     var activeCalls: Int = 0
     var createCalls: Int = 0
