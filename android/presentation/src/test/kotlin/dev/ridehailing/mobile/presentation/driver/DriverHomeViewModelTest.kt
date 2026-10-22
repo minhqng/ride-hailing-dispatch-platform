@@ -1,13 +1,19 @@
 package dev.ridehailing.mobile.presentation.driver
 
+import dev.ridehailing.mobile.domain.auth.AuthRepository
+import dev.ridehailing.mobile.domain.auth.SessionState
+import dev.ridehailing.mobile.domain.auth.UserRole
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.DriverSessionGrants
 import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationPrecision
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.error.AppError
+import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationCaptureConfig
 import dev.ridehailing.mobile.domain.location.LocationSample
@@ -29,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -154,6 +161,39 @@ class DriverHomeViewModelTest {
         }
     }
 
+    private class FakeAuthRepository : AuthRepository {
+        override suspend fun getSessionState(): SessionState =
+            SessionState.Authenticated(UserRole.DRIVER)
+
+        override suspend fun login(accountIdentifier: String): Result<UserRole> =
+            Result.success(UserRole.DRIVER)
+
+        override suspend fun logout() = Unit
+    }
+
+    private class FakeSessionGrants(
+        private val persistedEpoch: Long? = null,
+        private val currentGrantAuthorized: Boolean = true
+    ) : DriverSessionGrants {
+        private var listener: ((String?) -> Unit)? = null
+
+        override fun addInvalidationListener(listener: (String?) -> Unit): () -> Unit {
+            this.listener = listener
+            return { this.listener = null }
+        }
+
+        fun invalidate(owner: String?) {
+            listener?.invoke(owner)
+        }
+
+        override suspend fun persistedSessionEpoch(): Long? = persistedEpoch
+
+        override suspend fun isCurrentGrantAuthorized(state: DriverState): Boolean =
+            currentGrantAuthorized && persistedEpoch != null && state.sessionEpoch == persistedEpoch
+
+        override suspend fun retiredSessionEpochs(): Set<Long> = emptySet()
+    }
+
     private lateinit var fakeRepository: FakeDriverRepository
     private lateinit var fakeUploader: FakeDriverLocationUploader
     private lateinit var fakeLocationSource: FakeDriverLocationSource
@@ -175,12 +215,39 @@ class DriverHomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(): DriverHomeViewModel {
+    private fun createViewModel(
+        authRepository: AuthRepository? = null,
+        sessionGrants: DriverSessionGrants? = null
+    ): DriverHomeViewModel {
         return DriverHomeViewModel(
             driverRepository = fakeRepository,
             driverLocationUploader = fakeUploader,
             trackingCoordinator = trackingCoordinator,
-            permissionCoordinator = permissionCoordinator
+            permissionCoordinator = permissionCoordinator,
+            sessionGrants = sessionGrants,
+            authRepository = authRepository
+        )
+    }
+
+    /**
+     * Installs one of the ViewModel's raw guard flags while deliberately leaving
+     * the derived uiState one emission behind. This reproduces the production
+     * Main.immediate window where a StateFlow update is visible to the action
+     * entry point before combine(...).stateIn(...) has emitted.
+     */
+    private fun installRawGuard(viewModel: DriverHomeViewModel, fieldName: String) {
+        val field = DriverHomeViewModel::class.java.getDeclaredField(fieldName)
+        field.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        (field.get(viewModel) as MutableStateFlow<Boolean>).value = true
+    }
+
+    private fun assertCheckingStatus(content: DriverHomeUiState.Content) {
+        assertTrue(
+            "Expected an explicit checking/confirming status, was '${content.backendStatusText}'",
+            content.backendStatusText.contains("checking", ignoreCase = true) ||
+                content.backendStatusText.contains("confirming", ignoreCase = true) ||
+                content.backendStatusText.contains("unconfirmed", ignoreCase = true)
         )
     }
 
@@ -353,9 +420,10 @@ class DriverHomeViewModelTest {
         assertTrue(content.trackingState is TrackingState.Running)
     }
 
-    // 8. GoOnline backend failure never starts tracking
+    // 8. A definitive typed rejection never starts tracking and never claims
+    // infrastructure disconnection merely because the business command failed.
     @Test
-    fun `GoOnline backend failure never starts local tracking`() = runTest {
+    fun `GoOnline definitive rejection never starts local tracking`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -363,7 +431,9 @@ class DriverHomeViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         grantPermissionsAndEnableGps(viewModel)
 
-        fakeRepository.goOnlineResult = Result.failure(RuntimeException("Dispatch 503 Service Unavailable"))
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Validation("GoOnline is not valid for this Driver state."))
+        )
 
         viewModel.onAction(DriverHomeUiAction.GoOnline)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -371,10 +441,16 @@ class DriverHomeViewModelTest {
         val content = viewModel.uiState.value as DriverHomeUiState.Content
         // Did not fabricate AVAILABLE
         assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
-        assertFalse(content.isBackendAvailable)
+        assertTrue("The server answered, so dispatch is reachable", content.isBackendAvailable)
         // Tracking remained stopped
         assertEquals(TrackingState.Stopped, content.trackingState)
-        assertEquals("Dispatch 503 Service Unavailable", content.errorMessage)
+        assertEquals(
+            "This dispatch update is not valid for the current Driver state. Tap Refresh to review it.",
+            content.errorMessage
+        )
+        assertFalse(content.errorMessage.orEmpty().contains("not valid for this Driver state"))
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+        assertTrue("A validation rejection must not freeze a still-eligible command forever", content.canGoOnline)
     }
 
     // 9. GoOnline backend success followed by TrackingState Error -> DriverState remains AVAILABLE
@@ -466,8 +542,10 @@ class DriverHomeViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(trackingCoordinator.trackingState.value is TrackingState.Running)
 
-        // Backend GoOffline fails (e.g. driver is RESERVED)
-        fakeRepository.goOfflineResult = Result.failure(RuntimeException("Driver has active reservation"))
+        // Backend GoOffline definitively rejects the command.
+        fakeRepository.goOfflineResult = Result.failure(
+            AppErrorException(AppError.Validation("Driver has an active reservation."))
+        )
 
         viewModel.onAction(DriverHomeUiAction.GoOffline)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -477,7 +555,13 @@ class DriverHomeViewModelTest {
         assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
         // Tracking continues running
         assertTrue("Tracking must remain active on GoOffline backend failure", content.trackingState is TrackingState.Running)
-        assertEquals("Driver has active reservation", content.errorMessage)
+        assertTrue(content.isBackendAvailable)
+        assertEquals(
+            "This dispatch update is not valid for the current Driver state. Tap Refresh to review it.",
+            content.errorMessage
+        )
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+        assertTrue("A validation rejection must not freeze a still-eligible command forever", content.canGoOffline)
 
         // Teardown: cancel tracking job so coroutine does not leak in test scope
         trackingCoordinator.stopTracking()
@@ -596,8 +680,9 @@ class DriverHomeViewModelTest {
 
         val content = viewModel.uiState.value as DriverHomeUiState.Content
         assertFalse(content.isBackendAvailable)
-        // Stale state retained
+        // Stale state retained and explicitly marked as last known, not current.
         assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertTrue("A failed refresh must not present retained state as freshly confirmed", content.isDriverStateStale)
         assertEquals("Dispatch service unreachable. Showing last known state.", content.backendNotice)
         // Mutation disabled
         assertFalse(content.canGoOffline)
@@ -778,7 +863,9 @@ class DriverHomeViewModelTest {
         testDispatcher.scheduler.runCurrent()
         assertEquals(2, fakeRepository.getDriverStateCalls())
 
-        fakeRepository.goOnlineResult = Result.failure(RuntimeException("Dispatch 503"))
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Validation("Dispatch rejected the update."))
+        )
         viewModel.onAction(DriverHomeUiAction.GoOnline)
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -786,7 +873,12 @@ class DriverHomeViewModelTest {
         // Pre-mutation OFFLINE retained; stale AVAILABLE v9 never applied.
         assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
         assertEquals(1, content.driverState?.version)
-        assertEquals("Dispatch 503", content.errorMessage)
+        assertEquals(
+            "This dispatch update is not valid for the current Driver state. Tap Refresh to review it.",
+            content.errorMessage
+        )
+        assertFalse(content.errorMessage.orEmpty().contains("Dispatch rejected the update."))
+        assertTrue("A validation rejection must not freeze a still-eligible command forever", content.canGoOnline)
     }
 
     // W7-S1-08. Stale query FAILURE discarded; cannot downgrade newer presentation.
@@ -1049,7 +1141,9 @@ class DriverHomeViewModelTest {
         viewModel.onAction(DriverHomeUiAction.Refresh)
         testDispatcher.scheduler.runCurrent()
 
-        fakeRepository.goOnlineResult = Result.failure(RuntimeException("Dispatch 503"))
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Validation("Dispatch rejected the update."))
+        )
         viewModel.onAction(DriverHomeUiAction.GoOnline)
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -1060,7 +1154,12 @@ class DriverHomeViewModelTest {
         // Pre-mutation OFFLINE stays; the stale AVAILABLE v9 must never apply.
         assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
         assertEquals(1, content.driverState?.version)
-        assertFalse(content.isBackendAvailable)
+        assertTrue("A definitive rejection does not make dispatch unreachable", content.isBackendAvailable)
+        assertEquals(
+            "This dispatch update is not valid for the current Driver state. Tap Refresh to review it.",
+            content.errorMessage
+        )
+        assertTrue("A validation rejection must not freeze a still-eligible command forever", content.canGoOnline)
     }
 
     // W7-S1-15 (independent-review MEDIUM). Symmetric GoOffline proof: a stale success
@@ -1101,6 +1200,511 @@ class DriverHomeViewModelTest {
         assertEquals(3, content.driverState?.version)
     }
 
+    @Test
+    fun `GoOnline unknown outcome enters checking and reconciles canonical state without retrying`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.runCurrent()
+
+        var content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(1, fakeRepository.callLog.count { it == "goOnline" })
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+        assertEquals("No local fabrication while the outcome is unknown", DriverStatus.OFFLINE, content.driverState?.status)
+        assertFalse(content.canGoOnline)
+        assertFalse(content.canGoOffline)
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+        assertTrue(content.isReconciling)
+        assertTrue(content.isMutationOutcomeUnconfirmed)
+        assertCheckingStatus(content)
+
+        fakeRepository.queryGate!!.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertEquals(2, content.driverState?.version)
+        assertTrue(content.isBackendAvailable)
+        assertFalse(content.isReconciling)
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertEquals(TrackingState.Stopped, content.trackingState)
+        assertEquals("Reconciliation must not replay the mutation", 1, fakeRepository.callLog.count { it == "goOnline" })
+    }
+
+    @Test
+    fun `GoOnline unknown with failed reconciliation stays unconfirmed and fenced`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.stateResult = Result.failure(
+            AppErrorException(AppError.NetworkUnavailable())
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(1, fakeRepository.callLog.count { it == "goOnline" })
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+        assertFalse(content.canGoOnline)
+        assertFalse(content.canGoOffline)
+        assertEquals(TrackingState.Stopped, content.trackingState)
+        assertFalse(content.isReconciling)
+        assertTrue(content.isMutationOutcomeUnconfirmed)
+        assertFalse("The canonical read was unreachable", content.isBackendAvailable)
+        assertCheckingStatus(content)
+        assertTrue(
+            "The user must be told the outcome is unconfirmed",
+            content.errorMessage.orEmpty().contains("unconfirmed", ignoreCase = true)
+        )
+
+        // Manual Refresh is the bounded recovery path. A successful canonical
+        // read resolves the uncertainty without replaying GoOnline.
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertTrue(content.isBackendAvailable)
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertTrue(content.canGoOffline)
+        assertEquals(1, fakeRepository.callLog.count { it == "goOnline" })
+    }
+
+    @Test
+    fun `unknown outcome with a server rejection on canonical read stays unconfirmed but reachable`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.stateResult = Result.failure(
+            AppErrorException(AppError.Auth("Session expired."))
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+        assertEquals(1, fakeRepository.callLog.count { it == "goOnline" })
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+        assertTrue("A typed rejection proves the server answered the read", content.isBackendAvailable)
+        assertFalse(content.isReconciling)
+        assertTrue(content.isMutationOutcomeUnconfirmed)
+        assertFalse(content.canGoOnline)
+        assertTrue(content.backendStatusText.contains("unconfirmed", ignoreCase = true))
+    }
+
+    @Test
+    fun `GoOffline unknown with canonical OFFLINE stops tracking only after reconciliation`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+        trackingCoordinator.startTracking(scope = this)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(trackingCoordinator.trackingState.value is TrackingState.Running)
+
+        fakeRepository.goOfflineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 3)
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOffline)
+        testDispatcher.scheduler.runCurrent()
+
+        var content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertTrue("Timeout alone must not stop authorized tracking", content.trackingState is TrackingState.Running)
+        assertFalse(content.canGoOffline)
+        assertTrue(content.isReconciling)
+        assertTrue(content.isMutationOutcomeUnconfirmed)
+        assertCheckingStatus(content)
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        fakeRepository.queryGate!!.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+        assertEquals(TrackingState.Stopped, content.trackingState)
+        assertFalse(content.isReconciling)
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertEquals(1, fakeRepository.callLog.count { it == "goOffline" })
+    }
+
+    @Test
+    fun `GoOffline unknown with failed reconciliation never claims OFFLINE and keeps tracking`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+        trackingCoordinator.startTracking(scope = this)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(trackingCoordinator.trackingState.value is TrackingState.Running)
+
+        fakeRepository.goOfflineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.stateResult = Result.failure(
+            AppErrorException(AppError.NetworkUnavailable())
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOffline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertTrue("The last known AVAILABLE is not current, but capture remains authorized", content.trackingState is TrackingState.Running)
+        assertFalse(content.canGoOffline)
+        assertEquals(1, fakeRepository.callLog.count { it == "goOffline" })
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+        assertFalse(content.isReconciling)
+        assertTrue(content.isMutationOutcomeUnconfirmed)
+        assertCheckingStatus(content)
+        assertTrue(content.errorMessage.orEmpty().contains("unconfirmed", ignoreCase = true))
+
+        // Deliberately still running at assertion time; stop the test-owned collector
+        // before runTest checks for leaked coroutines.
+        trackingCoordinator.stopTracking()
+    }
+
+    @Test
+    fun `GoOnline conflict refreshes canonical state with a conflict-specific notice`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Conflict("Driver state changed."))
+        )
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.RESERVED, version = 4)
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.RESERVED, content.driverState?.status)
+        assertEquals(4, content.driverState?.version)
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+        assertTrue("A conflict is a server response, not a network outage", content.isBackendAvailable)
+        assertFalse(content.isReconciling)
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertFalse(content.isDriverStateStale)
+        assertNull("A successful canonical refresh retires the obsolete conflict notice", content.errorMessage)
+        assertEquals("Current dispatch status confirmed with the server.", content.backendNotice)
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+    }
+
+    @Test
+    fun `conflict with failed canonical refresh keeps last known state visibly stale`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Conflict("Driver state changed."))
+        )
+        fakeRepository.stateResult = Result.failure(
+            AppErrorException(AppError.NetworkUnavailable())
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals("Retained only as last known", DriverStatus.OFFLINE, content.driverState?.status)
+        assertFalse(content.isBackendAvailable)
+        assertFalse(content.isReconciling)
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertTrue("The conflict proved the retained snapshot stale", content.isDriverStateStale)
+        assertFalse(content.canGoOnline)
+        assertFalse(content.canRecoverSession)
+        assertTrue(content.errorMessage.orEmpty().contains("changed", ignoreCase = true))
+        assertTrue(content.backendStatusText.contains("refresh failed", ignoreCase = true))
+
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 10)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val recovered = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, recovered.driverState?.status)
+        assertTrue(recovered.isBackendAvailable)
+        assertFalse(recovered.isDriverStateStale)
+        assertTrue(recovered.canGoOffline)
+    }
+
+    @Test
+    fun `GoOnline network unavailable before send is a definite failure without reconciliation`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.NetworkUnavailable())
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+        assertFalse(content.isBackendAvailable)
+        assertFalse(content.isReconciling)
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertEquals(1, fakeRepository.getDriverStateCalls())
+        assertTrue(content.errorMessage.orEmpty().contains("reach", ignoreCase = true))
+    }
+
+    @Test
+    fun `GoOnline auth failure is presented as a session action without a fake disconnect`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Auth("Authentication required."))
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+        assertTrue(content.isBackendAvailable)
+        assertFalse(content.isReconciling)
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertTrue(content.errorMessage.orEmpty().contains("session", ignoreCase = true))
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+        assertFalse(content.errorMessage.orEmpty().contains("Authentication required."))
+    }
+
+    @Test
+    fun `GoOnline permission failure is distinct from a network outage`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Permission("Action not permitted."))
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+        assertTrue(content.isBackendAvailable)
+        assertTrue(content.errorMessage.orEmpty().contains("permitted", ignoreCase = true))
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+        assertFalse(content.errorMessage.orEmpty().contains("Action not permitted."))
+    }
+
+    @Test
+    fun `GoOnline validation failure keeps current authority and dispatch reachability`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Validation("Raw validation internals must not be user copy."))
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+        assertTrue(content.isBackendAvailable)
+        assertFalse(content.isReconciling)
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertFalse(content.errorMessage.orEmpty().contains("Raw validation internals"))
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+    }
+
+    @Test
+    fun `logout during unknown-outcome reconciliation fences the late canonical result`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        val viewModel = createViewModel(authRepository = FakeAuthRepository())
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+        trackingCoordinator.startTracking(scope = this)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(trackingCoordinator.trackingState.value is TrackingState.Running)
+
+        fakeRepository.goOfflineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 9)
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOffline)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        viewModel.onAction(DriverHomeUiAction.EndSession)
+        testDispatcher.scheduler.advanceUntilIdle()
+        fakeRepository.queryGate!!.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue(viewModel.sessionEnded.value)
+        assertNull("An old account callback must not restore Driver state", content.driverState)
+        assertEquals(TrackingState.Stopped, content.trackingState)
+        assertFalse(content.isReconciling)
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertFalse(content.isDriverStateStale)
+        assertEquals(1, fakeRepository.callLog.count { it == "goOffline" })
+    }
+
+    @Test
+    fun `account invalidation during unknown-outcome reconciliation fences the late result`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        val grants = FakeSessionGrants()
+        val viewModel = createViewModel(sessionGrants = grants)
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+        trackingCoordinator.startTracking(scope = this)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(trackingCoordinator.trackingState.value is TrackingState.Running)
+
+        fakeRepository.goOfflineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 9)
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOffline)
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+
+        grants.invalidate("driver-1")
+        testDispatcher.scheduler.advanceUntilIdle()
+        fakeRepository.queryGate!!.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertNull("An old account callback must not restore Driver state", content.driverState)
+        assertEquals(TrackingState.Stopped, content.trackingState)
+        assertFalse(content.isReconciling)
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertFalse(content.isDriverStateStale)
+        assertFalse("No old-account checking copy may survive invalidation", content.backendStatusText.contains("checking", ignoreCase = true))
+        assertEquals(1, fakeRepository.callLog.count { it == "goOffline" })
+    }
+
+    @Test
+    fun `unknown GoOnline never emits an actionable mutation state while confirming`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        val emissions = mutableListOf<DriverHomeUiState.Content>()
+        val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect { state ->
+                if (state is DriverHomeUiState.Content) emissions += state
+            }
+        }
+        emissions.clear()
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.runCurrent()
+
+        assertTrue(
+            "The user must see a checking/confirming emission",
+            emissions.any {
+                it.isReconciling || it.isMutationOutcomeUnconfirmed
+            }
+        )
+        assertTrue(
+            "No GoOnline/GoOffline may be actionable before canonical confirmation",
+            emissions.none { it.canGoOnline || it.canGoOffline || it.canRecoverSession }
+        )
+
+        fakeRepository.queryGate!!.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(DriverStatus.AVAILABLE, (viewModel.uiState.value as DriverHomeUiState.Content).driverState?.status)
+        collector.cancel()
+    }
+
     // W7-S1-16 (independent-review LOW). Under an immediate dispatcher (production
     // Main.immediate) a repository that never suspends must not leave a dead job
     // registered: a later foreground resume still issues its own read.
@@ -1127,5 +1731,440 @@ class DriverHomeViewModelTest {
         } finally {
             Dispatchers.setMain(testDispatcher)
         }
+    }
+
+    // M1 repair. The action entry point must read the raw uncertainty fence, not
+    // only the derived uiState. Reflection installs the raw flag one emission
+    // ahead of combine(...).stateIn(...), which is the production race window.
+    @Test
+    fun `stale ui emission cannot enter GoOnline while outcome is unconfirmed`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        installRawGuard(viewModel, "_isMutationOutcomeUnconfirmed")
+        val stale = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue("Test must exercise a genuinely stale derived state", stale.canGoOnline)
+
+        fakeRepository.goOnlineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals("No second mutation may be issued", 0, fakeRepository.callLog.count { it == "goOnline" })
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue("The original uncertainty fence must survive", content.isMutationOutcomeUnconfirmed)
+        assertEquals("No local authority appears while the outcome is unresolved", DriverStatus.OFFLINE, content.driverState?.status)
+        assertFalse(content.canGoOnline)
+    }
+
+    @Test
+    fun `stale ui emission cannot enter GoOnline during active reconciliation`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        installRawGuard(viewModel, "_isReconciling")
+        val stale = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue("Test must exercise a genuinely stale derived state", stale.canGoOnline)
+
+        fakeRepository.goOnlineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals(0, fakeRepository.callLog.count { it == "goOnline" })
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue(content.isReconciling)
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+    }
+
+    @Test
+    fun `stale ui emission cannot enter GoOffline after a conflict proved state stale`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        installRawGuard(viewModel, "_isDriverStateStale")
+        val stale = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue("Test must exercise a genuinely stale derived state", stale.canGoOffline)
+
+        fakeRepository.goOfflineResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 3)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOffline)
+        testDispatcher.scheduler.runCurrent()
+
+        assertEquals(0, fakeRepository.callLog.count { it == "goOffline" })
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue("The stale-state fence must survive the queued tap", content.isDriverStateStale)
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+    }
+
+    @Test
+    fun `delayed GoOnline tap after logout starts issues no command`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel(authRepository = FakeAuthRepository())
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        viewModel.onAction(DriverHomeUiAction.EndSession)
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(0, fakeRepository.callLog.count { it == "goOnline" })
+        assertTrue(viewModel.sessionEnded.value)
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertNull(content.driverState)
+        assertEquals(TrackingState.Stopped, content.trackingState)
+    }
+
+    // M2 repair: server authentication/permission answers must fence the same
+    // command until a canonical read proves eligibility again.
+    @Test
+    fun `GoOnline 401 fences the command until canonical authorization returns`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Auth("Session expired."))
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue("401 proves the server answered", content.isBackendAvailable)
+        assertFalse("401 must fence a new dispatch mutation", content.canGoOnline)
+        assertTrue(content.isSessionActionRequired)
+        assertFalse(content.isAccountPermissionRequired)
+        assertTrue(content.errorMessage.orEmpty().contains("session", ignoreCase = true))
+        assertTrue(content.errorMessage.orEmpty().contains("sign out", ignoreCase = true))
+        assertFalse("Refresh cannot repair a missing session", content.errorMessage.orEmpty().contains("Tap Refresh"))
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+        val callsAfterFailure = fakeRepository.callLog.count { it == "goOnline" }
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(
+            "Action enforcement must reject a new command",
+            callsAfterFailure,
+            fakeRepository.callLog.count { it == "goOnline" }
+        )
+
+        // The server now authenticates the same read. Only this canonical success
+        // may restore command eligibility.
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue(content.isBackendAvailable)
+        assertTrue("A proven authorized read restores eligibility", content.canGoOnline)
+        assertFalse(content.isSessionActionRequired)
+        assertNull("The obsolete auth notice must be retired", content.errorMessage)
+    }
+
+    @Test
+    fun `GoOffline 403 fences the command until canonical authorization returns`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        fakeRepository.goOfflineResult = Result.failure(
+            AppErrorException(AppError.Permission("Action not permitted."))
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOffline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue("403 proves the server answered", content.isBackendAvailable)
+        assertFalse("403 must fence a new dispatch mutation", content.canGoOffline)
+        assertFalse(content.isSessionActionRequired)
+        assertTrue(content.isAccountPermissionRequired)
+        assertTrue(content.errorMessage.orEmpty().contains("permitted", ignoreCase = true))
+        assertFalse(content.errorMessage.orEmpty().contains("Tap Refresh"))
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+        val callsAfterFailure = fakeRepository.callLog.count { it == "goOffline" }
+        viewModel.onAction(DriverHomeUiAction.GoOffline)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(
+            "Action enforcement must reject a new command",
+            callsAfterFailure,
+            fakeRepository.callLog.count { it == "goOffline" }
+        )
+
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue(content.isBackendAvailable)
+        assertTrue("A proven authorized read restores eligibility", content.canGoOffline)
+        assertFalse(content.isAccountPermissionRequired)
+        assertNull("The obsolete permission notice must be retired", content.errorMessage)
+    }
+
+    @Test
+    fun `401 during unknown-outcome reconciliation keeps uncertainty and gives auth guidance`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.stateResult = Result.failure(
+            AppErrorException(AppError.Auth("Session expired."))
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(1, fakeRepository.callLog.count { it == "goOnline" })
+        assertTrue("401 does not resolve the original mutation", content.isMutationOutcomeUnconfirmed)
+        assertTrue("401 proves the server answered", content.isBackendAvailable)
+        assertFalse(content.canGoOnline)
+        assertTrue(content.isSessionActionRequired)
+        assertTrue(content.errorMessage.orEmpty().contains("session", ignoreCase = true))
+        assertTrue(content.errorMessage.orEmpty().contains("sign out", ignoreCase = true))
+        assertFalse("Refresh cannot restore a missing session", content.errorMessage.orEmpty().contains("Tap Refresh"))
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+    }
+
+    @Test
+    fun `403 during conflict reconciliation preserves permission guidance over stale state`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Conflict("Driver state changed."))
+        )
+        fakeRepository.stateResult = Result.failure(
+            AppErrorException(AppError.Permission("Action not permitted."))
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue("The conflict proved the retained state stale", content.isDriverStateStale)
+        assertTrue("403 proves the server answered", content.isBackendAvailable)
+        assertTrue(content.isAccountPermissionRequired)
+        assertTrue(content.errorMessage.orEmpty().contains("permitted", ignoreCase = true))
+        assertFalse(content.errorMessage.orEmpty().contains("Tap Refresh"))
+        assertFalse(content.errorMessage.orEmpty().contains("disconnected", ignoreCase = true))
+        assertFalse(content.backendStatusText.contains("refresh failed", ignoreCase = true))
+        assertFalse(content.canGoOnline)
+    }
+
+    @Test
+    fun `account invalidation clears auth guidance from the old account`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val grants = FakeSessionGrants()
+        val viewModel = createViewModel(sessionGrants = grants)
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Auth("Session expired."))
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse((viewModel.uiState.value as DriverHomeUiState.Content).canGoOnline)
+
+        grants.invalidate("driver-1")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertNull(content.driverState)
+        assertNull("Old-account auth guidance must not survive invalidation", content.errorMessage)
+        assertFalse(content.isBackendAvailable)
+        assertFalse(content.isSessionActionRequired)
+        assertFalse(content.isAccountPermissionRequired)
+        assertFalse(content.canGoOnline)
+    }
+
+    @Test
+    fun `late 401 after account invalidation cannot fence the new account`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val grants = FakeSessionGrants()
+        val viewModel = createViewModel(sessionGrants = grants)
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.stateResult = Result.failure(
+            AppErrorException(AppError.Auth("Session expired."))
+        )
+        val gate = CompletableDeferred<Unit>()
+        fakeRepository.queryGate = gate
+        fakeRepository.swallowQueryCancellation = true
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.runCurrent()
+
+        grants.invalidate("driver-1")
+        gate.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(1, fakeRepository.callLog.count { it == "goOnline" })
+        assertNull("A result from the invalidated account must not apply", content.driverState)
+        assertNull(content.errorMessage)
+        assertFalse("A stale 401 must not fence the new account", content.isSessionActionRequired)
+        assertFalse(content.isAccountPermissionRequired)
+        assertFalse(content.canGoOnline)
+    }
+
+    // L1 repair: cold start and typed read failures must not impersonate a
+    // confirmed disconnection or a freshly confirmed Driver state.
+    @Test
+    fun `cold start before the first read does not claim disconnection`() = runTest {
+        fakeRepository.queryGate = CompletableDeferred()
+        val viewModel = createViewModel()
+
+        val initial = viewModel.uiState.value as DriverHomeUiState.Content
+        assertFalse(initial.isBackendAvailable)
+        assertFalse(
+            "Reachability is unknown before the first read",
+            initial.backendStatusText.contains("disconnected", ignoreCase = true)
+        )
+        assertFalse(
+            "Reachability is unknown before the first read",
+            initial.backendNotice.orEmpty().contains("disconnected", ignoreCase = true)
+        )
+
+        fakeRepository.queryGate?.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `typed read failure after a failed conflict is not reported as unreachable`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.Conflict("Driver state changed."))
+        )
+        fakeRepository.stateResult = Result.failure(
+            AppErrorException(AppError.NetworkUnavailable())
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        var content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertFalse(content.isBackendAvailable)
+        assertTrue(content.isDriverStateStale)
+
+        // The retry reaches an answering server but receives a typed rejection.
+        fakeRepository.stateResult = Result.failure(
+            AppErrorException(AppError.Validation("Raw validation internals."))
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertTrue("A typed response proves the server answered", content.isBackendAvailable)
+        assertFalse(content.backendStatusText.contains("unavailable", ignoreCase = true))
+        assertFalse(content.backendNotice.orEmpty().contains("unreachable", ignoreCase = true))
+        assertFalse(content.errorMessage.orEmpty().contains("unreachable", ignoreCase = true))
+        assertFalse(content.errorMessage.orEmpty().contains("Raw validation internals."))
+    }
+
+    // L2 repair: untyped local/preflight failures remain side-effect-unknown,
+    // never leaked or replayed as a definite command failure.
+    @Test
+    fun `untyped local GoOnline failure reconciles without leaking exception text`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            IllegalStateException("No location fix is available; cannot authorize GoOnline.")
+        )
+        fakeRepository.queryGate = CompletableDeferred()
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.runCurrent()
+
+        var content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(1, fakeRepository.callLog.count { it == "goOnline" })
+        assertEquals(2, fakeRepository.getDriverStateCalls())
+        assertTrue(content.isReconciling)
+        assertTrue(content.isMutationOutcomeUnconfirmed)
+        assertFalse(content.errorMessage.orEmpty().contains("No location fix"))
+
+        fakeRepository.queryGate?.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(1, fakeRepository.callLog.count { it == "goOnline" })
+        assertFalse(content.isMutationOutcomeUnconfirmed)
+        assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
+    }
+
+    // L2 repair: the real valid-grant path can resume tracking after an unknown
+    // GoOnline resolves to canonical AVAILABLE. The grant is supplied by the
+    // session contract, not invented by presentation.
+    @Test
+    fun `valid grant resumes tracking after unknown GoOnline resolves to AVAILABLE`() = runTest {
+        val grants = FakeSessionGrants(persistedEpoch = 7L)
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1, sessionEpoch = 7L)
+        )
+        val viewModel = createViewModel(sessionGrants = grants)
+        testDispatcher.scheduler.advanceUntilIdle()
+        grantPermissionsAndEnableGps(viewModel)
+
+        fakeRepository.goOnlineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        fakeRepository.stateResult = Result.success(
+            DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2, sessionEpoch = 7L)
+        )
+        viewModel.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
+        assertTrue("The same valid server grant authorizes collection resume", content.trackingState is TrackingState.Running)
+        assertEquals(1, fakeRepository.callLog.count { it == "goOnline" })
+
+        trackingCoordinator.stopTracking()
     }
 }

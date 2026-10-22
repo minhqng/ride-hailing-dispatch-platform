@@ -249,12 +249,20 @@ fun DriverHomeScreenContent(
                     )
 
                     val (chipLabel, chipStyle) = when {
+                        uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
+                            "Checking Status" to StatusStyle.WARNING
+                        uiState.isSessionActionRequired ->
+                            "Sign-in Required" to StatusStyle.ERROR
+                        uiState.isAccountPermissionRequired ->
+                            "Account Access Required" to StatusStyle.ERROR
+                        uiState.isDriverStateStale -> "Status Stale" to StatusStyle.WARNING
                         uiState.driverState?.status == DriverStatus.AVAILABLE -> "Driver Online" to StatusStyle.SUCCESS
                         uiState.driverState?.status == DriverStatus.OFFLINE -> "Driver Offline" to StatusStyle.WARNING
                         uiState.driverState?.status == DriverStatus.RESERVED -> "Driver Reserved" to StatusStyle.NEUTRAL
                         uiState.driverState?.status == DriverStatus.ON_TRIP -> "Driver On Trip" to StatusStyle.SUCCESS
                         uiState.isBackendAvailable -> "Dispatch Connected" to StatusStyle.NEUTRAL
-                        else -> "Dispatch Offline" to StatusStyle.WARNING
+                        !uiState.hasStatusCheckCompleted -> "Status Not Checked" to StatusStyle.NEUTRAL
+                        else -> "Dispatch Unavailable" to StatusStyle.WARNING
                     }
 
                     StatusChip(
@@ -303,17 +311,46 @@ fun DriverHomeScreenContent(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            val driverStatusText = uiState.driverState?.status?.name ?: "UNKNOWN (Not Loaded)"
+                            val driverStatusText = when {
+                                uiState.isReconciling -> "Checking with dispatch…"
+                                uiState.isMutationOutcomeUnconfirmed -> uiState.driverState?.status?.let {
+                                    "Last known ${it.name} (unconfirmed)"
+                                } ?: "Unconfirmed"
+                                uiState.isSessionActionRequired || uiState.isAccountPermissionRequired ->
+                                    uiState.driverState?.status?.let {
+                                        "Last known ${it.name} (access action required)"
+                                    } ?: "Access action required"
+                                uiState.isDriverStateStale -> uiState.driverState?.status?.let {
+                                    "Last known ${it.name} (stale)"
+                                } ?: "Stale"
+                                else -> uiState.driverState?.status?.name ?: "UNKNOWN (Not Loaded)"
+                            }
                             Text(
                                 text = "Driver Authority: $driverStatusText",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = if (uiState.driverState != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                color = when {
+                                    uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ||
+                                        uiState.isSessionActionRequired || uiState.isAccountPermissionRequired ||
+                                        uiState.isDriverStateStale -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    uiState.driverState != null -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.error
+                                },
                                 modifier = Modifier.padding(top = Spacing.small)
                             )
                             Text(
                                 text = uiState.backendStatusText,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (uiState.isBackendAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                color = if (uiState.isBackendAvailable &&
+                                    !uiState.isReconciling &&
+                                    !uiState.isMutationOutcomeUnconfirmed &&
+                                    !uiState.isSessionActionRequired &&
+                                    !uiState.isAccountPermissionRequired &&
+                                    !uiState.isDriverStateStale
+                                ) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                },
                                 modifier = Modifier.padding(top = Spacing.extraSmall)
                             )
                             if (uiState.backendNotice != null) {
@@ -489,9 +526,13 @@ fun DriverHomeScreenContent(
                                 modifier = Modifier.padding(top = Spacing.small)
                             )
 
-                            if (uiState.isMutatingState) {
+                            if (uiState.isMutatingState || uiState.isReconciling) {
                                 Text(
-                                    text = "Updating dispatch state…",
+                                    text = if (uiState.isReconciling) {
+                                        "Checking dispatch status…"
+                                    } else {
+                                        "Updating dispatch state…"
+                                    },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.padding(top = Spacing.small)
@@ -507,6 +548,26 @@ fun DriverHomeScreenContent(
                                         .fillMaxWidth()
                                         .padding(top = Spacing.medium)
                                 )
+                                if (!uiState.canGoOffline) {
+                                    val reason = when {
+                                        uiState.isSessionActionRequired ->
+                                            "Sign out and sign in again to restore dispatch access."
+                                        uiState.isAccountPermissionRequired ->
+                                            "This account is not permitted to change dispatch status."
+                                        uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
+                                            "Dispatch status is being confirmed. Tap Refresh if it does not update."
+                                        uiState.isDriverStateStale -> "Dispatch status is stale. Tap Refresh to reload it."
+                                        !uiState.isBackendAvailable -> "Dispatch service is unreachable."
+                                        uiState.isMutatingState -> "Operation in progress."
+                                        else -> "Requirements to go offline not met."
+                                    }
+                                    Text(
+                                        text = "Cannot go offline: $reason",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = Spacing.small)
+                                    )
+                                }
                             } else {
                                 PrimaryButton(
                                     text = "Go Online",
@@ -518,7 +579,14 @@ fun DriverHomeScreenContent(
                                 )
                                 if (!uiState.canGoOnline) {
                                     val reason = when {
-                                        !uiState.isBackendAvailable -> "Dispatch service is disconnected."
+                                        uiState.isSessionActionRequired ->
+                                            "Sign out and sign in again to restore dispatch access."
+                                        uiState.isAccountPermissionRequired ->
+                                            "This account is not permitted to change dispatch status."
+                                        uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
+                                            "Dispatch status is being confirmed. Tap Refresh if it does not update."
+                                        uiState.isDriverStateStale -> "Dispatch status is stale. Tap Refresh to reload it."
+                                        !uiState.isBackendAvailable -> "Dispatch service is unreachable."
                                         uiState.driverState == null -> "Driver authority state is not yet loaded. Tap Refresh."
                                         uiState.driverState.status != DriverStatus.OFFLINE -> "Driver is currently ${uiState.driverState.status.name}."
                                         uiState.permissionState !is PermissionState.Granted -> "Location permission must be granted."
@@ -540,7 +608,7 @@ fun DriverHomeScreenContent(
                     PrimaryButton(
                         text = "Recover Driver Session",
                         onClick = { onAction(DriverHomeUiAction.RecoverSession) },
-                        enabled = !uiState.isMutatingState,
+                        enabled = uiState.canRecoverSession,
                         modifier = Modifier.fillMaxWidth()
                     )
 
