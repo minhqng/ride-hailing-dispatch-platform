@@ -15,15 +15,30 @@ public sealed class ReservationDecisionTests(DriverPostgresFixture fixture)
     [Fact]
     public async Task SchemaRollbackCannotErasePermanentRejectionFence()
     {
+        // This test targets the rejection guard. Other suites' outgoing intents
+        // must not cause a newer migration guard to intercept its downgrade.
+        var connection = new NpgsqlConnectionStringBuilder(fixture.ConnectionString)
+        {
+            Database = "rejection_rollback_" + Guid.NewGuid().ToString("N"),
+        };
+        await using (var admin = new NpgsqlConnection(fixture.ConnectionString))
+        {
+            await admin.OpenAsync();
+            await using var create = new NpgsqlCommand($"CREATE DATABASE \"{connection.Database}\"", admin);
+            await create.ExecuteNonQueryAsync();
+        }
+        var options = fixture.PgOptions(connection.ConnectionString);
+        await using (var setup = new DriverDbContext(options))
+            await setup.Database.MigrateAsync();
         var request = new ReserveDriverRequest("missing-" + Guid.NewGuid().ToString("N"), Guid.NewGuid(), Guid.NewGuid(), 0);
-        var service = new ReserveDriverService(fixture.PgOptions(), TimeProvider.System, new DeferredDriverReservationProjection());
+        var service = new ReserveDriverService(options, TimeProvider.System, new DeferredDriverReservationProjection());
         var original = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(await service.ReserveAsync(request));
-        await using var db = new DriverDbContext(fixture.PgOptions());
+        await using var db = new DriverDbContext(options);
         var error = await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>()
             .MigrateAsync("20261019090000_AddDriverSessionRecovery"));
         Assert.Contains("permanent reservation rejection fences", error.MessageText);
         Assert.Equal(original, await service.ReserveAsync(request));
-        Assert.IsType<QueryReservationOutcome.DefinitivelyRejected>(await new QueryReservationOutcomeService(fixture.PgOptions())
+        Assert.IsType<QueryReservationOutcome.DefinitivelyRejected>(await new QueryReservationOutcomeService(options)
             .QueryAsync(new(request.DriverId, request.TripId, request.ReservationId)));
     }
 

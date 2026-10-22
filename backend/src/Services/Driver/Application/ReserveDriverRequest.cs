@@ -11,4 +11,14 @@ public sealed record ReserveDriverRequest(
     string DriverId,
     Guid TripId,
     Guid ReservationId,
-    int ExpectedVersion);
+    int ExpectedVersion)
+{
+    public Driver.Messaging.DriverEventLineage? Lineage { get; init; }
+
+    public ReserveDriverRequest(string DriverId, Guid TripId, Guid ReservationId,
+        int ExpectedVersion, Driver.Messaging.DriverEventLineage? Lineage)
+        : this(DriverId, TripId, ReservationId, ExpectedVersion)
+    {
+        this.Lineage = Lineage;
+    }
+}

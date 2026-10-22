@@ -154,12 +154,41 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AttemptCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeliveryState")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("PENDING");
 
                     b.Property<string>("EnvelopeJson")
                         .IsRequired()
                         .HasColumnType("jsonb");
+
+                    b.Property<string>("LastErrorCode")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("LastOutcome")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LeaseToken")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("MatchingRound")
                         .HasColumnType("integer");
@@ -169,15 +198,33 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("TripId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("WorkerId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
 
                     b.HasKey("MessageId");
 
                     b.HasIndex("TripId", "MatchingRound")
                         .IsUnique();
 
-                    b.ToTable("matching_outbox", (string)null);
+                    b.HasIndex("DeliveryState", "NextAttemptAt", "LeaseExpiresAt");
+
+                    b.ToTable("matching_outbox", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_matching_outbox_confirmed", "(\"DeliveryState\" = 'SENT') = (\"ConfirmedAt\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_matching_outbox_lease", "(\"DeliveryState\" = 'LEASED' AND \"WorkerId\" IS NOT NULL AND \"LeaseToken\" IS NOT NULL AND \"LeaseExpiresAt\" IS NOT NULL) OR (\"DeliveryState\" <> 'LEASED' AND \"WorkerId\" IS NULL AND \"LeaseToken\" IS NULL AND \"LeaseExpiresAt\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_matching_outbox_retry", "\"DeliveryState\" <> 'RETRY_WAIT' OR \"NextAttemptAt\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_matching_outbox_state", "\"DeliveryState\" IN ('PENDING','RETRY_WAIT','LEASED','SENT','PARKED') AND \"AttemptCount\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingReceiptRecord", b =>
