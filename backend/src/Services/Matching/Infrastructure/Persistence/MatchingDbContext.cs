@@ -184,6 +184,7 @@ public sealed class MatchingDbContext : DbContext
             e.HasOne<MatchingRoundRecord>().WithMany().HasForeignKey(x => new { x.TripId, x.MatchingRound });
             e.Property(x => x.EnvelopeJson).HasColumnType("jsonb");
             e.Property(x => x.MessageType).HasMaxLength(64);
+            MatchingOutboxStore.ConfigureDelivery(e);
         });
     }
 }

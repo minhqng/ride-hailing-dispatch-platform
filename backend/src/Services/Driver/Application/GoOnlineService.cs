@@ -97,6 +97,9 @@ public sealed class GoOnlineService
             await PersistOnlineAsync(
                 db, request.DriverId, row.Version, aggregate.Version, request.Location, now, ct)
                 .ConfigureAwait(false);
+            await DriverOutboxWriter.WriteAsync(db, request.DriverId, aggregate.Version,
+                Driver.Messaging.DriverTransitionEvents.Available, now,
+                new(CausationId: request.Location.MessageId), ct: ct);
             commitStarted = true;
             await tx.CommitAsync(ct).ConfigureAwait(false);
 
@@ -221,12 +224,21 @@ public sealed class GoOnlineService
         long sessionEpoch,
         CancellationToken ct)
     {
-        var outcome = await _projectionUpdater
-            .UpdateAsync(driverId, DriverStatus.Available, version, location, ct, sessionEpoch)
-            .ConfigureAwait(false);
-        return outcome.Result == ProjectionResult.Applied
-            ? new ReservationProjectionOutcome(ReservationProjectionResult.Applied, outcome.Reason)
-            : new ReservationProjectionOutcome(ReservationProjectionResult.Degraded, outcome.Reason);
+        try
+        {
+            var outcome = await _projectionUpdater
+                .UpdateAsync(driverId, DriverStatus.Available, version, location, ct, sessionEpoch)
+                .ConfigureAwait(false);
+            return outcome.Result == ProjectionResult.Applied
+                ? new ReservationProjectionOutcome(ReservationProjectionResult.Applied, outcome.Reason)
+                : new ReservationProjectionOutcome(ReservationProjectionResult.Degraded, outcome.Reason);
+        }
+        catch (StackExchange.Redis.RedisTimeoutException)
+        {
+            // This client timeout derives from TimeoutException, not RedisException.
+            // The authoritative commit already completed; only projection is uncertain.
+            return new ReservationProjectionOutcome(ReservationProjectionResult.Degraded, "degraded:redis-timeout");
+        }
     }
 
     internal sealed record LifecycleDriverRow(
