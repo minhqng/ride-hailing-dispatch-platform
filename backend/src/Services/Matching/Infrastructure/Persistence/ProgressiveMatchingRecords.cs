@@ -40,7 +40,7 @@ public sealed class MatchingStageRecord
     public long OpenedRevision { get; init; }
 }
 
-/// <summary>Pending local outgoing intent only; no relay or publication claim.</summary>
+/// <summary>Local outgoing intent and delivery metadata; publication remains disabled.</summary>
 public sealed class MatchingOutboxRecord
 {
     public Guid MessageId { get; init; }
@@ -49,4 +49,13 @@ public sealed class MatchingOutboxRecord
     public string MessageType { get; init; } = "MatchingFailed";
     public string EnvelopeJson { get; init; } = "";
     public DateTime CreatedAt { get; init; }
+    public string DeliveryState { get; internal set; } = "PENDING";
+    public int AttemptCount { get; internal set; }
+    public DateTime? NextAttemptAt { get; internal set; }
+    public string? WorkerId { get; internal set; }
+    public Guid? LeaseToken { get; internal set; }
+    public DateTime? LeaseExpiresAt { get; internal set; }
+    public DateTime? ConfirmedAt { get; internal set; }
+    public string? LastOutcome { get; internal set; }
+    public string? LastErrorCode { get; internal set; }
 }
