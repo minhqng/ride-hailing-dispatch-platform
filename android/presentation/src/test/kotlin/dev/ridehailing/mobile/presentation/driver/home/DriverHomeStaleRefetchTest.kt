@@ -4,6 +4,8 @@ import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
+import dev.ridehailing.mobile.domain.error.AppError
+import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationCaptureConfig
 import dev.ridehailing.mobile.domain.location.LocationSample
@@ -200,6 +202,47 @@ class DriverHomeStaleRefetchTest {
         repo.gates[1].complete(Result.success(state(DriverStatus.AVAILABLE, 1)))
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(DriverStatus.OFFLINE, content(vm).driverState?.status)
+    }
+
+    @Test
+    fun `stale reconciliation result cannot overwrite a newer manual refresh`() = runTest {
+        val repo = GatedRepo()
+        repo.goOnlineResult = Result.failure(
+            AppErrorException(AppError.UnknownOutcome("The command response was lost."))
+        )
+        val vm = viewModel(repo)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        repo.gates[0].complete(Result.success(state(DriverStatus.OFFLINE, 1)))
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.onAction(
+            DriverHomeUiAction.UpdatePermissionResult(
+                coarseGranted = true,
+                fineGranted = true,
+                shouldShowRationale = false
+            )
+        )
+        vm.onAction(DriverHomeUiAction.UpdateLocationServiceState(isEnabled = true))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.onAction(DriverHomeUiAction.GoOnline)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(2, repo.calls) // init read + automatic reconciliation
+
+        vm.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(3, repo.calls)
+
+        // The automatic reconciliation completes late and must not overwrite
+        // the newer manual read.
+        repo.gates[1].complete(Result.success(state(DriverStatus.OFFLINE, 9)))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(DriverStatus.OFFLINE, content(vm).driverState?.status)
+
+        repo.gates[2].complete(Result.success(state(DriverStatus.AVAILABLE, 3)))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(DriverStatus.AVAILABLE, content(vm).driverState?.status)
+        assertEquals(3, content(vm).driverState?.version)
     }
 
     @Test
