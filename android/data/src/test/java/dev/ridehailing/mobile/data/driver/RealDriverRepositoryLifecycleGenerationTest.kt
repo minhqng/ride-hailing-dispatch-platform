@@ -5,7 +5,9 @@ import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.data.remote.api.DriverApiService
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
+import dev.ridehailing.mobile.domain.driver.DriverStatus
 import java.io.File
+import java.time.Instant
 import java.util.UUID
 import okio.Path.Companion.toPath
 import okio.FileSystem
@@ -363,5 +365,392 @@ class RealDriverRepositoryLifecycleGenerationTest {
         assertEquals(1L, next.sequenceNo)
         assertEquals(1, server.requestCount)
         assertEquals("/driver/state", server.takeRequest().path)
+    }
+
+    // --- D1: durable pending GoOffline identity terminalization ---
+
+    private data class CommandWire(
+        val sessionId: String,
+        val sequenceNo: Long,
+        val messageId: String,
+        val epoch: Long
+    )
+
+    private fun commandWire(request: RecordedRequest): CommandWire {
+        val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        return CommandWire(
+            sessionId = body.getValue("deviceSessionId").jsonPrimitive.content,
+            sequenceNo = body.getValue("sequenceNo").jsonPrimitive.content.toLong(),
+            messageId = body.getValue("messageId").jsonPrimitive.content,
+            epoch = body.getValue("sessionEpoch").jsonPrimitive.content.toLong()
+        )
+    }
+
+    private fun statusBody(status: String, version: Int = 7, epoch: Long = 1) =
+        """{"driverId":"driver-A","status":"$status","version":$version,"sessionEpoch":$epoch}"""
+
+    private fun staleCommand(reason: String) =
+        MockResponse().setResponseCode(409).setBody("""{"code":"STALE_COMMAND","message":"$reason"}""")
+
+    private suspend fun grant(
+        store: DriverLifecycleSessionStore,
+        driver: String = "driver-A",
+        epoch: Long = 1
+    ): Long {
+        val bound = store.bindAuthenticatedDriver(driver)
+        val operation = store.pendingRecovery(epoch - 1, 0, bound)
+        return store.adoptGrant(operation.requestId, UUID.randomUUID().toString(), epoch, bound)
+    }
+
+    @Test fun acknowledgedNewerGoOnlineTerminalizesLostOfflineAndNextOfflineUsesNewerIdentity() = runTest {
+        val store = store()
+        val generation = grant(store)
+        val session = requireNotNull(store.snapshot()).sessionId
+        var status = "AVAILABLE"
+        var lifecycleFence: Long? = null
+        val offline = mutableListOf<CommandWire>()
+
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/driver/state" -> ok(statusBody(status))
+                "/driver/go-offline" -> {
+                    val body = commandWire(request)
+                    offline += body
+                    if (body.sequenceNo <= (lifecycleFence ?: -1L)) {
+                        staleCommand("lifecycle-command-stale")
+                    } else {
+                        // The first request commits durably, then its response is lost.
+                        lifecycleFence = body.sequenceNo
+                        status = "OFFLINE"
+                        if (offline.size == 1) {
+                            MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        } else {
+                            ok(statusBody("OFFLINE", version = 8))
+                        }
+                    }
+                }
+                "/driver/go-online" -> {
+                    val body = commandWire(request)
+                    if (body.sequenceNo > (lifecycleFence ?: -1L) && body.sessionId == session) {
+                        lifecycleFence = body.sequenceNo
+                        status = "AVAILABLE"
+                        ok(statusBody("AVAILABLE", version = 9))
+                    } else {
+                        staleCommand("same-session-sequence-not-new")
+                    }
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+
+        val repository = repository(store)
+        assertTrue(repository.goOffline().isFailure)
+        assertEquals(1, offline.size)
+        val pending = offline.single()
+        assertEquals(0L, pending.sequenceNo)
+
+        // A canonical OFFLINE read is not proof that this command committed.
+        val canonical = repository.getDriverState()
+        assertTrue(canonical.isSuccess)
+        assertEquals(DriverStatus.OFFLINE, canonical.getOrNull()!!.status)
+        val stillPending = store.pendingOfflineCommand({ "must-not-mint" }, generation)
+        assertEquals(
+            "Canonical OFFLINE must not terminalize the unresolved command",
+            pending.sequenceNo,
+            stillPending.sequenceNo
+        )
+        assertEquals(pending.messageId, stillPending.messageId)
+
+        // An explicit GoOnline allocates from the same shared monotonic allocator.
+        val onlineIdentity = store.nextCommandIdentity(generation)
+        assertTrue(onlineIdentity.sequenceNo > pending.sequenceNo)
+        val online = repository.goOnline(
+            latitude = 10.7,
+            longitude = 106.6,
+            capturedAt = Instant.now(),
+            sequenceNo = onlineIdentity.sequenceNo,
+            sessionEpoch = onlineIdentity.epoch,
+            deviceSessionId = onlineIdentity.sessionId
+        )
+        assertTrue("Expected acknowledged GoOnline, got ${online.exceptionOrNull()}", online.isSuccess)
+
+        // The later user intent is a NEW logical operation, not a retry of the lost tuple.
+        val next = repository.goOffline()
+        assertEquals(2, offline.size)
+        val nextCommand = offline[1]
+        assertTrue(
+            "GoOffline must allocate above the acknowledged GoOnline ${onlineIdentity.sequenceNo} " +
+                "and the superseded pending ${pending.sequenceNo}, got ${nextCommand.sequenceNo}",
+            nextCommand.sequenceNo > onlineIdentity.sequenceNo && nextCommand.sequenceNo > pending.sequenceNo
+        )
+        assertNotEquals(
+            "A new logical operation must mint a new messageId",
+            pending.messageId,
+            nextCommand.messageId
+        )
+        assertTrue("Backend fence must accept the new identity, got ${next.exceptionOrNull()}", next.isSuccess)
+    }
+
+    @Test fun definitiveStaleRejectionTerminalizesExactOfflineAndNextIntentClearsLocationHighWater() = runTest {
+        val store = store()
+        val generation = grant(store)
+        var lifecycleFence: Long? = null
+        var locationHighWater = -1L
+        var committed = false
+        val offline = mutableListOf<CommandWire>()
+
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/driver/state" -> ok(statusBody(if (committed) "OFFLINE" else "AVAILABLE"))
+                "/driver/go-offline" -> {
+                    val body = commandWire(request)
+                    offline += body
+                    if (offline.size == 1) {
+                        // The request is lost before the server commits: outcome UNKNOWN.
+                        MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    } else if (body.sequenceNo <= maxOf(lifecycleFence ?: -1L, locationHighWater)) {
+                        staleCommand("same-session-sequence-not-new")
+                    } else {
+                        lifecycleFence = body.sequenceNo
+                        committed = true
+                        ok(statusBody("OFFLINE", version = 8))
+                    }
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+
+        val repository = repository(store)
+        // Unknown outcome: the server did not commit this first attempt.
+        assertTrue(repository.goOffline().isFailure)
+        assertEquals(1, offline.size)
+        val pending = offline.single()
+
+        // A location sample accepted above the pending identity advances the shared
+        // allocator and the backend location high-water.
+        val locationIdentity = store.nextCommandIdentity(generation)
+        assertEquals(pending.sequenceNo + 1, locationIdentity.sequenceNo)
+        locationHighWater = locationIdentity.sequenceNo
+
+        // The manual retry of the old logical command is definitively rejected.
+        val rejected = repository.goOffline()
+        assertTrue(rejected.isFailure)
+        assertEquals("Definitive rejection must not replay automatically", 2, offline.size)
+
+        // A later explicit intent must obtain a fresh identity above the location high-water.
+        val next = repository.goOffline()
+        assertEquals(3, offline.size)
+        val nextCommand = offline[2]
+        assertTrue(
+            "Next GoOffline must exceed the accepted location identity ${locationIdentity.sequenceNo}, " +
+                "got ${nextCommand.sequenceNo}",
+            nextCommand.sequenceNo > locationIdentity.sequenceNo
+        )
+        assertNotEquals(pending.messageId, nextCommand.messageId)
+        assertTrue("Backend fence must accept the fresh identity, got ${next.exceptionOrNull()}", next.isSuccess)
+    }
+
+    @Test fun definitiveStateConflictTerminalizesExactOfflineAndAllowsLaterIntent() = runTest {
+        val store = store()
+        grant(store)
+        var posts = 0
+        var status = "AVAILABLE"
+        val offline = mutableListOf<CommandWire>()
+
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/driver/state" -> ok(statusBody(status))
+                "/driver/go-offline" -> {
+                    val body = commandWire(request)
+                    offline += body
+                    when (++posts) {
+                        1 -> MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        2 -> {
+                            status = "RESERVED"
+                            MockResponse().setResponseCode(409)
+                                .setBody(
+                                    """{"code":"STATE_CONFLICT","message":"GoOffline is not legal from RESERVED."}"""
+                                )
+                        }
+                        else -> {
+                            status = "OFFLINE"
+                            ok(statusBody("OFFLINE", version = 8))
+                        }
+                    }
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+
+        val repository = repository(store)
+        assertTrue(repository.goOffline().isFailure)
+        val pending = offline.single()
+
+        // The driver is assigned: the backend definitively rejects this command.
+        assertTrue(repository.goOffline().isFailure)
+        assertEquals("A definitive 409 must not trigger an automatic retry", 2, offline.size)
+
+        // The assignment ends. A later explicit intent is a new logical operation.
+        status = "AVAILABLE"
+        val next = repository.goOffline()
+        assertEquals(3, offline.size)
+        assertTrue(
+            "A rejected tuple must not be reused; got ${offline[2].sequenceNo}",
+            offline[2].sequenceNo > pending.sequenceNo
+        )
+        assertNotEquals(pending.messageId, offline[2].messageId)
+        assertTrue("Backend fence must accept the fresh identity, got ${next.exceptionOrNull()}", next.isSuccess)
+    }
+
+    @Test fun unknownOfflineOutcomePreservesExactIdentityAcrossCanonicalReadAndManualRetry() = runTest {
+        val store = store()
+        val generation = grant(store)
+        var lifecycleFence: Long? = null
+        val offline = mutableListOf<CommandWire>()
+
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/driver/state" -> ok(statusBody(if (lifecycleFence == null) "AVAILABLE" else "OFFLINE"))
+                "/driver/go-offline" -> {
+                    val body = commandWire(request)
+                    offline += body
+                    if (offline.size == 1) {
+                        // Transport loss before the server committed: outcome UNKNOWN.
+                        MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                    } else if (body.sequenceNo <= (lifecycleFence ?: -1L)) {
+                        staleCommand("lifecycle-command-stale")
+                    } else {
+                        lifecycleFence = body.sequenceNo
+                        ok(statusBody("OFFLINE", version = 8))
+                    }
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+
+        val repository = repository(store)
+        assertTrue(repository.goOffline().isFailure)
+        assertEquals(1, offline.size)
+        val pending = offline.single()
+
+        val canonical = repository.getDriverState()
+        assertTrue(canonical.isSuccess)
+        assertEquals(DriverStatus.AVAILABLE, canonical.getOrNull()!!.status)
+
+        val retry = repository.goOffline()
+        assertEquals("UNKNOWN must not trigger an automatic second request", 2, offline.size)
+        assertEquals("A retry of the same unresolved operation must reuse its sequence", pending.sequenceNo, offline[1].sequenceNo)
+        assertEquals("A retry of the same unresolved operation must reuse its messageId", pending.messageId, offline[1].messageId)
+        assertTrue("Exact retry must be accepted, got ${retry.exceptionOrNull()}", retry.isSuccess)
+    }
+
+    @Test fun confirmedOfflineClearsExactPendingAndNextIntentAllocatesNewIdentity() = runTest {
+        val store = store()
+        grant(store)
+        var lifecycleFence: Long? = null
+        var status = "AVAILABLE"
+        val offline = mutableListOf<CommandWire>()
+
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/driver/state" -> ok(statusBody(status))
+                "/driver/go-offline" -> {
+                    val body = commandWire(request)
+                    offline += body
+                    if (body.sequenceNo <= (lifecycleFence ?: -1L)) {
+                        staleCommand("lifecycle-command-stale")
+                    } else {
+                        lifecycleFence = body.sequenceNo
+                        status = "OFFLINE"
+                        ok(statusBody("OFFLINE", version = 8))
+                    }
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+
+        val repository = repository(store)
+        assertTrue(repository.goOffline().isSuccess)
+        assertTrue(repository.goOffline().isSuccess)
+        assertEquals(2, offline.size)
+        assertEquals(0L, offline[0].sequenceNo)
+        assertEquals(1L, offline[1].sequenceNo)
+        assertNotEquals(offline[0].messageId, offline[1].messageId)
+    }
+
+    @Test fun ambiguous409DoesNotTerminalizeThePendingOfflineIdentity() = runTest {
+        val store = store()
+        grant(store)
+        var posts = 0
+        val offline = mutableListOf<CommandWire>()
+
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/driver/state" -> ok(statusBody("AVAILABLE"))
+                "/driver/go-offline" -> {
+                    val body = commandWire(request)
+                    offline += body
+                    when (++posts) {
+                        1 -> MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        2 -> MockResponse().setResponseCode(409)
+                            .setBody("""{"code":"PROXY_CONFLICT","message":"unverified provenance"}""")
+                        else -> ok(statusBody("OFFLINE", version = 8))
+                    }
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+
+        val repository = repository(store)
+        assertTrue(repository.goOffline().isFailure)
+        val pending = offline.single()
+        assertTrue(repository.goOffline().isFailure)
+        assertEquals("An ambiguous 409 must not trigger an automatic retry", 2, offline.size)
+
+        val retry = repository.goOffline()
+        assertEquals(3, offline.size)
+        assertEquals("An unverified 409 must keep the exact sequence", pending.sequenceNo, offline[2].sequenceNo)
+        assertEquals("An unverified 409 must keep the exact messageId", pending.messageId, offline[2].messageId)
+        assertTrue("The exact retry must remain valid, got ${retry.exceptionOrNull()}", retry.isSuccess)
+    }
+
+    @Test fun unknownCommit503RetainsTheExactPendingOfflineIdentity() = runTest {
+        val store = store()
+        grant(store)
+        var posts = 0
+        val offline = mutableListOf<CommandWire>()
+
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/driver/state" -> ok(statusBody("AVAILABLE"))
+                "/driver/go-offline" -> {
+                    val body = commandWire(request)
+                    offline += body
+                    when (++posts) {
+                        1 -> MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                        2 -> MockResponse().setResponseCode(503)
+                            .setBody(
+                                """{"code":"UNKNOWN_COMMIT","message":"may have committed",""" +
+                                    """"retryDirective":"RECONCILE_EXISTING"}"""
+                            )
+                        else -> ok(statusBody("OFFLINE", version = 8))
+                    }
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+
+        val repository = repository(store)
+        assertTrue(repository.goOffline().isFailure)
+        val pending = offline.single()
+        val unknown = repository.goOffline()
+        assertTrue(unknown.isFailure)
+        assertEquals("503 UNKNOWN_COMMIT must not trigger an automatic retry", 2, offline.size)
+
+        val retry = repository.goOffline()
+        assertEquals(3, offline.size)
+        assertEquals("503 UNKNOWN_COMMIT must keep the exact sequence", pending.sequenceNo, offline[2].sequenceNo)
+        assertEquals("503 UNKNOWN_COMMIT must keep the exact messageId", pending.messageId, offline[2].messageId)
+        assertTrue("The exact retry must remain valid, got ${retry.exceptionOrNull()}", retry.isSuccess)
     }
 }
