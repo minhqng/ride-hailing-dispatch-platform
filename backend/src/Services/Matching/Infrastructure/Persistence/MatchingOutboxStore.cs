@@ -4,7 +4,7 @@ using RideHailing.Messaging;
 
 namespace Matching.Infrastructure.Persistence;
 
-/// <summary>Local storage only. No worker, network publisher, or production activation.</summary>
+/// <summary>Service-owned leases and fenced settlement; no network I/O.</summary>
 public sealed class MatchingOutboxStore
 {
     private readonly DbContextOptions<MatchingDbContext> _options;
@@ -94,7 +94,51 @@ public sealed class MatchingOutboxStore
         return claimed;
     }
 
-    /// <summary>Only a positive simulated/future broker confirmation can set SENT.</summary>
+    /// <summary>Bounded locked scan; invalid intents retain their state and attempt budget.</summary>
+    public async Task<MatchingEligibleClaimPage> ClaimEligibleAsync(string workerId, int scanLimit,
+        Guid? after, IReadOnlySet<string> approved, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(workerId);
+        ArgumentNullException.ThrowIfNull(approved);
+        if (workerId.Length > 128 || scanLimit is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(scanLimit));
+        var now = _clock.GetUtcNow().UtcDateTime;
+        await using var db = new MatchingDbContext(_options);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var rows = await db.Set<MatchingOutboxRecord>().FromSqlInterpolated($"""
+            SELECT * FROM matching_outbox
+            WHERE ({after}::uuid IS NULL OR "MessageId" > {after}::uuid)
+              AND (("DeliveryState" IN ('PENDING','RETRY_WAIT') AND
+                    ("NextAttemptAt" IS NULL OR "NextAttemptAt" <= {now}))
+                OR ("DeliveryState" = 'LEASED' AND "LeaseExpiresAt" <= {now}))
+            ORDER BY "MessageId" LIMIT {scanLimit} FOR UPDATE SKIP LOCKED
+            """).ToListAsync(ct);
+        MatchingOutboxRecord? claimed = null;
+        Guid? cursor = null;
+        var excluded = 0;
+        foreach (var row in rows)
+        {
+            cursor = row.MessageId;
+            // Pure in-memory validation under the selected row lock, before any attempt increment.
+            if (Matching.Messaging.MatchingRelayEligibility.Read(row, approved) is null) { excluded++; continue; }
+            if (row.AttemptCount >= _policy.MaxAttempts)
+            {
+                row.DeliveryState = "PARKED";
+                row.WorkerId = null; row.LeaseToken = null; row.LeaseExpiresAt = null; row.NextAttemptAt = null;
+                row.LastOutcome = "BudgetExhausted"; row.LastErrorCode = "attempt-budget-exhausted";
+                continue;
+            }
+            row.DeliveryState = "LEASED"; row.AttemptCount++;
+            row.WorkerId = workerId; row.LeaseToken = Guid.NewGuid();
+            row.LeaseExpiresAt = _clock.GetUtcNow().UtcDateTime + _policy.LeaseDuration; row.NextAttemptAt = null;
+            claimed = row;
+            break;
+        }
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new(claimed, cursor, excluded);
+    }
+
+    /// <summary>Only a positive broker confirmation can set SENT.</summary>
     public async Task<bool> SettleAsync(Guid messageId, string workerId, Guid leaseToken,
         PublishOutcome outcome, string? errorCode = null, CancellationToken ct = default)
     {
@@ -138,3 +182,5 @@ public sealed record OutboxDeliveryOptions(int MaxAttempts, TimeSpan LeaseDurati
         }
     }
 }
+
+public sealed record MatchingEligibleClaimPage(MatchingOutboxRecord? Claim, Guid? Cursor, int Excluded);

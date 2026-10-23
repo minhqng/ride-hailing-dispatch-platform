@@ -24,8 +24,8 @@ contradictions return an explicit invariant error and keep the attempt fenced.
 The round itself remains `PROCESSING`.
 
 Production registers unavailable Driver authority and a denying candidate gate.
-There is no reservation endpoint, worker, publisher or authenticated internal
-Driver transport here. `DRIVER_BASE_URL` configures only the existing HTTP shell;
+There is no reservation execution endpoint/worker or authenticated internal
+Driver transport enabled. `DRIVER_BASE_URL` configures only the existing HTTP shell;
 it cannot enable reservation execution. Real Driver application-service adapters
 exist only in integration tests. Trip permission/epoch integration, Driver-owned
 event publication, late-reservation cleanup and C-owned transport remain external
@@ -50,4 +50,6 @@ Downgrade refuses to discard delivery evidence once a row has been processed.
 No publisher, relay, worker or new endpoint is enabled. Trip's lack of
 `MatchingFailed` handling, joint wire/routing approval, authenticated transport
 and connected consumer acceptance remain production gates. Local settlement
-tests simulate shared publish outcomes and are not RabbitMQ end-to-end proof.
+tests simulate shared publish outcomes. The optional
+[isolated relay](Messaging/README.md) adds real relay-to-broker proofs,
+eligibility-aware claims and test-only worker registration, default off.
