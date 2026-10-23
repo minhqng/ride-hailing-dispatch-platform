@@ -88,10 +88,12 @@ intents awaiting an approved source/consumer contract.
 
 `DriverOutboxStore` provides local `SKIP LOCKED` claims and token/worker/expiry
 settlement. Its required `OutboxDeliveryOptions` validates attempt budget, lease
-duration and retry delay; no production policy or worker is registered. Database
+duration and retry delay; no production relay is registered. Database
 constraints and an immutable-intent trigger keep delivery changes separate from
 business identity. Only a positive `PublishOutcome.Confirmed` settlement sets
-`SENT`; local tests simulate that result without broker-confirm claims.
+`SENT`; core store tests simulate that result. The optional
+[isolated relay](Messaging/README.md#disposable-relay-proof) adds real broker
+confirmation tests and eligibility-aware claims; it has no production mode.
 
 Publication remains disabled. Trip currently expects `DriverReleased`, lacks
 `MatchingFailed` handling, and requires non-null reservation round. Joint wire

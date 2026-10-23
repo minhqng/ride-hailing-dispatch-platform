@@ -26,4 +26,8 @@
     </AssemblyAttribute>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- B-owned transport/options compiled locally; no other service database dependency. -->
+    <Compile Include="../DriverMatchingRelay/*.cs" Link="Messaging/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>
