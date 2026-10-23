@@ -34,8 +34,14 @@ public sealed class ReservationDecisionTests(DriverPostgresFixture fixture)
         var service = new ReserveDriverService(options, TimeProvider.System, new DeferredDriverReservationProjection());
         var original = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(await service.ReserveAsync(request));
         await using var db = new DriverDbContext(options);
+        // W10 adds a second down-migration epoch. EF otherwise commits the W10
+        // downgrade before the W9 guard rejects, leaving an intermediate schema.
+        // An ambient transaction makes the rejected downgrade atomic and proves
+        // that the guard preserves the entire current schema.
+        await using var transaction = await db.Database.BeginTransactionAsync();
         var error = await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>()
             .MigrateAsync("20261019090000_AddDriverSessionRecovery"));
+        await transaction.RollbackAsync();
         Assert.Contains("permanent reservation rejection fences", error.MessageText);
         Assert.Equal(original, await service.ReserveAsync(request));
         Assert.IsType<QueryReservationOutcome.DefinitivelyRejected>(await new QueryReservationOutcomeService(options)

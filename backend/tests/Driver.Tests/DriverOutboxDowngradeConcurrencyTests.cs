@@ -46,7 +46,12 @@ public sealed class DriverOutboxDowngradeConcurrencyTests(DriverPostgresFixture 
     private static async Task Down(DbContextOptions<DriverDbContext> options)
     {
         await using var db = new DriverDbContext(options);
+        // W10 adds a second down-migration epoch. EF otherwise commits each
+        // migration separately, releasing the drain locks before the W9 guard.
+        // An ambient transaction makes the whole downgrade one atomic unit.
+        await using var transaction = await db.Database.BeginTransactionAsync();
         await db.GetService<IMigrator>().MigrateAsync(Before);
+        await transaction.CommitAsync();
     }
 
     private static async Task<string[]> Catalog(DbContextOptions<DriverDbContext> options)
@@ -155,10 +160,16 @@ public sealed class DriverOutboxDowngradeConcurrencyTests(DriverPostgresFixture 
         await Seed(options, operation, trip, reservation);
         var originalCatalog = await Catalog(options);
         string[] driverBefore, historyBefore;
+        const string historyProjection = "to_jsonb(h) - ARRAY['matching_round','correlation_id','causation_id'," +
+            "'started_at','version_at_start','start_expected_version','start_source','start_operation_id'," +
+            "'start_correlation_id','start_causation_id','start_lineage_present','start_lineage_round'," +
+            "'completed_at','version_at_completion','completion_expected_version','completion_source'," +
+            "'completion_operation_id','completion_correlation_id','completion_causation_id'," +
+            "'completion_lineage_present','completion_lineage_round']";
         await using (var before = new DriverDbContext(options))
         {
             driverBefore = await before.Database.SqlQueryRaw<string>("SELECT to_jsonb(d)::text AS \"Value\" FROM drivers d").ToArrayAsync();
-            historyBefore = await before.Database.SqlQueryRaw<string>("SELECT (to_jsonb(h) - ARRAY['matching_round','correlation_id','causation_id'])::text AS \"Value\" FROM driver_reservation_history h").ToArrayAsync();
+            historyBefore = await before.Database.SqlQueryRaw<string>("SELECT (" + historyProjection + ")::text AS \"Value\" FROM driver_reservation_history h").ToArrayAsync();
         }
         var gate = new MigrationConcurrencyProbe.GuardProbe("driver_outbox", LockOrder, pause: true);
         var down = Down(Named(options, "migration-first", gate));
@@ -181,7 +192,7 @@ public sealed class DriverOutboxDowngradeConcurrencyTests(DriverPostgresFixture 
         Assert.DoesNotContain(Current, await check.Database.GetAppliedMigrationsAsync());
         Assert.Equal("absent", await check.Database.SqlQueryRaw<string>("SELECT COALESCE(to_regclass('driver_outbox')::text, 'absent') AS \"Value\"").SingleAsync());
         Assert.Equal(driverBefore, await check.Database.SqlQueryRaw<string>("SELECT to_jsonb(d)::text AS \"Value\" FROM drivers d").ToArrayAsync());
-        Assert.Equal(historyBefore, await check.Database.SqlQueryRaw<string>("SELECT to_jsonb(h)::text AS \"Value\" FROM driver_reservation_history h").ToArrayAsync());
+        Assert.Equal(historyBefore, await check.Database.SqlQueryRaw<string>("SELECT (" + historyProjection + ")::text AS \"Value\" FROM driver_reservation_history h").ToArrayAsync());
         await check.Database.MigrateAsync();
         Assert.Empty(await check.Outbox.ToArrayAsync());
         Assert.Equal(originalCatalog, await Catalog(options));

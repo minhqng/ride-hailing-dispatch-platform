@@ -161,6 +161,27 @@ public sealed class DriverAggregate
         return true;
     }
 
+    /// <summary>Exact assignment guard; trusted Trip authorization belongs to the application boundary.</summary>
+    public bool TryMarkOnTripExact(Guid reservationId, Guid tripId)
+    {
+        if (reservationId == Guid.Empty || tripId == Guid.Empty || Status != DriverStatus.Reserved ||
+            ReservationId != reservationId || ReservedTripId != tripId) return false;
+        Status = DriverStatus.OnTrip;
+        Version++;
+        return true;
+    }
+
+    public bool TryCompleteTripExact(Guid reservationId, Guid tripId)
+    {
+        if (reservationId == Guid.Empty || tripId == Guid.Empty || Status != DriverStatus.OnTrip ||
+            ReservationId != reservationId || ReservedTripId != tripId) return false;
+        Status = DriverStatus.Available;
+        ReservationId = null;
+        ReservedTripId = null;
+        Version++;
+        return true;
+    }
+
     public bool TryCompleteTrip(bool goOffline = false)
     {
         if (Status != DriverStatus.OnTrip) return false;

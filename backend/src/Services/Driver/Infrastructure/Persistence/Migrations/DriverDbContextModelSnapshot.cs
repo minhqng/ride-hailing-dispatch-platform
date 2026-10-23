@@ -116,11 +116,11 @@ namespace Driver.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_driver_outbox_confirmed", "(\"DeliveryState\" = 'SENT') = (\"ConfirmedAt\" IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_driver_outbox_identity", "\"AggregateVersion\" >= 1 AND \"SchemaVersion\" = 1 AND \"MessageType\" IN ('DriverAvailable','DriverOffline','DriverReserved','DriverReservationReleased')");
+                            t.HasCheckConstraint("CK_driver_outbox_identity", "\"AggregateVersion\" >= 1 AND \"SchemaVersion\" = 1 AND \"MessageType\" IN ('DriverAvailable','DriverOffline','DriverReserved','DriverReservationReleased','DriverTripStarted','DriverTripCompleted')");
 
                             t.HasCheckConstraint("CK_driver_outbox_lease", "(\"DeliveryState\" = 'LEASED' AND \"WorkerId\" IS NOT NULL AND \"LeaseToken\" IS NOT NULL AND \"LeaseExpiresAt\" IS NOT NULL) OR (\"DeliveryState\" <> 'LEASED' AND \"WorkerId\" IS NULL AND \"LeaseToken\" IS NULL AND \"LeaseExpiresAt\" IS NULL)");
 
-                            t.HasCheckConstraint("CK_driver_outbox_reservation", "(\"MessageType\" IN ('DriverReserved','DriverReservationReleased')) = (\"ReservationId\" IS NOT NULL AND \"TripId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_driver_outbox_reservation", "(\"MessageType\" IN ('DriverReserved','DriverReservationReleased','DriverTripStarted','DriverTripCompleted')) = (\"ReservationId\" IS NOT NULL AND \"TripId\" IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_driver_outbox_retry", "\"DeliveryState\" <> 'RETRY_WAIT' OR \"NextAttemptAt\" IS NOT NULL");
 
@@ -284,14 +284,104 @@ namespace Driver.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("version_at_reserve");
 
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<int?>("VersionAtStart")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_at_start");
+
+                    b.Property<int?>("StartExpectedVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("start_expected_version");
+
+                    b.Property<string>("StartSource")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("start_source");
+
+                    b.Property<Guid?>("StartOperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("start_operation_id");
+
+                    b.Property<string>("StartCorrelationId")
+                        .HasColumnType("text")
+                        .HasColumnName("start_correlation_id");
+
+                    b.Property<string>("StartCausationId")
+                        .HasColumnType("text")
+                        .HasColumnName("start_causation_id");
+
+                    b.Property<bool?>("StartLineagePresent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("start_lineage_present");
+
+                    b.Property<int?>("StartLineageRound")
+                        .HasColumnType("integer")
+                        .HasColumnName("start_lineage_round");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<int?>("VersionAtCompletion")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_at_completion");
+
+                    b.Property<int?>("CompletionExpectedVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("completion_expected_version");
+
+                    b.Property<string>("CompletionSource")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("completion_source");
+
+                    b.Property<Guid?>("CompletionOperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("completion_operation_id");
+
+                    b.Property<string>("CompletionCorrelationId")
+                        .HasColumnType("text")
+                        .HasColumnName("completion_correlation_id");
+
+                    b.Property<string>("CompletionCausationId")
+                        .HasColumnType("text")
+                        .HasColumnName("completion_causation_id");
+
+                    b.Property<bool?>("CompletionLineagePresent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("completion_lineage_present");
+
+                    b.Property<int?>("CompletionLineageRound")
+                        .HasColumnType("integer")
+                        .HasColumnName("completion_lineage_round");
+
                     b.HasKey("ReservationId")
                         .HasName("PK_driver_reservation_history");
 
                     b.HasIndex("DriverId")
                         .HasDatabaseName("IX_driver_reservation_history_driver");
 
+                    b.HasIndex("StartSource", "StartOperationId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_history_start_operation")
+                        .HasFilter("start_operation_id IS NOT NULL");
+
+                    b.HasIndex("CompletionSource", "CompletionOperationId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_history_completion_operation")
+                        .HasFilter("completion_operation_id IS NOT NULL");
+
                     b.ToTable("driver_reservation_history", null, t =>
                         {
+                            t.HasCheckConstraint("CK_history_start_shape", "(started_at IS NULL AND version_at_start IS NULL AND start_expected_version IS NULL AND start_source IS NULL AND start_operation_id IS NULL AND start_correlation_id IS NULL AND start_causation_id IS NULL AND start_lineage_present IS NULL AND start_lineage_round IS NULL) OR (started_at IS NOT NULL AND version_at_start IS NOT NULL AND start_expected_version IS NOT NULL AND start_source IS NOT NULL AND start_operation_id IS NOT NULL AND start_lineage_present IS NOT NULL AND matching_round IS NOT NULL AND matching_round >= 0 AND start_expected_version >= 0 AND version_at_start = start_expected_version + 1 AND length(btrim(start_source)) > 0 AND start_operation_id <> '00000000-0000-0000-0000-000000000000'::uuid AND (start_lineage_round IS NULL OR start_lineage_round = matching_round) AND (start_lineage_present OR (start_lineage_round IS NULL AND start_correlation_id IS NULL AND start_causation_id IS NULL)))");
+
+                            t.HasCheckConstraint("CK_history_completion_shape", "(completed_at IS NULL AND version_at_completion IS NULL AND completion_expected_version IS NULL AND completion_source IS NULL AND completion_operation_id IS NULL AND completion_correlation_id IS NULL AND completion_causation_id IS NULL AND completion_lineage_present IS NULL AND completion_lineage_round IS NULL) OR (completed_at IS NOT NULL AND version_at_completion IS NOT NULL AND completion_expected_version IS NOT NULL AND completion_source IS NOT NULL AND completion_operation_id IS NOT NULL AND completion_lineage_present IS NOT NULL AND matching_round IS NOT NULL AND matching_round >= 0 AND completion_expected_version >= 0 AND version_at_completion = completion_expected_version + 1 AND length(btrim(completion_source)) > 0 AND completion_operation_id <> '00000000-0000-0000-0000-000000000000'::uuid AND (completion_lineage_round IS NULL OR completion_lineage_round = matching_round) AND (completion_lineage_present OR (completion_lineage_round IS NULL AND completion_correlation_id IS NULL AND completion_causation_id IS NULL)))");
+
+                            t.HasCheckConstraint("CK_history_lifecycle_order", "(started_at IS NULL OR (started_at >= reserved_at AND released_at IS NULL AND release_reason IS NULL)) AND (completed_at IS NULL OR (started_at IS NOT NULL AND completed_at >= started_at AND version_at_completion > version_at_start))");
+
                             t.HasCheckConstraint("CK_history_release_reason", "release_reason IS NULL OR release_reason IN ('released', 'rejected', 'expired', 'cancelled', 'rescue')");
 
                             t.HasCheckConstraint("CK_history_released_order", "released_at IS NULL OR released_at >= reserved_at");

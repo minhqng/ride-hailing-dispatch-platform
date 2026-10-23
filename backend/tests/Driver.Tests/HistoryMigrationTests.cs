@@ -52,8 +52,14 @@ public sealed class HistoryMigrationTests
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'driver_reservation_history'"));
         Assert.Equal(1, await CountAsync(probe,
             "SELECT count(*) FROM pg_constraint WHERE conname = 'PK_driver_reservation_history'"));
-        Assert.Equal(3, await CountAsync(probe,
+        Assert.Equal(6, await CountAsync(probe,
             "SELECT count(*) FROM pg_constraint WHERE conname LIKE 'CK_history\\_%' ESCAPE '\\'"));
+        Assert.Equal(1, await CountAsync(probe,
+            "SELECT count(*) FROM pg_constraint WHERE conname = 'CK_history_start_shape'"));
+        Assert.Equal(1, await CountAsync(probe,
+            "SELECT count(*) FROM pg_constraint WHERE conname = 'CK_history_completion_shape'"));
+        Assert.Equal(1, await CountAsync(probe,
+            "SELECT count(*) FROM pg_constraint WHERE conname = 'CK_history_lifecycle_order'"));
         Assert.Equal(1, await CountAsync(probe,
             "SELECT count(*) FROM pg_indexes WHERE indexname = 'IX_driver_reservation_history_driver'"));
 

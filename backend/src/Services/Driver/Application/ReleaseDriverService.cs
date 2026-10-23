@@ -109,7 +109,7 @@ public sealed class ReleaseDriverService
                     if (active is null ||
                         !string.Equals(active.DriverId, request.DriverId, StringComparison.Ordinal) ||
                         active.TripId != request.TripId ||
-                        active.ReleasedAt is not null)
+                        active.ReleasedAt is not null || active.StartedAt is not null || active.CompletedAt is not null)
                     {
                         await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                         throw new InvalidOperationException(
@@ -187,6 +187,10 @@ public sealed class ReleaseDriverService
                         request.DriverId, request.TripId, request.ReservationId,
                         row.Version, replayProjection);
                 }
+
+                if (history is not null && history.DriverId == request.DriverId &&
+                    history.TripId == request.TripId && history.CompletedAt is not null)
+                    return new ReleaseDriverOutcome.NotApplicable("trip-completed");
 
                 if (history is not null &&
                     (!string.Equals(history.DriverId, request.DriverId, StringComparison.Ordinal) ||
@@ -277,7 +281,7 @@ public sealed class ReleaseDriverService
         cmd.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
         cmd.CommandText =
             "UPDATE driver_reservation_history SET released_at = $1, release_reason = $2 " +
-            "WHERE reservation_id = $3 AND released_at IS NULL";
+            "WHERE reservation_id = $3 AND released_at IS NULL AND started_at IS NULL AND completed_at IS NULL";
         AddParam(cmd, nowUtc);
         AddParam(cmd, reason);
         AddParam(cmd, reservationId);
