@@ -44,6 +44,39 @@ jobs:
       - name: Assemble debug APK
         working-directory: android
         run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Assemble optimized release APK
+        working-directory: android
+        run: |
+          set -euo pipefail
+          # Force the optimization task to execute instead of accepting a cached
+          # or up-to-date artifact as proof. pipefail propagates Gradle's exit.
+          ./gradlew :app:assembleRelease --rerun-tasks --no-build-cache --no-daemon --console=plain 2>&1 | tee release-build.log
+          # Full-line match: SKIPPED, UP-TO-DATE, FROM-CACHE, FAILED, and longer
+          # task-name substrings must not satisfy this proof.
+          grep -Fxq '> Task :app:minifyReleaseWithR8' release-build.log
+      - name: Verify optimized release output
+        working-directory: android
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          mapping=app/build/outputs/mapping/release/mapping.txt
+          test -s "$apk"
+          test -s "$mapping"
+          IFS= read -r mapping_header < "$mapping"
+          [ "$mapping_header" = "# compiler: R8" ]
+          grep -q "dev.ridehailing.mobile.MainActivity" app/build/outputs/mapping/release/seeds.txt
+          # grep -c consumes the full listing, avoiding a SIGPIPE under pipefail.
+          unzip -l "$apk" | grep -c "classes.dex" > /dev/null
+          unzip -l "$apk" | grep -c "resources.arsc" > /dev/null
+          if grep -q "android.enableR8.fullMode=false" gradle.properties; then
+            echo "R8 full mode opt-out found in gradle.properties" >&2
+            exit 1
+          fi
+          echo "Optimized release APK: $(stat -c%s "$apk") bytes"
+          # mapping.txt carries original symbols. Do not upload it to a public
+          # artifact store; retain it in the protected release process for
+          # crash-stack retracing under the approved access/retention policy.
+          echo "Mapping kept in workflow workspace only (not uploaded)."
       - name: Forbidden dependency check
         working-directory: android
         run: |
