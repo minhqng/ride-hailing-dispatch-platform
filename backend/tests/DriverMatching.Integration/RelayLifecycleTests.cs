@@ -203,8 +203,7 @@ public sealed class RelayLifecycleTests(RelayBrokerFixture fixture) : IClassFixt
         await using var proxy = new RelayAckProxy(fixture.Settings);
         var settings = fixture.Settings with { Host = "127.0.0.1", Port = proxy.Port };
         await using var db = new D.DriverDbContext(options);
-        var start = new ProcessStartInfo("dotnet", "/repo/backend/src/Services/Driver/bin/Release/net10.0/Driver.dll")
-            { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        var start = DriverChildProcess.StartInfo();
         start.Environment["ASPNETCORE_ENVIRONMENT"] = O.EnvironmentName;
         start.Environment["ASPNETCORE_URLS"] = "http://127.0.0.1:0";
         start.Environment["ConnectionStrings__DriverDatabase"] = db.Database.GetConnectionString();
@@ -217,19 +216,22 @@ public sealed class RelayLifecycleTests(RelayBrokerFixture fixture) : IClassFixt
             }
             else start.Environment["IsolatedOutboxRelay__" + property.Name] = property.Value.ToString();
         }
+        Console.WriteLine($"Starting actual Driver child: {start.ArgumentList[0]}; working directory: {start.WorkingDirectory}");
         using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEndAsync(); var errors = process.StandardError.ReadToEndAsync();
+        await using var child = new DriverChildProcess(process);
         try
         {
-            await proxy.Ack.Task.WaitAsync(TimeSpan.FromSeconds(12));
+            await child.WaitForAckAsync(proxy.Ack.Task);
             Assert.Equal("LEASED", (await db.Outbox.AsNoTracking().SingleAsync()).DeliveryState);
-            process.Kill(entireProcessTree: true); await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            var cleanup = await child.CleanupAsync();
+            Assert.True(process.HasExited, cleanup);
+            Assert.Contains("termination requested for owned child tree.", cleanup);
+            Assert.Contains("readers completed=True", cleanup);
             await ReplayAsync(options, original, clock, channel);
         }
         finally
         {
-            if (!process.HasExited) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); }
-            await output; await errors;
+            await child.CleanupAsync();
         }
     }
 
