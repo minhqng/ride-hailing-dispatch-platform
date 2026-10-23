@@ -54,12 +54,12 @@ Driver binaries/writers before enabling positive epochs; old binaries do not
 understand the new authority fence. Do not serve recovery traffic across mixed
 old/new Driver authorities.
 
-Redis projection library `driver_projection_v3` uses distinct function names and
-can load alongside v2 without replacing it. Existing PostgreSQL-domain v2
+Redis projection library `driver_projection_v4` uses distinct function names and
+can load alongside v2/v3 without replacing them. Existing PostgreSQL-domain v2/v3
 metadata is interpreted as epoch zero; legacy Redis-authority metadata remains
-rejected under the existing cutover policy. V3 rejects lower epochs before
+rejected under the existing cutover policy. V4 rejects lower epochs before
 projection writes, and recovery publishes a monotonic epoch fence outside the
-database transaction. Retire v2 writers first and remove the old library only
+database transaction. Retire v2/v3 writers first and remove the old libraries only
 after confirming no callers remain. Redis outages degrade discovery only;
 recovery replay/lookup and current accepted-sample replay can repair the
 projection. No network call occurs inside the Driver database transaction.
@@ -69,6 +69,14 @@ dropping that fence would let retired authority become valid again. Preserve
 recovery bindings and use an explicitly reviewed fenced rollback/migration if
 recovery has been used; reverting the application to an old binary is unsafe.
 The reservation-decision migration has its own independent rollback guard.
+
+Authenticated location ingress accepts AVAILABLE and ON_TRIP with the same
+durable session, epoch, sequence and sample-identity guards. RESERVED and
+OFFLINE remain rejected. ON_TRIP samples update tracking without entering GEO.
+V4 also fences delayed busy-state samples across completion: only an AVAILABLE
+sample at the exact retained Driver version may restore candidate eligibility.
+Drain v3 writers before enabling ON_TRIP ingress; retaining a v3 writer would
+bypass that new completion fence. Status-only transitions supply no coordinates.
 
 ## Local authoritative Outbox
 
@@ -101,3 +109,51 @@ schema/routing approval, authenticated transport, relay supervision and connecte
 consumer deduplication remain gates. Do not alias release event names.
 The Outbox migration refuses downgrade once any outgoing intent or new lineage
 exists; preserve it and use a separately reviewed fenced recovery.
+
+## Driver-owned ride lifecycle
+
+`MarkTripStartedService` and `MarkTripCompletedService` are application primitives,
+with no new HTTP endpoint or message consumer. Each command binds Driver, Trip,
+reservation, matching round, expected Driver version, trusted source and operation
+UUID. Source and operation identify a command; they do not authenticate its caller.
+`ITripLifecycleAuthority` defaults to UNKNOWN. Production use requires an approved
+authenticated Trip authority and transport contract.
+
+Start requires exact current RESERVED ownership and corroborating history with a
+known matching round. It preserves reservation/Trip identities through ON_TRIP.
+Completion requires exact current ON_TRIP ownership and trusted evidence that
+Trip has already durably completed the same assignment. Driver never writes Trip
+state or verifies Payment/PickupChallenge itself. A RESERVED row alone grants no
+permission to start.
+
+The forward lifecycle migration records start/completion operation bindings and
+historical versions separately from release. Completion clears both current
+identities and returns Driver to AVAILABLE; its reservation remains permanently
+consumed. It leaves release time/reason unset. Exact completed history is queried
+as `HistoricallyCompleted`, independently of any newer current reservation.
+Same-operation replay reports the original committed outcome/version and refreshes
+only the current Driver projection. Changing an operation's assignment, round,
+expected version or supplied lineage conflicts. Operation identity is scoped by
+operation kind, source and UUID; start and completion are different kinds.
+
+Each real transition atomically persists its history and one immutable local
+`DriverTripStarted` or `DriverTripCompleted` intent. Completion does not append
+another `DriverAvailable`. Original W9 intents remain unchanged. Both new types
+are excluded from the isolated relay allowlist, even if configured as approved.
+Joint A/B/C wire semantics, authenticated transport and consumer acceptance remain
+external dependencies; no production publication is enabled.
+
+A permission check before a Driver transaction cannot atomically fence later
+Trip permission loss. A must supply a durable authorized transition/operation
+contract with assignment fencing and a defined point of no return. The current
+Trip implementation does not provide the complete PickupChallenge start proof.
+Controlled test authorities prove B-local behavior only. Likewise, compensation
+adapter tests do not prove a connected Payment-failure Saga; A owns that gate.
+
+After an unavailable or lost response, retain the original D/T/R and operation
+identity and reconcile/retry it. Pre-start exact release cannot undo ON_TRIP.
+Redis failure never undoes a committed transition; replay can repair the current
+status projection, and completion eligibility still requires a fresh authorized
+location sample at the new version. Apply the new forward migration before using
+the primitives; drain old Driver writers before lifecycle traffic. Retain expanded
+schema and receipts on rollback once lifecycle evidence exists.

@@ -89,7 +89,7 @@ public sealed class QueryReservationOutcomeService
                 // 1. Currently owned + corroborated by active history.
                 if (currentOwnedByThis)
                 {
-                    if (historyExact && history!.ReleasedAt is null)
+                    if (historyExact && history!.ReleasedAt is null && history.CompletedAt is null)
                         return new QueryReservationOutcome.CurrentlyOwned(
                             request.DriverId, request.TripId, request.ReservationId, row!.Version);
                     // Current R/T but history missing, released, or bound
@@ -101,6 +101,11 @@ public sealed class QueryReservationOutcomeService
                                 ? "current-but-historically-released"
                                 : "current-contradicts-history-binding");
                 }
+
+                if (historyExact && history!.CompletedAt is not null)
+                    return new QueryReservationOutcome.HistoricallyCompleted(
+                        request.DriverId, request.TripId, request.ReservationId,
+                        history.CompletedAt.Value, history.VersionAtCompletion!.Value);
 
                 // 2. Exact historical release. This is durable fact even when
                 // a newer reservation has since become current (the old R was

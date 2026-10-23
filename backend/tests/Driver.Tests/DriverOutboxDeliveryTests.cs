@@ -197,7 +197,15 @@ public sealed class DriverOutboxDeliveryTests(DriverPostgresFixture pg)
         await using var db = new DriverDbContext(options);
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE driver_reservation_history SET matching_round = 4, correlation_id = 'original', causation_id = 'reserve-command' WHERE reservation_id = {r}");
         Assert.Empty(await db.Outbox.ToArrayAsync());
-        await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>().MigrateAsync("20261019091000_AddReservationDecisions"));
+        // W10 adds a second down-migration epoch. Keep the rejected W9
+        // downgrade atomic so the guard, not a partial W10 rollback, is what
+        // preserves the original lineage.
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>()
+                .MigrateAsync("20261019091000_AddReservationDecisions"));
+            await transaction.RollbackAsync();
+        }
         var original = await db.ReservationHistory.AsNoTracking().SingleAsync();
         Assert.Equal(4, original.MatchingRound); Assert.Equal("original", original.CorrelationId);
         Assert.Equal("reserve-command", original.CausationId);
