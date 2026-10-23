@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -63,6 +65,28 @@ class DataStoreRecoveryPreferencesRepositoryTest {
         assertEquals("trip-abc-123", repository.activeTripId.first())
 
         repository.clearActiveTripId()
+        assertNull(repository.activeTripId.first())
+    }
+
+    @Test
+    fun `clearActiveTripIdIfMatches clears only the expected recovery identity`() = runTest {
+        repository.setActiveTripId("trip-expected")
+
+        assertTrue(repository.clearActiveTripIdIfMatches("trip-expected"))
+        assertNull(repository.activeTripId.first())
+    }
+
+    @Test
+    fun `clearActiveTripIdIfMatches preserves a newer recovery identity`() = runTest {
+        repository.setActiveTripId("trip-newer")
+
+        assertFalse(repository.clearActiveTripIdIfMatches("trip-stale"))
+        assertEquals("trip-newer", repository.activeTripId.first())
+    }
+
+    @Test
+    fun `clearActiveTripIdIfMatches is a no-op when no marker exists`() = runTest {
+        assertFalse(repository.clearActiveTripIdIfMatches("trip-absent"))
         assertNull(repository.activeTripId.first())
     }
 

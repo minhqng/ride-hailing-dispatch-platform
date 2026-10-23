@@ -28,6 +28,13 @@ class RiderHomeViewModel(
     private val _uiState = MutableStateFlow<RiderHomeUiState>(RiderHomeUiState.Loading)
     val uiState: StateFlow<RiderHomeUiState> = _uiState.asStateFlow()
 
+    /**
+     * Monotonic read generation. Every recovery load captures its generation
+     * synchronously before launch; stale results are discarded after every
+     * suspension point and can neither update the UI nor clear a newer marker.
+     */
+    private var loadGeneration = 0L
+
     init {
         loadRiderState()
     }
@@ -42,50 +49,59 @@ class RiderHomeViewModel(
     }
 
     private fun loadRiderState() {
+        val generation = ++loadGeneration
         viewModelScope.launch {
+            if (generation != loadGeneration) return@launch
+
             _uiState.value = RiderHomeUiState.Loading
 
             val recoveryTripId = recoveryPreferencesRepository?.activeTripId?.firstOrNull()
+            if (generation != loadGeneration) return@launch
 
             if (tripRepository != null) {
                 // If a trip repository is wired, attempt authoritative refetch
                 val result = tripRepository.getActiveTrip()
-                result.fold(
-                    onSuccess = { tripSnapshot ->
-                        if (tripSnapshot != null) {
-                            _uiState.value = RiderHomeUiState.Content(
-                                activeTripId = tripSnapshot.tripId,
-                                activeTripState = tripSnapshot.state,
-                                isCheckingActiveTrip = false
-                            )
-                        } else {
-                            // Server confirmed no active trip exists; clear stale local recovery pointer
-                            if (recoveryTripId != null) {
-                                recoveryPreferencesRepository.clearActiveTripId()
-                            }
-                            _uiState.value = RiderHomeUiState.Content(
-                                activeTripId = null,
-                                activeTripState = null,
-                                isCheckingActiveTrip = false
-                            )
-                        }
-                    },
-                    onFailure = { error ->
-                        // If network/auth is unavailable, display recovery pointer with checking status if present
+                if (generation != loadGeneration) return@launch
+
+                if (result.isSuccess) {
+                    val tripSnapshot = result.getOrNull()
+                    if (tripSnapshot != null) {
+                        _uiState.value = RiderHomeUiState.Content(
+                            activeTripId = tripSnapshot.tripId,
+                            activeTripState = tripSnapshot.state,
+                            isCheckingActiveTrip = false
+                        )
+                    } else {
+                        // Server confirmed no active trip exists. Clear only the exact
+                        // recovery identity this read observed; a newer marker is preserved.
                         if (recoveryTripId != null) {
-                            _uiState.value = RiderHomeUiState.Content(
-                                activeTripId = recoveryTripId,
-                                activeTripState = null,
-                                isCheckingActiveTrip = true,
-                                statusMessage = "Checking ride status with server…"
-                            )
-                        } else {
-                            _uiState.value = RiderHomeUiState.Content(
-                                statusMessage = error.message ?: "Unable to synchronize active ride status."
-                            )
+                            recoveryPreferencesRepository.clearActiveTripIdIfMatches(recoveryTripId)
                         }
+                        if (generation != loadGeneration) return@launch
+                        _uiState.value = RiderHomeUiState.Content(
+                            activeTripId = null,
+                            activeTripState = null,
+                            isCheckingActiveTrip = false
+                        )
                     }
-                )
+                } else {
+                    // Network/auth/UNKNOWN is not proof of Trip termination: retain the
+                    // recovery pointer and show an honest checking state.
+                    val error = result.exceptionOrNull()
+                    if (recoveryTripId != null) {
+                        _uiState.value = RiderHomeUiState.Content(
+                            activeTripId = recoveryTripId,
+                            activeTripState = null,
+                            isCheckingActiveTrip = true,
+                            statusMessage = "Checking ride status with server…"
+                        )
+                    } else {
+                        _uiState.value = RiderHomeUiState.Content(
+                            statusMessage = error?.message
+                                ?: "Unable to synchronize active ride status."
+                        )
+                    }
+                }
             } else {
                 // Standalone shell scenario: display recovery pointer if present, otherwise clean content
                 _uiState.value = RiderHomeUiState.Content(
