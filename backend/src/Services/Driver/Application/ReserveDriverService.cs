@@ -118,7 +118,7 @@ public sealed class ReserveDriverService
                     if (coherent is null ||
                         coherent.DriverId != request.DriverId ||
                         coherent.TripId != request.TripId ||
-                        coherent.ReleasedAt is not null)
+                        coherent.ReleasedAt is not null || coherent.StartedAt is not null || coherent.CompletedAt is not null)
                     {
                         throw new InvalidOperationException(
                             $"Driver '{request.DriverId}' is RESERVED under reservation " +
@@ -182,7 +182,7 @@ public sealed class ReserveDriverService
                     if (prior.TripId != request.TripId)
                         return new ReserveDriverOutcome.DifferentReservationConflict(
                             "contradictory-trip-binding");
-                    if (prior.ReleasedAt is not null)
+                    if (prior.ReleasedAt is not null || prior.CompletedAt is not null)
                         return new ReserveDriverOutcome.DifferentReservationConflict(
                             "already-consumed");
                     throw new InvalidOperationException(
@@ -279,7 +279,7 @@ public sealed class ReserveDriverService
         Guid TripId,
         DateTime ReservedAt,
         DateTime? ReleasedAt,
-        int VersionAtReserve);
+        int VersionAtReserve, DateTime? StartedAt, DateTime? CompletedAt, int? VersionAtCompletion, int? MatchingRound);
 
     internal static async Task<HistoryRow?> LookupHistoryAsync(
         DriverDbContext db,
@@ -290,7 +290,7 @@ public sealed class ReserveDriverService
         await using var cmd = conn.CreateCommand();
         cmd.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
         cmd.CommandText =
-            "SELECT reservation_id, driver_id, trip_id, reserved_at, released_at, version_at_reserve " +
+            "SELECT reservation_id, driver_id, trip_id, reserved_at, released_at, version_at_reserve, started_at, completed_at, version_at_completion, matching_round " +
             "FROM driver_reservation_history WHERE reservation_id = $1";
         var idParam = cmd.CreateParameter();
         idParam.Value = reservationId;
@@ -307,7 +307,9 @@ public sealed class ReserveDriverService
         DateTime? releasedAt = await reader.IsDBNullAsync(4, ct).ConfigureAwait(false)
             ? null : reader.GetDateTime(4);
         var versionAtReserve = reader.GetInt32(5);
-        return new HistoryRow(id, driverId, tripId, reservedAt, releasedAt, versionAtReserve);
+        return new HistoryRow(id, driverId, tripId, reservedAt, releasedAt, versionAtReserve,
+            reader.IsDBNull(6) ? null : reader.GetDateTime(6), reader.IsDBNull(7) ? null : reader.GetDateTime(7),
+            reader.IsDBNull(8) ? null : reader.GetInt32(8), reader.IsDBNull(9) ? null : reader.GetInt32(9));
     }
 
     /// <summary>
@@ -391,7 +393,7 @@ public sealed class ReserveDriverService
         if (history.TripId != request.TripId)
             return new ReserveDriverOutcome.DifferentReservationConflict(
                 "contradictory-trip-binding");
-        if (history.ReleasedAt is not null)
+        if (history.ReleasedAt is not null || history.CompletedAt is not null)
             return new ReserveDriverOutcome.DifferentReservationConflict(
                 "already-consumed");
 

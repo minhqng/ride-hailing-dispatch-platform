@@ -29,6 +29,9 @@ public abstract record QueryReservationOutcome
     /// later released through the guarded Driver path. Historical fact —
     /// says nothing about the current Trip FSM state.
     /// </summary>
+    public sealed record HistoricallyCompleted(string DriverId, Guid TripId, Guid ReservationId,
+        DateTime CompletedAt, int VersionAtCompletion) : QueryReservationOutcome;
+
     public sealed record HistoricallyReleased(
         string DriverId,
         Guid TripId,
