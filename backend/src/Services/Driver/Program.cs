@@ -2,6 +2,8 @@
 // PostgreSQL authority. Redis is a derived GEO/status projection only.
 using Driver.Api;
 using Driver.Application;
+using Driver.Messaging;
+using MemberB.Outbox;
 using Driver.Infrastructure;
 using Driver.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -69,10 +71,13 @@ if (driverDbConfigured)
     builder.Services.AddScoped<QueryReservationOutcomeService>();
 }
 
+builder.AddDriverIsolatedRelay(driverDbConfigured);
 var app = builder.Build();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "driver" }));
-app.MapGet("/health/ready", () => driverDbConfigured
+app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>() is { Ready: false }
+    ? Results.Json(new { status = "not-ready", service = "driver", reason = "isolated-relay-degraded" }, statusCode: 503)
+    : driverDbConfigured
     ? Results.Ok(new { status = "ready", service = "driver" })
     : Results.Json(new { status = "not-ready", service = "driver", reason = "missing-required:DriverDatabase" }, statusCode: 503));
 app.MapGet("/info", () => Results.Ok(new { service = "driver", status = "foundation" }));
