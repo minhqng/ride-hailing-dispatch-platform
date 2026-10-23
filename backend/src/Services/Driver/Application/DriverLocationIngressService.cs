@@ -32,7 +32,8 @@ public sealed class DriverLocationIngressService(DbContextOptions<DriverDbContex
             var rows = await db.Drivers.FromSqlInterpolated($"SELECT * FROM drivers WHERE driver_id = {driverId} FOR UPDATE").ToListAsync(ct);
             var row = rows.SingleOrDefault();
             if (row is null) return new(DriverLocationIngressStatus.NotFound);
-            if (row.Status != DriverRowStatuses.Available) return new(DriverLocationIngressStatus.StateConflict);
+            if (row.Status is not (DriverRowStatuses.Available or DriverRowStatuses.OnTrip))
+                return new(DriverLocationIngressStatus.StateConflict);
             if (epoch != row.SessionEpoch || row.LifecycleSessionId != sample.DeviceSessionId ||
                 string.IsNullOrWhiteSpace(row.LifecycleSessionId))
                 return new(DriverLocationIngressStatus.Stale);
