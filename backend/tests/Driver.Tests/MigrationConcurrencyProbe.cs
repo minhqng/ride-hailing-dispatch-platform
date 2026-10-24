@@ -8,7 +8,13 @@ namespace Driver.Tests;
 
 internal static class MigrationConcurrencyProbe
 {
-    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    // A slow CI host must not turn a deterministic lock barrier into a false
+    // failure. The barrier still succeeds only on the exact lock observation;
+    // this bound is a failure guard, not a timing assertion.
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
+    // The paused writer/gate must outlive the probe's failure guard so a probe
+    // timeout can never release the very lock the probe is waiting for.
+    public static readonly TimeSpan PauseTimeout = TimeSpan.FromMinutes(2);
 
     public static async Task WaitForBlockedAsync(string connectionString, string application,
         string table, int blockerPid, string mode)
@@ -28,7 +34,9 @@ internal static class MigrationConcurrencyProbe
             query.Parameters.AddWithValue(blockerPid);
             query.Parameters.AddWithValue(mode);
             if ((long)(await query.ExecuteScalarAsync(deadline.Token))! > 0) return;
-            await Task.Yield();
+            // Poll without a tight spin: a Yield loop competes with the
+            // migration's continuations for the test process thread pool.
+            await Task.Delay(10, deadline.Token);
         }
     }
 
@@ -40,7 +48,7 @@ internal static class MigrationConcurrencyProbe
             CancellationToken ct = default)
         {
             Entered.TrySetResult(((NpgsqlConnection)data.Context!.Database.GetDbConnection()).ProcessID);
-            await Resume.Task.WaitAsync(Timeout, ct);
+            await Resume.Task.WaitAsync(PauseTimeout, ct);
             return result;
         }
     }
@@ -87,7 +95,7 @@ internal static class MigrationConcurrencyProbe
             }
             locks.Clear();
             Entered.TrySetResult(((NpgsqlConnection)command.Connection!).ProcessID);
-            if (pause) await Resume.Task.WaitAsync(Timeout, ct);
+            if (pause) await Resume.Task.WaitAsync(PauseTimeout, ct);
             return result;
         }
     }

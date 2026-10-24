@@ -59,6 +59,25 @@ public sealed class ReservationEvidenceTests
     }
 
     [Theory]
+    [InlineData("exact", AttemptExecutionKind.Unresolved)]
+    [InlineData("driver", AttemptExecutionKind.InvariantError)]
+    [InlineData("trip", AttemptExecutionKind.InvariantError)]
+    [InlineData("reservation", AttemptExecutionKind.InvariantError)]
+    [InlineData("timestamp", AttemptExecutionKind.InvariantError)]
+    public void HistoricalCompletion_IsNotAReleaseAndPreservesExactBinding(string altered, AttemptExecutionKind expected)
+    {
+        var driver = altered == "driver" ? "other" : Identity.DriverId;
+        var trip = altered == "trip" ? Guid.NewGuid() : Identity.TripId;
+        var reservation = altered == "reservation" ? Guid.NewGuid() : Identity.ReservationId;
+        var completedAt = altered == "timestamp" ? default : new DateTime(2026, 10, 24, 0, 0, 0, DateTimeKind.Utc);
+        var evidence = ReservationEvidence.Query(Identity,
+            new ReservationQueryReply.HistoricallyCompleted(driver, trip, reservation, completedAt));
+        Assert.Equal(expected, evidence.Kind);
+        Assert.Null(evidence.TerminalStatus);
+        if (expected == AttemptExecutionKind.Unresolved) Assert.Contains("not-a-release", evidence.Reason);
+    }
+
+    [Theory]
     [InlineData("driver")]
     [InlineData("trip")]
     [InlineData("reservation")]

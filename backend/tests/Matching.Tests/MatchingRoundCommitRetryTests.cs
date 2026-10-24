@@ -142,7 +142,7 @@ public sealed class MatchingRoundCommitRetryTests
     }
 
     /// <summary>
-    /// Fails query (reader) commands only AFTER the first successful
+    /// Fails canonical round reload commands only AFTER the first successful
     /// save-changes write: the pre-discovery replay load passes, persistence
     /// commits, and the post-commit canonical reload observes a synthetic
     /// dependency-class failure. The Npgsql provider executes modification
@@ -161,7 +161,9 @@ public sealed class MatchingRoundCommitRetryTests
         {
             if (command.CommandText.TrimStart().StartsWith("INSERT", StringComparison.OrdinalIgnoreCase))
                 Interlocked.Increment(ref _saves);
-            else if (Volatile.Read(ref _saves) > 0)
+            else if (Volatile.Read(ref _saves) > 0 &&
+                command.CommandText.Contains("FROM matching_rounds AS", StringComparison.Ordinal) &&
+                !command.CommandText.Contains("SELECT EXISTS", StringComparison.Ordinal))
                 throw new PostgresException(
                     "synthetic post-commit read loss", "FATAL", "FATAL", sqlState);
             return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);

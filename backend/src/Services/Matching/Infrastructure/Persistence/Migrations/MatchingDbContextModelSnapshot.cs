@@ -137,6 +137,9 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb");
 
+                    b.Property<string>("RescueAdmissionJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<long>("SourceVersion")
                         .HasColumnType("bigint");
 

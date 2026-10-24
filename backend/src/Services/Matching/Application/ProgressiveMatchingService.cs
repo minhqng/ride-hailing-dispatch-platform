@@ -79,10 +79,13 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
         await using (var db = new MatchingDbContext(options))
         await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
+            await RoundAdmission.SerializeAsync(db, tripId, ct);
             await MatchingAttemptClaimService.LockRoundAsync(db, tripId, round, ct);
             var current = await LoadAsync(db, tripId, round, ct);
             if (current is null) return new("INPUT_NOT_FOUND_OR_LEGACY");
             if (stageNo <= current.Round.CurrentStage) return new("REPLAY", View(current));
+            if (await db.MatchingRounds.AnyAsync(r => r.TripId == tripId && r.MatchingRound > round, ct))
+                return new("SUPERSEDED", View(current));
             if (current.Round.WorkflowRevision != before.Round.WorkflowRevision || !CanAdvance(current))
                 return new("STALE_OR_FENCED", View(current));
             current.Round.OpenStage(stageNo, now);
@@ -121,10 +124,13 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
         await using (var db = new MatchingDbContext(options))
         await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
+            await RoundAdmission.SerializeAsync(db, tripId, ct);
             await MatchingAttemptClaimService.LockRoundAsync(db, tripId, round, ct);
             var state = await LoadAsync(db, tripId, round, ct);
             if (state is null) return new("INPUT_NOT_FOUND_OR_LEGACY");
             if (state.Round.Status == MatchingRoundStatuses.NoDriver) return new("REPLAY", View(state));
+            if (await db.MatchingRounds.AnyAsync(r => r.TripId == tripId && r.MatchingRound > round, ct))
+                return new("SUPERSEDED", View(state));
             if (state.Round.WorkflowRevision != expectedRevision || state.Round.CurrentStage != 2 || !CanAdvance(state))
                 return new("STALE_OR_FENCED", View(state));
             var now = clock.GetUtcNow().UtcDateTime;

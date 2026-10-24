@@ -14,6 +14,7 @@ public abstract record ReservationQueryReply
         int ExpectedVersion, string Reason) : ReservationQueryReply;
     public sealed record CurrentlyOwned(string DriverId, Guid TripId, Guid ReservationId, int Version) : ReservationQueryReply;
     public sealed record HistoricallyReleased(string DriverId, Guid TripId, Guid ReservationId, DateTime ReleasedAt) : ReservationQueryReply;
+    public sealed record HistoricallyCompleted(string DriverId, Guid TripId, Guid ReservationId, DateTime CompletedAt) : ReservationQueryReply;
     public sealed record CurrentlyOwnedByOther(string DriverId, string Status, Guid? CurrentReservationId, Guid? CurrentTripId) : ReservationQueryReply;
     public sealed record NotObserved(string DriverId, Guid TripId, Guid ReservationId) : ReservationQueryReply;
     public sealed record ContradictoryIdentity(string Reason) : ReservationQueryReply;

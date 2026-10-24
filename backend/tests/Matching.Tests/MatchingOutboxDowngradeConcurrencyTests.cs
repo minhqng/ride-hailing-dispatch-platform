@@ -11,11 +11,13 @@ using RideHailing.Messaging;
 namespace Matching.Tests;
 
 [Collection(MatchingPostgresCollection.Name)]
-public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixture pg, MatchingRedisFixture redis)
+public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixture pg, MatchingRedisFixture redis,
+    Xunit.Abstractions.ITestOutputHelper output)
     : IClassFixture<MatchingRedisFixture>
 {
     private const string Before = "20261020090345_AddProgressiveMatching";
     private const string Current = "20261022020732_AddMatchingOutboxDelivery";
+    private const string W11 = "20261024000100_AddRescueAdmission";
     private static readonly string[] LockOrder = ["matching_outbox"];
     private readonly ManualTimeProvider clock = new(Slice2Builders.T0);
 
@@ -51,6 +53,12 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
     {
         await using var db = new MatchingDbContext(options);
         await db.GetService<IMigrator>().MigrateAsync(Before);
+    }
+
+    private static async Task DownTo(DbContextOptions<MatchingDbContext> options, string target)
+    {
+        await using var db = new MatchingDbContext(options);
+        await db.GetService<IMigrator>().MigrateAsync(target);
     }
 
     private MatchingOutboxStore Store(DbContextOptions<MatchingDbContext> options, int budget = 3) =>
@@ -202,6 +210,17 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
     {
         var options = await Database(); var original = await Seed(options);
         var catalog = await Catalog(options); var business = await Business(options);
+        // EF commits each migration separately. The documented rollback runbook
+        // quiesces writers and downs W11 first; only then does the retained W10
+        // guard race run with no inter-migration writer window.
+        var w11Gate = new MigrationConcurrencyProbe.GuardProbe("matching_outbox", LockOrder);
+        await DownTo(Named(options, "w11-quiesced-down", w11Gate), Current);
+        Assert.Single(w11Gate.ValidatedGuardTransactionIds);
+        await using (var w11Check = new MatchingDbContext(options))
+        {
+            Assert.DoesNotContain(W11, await w11Check.Database.GetAppliedMigrationsAsync());
+            Assert.Contains(Current, await w11Check.Database.GetAppliedMigrationsAsync());
+        }
         var gate = new MigrationConcurrencyProbe.GuardProbe("matching_outbox", LockOrder, pause: true);
         var down = Down(Named(options, "migration-first", gate));
         var downPid = await gate.Entered.Task.WaitAsync(MigrationConcurrencyProbe.Timeout);
@@ -218,6 +237,9 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
         }
         finally { gate.Resume.TrySetResult(); }
         await down;
+        output.WriteLine("Validated W11/W10 downgrade guard PostgreSQL transaction IDs: " +
+            string.Join(", ", w11Gate.ValidatedGuardTransactionIds.Concat(gate.ValidatedGuardTransactionIds)));
+        Assert.Single(gate.ValidatedGuardTransactionIds);
         Assert.NotNull(await Record.ExceptionAsync(() => claim));
         Assert.NotNull(await Record.ExceptionAsync(() => settlement));
         await using var check = new MatchingDbContext(options);

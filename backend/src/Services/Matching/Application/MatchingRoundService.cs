@@ -120,6 +120,10 @@ public sealed class MatchingRoundService
         {
             await PersistAtomicallyAsync(snapshot, reservationIds, ct).ConfigureAwait(false);
         }
+        catch (ReplacementAdmissionRequiredException)
+        {
+            return new MatchingRoundOutcome.ValidationFailure("replacement-requires-trip-authority");
+        }
         catch (DbUpdateException ex) when (IsRoundIdentityConflict(ex))
         {
             // Loser convergence: the losing transaction/graph is already
@@ -350,6 +354,9 @@ public sealed class MatchingRoundService
         // committed state ever holds a round with half-written attempts, or
         // attempts without their canonical round/snapshot.
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
+        await RoundAdmission.SerializeAsync(db, snapshot.TripId, ct);
+        if (await RoundAdmission.HasOtherRoundAsync(db, snapshot.TripId, snapshot.MatchingRound, ct))
+            throw new ReplacementAdmissionRequiredException();
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

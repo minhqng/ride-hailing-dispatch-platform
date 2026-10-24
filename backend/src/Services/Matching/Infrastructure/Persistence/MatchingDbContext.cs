@@ -150,6 +150,7 @@ public sealed class MatchingDbContext : DbContext
             e.HasOne<MatchingRoundRecord>().WithOne().HasForeignKey<MatchingInputRecord>(x => new { x.TripId, x.MatchingRound });
             e.Property(x => x.PolicyJson).HasColumnType("jsonb");
             e.Property(x => x.BusinessFingerprint).HasMaxLength(64);
+            e.Property(x => x.RescueAdmissionJson).HasColumnType("jsonb");
             e.Property(x => x.CorrelationId).HasMaxLength(256);
             e.Property(x => x.CausationId).HasMaxLength(256);
             e.ToTable(t => t.HasCheckConstraint("CK_matching_inputs_source", "\"SourceVersion\" >= 0 AND \"PickupLatitude\" BETWEEN -90 AND 90 AND \"PickupLongitude\" BETWEEN -180 AND 180"));
