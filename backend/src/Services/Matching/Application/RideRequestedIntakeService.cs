@@ -21,7 +21,37 @@ public sealed record IntakeOutcome(IntakeKind Kind, string Reason)
 public sealed class RideRequestedIntakeService(
     DbContextOptions<MatchingDbContext> options, ProgressiveMatchingPolicy policy, TimeProvider clock)
 {
-    public async Task<IntakeOutcome> AcceptAsync(MessageEnvelopeV1<RideRequested> message, CancellationToken ct = default)
+    private readonly ITripReplacementAuthority? replacementAuthority;
+    private readonly RescueCleanupObserver? cleanupObserver;
+
+    internal RideRequestedIntakeService(DbContextOptions<MatchingDbContext> options, ProgressiveMatchingPolicy policy,
+        TimeProvider clock, ITripReplacementAuthority authority, RescueCleanupObserver cleanup) : this(options, policy, clock)
+    { replacementAuthority = authority; cleanupObserver = cleanup; }
+
+    public Task<IntakeOutcome> AcceptReplacementAsync(MessageEnvelopeV1<RideRequested> message,
+        ReplacementRoundRequest request, CancellationToken ct = default) => AcceptAsync(message, request, ct);
+
+    private async Task<ReplacementRoundPermission?> PermissionAsync(ReplacementRoundRequest request, CancellationToken ct)
+    {
+        if (replacementAuthority is null || cleanupObserver is null) return null;
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(TimeSpan.FromSeconds(5));
+        try
+        {
+            var permission = await replacementAuthority.CheckAsync(request, budget.Token).WaitAsync(budget.Token);
+            if (permission?.Request != request || permission.Cleanup.Identity != request.SupersededAttempt) return null;
+            var observed = await cleanupObserver.ObserveAsync(request.SupersededAttempt, budget.Token);
+            return observed == permission.Cleanup ? permission : null;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; }
+        catch (TimeoutException) { return null; }
+        catch (HttpRequestException) { return null; }
+    }
+
+    public Task<IntakeOutcome> AcceptAsync(MessageEnvelopeV1<RideRequested> message, CancellationToken ct = default) =>
+        AcceptAsync(message, null, ct);
+
+    private async Task<IntakeOutcome> AcceptAsync(MessageEnvelopeV1<RideRequested> message, ReplacementRoundRequest? request, CancellationToken ct)
     {
         try
         {
@@ -40,11 +70,11 @@ public sealed class RideRequestedIntakeService(
         try
         {
             // Only logical identity/receipt races converge. Other constraints stay loud.
-            try { return await AcceptCoreAsync(message, ct); }
+            try { return await AcceptCoreAsync(message, request, ct); }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException
                 { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName:
                     MatchingDbContext.RoundPkName or "PK_matching_inputs" or "PK_matching_receipts" })
-            { return await AcceptCoreAsync(message, ct); }
+            { return await AcceptCoreAsync(message, request, ct); }
         }
         catch (Exception ex) when (MatchingRoundService.IsCallerCanceledQuery(ex, ct))
         {
@@ -57,7 +87,7 @@ public sealed class RideRequestedIntakeService(
         }
     }
 
-    private async Task<IntakeOutcome> AcceptCoreAsync(MessageEnvelopeV1<RideRequested> message, CancellationToken ct)
+    private async Task<IntakeOutcome> AcceptCoreAsync(MessageEnvelopeV1<RideRequested> message, ReplacementRoundRequest? request, CancellationToken ct)
     {
         var payload = message.Payload;
         // Normalize signed zero so equivalent coordinates have one business identity.
@@ -66,8 +96,34 @@ public sealed class RideRequestedIntakeService(
         var business = Fingerprint(new { Facts = facts, SourceVersion = message.AggregateVersion });
         var envelope = Fingerprint(message);
         await using var db = new MatchingDbContext(options);
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var now = clock.GetUtcNow().UtcDateTime;
+        ReplacementRoundPermission? permission = null;
+        if (request is not null)
+        {
+            var old = request.SupersededAttempt;
+            if (old.TripId != payload.TripId || request.NewMatchingRound != payload.MatchingRound ||
+                old.MatchingRound < 0 || old.MatchingRound == int.MaxValue || request.NewMatchingRound != old.MatchingRound + 1 ||
+                request.SourceOperationId == Guid.Empty || !Guid.TryParse(message.CausationId, out var sourceOperation) ||
+                sourceOperation != request.SourceOperationId ||
+                request.TripAuthorityVersion < 0 || message.AggregateVersion != request.TripAuthorityVersion ||
+                old.ReservationId == Guid.Empty || string.IsNullOrWhiteSpace(old.DriverId))
+                return new(IntakeKind.Invalid, "invalid-replacement-binding");
+            var persisted = await db.MatchingInputs.AsNoTracking().SingleOrDefaultAsync(x =>
+                x.TripId == payload.TripId && x.MatchingRound == payload.MatchingRound, ct);
+            if (persisted?.RescueAdmissionJson is { } json)
+            {
+                permission = JsonSerializer.Deserialize<ReplacementRoundPermission>(json);
+                if (permission?.Request != request) return new(IntakeKind.Conflict, "replacement-lineage-mismatch");
+            }
+            else
+            {
+                permission = await PermissionAsync(request, ct);
+                if (permission is null) return new(IntakeKind.Conflict, "replacement-permission-unconfirmed");
+            }
+        }
+        var admissionJson = permission is null ? null : JsonSerializer.Serialize(permission);
+        // Remote permission/history observation finishes before the local transaction.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         // Claim the transport identity first. The deferred same-service FK is
         // checked at COMMIT, after its authoritative input has been persisted.
         // Nothing is ACK eligible while this uncommitted claim is visible only
@@ -86,6 +142,9 @@ public sealed class RideRequestedIntakeService(
             x.TripId == payload.TripId && x.MatchingRound == payload.MatchingRound, ct);
         if (input is not null && input.BusinessFingerprint != business)
             return new(IntakeKind.Conflict, "logical-input-fingerprint-mismatch");
+        if (input is not null && request is not null &&
+            JsonSerializer.Deserialize<ReplacementRoundPermission>(input.RescueAdmissionJson ?? "null") != permission)
+            return new(IntakeKind.Conflict, "replacement-lineage-mismatch");
         if (input is null)
         {
             // Never convert a legacy round with incomplete lineage into progressive work.
@@ -103,10 +162,24 @@ public sealed class RideRequestedIntakeService(
                 PickupLatitude = facts.PickupLatitude, PickupLongitude = facts.PickupLongitude,
                 SourceVersion = message.AggregateVersion!.Value, MessageId = message.MessageId,
                 CorrelationId = message.CorrelationId, CausationId = message.CausationId!,
-                BusinessFingerprint = business, PolicyJson = JsonSerializer.Serialize(policy), AcceptedAt = now
+                BusinessFingerprint = business, RescueAdmissionJson = admissionJson,
+                PolicyJson = JsonSerializer.Serialize(policy), AcceptedAt = now
             });
         }
         await db.SaveChangesAsync(ct);
+        await RoundAdmission.SerializeAsync(db, payload.TripId, ct);
+        if (input is null && permission is null && await RoundAdmission.HasOtherRoundAsync(db, payload.TripId, payload.MatchingRound, ct))
+            return new(IntakeKind.Conflict, "replacement-requires-trip-authority");
+        if (input is null && permission is not null)
+        {
+            var old = permission.Request.SupersededAttempt;
+            var exactOld = await db.MatchingAttempts.AsNoTracking().AnyAsync(a => a.TripId == old.TripId &&
+                a.MatchingRound == old.MatchingRound && a.Ordinal == old.Ordinal && a.DriverId == old.DriverId &&
+                a.ReservationId == old.ReservationId && a.ObservedDriverVersion == old.ObservedDriverVersion, ct);
+            if (!exactOld || await db.MatchingRounds.AnyAsync(r => r.TripId == payload.TripId &&
+                r.MatchingRound != payload.MatchingRound && r.MatchingRound > old.MatchingRound, ct))
+                return new(IntakeKind.Conflict, "superseded-lineage-not-current");
+        }
         await tx.CommitAsync(ct);
         return new(input is null ? IntakeKind.Accepted : IntakeKind.Replay, "durably-accepted");
     }

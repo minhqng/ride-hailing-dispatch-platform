@@ -33,7 +33,8 @@ internal sealed class ReservationAuthorityAdapter(DbContextOptions<DriverDbConte
     }
 
     public async Task<ReservationReserveReply> ReserveRealAsync(ClaimedAttempt id, CancellationToken ct = default) =>
-        await ReserveService.ReserveAsync(new(id.DriverId, id.TripId, id.ReservationId, id.ObservedDriverVersion), ct) switch
+        await ReserveService.ReserveAsync(new(id.DriverId, id.TripId, id.ReservationId, id.ObservedDriverVersion,
+            new DriverSvc::Driver.Messaging.DriverEventLineage(id.MatchingRound)), ct) switch
         {
             ReserveDriverOutcome.DefinitivelyRejected r => new ReservationReserveReply.DefinitivelyRejected(r.DriverId, r.TripId, r.ReservationId, r.ExpectedVersion, r.Reason),
             ReserveDriverOutcome.Reserved r => new ReservationReserveReply.Reserved(r.DriverId, r.TripId, r.ReservationId, r.Version),
@@ -52,6 +53,7 @@ internal sealed class ReservationAuthorityAdapter(DbContextOptions<DriverDbConte
         {
             QueryReservationOutcome.DefinitivelyRejected r => new ReservationQueryReply.DefinitivelyRejected(r.DriverId, r.TripId, r.ReservationId, r.ExpectedVersion, r.Reason),
             QueryReservationOutcome.CurrentlyOwned r => new ReservationQueryReply.CurrentlyOwned(r.DriverId, r.TripId, r.ReservationId, r.Version),
+            QueryReservationOutcome.HistoricallyCompleted r => new ReservationQueryReply.HistoricallyCompleted(r.DriverId, r.TripId, r.ReservationId, r.CompletedAt),
             QueryReservationOutcome.HistoricallyReleased r => new ReservationQueryReply.HistoricallyReleased(r.DriverId, r.TripId, r.ReservationId, r.ReleasedAt),
             QueryReservationOutcome.CurrentlyOwnedByOther r => new ReservationQueryReply.CurrentlyOwnedByOther(r.DriverId, r.Status, r.CurrentReservationId, r.CurrentTripId),
             QueryReservationOutcome.NotObserved r => new ReservationQueryReply.NotObserved(r.DriverId, r.TripId, r.ReservationId),

@@ -8,7 +8,13 @@ namespace Matching.Tests;
 
 internal static class MigrationConcurrencyProbe
 {
-    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    // A slow CI host must not turn a deterministic lock barrier into a false
+    // failure. The barrier still succeeds only on the exact lock observation;
+    // this bound is a failure guard, not a timing assertion.
+    public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
+    // The paused writer/gate must outlive the probe's failure guard so a probe
+    // timeout can never release the very lock the probe is waiting for.
+    public static readonly TimeSpan PauseTimeout = TimeSpan.FromMinutes(2);
 
     public static async Task WaitForBlockedAsync(string connectionString, string application,
         string table, int blockerPid, string mode)
@@ -28,7 +34,9 @@ internal static class MigrationConcurrencyProbe
             query.Parameters.AddWithValue(blockerPid);
             query.Parameters.AddWithValue(mode);
             if ((long)(await query.ExecuteScalarAsync(deadline.Token))! > 0) return;
-            await Task.Yield();
+            // Poll without a tight spin: a Yield loop competes with the
+            // migration's continuations for the test process thread pool.
+            await Task.Delay(10, deadline.Token);
         }
     }
 
@@ -40,7 +48,7 @@ internal static class MigrationConcurrencyProbe
             CancellationToken ct = default)
         {
             Entered.TrySetResult(((NpgsqlConnection)data.Context!.Database.GetDbConnection()).ProcessID);
-            await Resume.Task.WaitAsync(Timeout, ct);
+            await Resume.Task.WaitAsync(PauseTimeout, ct);
             return result;
         }
     }
@@ -49,6 +57,8 @@ internal static class MigrationConcurrencyProbe
     {
         private readonly List<string> locks = [];
         private DbTransaction? transaction;
+        private long? lockTransactionId;
+        public List<long> ValidatedGuardTransactionIds { get; } = [];
         public TaskCompletionSource<int> Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -59,8 +69,16 @@ internal static class MigrationConcurrencyProbe
             if (lockOrder.Any(name => sql == $"LOCK TABLE {name} IN ACCESS EXCLUSIVE MODE"))
             {
                 Assert.NotNull(command.Transaction);
-                transaction ??= command.Transaction;
+                var xid = await TransactionIdAsync(command, ct);
+                // A migration chain may repeat a guard in the same physical
+                // transaction. Every guard must have its own complete lock prefix.
+                if (locks.Count == 0)
+                {
+                    transaction = command.Transaction;
+                    lockTransactionId = xid;
+                }
                 Assert.Same(transaction, command.Transaction);
+                Assert.Equal(lockTransactionId, xid);
                 locks.Add(sql);
             }
             if (!sql.StartsWith($"DO $$ BEGIN IF EXISTS (SELECT 1 FROM {table})", StringComparison.Ordinal) &&
@@ -69,6 +87,8 @@ internal static class MigrationConcurrencyProbe
 
             Assert.Equal(lockOrder.Select(name => $"LOCK TABLE {name} IN ACCESS EXCLUSIVE MODE"), locks);
             Assert.Same(transaction, command.Transaction);
+            var guardTransactionId = await TransactionIdAsync(command, ct);
+            Assert.Equal(lockTransactionId, guardTransactionId);
             Assert.Equal(IsolationLevel.ReadCommitted, command.Transaction!.IsolationLevel);
             Assert.DoesNotContain("LOCK TABLE", sql);
             // Inspect the actual session after the lock commands returned, before guard/DDL.
@@ -82,9 +102,20 @@ internal static class MigrationConcurrencyProbe
                 owned.Parameters.AddWithValue(name);
                 Assert.Equal(1L, await owned.ExecuteScalarAsync(ct));
             }
+            ValidatedGuardTransactionIds.Add(guardTransactionId);
+            locks.Clear();
+            transaction = null;
+            lockTransactionId = null;
             Entered.TrySetResult(((NpgsqlConnection)command.Connection!).ProcessID);
-            if (pause) await Resume.Task.WaitAsync(Timeout, ct);
+            if (pause) await Resume.Task.WaitAsync(PauseTimeout, ct);
             return result;
+        }
+
+        private static async Task<long> TransactionIdAsync(DbCommand command, CancellationToken ct)
+        {
+            await using var query = new NpgsqlCommand("SELECT txid_current()",
+                (NpgsqlConnection)command.Connection!, (NpgsqlTransaction)command.Transaction!);
+            return (long)(await query.ExecuteScalarAsync(ct))!;
         }
     }
 }
