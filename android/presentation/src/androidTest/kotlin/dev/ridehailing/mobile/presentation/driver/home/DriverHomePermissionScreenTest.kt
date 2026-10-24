@@ -131,6 +131,11 @@ class DriverHomePermissionScreenTest {
         setContent(
             DriverHomeUiState.Content(
                 isBackendAvailable = true,
+                driverState = dev.ridehailing.mobile.domain.driver.DriverState(
+                    driverId = "driver-1",
+                    status = dev.ridehailing.mobile.domain.driver.DriverStatus.OFFLINE,
+                    version = 1
+                ),
                 permissionState = PermissionState.Denied,
                 locationServiceState = LocationServiceState.Enabled
             )
