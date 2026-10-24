@@ -450,31 +450,61 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
     }
 
     [Fact]
-    public async Task ConcurrentStartAndReleaseLeaveExactlyOneCommittedMutation()
+    public Task ConcurrentStartAndReleaseLeaveExactlyOneCommittedMutation() =>
+        ProveStartAndReleaseOrderingAsync(startWins: true);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task StartAndReleaseForceBothCommitOrderings(bool startWins) =>
+        ProveStartAndReleaseOrderingAsync(startWins);
+
+    private async Task ProveStartAndReleaseOrderingAsync(bool startWins)
     {
         for (var run = 0; run < 3; run++)
         {
             var r = await ReservedAsync();
-            var gate = new StartGate(2);
-            using var gateCts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            var startSvc = StartService(clock: r.Clock);
-            var releaseSvc = DriverBuilders.ReleaseService(PgOptions(), r.Clock);
+            using var gate = new CommitBarrier();
+            using var gateCts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var winnerOptions = new DbContextOptionsBuilder<DriverDbContext>(PgOptions()).AddInterceptors(gate).Options;
+            var application = "start-release-" + Guid.NewGuid().ToString("N");
+            var loserOptions = pg.PgOptions(pg.ConnectionString + ";Application Name=" + application);
+            var startSvc = StartService(clock: r.Clock, options: startWins ? winnerOptions : loserOptions);
+            var releaseSvc = DriverBuilders.ReleaseService(startWins ? loserOptions : winnerOptions, r.Clock);
             var request = StartRequest(r);
-
-            var startTask = Task.Run(async () =>
+            Task<DriverTripLifecycleOutcome>? startTask = null;
+            Task<ReleaseDriverOutcome>? releaseTask = null;
+            try
             {
-                await gate.WaitAsync(gateCts.Token);
-                return await startSvc.StartAsync(request);
-            });
-            var releaseTask = Task.Run(async () =>
+                if (startWins) startTask = startSvc.StartAsync(request, gateCts.Token);
+                else releaseTask = releaseSvc.ReleaseAsync(DriverBuilders.Release(r.DriverId, r.TripId, r.ReservationId, "expired"), gateCts.Token);
+                await gate.Entered.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                if (startWins) releaseTask = releaseSvc.ReleaseAsync(DriverBuilders.Release(r.DriverId, r.TripId, r.ReservationId, "expired"), gateCts.Token);
+                else startTask = startSvc.StartAsync(request, gateCts.Token);
+                await using var probe = new NpgsqlConnection(pg.ConnectionString);
+                await probe.OpenAsync(gateCts.Token);
+                while (true)
+                {
+                    await using var command = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE application_name = $1 AND cardinality(pg_blocking_pids(pid)) > 0)", probe);
+                    command.Parameters.AddWithValue(application);
+                    if ((bool)(await command.ExecuteScalarAsync(gateCts.Token))!) break;
+                    await Task.Yield();
+                }
+                Assert.NotNull(startTask);
+                Assert.NotNull(releaseTask);
+                Assert.False(startTask.IsCompleted);
+                Assert.False(releaseTask.IsCompleted);
+            }
+            finally
             {
-                await gate.WaitAsync(gateCts.Token);
-                return await releaseSvc.ReleaseAsync(
-                    DriverBuilders.Release(r.DriverId, r.TripId, r.ReservationId, "expired"));
-            });
-
-            var startOutcome = await startTask.WaitAsync(TimeSpan.FromMinutes(2));
-            var releaseOutcome = await releaseTask.WaitAsync(TimeSpan.FromMinutes(2));
+                gate.Resume.TrySetResult();
+                var pending = new List<Task>();
+                if (startTask is not null) pending.Add(startTask);
+                if (releaseTask is not null) pending.Add(releaseTask);
+                await Task.WhenAll(pending);
+            }
+            var startOutcome = await startTask!;
+            var releaseOutcome = await releaseTask!;
             var row = await DriverSeed.LoadAsync(PgOptions(), r.DriverId);
             Assert.NotNull(row);
             Assert.Equal(2, row.Version);
@@ -482,8 +512,9 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
             Assert.NotNull(history);
             var intents = await Intents(r.DriverId);
 
-            if (startOutcome is DriverTripLifecycleOutcome.Applied)
+            if (startWins)
             {
+                Assert.IsType<DriverTripLifecycleOutcome.Applied>(startOutcome);
                 Assert.Equal("on-trip", Assert.IsType<ReleaseDriverOutcome.NotApplicable>(releaseOutcome).Reason);
                 Assert.Equal(DriverRowStatuses.OnTrip, row.Status);
                 Assert.NotNull(history.StartedAt);
@@ -503,6 +534,20 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
                 Assert.DoesNotContain(intents, x => x.MessageType == DriverTransitionEvents.TripStarted);
             }
         }
+    }
+
+    private sealed class CommitBarrier : DbTransactionInterceptor, IDisposable
+    {
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override async ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction,
+            TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+        {
+            Entered.TrySetResult();
+            await Resume.Task.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken);
+            return result;
+        }
+        public void Dispose() => Resume.TrySetResult();
     }
 
     [Fact]

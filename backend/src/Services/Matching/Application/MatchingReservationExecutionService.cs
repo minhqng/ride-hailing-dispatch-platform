@@ -15,6 +15,12 @@ public sealed class MatchingReservationExecutionService(
     TimeProvider clock)
 {
     private static readonly TimeSpan AuthorityBudget = TimeSpan.FromSeconds(5);
+    private readonly MatchingFaultpoints? faultpoints;
+
+    internal MatchingReservationExecutionService(DbContextOptions<MatchingDbContext> options,
+        MatchingAttemptClaimService claims, IDriverReservationAuthority authority, ICandidateStartGate gate,
+        TimeProvider clock, MatchingFaultpoints faultpoints) : this(options, claims, authority, gate, clock)
+    { this.faultpoints = faultpoints; }
 
     public Task<AttemptExecutionOutcome> StartAsync(Guid tripId, int round, int ordinal, CancellationToken ct = default) =>
         WithLocalFailureSemanticsAsync(() => StartCoreAsync(tripId, round, ordinal, ct), ct);
@@ -58,6 +64,16 @@ public sealed class MatchingReservationExecutionService(
             return new(AttemptExecutionKind.InvariantError, "claimed-attempt-missing", won.Attempt);
         if (snapshot.Status != MatchingAttemptStatuses.InFlight)
             return new(AttemptExecutionKind.StaleObservation, "claim-state-changed", won.Attempt, snapshot.Status);
+        if (faultpoints?.AfterCandidateReadBeforeReserve is { } afterRead)
+            await afterRead(won.Attempt, ct);
+        if (!await CurrentPermissionAsync(won.Attempt, ct))
+            return new(AttemptExecutionKind.NotPermitted, "candidate-start-permission-revoked", won.Attempt);
+        var current = await InspectAsync(won.Attempt, ct);
+        if (current != snapshot || snapshot.CancelRequested || snapshot.StageNo != snapshot.CurrentStage && snapshot.CurrentStage >= 0)
+            return new(AttemptExecutionKind.StaleObservation, "claim-state-changed-before-reserve", won.Attempt);
+        await using (var db = new MatchingDbContext(options))
+            if (await db.MatchingRounds.AnyAsync(r => r.TripId == tripId && r.MatchingRound > round, ct))
+                return new(AttemptExecutionKind.NotPermitted, "round-superseded", won.Attempt);
         return await InteractAsync(snapshot, queryFirst: false, retryNotObserved: false, ct);
     }
 
@@ -169,7 +185,23 @@ public sealed class MatchingReservationExecutionService(
         {
             evidence = new(null, AttemptExecutionKind.DependencyUnavailable, "degraded:driver-transport-unavailable");
         }
-        return await FinalizeAsync(snapshot, evidence, ct);
+        // Positive evidence remains attached to this exact old identity for cleanup.
+        // It never changes a replacement round or establishes current Trip authority.
+        var result = await FinalizeAsync(snapshot, evidence, ct);
+        if (evidence.Kind == AttemptExecutionKind.Unresolved && evidence.Reason.Contains("timeout", StringComparison.Ordinal) &&
+            faultpoints?.AfterReserveTimeoutBeforeReconcile is { } afterTimeout)
+            await afterTimeout(snapshot.Identity, ct);
+        return result;
+    }
+
+    private async Task<bool> CurrentPermissionAsync(ClaimedAttempt id, CancellationToken ct)
+    {
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(AuthorityBudget);
+        try { return await gate.CheckAsync(id.TripId, id.MatchingRound, budget.Token).WaitAsync(budget.Token) == CandidateStartVerdict.Permitted; }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return false; }
+        catch (TimeoutException) { return false; }
+        catch (HttpRequestException) { return false; }
     }
 
     private async Task<AttemptExecutionOutcome> FinalizeAsync(Snapshot snapshot, ReservationEvidence evidence, CancellationToken ct)
@@ -258,6 +290,8 @@ public sealed class MatchingReservationExecutionService(
         var round = await db.MatchingRounds.AsNoTracking().SingleAsync(r => r.TripId == id.TripId && r.MatchingRound == id.MatchingRound, ct);
         if (round.CancelRequested)
             return new(AttemptExecutionKind.NotPermitted, "retry-durable-cancellation", id);
+        if (await db.MatchingRounds.AnyAsync(r => r.TripId == id.TripId && r.MatchingRound > id.MatchingRound, ct))
+            return new(AttemptExecutionKind.NotPermitted, "retry-round-superseded", id);
         if (round.WorkflowRevision != snapshot.WorkflowRevision || round.CurrentStage != snapshot.CurrentStage ||
             round.CancellationSourceVersion != snapshot.CancellationSourceVersion)
             return new(AttemptExecutionKind.StaleObservation, "retry-workflow-observation-changed", id);

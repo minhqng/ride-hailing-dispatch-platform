@@ -11,6 +11,7 @@ public sealed class MatchingInputRecord
     public string CorrelationId { get; init; } = "";
     public string CausationId { get; init; } = "";
     public string BusinessFingerprint { get; init; } = "";
+    public string? RescueAdmissionJson { get; init; }
     public string PolicyJson { get; init; } = "";
     public DateTime AcceptedAt { get; init; }
 }

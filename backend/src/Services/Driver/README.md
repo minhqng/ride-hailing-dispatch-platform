@@ -200,3 +200,26 @@ Do not enable it without separate authorization, provisioned topology/topic ACLs
 alongside the isolated sink relay because their delivery acknowledgements must not be mixed.
 This worker publishes only; it does not grant itself topology/ACL privileges. Never grant other
 producers write access to Driver-owned routing keys. Retain receipts/outbox/history on rollback.
+## Deterministic fault proofs
+
+The test-only [DriverCommitFault](../../../tests/Driver.Tests/DriverCommitFault.cs)
+uses EF transaction interception for `Driver.BeforeReserveCommit`,
+`Driver.AfterReserveCommitBeforeResponse`, `Driver.BeforeReleaseCommit`, and
+`Driver.AfterReleaseCommitBeforeResponse`. Its scoped options and staged
+PostgreSQL history/current-row checks bind the exact Driver/Trip/reservation.
+Before-commit barriers retain transaction locks; after-commit barriers execute
+only after provider-confirmed commit. Waits have finite deadlines and caller
+cancellation, and tests release gates and await operations in cleanup.
+The helper is compiled only into the test assembly: production has no fault
+configuration, environment switch, request field, or DI registration.
+
+[Database proofs](../../../tests/Driver.Tests/DriverDeterministicFaultTests.cs)
+observe the exact contender's PostgreSQL lock wait before releasing the winner.
+They cover rollback, caller cancellation, confirmed-commit response suppression,
+same-identity reconciliation and stale-release fencing of newer ownership,
+including durable history, versions and outgoing intents.
+[Redis reorder proofs](../../../tests/Driver.Tests/DriverProjectionReorderTests.cs)
+record reverse input and seeds `271828`, `314159`, `20261024`; they inspect actual
+hash metadata and GEO membership/coordinates through lifecycle and session
+reordering, with v3 and v4 libraries loaded together. Redis remains derived
+state and cannot establish reservation or Rescue permission.

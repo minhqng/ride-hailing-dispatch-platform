@@ -13,6 +13,9 @@ internal sealed record ReservationEvidence(string? TerminalStatus, AttemptExecut
         ReservationQueryReply.HistoricallyReleased r => Exact(id, r.DriverId, r.TripId, r.ReservationId) && r.ReleasedAt != default
             ? new(MatchingAttemptStatuses.Rejected, AttemptExecutionKind.Rejected, "proven:historically-released")
             : Invariant("historical-binding-mismatch"),
+        ReservationQueryReply.HistoricallyCompleted r => Exact(id, r.DriverId, r.TripId, r.ReservationId) && r.CompletedAt != default
+            ? Unresolved("proven:historically-completed:not-a-release")
+            : Invariant("historical-completion-binding-mismatch"),
         ReservationQueryReply.NotObserved r => Exact(id, r.DriverId, r.TripId, r.ReservationId)
             ? Unresolved("not-observed") : Invariant("query-binding-mismatch"),
         ReservationQueryReply.CurrentlyOwnedByOther r =>
