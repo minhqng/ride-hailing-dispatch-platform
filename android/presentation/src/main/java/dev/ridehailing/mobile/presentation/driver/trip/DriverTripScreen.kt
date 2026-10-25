@@ -165,8 +165,7 @@ fun DriverTripScreenContent(
                     PrimaryButton(
                         text = "Go Offline & Finish",
                         onClick = {
-                            onAction(DriverTripUiAction.DriverGoOffline)
-                            onNavigateBack()
+                            onAction(DriverTripUiAction.DriverGoOffline(onNavigateBack))
                         },
                         modifier = Modifier.fillMaxWidth(0.8f)
                     )
