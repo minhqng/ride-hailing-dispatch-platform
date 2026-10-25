@@ -63,4 +63,19 @@ interface TripRepository {
         reservationId: String
     ): Result<TripSnapshot> =
         Result.failure(UnsupportedOperationException("CompleteTrip is unavailable."))
+
+    /**
+     * Driver reports unable to pick up rider (docs/01 §6.9, RHI-026..RHI-030, D-W11-03).
+     * Allowed only in eligible pre-start states (DRIVER_ACCEPTED, READY_TO_START).
+     * Supersedes current assignment and initiates Ride Rescue on dispatch authority.
+     * Duplicate call with same current assignment is idempotent (RHI-006).
+     */
+    suspend fun reportUnableToPickup(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String,
+        matchingRound: Int
+    ): Result<TripSnapshot> =
+        Result.failure(UnsupportedOperationException("ReportUnableToPickup is unavailable."))
 }
