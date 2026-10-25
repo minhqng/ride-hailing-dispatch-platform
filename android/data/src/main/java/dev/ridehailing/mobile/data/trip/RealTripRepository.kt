@@ -168,4 +168,40 @@ class RealTripRepository(
             Result.failure(e)
         }
     }
+
+    override suspend fun startTrip(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String,
+        pickupChallengeId: String?
+    ): Result<TripSnapshot> {
+        // Upstream dependency status: Member A Trip API in W10 does not publish an HTTP StartTrip route.
+        // Return typed infrastructure unready error without inventing unpublished endpoints.
+        return Result.failure(
+            AppErrorException(
+                AppError.Terminal(
+                    message = "StartTrip endpoint is not yet published by backend authority.",
+                    retryDirective = RetryDirective.DO_NOT_RETRY
+                )
+            )
+        )
+    }
+
+    override suspend fun completeTrip(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String
+    ): Result<TripSnapshot> {
+        // Upstream dependency status: Member A Trip API in W10 does not publish an HTTP CompleteTrip route.
+        return Result.failure(
+            AppErrorException(
+                AppError.Terminal(
+                    message = "CompleteTrip endpoint is not yet published by backend authority.",
+                    retryDirective = RetryDirective.DO_NOT_RETRY
+                )
+            )
+        )
+    }
 }
