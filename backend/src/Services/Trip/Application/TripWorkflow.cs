@@ -591,7 +591,8 @@ public static class TripWorkflow
         // A confirmed Trip authorization can be voided while Driver release is
         // still in flight. Both exact obligations must be confirmed before the
         // compensation is considered complete.
-        if (saga.AuthorizationSucceeded) await RequireVoidAsync(db, trip, saga, now, ct);
+        if (saga.AuthorizationSucceeded && (release.ConfirmedAt is not null || saga.RescueRequested))
+            await RequireVoidAsync(db, trip, saga, now, ct);
         var voidIntent = db.CleanupIntents.Local.SingleOrDefault(x =>
             x.TripId == trip.TripId && x.Kind == "VoidAuthorization" &&
             x.Identity == saga.AuthorizationKey);
