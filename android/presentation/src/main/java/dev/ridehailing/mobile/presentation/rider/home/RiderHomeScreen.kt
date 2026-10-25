@@ -24,6 +24,7 @@ import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatu
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
@@ -46,7 +47,8 @@ fun RiderHomeScreen(
         viewModel()
     },
     onNavigateToBooking: () -> Unit = {},
-    onNavigateToTrip: (String) -> Unit = {}
+    onNavigateToTrip: (String) -> Unit = {},
+    onNavigateToHistory: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -55,6 +57,7 @@ fun RiderHomeScreen(
         onAction = viewModel::onAction,
         onNavigateToBooking = onNavigateToBooking,
         onNavigateToTrip = onNavigateToTrip,
+        onNavigateToHistory = onNavigateToHistory,
         modifier = modifier
     )
 }
@@ -65,6 +68,7 @@ fun RiderHomeScreenContent(
     onAction: (RiderHomeUiAction) -> Unit,
     onNavigateToBooking: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {},
+    onNavigateToHistory: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
@@ -203,6 +207,14 @@ fun RiderHomeScreenContent(
                         text = "Refresh Status",
                         onClick = { onAction(RiderHomeUiAction.Refresh) },
                         modifier = Modifier.fillMaxWidth()
+                    )
+
+                    SecondaryButton(
+                        text = "Trip activity",
+                        onClick = onNavigateToHistory,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = Spacing.medium)
                     )
                 }
             }
