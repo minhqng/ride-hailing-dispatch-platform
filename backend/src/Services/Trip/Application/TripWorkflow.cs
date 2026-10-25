@@ -28,6 +28,15 @@ public static class TripWorkflow
         var saga = await FindAsync(db, trip.TripId, trip.MatchingRound, ct);
         if (saga is null && trip.State == TripState.Cancelled)
             saga = await FindAsync(db, trip.TripId, ct);
+        if (saga is null && trip.State == TripState.DriverAccepted &&
+            await HasSupersededAuthorizationLineageAsync(db, trip.TripId, trip.MatchingRound, ct))
+        {
+            // A late result for the superseded assignment may be settling its
+            // exact cleanup while an out-of-order newer assignment is visible.
+            // Do not manufacture a second Saga or enqueue the same Trip-level
+            // authorize effect under another assignment's lineage.
+            return;
+        }
         if (saga is null) saga = AdoptOrCreate(db, trip, now);
         if (saga is null) return;
 
@@ -248,6 +257,17 @@ public static class TripWorkflow
     public static async Task<TripSaga?> FindAsync(TripDbContext db, Guid tripId, int matchingRound, CancellationToken ct) =>
         db.Sagas.Local.SingleOrDefault(x => x.TripId == tripId && x.MatchingRound == matchingRound)
         ?? await db.Sagas.SingleOrDefaultAsync(x => x.TripId == tripId && x.MatchingRound == matchingRound, ct);
+
+    private static async Task<bool> HasSupersededAuthorizationLineageAsync(
+        TripDbContext db, Guid tripId, int matchingRound, CancellationToken ct)
+    {
+        bool SupersedesCurrentAuthorization(TripSaga saga) => saga.TripId == tripId &&
+            saga.MatchingRound < matchingRound && saga.CurrentStep != RescuedStep;
+
+        return db.Sagas.Local.Any(SupersedesCurrentAuthorization) ||
+            await db.Sagas.AnyAsync(x => x.TripId == tripId && x.MatchingRound < matchingRound &&
+                x.CurrentStep != RescuedStep, ct);
+    }
 
     // Payment facts are routed by operation identity, not by the Trip's current
     // round: a result for a superseded round must settle that round's Saga
@@ -567,7 +587,10 @@ public static class TripWorkflow
         var release = db.CleanupIntents.Local.SingleOrDefault(x =>
             x.TripId == trip.TripId && x.Kind == "ReleaseReservation" &&
             x.MatchingRound == saga.MatchingRound && x.Identity == saga.ReservationId.ToString("D"));
-        if (release is null || release.ConfirmedAt is null) return;
+        if (release is null) return;
+        // A confirmed Trip authorization can be voided while Driver release is
+        // still in flight. Both exact obligations must be confirmed before the
+        // compensation is considered complete.
         if (saga.AuthorizationSucceeded) await RequireVoidAsync(db, trip, saga, now, ct);
         var voidIntent = db.CleanupIntents.Local.SingleOrDefault(x =>
             x.TripId == trip.TripId && x.Kind == "VoidAuthorization" &&
@@ -579,6 +602,11 @@ public static class TripWorkflow
             saga.Move("PAYMENT_VOID_PENDING",
                 saga.Status == "REQUIRES_REVIEW" ? "REQUIRES_REVIEW" : CompensationPending,
                 saga.VoidKey, now, saga.FailureCode);
+            return;
+        }
+        if (release.ConfirmedAt is null)
+        {
+            saga.Move(CompensationPending, CompensationPending, null, now, saga.FailureCode);
             return;
         }
         var stillOwnsCurrentAssignment = trip.AssignedDriverId == saga.DriverId &&

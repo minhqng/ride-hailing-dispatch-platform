@@ -140,7 +140,8 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
             var releaseCommand = await db.Outbox.SingleAsync(x =>
                 x.AggregateId == trip.TripId && x.MessageType == "ReleaseDriver");
             Assert.Contains(lineage.Reservation.ToString("D"), releaseCommand.Payload);
-            Assert.Contains("\"matchingRound\":0", releaseCommand.Payload);
+            using var releasePayload = System.Text.Json.JsonDocument.Parse(releaseCommand.Payload);
+            Assert.Equal(0, releasePayload.RootElement.GetProperty("matchingRound").GetInt32());
 
             Assert.Single(await db.Outbox.Where(x =>
                 x.AggregateId == trip.TripId && x.MessageType == "AuthorizePayment").ToListAsync());
