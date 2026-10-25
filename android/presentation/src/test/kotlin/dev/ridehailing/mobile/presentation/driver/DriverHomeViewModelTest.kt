@@ -302,6 +302,27 @@ class DriverHomeViewModelTest {
         assertFalse("driverState == null must strictly disable GoOnline", content.canGoOnline)
     }
 
+    @Test
+    fun `reachable content requires known Driver authority to go online`() {
+        val unknownAuthority = DriverHomeUiState.Content(
+            isBackendAvailable = true,
+            driverState = null,
+            permissionState = PermissionState.Granted(LocationPrecision.PRECISE),
+            locationServiceState = LocationServiceState.Enabled,
+            isMutatingState = false
+        )
+
+        assertTrue(unknownAuthority.isBackendAvailable)
+        assertNull(unknownAuthority.driverState)
+        assertFalse(unknownAuthority.canGoOnline)
+
+        val knownOffline = unknownAuthority.copy(
+            driverState = DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
+        )
+        assertTrue(knownOffline.isBackendAvailable)
+        assertTrue(knownOffline.canGoOnline)
+    }
+
     // 2. known OFFLINE + backend reachable + permission granted + location enabled -> canGoOnline true
     @Test
     fun `known OFFLINE with backend reachable and prerequisites met enables canGoOnline`() = runTest {
