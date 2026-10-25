@@ -375,7 +375,8 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         await using var pendingVoid = await SnapshotAsync(trip.TripId);
         Assert.Equal("PAYMENT_VOID_PENDING", pendingVoid.Saga!.CurrentStep);
         Assert.Equal("COMPENSATING", pendingVoid.Saga.Status);
-        Assert.Equal(TripWorkflow.OperationKey(trip.TripId, "void"), pendingVoid.Saga.VoidKey);
+        var voidKey = TripWorkflow.OperationKey(trip.TripId, "void");
+        Assert.Equal(voidKey, pendingVoid.Saga.VoidKey);
         Assert.False(pendingVoid.Trip.IsPaymentAuthorized);
         var voidIntent = Assert.Single(await VoidIntentsAsync(pendingVoid.Db, trip.TripId));
         Assert.Equal(lineage.AuthKey, voidIntent.Identity);
@@ -389,14 +390,14 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
 
         // Exact authoritative void finishes compensation; duplicates stay no-ops.
         var voidId = Guid.NewGuid();
-        await handler.HandleAsync(PaymentMessage("PaymentVoided", trip.TripId, voidId, lineage.AuthKey, "VOIDED"), default);
+        await handler.HandleAsync(PaymentMessage("PaymentVoided", trip.TripId, voidId, voidKey, "VOIDED"), default);
         await using var done = await SnapshotAsync(trip.TripId);
         Assert.Equal("CANCELLED", done.Saga!.CurrentStep);
         Assert.Equal("COMPENSATED", done.Saga.Status);
         Assert.Equal(voidId, done.Saga.VoidOperationId);
         Assert.NotNull((await VoidIntentsAsync(done.Db, trip.TripId)).Single(x => x.Identity == lineage.AuthKey).ConfirmedAt);
 
-        await handler.HandleAsync(PaymentMessage("PaymentVoided", trip.TripId, voidId, lineage.AuthKey, "VOIDED", messageId: Guid.NewGuid()), default);
+        await handler.HandleAsync(PaymentMessage("PaymentVoided", trip.TripId, voidId, voidKey, "VOIDED", messageId: Guid.NewGuid()), default);
         await using var repeated = await SnapshotAsync(trip.TripId);
         Assert.Equal("COMPENSATED", repeated.Saga!.Status);
         Assert.Equal(voidId, repeated.Saga.VoidOperationId);
