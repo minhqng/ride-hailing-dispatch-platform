@@ -440,6 +440,13 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         advanceUntilIdle()
         assertTrue("Driver A remains Superseded while Driver B is in progress", driverAVm.uiState.value is DriverTripUiState.Superseded)
         assertFalse(driverAVm.canStartTrip)
+        assertFalse(driverAVm.canCompleteTrip)
+
+        // Old Driver A directly attempts to invoke completeRide() while Driver B is IN_PROGRESS (HIGH-02 fencing)
+        driverAVm.completeRide()
+        advanceUntilIdle()
+        assertEquals("Trip must remain IN_PROGRESS; Driver A cannot complete it", "IN_PROGRESS", sharedAuthority.currentTrip.state)
+        assertTrue("Driver A remains Superseded after completeRide attempt", driverAVm.uiState.value is DriverTripUiState.Superseded)
 
         driverBVm.completeRide()
         advanceUntilIdle()

@@ -55,6 +55,47 @@ class RiderHomeActivityRecreationTest {
     }
 
     @Test
+    fun recoveringTripSurvivesActivityRecreationWithSameTripIdAndNoSecondBooking() {
+        val recoveringTrip = canonicalTrip().copy(state = "RECOVERING")
+        val response = CompletableDeferred<Result<TripSnapshot?>>().apply {
+            complete(Result.success(recoveringTrip))
+        }
+        withHome(response) { scenario, fixture, trips, _ ->
+            compose.waitUntil(TIMEOUT_MILLIS) {
+                compose.onAllNodesWithText("Trip ID: $CANONICAL_TRIP_ID")
+                    .fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithText("Trip ID: $CANONICAL_TRIP_ID").assertIsDisplayed()
+            compose.onNodeWithText("Status: RECOVERING").assertIsDisplayed()
+            val before = observe(scenario, fixture, trips, "recovering-before")
+
+            scenario.recreate()
+
+            compose.waitUntil(TIMEOUT_MILLIS) {
+                compose.onAllNodesWithText("Trip ID: $CANONICAL_TRIP_ID")
+                    .fetchSemanticsNodes().size == 1
+            }
+            compose.onNodeWithText("Trip ID: $CANONICAL_TRIP_ID").assertIsDisplayed()
+            compose.onNodeWithText("Status: RECOVERING").assertIsDisplayed()
+            val after = observe(scenario, fixture, trips, "recovering-after")
+            assertRecreatedWithSameViewModel(before, after)
+
+            // D-W11-09 invariants:
+            // 1. Same tripId preserved
+            assertEquals(CANONICAL_TRIP_ID, (after.viewModel.uiState.value as RiderHomeUiState.Content).activeTripId)
+            // 2. Canonical RECOVERING presentation
+            assertEquals("RECOVERING", (after.viewModel.uiState.value as RiderHomeUiState.Content).activeTripState)
+            // 3. Zero new booking mutations (no second createRide)
+            assertEquals(0, trips.createCalls.get())
+            // 4. Zero trip cancellations
+            assertEquals(0, trips.cancelCalls.get())
+            // 5. Navigate to active trip retains canonical tripId
+            compose.onNodeWithText("View active trip").performScrollTo().performClick()
+            assertEquals(listOf(CANONICAL_TRIP_ID), fixture.navigationTripIds.toList())
+        }
+    }
+
+    @Test
     fun originalPendingReadDeliversToRecreatedActivity() {
         val response = CompletableDeferred<Result<TripSnapshot?>>()
         withHome(response) { scenario, fixture, trips, _ ->
