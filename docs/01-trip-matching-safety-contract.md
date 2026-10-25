@@ -1026,6 +1026,9 @@ Rules:
 - FareSnapshot unchanged in P0;
 - max one rescue cycle in P0;
 - no duplicate Payment authorization logical effect;
+- a successful Trip-level authorization remains valid for the same Trip/Fare through rescue;
+  while the replacement round is in `MATCHING` with no assignment, persist that authorization
+  and reuse it when a replacement Driver accepts;
 - old Driver/round/challenge cannot act as current;
 - if no replacement according to policy → explicit `CANCELLED(RESCUE_NO_DRIVER)`.
 
