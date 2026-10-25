@@ -7,6 +7,10 @@ public sealed class FaultPointProvider
 {
     public const string AfterCommitBeforeAck = "Consumer.AfterBusinessCommitBeforeAck";
     public const string AfterConfirmBeforeMark = "Outbox.AfterConfirmBeforeMarkSent";
+    // Canonical A-W11 Trip/Saga/Outbox windows (docs/05A §15.3, docs/03 §15.2).
+    public const string TripAfterBusinessCommitBeforeResponse = "Trip.AfterBusinessCommitBeforeResponse";
+    public const string OutboxAfterPublishBeforeMark = "Outbox.AfterPublishBeforeMark";
+    public const string SagaAfterPersistBeforeDispatch = "Saga.AfterPersistBeforeDispatch";
     public const string AfterPaymentEffect = "Payment.AfterEffectBeforeResponse";
     public const string BeforePublish = "Publisher.BeforePublish";
     public const string BeforeNotificationSend = "Notification.BeforeSend";

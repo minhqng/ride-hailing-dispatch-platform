@@ -45,6 +45,13 @@ public sealed class TripLifecycleTests
         return t;
     }
 
+    private static Trip.Domain.Trip RecoveringTrip()
+    {
+        var t = ReadyTrip();
+        Assert.True(t.StartRescue(DriverA, ResA, 0, At(4)));
+        return t;
+    }
+
     private static Trip.Domain.Trip InProgressTrip()
     {
         var t = ReadyTrip();
@@ -127,6 +134,7 @@ public sealed class TripLifecycleTests
         yield return new object[] { "reserved", };
         yield return new object[] { "accepted", };
         yield return new object[] { "ready", };
+        yield return new object[] { "recovering", };
     }
 
     [Theory]
@@ -139,6 +147,7 @@ public sealed class TripLifecycleTests
             "reserved" => ReservedTrip(),
             "accepted" => AcceptedTrip(),
             "ready" => ReadyTrip(),
+            "recovering" => RecoveringTrip(),
             _ => throw new InvalidOperationException(),
         };
         var versionBefore = t.Version;
@@ -164,7 +173,7 @@ public sealed class TripLifecycleTests
             Assert.Equal(ResA, t.ReservationId);
         }
 
-        if (source == "ready")
+        if (source is "ready" or "recovering")
         {
             Assert.True(outcome.Compensation.PaymentVoidNeeded);
             Assert.Equal(PayKey, outcome.Compensation.PaymentOperationKey);
@@ -205,6 +214,7 @@ public sealed class TripLifecycleTests
     [InlineData("reserved")]
     [InlineData("accepted")]
     [InlineData("ready")]
+    [InlineData("recovering")]
     public void CancelBeforeStart_ReplayPreservesExactIntent(string source)
     {
         Trip.Domain.Trip t = source switch
@@ -213,6 +223,7 @@ public sealed class TripLifecycleTests
             "reserved" => ReservedTrip(),
             "accepted" => AcceptedTrip(),
             "ready" => ReadyTrip(),
+            "recovering" => RecoveringTrip(),
             _ => throw new InvalidOperationException(),
         };
 
@@ -229,7 +240,6 @@ public sealed class TripLifecycleTests
 
     [Theory]
     [InlineData(TripState.InProgress)]
-    [InlineData(TripState.Recovering)]
     [InlineData(TripState.Completed)]
     [InlineData(TripState.MatchFailed)]
     public void CancelBeforeStart_FromIllegalStates_RejectedWithoutMutation(TripState source)
