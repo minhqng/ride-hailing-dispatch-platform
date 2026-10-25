@@ -44,6 +44,7 @@ fun RideHailingNavHost(
     riderHomeViewModelFactory: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory? = null,
     riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
     activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null,
+    riderTripHistoryViewModelFactory: dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModel.Factory? = null,
     appContainer: AppContainer? = null
 ) {
     val context = LocalContext.current
@@ -126,7 +127,11 @@ fun RideHailingNavHost(
             },
             onNavigateToTrip = { tripId ->
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTrip(tripId))
-            }
+            },
+            onNavigateToHistory = {
+                navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTripHistory)
+            },
+            riderTripHistoryViewModelFactory = riderTripHistoryViewModelFactory
         )
         driverNavGraph(
             driverHomeViewModelFactory = {
