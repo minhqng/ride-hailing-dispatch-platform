@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
 import dev.ridehailing.mobile.domain.trip.PickupVerificationState
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
@@ -27,7 +28,6 @@ import dev.ridehailing.mobile.presentation.designsystem.components.ConflictState
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
-import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
@@ -38,8 +38,9 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
  * Rules:
  * - Collects [DriverTripUiState] with lifecycle awareness.
  * - StartRide is disabled until READY_TO_START, payment authorized, and pickup verified (RHI-022).
- * - Live tracking is presented during IN_PROGRESS.
- * - COMPLETED displays truthful payment receipt status (Captured vs PendingReview).
+ * - Authoritative local tracking state is rendered during IN_PROGRESS.
+ * - COMPLETED displays truthful payment receipt status without synthetic operation keys (RHI-023).
+ * - Pickup challenge verification in production fails closed until W12 server integration.
  */
 @Composable
 fun DriverTripScreen(
@@ -87,9 +88,6 @@ fun DriverTripScreenContent(
                     primaryButtonText = "Start Ride (Waiting for Auth)",
                     isPrimaryEnabled = false,
                     onPrimaryClick = {},
-                    onVerifyPickupMock = { challengeId ->
-                        onAction(DriverTripUiAction.VerifyPickupMock(challengeId))
-                    },
                     modifier = Modifier.padding(contentPadding)
                 )
             }
@@ -105,22 +103,52 @@ fun DriverTripScreenContent(
                     primaryButtonText = "Start Ride",
                     isPrimaryEnabled = canStart,
                     onPrimaryClick = { onAction(DriverTripUiAction.StartRide) },
-                    onVerifyPickupMock = { challengeId ->
-                        onAction(DriverTripUiAction.VerifyPickupMock(challengeId))
-                    },
                     modifier = Modifier.padding(contentPadding)
                 )
             }
             is DriverTripUiState.InProgress -> {
+                val (trackingLabel, trackingStyle, trackingNotice) = when (val tracking = uiState.trackingState) {
+                    is TrackingState.Running -> Triple(
+                        "Tracking: Active",
+                        StatusStyle.SUCCESS,
+                        "Foreground location tracking is actively capturing."
+                    )
+                    is TrackingState.Starting -> Triple(
+                        "Tracking: Starting",
+                        StatusStyle.WARNING,
+                        "Starting foreground location tracking…"
+                    )
+                    is TrackingState.Stopping -> Triple(
+                        "Tracking: Stopping",
+                        StatusStyle.WARNING,
+                        "Stopping foreground location tracking…"
+                    )
+                    is TrackingState.RecoveryRequired -> Triple(
+                        "Tracking: Recovery Required",
+                        StatusStyle.ERROR,
+                        "Tracking recovery required: ${tracking.reason}"
+                    )
+                    is TrackingState.Error -> Triple(
+                        "Tracking: Error",
+                        StatusStyle.ERROR,
+                        "Tracking error: ${tracking.message}"
+                    )
+                    is TrackingState.Stopped -> Triple(
+                        "Tracking: Stopped",
+                        StatusStyle.WARNING,
+                        "Location tracking is not running. Driver location is not being uploaded."
+                    )
+                }
+
                 DriverTripDetailContent(
                     trip = uiState.trip,
                     headerChip = "Ride In Progress" to StatusStyle.SUCCESS,
-                    noticeText = "Foreground location tracking is active.",
-                    pickupVerification = PickupVerificationState.Verified("verified", ""),
+                    trackingChip = trackingLabel to trackingStyle,
+                    noticeText = trackingNotice,
+                    pickupVerification = null,
                     primaryButtonText = "Complete Ride",
                     isPrimaryEnabled = true,
                     onPrimaryClick = { onAction(DriverTripUiAction.CompleteRide) },
-                    onVerifyPickupMock = {},
                     modifier = Modifier.padding(contentPadding)
                 )
             }
@@ -146,10 +174,12 @@ fun DriverTripScreenContent(
                     )
                     Spacer(modifier = Modifier.height(Spacing.small))
 
-                    val (payLabel, payStyle) = if (uiState.paymentState is PaymentReceiptState.Captured) {
-                        "Payment: Captured" to StatusStyle.SUCCESS
-                    } else {
-                        "Payment: Pending / Review" to StatusStyle.WARNING
+                    val (payLabel, payStyle) = when (uiState.paymentState) {
+                        is PaymentReceiptState.Captured -> "Payment: Captured" to StatusStyle.SUCCESS
+                        is PaymentReceiptState.PendingCapture -> "Payment: Pending Settlement" to StatusStyle.NEUTRAL
+                        is PaymentReceiptState.PendingReview -> "Payment: Pending Review" to StatusStyle.WARNING
+                        is PaymentReceiptState.Failed -> "Payment: Failed" to StatusStyle.ERROR
+                        else -> "Payment: Unavailable" to StatusStyle.NEUTRAL
                     }
                     StatusChip(label = payLabel, style = payStyle)
 
@@ -216,12 +246,12 @@ private fun DriverTripDetailContent(
     trip: DriverTripUiState.ActiveDriverTripInfo,
     headerChip: Pair<String, StatusStyle>,
     noticeText: String,
-    pickupVerification: PickupVerificationState,
+    pickupVerification: PickupVerificationState?,
     primaryButtonText: String,
     isPrimaryEnabled: Boolean,
     onPrimaryClick: () -> Unit,
-    onVerifyPickupMock: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    trackingChip: Pair<String, StatusStyle>? = null
 ) {
     Column(
         modifier = modifier
@@ -230,7 +260,15 @@ private fun DriverTripDetailContent(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        StatusChip(label = headerChip.first, style = headerChip.second)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+        ) {
+            StatusChip(label = headerChip.first, style = headerChip.second)
+            if (trackingChip != null) {
+                StatusChip(label = trackingChip.first, style = trackingChip.second)
+            }
+        }
         Spacer(modifier = Modifier.height(Spacing.small))
         Text(text = noticeText, style = MaterialTheme.typography.bodyMedium)
 
@@ -265,37 +303,34 @@ private fun DriverTripDetailContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(Spacing.medium))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors()
-        ) {
-            Column(modifier = Modifier.padding(Spacing.medium)) {
-                Text(
-                    text = "Pickup Verification",
-                    style = MaterialTheme.typography.titleSmall
-                )
-                Spacer(modifier = Modifier.height(Spacing.extraSmall))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val (verChip, verStyle) = if (pickupVerification.isVerified) {
-                        "Verified" to StatusStyle.SUCCESS
-                    } else {
-                        "Unverified" to StatusStyle.WARNING
-                    }
-                    StatusChip(label = verChip, style = verStyle)
-                }
-
-                if (!pickupVerification.isVerified) {
-                    Spacer(modifier = Modifier.height(Spacing.small))
+        if (pickupVerification != null) {
+            Spacer(modifier = Modifier.height(Spacing.medium))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors()
+            ) {
+                Column(modifier = Modifier.padding(Spacing.medium)) {
                     Text(
-                        text = "PIN verification authority is pending W12 live challenge integration.",
-                        style = MaterialTheme.typography.bodySmall
+                        text = "Pickup Verification",
+                        style = MaterialTheme.typography.titleSmall
                     )
-                    Spacer(modifier = Modifier.height(Spacing.small))
-                    SecondaryButton(
-                        text = "Verify Challenge (Test Seam)",
-                        onClick = { onVerifyPickupMock("test-challenge-pin") }
-                    )
+                    Spacer(modifier = Modifier.height(Spacing.extraSmall))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val (verChip, verStyle) = if (pickupVerification.isVerified) {
+                            "Verified" to StatusStyle.SUCCESS
+                        } else {
+                            "Unverified" to StatusStyle.WARNING
+                        }
+                        StatusChip(label = verChip, style = verStyle)
+                    }
+
+                    if (!pickupVerification.isVerified) {
+                        Spacer(modifier = Modifier.height(Spacing.small))
+                        Text(
+                            text = "Pickup verification is required before starting ride. Verification authority is pending W12 live challenge integration.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
         }
@@ -311,4 +346,3 @@ private fun DriverTripDetailContent(
         )
     }
 }
-

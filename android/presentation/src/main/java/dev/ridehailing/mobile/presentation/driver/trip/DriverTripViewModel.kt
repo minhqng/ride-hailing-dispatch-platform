@@ -1,10 +1,12 @@
 package dev.ridehailing.mobile.presentation.driver.trip
 
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverStatus
+import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
@@ -29,6 +31,8 @@ import kotlinx.coroutines.launch
  * - COMPLETED is terminal for physical ride; payment capture settlement cannot roll back completion (RHI-023).
  * - Tracking stays active throughout RESERVED and ON_TRIP, and cleanly halts on OFFLINE (D-W10-09, D-W10-10).
  * - Mutations are protected with synchronous in-flight guards against duplicate/concurrent taps.
+ * - Authoritative local tracking state is observed directly without assuming active FGS from Trip status alone.
+ * - Pickup challenge verification in production fails closed until W12 server integration.
  */
 class DriverTripViewModel(
     val tripId: String,
@@ -64,6 +68,19 @@ class DriverTripViewModel(
 
     init {
         loadTrip()
+        observeTrackingState()
+    }
+
+    private fun observeTrackingState() {
+        val coordinator = trackingCoordinator ?: return
+        viewModelScope.launch {
+            coordinator.trackingState.collect { tracking ->
+                val current = _uiState.value
+                if (current is DriverTripUiState.InProgress && current.trackingState != tracking) {
+                    _uiState.value = current.copy(trackingState = tracking)
+                }
+            }
+        }
     }
 
     fun onAction(action: DriverTripUiAction) {
@@ -73,7 +90,6 @@ class DriverTripViewModel(
             DriverTripUiAction.Refresh -> loadTrip()
             DriverTripUiAction.ReconcileUnknown -> reconcileUnknown()
             is DriverTripUiAction.DriverGoOffline -> driverGoOffline(action.onComplete)
-            is DriverTripUiAction.VerifyPickupMock -> verifyPickup(action.challengeId)
         }
     }
 
@@ -215,11 +231,13 @@ class DriverTripViewModel(
         }
     }
 
-    private fun verifyPickup(challengeId: String) {
-        currentPickupVerification = PickupVerificationState.Verified(
-            challengeId = challengeId,
-            verifiedAt = System.currentTimeMillis().toString()
-        )
+    /**
+     * Strictly quarantined test seam for simulating verified pickup in test/debug fixtures.
+     * In production, pickup verification fails closed until W12 server challenge integration.
+     */
+    @VisibleForTesting(otherwise = VisibleForTesting.NONE)
+    fun setPickupVerificationForTesting(state: PickupVerificationState) {
+        currentPickupVerification = state
         val snapshot = lastKnownSnapshot
         if (snapshot != null) {
             mapSnapshotToUiState(snapshot)
@@ -282,22 +300,33 @@ class DriverTripViewModel(
                 )
             }
             "IN_PROGRESS" -> {
+                val tracking = trackingCoordinator?.trackingState?.value ?: TrackingState.Stopped
                 _uiState.value = DriverTripUiState.InProgress(
                     trip = info,
-                    driverStatus = DriverStatus.ON_TRIP
+                    driverStatus = DriverStatus.ON_TRIP,
+                    trackingState = tracking
                 )
             }
             "COMPLETED" -> {
-                // Truthful payment presentation (D-W10-08): Payment capture is downstream asynchronous Saga step
-                val paymentState = PaymentReceiptState.PendingReview(
-                    operationKey = "settlement-${snapshot.tripId}",
-                    reason = "Payment capture pending settlement"
-                )
+                // Truthful payment presentation (D-W10-08, RHI-023):
+                // isPaymentAuthorized represents pre-ride authorization. Payment capture is an
+                // asynchronous downstream Saga step that executes after COMPLETED.
+                // Never invent synthetic operation keys ("op-...", "settlement-...") without a canonical Payment source.
+                val paymentState = if (snapshot.isPaymentAuthorized) {
+                    PaymentReceiptState.PendingCapture
+                } else {
+                    PaymentReceiptState.PendingReview(reason = "Payment authorization was not verified")
+                }
                 _uiState.value = DriverTripUiState.Completed(
                     trip = info,
                     paymentState = paymentState,
                     rideCompletionText = "Trip complete",
-                    paymentStatusText = "Payment pending/review"
+                    paymentStatusText = when (paymentState) {
+                        is PaymentReceiptState.Captured -> "Payment captured"
+                        is PaymentReceiptState.PendingCapture -> "Payment pending"
+                        is PaymentReceiptState.PendingReview -> "Payment pending/review"
+                        else -> "Payment unavailable"
+                    }
                 )
             }
             else -> {
