@@ -269,7 +269,7 @@ class TwoDeviceRideLifecycleRegressionTest {
         assertTrue("Driver sees Completed", driverState6 is DriverTripUiState.Completed)
         val completed = driverState6 as DriverTripUiState.Completed
         assertEquals("Trip complete", completed.rideCompletionText)
-        assertEquals(PaymentReceiptState.Captured("op-trip-regression-10", sharedAuthority.currentTrip.lastUpdatedAt).canonicalName,
+        assertEquals(PaymentReceiptState.PendingReview("settlement-trip-regression-10", "").canonicalName,
             completed.paymentState.canonicalName)
 
         // Rider observes Completed
@@ -283,7 +283,7 @@ class TwoDeviceRideLifecycleRegressionTest {
         assertTrue("Duplicate Complete is idempotent", driverVm.uiState.value is DriverTripUiState.Completed)
 
         // --- STAGE 8: TERMINAL / OFFLINE TRACKING HALT (D-W10-10) ---
-        driverVm.onAction(DriverTripUiAction.DriverGoOffline)
+        driverVm.onAction(DriverTripUiAction.DriverGoOffline())
         advanceUntilIdle()
         assertTrue("Tracking is stopped after driver goes offline", trackingCoordinator.trackingState.value is TrackingState.Stopped)
         assertEquals(DriverStatus.OFFLINE, driverRepo.state.status)

@@ -198,8 +198,6 @@ fun RideHailingNavHost(
                 viewModel(
                     factory = dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModel.provideFactory(
                         tripId = tripId,
-                        driverId = "driver-1",
-                        reservationId = "res-1",
                         tripRepository = container.tripRepository,
                         driverRepository = container.driverRepository,
                         trackingCoordinator = trackingCoordinator
@@ -208,6 +206,9 @@ fun RideHailingNavHost(
             },
             onNavigateToTrip = { tripId ->
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.DriverTrip(tripId))
+            },
+            onNavigateBack = {
+                navController.popBackStack()
             }
         )
     }
