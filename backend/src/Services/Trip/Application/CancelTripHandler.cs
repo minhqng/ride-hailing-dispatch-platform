@@ -16,6 +16,7 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
         try
         {
             await using var db = new TripDbContext(options);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
             var repository = new TripRepository(db);
             // Cancellation and late reservation evidence converge through the
             // same Trip Version guard. A losing writer refetches committed truth
@@ -37,6 +38,7 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
                 await TripCleanupStore.AddAsync(db, tripId, "VoidAuthorization",
                     trip.PaymentOperationKey!, trip.AssignedDriverId, trip.MatchingRound, now, ct);
             await repository.SaveAsync(trip, ct);
+            await tx.CommitAsync(ct);
             return new(CancelTripStatus.Cancelled, trip);
         }
         catch (Exception ex) when (ex is TripConcurrencyConflictException or TimeoutException or
