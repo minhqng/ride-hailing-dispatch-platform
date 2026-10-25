@@ -122,6 +122,7 @@ class RiderHomeActivityRecreationTest {
             assertEquals(0, trips.cancelCalls.get())
             assertEquals(0, trips.byIdReads.get())
             assertEquals(0, recovery.mutations.get())
+            assertEquals(0, recovery.conditionalClearAttempts.get())
             assertEquals(RECOVERY_MARKER, recovery.activeTripId.value)
             Log.i(
                 LOG_TAG,
@@ -129,6 +130,7 @@ class RiderHomeActivityRecreationTest {
                     "gets=${trips.activeReads.get()} completed=${trips.completedReads.get()} " +
                     "createRide=${trips.createCalls.get()} cancel=${trips.cancelCalls.get()} " +
                     "byId=${trips.byIdReads.get()} markerMutations=${recovery.mutations.get()} " +
+                    "conditionalClears=${recovery.conditionalClearAttempts.get()} " +
                     "marker=${recovery.activeTripId.value}"
             )
         } finally {
@@ -243,6 +245,12 @@ class RiderHomeActivityRecreationTest {
         override val lastRole = MutableStateFlow<String?>(null)
         override val safeUiPreference = MutableStateFlow<String?>(null)
         val mutations = AtomicInteger()
+        val conditionalClearAttempts = AtomicInteger()
+
+        override suspend fun clearActiveTripIdIfMatches(expectedTripId: String): Boolean {
+            conditionalClearAttempts.incrementAndGet()
+            return false
+        }
 
         override suspend fun setActiveTripId(tripId: String?) {
             mutations.incrementAndGet()

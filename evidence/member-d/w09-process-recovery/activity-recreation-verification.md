@@ -382,3 +382,263 @@ The limitations section above (process death, resize, navigation restoration,
 production RiderGraph restoration, Identity, account switching, Driver
 recovery, real network) still applies to this combined state. INFO-01 and
 INFO-02 remain unresolved.
+
+
+## S3 controlled draft adoption and recovery test hardening (25 October 2026)
+
+### Authority, baseline, and preservation
+
+The user explicitly authorized reuse and incremental repair of the pre-existing
++262/-0 DataStore test draft. Its historical author remains **UNKNOWN**. The
+verified input SHA-256 was
+`D9020614EF5412525BC4DE1A8760EA20E460A41A0EFA6B73E2109C3EACAD57FF`.
+The starting index was empty, no untracked files existed, and only that tracked
+test was modified. The other three authorized paths matched HEAD.
+
+Fresh local Git, live remote branch tips, and GitHub reads confirmed:
+
+- main: `5db76474d0b757b4e4484c47e6f5e809bca9cad1`.
+- S1: `d2f7d14d4190425a0e4923c8b91a866ee8499661`, parent main.
+- Driver fixture: `ec11e061c0d8b8067185e083f643bb7083ba3741`, parent S1.
+- S2: `cf14d4a8651427d1fbe2472fbaf749741347f66a`, parent fixture.
+- PR #68 open/unmerged, base main, branch feature/D-W09-process-recovery.
+- PR #70 closed/unmerged.
+
+This section preserves the original S2 37/38 failure and combined S2 38/38
+success above, as well as the 432-test combined JVM baseline. Only four
+authorized tracked test/evidence paths are in S3 scope. Protected W09-S2 and
+D-IT-FIX worktrees were read only; the four original untracked S2 files and
+ignored android/local.properties were preserved. No production, backend,
+Identity, Gradle/dependency, CI, or Driver permission fixture edit was needed.
+
+### Draft repairs and actual first execution
+
+The three statically identified compile blockers were independently rechecked
+and repaired: add the domain RecoveryPreferencesRepository import, make the
+race helper suspend, and explicitly obtain a mutable violation list before
+appending the unrelated-preference check. The untouched broken draft was not
+compiled; no historical compiler RED is claimed.
+
+Both stale clears are now launched before either is awaited. The real
+contending-clear test and the deliberately incorrect test-local implementation
+now call the same contendingClearViolations checker. The negative control
+observes two true results and asserts that the checker rejects them; it validates
+double-success detection, **not** the writer-race checker.
+
+Complete new scenarios include setup and final observations under 30-second
+timeouts, or 60 seconds for the bounded writer-race batch. Cleanup runs in
+NonCancellable with a separate 10-second cancel-and-join bound per owned job.
+Negative-control construction is inside try/finally; nested cleanup protects
+the store scope even if worker-scope cleanup fails. Comments no longer embed
+task/finding identifiers or claim exhaustive scheduling coverage.
+
+The first actual compilation succeeded, but the first data suite executed 157
+tests with **5 failures, 0 errors, 0 skipped**. All five new file-backed tests
+failed on an initial second write, before their CAS oracle: FileStorage could
+not rename its temporary file over the existing destination on this Windows
+JVM. The original single-write file-backed test passed. Local dependency
+bytecode shows the Android SDK-level fallback selects File.renameTo on a plain
+JVM; the error's multiple-instance suggestion did not match the unique-file
+fixture construction. This was a host storage/harness failure, not evidence
+of a production CAS defect.
+
+The installed factory supports create(storage=...). The new tests now use real
+PreferenceDataStoreFactory.create with real OkioStorage, FileSystem.SYSTEM,
+and PreferencesSerializer from existing dependencies. The real production
+repository and serialized edits remain under test. No mock filesystem,
+provider replacement implementation, dependency edit, or production workaround
+was introduced. The repaired data suite passed 157/157. This host coverage is
+for the explicitly configured Okio backend; it does not establish Windows
+compatibility of Android's default FileStorage implementation.
+
+### CAS regression oracles
+
+| Scenario | Required observation |
+|---|---|
+| Await v1 then v2; launch two stale clears | false/false; final v2; lastRole preserved |
+| Two gated clears of v1, with no restoration | exactly one true and one false; final null; lastRole preserved |
+| Two clears racing WRITE(v2), all awaited | final v2; at most one success; lastRole preserved |
+| Supplemental stress | six fresh-file writer-race iterations, same invariants |
+| Deliberately unconditional clear | true/true rejected by the shared contending-clear checker |
+
+Clear-before-write true/false/v2 and false/true/v2 are legal, as is
+write-before-clears false/false/v2. Final null after all three successful
+operations, or two successful clears without restoring v1, is invalid. Release
+gates coordinate readiness, not internal transaction order. Finite runs do not
+mathematically exhaust interleavings. Every new store has a unique temporary
+file and its owned scope is joined before the temporary-folder lifetime ends.
+
+### Activity and Driver coverage
+
+RecordingRecoveryPreferences now increments conditionalClearAttempts on every
+conditional-clear invocation and returns false without mutation. All three
+Activity scenarios retain their previous assertions and additionally require
+zero attempts. Device logs show one creation, one canonical GET, one completed
+read, zero CreateRide/CancelRide/by-ID GET, zero marker mutations and zero
+conditional clears, with the original marker retained. The pending response
+completes after Activity recreation into the same real ViewModel.
+
+A direct production DriverHomeUiState.Content test holds backend availability,
+granted precise permission, enabled location, and no mutation fixed. Null
+Driver authority disables GoOnline; copying only authoritative OFFLINE
+DriverState enables it. The existing repository-failure test is unchanged.
+This does not fabricate a successful ViewModel/backend read. DriverHomeScreen
+checks disconnected backend before null authority, then status, permission,
+location and mutation. Its null-authority Compose message remains a rendering
+coverage INFO; the JVM test does not verify that text.
+
+### Fresh commands, timing, and task execution
+
+All wrapper commands ran from the W09 android directory. Times are Asia/Saigon
+(+07:00). Logs preserve actual commands and task outcomes.
+
+| Gate | Exact command | Start | End | Exit | Task outcome |
+|---|---|---|---|---:|---|
+| data-first | `.\gradlew.bat :data:testDebugUnitTest --rerun-tasks --no-build-cache --console=plain --no-daemon` | 2026-10-25T10:06:50.0812639+07:00 | 2026-10-25T10:07:52.1922609+07:00 | 1 | 17 actionable tasks: 17 executed |
+| data-repaired | `.\gradlew.bat :data:testDebugUnitTest --rerun-tasks --no-build-cache --console=plain --no-daemon` | 2026-10-25T10:09:03.1012224+07:00 | 2026-10-25T10:10:13.0400981+07:00 | 0 | 17 actionable tasks: 17 executed |
+| A-targeted | `.\gradlew.bat :data:testDebugUnitTest :presentation:testDebugUnitTest --rerun-tasks --no-build-cache --console=plain --no-daemon` | 2026-10-25T10:10:30.0850640+07:00 | 2026-10-25T10:11:43.1734310+07:00 | 0 | 32 actionable tasks: 32 executed |
+| B-full | `.\gradlew.bat :domain:test :data:testDebugUnitTest :presentation:testDebugUnitTest :app:testDebugUnitTest --rerun-tasks --no-build-cache --console=plain --no-daemon` | 2026-10-25T10:11:43.3208770+07:00 | 2026-10-25T10:13:04.6638699+07:00 | 0 | 68 actionable tasks: 68 executed |
+| C-package | `.\gradlew.bat :presentation:compileDebugAndroidTestKotlin :presentation:assembleDebugAndroidTest --rerun-tasks --no-build-cache --console=plain --no-daemon` | 2026-10-25T10:13:05.1969219+07:00 | 2026-10-25T10:14:13.1415332+07:00 | 0 | 52 actionable tasks: 52 executed |
+| D-focused | `.\gradlew.bat :presentation:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.ridehailing.mobile.presentation.rider.home.RiderHomeActivityRecreationTest --rerun-tasks --no-build-cache --console=plain --no-daemon` | 2026-10-25T10:14:13.6004850+07:00 | 2026-10-25T10:15:53.3340757+07:00 | 0 | 53 actionable tasks: 53 executed |
+| E-device | `.\gradlew.bat :presentation:connectedDebugAndroidTest --rerun-tasks --no-build-cache --console=plain --no-daemon` | 2026-10-25T10:15:53.7184551+07:00 | 2026-10-25T10:19:11.0495529+07:00 | 0 | 53 actionable tasks: 53 executed |
+| F-lint | `.\gradlew.bat lint --rerun-tasks --no-build-cache --console=plain --no-daemon` | 2026-10-25T10:19:11.7554577+07:00 | 2026-10-25T10:21:27.3113695+07:00 | 0 | 105 actionable tasks: 105 executed |
+| G-apks | `.\gradlew.bat :app:assembleDebug :app:assembleRelease --rerun-tasks --no-build-cache --console=plain --no-daemon` | 2026-10-25T10:21:27.4129962+07:00 | 2026-10-25T10:23:19.8066395+07:00 | 0 | 191 actionable tasks: 191 executed |
+| H-separation | `& C:\Users\dlbac\AppData\Local\Temp\D-W09-S3-20261025-controlled\inspect-release.ps1` | 2026-10-25T10:23:58.8028199+07:00 | 2026-10-25T10:23:59.1891575+07:00 | 0 | APK manifest and DEX inspection |
+
+Build/package/lint/separation gates execute no JUnit tests; copied older XML
+is not counted as test execution for those gates. Fresh suite timestamps were
+checked for all 51 targeted and all 62 full JVM suites.
+
+| JVM gate | Module | Suites | Tests | Failures | Errors | Skips |
+|---|---|---:|---:|---:|---:|---:|
+| A-targeted | data | 26 | 157 | 0 | 0 | 0 |
+| A-targeted | presentation | 25 | 217 | 0 | 0 | 0 |
+| B-full | domain | 10 | 49 | 0 | 0 | 0 |
+| B-full | data | 26 | 157 | 0 | 0 | 0 |
+| B-full | presentation | 25 | 217 | 0 | 0 | 0 |
+| B-full | app | 1 | 15 | 0 | 0 | 0 |
+
+Targeted JVM total: **374**. Full JVM total: **438**, six additional tests
+over the combined 432 baseline (five DataStore and one Driver eligibility).
+
+### API 36 execution
+
+Owned headless Pixel_8 launch PID 6728, qemu PID 2624, port 5554; serial
+emulator-5554. Verified API 36, sys.boot_completed=1, and fingerprint
+`google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.D1/13818094:user/release-keys`.
+No emulator was running before this session. The owned emulator was shut down
+after device verification with adb emu kill (exit 0); no pre-existing emulator
+or unrelated process was terminated.
+
+| Gate | Class | XML tests / testcase nodes | Failures | Errors | Skips |
+|---|---|---:|---:|---:|---:|
+| D-focused | RiderHomeActivityRecreationTest | 3/3 | 0 | 0 | 0 |
+| E-device | LoginScreenTest | 4/4 | 0 | 0 | 0 |
+| E-device | ResilienceComponentsTest | 3/3 | 0 | 0 | 0 |
+| E-device | DriverHomePermissionScreenTest | 8/8 | 0 | 0 | 0 |
+| E-device | RiderActiveTripScreenTest | 12/12 | 0 | 0 | 0 |
+| E-device | RiderBookingScreenTest | 8/8 | 0 | 0 | 0 |
+| E-device | RiderHomeActivityRecreationTest | 3/3 | 0 | 0 | 0 |
+
+Focused total **3**, full total **38**; actual suite and testcase counts agree.
+
+### Lint, artifacts, and release separation
+
+- data: 0 errors, 0 warnings (none).
+- presentation: 0 errors, 4 warnings (EmptySuperCall:1, ModifierParameter:3).
+- app: 0 errors, 18 warnings (AndroidGradlePluginVersion:1, GradleDependency:6, MissingApplicationIcon:1, NewerVersionAvailable:8, ObsoleteSdkInt:1, OldTargetApi:1).
+
+Other logged warnings include unchanged production Kotlin diagnostics, legacy
+Compose test-rule deprecation (including this existing recreation rule), native
+libandroidx.graphics.path.so stripping, JDK native-access/Unsafe warnings, and
+Gradle deprecation/problems notices. No warning suppression was added.
+
+- debug: `D:\Projects\ride-hailing-dispatch-platform-W09\android\app\build\outputs\apk\debug\app-debug.apk`; SHA-256 `3DD1F2736FEF11B8C83E1D2A1946D99E32854F18A0C9C5378D0B7276FC8A6542`. Lifecycle host in manifest: true; DEX entries containing host: classes15.dex.
+- release: `D:\Projects\ride-hailing-dispatch-platform-W09\android\app\build\outputs\apk\release\app-release-unsigned.apk`; SHA-256 `A0226D1CE8AAF7B0CB67799462689A38FC2C52232505CCC47E533CD32669B631`. Lifecycle host in manifest: false; DEX entries containing host: none.
+
+The actual debug APK supplies a positive manifest/DEX control; the actual
+release APK excludes the host from both. isMinifyEnabled remains false. This
+is ordinary release separation, not optimized R8 validation. AndroidTest APK:
+`android/presentation/build/outputs/apk/androidTest/debug/presentation-debug-androidTest.apk`.
+
+### Fingerprints and evidence location
+
+Historical original S2 test:
+`01D070F42C7F8D3F07649CB891A019A430E7D246422AE3EFCD2B946BF0A9C732`.
+Historical committed DataStore test blob SHA-256:
+`CCFF79423B279018327232829A1BB10838DE3E8C5B339B726891AE1C531386C3`.
+Historical Driver test:
+`9DB2FDF26DEFF63C30836C2D1F73C490B7375B0AF818DB7D0340AA830B6B0346`.
+
+Verified S3 executable source fingerprints:
+
+- `android/data/src/test/java/dev/ridehailing/mobile/data/local/datastore/DataStoreRecoveryPreferencesRepositoryTest.kt`: `2FFC9165F11FA3F9FBE2BA58D528C4CDE3635E0498DE611A45DA87AA9FC72C9F`.
+- `android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/home/RiderHomeActivityRecreationTest.kt`: `3E968EBE77CDCD257EDDAB5740FFC8595E0898523633D3A879CE11A004EFFDB5`.
+- `android/presentation/src/test/kotlin/dev/ridehailing/mobile/presentation/driver/DriverHomeViewModelTest.kt`: `E7DF30D5E1FEC1B9FDDF3E80AF0A9F74A1C823E6D4FD3CFF30919EE572A29051`.
+
+Local uncommitted execution evidence is under `C:/Users/dlbac/AppData/Local/Temp/D-W09-S3-20261025-controlled`: gates.jsonl,
+per-gate logs, B-full-jvm-{module} XML trees, D-focused-connected and
+E-device-connected XML trees, jvm-summary.json, xml-freshness.json,
+device-summary.json, device.json, focused/full-observations.log,
+lint-summary.json, and H-release-separation.json. The +262 original diff was
+preserved from the earlier observed session output as observed-original-draft.diff;
+it does not establish historical authorship.
+
+### Review, delivery boundary, and remaining scope
+
+Implementer self-review checks the complete four-file diff, retained assertions,
+source hashes, no skips, no production/config changes, bounded cleanup and
+protected artifacts. Independent review results are appended below before
+delivery; no reviewer verdict is inferred from these local tests.
+
+The authorized fourth commit must have parent
+`cf14d4a8651427d1fbe2472fbaf749741347f66a`, preserving the three-commit
+lineage above. Its final SHA, PR head and exact-head CI belong in the PR and
+final chat delivery record, avoiding a self-referential commit hash here. No
+new PR, merge or auto-merge is authorized. CI foundation does not execute
+emulator instrumentation; local device evidence is separate.
+
+Remaining Week 9 obligations include startup/account-scoped recovery and role
+routing, Driver active-resource recovery, account-switch/Identity integration,
+Activity/history and receipt/payment shells, window-resize coverage, and a
+real process-kill/relaunch harness. This slice does not establish those flows,
+production RiderGraph restoration, live backend integration or process death.
+S1 INFO-02 (external marker replacement need not automatically converge until
+refresh) remains; Driver null-authority message rendering remains INFO.
+
+Skills actually read through PowerShell Get-Content from the installed skill
+root include ak-fable-thinking, ak-scout, ak-plan, ak-test,
+ak-mobile-development, ak-scenario, ak-code-review, ak-git, ak-github,
+ak-worktree and ak-orchestrate; ak-debug and its systematic-debugging reference
+were read after the storage failure. The accepted four-file execution contract
+was reused; no extra plan/journal/report file was added to the repository.
+
+### Fresh independent adversarial review
+
+Reviewer `/root/s3_independent_review` ran in a separate fresh context in the
+same Codex environment, with read-only ownership and no inherited conversation.
+Its independent skill receipts report successful reads of installed
+ak-fable-thinking, ak-code-review, ak-test and ak-scout SKILL.md files using
+functions.exec -> exec_command -> PowerShell Get-Content -Raw. References read
+include coding-taste, engineering-standards, spec-compliance-review,
+checklist-workflow, base checklist, testing principles and internal-scouting.
+
+The reviewer independently reconstructed the original +262-line draft and
+matched its authorized fingerprint, inspected the complete four-file patch and
+production contracts, parsed actual XML (374 targeted / 438 full JVM, 3 focused /
+38 full device), checked suite freshness, lint and APK evidence, and verified
+the prior commit chain and protected artifacts. Verdict: **PASS**, with no
+BLOCKER, HIGH, MEDIUM or LOW finding. No source repair was requested.
+
+Four nonblocking INFO limitations were retained: real Okio host coverage does
+not verify default Android FileStorage on Windows; finite race runs and the
+double-success negative control have their stated limits; the Driver message
+lacks dedicated Compose rendering proof; prior external-marker convergence
+still depends on another refresh. These are disclosed above and remain open.
+
+This receipt was returned to the reviewer for a final evidence-delta check
+before staging. Executable source hashes did not change after the verified
+gates. Final self-review confirmed exact four-file scope, unchanged historical
+evidence bytes, protected hashes and local.properties, no untracked/staged
+changes before staging, and no session-owned emulator/compiler process left.
+The task-started ADB server was stopped after confirming no connected devices.
