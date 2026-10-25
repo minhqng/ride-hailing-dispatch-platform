@@ -78,9 +78,26 @@ class DriverTripViewModel(
             val snapshot = lastKnownSnapshot ?: return false
             if (isMutating) return false
             if (driverId.isBlank() || reservationId.isBlank()) return false
-            if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) return false
-            if (snapshot.reservationId != null && snapshot.reservationId != reservationId) return false
+            if (snapshot.assignedDriverId != driverId) return false
+            if (snapshot.reservationId != reservationId) return false
             return snapshot.state == "DRIVER_ACCEPTED" || snapshot.state == "READY_TO_START"
+        }
+
+    val canCompleteTrip: Boolean
+        get() {
+            val snapshot = lastKnownSnapshot ?: return false
+            if (isMutating) return false
+            if (driverId.isBlank() || reservationId.isBlank()) return false
+            if (snapshot.assignedDriverId != driverId) return false
+            if (snapshot.reservationId != reservationId) return false
+            return snapshot.state == "IN_PROGRESS"
+        }
+
+    val isUnableConfirmationPending: Boolean
+        get() = when (val state = _uiState.value) {
+            is DriverTripUiState.Accepted -> state.showUnableConfirmation
+            is DriverTripUiState.ReadyToStart -> state.showUnableConfirmation
+            else -> false
         }
 
     init {
@@ -121,19 +138,18 @@ class DriverTripViewModel(
         }
     }
 
-    private suspend fun resolveDriverIdentity(trip: TripSnapshot? = null) {
-        if (driverId.isBlank() && driverRepository != null) {
+    private suspend fun resolveDriverIdentity() {
+        if (driverRepository != null) {
             val state = driverRepository.getDriverState().getOrNull()
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
             if (state != null) {
-                driverId = state.driverId
+                if (driverId.isBlank()) {
+                    driverId = state.driverId
+                }
                 if (reservationId.isBlank()) {
-                    reservationId = state.currentReservationId ?: trip?.reservationId ?: ""
+                    reservationId = state.currentReservationId ?: ""
                 }
             }
-        }
-        if (reservationId.isBlank() && trip != null && driverId.isNotBlank() && trip.assignedDriverId == driverId) {
-            reservationId = trip.reservationId ?: ""
         }
     }
 
@@ -149,7 +165,7 @@ class DriverTripViewModel(
                         if (snapshot == null) {
                             _uiState.value = DriverTripUiState.Error("Active trip not found on dispatch authority.")
                         } else {
-                            resolveDriverIdentity(snapshot)
+                            resolveDriverIdentity()
                             lastKnownSnapshot = snapshot
                             mapSnapshotToUiState(snapshot)
                         }
@@ -201,7 +217,7 @@ class DriverTripViewModel(
 
     fun completeRide() {
         val snapshot = lastKnownSnapshot ?: return
-        if (sessionInvalidated || isMutating || snapshot.state != "IN_PROGRESS") return
+        if (sessionInvalidated || !canCompleteTrip) return
         isMutating = true
 
         _uiState.value = DriverTripUiState.Completing(
@@ -255,7 +271,7 @@ class DriverTripViewModel(
                 tripRepository.getDriverTripById(tripId).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
                     onSuccess = { snapshot ->
                         if (snapshot != null) {
-                            resolveDriverIdentity(snapshot)
+                            resolveDriverIdentity()
                             lastKnownSnapshot = snapshot
                             mapSnapshotToUiState(snapshot)
                         } else {
@@ -291,7 +307,7 @@ class DriverTripViewModel(
 
     fun confirmUnableToPickup() {
         val snapshot = lastKnownSnapshot ?: return
-        if (isMutating || !canReportUnableToPickup) return
+        if (isMutating || !canReportUnableToPickup || !isUnableConfirmationPending) return
         isMutating = true
 
         // D-W11-06: Invalidate old local pickup verification context immediately
