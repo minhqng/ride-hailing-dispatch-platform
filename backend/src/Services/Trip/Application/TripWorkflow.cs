@@ -121,14 +121,20 @@ public static class TripWorkflow
         return adopted;
     }
 
-    private static TripSaga NewSaga(Domain.Trip trip, DateTime now) => new()
+    private static TripSaga NewSaga(Domain.Trip trip, DateTime now)
     {
-        SagaId = TripOutboxMessage.Identity(trip.TripId, "saga"), TripId = trip.TripId,
-        AuthorizationKey = OperationKey(trip.TripId, "authorize"),
-        PendingOperationKey = OperationKey(trip.TripId, "authorize"),
-        DriverId = trip.AssignedDriverId!, ReservationId = trip.ReservationId!.Value,
-        MatchingRound = trip.MatchingRound, CreatedAt = now, UpdatedAt = now, DeadlineAt = now.AddMinutes(2)
-    };
+        if (string.IsNullOrWhiteSpace(trip.AssignedDriverId) || trip.ReservationId is not { } reservationId)
+            throw new InvalidOperationException("A persisted Trip Saga requires the current Driver reservation lineage.");
+
+        return new TripSaga
+        {
+            SagaId = TripOutboxMessage.Identity(trip.TripId, "saga"), TripId = trip.TripId,
+            AuthorizationKey = OperationKey(trip.TripId, "authorize"),
+            PendingOperationKey = OperationKey(trip.TripId, "authorize"),
+            DriverId = trip.AssignedDriverId, ReservationId = reservationId,
+            MatchingRound = trip.MatchingRound, CreatedAt = now, UpdatedAt = now, DeadlineAt = now.AddMinutes(2)
+        };
+    }
 
     public static async Task<TripSaga?> FindAsync(TripDbContext db, Guid tripId, CancellationToken ct) =>
         db.Sagas.Local.SingleOrDefault(x => x.TripId == tripId) ?? await db.Sagas.SingleOrDefaultAsync(x => x.TripId == tripId, ct);

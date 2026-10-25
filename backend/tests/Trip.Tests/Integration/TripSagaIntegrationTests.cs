@@ -64,7 +64,10 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
 
     private sealed record Lineage(string DriverId, Guid Reservation, int Round, string AuthKey);
 
-    private sealed record Snapshot(Trip.Domain.Trip Trip, TripSaga? Saga, TripDbContext Db);
+    private sealed record Snapshot(Trip.Domain.Trip Trip, TripSaga? Saga, TripDbContext Db) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => Db.DisposeAsync();
+    }
 
     // ---- seeds ------------------------------------------------------------
 
@@ -103,7 +106,9 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
 
     private async Task<Snapshot> SnapshotAsync(Guid tripId)
     {
-        await using var db = new TripDbContext(Options);
+        // Keep related Outbox/cleanup/receipt queries alive for the assertions
+        // that use the returned snapshot; each caller disposes it with await using.
+        var db = new TripDbContext(Options);
         return new(TripMapper.ToDomain(await db.Trips.AsNoTracking().SingleAsync(x => x.TripId == tripId)),
             await db.Sagas.AsNoTracking().SingleOrDefaultAsync(x => x.TripId == tripId), db);
     }
@@ -193,7 +198,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var operationId = Guid.NewGuid();
         await handler.HandleAsync(PaymentMessage(type, trip.TripId, operationId, lineage.AuthKey, "AUTHORIZED"), default);
 
-        var after = await SnapshotAsync(trip.TripId);
+        await using var after = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.ReadyToStart, after.Trip.State);
         Assert.Equal(4, after.Trip.Version);
         Assert.True(after.Trip.IsPaymentAuthorized);
@@ -210,7 +215,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // no Version, no saga step, no extra intent).
         var duplicate = PaymentMessage(type, trip.TripId, operationId, lineage.AuthKey, "AUTHORIZED", messageId: Guid.NewGuid());
         await handler.HandleAsync(duplicate, default);
-        var repeated = await SnapshotAsync(trip.TripId);
+        await using var repeated = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.ReadyToStart, repeated.Trip.State);
         Assert.Equal(4, repeated.Trip.Version);
         Assert.Equal("SUCCEEDED", repeated.Saga!.Status);
@@ -229,7 +234,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         await handler.HandleAsync(PaymentMessage("PaymentAuthorizationFailed", trip.TripId,
             Guid.NewGuid(), lineage.AuthKey, "AUTH_FAILED"), default);
 
-        var after = await SnapshotAsync(trip.TripId);
+        await using var after = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.DriverAccepted, after.Trip.State); // release outcome still outstanding
         Assert.Equal(3, after.Trip.Version);
         Assert.Equal("COMPENSATING", after.Saga!.CurrentStep);
@@ -255,7 +260,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // Exact reservation evidence completes pre-start compensation.
         await handler.HandleAsync(DriverMessage("DriverReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
-        var finished = await SnapshotAsync(trip.TripId);
+        await using var finished = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Cancelled, finished.Trip.State);
         Assert.Equal(4, finished.Trip.Version);
         Assert.Equal("CANCELLED", finished.Saga!.CurrentStep);
@@ -266,7 +271,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var replay = DriverMessage("DriverReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3);
         await handler.HandleAsync(replay, default);
-        var still = await SnapshotAsync(trip.TripId);
+        await using var still = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Cancelled, still.Trip.State);
         Assert.Equal(4, still.Trip.Version);
         Assert.Single(await still.Db.CleanupIntents.Where(x => x.TripId == trip.TripId).ToListAsync());
@@ -283,7 +288,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
             Guid.NewGuid(), lineage.AuthKey, "AUTH_FAILED"), default);
         await handler.HandleAsync(DriverMessage("DriverReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
-        var finished = await SnapshotAsync(trip.TripId);
+        await using var finished = await SnapshotAsync(trip.TripId);
         Assert.Equal("COMPENSATED", finished.Saga!.Status);
 
         // A different operation id under a settled authorization key is a
@@ -291,7 +296,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var error = await Assert.ThrowsAsync<MessageHandlingException>(() => handler.HandleAsync(
             PaymentMessage("PaymentAuthorized", trip.TripId, Guid.NewGuid(), lineage.AuthKey, "AUTHORIZED"), default));
         Assert.Equal(FailureClass.DomainConflict, error.Failure);
-        var again = await SnapshotAsync(trip.TripId);
+        await using var again = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Cancelled, again.Trip.State);
         Assert.Equal("COMPENSATED", again.Saga!.Status);
         Assert.Empty(await again.Db.CleanupIntents.Where(x => x.TripId == trip.TripId && x.ConfirmedAt == null).ToListAsync());
@@ -318,7 +323,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var handler = new TripMessageHandler(Options);
         await handler.HandleAsync(PaymentMessage("PaymentAuthorizationFailed", trip.TripId,
             Guid.NewGuid(), lineage.AuthKey, "AUTH_FAILED"), default);
-        var compensating = await SnapshotAsync(trip.TripId);
+        await using var compensating = await SnapshotAsync(trip.TripId);
         var oldRelease = Assert.Single(await compensating.Db.CleanupIntents
             .Where(x => x.TripId == trip.TripId && x.Kind == "ReleaseReservation").ToListAsync());
         Assert.Equal(lineage.Reservation.ToString("D"), oldRelease.Identity);
@@ -328,7 +333,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         await handler.HandleAsync(DriverMessage("DriverReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
 
-        var settled = await SnapshotAsync(trip.TripId);
+        await using var settled = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.DriverAccepted, settled.Trip.State);
         Assert.Equal("driver-replacement", settled.Trip.AssignedDriverId);
         Assert.Equal(replacementReservation, settled.Trip.ReservationId);
@@ -344,7 +349,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Equal(CancelTripStatus.Cancelled,
             (await new CancelTripHandler(Options).HandleAsync(trip.TripId, trip.RiderId, trip.Version)).Status);
 
-        var cancelled = await SnapshotAsync(trip.TripId);
+        await using var cancelled = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Cancelled, cancelled.Trip.State);
         Assert.Equal(4, cancelled.Trip.Version);
         Assert.True(cancelled.Saga!.CancelRequested);
@@ -357,7 +362,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // Release alone cannot claim the authorization refund; payment says no:
         await handler.HandleAsync(DriverMessage("DriverReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
-        var released = await SnapshotAsync(trip.TripId);
+        await using var released = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Cancelled, released.Trip.State);
         Assert.Equal("COMPENSATING", released.Saga!.Status);
         Assert.Empty(await VoidIntentsAsync(released.Db, trip.TripId));
@@ -365,7 +370,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // The late authorization success requires the exact void.
         var operationId = Guid.NewGuid();
         await handler.HandleAsync(PaymentMessage("PaymentAuthorized", trip.TripId, operationId, lineage.AuthKey, "AUTHORIZED"), default);
-        var pendingVoid = await SnapshotAsync(trip.TripId);
+        await using var pendingVoid = await SnapshotAsync(trip.TripId);
         Assert.Equal("PAYMENT_VOID_PENDING", pendingVoid.Saga!.CurrentStep);
         Assert.Equal("COMPENSATING", pendingVoid.Saga.Status);
         Assert.Equal(TripWorkflow.OperationKey(trip.TripId, "void"), pendingVoid.Saga.VoidKey);
@@ -383,14 +388,14 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // Exact authoritative void finishes compensation; duplicates stay no-ops.
         var voidId = Guid.NewGuid();
         await handler.HandleAsync(PaymentMessage("PaymentVoided", trip.TripId, voidId, lineage.AuthKey, "VOIDED"), default);
-        var done = await SnapshotAsync(trip.TripId);
+        await using var done = await SnapshotAsync(trip.TripId);
         Assert.Equal("CANCELLED", done.Saga!.CurrentStep);
         Assert.Equal("COMPENSATED", done.Saga.Status);
         Assert.Equal(voidId, done.Saga.VoidOperationId);
         Assert.NotNull((await VoidIntentsAsync(done.Db, trip.TripId)).Single(x => x.Identity == lineage.AuthKey).ConfirmedAt);
 
         await handler.HandleAsync(PaymentMessage("PaymentVoided", trip.TripId, voidId, lineage.AuthKey, "VOIDED", messageId: Guid.NewGuid()), default);
-        var repeated = await SnapshotAsync(trip.TripId);
+        await using var repeated = await SnapshotAsync(trip.TripId);
         Assert.Equal("COMPENSATED", repeated.Saga!.Status);
         Assert.Equal(voidId, repeated.Saga.VoidOperationId);
         Assert.Single(await OutboxAsync(repeated.Db, trip.TripId, "VoidPayment"));
@@ -411,7 +416,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
             await repository.SaveAsync(completing);
         }
 
-        var paid = await SnapshotAsync(trip.TripId);
+        await using var paid = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Completed, paid.Trip.State);
         Assert.Equal(6, paid.Trip.Version);
         var captureKey = TripWorkflow.OperationKey(trip.TripId, "capture");
@@ -428,14 +433,14 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var handler = new TripMessageHandler(Options);
         var captureId = Guid.NewGuid();
         await handler.HandleAsync(PaymentMessage("PaymentCapturePending", trip.TripId, captureId, captureKey, "CAPTURE_PENDING"), default);
-        var pending = await SnapshotAsync(trip.TripId);
+        await using var pending = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Completed, pending.Trip.State);
         Assert.Equal(6, pending.Trip.Version);
         Assert.Equal(captureId, pending.Saga!.CaptureOperationId);
         Assert.False(pending.Saga.CaptureResolved);
 
         await handler.HandleAsync(PaymentMessage("PaymentRequiresReview", trip.TripId, captureId, captureKey, "REQUIRES_REVIEW"), default);
-        var review = await SnapshotAsync(trip.TripId);
+        await using var review = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Completed, review.Trip.State);
         Assert.Equal("REQUIRES_REVIEW", review.Saga!.Status);
         Assert.Equal("CAPTURE_REQUIRES_REVIEW", review.Saga.FailureCode);
@@ -443,7 +448,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // Recovery already made the outcome visible: a repeated pending fact
         // must not regress the review or clear its failure code.
         await handler.HandleAsync(PaymentMessage("PaymentCapturePending", trip.TripId, captureId, captureKey, "CAPTURE_PENDING", messageId: Guid.NewGuid()), default);
-        var guarded = await SnapshotAsync(trip.TripId);
+        await using var guarded = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Completed, guarded.Trip.State);
         Assert.Equal("REQUIRES_REVIEW", guarded.Saga!.Status);
         Assert.Equal("CAPTURE_REQUIRES_REVIEW", guarded.Saga.FailureCode);
@@ -451,7 +456,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
 
         // The late authoritative capture settles the operation; trip stays COMPLETED.
         await handler.HandleAsync(PaymentMessage("PaymentCaptured", trip.TripId, captureId, captureKey, "CAPTURED"), default);
-        var captured = await SnapshotAsync(trip.TripId);
+        await using var captured = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Completed, captured.Trip.State);
         Assert.Equal(6, captured.Trip.Version);
         Assert.Equal("COMPLETED", captured.Saga!.CurrentStep);
@@ -460,7 +465,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Null(captured.Saga.PendingOperationKey);
 
         await handler.HandleAsync(PaymentMessage("PaymentCaptured", trip.TripId, captureId, captureKey, "CAPTURED", messageId: Guid.NewGuid()), default);
-        var duplicated = await SnapshotAsync(trip.TripId);
+        await using var duplicated = await SnapshotAsync(trip.TripId);
         Assert.Equal("SUCCEEDED", duplicated.Saga!.Status);
         Assert.True(duplicated.Saga.CaptureResolved);
         Assert.Single(await OutboxAsync(duplicated.Db, trip.TripId, "CapturePayment"));
@@ -475,7 +480,8 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var authIntentId = (await OutboxAsync(tune, trip.TripId, "AuthorizePayment")).Single().MessageId;
         Assert.Equal(TripOutboxMessage.Identity(trip.TripId, lineage.AuthKey), authIntentId);
         Assert.Equal(1, await MarkOnlyOverdueAsync(trip.TripId));
-        var overdue = (await SnapshotAsync(trip.TripId)).Saga!;
+        await using var overdueSnapshot = await SnapshotAsync(trip.TripId);
+        var overdue = overdueSnapshot.Saga!;
         Assert.Equal("REQUIRES_REVIEW", overdue.Status);
         Assert.Equal("DEADLINE_OUTCOME_UNKNOWN", overdue.FailureCode);
         Assert.Null(overdue.DeadlineAt);
@@ -486,7 +492,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var handler = new TripMessageHandler(Options);
         var operationId = Guid.NewGuid();
         await handler.HandleAsync(PaymentMessage("PaymentAuthorized", trip.TripId, operationId, lineage.AuthKey, "AUTHORIZED"), default);
-        var settled = await SnapshotAsync(trip.TripId);
+        await using var settled = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.ReadyToStart, settled.Trip.State);
         Assert.Equal("READY_TO_START", settled.Saga!.CurrentStep);
         Assert.Equal("SUCCEEDED", settled.Saga.Status);
@@ -560,7 +566,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
             await repository.SaveAsync(completed);
         }
 
-        var unknown = await SnapshotAsync(trip.TripId);
+        await using var unknown = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Completed, unknown.Trip.State);
         Assert.Equal("PAYMENT_CAPTURE_PENDING", unknown.Saga!.CurrentStep);
         Assert.Equal("REQUIRES_REVIEW", unknown.Saga.Status);
@@ -577,7 +583,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
             PaymentMessage("PaymentAuthorized", trip.TripId, operationId, authKey, "AUTHORIZED"), default);
 
         var captureKey = TripWorkflow.OperationKey(trip.TripId, "capture");
-        var captured = await SnapshotAsync(trip.TripId);
+        await using var captured = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Completed, captured.Trip.State);
         Assert.False(captured.Trip.IsPaymentAuthorized); // no second truth on physical Trip
         Assert.True(captured.Saga!.AuthorizationResolved);
@@ -600,7 +606,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // creates a second capture command or regresses the step.
         await new TripMessageHandler(Options).HandleAsync(PaymentMessage("PaymentAuthorized",
             trip.TripId, operationId, authKey, "AUTHORIZED", messageId: Guid.NewGuid()), default);
-        var replay = await SnapshotAsync(trip.TripId);
+        await using var replay = await SnapshotAsync(trip.TripId);
         Assert.Equal(captureKey, replay.Saga!.CaptureKey);
         Assert.Equal("PAYMENT_CAPTURE_PENDING", replay.Saga.CurrentStep);
         Assert.Single(await OutboxAsync(replay.Db, trip.TripId, "CapturePayment"));
@@ -622,7 +628,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         await new TripMessageHandler(Options).HandleAsync(PaymentMessage("PaymentAuthorizationFailed",
             trip.TripId, Guid.NewGuid(), lineage.AuthKey, "AUTH_FAILED"), default);
 
-        var after = await SnapshotAsync(trip.TripId);
+        await using var after = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Completed, after.Trip.State);
         Assert.Equal("PAYMENT_CAPTURE_PENDING", after.Saga!.CurrentStep);
         Assert.Equal("REQUIRES_REVIEW", after.Saga.Status);
@@ -637,11 +643,12 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
     public async Task Cancellation_cleanup_survives_replay_and_restart_without_duplicate_commands()
     {
         var (trip, _, lineage) = await AuthorizedUntilAsync();
-        var version = (await SnapshotAsync(trip.TripId)).Trip.Version;
+        await using var beforeCancel = await SnapshotAsync(trip.TripId);
+        var version = beforeCancel.Trip.Version;
         Assert.Equal(CancelTripStatus.Cancelled,
             (await new CancelTripHandler(Options).HandleAsync(trip.TripId, trip.RiderId, version)).Status);
 
-        var cancelled = await SnapshotAsync(trip.TripId);
+        await using var cancelled = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Cancelled, cancelled.Trip.State);
         Assert.Equal("COMPENSATING", cancelled.Saga!.Status);
         Assert.Single(await OutboxAsync(cancelled.Db, trip.TripId, "ReleaseDriver"));
@@ -653,7 +660,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // durable release obligation or its deterministic command.
         Assert.Equal(CancelTripStatus.Cancelled,
             (await new CancelTripHandler(Options).HandleAsync(trip.TripId, trip.RiderId, version)).Status);
-        var replayed = await SnapshotAsync(trip.TripId);
+        await using var replayed = await SnapshotAsync(trip.TripId);
         Assert.Single(await OutboxAsync(replayed.Db, trip.TripId, "ReleaseDriver"));
         Assert.Single(await replayed.Db.CleanupIntents.Where(
             x => x.TripId == trip.TripId && x.Kind == "ReleaseReservation").ToListAsync());
@@ -664,7 +671,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         await handler.HandleAsync(DriverMessage("DriverReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
         var voidKey = TripWorkflow.OperationKey(trip.TripId, "void");
-        var released = await SnapshotAsync(trip.TripId);
+        await using var released = await SnapshotAsync(trip.TripId);
         Assert.Equal("PAYMENT_VOID_PENDING", released.Saga!.CurrentStep);
         Assert.Equal(voidKey, released.Saga.VoidKey);
         Assert.Single(await OutboxAsync(released.Db, trip.TripId, "VoidPayment"));
@@ -673,7 +680,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // Redelivered release evidence (new transport id) is a no-op repair.
         await handler.HandleAsync(DriverMessage("DriverReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
-        var stable = await SnapshotAsync(trip.TripId);
+        await using var stable = await SnapshotAsync(trip.TripId);
         Assert.Equal(voidKey, stable.Saga!.VoidKey);
         Assert.Single(await OutboxAsync(stable.Db, trip.TripId, "ReleaseDriver"));
         Assert.Single(await OutboxAsync(stable.Db, trip.TripId, "VoidPayment"));
@@ -681,13 +688,13 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // Restart with the compensation overdue: review stays observable and the
         // late authoritative void still settles with the SAME void identity.
         Assert.Equal(1, await MarkOnlyOverdueAsync(trip.TripId));
-        var overdue = await SnapshotAsync(trip.TripId);
+        await using var overdue = await SnapshotAsync(trip.TripId);
         Assert.Equal("REQUIRES_REVIEW", overdue.Saga!.Status);
         Assert.Equal(voidKey, overdue.Saga.VoidKey);
 
         var voidId = Guid.NewGuid();
         await handler.HandleAsync(PaymentMessage("PaymentVoided", trip.TripId, voidId, voidKey, "VOIDED"), default);
-        var done = await SnapshotAsync(trip.TripId);
+        await using var done = await SnapshotAsync(trip.TripId);
         Assert.Equal("CANCELLED", done.Saga!.CurrentStep);
         Assert.Equal("COMPENSATED", done.Saga.Status);
         Assert.Equal(voidId, done.Saga.VoidOperationId);
@@ -697,7 +704,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // Redelivered void result never duplicates or regresses the terminal Saga.
         await handler.HandleAsync(PaymentMessage("PaymentVoided", trip.TripId, voidId, voidKey,
             "VOIDED", messageId: Guid.NewGuid()), default);
-        var repeated = await SnapshotAsync(trip.TripId);
+        await using var repeated = await SnapshotAsync(trip.TripId);
         Assert.Equal("COMPENSATED", repeated.Saga!.Status);
         Assert.Equal(voidId, repeated.Saga.VoidOperationId);
         Assert.Single(await OutboxAsync(repeated.Db, trip.TripId, "VoidPayment"));

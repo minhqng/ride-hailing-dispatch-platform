@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Trip.Domain;
 using Trip.Infrastructure.Persistence;
-using Trip.Tests.Domain;
 using Xunit;
 
 namespace Trip.Tests.Integration;
@@ -45,6 +44,11 @@ public sealed class TripRepositoryEdgeTests
         await db.Database.MigrateAsync();
         if (await new TripRepository(db).GetAsync(tripId) is not null)
         {
+            await db.Sagas.Where(x => x.TripId == tripId).ExecuteDeleteAsync();
+            await db.CleanupIntents.Where(x => x.TripId == tripId).ExecuteDeleteAsync();
+            await db.Outbox.Where(x => x.AggregateId == tripId).ExecuteDeleteAsync();
+            await db.MessageReceipts.Where(x => x.TripId == tripId).ExecuteDeleteAsync();
+            await db.RideCreateKeys.Where(x => x.TripId == tripId).ExecuteDeleteAsync();
             await db.Database.ExecuteSqlRawAsync(
                 "DELETE FROM trips WHERE trip_id = {0}", tripId);
             db.ChangeTracker.Clear();
@@ -58,12 +62,14 @@ public sealed class TripRepositoryEdgeTests
         var trip = NewAuthorityTrip(tripId, "rider-w4-seq");
         await repository.AddAsync(trip);
 
-        TripTestTransitions.TransitionTo(
-            trip, TripState.DriverReserved, CreatedAt.AddMinutes(10));
+        var driverId = "driver-w4-seq";
+        var reservationId = Guid.NewGuid();
+        Assert.True(trip.RecordDriverReservation(driverId, reservationId, trip.MatchingRound,
+            CreatedAt.AddMinutes(10)));
         await repository.SaveAsync(trip);
 
-        TripTestTransitions.TransitionTo(
-            trip, TripState.DriverAccepted, CreatedAt.AddMinutes(11));
+        Assert.True(trip.RecordDriverAccepted(driverId, reservationId, trip.MatchingRound,
+            CreatedAt.AddMinutes(11)));
         await repository.SaveAsync(trip);
 
         db.ChangeTracker.Clear();
