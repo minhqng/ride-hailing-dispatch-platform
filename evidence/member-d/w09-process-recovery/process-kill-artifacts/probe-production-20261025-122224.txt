@@ -1,0 +1,15 @@
+﻿W09 Process-Kill Probe
+Mode: production_session (fail-closed)
+PID: 6734
+Launch: 3
+Session: Unauthenticated
+Marker before: 00000000-0000-0000-0000-00000000c0de
+Plan: RequireAuthentication
+Canonical trip: null
+Marker after: 00000000-0000-0000-0000-00000000c0de
+Fixture trip: 00000000-0000-0000-0000-00000000c0de
+Fixture state: IN_PROGRESS
+Mutation calls: create=0 cancel=0
+Fixture source: local SharedPreferences (non-authoritative; not a live backend)
+Recorded at: 2026-10-25T05:22:50.744575Z
+PROBE_COMPLETE
