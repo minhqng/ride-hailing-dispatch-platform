@@ -742,6 +742,139 @@ class DriverTripViewModelTest {
     }
 
     @Test
+    fun `canReportUnableToPickup fails closed when canonical assignedDriverId or reservationId is null (HIGH-01)`() = runTest {
+        // Null assignedDriverId in canonical snapshot
+        val tripRepoNullDriver = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true, driverId = null, reservationId = "res-101"))
+        val vmNullDriver = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepoNullDriver,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+        assertFalse("Must fail closed when canonical assignedDriverId is null", vmNullDriver.canReportUnableToPickup)
+
+        // Null reservationId in canonical snapshot
+        val tripRepoNullRes = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true, driverId = "driver-101", reservationId = null))
+        val vmNullRes = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepoNullRes,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+        assertFalse("Must fail closed when canonical reservationId is null", vmNullRes.canReportUnableToPickup)
+
+        // Blank authenticated driverId or reservationId
+        val tripRepoValid = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true, driverId = "driver-101", reservationId = "res-101"))
+        val vmBlankDriver = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "",
+            reservationId = "res-101",
+            tripRepository = tripRepoValid,
+            driverRepository = null
+        )
+        advanceUntilIdle()
+        assertFalse("Must fail closed when authenticated driverId is blank", vmBlankDriver.canReportUnableToPickup)
+
+        val vmBlankRes = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "",
+            tripRepository = tripRepoValid,
+            driverRepository = null
+        )
+        advanceUntilIdle()
+        assertFalse("Must fail closed when authenticated reservationId is blank", vmBlankRes.canReportUnableToPickup)
+    }
+
+    @Test
+    fun `ConfirmUnableToPickup without prior Request is a no-op and generates zero rescue calls (MEDIUM-01)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        // Directly invoke Confirm without prior Request
+        viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        advanceUntilIdle()
+
+        assertEquals("Zero rescue calls when Confirm is invoked without prior Request", 0, tripRepo.rescueCalls)
+        assertTrue("UI state must remain ReadyToStart", viewModel.uiState.value is DriverTripUiState.ReadyToStart)
+    }
+
+    @Test
+    fun `ConfirmUnableToPickup after Dismiss is a no-op and generates zero rescue calls (MEDIUM-02)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        // Request opens confirmation
+        viewModel.onAction(DriverTripUiAction.RequestUnableToPickup)
+        assertTrue((viewModel.uiState.value as DriverTripUiState.ReadyToStart).showUnableConfirmation)
+
+        // Dismiss closes confirmation
+        viewModel.onAction(DriverTripUiAction.DismissUnableToPickupConfirmation)
+        assertFalse((viewModel.uiState.value as DriverTripUiState.ReadyToStart).showUnableConfirmation)
+
+        // Subsequent Confirm must be a no-op
+        viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        advanceUntilIdle()
+
+        assertEquals("Zero rescue calls when Confirm is invoked after Dismiss", 0, tripRepo.rescueCalls)
+        assertTrue("UI state must remain ReadyToStart", viewModel.uiState.value is DriverTripUiState.ReadyToStart)
+    }
+
+    @Test
+    fun `completeRide generates zero calls when assignedDriverId or reservationId is mismatched or null (HIGH-02)`() = runTest {
+        // Mismatched driver (e.g. Driver B is assigned)
+        val tripRepoMismatched = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true, driverId = "driver-B", reservationId = "res-B"))
+        val vmDriverA = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-A",
+            reservationId = "res-A",
+            tripRepository = tripRepoMismatched,
+            driverRepository = null
+        )
+        advanceUntilIdle()
+
+        // Driver A directly calls completeRide()
+        vmDriverA.completeRide()
+        advanceUntilIdle()
+
+        assertEquals("Driver A must generate exactly zero completeTrip calls when Driver B is assigned", 0, tripRepoMismatched.completeCalls)
+
+        // Null driver on IN_PROGRESS snapshot
+        val tripRepoNullDriver = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true, driverId = null, reservationId = "res-A"))
+        val vmNullDriver = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-A",
+            reservationId = "res-A",
+            tripRepository = tripRepoNullDriver,
+            driverRepository = null
+        )
+        advanceUntilIdle()
+
+        vmNullDriver.completeRide()
+        advanceUntilIdle()
+
+        assertEquals("Must generate zero completeTrip calls when assignedDriverId is null", 0, tripRepoNullDriver.completeCalls)
+    }
+
+    @Test
     fun `RequestUnableToPickup opens confirmation and Dismiss closes it without mutation (D-W11-02)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
@@ -780,6 +913,7 @@ class DriverTripViewModelTest {
         )
         advanceUntilIdle()
 
+        viewModel.onAction(DriverTripUiAction.RequestUnableToPickup)
         viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
         advanceUntilIdle()
 
@@ -803,6 +937,7 @@ class DriverTripViewModelTest {
         )
         advanceUntilIdle()
 
+        viewModel.onAction(DriverTripUiAction.RequestUnableToPickup)
         // Call twice consecutively before advanceUntilIdle
         viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
         viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
@@ -828,6 +963,7 @@ class DriverTripViewModelTest {
         viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-101", "2026-10-25T10:00:00Z"))
         assertTrue(viewModel.canStartTrip)
 
+        viewModel.onAction(DriverTripUiAction.RequestUnableToPickup)
         viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
         advanceUntilIdle()
 
@@ -875,6 +1011,7 @@ class DriverTripViewModelTest {
         )
         advanceUntilIdle()
 
+        viewModel.onAction(DriverTripUiAction.RequestUnableToPickup)
         viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
         advanceUntilIdle()
 
@@ -908,6 +1045,7 @@ class DriverTripViewModelTest {
         )
         advanceUntilIdle()
 
+        viewModel.onAction(DriverTripUiAction.RequestUnableToPickup)
         viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
         advanceUntilIdle()
 
