@@ -9,5 +9,6 @@ public sealed class TripCleanupIntent
     public string Identity { get; set; } = "";
     public string? DriverId { get; set; }
     public int MatchingRound { get; set; }
+    public DateTime? ConfirmedAt { get; set; }
     public DateTime CreatedAt { get; set; }
 }

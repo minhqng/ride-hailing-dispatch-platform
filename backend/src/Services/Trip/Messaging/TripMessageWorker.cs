@@ -15,8 +15,15 @@ public sealed class TripMessageWorker(IConfiguration configuration, IServiceScop
     private static async Task RelayAsync(DbContextOptions<TripDbContext> options, ConfirmedPublisher publisher, CancellationToken ct)
     {
         var relay = new TripOutbox(options);
+        var recovery = new Trip.Application.TripWorkflowRecovery(options);
+        var nextRecovery = DateTime.MinValue;
         while (!ct.IsCancellationRequested)
         {
+            if (DateTime.UtcNow >= nextRecovery)
+            {
+                await recovery.MarkOverdueAsync(DateTime.UtcNow, ct);
+                nextRecovery = DateTime.UtcNow.AddSeconds(15);
+            }
             if (!publisher.IsOpen) throw new IOException("Trip publisher channel closed.");
             if (!await relay.DispatchOneAsync((exchange, key, message, token) =>
                 publisher.PublishAsync(exchange, key, message, token), ct))
