@@ -1,0 +1,15 @@
+﻿W09 Process-Kill Probe
+Mode: fixture_session (DEBUG-ONLY simulated auth)
+PID: 6587
+Launch: 1
+Session: Authenticated(role=RIDER)
+Marker before: 00000000-0000-0000-0000-00000000c0de
+Plan: RiderActiveTrip(tripId=00000000-0000-0000-0000-00000000c0de)
+Canonical trip: 00000000-0000-0000-0000-00000000c0de
+Marker after: 00000000-0000-0000-0000-00000000c0de
+Fixture trip: 00000000-0000-0000-0000-00000000c0de
+Fixture state: IN_PROGRESS
+Mutation calls: create=0 cancel=0
+Fixture source: local SharedPreferences (non-authoritative; not a live backend)
+Recorded at: 2026-10-25T05:22:29.189220Z
+PROBE_COMPLETE
