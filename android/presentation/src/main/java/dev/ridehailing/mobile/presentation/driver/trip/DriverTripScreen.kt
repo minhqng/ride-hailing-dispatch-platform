@@ -54,6 +54,7 @@ fun DriverTripScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val canStart = viewModel.canStartTrip
+    val canComplete = viewModel.canCompleteTrip
     val canReportUnable = viewModel.canReportUnableToPickup
 
     BackHandler(enabled = uiState is DriverTripUiState.Superseded) {
@@ -63,6 +64,7 @@ fun DriverTripScreen(
     DriverTripScreenContent(
         uiState = uiState,
         canStart = canStart,
+        canComplete = canComplete,
         onAction = viewModel::onAction,
         onNavigateBack = onNavigateBack,
         modifier = modifier,
@@ -77,7 +79,8 @@ fun DriverTripScreenContent(
     onAction: (DriverTripUiAction) -> Unit,
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit = {},
-    canReportUnable: Boolean = false
+    canReportUnable: Boolean = false,
+    canComplete: Boolean = true
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (uiState) {
@@ -177,7 +180,7 @@ fun DriverTripScreenContent(
                     noticeText = trackingNotice,
                     pickupVerification = null,
                     primaryButtonText = "Complete Ride",
-                    isPrimaryEnabled = true,
+                    isPrimaryEnabled = canComplete,
                     onPrimaryClick = { onAction(DriverTripUiAction.CompleteRide) },
                     modifier = Modifier.padding(contentPadding)
                 )
