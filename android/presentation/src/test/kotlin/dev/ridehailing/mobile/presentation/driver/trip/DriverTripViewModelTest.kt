@@ -384,7 +384,7 @@ class DriverTripViewModelTest {
         viewModel.completeRide()
         advanceUntilIdle()
 
-        viewModel.onAction(DriverTripUiAction.DriverGoOffline)
+        viewModel.onAction(DriverTripUiAction.DriverGoOffline())
         advanceUntilIdle()
 
         assertTrue(trackingCoordinator.trackingState.value is TrackingState.Stopped)

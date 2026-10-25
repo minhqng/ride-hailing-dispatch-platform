@@ -101,7 +101,8 @@ class DriverTripScreenTest {
         composeTestRule.onNodeWithText("Completed").assertExists()
         composeTestRule.onNodeWithText("Payment: Pending / Review").assertExists()
         composeTestRule.onNodeWithText("Go Offline & Finish").assertExists().assertIsEnabled().performClick()
-        assertEquals(listOf(DriverTripUiAction.DriverGoOffline), actions)
+        assertEquals(1, actions.size)
+        org.junit.Assert.assertTrue(actions[0] is DriverTripUiAction.DriverGoOffline)
         assertEquals(true, navigatedBack)
     }
 

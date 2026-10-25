@@ -74,6 +74,19 @@ class FixtureTripRepository(
             )
         }
 
+        // Optimistic concurrency control (OCC) version check
+        if (current.statusVersion != expectedVersion) {
+            return Result.failure(
+                AppErrorException(
+                    AppError.Conflict(
+                        message = "Version conflict: expected $expectedVersion but found ${current.statusVersion}",
+                        resourceId = tripId,
+                        retryDirective = RetryDirective.REFRESH_RESOURCE
+                    )
+                )
+            )
+        }
+
         if (current.state != "READY_TO_START" || !current.isPaymentAuthorized) {
             return Result.failure(
                 AppErrorException(AppError.Conflict("Trip is not in READY_TO_START or payment is unauthorized", tripId, RetryDirective.REFRESH_RESOURCE))
@@ -109,6 +122,19 @@ class FixtureTripRepository(
         if (current.assignedDriverId != driverId || current.reservationId != reservationId) {
             return Result.failure(
                 AppErrorException(AppError.Conflict("CompleteTrip assignment mismatch", tripId, RetryDirective.REFRESH_RESOURCE))
+            )
+        }
+
+        // Optimistic concurrency control (OCC) version check
+        if (current.statusVersion != expectedVersion) {
+            return Result.failure(
+                AppErrorException(
+                    AppError.Conflict(
+                        message = "Version conflict: expected $expectedVersion but found ${current.statusVersion}",
+                        resourceId = tripId,
+                        retryDirective = RetryDirective.REFRESH_RESOURCE
+                    )
+                )
             )
         }
 

@@ -28,21 +28,28 @@ import kotlinx.coroutines.launch
  * - UNKNOWN outcomes trigger canonical state reconciliation, never blind re-execution (docs/01 §6.13).
  * - COMPLETED is terminal for physical ride; payment capture settlement cannot roll back completion (RHI-023).
  * - Tracking stays active throughout RESERVED and ON_TRIP, and cleanly halts on OFFLINE (D-W10-09, D-W10-10).
+ * - Mutations are protected with synchronous in-flight guards against duplicate/concurrent taps.
  */
 class DriverTripViewModel(
     val tripId: String,
-    val driverId: String,
-    val reservationId: String,
+    driverId: String = "",
+    reservationId: String = "",
     private val tripRepository: TripRepository,
     private val driverRepository: DriverRepository? = null,
     private val trackingCoordinator: DriverTrackingCoordinator? = null
 ) : ViewModel() {
+
+    var driverId: String = driverId
+        private set
+    var reservationId: String = reservationId
+        private set
 
     private val _uiState = MutableStateFlow<DriverTripUiState>(DriverTripUiState.Loading)
     val uiState: StateFlow<DriverTripUiState> = _uiState.asStateFlow()
 
     private var currentPickupVerification: PickupVerificationState = PickupVerificationState.Unverified
     private var lastKnownSnapshot: TripSnapshot? = null
+    private var isMutating: Boolean = false
 
     val canStartTrip: Boolean
         get() {
@@ -65,33 +72,60 @@ class DriverTripViewModel(
             DriverTripUiAction.CompleteRide -> completeRide()
             DriverTripUiAction.Refresh -> loadTrip()
             DriverTripUiAction.ReconcileUnknown -> reconcileUnknown()
-            DriverTripUiAction.DriverGoOffline -> driverGoOffline()
+            is DriverTripUiAction.DriverGoOffline -> driverGoOffline(action.onComplete)
             is DriverTripUiAction.VerifyPickupMock -> verifyPickup(action.challengeId)
         }
     }
 
+    private suspend fun resolveDriverIdentity(trip: TripSnapshot? = null) {
+        if (driverId.isBlank() && driverRepository != null) {
+            val state = driverRepository.getDriverState().getOrNull()
+            if (state != null) {
+                driverId = state.driverId
+                if (reservationId.isBlank()) {
+                    reservationId = state.currentReservationId ?: trip?.reservationId ?: ""
+                }
+            }
+        }
+        if (reservationId.isBlank() && trip != null && (driverId.isBlank() || trip.assignedDriverId == driverId)) {
+            if (driverId.isBlank() && trip.assignedDriverId != null) {
+                driverId = trip.assignedDriverId ?: ""
+            }
+            reservationId = trip.reservationId ?: ""
+        }
+    }
+
     private fun loadTrip() {
+        if (isMutating) return
+        isMutating = true
         _uiState.value = DriverTripUiState.Loading
         viewModelScope.launch {
-            tripRepository.getTripById(tripId).fold(
-                onSuccess = { snapshot ->
-                    if (snapshot == null) {
-                        _uiState.value = DriverTripUiState.Error("Active trip not found on dispatch authority.")
-                    } else {
-                        lastKnownSnapshot = snapshot
-                        mapSnapshotToUiState(snapshot)
+            try {
+                resolveDriverIdentity()
+                tripRepository.getTripById(tripId).fold(
+                    onSuccess = { snapshot ->
+                        if (snapshot == null) {
+                            _uiState.value = DriverTripUiState.Error("Active trip not found on dispatch authority.")
+                        } else {
+                            resolveDriverIdentity(snapshot)
+                            lastKnownSnapshot = snapshot
+                            mapSnapshotToUiState(snapshot)
+                        }
+                    },
+                    onFailure = { error ->
+                        _uiState.value = DriverTripUiState.Error(error.message ?: "Failed to load trip state.")
                     }
-                },
-                onFailure = { error ->
-                    _uiState.value = DriverTripUiState.Error(error.message ?: "Failed to load trip state.")
-                }
-            )
+                )
+            } finally {
+                isMutating = false
+            }
         }
     }
 
     fun startRide() {
         val snapshot = lastKnownSnapshot ?: return
-        if (!canStartTrip) return
+        if (isMutating || !canStartTrip) return
+        isMutating = true
 
         val challengeId = (currentPickupVerification as? PickupVerificationState.Verified)?.challengeId
         _uiState.value = DriverTripUiState.Starting(
@@ -100,67 +134,84 @@ class DriverTripViewModel(
         )
 
         viewModelScope.launch {
-            tripRepository.startTrip(
-                tripId = tripId,
-                expectedVersion = snapshot.statusVersion,
-                driverId = driverId,
-                reservationId = reservationId,
-                pickupChallengeId = challengeId
-            ).fold(
-                onSuccess = { updated ->
-                    lastKnownSnapshot = updated
-                    mapSnapshotToUiState(updated)
-                },
-                onFailure = { error ->
-                    handleMutationFailure(error, pendingAction = "START")
-                }
-            )
+            try {
+                tripRepository.startTrip(
+                    tripId = tripId,
+                    expectedVersion = snapshot.statusVersion,
+                    driverId = driverId,
+                    reservationId = reservationId,
+                    pickupChallengeId = challengeId
+                ).fold(
+                    onSuccess = { updated ->
+                        lastKnownSnapshot = updated
+                        mapSnapshotToUiState(updated)
+                    },
+                    onFailure = { error ->
+                        handleMutationFailure(error, pendingAction = "START")
+                    }
+                )
+            } finally {
+                isMutating = false
+            }
         }
     }
 
     fun completeRide() {
         val snapshot = lastKnownSnapshot ?: return
-        if (snapshot.state != "IN_PROGRESS") return
+        if (isMutating || snapshot.state != "IN_PROGRESS") return
+        isMutating = true
 
         _uiState.value = DriverTripUiState.Completing(
             trip = DriverTripUiState.ActiveDriverTripInfo.fromDomain(snapshot)
         )
 
         viewModelScope.launch {
-            tripRepository.completeTrip(
-                tripId = tripId,
-                expectedVersion = snapshot.statusVersion,
-                driverId = driverId,
-                reservationId = reservationId
-            ).fold(
-                onSuccess = { updated ->
-                    lastKnownSnapshot = updated
-                    mapSnapshotToUiState(updated)
-                },
-                onFailure = { error ->
-                    handleMutationFailure(error, pendingAction = "COMPLETE")
-                }
-            )
+            try {
+                tripRepository.completeTrip(
+                    tripId = tripId,
+                    expectedVersion = snapshot.statusVersion,
+                    driverId = driverId,
+                    reservationId = reservationId
+                ).fold(
+                    onSuccess = { updated ->
+                        lastKnownSnapshot = updated
+                        mapSnapshotToUiState(updated)
+                    },
+                    onFailure = { error ->
+                        handleMutationFailure(error, pendingAction = "COMPLETE")
+                    }
+                )
+            } finally {
+                isMutating = false
+            }
         }
     }
 
     private fun reconcileUnknown() {
+        if (isMutating) return
+        isMutating = true
         _uiState.value = DriverTripUiState.Loading
         viewModelScope.launch {
-            // Reconcile by reading canonical state, NEVER by blindly re-issuing mutations (docs/01 §6.13)
-            tripRepository.getTripById(tripId).fold(
-                onSuccess = { snapshot ->
-                    if (snapshot != null) {
-                        lastKnownSnapshot = snapshot
-                        mapSnapshotToUiState(snapshot)
-                    } else {
-                        _uiState.value = DriverTripUiState.Error("Failed to reconcile trip with dispatch authority.")
+            try {
+                resolveDriverIdentity()
+                // Reconcile by reading canonical state, NEVER by blindly re-issuing mutations (docs/01 §6.13)
+                tripRepository.getTripById(tripId).fold(
+                    onSuccess = { snapshot ->
+                        if (snapshot != null) {
+                            resolveDriverIdentity(snapshot)
+                            lastKnownSnapshot = snapshot
+                            mapSnapshotToUiState(snapshot)
+                        } else {
+                            _uiState.value = DriverTripUiState.Error("Failed to reconcile trip with dispatch authority.")
+                        }
+                    },
+                    onFailure = { error ->
+                        _uiState.value = DriverTripUiState.Error("Reconciliation failed: ${error.message}")
                     }
-                },
-                onFailure = { error ->
-                    _uiState.value = DriverTripUiState.Error("Reconciliation failed: ${error.message}")
-                }
-            )
+                )
+            } finally {
+                isMutating = false
+            }
         }
     }
 
@@ -175,10 +226,18 @@ class DriverTripViewModel(
         }
     }
 
-    private fun driverGoOffline() {
+    fun driverGoOffline(onComplete: () -> Unit = {}) {
+        if (isMutating) return
+        isMutating = true
+        // Synchronously stop tracking to prevent leaking FGS/location updates during navigation
+        trackingCoordinator?.stopTracking()
         viewModelScope.launch {
-            driverRepository?.goOffline()
-            trackingCoordinator?.stopTracking()
+            try {
+                driverRepository?.goOffline()
+            } finally {
+                isMutating = false
+                onComplete()
+            }
         }
     }
 
@@ -229,17 +288,16 @@ class DriverTripViewModel(
                 )
             }
             "COMPLETED" -> {
-                // Truthful payment presentation (D-W10-08)
-                val paymentState = if (snapshot.isPaymentAuthorized) {
-                    PaymentReceiptState.Captured("op-${snapshot.tripId}", snapshot.lastUpdatedAt)
-                } else {
-                    PaymentReceiptState.PendingReview("op-${snapshot.tripId}", "Capture pending review")
-                }
+                // Truthful payment presentation (D-W10-08): Payment capture is downstream asynchronous Saga step
+                val paymentState = PaymentReceiptState.PendingReview(
+                    operationKey = "settlement-${snapshot.tripId}",
+                    reason = "Payment capture pending settlement"
+                )
                 _uiState.value = DriverTripUiState.Completed(
                     trip = info,
                     paymentState = paymentState,
                     rideCompletionText = "Trip complete",
-                    paymentStatusText = if (paymentState is PaymentReceiptState.Captured) "Payment captured" else "Payment pending/review"
+                    paymentStatusText = "Payment pending/review"
                 )
             }
             else -> {
@@ -254,9 +312,9 @@ class DriverTripViewModel(
     companion object {
         fun provideFactory(
             tripId: String,
-            driverId: String,
-            reservationId: String,
             tripRepository: TripRepository,
+            driverId: String = "",
+            reservationId: String = "",
             driverRepository: DriverRepository? = null,
             trackingCoordinator: DriverTrackingCoordinator? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
@@ -274,4 +332,3 @@ class DriverTripViewModel(
         }
     }
 }
-

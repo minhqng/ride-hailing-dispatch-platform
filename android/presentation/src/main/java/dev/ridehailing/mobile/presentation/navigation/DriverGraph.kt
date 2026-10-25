@@ -39,7 +39,8 @@ fun NavGraphBuilder.driverNavGraph(
     driverOfferViewModelFactory: (@Composable (String) -> DriverOfferViewModel)? = null,
     driverTripViewModelFactory: (@Composable (String) -> DriverTripViewModel)? = null,
     onNavigateToTrip: (String) -> Unit = {},
-    onSessionEnded: () -> Unit = {}
+    onSessionEnded: () -> Unit = {},
+    onNavigateBack: () -> Unit = {}
 ) {
     navigation<DriverGraph>(
         startDestination = DriverHome
@@ -67,7 +68,10 @@ fun NavGraphBuilder.driverNavGraph(
             val route = backStackEntry.toRoute<DriverTrip>()
             val factory = driverTripViewModelFactory
             if (factory != null) {
-                DriverTripScreen(viewModel = factory(route.tripId))
+                DriverTripScreen(
+                    viewModel = factory(route.tripId),
+                    onNavigateBack = onNavigateBack
+                )
             } else {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = "Driver Trip: ${route.tripId}")
