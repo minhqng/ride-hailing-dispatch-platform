@@ -4,5 +4,9 @@
         <activity
             android:name="dev.ridehailing.mobile.presentation.rider.home.RiderHomeLifecycleTestActivity"
             android:exported="false" />
+        <activity
+            android:name="dev.ridehailing.mobile.presentation.rider.home.RiderHomeInPlaceResizeTestActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|navigation" />
     </application>
 </manifest>

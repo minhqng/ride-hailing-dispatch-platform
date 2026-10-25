@@ -12,5 +12,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- D-W09-09 debug-only probe. Exported so adb shell can seed and
+             relaunch it; release builds do not contain this source set. -->
+        <activity
+            android:name=".debug.ProcessKillRecoveryProbeActivity"
+            android:exported="true"
+            android:label="W09 Process-Kill Probe"
+            android:theme="@style/Theme.RideHailing" />
     </application>
 </manifest>
