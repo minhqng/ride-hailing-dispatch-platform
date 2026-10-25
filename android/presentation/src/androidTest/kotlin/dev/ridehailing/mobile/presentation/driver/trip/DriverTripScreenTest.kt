@@ -1,0 +1,129 @@
+package dev.ridehailing.mobile.presentation.driver.trip
+
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
+import dev.ridehailing.mobile.domain.trip.PickupVerificationState
+import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+/**
+ * Instrumented UI tests for [DriverTripScreenContent] (D-W10-01 through D-W10-08).
+ * Tests rendering, action routing, and distinct lifecycle presentation on an Android device/emulator.
+ */
+class DriverTripScreenTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val sampleTrip = DriverTripUiState.ActiveDriverTripInfo(
+        tripId = "trip-w10-proof",
+        statusVersion = 1L,
+        state = "READY_TO_START",
+        matchingRound = 1,
+        assignedDriverId = "driver-123",
+        reservationId = "res-456",
+        isPaymentAuthorized = true,
+        fareAmountMinor = 150000L,
+        fareCurrency = "VND",
+        pickup = GeoPoint(10.762622, 106.660172),
+        dropoff = GeoPoint(10.776889, 106.700806),
+        createdAt = "2026-10-25T10:00:00Z",
+        lastUpdatedAt = "2026-10-25T10:05:00Z"
+    )
+
+    @Test
+    fun readyToStart_showsStartButtonAndTripDetails() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.ReadyToStart(
+                        trip = sampleTrip,
+                        pickupVerificationState = PickupVerificationState.Verified("verified", "")
+                    ),
+                    canStart = true,
+                    onAction = { actions.add(it) }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Ready to Start").assertExists()
+        composeTestRule.onNodeWithText("Trip: trip-w10-proof").assertExists()
+        composeTestRule.onNodeWithText("Start Ride").assertExists().assertIsEnabled().performClick()
+        assertEquals(listOf(DriverTripUiAction.StartRide), actions)
+    }
+
+    @Test
+    fun inProgress_showsCompleteButtonAndTrackingIndicator() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.InProgress(
+                        trip = sampleTrip
+                    ),
+                    canStart = false,
+                    onAction = { actions.add(it) }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Ride In Progress").assertExists()
+        composeTestRule.onNodeWithText("Foreground location tracking is active.").assertExists()
+        composeTestRule.onNodeWithText("Complete Ride").assertExists().assertIsEnabled().performClick()
+        assertEquals(listOf(DriverTripUiAction.CompleteRide), actions)
+    }
+
+    @Test
+    fun completed_showsTerminalSummaryAndReceiptNotice() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        var navigatedBack = false
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.Completed(
+                        trip = sampleTrip,
+                        paymentState = PaymentReceiptState.PendingReview("pending", "Settlement in progress")
+                    ),
+                    canStart = false,
+                    onAction = { actions.add(it) },
+                    onNavigateBack = { navigatedBack = true }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Completed").assertExists()
+        composeTestRule.onNodeWithText("Payment: Pending / Review").assertExists()
+        composeTestRule.onNodeWithText("Go Offline & Finish").assertExists().assertIsEnabled().performClick()
+        assertEquals(listOf(DriverTripUiAction.DriverGoOffline), actions)
+        assertEquals(true, navigatedBack)
+    }
+
+    @Test
+    fun unknownOutcome_showsReconciliationNotice() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.UnknownOutcome(
+                        message = "Network timeout during start",
+                        pendingAction = "START"
+                    ),
+                    canStart = false,
+                    onAction = { actions.add(it) }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Unknown Outcome").assertExists()
+        composeTestRule.onNodeWithText("Network timeout during start").assertExists()
+        composeTestRule.onNodeWithText("Reconcile Status").assertExists().assertIsEnabled().performClick()
+        assertEquals(listOf(DriverTripUiAction.ReconcileUnknown), actions)
+    }
+}
