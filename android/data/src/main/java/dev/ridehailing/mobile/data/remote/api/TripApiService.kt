@@ -18,6 +18,13 @@ import retrofit2.http.Path
 @kotlinx.serialization.Serializable
 data class CancelTripRequestDto(val expectedVersion: Long)
 
+@kotlinx.serialization.Serializable
+data class UnableToPickupRequestDto(
+    val expectedVersion: Long,
+    val reservationId: String,
+    val matchingRound: Int
+)
+
 interface TripApiService {
     @POST("rides/{tripId}/cancel")
     suspend fun cancelTrip(@Path("tripId") tripId: String,
@@ -33,5 +40,11 @@ interface TripApiService {
     suspend fun createRide(
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body body: CreateRideRequestDto
+    ): Response<TripSnapshotDto>
+
+    @POST("rides/{tripId}/unable-to-pickup")
+    suspend fun reportUnableToPickup(
+        @Path("tripId") tripId: String,
+        @Body body: UnableToPickupRequestDto
     ): Response<TripSnapshotDto>
 }

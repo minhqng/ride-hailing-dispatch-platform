@@ -31,6 +31,9 @@ class FixtureTripRepository(
     private val _recordedCreateRides = mutableListOf<RecordedCreateRide>()
     val recordedCreateRides: List<RecordedCreateRide> = _recordedCreateRides
 
+    private var lastSupersededDriverId: String? = null
+    private var lastSupersededReservationId: String? = null
+
     override suspend fun getActiveTrip(): Result<TripSnapshot?> {
         return Result.success(fixtureSnapshot)
     }
@@ -148,6 +151,85 @@ class FixtureTripRepository(
             state = "COMPLETED",
             statusVersion = current.statusVersion + 1L
         )
+        fixtureSnapshot = updated
+        return Result.success(updated)
+    }
+
+    override suspend fun reportUnableToPickup(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String,
+        matchingRound: Int
+    ): Result<TripSnapshot> {
+        val current = fixtureSnapshot ?: return Result.failure(
+            AppErrorException(AppError.Conflict("Trip not found", tripId, RetryDirective.REFRESH_RESOURCE))
+        )
+        if (current.tripId != tripId) {
+            return Result.failure(AppErrorException(AppError.Conflict("Trip not found", tripId, RetryDirective.REFRESH_RESOURCE)))
+        }
+
+        // Idempotent duplicate replay (RHI-006): If already RECOVERING, only original driver/reservation can replay
+        if (current.state == "RECOVERING") {
+            if (lastSupersededDriverId == driverId && lastSupersededReservationId == reservationId) {
+                return Result.success(current)
+            }
+            return Result.failure(
+                AppErrorException(AppError.Conflict("Intruder cannot replay ReportUnableToPickup on recovering trip", tripId, RetryDirective.REFRESH_RESOURCE))
+            )
+        }
+
+        // Matching round check
+        if (current.matchingRound != matchingRound) {
+            return Result.failure(
+                AppErrorException(AppError.Conflict("Matching round mismatch: expected ${current.matchingRound} but got $matchingRound", tripId, RetryDirective.REFRESH_RESOURCE))
+            )
+        }
+
+        // Assignment fencing (RHI-003, RHI-005, RHI-028)
+        if (current.assignedDriverId != driverId || current.reservationId == null || current.reservationId != reservationId) {
+            return Result.failure(
+                AppErrorException(AppError.Conflict("ReportUnableToPickup assignment mismatch", tripId, RetryDirective.REFRESH_RESOURCE))
+            )
+        }
+
+        // Optimistic concurrency control (OCC) version check
+        if (current.statusVersion != expectedVersion) {
+            return Result.failure(
+                AppErrorException(
+                    AppError.Conflict(
+                        message = "Version conflict: expected $expectedVersion but found ${current.statusVersion}",
+                        resourceId = tripId,
+                        retryDirective = RetryDirective.REFRESH_RESOURCE
+                    )
+                )
+            )
+        }
+
+        // Allowed only in eligible pre-start states (DRIVER_ACCEPTED, READY_TO_START)
+        if (current.state != "DRIVER_ACCEPTED" && current.state != "READY_TO_START") {
+            return Result.failure(
+                AppErrorException(
+                    AppError.Conflict(
+                        message = "Trip is in state '${current.state}'; Rescue is allowed only in pre-start states.",
+                        resourceId = tripId,
+                        retryDirective = RetryDirective.REFRESH_RESOURCE
+                    )
+                )
+            )
+        }
+
+        // Canonical Ride Rescue transition (RHI-026..RHI-030):
+        // Preserves the SAME tripId and frozen FareSnapshot (RHI-026)
+        // Assignment is released, matching round preserved until server concludes release
+        val updated = current.copy(
+            state = "RECOVERING",
+            assignedDriverId = null,
+            reservationId = null,
+            statusVersion = current.statusVersion + 1L
+        )
+        lastSupersededDriverId = driverId
+        lastSupersededReservationId = reservationId
         fixtureSnapshot = updated
         return Result.success(updated)
     }

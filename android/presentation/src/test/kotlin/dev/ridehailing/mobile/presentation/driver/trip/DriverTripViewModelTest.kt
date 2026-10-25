@@ -57,8 +57,8 @@ class DriverTripViewModelTest {
         state: String = "READY_TO_START",
         version: Long = 10L,
         isPaymentAuthorized: Boolean = true,
-        driverId: String = "driver-101",
-        reservationId: String = "res-101"
+        driverId: String? = "driver-101",
+        reservationId: String? = "res-101"
     ) = TripSnapshot(
         tripId = "trip-w10",
         state = state,
@@ -140,6 +140,37 @@ class DriverTripViewModelTest {
             val current = snapshot ?: return Result.failure(AppErrorException(AppError.Conflict("Not found", tripId)))
             if (current.state == "COMPLETED") return Result.success(current)
             val updated = current.copy(state = "COMPLETED", statusVersion = current.statusVersion + 1L)
+            snapshot = updated
+            return Result.success(updated)
+        }
+
+        var rescueCalls = 0
+        var failNextRescueWithUnknown = false
+        var failNextRescueWithConflict = false
+
+        override suspend fun reportUnableToPickup(
+            tripId: String,
+            expectedVersion: Long,
+            driverId: String,
+            reservationId: String,
+            matchingRound: Int
+        ): Result<TripSnapshot> {
+            rescueCalls++
+            if (failNextRescueWithUnknown) {
+                failNextRescueWithUnknown = false
+                return Result.failure(AppErrorException(AppError.UnknownOutcome("Network timeout during rescue", tripId)))
+            }
+            if (failNextRescueWithConflict) {
+                failNextRescueWithConflict = false
+                return Result.failure(AppErrorException(AppError.Conflict("Reservation superseded", tripId)))
+            }
+            val current = snapshot ?: return Result.failure(AppErrorException(AppError.Conflict("Not found", tripId)))
+            val updated = current.copy(
+                state = "RECOVERING",
+                statusVersion = current.statusVersion + 1L,
+                assignedDriverId = null,
+                reservationId = null
+            )
             snapshot = updated
             return Result.success(updated)
         }
@@ -481,6 +512,259 @@ class DriverTripViewModelTest {
         viewModel.onAction(DriverTripUiAction.DriverGoOffline())
         advanceUntilIdle()
 
+        assertTrue(trackingCoordinator.trackingState.value is TrackingState.Stopped)
+    }
+
+    @Test
+    fun `canReportUnableToPickup is true in pre-start states DRIVER_ACCEPTED and READY_TO_START (D-W11-01)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("DRIVER_ACCEPTED", 10L, false))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.canReportUnableToPickup)
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Accepted)
+
+        // Now test READY_TO_START
+        tripRepo.snapshot = sampleTrip("READY_TO_START", 10L, true)
+        viewModel.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.canReportUnableToPickup)
+        assertTrue(viewModel.uiState.value is DriverTripUiState.ReadyToStart)
+    }
+
+    @Test
+    fun `canReportUnableToPickup is false in IN_PROGRESS, COMPLETED, or when identity mismatched (D-W11-01)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        assertFalse(viewModel.canReportUnableToPickup)
+
+        // Completed
+        tripRepo.snapshot = sampleTrip("COMPLETED", 12L, true)
+        viewModel.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.canReportUnableToPickup)
+
+        // Mismatched driver
+        tripRepo.snapshot = sampleTrip("READY_TO_START", 10L, true, driverId = "other-driver")
+        viewModel.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.canReportUnableToPickup)
+    }
+
+    @Test
+    fun `RequestUnableToPickup opens confirmation and Dismiss closes it without mutation (D-W11-02)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        var state = viewModel.uiState.value as DriverTripUiState.ReadyToStart
+        assertFalse(state.showUnableConfirmation)
+
+        // Request opens confirmation
+        viewModel.onAction(DriverTripUiAction.RequestUnableToPickup)
+        state = viewModel.uiState.value as DriverTripUiState.ReadyToStart
+        assertTrue(state.showUnableConfirmation)
+
+        // Dismiss closes confirmation without dispatching mutation
+        viewModel.onAction(DriverTripUiAction.DismissUnableToPickupConfirmation)
+        state = viewModel.uiState.value as DriverTripUiState.ReadyToStart
+        assertFalse(state.showUnableConfirmation)
+        assertEquals(0, tripRepo.rescueCalls)
+    }
+
+    @Test
+    fun `ConfirmUnableToPickup executes rescue mutation and transitions to Superseded (D-W11-03, D-W11-04)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        advanceUntilIdle()
+
+        assertEquals(1, tripRepo.rescueCalls)
+        val state = viewModel.uiState.value
+        assertTrue("Expected Superseded but was $state", state is DriverTripUiState.Superseded)
+        val superseded = state as DriverTripUiState.Superseded
+        assertEquals("trip-w10", superseded.trip.tripId)
+        assertTrue(superseded.reason.contains("recovery"))
+    }
+
+    @Test
+    fun `ConfirmUnableToPickup enforces anti-double-tap fencing (D-W11-02)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        // Call twice consecutively before advanceUntilIdle
+        viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        advanceUntilIdle()
+
+        // Only one mutation call dispatched
+        assertEquals(1, tripRepo.rescueCalls)
+    }
+
+    @Test
+    fun `ConfirmUnableToPickup immediately invalidates local pickup verification (D-W11-06)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        // Set test pickup verification
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-101", "2026-10-25T10:00:00Z"))
+        assertTrue(viewModel.canStartTrip)
+
+        viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        advanceUntilIdle()
+
+        // In Superseded state, verification is cleared and cannot start trip
+        assertFalse(viewModel.canStartTrip)
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Superseded)
+    }
+
+    @Test
+    fun `superseded driver cannot start ride and has mutation controls removed (D-W11-04, D-W11-08)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("RECOVERING", 11L, true, driverId = null, reservationId = null))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        // Automatically maps canonical RECOVERING to Superseded
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Superseded)
+        assertFalse(viewModel.canStartTrip)
+        assertFalse(viewModel.canReportUnableToPickup)
+
+        // Attempting start or complete has zero effect
+        viewModel.startRide()
+        viewModel.completeRide()
+        advanceUntilIdle()
+
+        assertEquals(0, tripRepo.startCalls)
+        assertEquals(0, tripRepo.completeCalls)
+    }
+
+    @Test
+    fun `Rescue unknown outcome maps to UnknownOutcome and ReconcileUnknown refetches canonical state (D-W11-07)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        tripRepo.failNextRescueWithUnknown = true
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        advanceUntilIdle()
+
+        // Must transition to UnknownOutcome, NOT blindly replay mutation
+        val state = viewModel.uiState.value
+        assertTrue("Expected UnknownOutcome but was $state", state is DriverTripUiState.UnknownOutcome)
+        val unknown = state as DriverTripUiState.UnknownOutcome
+        assertEquals("REPORT_UNABLE_TO_PICKUP", unknown.pendingAction)
+
+        // Reconcile unknown refetches canonical state
+        tripRepo.snapshot = sampleTrip("RECOVERING", 11L, true, driverId = null, reservationId = null)
+        val getCallsBefore = tripRepo.getByIdCalls
+        viewModel.onAction(DriverTripUiAction.ReconcileUnknown)
+        advanceUntilIdle()
+
+        assertTrue(tripRepo.getByIdCalls > getCallsBefore)
+        assertEquals(1, tripRepo.rescueCalls) // NO replay of rescue!
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Superseded)
+    }
+
+    @Test
+    fun `Rescue conflict maps to Conflict state (D-W11-08)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        tripRepo.failNextRescueWithConflict = true
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue("Expected Conflict but was $state", state is DriverTripUiState.Conflict)
+        val conflict = state as DriverTripUiState.Conflict
+        assertTrue(conflict.message.contains("superseded"))
+    }
+
+    @Test
+    fun `AcknowledgeSuperseded stops tracking and invokes completion callback (D-W11-04)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("RECOVERING", 11L, true, driverId = null, reservationId = null))
+        val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
+        trackingCoordinator.startTracking(this)
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo(),
+            trackingCoordinator = trackingCoordinator
+        )
+        advanceUntilIdle()
+
+        var callbackInvoked = false
+        viewModel.onAction(DriverTripUiAction.AcknowledgeSuperseded(onComplete = { callbackInvoked = true }))
+        advanceUntilIdle()
+
+        assertTrue(callbackInvoked)
         assertTrue(trackingCoordinator.trackingState.value is TrackingState.Stopped)
     }
 }

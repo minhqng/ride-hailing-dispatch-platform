@@ -56,13 +56,15 @@ sealed interface DriverTripUiState {
     data class Accepted(
         val trip: ActiveDriverTripInfo,
         val pickupVerificationState: PickupVerificationState = PickupVerificationState.Unverified,
-        val isRefreshing: Boolean = false
+        val isRefreshing: Boolean = false,
+        val showUnableConfirmation: Boolean = false
     ) : DriverTripUiState
 
     data class ReadyToStart(
         val trip: ActiveDriverTripInfo,
         val pickupVerificationState: PickupVerificationState = PickupVerificationState.Unverified,
-        val isRefreshing: Boolean = false
+        val isRefreshing: Boolean = false,
+        val showUnableConfirmation: Boolean = false
     ) : DriverTripUiState
 
     data class Starting(
@@ -79,6 +81,15 @@ sealed interface DriverTripUiState {
 
     data class Completing(
         val trip: ActiveDriverTripInfo
+    ) : DriverTripUiState
+
+    data class ReportingUnableToPickup(
+        val trip: ActiveDriverTripInfo
+    ) : DriverTripUiState
+
+    data class Superseded(
+        val trip: ActiveDriverTripInfo,
+        val reason: String = "Ride entered recovery. You are no longer assigned to this trip."
     ) : DriverTripUiState
 
     data class Completed(

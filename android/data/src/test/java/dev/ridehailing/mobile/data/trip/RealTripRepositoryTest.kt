@@ -22,6 +22,7 @@ class RealTripRepositoryTest {
         override suspend fun getActiveTrip() = throw NotImplementedError()
         override suspend fun getTripById(tripId: String) = throw NotImplementedError()
         override suspend fun createRide(idempotencyKey: String, body: CreateRideRequestDto) = throw NotImplementedError()
+        override suspend fun reportUnableToPickup(tripId: String, body: dev.ridehailing.mobile.data.remote.api.UnableToPickupRequestDto) = throw NotImplementedError()
     }
 
     private val repository = RealTripRepository(mockService)
@@ -56,6 +57,23 @@ class RealTripRepositoryTest {
         assertTrue(error is AppError.Terminal)
         assertEquals(RetryDirective.DO_NOT_RETRY, (error as AppError.Terminal).retryDirective)
         assertTrue(error.message.contains("not yet published"))
+    }
+
+    @Test
+    fun reportUnableToPickup_failsClosedWithTerminalError() = runTest {
+        val result = repository.reportUnableToPickup(
+            tripId = "trip-backend-test",
+            expectedVersion = 2L,
+            driverId = "driver-1",
+            reservationId = "res-1",
+            matchingRound = 1
+        )
+
+        assertTrue(result.isFailure)
+        val error = (result.exceptionOrNull() as? AppErrorException)?.error
+        assertTrue(error is AppError.Terminal)
+        assertEquals(RetryDirective.DO_NOT_RETRY, (error as AppError.Terminal).retryDirective)
+        assertTrue(error.message.contains("ReportUnableToPickup endpoint is not yet published"))
     }
 }
 
