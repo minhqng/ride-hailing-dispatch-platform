@@ -9,6 +9,7 @@ public sealed class TripCleanupIntent
     public string Identity { get; set; } = "";    // reservationId "D" or paymentOperationKey
     public string? DriverId { get; set; }
     public int MatchingRound { get; set; }
+    public DateTime? ConfirmedAt { get; set; }
     public DateTime CreatedAt { get; set; }
 
     // Execution columns . They belong to the cleanup
