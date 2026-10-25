@@ -109,13 +109,16 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         return (trip, operationId, lineage);
     }
 
-    private async Task<Snapshot> SnapshotAsync(Guid tripId)
+    private async Task<Snapshot> SnapshotAsync(Guid tripId, int? sagaRound = null)
     {
         // Keep related Outbox/cleanup/receipt queries alive for the assertions
         // that use the returned snapshot; each caller disposes it with await using.
         var db = new TripDbContext(Options);
+        var saga = sagaRound is { } round
+            ? await db.Sagas.AsNoTracking().SingleOrDefaultAsync(x => x.TripId == tripId && x.MatchingRound == round)
+            : await db.Sagas.AsNoTracking().SingleOrDefaultAsync(x => x.TripId == tripId);
         return new(TripMapper.ToDomain(await db.Trips.AsNoTracking().SingleAsync(x => x.TripId == tripId)),
-            await db.Sagas.AsNoTracking().SingleOrDefaultAsync(x => x.TripId == tripId), db);
+            saga, db);
     }
 
     private async Task<List<TripCleanupIntent>> VoidIntentsAsync(TripDbContext db, Guid tripId) =>
@@ -468,7 +471,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var handler = new TripMessageHandler(Options);
         await handler.HandleAsync(PaymentMessage("PaymentAuthorizationFailed", trip.TripId,
             Guid.NewGuid(), lineage.AuthKey, "AUTH_FAILED"), default);
-        await using var compensating = await SnapshotAsync(trip.TripId);
+        await using var compensating = await SnapshotAsync(trip.TripId, lineage.Round);
         var oldRelease = Assert.Single(await compensating.Db.CleanupIntents
             .Where(x => x.TripId == trip.TripId && x.Kind == "ReleaseReservation").ToListAsync());
         Assert.Equal(lineage.Reservation.ToString("D"), oldRelease.Identity);
@@ -478,7 +481,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         await handler.HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
 
-        await using var settled = await SnapshotAsync(trip.TripId);
+        await using var settled = await SnapshotAsync(trip.TripId, lineage.Round);
         Assert.Equal(TripState.DriverAccepted, settled.Trip.State);
         Assert.Equal("driver-replacement", settled.Trip.AssignedDriverId);
         Assert.Equal(replacementReservation, settled.Trip.ReservationId);

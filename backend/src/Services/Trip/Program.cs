@@ -23,7 +23,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddConfiguredRideBearer(builder.Configuration);
 builder.Services.AddAuthorizationBuilder().AddPolicy(
     "Rider", policy => policy.RequireAuthenticatedUser().RequireRole(RiderIdentity.RiderRole))
-    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole("Driver"))
+    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole))
     .AddPolicy("DriverService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "DriverService"));
 builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverAuthority");
 builder.Services.AddSingleton<DriverAuthorityClient>();
@@ -55,6 +55,7 @@ builder.Services.AddScoped<CommittedRideReader>();
 builder.Services.AddScoped<CreateRideHandler>();
 builder.Services.AddScoped<RecordDriverReservationHandler>();
 builder.Services.AddScoped<CancelTripHandler>();
+builder.Services.AddScoped<RescueTripHandler>();
 
 // Cancellation cleanup executor. Opt-in: without
 // Cleanup:Enabled nothing background starts at all. With Enable but no
@@ -122,6 +123,7 @@ app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundatio
 
 app.MapTripEndpoints();
 app.MapDriverTripEndpoints();
+app.MapDriverRideEndpoints();
 
 app.Run();
 

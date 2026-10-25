@@ -179,12 +179,18 @@ class RiderActiveTripScreenTest {
 
     @Test
     fun recovering_rendersReplacementStatusWithSameFareNote() {
-        setContent(RiderActiveTripUiState.Recovering(info()))
+        setContent(RiderActiveTripUiState.Recovering(info(
+            assignedDriverId = "driver-w05-a",
+            reservationId = "res-1"
+        )))
 
-        composeTestRule.onNodeWithText("Finding replacement").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Finding a replacement driver…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang tìm tài xế").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang tìm tài xế thay thế").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Trip ID: trip-ui-1").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Tài xế trước: driver-w05-a").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Fare: 185000 VND").assertIsDisplayed()
         composeTestRule
-            .onNodeWithText("Same ride, same fare — no new booking is needed.")
+            .onNodeWithText("Cùng chuyến đi, cùng giá cước — không cần đặt lại.")
             .assertIsDisplayed()
     }
 
