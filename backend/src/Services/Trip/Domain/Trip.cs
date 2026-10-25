@@ -262,7 +262,8 @@ public sealed class Trip
             throw new ArgumentException("Persisted matching progress is corrupted.");
 
         ValidateAssignmentPair(assignedDriverId, reservationId);
-        ValidatePaymentPair(isPaymentAuthorized, paymentOperationKey, assignedDriverId, reservationId);
+        ValidatePaymentPair(isPaymentAuthorized, paymentOperationKey, assignedDriverId, reservationId,
+            state, matchingRound, rescueCount);
 
         return new Trip(
             tripId, riderId, state, matchingRound, version,
@@ -1061,7 +1062,8 @@ public sealed class Trip
     }
 
     private static void ValidatePaymentPair(
-        bool isAuthorized, string? operationKey, string? driverId, Guid? reservationId)
+        bool isAuthorized, string? operationKey, string? driverId, Guid? reservationId,
+        TripState state, int matchingRound, int rescueCount)
     {
         if (!isAuthorized && operationKey is null)
         {
@@ -1080,6 +1082,14 @@ public sealed class Trip
 
         if (driverId is null || reservationId is null)
         {
+            // A successful Trip-level authorization survives Ride Rescue. Once
+            // exact old-assignment cleanup opens the next round, MATCHING has
+            // no current assignment yet, but the same payment effect remains
+            // authoritative for the unchanged Trip/Fare.
+            if (driverId is null && reservationId is null && state == TripState.Matching &&
+                rescueCount > 0 && matchingRound > 0)
+                return;
+
             throw new ArgumentException("Persisted payment authorization without an assignment is corrupted.");
         }
     }
