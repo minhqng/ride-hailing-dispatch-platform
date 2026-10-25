@@ -73,6 +73,7 @@ sealed interface DriverTripUiState {
     data class InProgress(
         val trip: ActiveDriverTripInfo,
         val driverStatus: DriverStatus = DriverStatus.ON_TRIP,
+        val trackingState: dev.ridehailing.mobile.domain.driver.TrackingState = dev.ridehailing.mobile.domain.driver.TrackingState.Stopped,
         val isRefreshing: Boolean = false
     ) : DriverTripUiState
 
@@ -82,9 +83,15 @@ sealed interface DriverTripUiState {
 
     data class Completed(
         val trip: ActiveDriverTripInfo,
-        val paymentState: PaymentReceiptState = PaymentReceiptState.Captured("settled", ""),
+        val paymentState: PaymentReceiptState = PaymentReceiptState.PendingCapture,
         val rideCompletionText: String = "Trip complete",
-        val paymentStatusText: String = if (paymentState is PaymentReceiptState.Captured) "Payment captured" else "Payment pending/review"
+        val paymentStatusText: String = when (paymentState) {
+            is PaymentReceiptState.Captured -> "Payment captured"
+            is PaymentReceiptState.PendingCapture -> "Payment pending"
+            is PaymentReceiptState.PendingReview -> "Payment pending/review"
+            is PaymentReceiptState.Failed -> "Payment failed"
+            else -> "Payment unavailable"
+        }
     ) : DriverTripUiState
 
     data class Conflict(
