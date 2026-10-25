@@ -39,18 +39,37 @@ public sealed class RecordDriverReservationHandler(DbContextOptions<TripDbContex
         try
         {
             await using var db = new TripDbContext(options);
+            await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+            // Serialize reservation evidence with cancellation before either
+            // operation creates cleanup/outbox rows. Both paths lock the Trip
+            // first, avoiding a row/outbox lock cycle while retaining exact
+            // cleanup for a reservation that loses to cancellation.
+            var rows = await db.Trips.FromSqlInterpolated(
+                $"SELECT * FROM trips WHERE trip_id = {command.TripId} FOR UPDATE")
+                .ToListAsync(cancellationToken);
+            var row = rows.SingleOrDefault();
             var repository = new TripRepository(db);
-            var trip = await repository.GetAsync(command.TripId, cancellationToken);
+            var trip = row is null ? null : TripMapper.ToDomain(row);
             if (trip?.State is TripState.Cancelled or TripState.MatchFailed)
             {
-                return await RecordCleanupAsync(command, trip, nowUtc, cancellationToken);
+                await TripCleanupStore.AddAsync(db, command.TripId, "ReleaseReservation",
+                    command.ReservationId.ToString("D"), command.DriverId, command.MatchingRound,
+                    DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc), cancellationToken);
+                await db.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+                return new(RecordDriverReservationStatus.CleanupRequired, trip);
             }
             var decision = Decide(trip, command);
-            if (decision is not null) return decision;
+            if (decision is not null)
+            {
+                await tx.CommitAsync(cancellationToken);
+                return decision;
+            }
 
             trip!.RecordDriverReservation(command.DriverId, command.ReservationId,
                 command.MatchingRound, nowUtc);
             await repository.SaveAsync(trip, cancellationToken);
+            await tx.CommitAsync(cancellationToken);
             return new(RecordDriverReservationStatus.Applied, trip);
         }
         catch (TripConcurrencyConflictException)
