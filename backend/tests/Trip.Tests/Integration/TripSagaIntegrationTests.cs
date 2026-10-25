@@ -346,8 +346,10 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
     {
         var (trip, lineage) = await ReserveAndAcceptAsync();
         var handler = new TripMessageHandler(Options);
+        await using var accepted = await SnapshotAsync(trip.TripId);
+        Assert.Equal(TripState.DriverAccepted, accepted.Trip.State);
         Assert.Equal(CancelTripStatus.Cancelled,
-            (await new CancelTripHandler(Options).HandleAsync(trip.TripId, trip.RiderId, trip.Version)).Status);
+            (await new CancelTripHandler(Options).HandleAsync(trip.TripId, trip.RiderId, accepted.Trip.Version)).Status);
 
         await using var cancelled = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Cancelled, cancelled.Trip.State);
