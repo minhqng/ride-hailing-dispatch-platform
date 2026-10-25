@@ -35,4 +35,30 @@ interface TripRepository {
         dropoff: GeoPoint,
         idempotencyKey: String
     ): Result<TripSnapshot>
+
+    /**
+     * Advances Trip from READY_TO_START to IN_PROGRESS (docs/01 §6.11, RHI-022, D-W10-03).
+     * Requires valid current assignment, payment authorization, and verified pickup challenge.
+     * Duplicate call with same current assignment is idempotent (RHI-006).
+     */
+    suspend fun startTrip(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String,
+        pickupChallengeId: String? = null
+    ): Result<TripSnapshot> =
+        Result.failure(UnsupportedOperationException("StartTrip is unavailable."))
+
+    /**
+     * Advances Trip from IN_PROGRESS to COMPLETED (docs/01 §6.12, RHI-023, D-W10-06).
+     * Duplicate call with same current assignment returns canonical COMPLETED.
+     */
+    suspend fun completeTrip(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String
+    ): Result<TripSnapshot> =
+        Result.failure(UnsupportedOperationException("CompleteTrip is unavailable."))
 }
