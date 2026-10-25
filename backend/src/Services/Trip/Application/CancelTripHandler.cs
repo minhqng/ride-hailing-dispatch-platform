@@ -16,14 +16,12 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
         try
         {
             await using var db = new TripDbContext(options);
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-            // Serialize cancellation with late reservation evidence. Other writers
-            // still use the aggregate version predicate and cannot resurrect it.
-            var rows = await db.Trips.FromSqlInterpolated(
-                $"SELECT * FROM trips WHERE trip_id = {tripId} FOR UPDATE").ToListAsync(ct);
-            var row = rows.SingleOrDefault();
-            if (row is null || row.RiderId != riderId) return new(CancelTripStatus.NotFound);
-            var trip = TripMapper.ToDomain(row);
+            var repository = new TripRepository(db);
+            // Cancellation and late reservation evidence converge through the
+            // same Trip Version guard. A losing writer refetches committed truth
+            // and either retries cancellation or records exact late cleanup.
+            var trip = await repository.GetAsync(tripId, ct);
+            if (trip is null || trip.RiderId != riderId) return new(CancelTripStatus.NotFound);
             if (trip.State != TripState.Cancelled && trip.Version != expectedVersion)
                 return new(CancelTripStatus.Conflict, trip);
             if (trip.State is not (TripState.Matching or TripState.DriverReserved or
@@ -38,8 +36,7 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
             if (outcome.Compensation.PaymentVoidNeeded && await TripWorkflow.FindAsync(db, tripId, ct) is null)
                 await TripCleanupStore.AddAsync(db, tripId, "VoidAuthorization",
                     trip.PaymentOperationKey!, trip.AssignedDriverId, trip.MatchingRound, now, ct);
-            await new TripRepository(db).SaveAsync(trip, ct);
-            await tx.CommitAsync(ct);
+            await repository.SaveAsync(trip, ct);
             return new(CancelTripStatus.Cancelled, trip);
         }
         catch (Exception ex) when (ex is TripConcurrencyConflictException or TimeoutException or
