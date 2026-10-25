@@ -70,6 +70,9 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -348,7 +351,104 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.ToTable("trips", (string)null);
                 });
 
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripSaga", b =>
+                {
+                    b.Property<Guid>("SagaId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorizationKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("AuthorizationOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AuthorizationResolved")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AuthorizationSucceeded")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CancelRequested")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("CaptureKey")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("CaptureOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("CaptureResolved")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CurrentStep")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("DeadlineAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DriverId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("FailureCode")
+                        .HasColumnType("text");
+
+                    b.Property<int>("MatchingRound")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PendingOperationKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("StepVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VoidKey")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("VoidOperationId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("SagaId");
+
+                    b.HasIndex("TripId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "DeadlineAt");
+
+                    b.ToTable("trip_sagas", (string)null);
+                });
+
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripCleanupIntent", b =>
+                {
+                    b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripSaga", b =>
                 {
                     b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
                         .WithMany()

@@ -35,7 +35,7 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
             if (outcome.Compensation.DriverReleaseNeeded)
                 await TripCleanupStore.AddAsync(db, tripId, "ReleaseReservation",
                     trip.ReservationId!.Value.ToString("D"), trip.AssignedDriverId, trip.MatchingRound, now, ct);
-            if (outcome.Compensation.PaymentVoidNeeded)
+            if (outcome.Compensation.PaymentVoidNeeded && await TripWorkflow.FindAsync(db, tripId, ct) is null)
                 await TripCleanupStore.AddAsync(db, tripId, "VoidAuthorization",
                     trip.PaymentOperationKey!, trip.AssignedDriverId, trip.MatchingRound, now, ct);
             await new TripRepository(db).SaveAsync(trip, ct);

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RideHailing.Messaging;
 using Trip.Domain;
+using Trip.Application;
 using Trip.Infrastructure.Persistence;
 
 namespace Trip.Messaging;
@@ -72,6 +73,8 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
         try
         {
             await using var db = new TripDbContext(options);
+            db.IntegrationCorrelationId = envelope.CorrelationId;
+            db.IntegrationCausationId = envelope.MessageId.ToString("D");
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             // Claim first: same messageId on different Trips cannot evade dedup.
             var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -97,14 +100,27 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
             receipt.Outcome = "StaleNoOp";
             if (envelope.MessageType.StartsWith("Payment", StringComparison.Ordinal))
             {
-                // W8 has no persisted expected authorize operation. Never turn an
-                // arbitrary old payment result into READY_TO_START or a new void.
-                receipt.Outcome = "PendingWorkflow";
+                receipt.Outcome = await TripWorkflow.PaymentAsync(db, trip, envelope, fact.OperationKey!, ct);
+            }
+            else if (envelope.MessageType == "DriverReleased" &&
+                await TripWorkflow.ReleaseConfirmedAsync(db, trip, fact.DriverId!, fact.ReservationId!.Value,
+                    fact.MatchingRound!.Value, now, ct))
+            {
+                receipt.Outcome = "Applied";
             }
             else if (envelope.MessageType == "DriverReserved" && trip.State is TripState.Cancelled or TripState.MatchFailed)
             {
-                await TripCleanupStore.AddAsync(db, fact.TripId, "ReleaseReservation",
-                    fact.ReservationId!.Value.ToString("D"), fact.DriverId, fact.MatchingRound!.Value, now, ct);
+                try
+                {
+                    await TripCleanupStore.AddAsync(db, fact.TripId, "ReleaseReservation",
+                        fact.ReservationId!.Value.ToString("D"), fact.DriverId, fact.MatchingRound!.Value, now, ct);
+                }
+                catch (InvalidOperationException)
+                {
+                    // The same reservation identity under different Driver/round
+                    // lineage is a contradictory fact, not a new obligation.
+                    throw new MessageHandlingException(FailureClass.DomainConflict);
+                }
                 receipt.Outcome = "CleanupRequired";
             }
             else if (fact.MatchingRound == trip.MatchingRound && !TripStateRules.IsTerminal(trip.State))
