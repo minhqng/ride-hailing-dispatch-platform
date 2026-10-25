@@ -190,8 +190,8 @@ class DriverTripViewModelTest {
         advanceUntilIdle()
         assertEquals(0, tripRepo.startCalls)
 
-        // Verifying pickup unlocks start capability (D-W10-02)
-        viewModel.onAction(DriverTripUiAction.VerifyPickupMock("ch-sample-123"))
+        // Setting verified pickup state via test seam unlocks start capability (D-W10-02)
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-sample-123", "pin-1234"))
         advanceUntilIdle()
 
         state = viewModel.uiState.value as DriverTripUiState.ReadyToStart
@@ -215,7 +215,7 @@ class DriverTripViewModelTest {
         )
         advanceUntilIdle()
 
-        viewModel.onAction(DriverTripUiAction.VerifyPickupMock("ch-sample-123"))
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-sample-123", "pin-1234"))
         advanceUntilIdle()
 
         viewModel.startRide()
@@ -247,7 +247,7 @@ class DriverTripViewModelTest {
         assertTrue(viewModel.uiState.value is DriverTripUiState.InProgress)
 
         // Calling start on already IN_PROGRESS trip is idempotent
-        viewModel.onAction(DriverTripUiAction.VerifyPickupMock("ch-1"))
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-1", "pin-1"))
         viewModel.startRide()
         advanceUntilIdle()
 
@@ -271,7 +271,7 @@ class DriverTripViewModelTest {
         )
         advanceUntilIdle()
 
-        viewModel.onAction(DriverTripUiAction.VerifyPickupMock("ch-1"))
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-1", "pin-1"))
         advanceUntilIdle()
 
         viewModel.startRide()
@@ -317,6 +317,8 @@ class DriverTripViewModelTest {
         // D-W10-08: Truthful payment presentation
         assertEquals("Trip complete", completed.rideCompletionText)
         assertNotNull(completed.paymentState)
+        assertTrue(completed.paymentState is PaymentReceiptState.PendingCapture)
+        assertFalse(completed.paymentState.isSettled)
     }
 
     @Test
@@ -356,8 +358,100 @@ class DriverTripViewModelTest {
 
         val state = viewModel.uiState.value as DriverTripUiState.Completed
         assertEquals("COMPLETED", state.trip.state)
-        assertEquals(PaymentReceiptState.PendingReview("op-w10", "Capture confirmation pending").canonicalName,
-            PaymentReceiptState.PendingReview("op-w10", "Capture confirmation pending").canonicalName)
+        assertTrue(state.paymentState is PaymentReceiptState.PendingCapture)
+        assertFalse(state.paymentState.isSettled)
+    }
+
+    @Test
+    fun `completed trip with unauthorized payment maps truthfully to PendingReview without synthetic key`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("COMPLETED", 12L, false))
+        val driverRepo = FakeDriverRepo()
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as DriverTripUiState.Completed
+        assertEquals("COMPLETED", state.trip.state)
+        assertTrue(state.paymentState is PaymentReceiptState.PendingReview)
+        assertEquals(null, (state.paymentState as PaymentReceiptState.PendingReview).operationKey)
+    }
+
+    @Test
+    fun `unverified or failed pickup challenge strictly fails closed in startRide`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val driverRepo = FakeDriverRepo()
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+
+        // 1. Unverified initially
+        assertFalse(viewModel.canStartTrip)
+        viewModel.startRide()
+        advanceUntilIdle()
+        assertEquals(0, tripRepo.startCalls)
+
+        // 2. Failed verification
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Failed("PIN mismatch"))
+        advanceUntilIdle()
+        assertFalse(viewModel.canStartTrip)
+        viewModel.startRide()
+        advanceUntilIdle()
+        assertEquals(0, tripRepo.startCalls)
+
+        // 3. Verifying state (in-flight)
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Verifying)
+        advanceUntilIdle()
+        assertFalse(viewModel.canStartTrip)
+        viewModel.startRide()
+        advanceUntilIdle()
+        assertEquals(0, tripRepo.startCalls)
+    }
+
+    @Test
+    fun `inProgress uiState dynamically reflects tracking coordinator state`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
+        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101"))
+        val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo,
+            trackingCoordinator = trackingCoordinator
+        )
+        advanceUntilIdle()
+
+        // Initial state before tracking started: Stopped
+        var inProgress = viewModel.uiState.value as DriverTripUiState.InProgress
+        assertTrue(inProgress.trackingState is TrackingState.Stopped)
+
+        // Start tracking
+        trackingCoordinator.startTracking(this)
+        advanceUntilIdle()
+
+        inProgress = viewModel.uiState.value as DriverTripUiState.InProgress
+        assertTrue(inProgress.trackingState is TrackingState.Running)
+
+        // Stop tracking
+        trackingCoordinator.stopTracking()
+        advanceUntilIdle()
+
+        inProgress = viewModel.uiState.value as DriverTripUiState.InProgress
+        assertTrue(inProgress.trackingState is TrackingState.Stopped)
     }
 
     @Test

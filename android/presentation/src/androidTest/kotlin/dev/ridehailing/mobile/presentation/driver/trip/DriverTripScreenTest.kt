@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
 import dev.ridehailing.mobile.domain.trip.PickupVerificationState
@@ -66,7 +67,8 @@ class DriverTripScreenTest {
             RideHailingTheme {
                 DriverTripScreenContent(
                     uiState = DriverTripUiState.InProgress(
-                        trip = sampleTrip
+                        trip = sampleTrip,
+                        trackingState = TrackingState.Running("session-test-w10", 1000L)
                     ),
                     canStart = false,
                     onAction = { actions.add(it) }
@@ -75,9 +77,30 @@ class DriverTripScreenTest {
         }
 
         composeTestRule.onNodeWithText("Ride In Progress").assertExists()
-        composeTestRule.onNodeWithText("Foreground location tracking is active.").assertExists()
+        composeTestRule.onNodeWithText("Tracking: Active").assertExists()
+        composeTestRule.onNodeWithText("Foreground location tracking is actively capturing.").assertExists()
         composeTestRule.onNodeWithText("Complete Ride").assertExists().assertIsEnabled().performClick()
         assertEquals(listOf(DriverTripUiAction.CompleteRide), actions)
+    }
+
+    @Test
+    fun inProgress_whenTrackingStopped_showsWarningNotice() {
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.InProgress(
+                        trip = sampleTrip,
+                        trackingState = TrackingState.Stopped
+                    ),
+                    canStart = false,
+                    onAction = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Ride In Progress").assertExists()
+        composeTestRule.onNodeWithText("Tracking: Stopped").assertExists()
+        composeTestRule.onNodeWithText("Location tracking is not running. Driver location is not being uploaded.").assertExists()
     }
 
     @Test
@@ -99,10 +122,11 @@ class DriverTripScreenTest {
         }
 
         composeTestRule.onNodeWithText("Completed").assertExists()
-        composeTestRule.onNodeWithText("Payment: Pending / Review").assertExists()
+        composeTestRule.onNodeWithText("Payment: Pending Review").assertExists()
         composeTestRule.onNodeWithText("Go Offline & Finish").assertExists().assertIsEnabled().performClick()
         assertEquals(1, actions.size)
-        org.junit.Assert.assertTrue(actions[0] is DriverTripUiAction.DriverGoOffline)
+        val action = actions[0] as DriverTripUiAction.DriverGoOffline
+        action.onComplete.invoke()
         assertEquals(true, navigatedBack)
     }
 

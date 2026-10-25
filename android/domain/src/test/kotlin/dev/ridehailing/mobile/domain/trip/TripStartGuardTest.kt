@@ -94,5 +94,27 @@ class TripStartGuardTest {
         )
         assertFalse(result)
     }
+
+    @Test
+    fun canStart_returnsFalseWhenPickupVerificationFailed() {
+        val result = TripStartGuard.canStart(
+            trip = validSnapshot,
+            driverId = "driver-test",
+            reservationId = "res-test",
+            pickupVerificationState = PickupVerificationState.Failed("Incorrect challenge PIN")
+        )
+        assertFalse(result)
+    }
+
+    @Test
+    fun canStart_returnsFalseWhenPickupVerificationVerifying() {
+        val result = TripStartGuard.canStart(
+            trip = validSnapshot,
+            driverId = "driver-test",
+            reservationId = "res-test",
+            pickupVerificationState = PickupVerificationState.Verifying
+        )
+        assertFalse(result)
+    }
 }
 

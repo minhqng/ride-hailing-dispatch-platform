@@ -10,6 +10,7 @@ import dev.ridehailing.mobile.domain.location.LocationSample
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
+import dev.ridehailing.mobile.domain.trip.PickupVerificationState
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 import dev.ridehailing.mobile.presentation.driver.trip.DriverTripUiAction
@@ -235,7 +236,7 @@ class TwoDeviceRideLifecycleRegressionTest {
         assertFalse("Driver cannot start ride before pickup PIN challenge verification (D-W10-02, RHI-022)", driverVm.canStartTrip)
 
         // --- STAGE 3: PICKUP VERIFICATION (D-W10-02) ---
-        driverVm.onAction(DriverTripUiAction.VerifyPickupMock("pin-challenge-alpha"))
+        driverVm.setPickupVerificationForTesting(PickupVerificationState.Verified("pin-challenge-alpha", "1234"))
         advanceUntilIdle()
 
         assertTrue("Pickup verification unlocks StartTrip capability", driverVm.canStartTrip)
@@ -269,8 +270,8 @@ class TwoDeviceRideLifecycleRegressionTest {
         assertTrue("Driver sees Completed", driverState6 is DriverTripUiState.Completed)
         val completed = driverState6 as DriverTripUiState.Completed
         assertEquals("Trip complete", completed.rideCompletionText)
-        assertEquals(PaymentReceiptState.PendingReview("settlement-trip-regression-10", "").canonicalName,
-            completed.paymentState.canonicalName)
+        assertTrue("Payment state is PendingCapture without synthetic key", completed.paymentState is PaymentReceiptState.PendingCapture)
+        assertFalse("Payment is not settled yet", completed.paymentState.isSettled)
 
         // Rider observes Completed
         riderVm.onAction(dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripUiAction.Refresh)
