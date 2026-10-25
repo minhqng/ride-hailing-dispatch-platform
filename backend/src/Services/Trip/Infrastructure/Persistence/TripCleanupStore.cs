@@ -25,8 +25,12 @@ internal static class TripCleanupStore
                 "driver.release", new { TripId = tripId, DriverId = driverId, ReservationId = Guid.Parse(identity), MatchingRound = round }, now,
                 db.IntegrationCorrelationId, db.IntegrationCausationId)
             : TripOutboxMessage.Create(tripId, trip.Version, "VoidPayment", "void/" + identity,
-                "payment.VoidPayment", new { TripId = tripId, OperationKey = Trip.Application.TripWorkflow.OperationKey(tripId, "void"),
-                    AmountMinor = trip.FareAmountMinor, Currency = trip.FareCurrency, AuthorizationOperationKey = identity }, now,
+                "payment.VoidPayment", new
+                {
+                    TripId = tripId,
+                    OperationKey = Trip.Application.TripWorkflow.OperationKey(tripId, "void", round),
+                    AmountMinor = trip.FareAmountMinor, Currency = trip.FareCurrency, AuthorizationOperationKey = identity
+                }, now,
                 db.IntegrationCorrelationId, db.IntegrationCausationId);
         if (existing is null)
         {

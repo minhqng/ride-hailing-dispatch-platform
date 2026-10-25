@@ -68,7 +68,10 @@ public sealed class TripDbContext : DbContext
         {
             entity.ToTable("trip_sagas");
             entity.HasKey(x => x.SagaId);
-            entity.HasIndex(x => x.TripId).IsUnique();
+            // Ride Rescue opens a newer matching round on the same Trip while the
+            // superseded round may still be settling release/void compensation.
+            // Saga lineage is therefore per (TripId, MatchingRound), not per Trip.
+            entity.HasIndex(x => new { x.TripId, x.MatchingRound }).IsUnique();
             entity.Property(x => x.StepVersion).IsConcurrencyToken();
             entity.Property(x => x.PendingOperationKey).HasMaxLength(128);
             entity.HasIndex(x => new { x.Status, x.DeadlineAt });
@@ -136,6 +139,9 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.ReservationId).HasColumnName("reservation_id");
             entity.Property(r => r.IsPaymentAuthorized).HasColumnName("is_payment_authorized");
             entity.Property(r => r.PaymentOperationKey).HasColumnName("payment_operation_key").HasMaxLength(128);
+            // W11 Ride Rescue lineage survives process death and redelivery.
+            entity.Property(r => r.RescueCount).HasColumnName("rescue_count");
+            entity.Property(r => r.PickupContextRevokedAt).HasColumnName("pickup_context_revoked_at");
 
             // Slice-2 one-active-Rider defense (RHI-031): the database is the
             // final authority, not the application pre-check. A partial unique

@@ -72,5 +72,8 @@ public static class ErrorCodes
     public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";
     public const string ActiveTripConflict = "ACTIVE_TRIP_CONFLICT";
     public const string ActiveTripNotFound = "ACTIVE_TRIP_NOT_FOUND";
+    public const string RescueConflict = "RESCUE_CONFLICT";
+    public const string RescueLimitReached = "RESCUE_LIMIT_REACHED";
+    public const string RescueUnknown = "RESCUE_UNKNOWN";
     public const string InfrastructureError = "INFRASTRUCTURE_ERROR";
 }

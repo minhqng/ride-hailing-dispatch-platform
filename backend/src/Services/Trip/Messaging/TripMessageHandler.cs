@@ -128,9 +128,15 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                 {
                     var applied = staleDriverVersion ? false : envelope.MessageType switch
                     {
+                        // While the superseded assignment is RECOVERING, same-round
+                        // Driver facts are stale evidence. They must be consumed as
+                        // no-ops, never fall through to a state transition (RHI-028).
+                        "DriverReserved" when trip.State == TripState.Recovering => false,
                         "DriverReserved" => trip.RecordDriverReservation(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
+                        "DriverAccepted" when trip.State == TripState.Recovering => false,
                         "DriverAccepted" when trip.State == TripState.Matching => throw new MessageHandlingException(FailureClass.TransientDependency),
                         "DriverAccepted" => trip.RecordDriverAccepted(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
+                        "DriverReleased" when trip.State == TripState.Recovering => false,
                         "DriverReleased" => trip.ReturnToMatchingAfterGuardedRelease(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
                         "MatchingProgressed" => trip.RecordMatchingProgress(fact.MatchingRound.Value, fact.Stage!, fact.Status!, envelope.AggregateVersion!.Value, now),
                         _ => false

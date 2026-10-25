@@ -57,6 +57,11 @@ public sealed class TripOutbox(DbContextOptions<TripDbContext> options)
             catch (Exception ex) when (ex is IOException || ex is OperationCanceledException && !ct.IsCancellationRequested)
             { return outcome = PublishOutcome.Unknown; }
         }, timeout.Token, faults);
+        // Canonical W11 window: a positive broker confirm happened, but the
+        // durable mark-sent transition has not committed. Failing here leaves
+        // the row PENDING and forces an identical republish after restart.
+        if (confirmed && faults is not null)
+            await faults.HitAsync(FaultPointProvider.OutboxAfterPublishBeforeMark, ct);
         row.AttemptCount++;
         Attempts.Add(1);
         row.LastError = confirmed ? null : outcome.ToString();

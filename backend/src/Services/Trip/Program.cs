@@ -21,8 +21,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Authorization failures keep the stable error envelope through
 // RideAuthResultHandler (401/403 with code + RetryDirective, no internals).
 builder.Services.AddAuthentication();
-builder.Services.AddAuthorizationBuilder().AddPolicy(
-    "Rider", policy => policy.RequireAuthenticatedUser().RequireRole(RiderIdentity.RiderRole));
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("Rider", policy => policy.RequireAuthenticatedUser().RequireRole(RiderIdentity.RiderRole))
+    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole));
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, RideAuthResultHandler>();
 
 // Trip-owned persistence (W3 boundary: TripDbContext owns ONLY Trip schema).
@@ -52,6 +53,7 @@ builder.Services.AddScoped<CommittedRideReader>();
 builder.Services.AddScoped<CreateRideHandler>();
 builder.Services.AddScoped<RecordDriverReservationHandler>();
 builder.Services.AddScoped<CancelTripHandler>();
+builder.Services.AddScoped<RescueTripHandler>();
 
 builder.Services.AddScoped<TripMessageHandler>();
 var messagingEnabled = builder.Configuration.GetValue<bool>("Messaging:Enabled");
@@ -68,6 +70,7 @@ app.MapGet("/health/ready", () => messagingEnabled && !app.Services.GetRequiredS
 app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundation" }));
 
 app.MapTripEndpoints();
+app.MapDriverRideEndpoints();
 
 app.Run();
 

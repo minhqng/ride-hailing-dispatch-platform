@@ -285,6 +285,10 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("payment_operation_key");
 
+                    b.Property<DateTime?>("PickupContextRevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pickup_context_revoked_at");
+
                     b.Property<double?>("PickupLatitude")
                         .HasColumnType("double precision")
                         .HasColumnName("pickup_latitude");
@@ -292,6 +296,10 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.Property<double?>("PickupLongitude")
                         .HasColumnType("double precision")
                         .HasColumnName("pickup_longitude");
+
+                    b.Property<int>("RescueCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("rescue_count");
 
                     b.Property<Guid?>("ReservationId")
                         .HasColumnType("uuid")
@@ -383,6 +391,9 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<bool>("RescueRequested")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("ReservationId")
                         .HasColumnType("uuid");
 
@@ -408,10 +419,10 @@ namespace Trip.Infrastructure.Persistence.Migrations
 
                     b.HasKey("SagaId");
 
-                    b.HasIndex("TripId")
-                        .IsUnique();
-
                     b.HasIndex("Status", "DeadlineAt");
+
+                    b.HasIndex("TripId", "MatchingRound")
+                        .IsUnique();
 
                     b.ToTable("trip_sagas", (string)null);
                 });

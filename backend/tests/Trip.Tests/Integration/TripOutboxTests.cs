@@ -110,6 +110,48 @@ public sealed class TripOutboxTests(TripPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Confirmed_publish_before_durable_mark_republishes_same_identity_after_restart()
+    {
+        var trip = await Seed();
+        var faults = new FaultPointProvider("Testing", true);
+        var barrier = faults.Arm(FaultPointProvider.OutboxAfterPublishBeforeMark,
+            TimeSpan.FromSeconds(20));
+        Guid firstPublishedId = default;
+        var run = new TripOutbox(Options).DispatchOneAsync((e, k, m, ct) =>
+        {
+            firstPublishedId = m.MessageId;
+            return Task.FromResult(PublishOutcome.Confirmed);
+        }, faults: faults);
+
+        // Positive broker confirm happened, but the mark-sent transaction has
+        // not committed yet: the row must still be PENDING.
+        await barrier.Reached.WaitAsync(TimeSpan.FromSeconds(10));
+        await using (var db = new TripDbContext(Options))
+        {
+            var pending = await db.Outbox.AsNoTracking()
+                .SingleAsync(x => x.AggregateId == trip.TripId);
+            Assert.Equal("PENDING", pending.Status);
+            Assert.Null(pending.PublishedAt);
+        }
+
+        barrier.Fail();
+        await Assert.ThrowsAsync<IOException>(() => run);
+
+        // A fresh relay republishes the identical durable message identity.
+        Guid republishedId = default;
+        Assert.True(await new TripOutbox(Options).DispatchOneAsync((e, k, m, ct) =>
+        {
+            republishedId = m.MessageId;
+            return Task.FromResult(PublishOutcome.Confirmed);
+        }));
+        Assert.Equal(firstPublishedId, republishedId);
+
+        await using var verify = new TripDbContext(Options);
+        Assert.Equal("PUBLISHED", (await verify.Outbox.AsNoTracking()
+            .SingleAsync(x => x.AggregateId == trip.TripId)).Status);
+    }
+
+    [Fact]
     public async Task Real_confirm_then_crash_republishes_identical_message()
     {
         await Seed();

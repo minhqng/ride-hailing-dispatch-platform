@@ -10,18 +10,80 @@ public static class TripWorkflow
 {
     private const string CompensationPending = "COMPENSATING";
     private const string CancelledStep = "CANCELLED";
+    private const string RescuePending = "RECOVERING";
+    private const string RescuedStep = "RESCUED";
 
+    // Payment operation identity is per logical Trip effect, never per Driver
+    // assignment or Matching round (docs/01 §1.3, §6.9; docs/05C §2.4).
+    // Keep the three-argument overload for callers that also carry assignment
+    // lineage; matchingRound is intentionally not part of Payment identity.
     public static string OperationKey(Guid tripId, string kind) => $"trip:{tripId:N}:{kind}:v1";
+    public static string OperationKey(Guid tripId, string kind, int matchingRound) => OperationKey(tripId, kind);
 
     // Called before the authoritative repository SaveChanges. The Trip's OCC
     // guard and Saga StepVersion protect the entire atomic write, including intents.
     public static async Task StageAsync(TripDbContext db, Domain.Trip trip, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
-        var saga = await FindAsync(db, trip.TripId, ct) ?? AdoptOrCreate(db, trip, now);
+        var saga = await FindAsync(db, trip.TripId, trip.MatchingRound, ct);
+        if (saga is null && trip.State == TripState.Cancelled)
+            saga = await FindAsync(db, trip.TripId, ct);
+        if (saga is null) saga = AdoptOrCreate(db, trip, now);
         if (saga is null) return;
 
-        if (trip.State == TripState.Cancelled)
+        // W11 Ride Rescue: the superseded round is compensated by its OWN Saga.
+        // The Trip stays RECOVERING with the old matchingRound until the exact
+        // release (and, when an authorization succeeded, its exact void) is
+        // conclusive. A replacement round gets a separate Saga and fresh
+        // operation identities when its Driver accepts.
+        if (trip.State == TripState.Recovering)
+        {
+            saga.RescueRequested = true;
+            saga.CancelRequested = false;
+            await RequireReleaseAsync(db, trip, saga, now, ct);
+
+            if (saga.CurrentStep != CancelledStep && saga.Status != "COMPENSATED")
+            {
+                if (!saga.AuthorizationResolved)
+                    // Preserve a durable review once the bounded wait expired:
+                    // a repair read must not hide the UNKNOWN outcome again.
+                    saga.Move(RescuePending,
+                        saga.Status == "REQUIRES_REVIEW" ? "REQUIRES_REVIEW" : "PENDING",
+                        saga.AuthorizationKey, now, saga.FailureCode ?? "RIDE_RESCUE");
+                else if (!saga.AuthorizationSucceeded)
+                    saga.Move(RescuePending, "PENDING", null, now,
+                        "AUTHORIZATION_FAILED_DURING_RESCUE");
+                else
+                    // Authorization belongs to the Trip/Fare and is retained
+                    // across replacement Drivers; only old reservation cleanup
+                    // remains pending. A bounded wait that became review stays
+                    // visible until exact release evidence arrives.
+                    saga.Move(RescuePending,
+                        saga.Status == "REQUIRES_REVIEW" ? "REQUIRES_REVIEW" : "PENDING",
+                        null, now, saga.FailureCode ?? "RIDE_RESCUE");
+            }
+
+            await TryCompleteRescueAsync(db, trip, saga, now, ct);
+            return;
+        }
+
+        // A successful Trip-level authorization survives Ride Rescue. When the
+        // replacement Driver accepts, bind the same trusted result to that exact
+        // assignment and advance without issuing another Payment command.
+        if (trip.State == TripState.DriverAccepted && trip.IsPaymentAuthorized &&
+            saga.AuthorizationResolved && saga.AuthorizationSucceeded &&
+            string.Equals(trip.PaymentOperationKey, saga.AuthorizationKey, StringComparison.Ordinal))
+        {
+            trip.MarkPaymentAuthorized(trip.AssignedDriverId!, trip.ReservationId!.Value,
+                trip.MatchingRound, saga.AuthorizationKey, now);
+            saga.Move("READY_TO_START", "SUCCEEDED", null, now);
+        }
+
+        var rescuedAuthorizationNeedsVoid = trip.State == TripState.Cancelled && trip.IsPaymentAuthorized &&
+            saga.CurrentStep == RescuedStep && saga.AuthorizationResolved && saga.AuthorizationSucceeded;
+        if (trip.State == TripState.Cancelled &&
+            ((saga.CurrentStep is not (CancelledStep or RescuedStep) && saga.Status != "COMPENSATED") ||
+             rescuedAuthorizationNeedsVoid))
         {
             if (!saga.CancelRequested)
             {
@@ -74,12 +136,12 @@ public static class TripWorkflow
         }
     }
 
-    // One stable capture identity per Trip: already-issued captures are never
-    // re-created, and the command/Intent share the caller's transaction.
+    // One stable capture identity per Trip round: already-issued captures are
+    // never re-created, and the command/Intent share the caller's transaction.
     private static void IssueCapture(TripDbContext db, Domain.Trip trip, TripSaga saga, DateTime now)
     {
         if (saga.CaptureKey is not null) return;
-        saga.CaptureKey = OperationKey(trip.TripId, "capture");
+        saga.CaptureKey = OperationKey(trip.TripId, "capture", saga.MatchingRound);
         saga.Move("PAYMENT_CAPTURE_PENDING", "PENDING", saga.CaptureKey, now);
         EnqueuePayment(db, trip, "CapturePayment", saga.CaptureKey, saga.AuthorizationKey, now);
     }
@@ -90,11 +152,48 @@ public static class TripWorkflow
     // lineage and no fabricated command.
     private static TripSaga? AdoptOrCreate(TripDbContext db, Domain.Trip trip, DateTime now)
     {
+        if (trip.State == TripState.Recovering)
+        {
+            var rescue = NewSaga(trip, now);
+            db.Sagas.Add(rescue);
+            if (trip.IsPaymentAuthorized && !string.IsNullOrWhiteSpace(trip.PaymentOperationKey))
+            {
+                rescue.AuthorizationKey = trip.PaymentOperationKey;
+                rescue.AuthorizationResolved = rescue.AuthorizationSucceeded = true;
+                rescue.PendingOperationKey = null;
+                rescue.DeadlineAt = null;
+            }
+            else
+            {
+                // A rescue must never authorize a new payment: the superseded
+                // round either had no authorization or has an UNKNOWN outcome.
+                // Keep its deterministic identity unresolved so a late result
+                // can still settle it, and let the rescue stay RECOVERING until
+                // that outcome is conclusive.
+                rescue.PendingOperationKey = rescue.AuthorizationKey;
+                rescue.DeadlineAt = null;
+            }
+            return rescue;
+        }
+
         if (trip.State == TripState.DriverAccepted)
         {
             var saga = NewSaga(trip, now);
             db.Sagas.Add(saga);
-            EnqueuePayment(db, trip, "AuthorizePayment", saga.AuthorizationKey, null, now);
+            if (trip.IsPaymentAuthorized && !string.IsNullOrWhiteSpace(trip.PaymentOperationKey))
+            {
+                // Legacy authorized Trip: retain the SAME trusted identity.
+                saga.AuthorizationKey = trip.PaymentOperationKey;
+                saga.AuthorizationResolved = saga.AuthorizationSucceeded = true;
+                saga.CurrentStep = "READY_TO_START";
+                saga.Status = "SUCCEEDED";
+                saga.PendingOperationKey = null;
+                saga.DeadlineAt = null;
+            }
+            else
+            {
+                EnqueuePayment(db, trip, "AuthorizePayment", saga.AuthorizationKey, null, now);
+            }
             return saga;
         }
 
@@ -126,18 +225,39 @@ public static class TripWorkflow
         if (string.IsNullOrWhiteSpace(trip.AssignedDriverId) || trip.ReservationId is not { } reservationId)
             throw new InvalidOperationException("A persisted Trip Saga requires the current Driver reservation lineage.");
 
+        var authorizationKey = OperationKey(trip.TripId, "authorize", trip.MatchingRound);
         return new TripSaga
         {
-            SagaId = TripOutboxMessage.Identity(trip.TripId, "saga"), TripId = trip.TripId,
-            AuthorizationKey = OperationKey(trip.TripId, "authorize"),
-            PendingOperationKey = OperationKey(trip.TripId, "authorize"),
+            SagaId = TripOutboxMessage.Identity(trip.TripId,
+                trip.MatchingRound == 0 ? "saga" : $"saga/r{trip.MatchingRound}"),
+            TripId = trip.TripId,
+            AuthorizationKey = authorizationKey,
+            PendingOperationKey = authorizationKey,
             DriverId = trip.AssignedDriverId, ReservationId = reservationId,
             MatchingRound = trip.MatchingRound, CreatedAt = now, UpdatedAt = now, DeadlineAt = now.AddMinutes(2)
         };
     }
 
+    // Highest-round Saga for a Trip. Cancellation uses it only to answer
+    // "does this Trip already have durable workflow lineage?".
     public static async Task<TripSaga?> FindAsync(TripDbContext db, Guid tripId, CancellationToken ct) =>
-        db.Sagas.Local.SingleOrDefault(x => x.TripId == tripId) ?? await db.Sagas.SingleOrDefaultAsync(x => x.TripId == tripId, ct);
+        db.Sagas.Local.Where(x => x.TripId == tripId).OrderByDescending(x => x.MatchingRound).FirstOrDefault()
+        ?? await db.Sagas.Where(x => x.TripId == tripId).OrderByDescending(x => x.MatchingRound)
+            .FirstOrDefaultAsync(ct);
+
+    public static async Task<TripSaga?> FindAsync(TripDbContext db, Guid tripId, int matchingRound, CancellationToken ct) =>
+        db.Sagas.Local.SingleOrDefault(x => x.TripId == tripId && x.MatchingRound == matchingRound)
+        ?? await db.Sagas.SingleOrDefaultAsync(x => x.TripId == tripId && x.MatchingRound == matchingRound, ct);
+
+    // Payment facts are routed by operation identity, not by the Trip's current
+    // round: a result for a superseded round must settle that round's Saga
+    // (usually by void) and must never advance the replacement round.
+    private static async Task<TripSaga?> FindByOperationAsync(
+        TripDbContext db, Guid tripId, string operationKey, CancellationToken ct) =>
+        db.Sagas.Local.Where(x => x.TripId == tripId).OrderByDescending(x => x.MatchingRound).FirstOrDefault(x =>
+            x.AuthorizationKey == operationKey || x.CaptureKey == operationKey || x.VoidKey == operationKey)
+        ?? await db.Sagas.Where(x => x.TripId == tripId).OrderByDescending(x => x.MatchingRound).FirstOrDefaultAsync(x =>
+            x.AuthorizationKey == operationKey || x.CaptureKey == operationKey || x.VoidKey == operationKey, ct);
 
     private static void EnqueuePayment(TripDbContext db, Domain.Trip trip, string type, string key, string? auth, DateTime now)
     {
@@ -151,7 +271,7 @@ public static class TripWorkflow
 
     private static async Task RequireVoidAsync(TripDbContext db, Domain.Trip trip, TripSaga saga, DateTime now, CancellationToken ct)
     {
-        saga.VoidKey ??= OperationKey(trip.TripId, "void");
+        saga.VoidKey ??= OperationKey(trip.TripId, "void", saga.MatchingRound);
         await TripCleanupStore.AddAsync(db, trip.TripId, "VoidAuthorization", saga.AuthorizationKey,
             saga.DriverId, saga.MatchingRound, now, ct);
     }
@@ -159,7 +279,7 @@ public static class TripWorkflow
     public static async Task<string> PaymentAsync(TripDbContext db, Domain.Trip trip,
         MessageEnvelopeV1<JsonElement> envelope, string operationKey, CancellationToken ct)
     {
-        var saga = await FindAsync(db, trip.TripId, ct);
+        var saga = await FindByOperationAsync(db, trip.TripId, operationKey, ct);
         if (saga is null) return "PendingWorkflow"; // legacy facts require explicit reconciliation, not guessed lineage
         var isAuth = operationKey == saga.AuthorizationKey;
         var isCapture = operationKey == saga.CaptureKey;
@@ -221,6 +341,36 @@ public static class TripWorkflow
             saga.AuthorizationOperationId = operationId;
             saga.AuthorizationResolved = true;
             saga.AuthorizationSucceeded = envelope.MessageType == "PaymentAuthorized";
+
+            if (saga.CancelRequested || trip.State == TripState.Cancelled)
+            {
+                if (saga.AuthorizationSucceeded) await RequireVoidAsync(db, trip, saga, now, ct);
+                saga.Move(CompensationPending, CompensationPending,
+                    saga.AuthorizationSucceeded ? saga.VoidKey : null, now,
+                    saga.AuthorizationSucceeded ? "CANCELLED_DURING_AUTH" : "AUTH_FAILED");
+                await RequireReleaseAsync(db, trip, saga, now, ct);
+                await FinishCompensationAsync(db, trip, saga, now, ct);
+                return "Applied";
+            }
+
+            if (saga.RescueRequested)
+            {
+                // The same Trip-level authorization survives rescue. A late
+                // success is recorded against the retained old assignment but
+                // cannot make it startable; exact release alone opens round + 1.
+                if (saga.AuthorizationSucceeded)
+                {
+                    saga.Move(RescuePending, "PENDING", null, now, "RIDE_RESCUE");
+                }
+                else
+                {
+                    saga.Move(RescuePending, "PENDING", null, now,
+                        "AUTHORIZATION_FAILED_DURING_RESCUE");
+                }
+                await TryCompleteRescueAsync(db, trip, saga, now, ct);
+                return "Applied";
+            }
+
             if (saga.AuthorizationSucceeded && !saga.CancelRequested && trip.State == TripState.DriverAccepted)
             {
                 // Only the exact current assignment may advance to pickup. A
@@ -272,15 +422,17 @@ public static class TripWorkflow
             else saga.Move(saga.CurrentStep, "REQUIRES_REVIEW", operationKey, now, "ILLEGAL_PAYMENT_STATE");
             return "Applied";
         }
-        if (isVoid && envelope.MessageType == "PaymentVoided" && saga.CancelRequested)
+        if (isVoid && envelope.MessageType == "PaymentVoided" && (saga.CancelRequested || saga.RescueRequested))
         {
-            if (saga.CurrentStep == CancelledStep) return "StaleNoOp";
+            if (saga.CurrentStep is CancelledStep or RescuedStep || saga.Status == "COMPENSATED") return "StaleNoOp";
             var cleanup = await db.CleanupIntents.FindAsync([trip.TripId, "VoidAuthorization", saga.AuthorizationKey], ct);
             if (cleanup is null) return "StaleNoOp";
             if (cleanup.ConfirmedAt is not null) return "StaleNoOp";
             saga.VoidOperationId = operationId;
             cleanup.ConfirmedAt = now;
-            await FinishCompensationAsync(db, trip, saga, now, ct);
+            if (saga.CancelRequested) await FinishCompensationAsync(db, trip, saga, now, ct);
+            else if (saga.RescueRequested) await TryCompleteRescueAsync(db, trip, saga, now, ct);
+            else await FinishCompensationAsync(db, trip, saga, now, ct);
             return "Applied";
         }
         if (isCapture && trip.State == TripState.Completed &&
@@ -317,15 +469,94 @@ public static class TripWorkflow
         if (cleanup is null || cleanup.DriverId != driverId || cleanup.MatchingRound != round) return false;
         var fresh = cleanup.ConfirmedAt is null;
         cleanup.ConfirmedAt ??= now;
-        var saga = await FindAsync(db, trip.TripId, ct);
+
+        // W11 Ride Rescue: only a conclusive release of the EXACT retained old
+        // assignment may open the newer matching round. An UNKNOWN/absent
+        // release outcome never reaches this method and therefore leaves the
+        // Trip RECOVERING with its matchingRound unchanged (RHI-027).
+        if (trip.State == TripState.Recovering &&
+            trip.AssignedDriverId == driverId && trip.ReservationId == reservationId &&
+            trip.MatchingRound == round)
+        {
+            var rescueSaga = await FindAsync(db, trip.TripId, round, ct);
+            if (rescueSaga is not null) await TryCompleteRescueAsync(db, trip, rescueSaga, now, ct);
+            return fresh;
+        }
+
+        // Duplicate conclusive evidence for an already-advanced rescue: the
+        // replacement round is authoritative, so this is a pure no-op.
+        if (trip.State == TripState.Matching && trip.AssignedDriverId is null &&
+            trip.ReservationId is null && trip.MatchingRound == round + 1)
+            return fresh;
+
+        // A stale/foreign release confirmation for a recovering Trip settles
+        // only its own cleanup evidence; it must never conclude the rescue.
+        if (trip.State == TripState.Recovering) return fresh;
+
+        var saga = await FindAsync(db, trip.TripId, round, ct);
         if (saga is not null) await FinishCompensationAsync(db, trip, saga, now, ct);
         return fresh;
+    }
+
+    // W11 rescue conclusion: the exact release AND (when an authorization
+    // succeeded) the exact void must be conclusive. An unresolved authorization
+    // outcome keeps the Trip RECOVERING; it never opens a newer round.
+    private static async Task TryCompleteRescueAsync(TripDbContext db, Domain.Trip trip, TripSaga saga,
+        DateTime now, CancellationToken ct)
+    {
+        if (!saga.RescueRequested || saga.CurrentStep == RescuedStep || saga.Status == "COMPENSATED") return;
+        if (trip.State != TripState.Recovering) return;
+        if (!string.Equals(trip.AssignedDriverId, saga.DriverId, StringComparison.Ordinal) ||
+            trip.ReservationId != saga.ReservationId || trip.MatchingRound != saga.MatchingRound) return;
+
+        await db.CleanupIntents.Where(x => x.TripId == trip.TripId).LoadAsync(ct);
+        var release = db.CleanupIntents.Local.SingleOrDefault(x =>
+            x.TripId == trip.TripId && x.Kind == "ReleaseReservation" &&
+            x.Identity == saga.ReservationId.ToString("D") &&
+            x.DriverId == saga.DriverId && x.MatchingRound == saga.MatchingRound);
+        if (release is null || release.ConfirmedAt is null) return;
+
+        if (!saga.AuthorizationResolved)
+        {
+            // Payment outcome UNKNOWN: remain RECOVERING and reconcile the SAME
+            // authorization identity. No round advance. A review that became
+            // durable after the bounded wait stays visible.
+            saga.Move(RescuePending,
+                saga.Status == "REQUIRES_REVIEW" ? "REQUIRES_REVIEW" : "PENDING",
+                saga.AuthorizationKey, now, saga.FailureCode ?? "RIDE_RESCUE");
+            return;
+        }
+
+        if (!saga.AuthorizationSucceeded)
+        {
+            // One failed authorization is terminal for this Trip logical
+            // operation. Do not open another round that would create a second
+            // authorize effect under a fresh key.
+            trip.FailRescueAfterPaymentFailure(saga.DriverId, saga.ReservationId,
+                saga.MatchingRound, now);
+            saga.CancelRequested = true;
+            saga.Move(CancelledStep, "COMPENSATED", null, now, "AUTH_FAILED_DURING_RESCUE");
+            return;
+        }
+
+        if (!trip.IsPaymentAuthorized)
+            trip.RecordRescuePaymentAuthorization(saga.DriverId, saga.ReservationId,
+                saga.MatchingRound, saga.AuthorizationKey, now);
+        else if (!string.Equals(trip.PaymentOperationKey, saga.AuthorizationKey, StringComparison.Ordinal))
+        {
+            saga.Move(RescuePending, "REQUIRES_REVIEW", saga.AuthorizationKey, now,
+                "AUTHORIZATION_LINEAGE_MISMATCH");
+            return;
+        }
+
+        trip.ConcludeRescueRelease(saga.DriverId, saga.ReservationId, saga.MatchingRound, now);
+        saga.Move(RescuedStep, "SUCCEEDED", null, now, "RIDE_RESCUE");
     }
 
     private static async Task FinishCompensationAsync(TripDbContext db, Domain.Trip trip, TripSaga saga, DateTime now, CancellationToken ct)
     {
         // Terminal Sagas are never moved again by redelivery or repair reads.
-        if (saga.CurrentStep == CancelledStep || saga.Status == "COMPENSATED") return;
+        if (saga.CurrentStep is CancelledStep or RescuedStep || saga.Status == "COMPENSATED") return;
         // At/after physical completion there is no compensation pivot: capture
         // and notification failures recover forward, and a completed ride is
         // never voided by a stale release confirmation.
@@ -333,9 +564,15 @@ public static class TripWorkflow
         if (!saga.CancelRequested || !saga.AuthorizationResolved) return;
         // Include tracked confirmations and unsaved obligations, not only committed rows.
         await db.CleanupIntents.Where(x => x.TripId == trip.TripId).LoadAsync(ct);
-        if (db.CleanupIntents.Local.Any(x => x.TripId == trip.TripId && x.Kind == "ReleaseReservation" && x.ConfirmedAt is null)) return;
+        var release = db.CleanupIntents.Local.SingleOrDefault(x =>
+            x.TripId == trip.TripId && x.Kind == "ReleaseReservation" &&
+            x.MatchingRound == saga.MatchingRound && x.Identity == saga.ReservationId.ToString("D"));
+        if (release is null || release.ConfirmedAt is null) return;
         if (saga.AuthorizationSucceeded) await RequireVoidAsync(db, trip, saga, now, ct);
-        if (db.CleanupIntents.Local.Any(x => x.TripId == trip.TripId && x.ConfirmedAt is null))
+        var voidIntent = db.CleanupIntents.Local.SingleOrDefault(x =>
+            x.TripId == trip.TripId && x.Kind == "VoidAuthorization" &&
+            x.Identity == saga.AuthorizationKey);
+        if (voidIntent is { ConfirmedAt: null })
         {
             // An already-visible review is not cleared by a duplicate release
             // repair: the void outcome is still unknown until C confirms it.
