@@ -1,5 +1,6 @@
 package dev.ridehailing.mobile.presentation.driver.trip
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,10 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -50,13 +54,19 @@ fun DriverTripScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val canStart = viewModel.canStartTrip
+    val canReportUnable = viewModel.canReportUnableToPickup
+
+    BackHandler(enabled = uiState is DriverTripUiState.Superseded) {
+        viewModel.onAction(DriverTripUiAction.AcknowledgeSuperseded(onNavigateBack))
+    }
 
     DriverTripScreenContent(
         uiState = uiState,
         canStart = canStart,
         onAction = viewModel::onAction,
         onNavigateBack = onNavigateBack,
-        modifier = modifier
+        modifier = modifier,
+        canReportUnable = canReportUnable
     )
 }
 
@@ -66,7 +76,8 @@ fun DriverTripScreenContent(
     canStart: Boolean,
     onAction: (DriverTripUiAction) -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateBack: () -> Unit = {}
+    onNavigateBack: () -> Unit = {},
+    canReportUnable: Boolean = false
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (uiState) {
@@ -79,6 +90,9 @@ fun DriverTripScreenContent(
             is DriverTripUiState.Completing -> {
                 LoadingState(message = "Completing ride…")
             }
+            is DriverTripUiState.ReportingUnableToPickup -> {
+                LoadingState(message = "Reporting unable to pick up…")
+            }
             is DriverTripUiState.Accepted -> {
                 DriverTripDetailContent(
                     trip = uiState.trip,
@@ -88,8 +102,16 @@ fun DriverTripScreenContent(
                     primaryButtonText = "Start Ride (Waiting for Auth)",
                     isPrimaryEnabled = false,
                     onPrimaryClick = {},
+                    canReportUnable = canReportUnable,
+                    onUnableClick = { onAction(DriverTripUiAction.RequestUnableToPickup) },
                     modifier = Modifier.padding(contentPadding)
                 )
+                if (uiState.showUnableConfirmation) {
+                    UnableToPickupConfirmationDialog(
+                        onConfirm = { onAction(DriverTripUiAction.ConfirmUnableToPickup) },
+                        onDismiss = { onAction(DriverTripUiAction.DismissUnableToPickupConfirmation) }
+                    )
+                }
             }
             is DriverTripUiState.ReadyToStart -> {
                 DriverTripDetailContent(
@@ -103,8 +125,16 @@ fun DriverTripScreenContent(
                     primaryButtonText = "Start Ride",
                     isPrimaryEnabled = canStart,
                     onPrimaryClick = { onAction(DriverTripUiAction.StartRide) },
+                    canReportUnable = canReportUnable,
+                    onUnableClick = { onAction(DriverTripUiAction.RequestUnableToPickup) },
                     modifier = Modifier.padding(contentPadding)
                 )
+                if (uiState.showUnableConfirmation) {
+                    UnableToPickupConfirmationDialog(
+                        onConfirm = { onAction(DriverTripUiAction.ConfirmUnableToPickup) },
+                        onDismiss = { onAction(DriverTripUiAction.DismissUnableToPickupConfirmation) }
+                    )
+                }
             }
             is DriverTripUiState.InProgress -> {
                 val (trackingLabel, trackingStyle, trackingNotice) = when (val tracking = uiState.trackingState) {
@@ -201,6 +231,51 @@ fun DriverTripScreenContent(
                     )
                 }
             }
+            is DriverTripUiState.Superseded -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(contentPadding)
+                        .padding(Spacing.large)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    StatusChip(
+                        label = "Assignment Released",
+                        style = StatusStyle.WARNING,
+                        modifier = Modifier.testTag("driver_trip_superseded_chip")
+                    )
+                    Spacer(modifier = Modifier.height(Spacing.medium))
+                    Text(
+                        text = "Ride in Recovery",
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                    Spacer(modifier = Modifier.height(Spacing.small))
+                    Text(
+                        text = uiState.reason,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(Spacing.large))
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(Spacing.medium)) {
+                            Text(text = "Trip: ${uiState.trip.tripId}", style = MaterialTheme.typography.bodyMedium)
+                            Text(text = "Status: RECOVERING", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(Spacing.large))
+                    PrimaryButton(
+                        text = "Return to Dashboard",
+                        onClick = {
+                            onAction(DriverTripUiAction.AcknowledgeSuperseded(onNavigateBack))
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth(0.8f)
+                            .testTag("driver_trip_superseded_return_button")
+                    )
+                }
+            }
             is DriverTripUiState.Conflict -> {
                 ConflictStateView(
                     title = "Trip State Conflict",
@@ -251,7 +326,9 @@ private fun DriverTripDetailContent(
     isPrimaryEnabled: Boolean,
     onPrimaryClick: () -> Unit,
     modifier: Modifier = Modifier,
-    trackingChip: Pair<String, StatusStyle>? = null
+    trackingChip: Pair<String, StatusStyle>? = null,
+    canReportUnable: Boolean = false,
+    onUnableClick: (() -> Unit)? = null
 ) {
     Column(
         modifier = modifier
@@ -344,5 +421,48 @@ private fun DriverTripDetailContent(
                 .fillMaxWidth(0.9f)
                 .testTag("driver_trip_primary_button")
         )
+
+        if (onUnableClick != null) {
+            Spacer(modifier = Modifier.height(Spacing.small))
+            OutlinedButton(
+                onClick = onUnableClick,
+                enabled = canReportUnable,
+                modifier = Modifier
+                    .fillMaxWidth(0.9f)
+                    .testTag("driver_trip_unable_button")
+            ) {
+                Text("Unable to Pick Up")
+            }
+        }
     }
+}
+
+@Composable
+private fun UnableToPickupConfirmationDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Unable to Pick Up?") },
+        text = {
+            Text("Are you sure you cannot pick up this rider? This will release your assignment and search for a replacement driver for the same ride.")
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag("driver_trip_confirm_unable_button")
+            ) {
+                Text("Confirm", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("driver_trip_dismiss_unable_button")
+            ) {
+                Text("Cancel")
+            }
+        }
+    )
 }

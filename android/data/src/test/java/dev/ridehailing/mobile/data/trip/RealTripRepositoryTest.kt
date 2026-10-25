@@ -103,4 +103,21 @@ class RealTripRepositoryTest {
         assertEquals(1, server.requestCount)
         assertEquals("GET", server.takeRequest().method)
     }
+
+    @Test
+    fun reportUnableToPickup_failsClosedWithTerminalError() = runTest {
+        val result = repository.reportUnableToPickup(
+            tripId = "trip-backend-test",
+            expectedVersion = 2L,
+            driverId = "driver-1",
+            reservationId = "res-1",
+            matchingRound = 1
+        )
+
+        assertTrue(result.isFailure)
+        val error = (result.exceptionOrNull() as? AppErrorException)?.error
+        assertTrue(error is AppError.Terminal)
+        assertEquals(RetryDirective.DO_NOT_RETRY, (error as AppError.Terminal).retryDirective)
+        assertTrue(error.message.contains("ReportUnableToPickup endpoint is not yet published"))
+    }
 }

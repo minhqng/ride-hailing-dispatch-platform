@@ -22,6 +22,13 @@ data class CancelTripRequestDto(val expectedVersion: Long)
 data class DriverTripCommandDto(val operationId: String, val reservationId: String,
     val matchingRound: Int, val expectedVersion: Long)
 
+@kotlinx.serialization.Serializable
+data class UnableToPickupRequestDto(
+    val expectedVersion: Long,
+    val reservationId: String,
+    val matchingRound: Int
+)
+
 interface TripApiService {
     @GET("driver/rides/active")
     suspend fun getCurrentDriverTrip(): Response<TripSnapshotDto>
@@ -48,5 +55,11 @@ interface TripApiService {
     suspend fun createRide(
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body body: CreateRideRequestDto
+    ): Response<TripSnapshotDto>
+
+    @POST("rides/{tripId}/unable-to-pickup")
+    suspend fun reportUnableToPickup(
+        @Path("tripId") tripId: String,
+        @Body body: UnableToPickupRequestDto
     ): Response<TripSnapshotDto>
 }

@@ -64,12 +64,23 @@ class DriverTripViewModel(
         get() {
             if (sessionInvalidated) return false
             val snapshot = lastKnownSnapshot ?: return false
+            if (snapshot.state == "RECOVERING" || snapshot.state != "READY_TO_START") return false
             return TripStartGuard.canStart(
                 trip = snapshot,
                 driverId = driverId,
                 reservationId = reservationId,
                 pickupVerificationState = currentPickupVerification
             )
+        }
+
+    val canReportUnableToPickup: Boolean
+        get() {
+            val snapshot = lastKnownSnapshot ?: return false
+            if (isMutating) return false
+            if (driverId.isBlank() || reservationId.isBlank()) return false
+            if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) return false
+            if (snapshot.reservationId != null && snapshot.reservationId != reservationId) return false
+            return snapshot.state == "DRIVER_ACCEPTED" || snapshot.state == "READY_TO_START"
         }
 
     init {
@@ -103,6 +114,10 @@ class DriverTripViewModel(
             DriverTripUiAction.Refresh -> loadTrip()
             DriverTripUiAction.ReconcileUnknown -> reconcileUnknown()
             is DriverTripUiAction.DriverGoOffline -> driverGoOffline(action.onComplete)
+            DriverTripUiAction.RequestUnableToPickup -> requestUnableToPickup()
+            DriverTripUiAction.DismissUnableToPickupConfirmation -> dismissUnableToPickupConfirmation()
+            DriverTripUiAction.ConfirmUnableToPickup -> confirmUnableToPickup()
+            is DriverTripUiAction.AcknowledgeSuperseded -> acknowledgeSuperseded(action.onComplete)
         }
     }
 
@@ -117,10 +132,7 @@ class DriverTripViewModel(
                 }
             }
         }
-        if (reservationId.isBlank() && trip != null && (driverId.isBlank() || trip.assignedDriverId == driverId)) {
-            if (driverId.isBlank() && trip.assignedDriverId != null) {
-                driverId = trip.assignedDriverId ?: ""
-            }
+        if (reservationId.isBlank() && trip != null && driverId.isNotBlank() && trip.assignedDriverId == driverId) {
             reservationId = trip.reservationId ?: ""
         }
     }
@@ -260,6 +272,71 @@ class DriverTripViewModel(
         }
     }
 
+    private fun requestUnableToPickup() {
+        if (!canReportUnableToPickup) return
+        when (val current = _uiState.value) {
+            is DriverTripUiState.Accepted -> _uiState.value = current.copy(showUnableConfirmation = true)
+            is DriverTripUiState.ReadyToStart -> _uiState.value = current.copy(showUnableConfirmation = true)
+            else -> Unit
+        }
+    }
+
+    private fun dismissUnableToPickupConfirmation() {
+        when (val current = _uiState.value) {
+            is DriverTripUiState.Accepted -> _uiState.value = current.copy(showUnableConfirmation = false)
+            is DriverTripUiState.ReadyToStart -> _uiState.value = current.copy(showUnableConfirmation = false)
+            else -> Unit
+        }
+    }
+
+    fun confirmUnableToPickup() {
+        val snapshot = lastKnownSnapshot ?: return
+        if (isMutating || !canReportUnableToPickup) return
+        isMutating = true
+
+        // D-W11-06: Invalidate old local pickup verification context immediately
+        currentPickupVerification = PickupVerificationState.Unverified
+
+        val currentTripInfo = DriverTripUiState.ActiveDriverTripInfo.fromDomain(snapshot)
+        _uiState.value = DriverTripUiState.ReportingUnableToPickup(currentTripInfo)
+
+        viewModelScope.launch {
+            try {
+                tripRepository.reportUnableToPickup(
+                    tripId = tripId,
+                    expectedVersion = snapshot.statusVersion,
+                    driverId = driverId,
+                    reservationId = reservationId,
+                    matchingRound = snapshot.matchingRound
+                ).fold(
+                    onSuccess = { updated ->
+                        lastKnownSnapshot = updated
+                        mapSnapshotToUiState(updated)
+                    },
+                    onFailure = { error ->
+                        handleMutationFailure(error, pendingAction = "REPORT_UNABLE_TO_PICKUP")
+                    }
+                )
+            } finally {
+                isMutating = false
+            }
+        }
+    }
+
+    private fun acknowledgeSuperseded(onComplete: () -> Unit) {
+        if (isMutating) return
+        isMutating = true
+        trackingCoordinator?.stopTracking()
+        viewModelScope.launch {
+            try {
+                driverRepository?.goOffline()
+            } finally {
+                isMutating = false
+                onComplete()
+            }
+        }
+    }
+
     /**
      * Strictly quarantined test seam for simulating verified pickup in test/debug fixtures.
      * In production, pickup verification fails closed until W12 server challenge integration.
@@ -330,38 +407,85 @@ class DriverTripViewModel(
         val info = DriverTripUiState.ActiveDriverTripInfo.fromDomain(snapshot)
         when (snapshot.state) {
             "DRIVER_ACCEPTED" -> {
-                _uiState.value = DriverTripUiState.Accepted(
-                    trip = info,
-                    pickupVerificationState = currentPickupVerification
-                )
+                if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
+                    currentPickupVerification = PickupVerificationState.Unverified
+                    _uiState.value = DriverTripUiState.Superseded(
+                        trip = info,
+                        reason = "Another driver has been assigned to this trip."
+                    )
+                } else {
+                    _uiState.value = DriverTripUiState.Accepted(
+                        trip = info,
+                        pickupVerificationState = currentPickupVerification
+                    )
+                }
             }
             "READY_TO_START" -> {
-                _uiState.value = DriverTripUiState.ReadyToStart(
-                    trip = info,
-                    pickupVerificationState = currentPickupVerification
-                )
+                if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
+                    currentPickupVerification = PickupVerificationState.Unverified
+                    _uiState.value = DriverTripUiState.Superseded(
+                        trip = info,
+                        reason = "Another driver has been assigned to this trip."
+                    )
+                } else {
+                    _uiState.value = DriverTripUiState.ReadyToStart(
+                        trip = info,
+                        pickupVerificationState = currentPickupVerification
+                    )
+                }
             }
             "IN_PROGRESS" -> {
-                val tracking = trackingCoordinator?.trackingState?.value ?: TrackingState.Stopped
-                _uiState.value = DriverTripUiState.InProgress(
-                    trip = info,
-                    driverStatus = DriverStatus.ON_TRIP,
-                    trackingState = tracking
-                )
+                if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
+                    currentPickupVerification = PickupVerificationState.Unverified
+                    _uiState.value = DriverTripUiState.Superseded(
+                        trip = info,
+                        reason = "Another driver has started this trip."
+                    )
+                } else {
+                    val tracking = trackingCoordinator?.trackingState?.value ?: TrackingState.Stopped
+                    _uiState.value = DriverTripUiState.InProgress(
+                        trip = info,
+                        driverStatus = DriverStatus.ON_TRIP,
+                        trackingState = tracking
+                    )
+                }
             }
             "COMPLETED" -> {
-                // Render only the server-owned safe Payment projection.
-                val paymentState: PaymentReceiptState = snapshot.paymentReceiptState
-                _uiState.value = DriverTripUiState.Completed(
+                if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
+                    currentPickupVerification = PickupVerificationState.Unverified
+                    _uiState.value = DriverTripUiState.Superseded(
+                        trip = info,
+                        reason = "Another driver completed this trip."
+                    )
+                } else {
+                    // Render only the server-owned safe Payment projection.
+                    val paymentState: PaymentReceiptState = snapshot.paymentReceiptState
+                    _uiState.value = DriverTripUiState.Completed(
+                        trip = info,
+                        paymentState = paymentState,
+                        rideCompletionText = "Trip complete",
+                        paymentStatusText = when (paymentState) {
+                            is PaymentReceiptState.Captured -> "Payment captured"
+                            is PaymentReceiptState.PendingCapture -> "Payment pending"
+                            is PaymentReceiptState.PendingReview -> "Payment pending/review"
+                            else -> "Payment unavailable"
+                        }
+                    )
+                }
+            }
+            "RECOVERING" -> {
+                // Ride Rescue active: current assignment released (D-W11-04, D-W11-06)
+                currentPickupVerification = PickupVerificationState.Unverified
+                _uiState.value = DriverTripUiState.Superseded(
                     trip = info,
-                    paymentState = paymentState,
-                    rideCompletionText = "Trip complete",
-                    paymentStatusText = when (paymentState) {
-                        is PaymentReceiptState.Captured -> "Payment captured"
-                        is PaymentReceiptState.PendingCapture -> "Payment pending"
-                        is PaymentReceiptState.PendingReview -> "Payment pending/review"
-                        else -> "Payment unavailable"
-                    }
+                    reason = "Ride entered recovery. You are no longer assigned to this trip."
+                )
+            }
+            "CANCELLED" -> {
+                currentPickupVerification = PickupVerificationState.Unverified
+                _uiState.value = DriverTripUiState.Conflict(
+                    message = "Trip has been cancelled.",
+                    lastKnownTrip = info
                 )
             }
             else -> {
@@ -376,6 +500,10 @@ class DriverTripViewModel(
     override fun onCleared() {
         removeInvalidationListener?.invoke()
         super.onCleared()
+        val current = _uiState.value
+        if (current is DriverTripUiState.Superseded || current is DriverTripUiState.Completed) {
+            trackingCoordinator?.stopTracking()
+        }
     }
 
     companion object {
