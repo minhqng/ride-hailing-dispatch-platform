@@ -74,7 +74,8 @@ fun DriverHomeScreen(
     viewModel: DriverHomeViewModel,
     modifier: Modifier = Modifier,
     locationServicesChecker: LocationServicesChecker? = null,
-    onSessionEnded: () -> Unit = {}
+    onSessionEnded: () -> Unit = {},
+    onNavigateToTrip: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val onAction = viewModel::onAction
@@ -195,7 +196,8 @@ fun DriverHomeScreen(
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             )
-        }
+        },
+        onNavigateToTrip = onNavigateToTrip
     )
 }
 
@@ -206,7 +208,8 @@ fun DriverHomeScreenContent(
     modifier: Modifier = Modifier,
     onGrantLocationAccess: () -> Unit = { onAction(DriverHomeUiAction.RequestPermission) },
     onOpenAppSettings: () -> Unit = { onAction(DriverHomeUiAction.OpenSettings) },
-    onOpenLocationSettings: () -> Unit = { onAction(DriverHomeUiAction.EnableLocationServices) }
+    onOpenLocationSettings: () -> Unit = { onAction(DriverHomeUiAction.EnableLocationServices) },
+    onNavigateToTrip: (String) -> Unit = {}
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (uiState) {
@@ -262,6 +265,37 @@ fun DriverHomeScreenContent(
                         style = chipStyle,
                         modifier = Modifier.padding(bottom = Spacing.large)
                     )
+
+                    val activeTripId = uiState.driverState?.currentTripId
+                    if (activeTripId != null) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = Spacing.medium),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer
+                            )
+                        ) {
+                            Column(modifier = Modifier.padding(Spacing.medium)) {
+                                Text(
+                                    text = "Active Trip",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = "Trip: $activeTripId",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(vertical = Spacing.extraSmall)
+                                )
+                                PrimaryButton(
+                                    text = "View Trip Details",
+                                    onClick = { onNavigateToTrip(activeTripId) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
 
                     if (uiState.errorMessage != null) {
                         Card(
