@@ -27,7 +27,7 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
             if (trip.State != TripState.Cancelled && trip.Version != expectedVersion)
                 return new(CancelTripStatus.Conflict, trip);
             if (trip.State is not (TripState.Matching or TripState.DriverReserved or
-                TripState.DriverAccepted or TripState.ReadyToStart or TripState.Cancelled))
+                TripState.DriverAccepted or TripState.ReadyToStart or TripState.Recovering or TripState.Cancelled))
                 return new(CancelTripStatus.Conflict, trip);
 
             var now = DateTime.UtcNow;

@@ -24,6 +24,10 @@ public sealed class TripSaga
     public Guid ReservationId { get; set; }
     public int MatchingRound { get; set; }
     public bool CancelRequested { get; set; }
+    // Ride Rescue compensation is deliberately separate from Rider cancellation:
+    // the same Trip continues in a newer round, so this Saga must release/void
+    // the superseded assignment without cancelling the physical Trip.
+    public bool RescueRequested { get; set; }
     public bool AuthorizationResolved { get; set; }
     public bool AuthorizationSucceeded { get; set; }
     public bool CaptureResolved { get; set; }

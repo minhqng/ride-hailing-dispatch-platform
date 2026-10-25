@@ -19,6 +19,10 @@ namespace Trip.Domain;
 //     MarkMatchingFailed. Each validates ALL guards before mutating anything;
 //     Applied advances N -> N+1, replay returns false without mutation, and
 //     business rejections throw InvalidOperationException without mutation.
+//   W11 rescue intents — StartRescue (DRIVER_ACCEPTED/READY_TO_START ->
+//     RECOVERING, at most one per Trip) and ConcludeRescueRelease (conclusive
+//     old-assignment cleanup -> MATCHING with MatchingRound + 1). The same
+//     TripId and frozen fare survive; only the assignment/round changes.
 //
 // Version discipline: application-managed long Version is BOTH the semantic
 // aggregate revision and the EF optimistic-concurrency token (same field, by
@@ -50,7 +54,22 @@ public sealed class Trip
 
     public TripState State { get; private set; }
 
-    public int MatchingRound { get; }
+    // Advanced only by the conclusive Ride Rescue path (W11): the same Trip
+    // continues in a newer replacement round after the old assignment cleanup
+    // is confirmed. No other intent may change it.
+    public int MatchingRound { get; private set; }
+
+    // P0 rescue policy: at most one rescue cycle per Trip (docs/05A §15.4).
+    public const int RescueLimit = 1;
+
+    // Number of accepted ReportUnableToPickup rescue cycles. Persisted so the
+    // P0 limit survives process death and redelivery.
+    public int RescueCount { get; private set; }
+
+    // W11 revocation hook for the (W12) current-assignment pickup challenge.
+    // Ride Rescue invalidates the old pickup context before any replacement
+    // Driver can become current; a fresh round opens a fresh context.
+    public DateTime? PickupContextRevokedAt { get; private set; }
 
     public long Version { get; private set; }
     public string? MatchingStage { get; private set; }
@@ -117,7 +136,8 @@ public sealed class Trip
         Guid? reservationId,
         bool isPaymentAuthorized,
         string? paymentOperationKey,
-        string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0)
+        string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
+        int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null)
     {
         TripId = tripId;
         RiderId = riderId;
@@ -137,6 +157,10 @@ public sealed class Trip
         MatchingStage = matchingStage;
         MatchingStatus = matchingStatus;
         MatchingProgressVersion = matchingProgressVersion;
+        RescueCount = rescueCount;
+        PickupContextRevokedAt = pickupContextRevokedAtUtc is { } revoked
+            ? DateTime.SpecifyKind(revoked, DateTimeKind.Utc)
+            : null;
     }
 
     // Called by the repository after a successful persist so a continued
@@ -201,7 +225,8 @@ public sealed class Trip
         Guid? reservationId = null,
         bool isPaymentAuthorized = false,
         string? paymentOperationKey = null,
-        string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0)
+        string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
+        int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null)
     {
         if (tripId == Guid.Empty)
         {
@@ -217,6 +242,12 @@ public sealed class Trip
         {
             throw new ArgumentOutOfRangeException(
                 nameof(matchingRound), matchingRound, "Matching round must not be negative.");
+        }
+
+        if (rescueCount < 0 || rescueCount > RescueLimit)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(rescueCount), rescueCount, "Persisted rescue count is outside the P0 limit.");
         }
 
         if (version < 1)
@@ -239,7 +270,8 @@ public sealed class Trip
             DateTime.SpecifyKind(createdAtUtc, DateTimeKind.Utc),
             DateTime.SpecifyKind(updatedAtUtc, DateTimeKind.Utc),
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
-            matchingStage, matchingStatus, matchingProgressVersion);
+            matchingStage, matchingStatus, matchingProgressVersion,
+            rescueCount, pickupContextRevokedAtUtc);
     }
 
     // Structural state transition + Version discipline shared by all intent
@@ -553,6 +585,14 @@ public sealed class Trip
 
         if (IsPaymentAuthorized)
         {
+            if (string.Equals(PaymentOperationKey, operationKey, StringComparison.Ordinal))
+            {
+                // Ride Rescue retains this Trip's single logical authorization.
+                // The replacement assignment reuses that trusted result.
+                TransitionTo(TripState.ReadyToStart, now);
+                return true;
+            }
+
             throw new InvalidOperationException(
                 "Trip is already payment-authorized under a different operation identity; " +
                 "refusing to overwrite (RHI-006).");
@@ -684,7 +724,7 @@ public sealed class Trip
     }
 
     // W05-01h CancelBeforeStart: pre-start terminal cancellation.
-    //   Sources: MATCHING, DRIVER_RESERVED, DRIVER_ACCEPTED, READY_TO_START.
+    //   Sources: MATCHING, DRIVER_RESERVED, DRIVER_ACCEPTED, READY_TO_START, RECOVERING.
     //   Target: CANCELLED terminal. Assignment RETAINED for exact cleanup
     //     (never erased before the later workflow can reference it, §11 W07
     //     theory). Returns the smallest explicit compensation intent:
@@ -693,7 +733,7 @@ public sealed class Trip
     //     here — the intent must be consumed by later authorized workflow code.
     //   Replay: already CANCELLED -> Applied=false with intent re-describing
     //     the retained assignment (safe retried cleanup, still fenced).
-    //   Rejection: IN_PROGRESS/RECOVERING/terminal-different throw; StartTrip
+    //   Rejection: IN_PROGRESS/terminal-different throw; StartTrip
     //     is the point of no return. No mutation on rejection.
     public TripCancelOutcome CancelBeforeStart(DateTime nowUtc)
     {
@@ -711,7 +751,8 @@ public sealed class Trip
                 "cannot be cancelled (RHI-004).");
         }
 
-        if (State is not (TripState.Matching or TripState.DriverReserved or TripState.DriverAccepted or TripState.ReadyToStart))
+        if (State is not (TripState.Matching or TripState.DriverReserved or TripState.DriverAccepted or
+            TripState.ReadyToStart or TripState.Recovering))
         {
             throw new InvalidOperationException(
                 $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot be cancelled " +
@@ -759,6 +800,185 @@ public sealed class Trip
         }
 
         TransitionTo(TripState.MatchFailed, now);
+        return true;
+    }
+
+    // W11 Ride Rescue: ReportUnableToPickup accepted for the current Driver.
+    //   Sources: DRIVER_ACCEPTED, READY_TO_START (pre-start only).
+    //   Required: exact current assignment (driverId, reservationId, round);
+    //     RescueCount < RescueLimit (P0 maximum one rescue cycle).
+    //   Target: RECOVERING NONTERMINAL with the old assignment RETAINED until
+    //     its cleanup is conclusively confirmed. MatchingRound does NOT change
+    //     here; the replacement round opens only after conclusive cleanup.
+    //   Side effects: RescueCount++ and the W12 pickup-context revocation hook
+    //     fires now so the old challenge can never verify/start this Trip.
+    //   Replay: already RECOVERING with the SAME current assignment -> false.
+    //   Rejection: terminal/IN_PROGRESS/other sources throw; foreign or stale
+    //     assignment throws; the rescue limit throws. No mutation on rejection.
+    public bool StartRescue(
+        string driverId,
+        Guid reservationId,
+        int matchingRound,
+        DateTime nowUtc)
+    {
+        ValidateDriverId(driverId);
+        ValidateReservationId(reservationId);
+        ValidateMatchingRound(matchingRound);
+        var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+
+        if (State == TripState.Recovering)
+        {
+            if (IsCurrentAssignment(driverId, reservationId, matchingRound))
+            {
+                return false;
+            }
+
+            throw new InvalidOperationException(
+                "A different assignment cannot replace the recovering assignment (RHI-005).");
+        }
+
+        if (TripStateRules.IsTerminal(State))
+        {
+            throw new InvalidOperationException(
+                $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
+                "cannot enter recovery (RHI-004).");
+        }
+
+        if (State is not (TripState.DriverAccepted or TripState.ReadyToStart))
+        {
+            throw new InvalidOperationException(
+                $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot report unable-to-pickup; " +
+                "rescue is legal only from DRIVER_ACCEPTED or READY_TO_START before start.");
+        }
+
+        if (!IsCurrentAssignment(driverId, reservationId, matchingRound))
+        {
+            throw new InvalidOperationException(
+                "Only the current assigned Driver, reservation and matching round may report " +
+                "unable-to-pickup; stale or foreign rescue is rejected without mutation (RHI-028).");
+        }
+
+        if (RescueCount >= RescueLimit)
+        {
+            throw new TripRescueLimitReachedException(TripId, RescueCount, RescueLimit);
+        }
+
+        RescueCount++;
+        PickupContextRevokedAt = now;
+        TransitionTo(TripState.Recovering, now);
+        return true;
+    }
+
+    // A PaymentAuthorized fact can arrive while the Trip is RECOVERING because
+    // the original Driver acceptance and Ride Rescue may race. Record that
+    // trusted Trip-level result without making the old assignment startable.
+    public bool RecordRescuePaymentAuthorization(
+        string driverId,
+        Guid reservationId,
+        int matchingRound,
+        string operationKey,
+        DateTime nowUtc)
+    {
+        ValidateDriverId(driverId);
+        ValidateReservationId(reservationId);
+        ValidateMatchingRound(matchingRound);
+        ValidateOperationKey(operationKey);
+        var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+
+        if (State != TripState.Recovering || !IsCurrentAssignment(driverId, reservationId, matchingRound))
+            throw new InvalidOperationException("Rescue authorization must match the exact retained assignment.");
+        if (IsPaymentAuthorized)
+        {
+            if (string.Equals(PaymentOperationKey, operationKey, StringComparison.Ordinal)) return false;
+            throw new InvalidOperationException("A different Payment authorization already belongs to this Trip.");
+        }
+
+        IsPaymentAuthorized = true;
+        PaymentOperationKey = operationKey;
+        Version++;
+        UpdatedAt = now;
+        return true;
+    }
+
+    // A definitive authorization failure during rescue makes this same Trip
+    // unusable for the replacement Driver. The old reservation must already
+    // be conclusively released before the workflow calls this terminal intent.
+    public bool FailRescueAfterPaymentFailure(
+        string driverId,
+        Guid reservationId,
+        int matchingRound,
+        DateTime nowUtc)
+    {
+        ValidateDriverId(driverId);
+        ValidateReservationId(reservationId);
+        ValidateMatchingRound(matchingRound);
+        var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+
+        if (State != TripState.Recovering || !IsCurrentAssignment(driverId, reservationId, matchingRound))
+            throw new InvalidOperationException("Failed rescue authorization must match the exact retained assignment.");
+        if (IsPaymentAuthorized)
+            throw new InvalidOperationException("A successful authorization cannot be failed by another result.");
+
+        TransitionTo(TripState.Cancelled, now);
+        return true;
+    }
+
+    // W11 conclusive old-assignment cleanup: RECOVERING -> MATCHING (round + 1).
+    //   Source: RECOVERING with the exact retained old assignment.
+    //   Required: (driverId, reservationId, matchingRound) equal the retained
+    //     assignment evidence AND the Driver release for that exact identity is
+    //     conclusive (the workflow only calls this after confirmation).
+    //   Target: MATCHING with NO assignment, MatchingRound + 1, fresh matching
+    //     progress, while retaining any trusted Trip-level authorization for
+    //     the replacement assignment,
+    //     pickup-context revocation cleared for the new round. Same TripId and
+    //     the same frozen fare snapshot.
+    //   Replay: MATCHING with no assignment at round + 1 -> false.
+    //   Rejection: non-RECOVERING source (other than the replay) or mismatched
+    //     identity throws without mutation; UNKNOWN cleanup never reaches here.
+    public bool ConcludeRescueRelease(
+        string driverId,
+        Guid reservationId,
+        int matchingRound,
+        DateTime nowUtc)
+    {
+        ValidateDriverId(driverId);
+        ValidateReservationId(reservationId);
+        ValidateMatchingRound(matchingRound);
+        var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+
+        if (State == TripState.Matching)
+        {
+            if (AssignedDriverId is null && ReservationId is null && MatchingRound == matchingRound + 1)
+            {
+                return false;
+            }
+
+            throw new InvalidOperationException(
+                "Conclusive rescue cleanup does not match the current Trip matching state.");
+        }
+
+        if (State != TripState.Recovering)
+        {
+            throw new InvalidOperationException(
+                $"Trip in state '{TripStateRules.ToCanonicalName(State)}' has no rescue cleanup to conclude.");
+        }
+
+        if (!IsCurrentAssignment(driverId, reservationId, matchingRound))
+        {
+            throw new InvalidOperationException(
+                "Rescue cleanup must reference the exact retained old assignment; a stale or " +
+                "foreign confirmation cannot open a newer matching round (RHI-005/RHI-028).");
+        }
+
+        AssignedDriverId = null;
+        ReservationId = null;
+        MatchingRound = matchingRound + 1;
+        MatchingStage = null;
+        MatchingStatus = null;
+        MatchingProgressVersion = 0;
+        PickupContextRevokedAt = null;
+        TransitionTo(TripState.Matching, now);
         return true;
     }
 

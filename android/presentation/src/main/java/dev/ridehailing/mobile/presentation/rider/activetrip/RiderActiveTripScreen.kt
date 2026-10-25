@@ -298,7 +298,7 @@ private fun CanonicalCard(canonical: RiderActiveTripUiState.Canonical) {
         is RiderActiveTripUiState.InProgress ->
             Triple("In progress", StatusStyle.SUCCESS, "Your ride is in progress")
         is RiderActiveTripUiState.Recovering ->
-            Triple("Finding replacement", StatusStyle.WARNING, "Finding a replacement driver…")
+            Triple("Đang tìm tài xế", StatusStyle.WARNING, "Đang tìm tài xế thay thế")
         is RiderActiveTripUiState.Completed ->
             Triple("Completed", StatusStyle.SUCCESS, "Your ride is completed")
         is RiderActiveTripUiState.Cancelled ->
@@ -334,7 +334,7 @@ private fun CanonicalCard(canonical: RiderActiveTripUiState.Canonical) {
             if (trip.assignedDriverId != null) {
                 Text(
                     text = if (canonical is RiderActiveTripUiState.Recovering)
-                        "Previous driver reference: ${trip.assignedDriverId}"
+                        "Tài xế trước: ${trip.assignedDriverId}"
                     else "Driver reference: ${trip.assignedDriverId}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
@@ -354,7 +354,7 @@ private fun CanonicalCard(canonical: RiderActiveTripUiState.Canonical) {
             )
             if (canonical is RiderActiveTripUiState.Recovering) {
                 Text(
-                    text = "Same ride, same fare — no new booking is needed.",
+                    text = "Cùng chuyến đi, cùng giá cước — không cần đặt lại.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = Spacing.extraSmall)
