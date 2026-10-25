@@ -7,6 +7,7 @@ package dev.ridehailing.mobile.domain.trip
  * - COMPLETED is terminal for the physical ride; later capture failure or delay
  *   MUST NOT roll back or mutate the COMPLETED trip state (RHI-023).
  * - Distinguishes between settled capture and pending/review states truthfully.
+ * - Does NOT synthesize or invent fake operation keys without an authoritative Payment source.
  */
 sealed interface PaymentReceiptState {
     val canonicalName: String
@@ -17,25 +18,32 @@ sealed interface PaymentReceiptState {
     }
 
     data class Captured(
-        val operationKey: String,
-        val capturedAt: String
+        val operationKey: String? = null,
+        val capturedAt: String? = null
     ) : PaymentReceiptState {
         override val canonicalName: String = "CAPTURED"
         override val isSettled: Boolean get() = true
     }
 
+    data object PendingCapture : PaymentReceiptState {
+        override val canonicalName: String = "PENDING_CAPTURE"
+    }
+
     data class PendingReview(
-        val operationKey: String,
-        val reason: String
+        val reason: String = "Payment capture pending settlement",
+        val operationKey: String? = null
     ) : PaymentReceiptState {
         override val canonicalName: String = "PENDING_REVIEW"
     }
 
+    data object Unavailable : PaymentReceiptState {
+        override val canonicalName: String = "UNAVAILABLE"
+    }
+
     data class Failed(
-        val operationKey: String,
-        val error: String
+        val error: String,
+        val operationKey: String? = null
     ) : PaymentReceiptState {
         override val canonicalName: String = "FAILED"
     }
 }
-
