@@ -228,4 +228,23 @@ class RealTripRepository(
                 message = "Trip command outcome is unknown. Refetch this Trip.", resourceId = tripId), e))
         } catch (e: Exception) { Result.failure(e) }
     }
+
+    override suspend fun reportUnableToPickup(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String,
+        matchingRound: Int
+    ): Result<TripSnapshot> {
+        // Upstream dependency status: Member A Trip API in W11 (PR #74) is unmerged on the selected base.
+        // Production command fails closed with typed terminal error without inventing unpublished endpoints.
+        return Result.failure(
+            AppErrorException(
+                AppError.Terminal(
+                    message = "ReportUnableToPickup endpoint is not yet published by backend authority.",
+                    retryDirective = RetryDirective.DO_NOT_RETRY
+                )
+            )
+        )
+    }
 }

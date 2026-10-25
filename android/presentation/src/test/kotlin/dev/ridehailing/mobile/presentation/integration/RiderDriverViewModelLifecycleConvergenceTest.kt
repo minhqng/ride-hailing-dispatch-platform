@@ -134,6 +134,39 @@ class RiderDriverViewModelLifecycleConvergenceTest {
                 statusVersion = currentTrip.statusVersion + 1L
             )
         }
+
+        override suspend fun reportUnableToPickup(
+            tripId: String,
+            expectedVersion: Long,
+            driverId: String,
+            reservationId: String,
+            matchingRound: Int
+        ): Result<TripSnapshot> {
+            if (currentTrip.tripId != tripId) return Result.failure(IllegalStateException("Trip not found"))
+            if (currentTrip.state == "RECOVERING" && currentTrip.assignedDriverId == null) {
+                return Result.success(currentTrip) // Idempotent
+            }
+            if (currentTrip.state != "DRIVER_ACCEPTED" && currentTrip.state != "READY_TO_START") {
+                return Result.failure(IllegalStateException("Cannot rescue: not in pre-start state"))
+            }
+            currentTrip = currentTrip.copy(
+                state = "RECOVERING",
+                statusVersion = currentTrip.statusVersion + 1L,
+                assignedDriverId = null,
+                reservationId = null
+            )
+            return Result.success(currentTrip)
+        }
+
+        fun reassignReplacementDriver(newDriverId: String, newReservationId: String) {
+            currentTrip = currentTrip.copy(
+                state = "READY_TO_START",
+                matchingRound = currentTrip.matchingRound + 1,
+                assignedDriverId = newDriverId,
+                reservationId = newReservationId,
+                statusVersion = currentTrip.statusVersion + 1L
+            )
+        }
     }
 
     private class TestDriverLocationSource : DriverLocationSource {
@@ -298,6 +331,133 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         // --- STAGE 9: RHI-023 COMPLETED TERMINAL INTEGRITY ---
         // Physical ride remains COMPLETED regardless of later payment review
         assertEquals("COMPLETED", sharedAuthority.currentTrip.state)
+    }
+
+    @Test
+    fun `two-device Ride Rescue workflow verifies same-trip recovery across replacement Driver (D-W11-10)`() = runTest {
+        val initialTrip = TripSnapshot(
+            tripId = "trip-rescue-11",
+            state = "READY_TO_START",
+            statusVersion = 10L,
+            pickup = pickup,
+            dropoff = dropoff,
+            fareAmountMinor = 185000L,
+            fareCurrency = "VND",
+            matchingRound = 1,
+            assignedDriverId = "driver-A",
+            reservationId = "res-A",
+            isPaymentAuthorized = true,
+            createdAt = "2026-10-25T11:00:00Z",
+            lastUpdatedAt = "2026-10-25T11:02:00Z"
+        )
+        val sharedAuthority = SharedTripAuthority(initialTrip)
+
+        // Device 1: Rider
+        val riderRecovery = TestRecoveryRepository()
+        val riderVm = RiderActiveTripViewModel(
+            tripId = "trip-rescue-11",
+            tripRepository = sharedAuthority,
+            recoveryPreferencesRepository = riderRecovery
+        )
+
+        // Device 2: Driver A
+        val driverARepo = TestDriverRepository(
+            DriverState("driver-A", DriverStatus.RESERVED, 4, "trip-rescue-11", "res-A")
+        )
+        val driverAVm = DriverTripViewModel(
+            tripId = "trip-rescue-11",
+            driverId = "driver-A",
+            reservationId = "res-A",
+            tripRepository = sharedAuthority,
+            driverRepository = driverARepo
+        )
+
+        advanceUntilIdle()
+
+        // --- STAGE 1: Initial state: Ready to Start ---
+        assertTrue(riderVm.uiState.value is RiderActiveTripUiState.ReadyToStart)
+        assertTrue(driverAVm.uiState.value is DriverTripUiState.ReadyToStart)
+        assertTrue(driverAVm.canReportUnableToPickup)
+
+        // --- STAGE 2: Driver A reports Unable to Pick Up (D-W11-01, D-W11-02, D-W11-03) ---
+        driverAVm.onAction(DriverTripUiAction.RequestUnableToPickup)
+        assertTrue((driverAVm.uiState.value as DriverTripUiState.ReadyToStart).showUnableConfirmation)
+
+        driverAVm.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        advanceUntilIdle()
+
+        // --- STAGE 3: Driver A is Superseded (D-W11-04) ---
+        val driverAState = driverAVm.uiState.value
+        assertTrue("Driver A enters Superseded state", driverAState is DriverTripUiState.Superseded)
+        assertFalse("Driver A cannot start ride", driverAVm.canStartTrip)
+        assertFalse("Driver A cannot report unable again", driverAVm.canReportUnableToPickup)
+        assertEquals("RECOVERING", sharedAuthority.currentTrip.state)
+
+        // --- STAGE 4: Rider observes RECOVERING (D-W11-05, D-W11-09) ---
+        riderVm.onAction(dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripUiAction.Refresh)
+        advanceUntilIdle()
+
+        val riderState = riderVm.uiState.value
+        assertTrue("Rider enters Recovering state", riderState is RiderActiveTripUiState.Recovering)
+        val recovering = riderState as RiderActiveTripUiState.Recovering
+        assertEquals("Same tripId preserved across rescue (RHI-026)", "trip-rescue-11", recovering.trip.tripId)
+        assertEquals("Frozen FareSnapshot preserved across rescue (RHI-026)", 185000L, recovering.trip.fareAmountMinor)
+
+        // --- STAGE 5: Dispatch assigns replacement Driver B (D-W11-10) ---
+        sharedAuthority.reassignReplacementDriver(newDriverId = "driver-B", newReservationId = "res-B")
+
+        // Old Driver A tries to act on obsolete assignment (D-W11-08)
+        driverAVm.startRide()
+        driverAVm.completeRide()
+        advanceUntilIdle()
+        assertFalse("Driver A has no start capability", driverAVm.canStartTrip)
+
+        // Device 3: Replacement Driver B
+        val driverBRepo = TestDriverRepository(
+            DriverState("driver-B", DriverStatus.RESERVED, 1, "trip-rescue-11", "res-B")
+        )
+        val driverBVm = DriverTripViewModel(
+            tripId = "trip-rescue-11",
+            driverId = "driver-B",
+            reservationId = "res-B",
+            tripRepository = sharedAuthority,
+            driverRepository = driverBRepo
+        )
+        advanceUntilIdle()
+
+        assertTrue("Driver B sees ReadyToStart", driverBVm.uiState.value is DriverTripUiState.ReadyToStart)
+
+        // --- STAGE 6: Driver B starts and completes ride (D-W11-10) ---
+        driverBVm.setPickupVerificationForTesting(PickupVerificationState.Verified("pin-b", "9999"))
+        driverBVm.startRide()
+        advanceUntilIdle()
+
+        assertTrue(driverBVm.uiState.value is DriverTripUiState.InProgress)
+        assertEquals("IN_PROGRESS", sharedAuthority.currentTrip.state)
+
+        // Old Driver A refreshes while Driver B is IN_PROGRESS: Driver A must remain Superseded (BLOCKER-01)
+        driverAVm.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+        assertTrue("Driver A remains Superseded while Driver B is in progress", driverAVm.uiState.value is DriverTripUiState.Superseded)
+        assertFalse(driverAVm.canStartTrip)
+
+        driverBVm.completeRide()
+        advanceUntilIdle()
+
+        assertTrue(driverBVm.uiState.value is DriverTripUiState.Completed)
+        assertEquals("COMPLETED", sharedAuthority.currentTrip.state)
+
+        // Old Driver A refreshes after Driver B completed: Driver A must remain Superseded (BLOCKER-01)
+        driverAVm.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+        assertTrue("Driver A remains Superseded after Driver B completes", driverAVm.uiState.value is DriverTripUiState.Superseded)
+        assertFalse(driverAVm.canStartTrip)
+
+        // Rider sees COMPLETED for the SAME trip
+        riderVm.onAction(dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripUiAction.Refresh)
+        advanceUntilIdle()
+        assertTrue(riderVm.uiState.value is RiderActiveTripUiState.Completed)
+        assertEquals("trip-rescue-11", (riderVm.uiState.value as RiderActiveTripUiState.Completed).trip.tripId)
     }
 }
 

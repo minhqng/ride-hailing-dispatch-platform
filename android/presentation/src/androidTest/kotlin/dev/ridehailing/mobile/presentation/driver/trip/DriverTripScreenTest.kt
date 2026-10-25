@@ -151,4 +151,103 @@ class DriverTripScreenTest {
         composeTestRule.onNodeWithText("Reconcile Status").assertExists().assertIsEnabled().performClick()
         assertEquals(listOf(DriverTripUiAction.ReconcileUnknown), actions)
     }
+
+    @Test
+    fun readyToStart_showsUnableButtonAndTriggersAction() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.ReadyToStart(
+                        trip = sampleTrip,
+                        pickupVerificationState = PickupVerificationState.Unverified
+                    ),
+                    canStart = false,
+                    canReportUnable = true,
+                    onAction = { actions.add(it) }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Unable to Pick Up").assertExists().assertIsEnabled().performClick()
+        assertEquals(listOf(DriverTripUiAction.RequestUnableToPickup), actions)
+    }
+
+    @Test
+    fun readyToStart_withConfirmationDialog_showsDialogAndActions() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.ReadyToStart(
+                        trip = sampleTrip,
+                        pickupVerificationState = PickupVerificationState.Unverified,
+                        showUnableConfirmation = true
+                    ),
+                    canStart = false,
+                    canReportUnable = true,
+                    onAction = { actions.add(it) }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Unable to Pick Up?").assertExists()
+        composeTestRule.onNodeWithText("Cancel").assertExists().performClick()
+        assertEquals(listOf(DriverTripUiAction.DismissUnableToPickupConfirmation), actions)
+
+        actions.clear()
+        composeTestRule.onNodeWithText("Confirm").assertExists().performClick()
+        assertEquals(listOf(DriverTripUiAction.ConfirmUnableToPickup), actions)
+    }
+
+    @Test
+    fun inProgress_doesNotShowUnableToPickupButton() {
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.InProgress(
+                        trip = sampleTrip,
+                        trackingState = TrackingState.Running("session-test-w10", 1000L)
+                    ),
+                    canStart = false,
+                    canReportUnable = false,
+                    onAction = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Unable to Pick Up").assertDoesNotExist()
+    }
+
+    @Test
+    fun superseded_showsReleasedStatusAndNoMutationControls() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        var navigatedBack = false
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.Superseded(
+                        trip = sampleTrip,
+                        reason = "Ride entered recovery. You are no longer assigned to this trip."
+                    ),
+                    canStart = false,
+                    onAction = { actions.add(it) },
+                    onNavigateBack = { navigatedBack = true }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Assignment Released").assertExists()
+        composeTestRule.onNodeWithText("Ride in Recovery").assertExists()
+        composeTestRule.onNodeWithText("Ride entered recovery. You are no longer assigned to this trip.").assertExists()
+        composeTestRule.onNodeWithText("Start Ride").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Complete Ride").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Unable to Pick Up").assertDoesNotExist()
+
+        composeTestRule.onNodeWithText("Return to Dashboard").assertExists().assertIsEnabled().performClick()
+        assertEquals(1, actions.size)
+        val action = actions[0] as DriverTripUiAction.AcknowledgeSuperseded
+        action.onComplete.invoke()
+        assertEquals(true, navigatedBack)
+    }
 }

@@ -167,6 +167,7 @@ class FixtureTripRepositoryLifecycleTest {
             override suspend fun getActiveTrip() = throw NotImplementedError()
             override suspend fun getTripById(tripId: String) = throw NotImplementedError()
             override suspend fun createRide(idempotencyKey: String, body: dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto) = throw NotImplementedError()
+            override suspend fun reportUnableToPickup(tripId: String, body: dev.ridehailing.mobile.data.remote.api.UnableToPickupRequestDto) = throw NotImplementedError()
         }
         val realRepo = RealTripRepository(mockService)
 
@@ -181,6 +182,151 @@ class FixtureTripRepositoryLifecycleTest {
         val completeErr = completeResult.exceptionOrNull() as? AppErrorException
         assertNotNull(completeErr)
         assertTrue(completeErr!!.error is AppError.UnknownOutcome)
+
+        val rescueResult = realRepo.reportUnableToPickup("trip-1", 1L, "driver-1", "res-1", 1)
+        assertTrue(rescueResult.isFailure)
+        val rescueErr = rescueResult.exceptionOrNull() as? AppErrorException
+        assertNotNull(rescueErr)
+        assertTrue(rescueErr!!.error is AppError.Terminal)
+        assertEquals("ReportUnableToPickup endpoint is not yet published by backend authority.", rescueErr.error.message)
+    }
+
+    @Test
+    fun `reportUnableToPickup successfully transitions pre-start trip to RECOVERING (D-W11-03)`() = runTest {
+        val repo = FixtureTripRepository()
+        repo.setFixtureSnapshot(createReadyFixture())
+
+        val result = repo.reportUnableToPickup(
+            tripId = "trip-lifecycle-10",
+            expectedVersion = 10L,
+            driverId = "driver-101",
+            reservationId = "res-101",
+            matchingRound = 1
+        )
+
+        assertTrue(result.isSuccess)
+        val snapshot = result.getOrThrow()
+        assertEquals("RECOVERING", snapshot.state)
+        assertEquals(11L, snapshot.statusVersion)
+        assertEquals(null, snapshot.assignedDriverId)
+        assertEquals(null, snapshot.reservationId)
+        assertEquals("trip-lifecycle-10", snapshot.tripId)
+        assertEquals(150000L, snapshot.fareAmountMinor)
+    }
+
+    @Test
+    fun `reportUnableToPickup duplicate replay returns RECOVERING idempotently (RHI-006)`() = runTest {
+        val repo = FixtureTripRepository()
+        repo.setFixtureSnapshot(createReadyFixture())
+
+        // Initial rescue
+        val firstResult = repo.reportUnableToPickup(
+            tripId = "trip-lifecycle-10",
+            expectedVersion = 10L,
+            driverId = "driver-101",
+            reservationId = "res-101",
+            matchingRound = 1
+        )
+        assertTrue(firstResult.isSuccess)
+        val snapshot = firstResult.getOrThrow()
+        assertEquals("RECOVERING", snapshot.state)
+        assertEquals(11L, snapshot.statusVersion)
+
+        // Idempotent duplicate replay by same driver & reservation
+        val replayResult = repo.reportUnableToPickup(
+            tripId = "trip-lifecycle-10",
+            expectedVersion = 10L,
+            driverId = "driver-101",
+            reservationId = "res-101",
+            matchingRound = 1
+        )
+        assertTrue(replayResult.isSuccess)
+        assertEquals("RECOVERING", replayResult.getOrThrow().state)
+
+        // Intruder replay is rejected
+        val intruderResult = repo.reportUnableToPickup(
+            tripId = "trip-lifecycle-10",
+            expectedVersion = 10L,
+            driverId = "intruder-driver",
+            reservationId = "res-999",
+            matchingRound = 1
+        )
+        assertTrue(intruderResult.isFailure)
+        val err = intruderResult.exceptionOrNull() as? AppErrorException
+        assertNotNull(err)
+        assertTrue(err!!.error is AppError.Conflict)
+    }
+
+    @Test
+    fun `reportUnableToPickup rejects mismatched driver or reservation or round or illegal state (D-W11-01)`() = runTest {
+        val repo = FixtureTripRepository()
+        repo.setFixtureSnapshot(createReadyFixture())
+
+        // Wrong driver
+        val wrongDriver = repo.reportUnableToPickup(
+            tripId = "trip-lifecycle-10",
+            expectedVersion = 10L,
+            driverId = "wrong-driver",
+            reservationId = "res-101",
+            matchingRound = 1
+        )
+        assertTrue(wrongDriver.isFailure)
+        val err1 = wrongDriver.exceptionOrNull() as? AppErrorException
+        assertNotNull(err1)
+        assertTrue(err1!!.error is AppError.Conflict)
+
+        // Wrong reservation
+        val wrongReservation = repo.reportUnableToPickup(
+            tripId = "trip-lifecycle-10",
+            expectedVersion = 10L,
+            driverId = "driver-101",
+            reservationId = "res-wrong",
+            matchingRound = 1
+        )
+        assertTrue(wrongReservation.isFailure)
+        val errRes = wrongReservation.exceptionOrNull() as? AppErrorException
+        assertNotNull(errRes)
+        assertTrue(errRes!!.error is AppError.Conflict)
+
+        // Wrong matching round
+        val wrongRound = repo.reportUnableToPickup(
+            tripId = "trip-lifecycle-10",
+            expectedVersion = 10L,
+            driverId = "driver-101",
+            reservationId = "res-101",
+            matchingRound = 99
+        )
+        assertTrue(wrongRound.isFailure)
+        val errRound = wrongRound.exceptionOrNull() as? AppErrorException
+        assertNotNull(errRound)
+        assertTrue(errRound!!.error is AppError.Conflict)
+
+        // Version mismatch
+        val wrongVersion = repo.reportUnableToPickup(
+            tripId = "trip-lifecycle-10",
+            expectedVersion = 999L,
+            driverId = "driver-101",
+            reservationId = "res-101",
+            matchingRound = 1
+        )
+        assertTrue(wrongVersion.isFailure)
+        val err2 = wrongVersion.exceptionOrNull() as? AppErrorException
+        assertNotNull(err2)
+        assertTrue(err2!!.error is AppError.Conflict)
+
+        // Illegal state: IN_PROGRESS
+        repo.setFixtureSnapshot(createReadyFixture().copy(state = "IN_PROGRESS"))
+        val inProgress = repo.reportUnableToPickup(
+            tripId = "trip-lifecycle-10",
+            expectedVersion = 10L,
+            driverId = "driver-101",
+            reservationId = "res-101",
+            matchingRound = 1
+        )
+        assertTrue(inProgress.isFailure)
+        val err3 = inProgress.exceptionOrNull() as? AppErrorException
+        assertNotNull(err3)
+        assertTrue(err3!!.error is AppError.Conflict)
     }
 }
 
