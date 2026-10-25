@@ -15,9 +15,11 @@ import dev.ridehailing.mobile.presentation.driver.home.DriverHomeScreen
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.presentation.driver.offer.DriverOfferScreen
 import dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModel
+import dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreen
+import dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModel
 
 /**
- * Type-safe Driver navigation graph (D-W02-01).
+ * Type-safe Driver navigation graph (D-W02-01, D-W10-01).
  * Registers DriverHome, DriverOffer, DriverTrip, and TripDetail destinations.
  * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
  *
@@ -26,14 +28,17 @@ import dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModel
  * Null (tests/previews) preserves the previous behavior: no auto-observation.
  *
  * D-W06-03: production DriverOffer destination constructs the real
- * [DriverOfferViewModel] via [driverOfferViewModelFactory]. The factory is
- * nullable only for legacy tests/previews; production always supplies it and
- * the destination never renders placeholder text when a factory is present.
+ * [DriverOfferViewModel] via [driverOfferViewModelFactory].
+ *
+ * D-W10-01 / D-W10-05: production DriverTrip destination constructs real
+ * [DriverTripViewModel] via [driverTripViewModelFactory].
  */
 fun NavGraphBuilder.driverNavGraph(
     driverHomeViewModelFactory: @Composable () -> DriverHomeViewModel,
     locationServicesChecker: LocationServicesChecker? = null,
     driverOfferViewModelFactory: (@Composable (String) -> DriverOfferViewModel)? = null,
+    driverTripViewModelFactory: (@Composable (String) -> DriverTripViewModel)? = null,
+    onNavigateToTrip: (String) -> Unit = {},
     onSessionEnded: () -> Unit = {}
 ) {
     navigation<DriverGraph>(
@@ -43,7 +48,8 @@ fun NavGraphBuilder.driverNavGraph(
             DriverHomeScreen(
                 viewModel = driverHomeViewModelFactory(),
                 locationServicesChecker = locationServicesChecker,
-                onSessionEnded = onSessionEnded
+                onSessionEnded = onSessionEnded,
+                onNavigateToTrip = onNavigateToTrip
             )
         }
         composable<DriverOffer> { backStackEntry ->
@@ -59,8 +65,13 @@ fun NavGraphBuilder.driverNavGraph(
         }
         composable<DriverTrip> { backStackEntry ->
             val route = backStackEntry.toRoute<DriverTrip>()
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Driver Trip: ${route.tripId}")
+            val factory = driverTripViewModelFactory
+            if (factory != null) {
+                DriverTripScreen(viewModel = factory(route.tripId))
+            } else {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = "Driver Trip: ${route.tripId}")
+                }
             }
         }
         composable<TripDetail> { backStackEntry ->

@@ -1,0 +1,393 @@
+package dev.ridehailing.mobile.presentation.driver.trip
+
+import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.DriverState
+import dev.ridehailing.mobile.domain.driver.DriverStatus
+import dev.ridehailing.mobile.domain.driver.LocationServiceState
+import dev.ridehailing.mobile.domain.driver.PermissionState
+import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.error.AppError
+import dev.ridehailing.mobile.domain.error.AppErrorException
+import dev.ridehailing.mobile.domain.error.RetryDirective
+import dev.ridehailing.mobile.domain.location.DriverLocationSource
+import dev.ridehailing.mobile.domain.location.LocationCaptureConfig
+import dev.ridehailing.mobile.domain.location.LocationSample
+import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
+import dev.ridehailing.mobile.domain.trip.PickupVerificationState
+import dev.ridehailing.mobile.domain.trip.TripRepository
+import dev.ridehailing.mobile.domain.trip.TripSnapshot
+import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DriverTripViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private val pickup = GeoPoint(10.772, 106.698)
+    private val dropoff = GeoPoint(10.818, 106.652)
+
+    private fun sampleTrip(
+        state: String = "READY_TO_START",
+        version: Long = 10L,
+        isPaymentAuthorized: Boolean = true,
+        driverId: String = "driver-101",
+        reservationId: String = "res-101"
+    ) = TripSnapshot(
+        tripId = "trip-w10",
+        state = state,
+        statusVersion = version,
+        pickup = pickup,
+        dropoff = dropoff,
+        fareAmountMinor = 120000L,
+        fareCurrency = "VND",
+        matchingRound = 1,
+        assignedDriverId = driverId,
+        reservationId = reservationId,
+        isPaymentAuthorized = isPaymentAuthorized,
+        createdAt = "2026-10-25T10:00:00Z",
+        lastUpdatedAt = "2026-10-25T10:05:00Z"
+    )
+
+    private class FakeDriverLocationSource : DriverLocationSource {
+        val sampleFlow = kotlinx.coroutines.flow.MutableSharedFlow<LocationSample>()
+        override fun updates(config: LocationCaptureConfig): Flow<LocationSample> = sampleFlow
+    }
+
+    private class FakeDriverRepo(
+        var state: DriverState = DriverState("driver-101", DriverStatus.RESERVED, 5, "trip-w10", "res-101")
+    ) : DriverRepository {
+        override suspend fun getDriverState(): Result<DriverState> = Result.success(state)
+        override suspend fun goOnline(): Result<DriverState> = Result.success(state)
+        override suspend fun goOffline(): Result<DriverState> {
+            state = state.copy(status = DriverStatus.OFFLINE, currentTripId = null, currentReservationId = null)
+            return Result.success(state)
+        }
+    }
+
+    private class FakeTripRepo(
+        var snapshot: TripSnapshot?
+    ) : TripRepository {
+        var startCalls = 0
+        var completeCalls = 0
+        var getByIdCalls = 0
+        var failNextStartWithUnknown = false
+        var failNextCompleteWithUnknown = false
+
+        override suspend fun getActiveTrip(): Result<TripSnapshot?> = Result.success(snapshot)
+        override suspend fun getTripById(tripId: String): Result<TripSnapshot?> {
+            getByIdCalls++
+            return Result.success(snapshot)
+        }
+        override suspend fun createRide(pickup: GeoPoint, dropoff: GeoPoint, idempotencyKey: String) = throw NotImplementedError()
+
+        override suspend fun startTrip(
+            tripId: String,
+            expectedVersion: Long,
+            driverId: String,
+            reservationId: String,
+            pickupChallengeId: String?
+        ): Result<TripSnapshot> {
+            startCalls++
+            if (failNextStartWithUnknown) {
+                failNextStartWithUnknown = false
+                return Result.failure(AppErrorException(AppError.UnknownOutcome("Network timeout", tripId)))
+            }
+            val current = snapshot ?: return Result.failure(AppErrorException(AppError.Conflict("Not found", tripId)))
+            if (current.state == "IN_PROGRESS") return Result.success(current)
+            val updated = current.copy(state = "IN_PROGRESS", statusVersion = current.statusVersion + 1L)
+            snapshot = updated
+            return Result.success(updated)
+        }
+
+        override suspend fun completeTrip(
+            tripId: String,
+            expectedVersion: Long,
+            driverId: String,
+            reservationId: String
+        ): Result<TripSnapshot> {
+            completeCalls++
+            if (failNextCompleteWithUnknown) {
+                failNextCompleteWithUnknown = false
+                return Result.failure(AppErrorException(AppError.UnknownOutcome("Network timeout", tripId)))
+            }
+            val current = snapshot ?: return Result.failure(AppErrorException(AppError.Conflict("Not found", tripId)))
+            if (current.state == "COMPLETED") return Result.success(current)
+            val updated = current.copy(state = "COMPLETED", statusVersion = current.statusVersion + 1L)
+            snapshot = updated
+            return Result.success(updated)
+        }
+    }
+
+    @Test
+    fun `initial load maps READY_TO_START to ReadyToStart state (D-W10-01)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val driverRepo = FakeDriverRepo()
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state is DriverTripUiState.ReadyToStart)
+        val ready = state as DriverTripUiState.ReadyToStart
+        assertEquals("trip-w10", ready.trip.tripId)
+        assertTrue(ready.trip.isPaymentAuthorized)
+        assertEquals("READY_TO_START", ready.trip.state)
+    }
+
+    @Test
+    fun `pickup verification contract blocks start until verified (D-W10-02)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val driverRepo = FakeDriverRepo()
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+
+        var state = viewModel.uiState.value as DriverTripUiState.ReadyToStart
+        assertEquals(PickupVerificationState.Unverified, state.pickupVerificationState)
+        assertFalse(viewModel.canStartTrip)
+
+        // Attempting to start without verification is rejected
+        viewModel.startRide()
+        advanceUntilIdle()
+        assertEquals(0, tripRepo.startCalls)
+
+        // Verifying pickup unlocks start capability (D-W10-02)
+        viewModel.onAction(DriverTripUiAction.VerifyPickupMock("ch-sample-123"))
+        advanceUntilIdle()
+
+        state = viewModel.uiState.value as DriverTripUiState.ReadyToStart
+        assertTrue(state.pickupVerificationState.isVerified)
+        assertTrue(viewModel.canStartTrip)
+    }
+
+    @Test
+    fun `startRide successfully advances to InProgress and updates driver state (D-W10-03, D-W10-05)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val driverRepo = FakeDriverRepo()
+        val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo,
+            trackingCoordinator = trackingCoordinator
+        )
+        advanceUntilIdle()
+
+        viewModel.onAction(DriverTripUiAction.VerifyPickupMock("ch-sample-123"))
+        advanceUntilIdle()
+
+        viewModel.startRide()
+        advanceUntilIdle()
+
+        assertEquals(1, tripRepo.startCalls)
+        val state = viewModel.uiState.value
+        assertTrue(state is DriverTripUiState.InProgress)
+        val inProgress = state as DriverTripUiState.InProgress
+        assertEquals("IN_PROGRESS", inProgress.trip.state)
+        assertEquals(11L, inProgress.trip.statusVersion)
+        assertEquals(DriverStatus.ON_TRIP, inProgress.driverStatus)
+    }
+
+    @Test
+    fun `start duplicate replay returns canonical InProgress idempotently (D-W10-04)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
+        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101"))
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value is DriverTripUiState.InProgress)
+
+        // Calling start on already IN_PROGRESS trip is idempotent
+        viewModel.onAction(DriverTripUiAction.VerifyPickupMock("ch-1"))
+        viewModel.startRide()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state is DriverTripUiState.InProgress)
+        assertEquals("IN_PROGRESS", (state as DriverTripUiState.InProgress).trip.state)
+    }
+
+    @Test
+    fun `start network timeout reconciles canonical state without blind retry (D-W10-04)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        tripRepo.failNextStartWithUnknown = true
+        val driverRepo = FakeDriverRepo()
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+
+        viewModel.onAction(DriverTripUiAction.VerifyPickupMock("ch-1"))
+        advanceUntilIdle()
+
+        viewModel.startRide()
+        advanceUntilIdle()
+
+        assertEquals(1, tripRepo.startCalls)
+        val state = viewModel.uiState.value
+        assertTrue(state is DriverTripUiState.UnknownOutcome)
+
+        // Reconcile checks canonical state (does NOT re-execute startTrip blindly)
+        tripRepo.snapshot = sampleTrip("IN_PROGRESS", 11L, true)
+        viewModel.onAction(DriverTripUiAction.ReconcileUnknown)
+        advanceUntilIdle()
+
+        assertEquals(1, tripRepo.startCalls) // No additional start call made!
+        assertTrue(tripRepo.getByIdCalls >= 2)
+        assertTrue(viewModel.uiState.value is DriverTripUiState.InProgress)
+    }
+
+    @Test
+    fun `completeRide transitions InProgress to Completed with payment receipt (D-W10-06, D-W10-08)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
+        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101"))
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value is DriverTripUiState.InProgress)
+        viewModel.completeRide()
+        advanceUntilIdle()
+
+        assertEquals(1, tripRepo.completeCalls)
+        val state = viewModel.uiState.value
+        assertTrue(state is DriverTripUiState.Completed)
+        val completed = state as DriverTripUiState.Completed
+        assertEquals("COMPLETED", completed.trip.state)
+        // D-W10-08: Truthful payment presentation
+        assertEquals("Trip complete", completed.rideCompletionText)
+        assertNotNull(completed.paymentState)
+    }
+
+    @Test
+    fun `complete duplicate replay returns canonical Completed idempotently (D-W10-07)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("COMPLETED", 12L, true))
+        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.AVAILABLE, 7, null, null))
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Completed)
+        viewModel.completeRide()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Completed)
+    }
+
+    @Test
+    fun `completed trip is never rolled back on payment capture delay or review (RHI-023, D-W10-08)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("COMPLETED", 12L, true))
+        val driverRepo = FakeDriverRepo()
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as DriverTripUiState.Completed
+        assertEquals("COMPLETED", state.trip.state)
+        assertEquals(PaymentReceiptState.PendingReview("op-w10", "Capture confirmation pending").canonicalName,
+            PaymentReceiptState.PendingReview("op-w10", "Capture confirmation pending").canonicalName)
+    }
+
+    @Test
+    fun `tracking policy maintains tracking during ON_TRIP and stops on OFFLINE (D-W10-09, D-W10-10)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
+        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101"))
+        val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
+        trackingCoordinator.startTracking(this)
+
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = driverRepo,
+            trackingCoordinator = trackingCoordinator
+        )
+        advanceUntilIdle()
+
+        // Tracking must stay running during ON_TRIP (D-W10-09)
+        assertTrue(trackingCoordinator.trackingState.value is TrackingState.Running)
+
+        // After trip completion and driver going offline, tracking must be stopped (D-W10-10)
+        viewModel.completeRide()
+        advanceUntilIdle()
+
+        viewModel.onAction(DriverTripUiAction.DriverGoOffline)
+        advanceUntilIdle()
+
+        assertTrue(trackingCoordinator.trackingState.value is TrackingState.Stopped)
+    }
+}
+

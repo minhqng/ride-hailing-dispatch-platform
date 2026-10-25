@@ -1,0 +1,106 @@
+package dev.ridehailing.mobile.presentation.driver.trip
+
+import dev.ridehailing.mobile.domain.driver.DriverStatus
+import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
+import dev.ridehailing.mobile.domain.trip.PickupVerificationState
+import dev.ridehailing.mobile.domain.trip.TripSnapshot
+
+/**
+ * Screen UiState for Driver Trip lifecycle execution (docs/01 §4.6, §6.11, §6.12, docs/05D §14).
+ *
+ * Rules:
+ * - Driver acts on authoritative server Trip snapshots.
+ * - [ReadyToStart] requires confirmed payment authorization; pickup verification is tracked explicitly.
+ * - [Completed] is terminal for physical ride; payment capture settlement does not roll back ride completion (RHI-023).
+ * - UNKNOWN network outcomes are modeled explicitly as [UnknownOutcome] for canonical reconciliation.
+ */
+sealed interface DriverTripUiState {
+
+    data class ActiveDriverTripInfo(
+        val tripId: String,
+        val statusVersion: Long,
+        val state: String,
+        val matchingRound: Int,
+        val assignedDriverId: String?,
+        val reservationId: String?,
+        val isPaymentAuthorized: Boolean,
+        val fareAmountMinor: Long,
+        val fareCurrency: String,
+        val pickup: GeoPoint,
+        val dropoff: GeoPoint,
+        val createdAt: String,
+        val lastUpdatedAt: String
+    ) {
+        companion object {
+            fun fromDomain(trip: TripSnapshot): ActiveDriverTripInfo = ActiveDriverTripInfo(
+                tripId = trip.tripId,
+                statusVersion = trip.statusVersion,
+                state = trip.state,
+                matchingRound = trip.matchingRound,
+                assignedDriverId = trip.assignedDriverId,
+                reservationId = trip.reservationId,
+                isPaymentAuthorized = trip.isPaymentAuthorized,
+                fareAmountMinor = trip.fareAmountMinor,
+                fareCurrency = trip.fareCurrency,
+                pickup = trip.pickup,
+                dropoff = trip.dropoff,
+                createdAt = trip.createdAt,
+                lastUpdatedAt = trip.lastUpdatedAt
+            )
+        }
+    }
+
+    data object Loading : DriverTripUiState
+
+    data class Accepted(
+        val trip: ActiveDriverTripInfo,
+        val pickupVerificationState: PickupVerificationState = PickupVerificationState.Unverified,
+        val isRefreshing: Boolean = false
+    ) : DriverTripUiState
+
+    data class ReadyToStart(
+        val trip: ActiveDriverTripInfo,
+        val pickupVerificationState: PickupVerificationState = PickupVerificationState.Unverified,
+        val isRefreshing: Boolean = false
+    ) : DriverTripUiState
+
+    data class Starting(
+        val trip: ActiveDriverTripInfo,
+        val pickupVerificationState: PickupVerificationState
+    ) : DriverTripUiState
+
+    data class InProgress(
+        val trip: ActiveDriverTripInfo,
+        val driverStatus: DriverStatus = DriverStatus.ON_TRIP,
+        val isRefreshing: Boolean = false
+    ) : DriverTripUiState
+
+    data class Completing(
+        val trip: ActiveDriverTripInfo
+    ) : DriverTripUiState
+
+    data class Completed(
+        val trip: ActiveDriverTripInfo,
+        val paymentState: PaymentReceiptState = PaymentReceiptState.Captured("settled", ""),
+        val rideCompletionText: String = "Trip complete",
+        val paymentStatusText: String = if (paymentState is PaymentReceiptState.Captured) "Payment captured" else "Payment pending/review"
+    ) : DriverTripUiState
+
+    data class Conflict(
+        val message: String,
+        val lastKnownTrip: ActiveDriverTripInfo? = null
+    ) : DriverTripUiState
+
+    data class UnknownOutcome(
+        val message: String,
+        val pendingAction: String,
+        val lastKnownTrip: ActiveDriverTripInfo? = null
+    ) : DriverTripUiState
+
+    data class Error(
+        val message: String,
+        val canRetry: Boolean = true
+    ) : DriverTripUiState
+}
+
