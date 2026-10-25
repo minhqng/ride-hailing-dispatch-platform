@@ -18,6 +18,10 @@ import kotlinx.coroutines.launch
  * - Observes non-authoritative recovery pointer from [RecoveryPreferencesRepository] (ARCH-RH-006).
  * - Refetches canonical Trip authority from [TripRepository] (RHI-019, RHI-020).
  * - Never claims active trip truth solely from local recovery pointer.
+ * - Identity-stale empty results (canonical no-active reply while the marker
+ *   was replaced mid-read, CAS refusal) trigger a bounded reconciliation
+ *   re-observation instead of converging to an obsolete empty state
+ *   (D-W09-S4); the budget is finite and reset only by user refresh.
  * - Free of internal project schedule or milestone copy.
  */
 class RiderHomeViewModel(
@@ -48,7 +52,7 @@ class RiderHomeViewModel(
         }
     }
 
-    private fun loadRiderState() {
+    private fun loadRiderState(remainingReconciliations: Int = MAX_AUTOMATIC_RECONCILIATIONS) {
         val generation = ++loadGeneration
         viewModelScope.launch {
             if (generation != loadGeneration) return@launch
@@ -72,12 +76,42 @@ class RiderHomeViewModel(
                             isCheckingActiveTrip = false
                         )
                     } else {
-                        // Server confirmed no active trip exists. Clear only the exact
-                        // recovery identity this read observed; a newer marker is preserved.
-                        if (recoveryTripId != null) {
+                        // Server confirmed no active Trip for the identity this read
+                        // observed. Clear only the exact recovery identity this read
+                        // observed; a newer marker is preserved (atomic CAS).
+                        val markerCleared = recoveryTripId == null ||
                             recoveryPreferencesRepository.clearActiveTripIdIfMatches(recoveryTripId)
-                        }
                         if (generation != loadGeneration) return@launch
+
+                        if (!markerCleared && remainingReconciliations > 0) {
+                            // CAS refused: the marker was replaced while this GET was
+                            // in flight, so this empty result describes the obsolete
+                            // identity. Re-observe under a newer generation within
+                            // the remaining bounded budget instead of converging to
+                            // an obsolete empty state.
+                            loadRiderState(remainingReconciliations - 1)
+                            return@launch
+                        }
+                        if (!markerCleared) {
+                            // Reconciliation budget exhausted: hold an honest checking
+                            // state for the current marker. No further automatic reads
+                            // (an adversarial marker writer must not drive an unbounded
+                            // refresh loop); a user refresh resets the budget.
+                            val currentMarker =
+                                recoveryPreferencesRepository?.activeTripId?.firstOrNull()
+                            if (generation != loadGeneration) return@launch
+                            _uiState.value = if (currentMarker != null) {
+                                RiderHomeUiState.Content(
+                                    activeTripId = currentMarker,
+                                    activeTripState = null,
+                                    isCheckingActiveTrip = true,
+                                    statusMessage = "Checking ride status with server…"
+                                )
+                            } else {
+                                RiderHomeUiState.Content()
+                            }
+                            return@launch
+                        }
                         _uiState.value = RiderHomeUiState.Content(
                             activeTripId = null,
                             activeTripState = null,
@@ -132,5 +166,15 @@ class RiderHomeViewModel(
                 recoveryPreferencesRepository = recoveryPreferencesRepository
             ) as T
         }
+    }
+
+    private companion object {
+        /**
+         * Automatic reconciliation reads allowed per user-initiated load when a
+         * canonical empty result arrives with a replaced recovery marker
+         * (D-W09-S4). Bounded so marker churn can never drive an unbounded
+         * refresh loop; every user Refresh starts a fresh budget.
+         */
+        const val MAX_AUTOMATIC_RECONCILIATIONS = 2
     }
 }
