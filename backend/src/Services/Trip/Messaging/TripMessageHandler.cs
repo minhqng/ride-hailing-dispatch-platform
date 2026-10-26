@@ -98,11 +98,28 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
             var trip = TripMapper.ToDomain(row);
             var now = DateTime.UtcNow;
             receipt.Outcome = "StaleNoOp";
+            var staleDriverVersion = false;
+            if (envelope.MessageType == "DriverReservationReleased" ||
+                fact.MatchingRound == trip.MatchingRound && !TripStateRules.IsTerminal(trip.State))
+            {
+                if (envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
+                    await db.MessageReceipts.AnyAsync(x => x.TripId == fact.TripId && x.MessageType.StartsWith("Driver") &&
+                        x.SourceVersion == null && x.MessageId != envelope.MessageId, ct))
+                    throw new MessageHandlingException(FailureClass.UnknownSideEffect);
+                // Driver source revision is independent of Trip statusVersion.
+                // Retain release knowledge even after the assignment pair is cleared:
+                // a new transport id cannot replay an older reservation into MATCHING.
+                staleDriverVersion = envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
+                    await db.MessageReceipts.AnyAsync(x => x.TripId == fact.TripId &&
+                        x.SourceAggregateId == envelope.AggregateId && x.MessageType.StartsWith("Driver") &&
+                        (x.Outcome == "Applied" || x.Outcome == "NoOp") &&
+                        x.SourceVersion >= envelope.AggregateVersion, ct);
+            }
             if (envelope.MessageType.StartsWith("Payment", StringComparison.Ordinal))
             {
                 receipt.Outcome = await TripWorkflow.PaymentAsync(db, trip, envelope, fact.OperationKey!, ct);
             }
-            else if (envelope.MessageType == "DriverReleased" &&
+            else if (envelope.MessageType == "DriverReservationReleased" && !staleDriverVersion &&
                 await TripWorkflow.ReleaseConfirmedAsync(db, trip, fact.DriverId!, fact.ReservationId!.Value,
                     fact.MatchingRound!.Value, now, ct))
             {
@@ -125,18 +142,6 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
             }
             else if (fact.MatchingRound == trip.MatchingRound && !TripStateRules.IsTerminal(trip.State))
             {
-                if (envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
-                    await db.MessageReceipts.AnyAsync(x => x.TripId == fact.TripId && x.MessageType.StartsWith("Driver") &&
-                        x.SourceVersion == null && x.MessageId != envelope.MessageId, ct))
-                    throw new MessageHandlingException(FailureClass.UnknownSideEffect);
-                // Driver source revision is independent of Trip statusVersion.
-                // Retain release knowledge even after the assignment pair is cleared:
-                // a new transport id cannot replay an older reservation into MATCHING.
-                var staleDriverVersion = envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
-                    await db.MessageReceipts.AnyAsync(x => x.TripId == fact.TripId &&
-                        x.SourceAggregateId == envelope.AggregateId && x.MessageType.StartsWith("Driver") &&
-                        (x.Outcome == "Applied" || x.Outcome == "NoOp") &&
-                        x.SourceVersion >= envelope.AggregateVersion, ct);
                 try
                 {
                     var applied = staleDriverVersion ? false : envelope.MessageType switch
