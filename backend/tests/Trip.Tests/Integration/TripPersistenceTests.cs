@@ -79,6 +79,6 @@ public sealed class TripPersistenceTests
             .OrderBy(t => t, StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(["ride_create_keys", "trip_cleanup_intents", "trip_message_receipts", "trips"], tables);
+        Assert.Equal(["ride_create_keys", "trip_cleanup_intents", "trip_message_receipts", "trip_outbox", "trips"], tables);
     }
 }
