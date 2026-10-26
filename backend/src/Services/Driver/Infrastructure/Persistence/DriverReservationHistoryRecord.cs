@@ -78,6 +78,25 @@ public sealed class DriverReservationHistoryRecord
     public string? CorrelationId { get; private set; }
     public string? CausationId { get; private set; }
 
+    public DateTime? StartedAt { get; private set; }
+    public int? VersionAtStart { get; private set; }
+    public int? StartExpectedVersion { get; private set; }
+    public string? StartSource { get; private set; }
+    public Guid? StartOperationId { get; private set; }
+    public string? StartCorrelationId { get; private set; }
+    public string? StartCausationId { get; private set; }
+    public bool? StartLineagePresent { get; private set; }
+    public int? StartLineageRound { get; private set; }
+    public DateTime? CompletedAt { get; private set; }
+    public int? VersionAtCompletion { get; private set; }
+    public int? CompletionExpectedVersion { get; private set; }
+    public string? CompletionSource { get; private set; }
+    public Guid? CompletionOperationId { get; private set; }
+    public string? CompletionCorrelationId { get; private set; }
+    public string? CompletionCausationId { get; private set; }
+    public bool? CompletionLineagePresent { get; private set; }
+    public int? CompletionLineageRound { get; private set; }
+
     // EF Core materialization only.
     private DriverReservationHistoryRecord()
     {
