@@ -507,5 +507,30 @@ class DriverTripViewModelTest {
         assertTrue(viewModel.uiState.value is DriverTripUiState.UnknownOutcome)
     }
 
+    @Test
+    fun offlineReconciliationQueriesDriverAuthority() = runTest {
+        val unknown = AppErrorException(AppError.UnknownOutcome(message = "Driver outcome unknown"))
+        var driverReads = 0
+        val driverRepo = object : DriverRepository {
+            override suspend fun getDriverState(): Result<DriverState> {
+                driverReads++
+                return Result.failure(unknown)
+            }
+            override suspend fun goOnline() = getDriverState()
+            override suspend fun goOffline(): Result<DriverState> = Result.failure(unknown)
+        }
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10", driverId = "driver-101", reservationId = "res-101",
+            tripRepository = FakeTripRepo(sampleTrip("COMPLETED")), driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+        viewModel.driverGoOffline()
+        advanceUntilIdle()
+        viewModel.onAction(DriverTripUiAction.ReconcileUnknown)
+        advanceUntilIdle()
+        assertEquals(1, driverReads)
+        assertTrue(viewModel.uiState.value is DriverTripUiState.UnknownOutcome)
+    }
+
 }
 
