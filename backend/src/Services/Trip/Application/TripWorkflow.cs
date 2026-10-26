@@ -34,11 +34,12 @@ public static class TripWorkflow
                     saga.AuthorizationResolved ? null : saga.AuthorizationKey, now, "RIDER_CANCELLED");
                 saga.CancelRequested = true;
             }
-            if (saga.CurrentStep != CancelledStep)
-            {
-                await RequireReleaseAsync(db, trip, saga, now, ct);
-                await FinishCompensationAsync(db, trip, saga, now, ct);
-            }
+        }
+        if (saga.CancelRequested && trip.State is (TripState.Cancelled or TripState.DriverAccepted) &&
+            saga.CurrentStep != CancelledStep)
+        {
+            await RequireReleaseAsync(db, trip, saga, now, ct);
+            await FinishCompensationAsync(db, trip, saga, now, ct);
         }
 
         if (trip.State == TripState.Completed && saga.CaptureKey is null)

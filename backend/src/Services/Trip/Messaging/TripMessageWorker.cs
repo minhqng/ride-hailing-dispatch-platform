@@ -21,6 +21,7 @@ public sealed class TripMessageWorker(IConfiguration configuration, IServiceScop
         {
             if (DateTime.UtcNow >= nextRecovery)
             {
+                await recovery.ReconcileAsync(ct);
                 await recovery.MarkOverdueAsync(DateTime.UtcNow, ct);
                 nextRecovery = DateTime.UtcNow.AddSeconds(15);
             }

@@ -1,3 +1,8 @@
+extern alias PaymentSvc;
+
+using Npgsql;
+using RabbitMQ.Client;
+using Testcontainers.RabbitMq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -132,6 +137,105 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
     }
 
     // ---- tests ------------------------------------------------------------
+
+    [Fact]
+    public async Task Durable_authorization_roundtrips_through_real_payment_outbox_and_broker()
+    {
+        var (trip, lineage) = await ReserveAndAcceptAsync();
+        var schema = "payment_" + Guid.NewGuid().ToString("N");
+        await using var tripDb = new TripDbContext(Options);
+        await tripDb.Database.ExecuteSqlRawAsync($"CREATE SCHEMA {schema}");
+        try
+        {
+            await using var source = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(fixture.ConnectionString)
+                { SearchPath = schema }.ConnectionString);
+            await using (var connection = await source.OpenConnectionAsync())
+            {
+                await using var setup = connection.CreateCommand();
+                setup.CommandText = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "payment-schema.sql"));
+                await setup.ExecuteNonQueryAsync();
+            }
+            var command = await tripDb.Outbox.SingleAsync(x => x.AggregateId == trip.TripId && x.MessageType == "AuthorizePayment");
+            var envelope = new MessageEnvelopeV1<JsonElement>(command.MessageId, command.MessageType,
+                command.SchemaVersion, command.OccurredAt, command.CorrelationId, command.CausationId,
+                command.AggregateId.ToString("D"), command.AggregateVersion, PayloadOf(command));
+            await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
+            await broker.StartAsync();
+            await using var brokerConnection = await new ConnectionFactory { Uri = new Uri(broker.GetConnectionString()) }.CreateConnectionAsync();
+            await using var channel = await brokerConnection.CreateChannelAsync();
+            await RabbitTopologyV1.DeclareAsync(channel);
+            await using var publisher = await ConfirmedPublisher.CreateAsync(brokerConnection);
+            Assert.Equal(PublishOutcome.Confirmed, await publisher.PublishAsync(command.Exchange, command.RoutingKey, envelope, default));
+            var delivery = await channel.BasicGetAsync("payment.commands.v1", false);
+            Assert.NotNull(delivery);
+            var paymentEnvelope = JsonSerializer.Deserialize<MessageEnvelopeV1<PaymentSvc::Payment.PaymentMessage>>(delivery.Body.Span, Web)!;
+            var payment = new PaymentSvc::Payment.Persistence.PaymentRepository(source);
+            var consumer = new PaymentSvc::Payment.PaymentMessageHandler(payment);
+            await consumer.HandleAsync(paymentEnvelope, default);
+            await consumer.HandleAsync(paymentEnvelope, default);
+            await channel.BasicAckAsync(delivery.DeliveryTag, false);
+            Assert.True(await new PaymentSvc::Payment.Persistence.PaymentOutbox(source).DispatchOneAsync(
+                (message, ct) => publisher.PublishAsync(RabbitTopologyV1.EventsExchange, "payment.authorized", message, ct), default));
+            var result = await channel.BasicGetAsync("trip.payment.events.v1", false);
+            Assert.NotNull(result);
+            Assert.True(result.BasicProperties.Persistent);
+            var fact = JsonSerializer.Deserialize<MessageEnvelopeV1<JsonElement>>(result.Body.Span, Web)!;
+            var handler = new TripMessageHandler(Options);
+            await handler.HandleAsync(fact, default);
+            await handler.HandleAsync(fact, default);
+            await channel.BasicAckAsync(result.DeliveryTag, false);
+            await using var saved = await SnapshotAsync(trip.TripId);
+            Assert.Equal(TripState.ReadyToStart, saved.Trip.State);
+            Assert.Equal(lineage.AuthKey, saved.Trip.PaymentOperationKey);
+            Assert.Equal("SUCCEEDED", saved.Saga!.Status);
+            Assert.Single(await saved.Db.MessageReceipts.Where(x => x.MessageId == fact.MessageId).ToListAsync());
+            Assert.Equal(PaymentSvc::Payment.Domain.PaymentOperationState.Authorized, (await payment.GetAsync(lineage.AuthKey, default))!.State);
+            await using var ledger = await source.OpenConnectionAsync();
+            await using var count = ledger.CreateCommand();
+            count.CommandText = "SELECT count(*) FROM payment_operations";
+            Assert.Equal(1L, await count.ExecuteScalarAsync());
+        }
+        finally
+        {
+            await tripDb.Database.ExecuteSqlRawAsync($"DROP SCHEMA {schema} CASCADE");
+        }
+    }
+
+    [Fact]
+    public async Task Payment_result_before_acceptance_is_reconciled_from_durable_receipt()
+    {
+        var schema = "receipt_" + Guid.NewGuid().ToString("N");
+        var isolated = new DbContextOptionsBuilder<TripDbContext>().UseNpgsql(
+            new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { SearchPath = schema }.ConnectionString).Options;
+        await using var db = new TripDbContext(isolated);
+        await db.Database.ExecuteSqlRawAsync($"CREATE SCHEMA {schema}");
+        try
+        {
+            await db.Database.MigrateAsync();
+            var trip = Trip.Domain.Trip.Create(Guid.NewGuid(), Guid.NewGuid().ToString(),
+                new GeoPoint(10, 106), new GeoPoint(11, 106), new FareSnapshot(10000, "VND", "v1", Now), Now);
+            await new TripRepository(db).AddAsync(trip);
+            var handler = new TripMessageHandler(isolated);
+            var payment = PaymentMessage("PaymentAuthorized", trip.TripId, Guid.NewGuid(),
+                TripWorkflow.OperationKey(trip.TripId, "authorize"), "AUTHORIZED");
+            await handler.HandleAsync(payment, default);
+            Assert.Equal("PendingWorkflow", (await db.MessageReceipts.SingleAsync(x => x.MessageId == payment.MessageId)).Outcome);
+            var reservation = Guid.NewGuid();
+            await handler.HandleAsync(DriverMessage("DriverReserved", new(trip.TripId, 0, "early-payment-driver", reservation), 1), default);
+            await handler.HandleAsync(DriverMessage("DriverAccepted", new(trip.TripId, 0, "early-payment-driver", reservation), 2), default);
+            Assert.Equal(TripState.DriverAccepted, (await new TripRepository(db).GetAsync(trip.TripId))!.State);
+            await new TripWorkflowRecovery(isolated).ReconcileAsync();
+            db.ChangeTracker.Clear();
+            Assert.Equal(TripState.ReadyToStart, (await new TripRepository(db).GetAsync(trip.TripId))!.State);
+            Assert.Equal("Applied", (await db.MessageReceipts.SingleAsync(x => x.MessageId == payment.MessageId)).Outcome);
+            await handler.HandleAsync(payment, default);
+            Assert.Single(await db.Outbox.Where(x => x.AggregateId == trip.TripId && x.MessageType == "AuthorizePayment").ToListAsync());
+        }
+        finally
+        {
+            await db.Database.ExecuteSqlRawAsync($"DROP SCHEMA {schema} CASCADE");
+        }
+    }
 
     [Fact]
     public async Task Acceptance_commits_saga_and_authorization_intent_atomically()
