@@ -7,7 +7,7 @@ public sealed class Worker(ILogger<Worker> logger) : BackgroundService
         while (!stoppingToken.IsCancellationRequested)
         {
             await File.WriteAllTextAsync(Path.Combine(Path.GetTempPath(), "notification-heartbeat"), "ready", stoppingToken);
-            logger.LogDebug("Notification worker idle; durable broker consumer is scheduled for W8/W9.");
+            logger.LogDebug("Notification host heartbeat.");
             await Task.Delay(1000, stoppingToken);
         }
     }

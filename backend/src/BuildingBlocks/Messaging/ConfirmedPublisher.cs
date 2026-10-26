@@ -16,9 +16,10 @@ public sealed class ConfirmedPublisher : IAsyncDisposable
     private readonly IChannel _channel;
     public bool IsOpen => _channel.IsOpen;
     private readonly SemaphoreSlim _gate = new(1);
-    private ConfirmedPublisher(IChannel channel) => _channel = channel;
-    public static async Task<ConfirmedPublisher> CreateAsync(IConnection connection, CancellationToken cancellationToken = default) =>
-        new(await connection.CreateChannelAsync(new CreateChannelOptions(true, true), cancellationToken));
+    private readonly FaultPointProvider? faults;
+    private ConfirmedPublisher(IChannel channel, FaultPointProvider? faults) { _channel = channel; this.faults = faults; }
+    public static async Task<ConfirmedPublisher> CreateAsync(IConnection connection, CancellationToken cancellationToken = default, FaultPointProvider? faults = null) =>
+        new(await connection.CreateChannelAsync(new CreateChannelOptions(true, true), cancellationToken), faults);
 
     public async Task<PublishOutcome> PublishAsync<T>(string exchange, string routingKey, MessageEnvelopeV1<T> message,
         CancellationToken cancellationToken = default)
@@ -36,6 +37,7 @@ public sealed class ConfirmedPublisher : IAsyncDisposable
                 Headers = TraceContextHeaders.Capture().ToDictionary(x => x.Key, x => (object?)x.Value) };
             try
             {
+                if (faults is not null) await faults.HitAsync(FaultPointProvider.BeforePublish, cancellationToken);
                 await _channel.BasicPublishAsync(exchange, routingKey, mandatory: true, properties, bytes, cancellationToken);
                 span?.SetTag("messaging.publish.outcome", "confirmed");
                 return PublishOutcome.Confirmed;

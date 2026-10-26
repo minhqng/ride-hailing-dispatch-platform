@@ -1,0 +1,41 @@
+using RabbitMQ.Client;
+using RideHailing.Messaging;
+
+namespace Notification;
+
+public sealed class NotificationMessageWorker(IConfiguration configuration, NotificationPipeline pipeline,
+    INotificationSender sender, ILogger<NotificationMessageWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try {
+                var factory = new ConnectionFactory {
+                    HostName = configuration["Messaging:Host"] ?? "rabbitmq", Port = configuration.GetValue("Messaging:Port", 5672),
+                    UserName = configuration["Messaging:Username"] ?? throw new InvalidOperationException("Broker user required."),
+                    Password = configuration["Messaging:Password"] ?? throw new InvalidOperationException("Broker password required."),
+                    AutomaticRecoveryEnabled = false
+                };
+                await using var connection = await factory.CreateConnectionAsync(ct);
+                await using (var channel = await connection.CreateChannelAsync(cancellationToken: ct)) await RabbitTopologyV1.DeclareAsync(channel, ct);
+                using var run = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                var consumer = ManualAckConsumer.RunAsync<NotificationSignal>(connection, "notification.commands.v1", pipeline.EnqueueAsync, run.Token);
+                var delivery = DeliverAsync(run.Token);
+                try { await await Task.WhenAny(consumer, delivery); }
+                finally { await run.CancelAsync(); try { await Task.WhenAll(consumer, delivery); } catch { } }
+                throw new IOException("Notification worker stopped unexpectedly.");
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+            catch (Exception) when (attempt < 3 && !ct.IsCancellationRequested) {
+                logger.LogWarning("Notification transport reconnect attempt {Attempt}.", attempt);
+                await Task.Delay(TimeSpan.FromSeconds(5), ct);
+            }
+        }
+    }
+    private async Task DeliverAsync(CancellationToken ct) {
+        while (!ct.IsCancellationRequested) {
+            if (!await pipeline.DeliverOneAsync(sender, ct)) await Task.Delay(TimeSpan.FromSeconds(1), ct);
+        }
+    }
+}
