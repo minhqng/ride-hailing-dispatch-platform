@@ -15,10 +15,10 @@ public sealed class FcmSender(HttpClient client, string projectId,
             throw new InvalidOperationException("Invalid FCM project id.");
         using var request = new HttpRequestMessage(HttpMethod.Post,
             $"https://fcm.googleapis.com/v1/projects/{projectId}/messages:send");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", (await accessToken(ct)).Trim());
         request.Content = JsonContent.Create(new { message = new { token, data = signal.Data() } });
         try
         {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", (await accessToken(ct)).Trim());
             using var response = await client.SendAsync(request, ct);
             if (response.IsSuccessStatusCode) return SendOutcome.Delivered;
             if (response.StatusCode == HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500 ||
@@ -35,6 +35,9 @@ public sealed class FcmSender(HttpClient client, string projectId,
             } catch (JsonException) { }
             return SendOutcome.PermanentFailure;
         }
+        // Credential mounts can be temporarily unavailable during rotation.
+        // Keep the durable job on its bounded retry path instead of stopping intake.
+        catch (IOException) { return SendOutcome.Retryable; }
         catch (HttpRequestException) { return SendOutcome.Retryable; }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return SendOutcome.Retryable; }
     }
