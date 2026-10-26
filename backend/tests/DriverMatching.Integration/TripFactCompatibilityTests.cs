@@ -1,47 +1,90 @@
+extern alias DriverSvc;
+extern alias MatchingSvc;
+extern alias TripSvc;
+
 using System.Text.Json;
 using RideHailing.Messaging;
 
 namespace DriverMatching.Integration;
 
+// Compile-time bridge between the real B-W09 producer records and the real
+// Trip consumer DTO. Producer envelopes are serialized exactly as the outbox
+// stores them (System.Text.Json defaults); Trip reads them with Web options.
 public sealed class TripFactCompatibilityTests
 {
-    // Source-bound consumer DTO shape from A PR #38 at
-    // 3d6bc8f852a4957f62da6e542d61fa1c87a0cd60, TripMessageHandler.cs.
-    // This is a test-only compatibility probe, not an imported Trip consumer.
-    private sealed record TripIntegrationFact(Guid TripId, int? MatchingRound = null,
-        string? DriverId = null, Guid? ReservationId = null, string? Stage = null,
-        string? Status = null, string? OperationKey = null);
+    private static readonly JsonSerializerOptions Wire = new();
 
     [Theory]
     [InlineData("DriverReserved")]
-    [InlineData("DriverReleased")]
-    [InlineData("MatchingProgressed")]
-    public void SharedEnvelopeAndProposedTripConsumer_PreserveOwnershipAndLineage(string type)
+    [InlineData("DriverReservationReleased")]
+    public void Driver_outbox_payload_binds_to_Trip_consumer(string type)
     {
-        var trip = Guid.Parse("09af17e0-4c96-473f-87c6-a12bfca939df");
-        var reservation = Guid.Parse("be8476b1-a706-4775-9a36-8ffd18afc2da");
-        var fact = new TripIntegrationFact(trip, 7, "compat-driver", reservation,
-            type == "MatchingProgressed" ? "S0" : null, type == "MatchingProgressed" ? "UNKNOWN" : null);
-        var source = type == "MatchingProgressed" ? trip.ToString("D") : fact.DriverId!;
-        var envelope = new MessageEnvelopeV1<TripIntegrationFact>(
-            Guid.NewGuid(), type, 1, DateTimeOffset.Parse("2026-10-18T00:00:00Z"), "compatibility-only", null, source, 9, fact);
-        envelope.Validate();
-        var json = JsonSerializer.Serialize(envelope, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        var decoded = JsonSerializer.Deserialize<MessageEnvelopeV1<JsonElement>>(json)!;
-        decoded.Validate();
-        var consumed = decoded.Payload.Deserialize<TripIntegrationFact>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
-        Assert.Equal(fact, consumed);
-        Assert.Equal(source, decoded.AggregateId);
-        Assert.Equal(9L, decoded.AggregateVersion);
+        var tripId = Guid.NewGuid();
+        var driverId = "compat-driver";
+        var reservationId = Guid.NewGuid();
+        var payload = new DriverSvc::Driver.Messaging.DriverTransitionPayload(
+            driverId, tripId, reservationId, 7,
+            type == "DriverReservationReleased" ? "rejected" : null);
+        var envelope = new MessageEnvelopeV1<DriverSvc::Driver.Messaging.DriverTransitionPayload>(
+            Guid.NewGuid(), type, 1, DateTimeOffset.Parse("2026-10-18T00:00:00Z"),
+            "compat-flow", "compat-cause", driverId, 9, payload);
+
+        var consumed = Consume(envelope);
+
+        Assert.Equal(tripId, consumed.TripId);
         Assert.Equal(7, consumed.MatchingRound);
-        Assert.Equal(reservation, consumed.ReservationId);
-        // Driver source version is independent of Matching round/Trip version.
-        Assert.NotEqual(consumed.MatchingRound, decoded.AggregateVersion);
-        if (type == "MatchingProgressed")
-        {
-            Assert.Equal("S0", consumed.Stage);
-            Assert.Equal("UNKNOWN", consumed.Status);
-        }
-        else Assert.Equal(consumed.DriverId, decoded.AggregateId);
+        Assert.Equal(driverId, consumed.DriverId);
+        Assert.Equal(reservationId, consumed.ReservationId);
+        Assert.Null(consumed.ResultIdentity);
+    }
+
+    [Fact]
+    public void MatchingFailed_outbox_payload_binds_to_Trip_consumer()
+    {
+        var tripId = Guid.NewGuid();
+        var resultId = Guid.NewGuid();
+        var payload = new MatchingSvc::Matching.Application.MatchingFailed(tripId, 7, resultId, 11);
+        var envelope = new MessageEnvelopeV1<MatchingSvc::Matching.Application.MatchingFailed>(
+            resultId, "MatchingFailed", 1, DateTimeOffset.Parse("2026-10-18T00:00:00Z"),
+            "compat-flow", "compat-cause", tripId.ToString("D"), 11, payload);
+
+        var consumed = Consume(envelope);
+
+        Assert.Equal(tripId, consumed.TripId);
+        Assert.Equal(7, consumed.MatchingRound);
+        Assert.Equal(resultId, consumed.ResultIdentity);
+        Assert.Equal(resultId, envelope.MessageId);
+        Assert.Equal(11, consumed.WorkflowVersion);
+        Assert.Equal(envelope.AggregateVersion, consumed.WorkflowVersion);
+        Assert.Null(consumed.DriverId);
+        Assert.Null(consumed.ReservationId);
+    }
+
+    [Fact]
+    public void MatchingProgressed_outbox_payload_binds_to_Trip_consumer()
+    {
+        var tripId = Guid.NewGuid();
+        var payload = new MatchingSvc::Matching.Application.MatchingProgressed(tripId, 7, "S1", "OPEN", 11);
+        var envelope = new MessageEnvelopeV1<MatchingSvc::Matching.Application.MatchingProgressed>(
+            Guid.NewGuid(), "MatchingProgressed", 1, DateTimeOffset.Parse("2026-10-18T00:00:00Z"),
+            "compat-flow", "compat-cause", tripId.ToString("D"), 11, payload);
+
+        var consumed = Consume(envelope);
+
+        Assert.Equal(tripId, consumed.TripId);
+        Assert.Equal(7, consumed.MatchingRound);
+        Assert.Equal("S1", consumed.Stage);
+        Assert.Equal("OPEN", consumed.Status);
+    }
+
+    private static TripSvc::Trip.Messaging.TripIntegrationFact Consume<T>(MessageEnvelopeV1<T> envelope)
+    {
+        envelope.Validate();
+        var json = JsonSerializer.Serialize(envelope, Wire);
+        var decoded = JsonSerializer.Deserialize<MessageEnvelopeV1<JsonElement>>(json,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        decoded.Validate();
+        return decoded.Payload.Deserialize<TripSvc::Trip.Messaging.TripIntegrationFact>(
+            new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
     }
 }
