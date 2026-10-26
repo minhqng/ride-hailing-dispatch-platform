@@ -50,3 +50,13 @@ CREATE TABLE IF NOT EXISTS processed_messages (
     committed_at timestamptz NOT NULL,
     PRIMARY KEY (consumer, message_id)
 );
+
+-- Additive, idempotent outbox upgrade. Existing staged events become eligible.
+ALTER TABLE payment_events ADD COLUMN IF NOT EXISTS sent_at timestamptz NULL;
+ALTER TABLE payment_events ADD COLUMN IF NOT EXISTS publish_attempts integer NOT NULL DEFAULT 0;
+ALTER TABLE payment_events ADD COLUMN IF NOT EXISTS next_attempt_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE payment_events ADD COLUMN IF NOT EXISTS correlation_id text NULL;
+ALTER TABLE payment_events ADD COLUMN IF NOT EXISTS causation_id text NULL;
+ALTER TABLE payment_events ADD COLUMN IF NOT EXISTS trace_parent text NULL;
+ALTER TABLE payment_events ADD COLUMN IF NOT EXISTS trace_state text NULL;
+CREATE INDEX IF NOT EXISTS ix_payment_events_pending ON payment_events(next_attempt_at,created_at) WHERE sent_at IS NULL;

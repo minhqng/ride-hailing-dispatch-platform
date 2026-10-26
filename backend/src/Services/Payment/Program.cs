@@ -46,6 +46,7 @@ if (builder.Configuration.GetValue<bool>("Messaging:Enabled"))
 {
     if (string.IsNullOrWhiteSpace(paymentConnectionString)) throw new InvalidOperationException("Message handling requires durable Payment storage.");
     builder.Services.AddSingleton<PaymentMessageHandler>();
+    builder.Services.AddSingleton<PaymentOutbox>();
     builder.Services.AddHostedService<PaymentMessageWorker>();
 }
 var app = builder.Build();
