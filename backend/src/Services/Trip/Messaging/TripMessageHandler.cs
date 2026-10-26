@@ -11,9 +11,12 @@ namespace Trip.Messaging;
 
 // Driver/Matching contract proposed for joint A/B review. Payment facts are
 // retained verbatim for workflow reconciliation until expected Saga lineage exists.
+// MatchingFailed mirrors the B-W09 Matching outbox payload exactly:
+// resultIdentity is the event MessageId and workflowVersion is its AggregateVersion.
 public sealed record TripIntegrationFact(Guid TripId, int? MatchingRound = null,
     string? DriverId = null, Guid? ReservationId = null, string? Stage = null,
-    string? Status = null, string? OperationKey = null);
+    string? Status = null, string? OperationKey = null, Guid? ResultIdentity = null,
+    long? WorkflowVersion = null);
 
 public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
 {
@@ -28,10 +31,20 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
             fact = envelope.Payload.Deserialize<TripIntegrationFact>(Json) ?? throw new ArgumentException();
             if (fact.TripId == Guid.Empty || envelope.AggregateId.Length > 256 || envelope.CorrelationId.Length > 256 ||
                 envelope.CausationId?.Length > 256) throw new ArgumentException();
-            if (envelope.MessageType is "DriverReserved" or "DriverAccepted" or "DriverReleased")
+            if (envelope.MessageType is "DriverReserved" or "DriverAccepted" or "DriverReservationReleased")
             {
                 if (fact.MatchingRound is null or < 0 || string.IsNullOrWhiteSpace(fact.DriverId) ||
                     fact.DriverId.Length > 128 || envelope.AggregateId != fact.DriverId || envelope.AggregateVersion is null or < 1 || fact.ReservationId is null || fact.ReservationId == Guid.Empty)
+                    throw new ArgumentException();
+            }
+            else if (envelope.MessageType == "MatchingFailed")
+            {
+                // B's Matching outbox stores ResultIdentity as the event MessageId
+                // and WorkflowVersion as the envelope aggregate version. A payload
+                // that cannot prove this binding is rejected before any mutation.
+                if (envelope.AggregateId != fact.TripId.ToString("D") || fact.MatchingRound is null or < 0 ||
+                    envelope.AggregateVersion is null or < 1 || fact.ResultIdentity is null || fact.ResultIdentity == Guid.Empty ||
+                    fact.ResultIdentity != envelope.MessageId || fact.WorkflowVersion != envelope.AggregateVersion)
                     throw new ArgumentException();
             }
             else if (envelope.MessageType == "MatchingProgressed")
@@ -115,8 +128,12 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                         "DriverReserved" => trip.RecordDriverReservation(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
                         "DriverAccepted" when trip.State == TripState.Matching => throw new MessageHandlingException(FailureClass.TransientDependency),
                         "DriverAccepted" => trip.RecordDriverAccepted(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
-                        "DriverReleased" => trip.ReturnToMatchingAfterGuardedRelease(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
+                        "DriverReservationReleased" => trip.ReturnToMatchingAfterGuardedRelease(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
                         "MatchingProgressed" => trip.RecordMatchingProgress(fact.MatchingRound.Value, fact.Stage!, fact.Status!, envelope.AggregateVersion!.Value, now),
+                        // Round equality is checked before this switch. A stale
+                        // MatchingFailed therefore records StaleNoOp instead of
+                        // terminating a Trip that has advanced to a newer round.
+                        "MatchingFailed" => trip.MarkMatchingFailed(now),
                         _ => false
                     };
                     receipt.Outcome = staleDriverVersion ? "StaleNoOp" : applied ? "Applied" : "NoOp";
