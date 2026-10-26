@@ -205,6 +205,9 @@ public sealed class ReserveDriverService
                     db, request, aggregate.Version, now, ct).ConfigureAwait(false);
                 await PersistReservationAsync(
                     db, request, row.Version, aggregate.Version, now, ct).ConfigureAwait(false);
+                await DriverOutboxWriter.WriteAsync(db, request.DriverId, aggregate.Version,
+                    Driver.Messaging.DriverTransitionEvents.Reserved, now, request.Lineage,
+                    request.TripId, request.ReservationId, ct: ct);
                 await tx.CommitAsync(ct).ConfigureAwait(false);
 
                 var projection = await SafeRefreshAsync(
@@ -324,13 +327,16 @@ public sealed class ReserveDriverService
         cmd.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
         cmd.CommandText =
             "INSERT INTO driver_reservation_history " +
-            "(reservation_id, driver_id, trip_id, reserved_at, released_at, release_reason, version_at_reserve) " +
-            "VALUES ($1, $2, $3, $4, NULL, NULL, $5)";
+            "(reservation_id, driver_id, trip_id, reserved_at, released_at, release_reason, version_at_reserve, matching_round, correlation_id, causation_id) " +
+            "VALUES ($1, $2, $3, $4, NULL, NULL, $5, $6, $7, $8)";
         AddParam(cmd, request.ReservationId);
         AddParam(cmd, request.DriverId);
         AddParam(cmd, request.TripId);
         AddParam(cmd, nowUtc);
         AddParam(cmd, versionAtReserve);
+        GoOnlineService.AddParam(cmd, request.Lineage?.MatchingRound);
+        GoOnlineService.AddParam(cmd, request.Lineage?.CorrelationId);
+        GoOnlineService.AddParam(cmd, request.Lineage?.CausationId);
 
         var affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         if (affected != 1)

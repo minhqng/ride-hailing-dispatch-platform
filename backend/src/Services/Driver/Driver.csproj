@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/Messaging/Messaging.csproj" />
     <!-- W4 executable Redis projection path (derived only, never authority). -->
     <PackageReference Include="StackExchange.Redis" />
     <!-- W6 Driver-owned reservation persistence (EF + Npgsql provider,
@@ -25,4 +26,8 @@
     </AssemblyAttribute>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- B-owned transport/options compiled locally; no other service database dependency. -->
+    <Compile Include="../DriverMatchingRelay/*.cs" Link="Messaging/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

@@ -69,3 +69,35 @@ dropping that fence would let retired authority become valid again. Preserve
 recovery bindings and use an explicitly reviewed fenced rollback/migration if
 recovery has been used; reverting the application to an old binary is unsafe.
 The reservation-decision migration has its own independent rollback guard.
+
+## Local authoritative Outbox
+
+Apply `20261022020721_AddDriverOutbox` before running this Driver build.
+GoOnline, GoOffline, Reserve and exact Release insert one outgoing intent in
+their existing authoritative PostgreSQL transaction. Exact replays, negative
+decisions, session/fence-only updates and location samples add no lifecycle event.
+Release emits `DriverReservationReleased`, without a second `DriverAvailable`.
+
+The [v1 local contracts](Messaging/DriverTransitionEvents.cs) reuse
+`MessageEnvelopeV1`. Optional reservation lineage is frozen on first success;
+legacy nulls remain null and replay never backfills events. Release recovers the
+original round and correlation, but only its own command may supply causation.
+Missing correlation intentionally fails shared envelope publication validation;
+missing round also fails Trip's reservation-fact validation. These rows are local
+intents awaiting an approved source/consumer contract.
+
+`DriverOutboxStore` provides local `SKIP LOCKED` claims and token/worker/expiry
+settlement. Its required `OutboxDeliveryOptions` validates attempt budget, lease
+duration and retry delay; no production relay is registered. Database
+constraints and an immutable-intent trigger keep delivery changes separate from
+business identity. Only a positive `PublishOutcome.Confirmed` settlement sets
+`SENT`; core store tests simulate that result. The optional
+[isolated relay](Messaging/README.md#disposable-relay-proof) adds real broker
+confirmation tests and eligibility-aware claims; it has no production mode.
+
+Publication remains disabled. Trip currently expects `DriverReleased`, lacks
+`MatchingFailed` handling, and requires non-null reservation round. Joint wire
+schema/routing approval, authenticated transport, relay supervision and connected
+consumer deduplication remain gates. Do not alias release event names.
+The Outbox migration refuses downgrade once any outgoing intent or new lineage
+exists; preserve it and use a separately reviewed fenced recovery.

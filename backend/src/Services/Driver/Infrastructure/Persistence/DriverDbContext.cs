@@ -3,11 +3,10 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Driver.Infrastructure.Persistence;
 
-// Driver-owned persistence boundary (W6). Owns ONLY the drivers table
-// inside driver_db: no Matching / Trip / Payment / Saga / Outbox objects.
-// Cross-service writes are forbidden (docs/01 §2.4); Matching attempt
-// progress and Trip state are reached through explicit contracts in later
-// slices, never through this context.
+// Driver-owned state, reservation history, session recovery and local outgoing
+// intents in driver_db. Cross-service writes are forbidden (docs/01 §2.4);
+// Matching progress and Trip state are reached through explicit contracts,
+// never through this context.
 public sealed class DriverDbContext : DbContext
 {
     public const string ConnectionStringName = "DriverDatabase";
@@ -34,6 +33,8 @@ public sealed class DriverDbContext : DbContext
     {
     }
 
+    public DbSet<DriverOutboxRecord> Outbox => Set<DriverOutboxRecord>();
+
     public DbSet<DriverRecord> Drivers => Set<DriverRecord>();
     public DbSet<DriverSessionRecoveryRecord> SessionRecoveries => Set<DriverSessionRecoveryRecord>();
 
@@ -41,6 +42,22 @@ public sealed class DriverDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<DriverOutboxRecord>(e =>
+        {
+            e.ToTable("driver_outbox");
+            e.HasKey(x => x.MessageId);
+            e.HasIndex(x => new { x.DriverId, x.AggregateVersion, x.MessageType }).IsUnique();
+            e.HasIndex(x => new { x.ReservationId, x.MessageType }).IsUnique().HasFilter("\"ReservationId\" IS NOT NULL");
+            e.Property(x => x.EnvelopeJson).HasColumnType("jsonb");
+            e.Property(x => x.MessageType).HasMaxLength(64);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_driver_outbox_identity", "\"AggregateVersion\" >= 1 AND \"SchemaVersion\" = 1 AND \"MessageType\" IN ('DriverAvailable','DriverOffline','DriverReserved','DriverReservationReleased')");
+                t.HasCheckConstraint("CK_driver_outbox_reservation", "(\"MessageType\" IN ('DriverReserved','DriverReservationReleased')) = (\"ReservationId\" IS NOT NULL AND \"TripId\" IS NOT NULL)");
+                t.HasCheckConstraint("CK_driver_outbox_round", "\"MatchingRound\" IS NULL OR \"MatchingRound\" >= 0");
+            });
+            DriverOutboxStore.ConfigureDelivery(e);
+        });
         modelBuilder.Entity<DriverRecord>(entity =>
         {
             entity.ToTable("drivers");
@@ -134,6 +151,9 @@ public sealed class DriverDbContext : DbContext
             entity.Property(r => r.ReleasedAt).HasColumnName("released_at");
             entity.Property(r => r.ReleaseReason).HasColumnName("release_reason").HasMaxLength(16);
             entity.Property(r => r.VersionAtReserve).HasColumnName("version_at_reserve");
+            entity.Property(r => r.MatchingRound).HasColumnName("matching_round");
+            entity.Property(r => r.CorrelationId).HasColumnName("correlation_id");
+            entity.Property(r => r.CausationId).HasColumnName("causation_id");
 
             // Driver-side replay/lookup probe. Routine outcome queries use
             // the reservation_id PK; this index exists only for justified

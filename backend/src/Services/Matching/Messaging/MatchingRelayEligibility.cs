@@ -1,0 +1,49 @@
+using System.Text.Json;
+using System.Text;
+using Matching.Infrastructure.Persistence;
+using RideHailing.Messaging;
+
+namespace Matching.Messaging;
+
+public static class MatchingRelayEligibility
+{
+    public static IReadOnlySet<string> OwnedEvents { get; } = new HashSet<string>(StringComparer.Ordinal) { "MatchingFailed" };
+
+    public static MessageEnvelopeV1<JsonElement>? Read(MatchingOutboxRecord row, IReadOnlySet<string> approved)
+    {
+        try
+        {
+            if (!OwnedEvents.Contains(row.MessageType) || !approved.Contains(row.MessageType)) return null;
+            using var json = JsonDocument.Parse(row.EnvelopeJson);
+            if (!Unique(json.RootElement)) return null;
+            var message = json.RootElement.Deserialize<MessageEnvelopeV1<JsonElement>>();
+            if (message is null) return null;
+            message.Validate();
+            if (Encoding.UTF8.GetByteCount(message.CorrelationId) > byte.MaxValue) return null;
+            // Reject unknown/missing envelope fields rather than silently dropping or inventing them.
+            using var roundTrip = JsonDocument.Parse(JsonSerializer.Serialize(message));
+            if (!JsonElement.DeepEquals(json.RootElement, roundTrip.RootElement) ||
+                message.MessageId != row.MessageId || message.MessageType != row.MessageType ||
+                message.Payload.ValueKind != JsonValueKind.Object ||
+                message.OccurredAt.UtcTicks / 10 != row.CreatedAt.Ticks / 10) return null;
+            var p = message.Payload;
+            if (row.TripId == Guid.Empty || row.MatchingRound < 0 ||
+                message.AggregateId != row.TripId.ToString("D") || message.AggregateVersion is null or < 1 ||
+                p.GetProperty("TripId").GetGuid() != row.TripId ||
+                p.GetProperty("MatchingRound").GetInt32() != row.MatchingRound ||
+                p.GetProperty("ResultIdentity").GetGuid() != row.MessageId ||
+                p.GetProperty("WorkflowVersion").GetInt64() != message.AggregateVersion) return null;
+            return message;
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException)
+        { return null; }
+    }
+
+    private static bool Unique(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Object => value.EnumerateObject().Select(p => p.Name).Distinct(StringComparer.Ordinal).Count() == value.EnumerateObject().Count() && value.EnumerateObject().All(p => Unique(p.Value)),
+        JsonValueKind.Array => value.EnumerateArray().All(Unique),
+        _ => true
+    };
+
+}
