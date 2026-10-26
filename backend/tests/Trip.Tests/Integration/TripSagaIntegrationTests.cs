@@ -418,7 +418,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         await using var pendingVoid = await SnapshotAsync(trip.TripId);
         Assert.Equal("PAYMENT_VOID_PENDING", pendingVoid.Saga!.CurrentStep);
         Assert.Equal("COMPENSATING", pendingVoid.Saga.Status);
-        var voidKey = TripWorkflow.OperationKey(trip.TripId, "void");
+        var voidKey = Trip.Infrastructure.Execution.HttpPaymentVoidAuthority.DeriveVoidOperationKey(lineage.AuthKey);
         Assert.Equal(voidKey, pendingVoid.Saga.VoidKey);
         Assert.False(pendingVoid.Trip.IsPaymentAuthorized);
         var voidIntent = Assert.Single(await VoidIntentsAsync(pendingVoid.Db, trip.TripId));
@@ -427,7 +427,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var voidCommand = Assert.Single(await OutboxAsync(pendingVoid.Db, trip.TripId, "VoidPayment"));
         Assert.Equal("payment.VoidPayment", voidCommand.RoutingKey);
         var voidPayload = PayloadOf(voidCommand);
-        Assert.Equal(TripWorkflow.OperationKey(trip.TripId, "void"), voidPayload.GetProperty("operationKey").GetString());
+        Assert.Equal(Trip.Infrastructure.Execution.HttpPaymentVoidAuthority.DeriveVoidOperationKey(lineage.AuthKey), voidPayload.GetProperty("operationKey").GetString());
         Assert.Equal(lineage.AuthKey, voidPayload.GetProperty("authorizationOperationKey").GetString());
         Assert.Single(await OutboxAsync(pendingVoid.Db, trip.TripId, "ReleaseDriver"));
 
@@ -716,7 +716,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var handler = new TripMessageHandler(Options);
         await handler.HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
-        var voidKey = TripWorkflow.OperationKey(trip.TripId, "void");
+        var voidKey = Trip.Infrastructure.Execution.HttpPaymentVoidAuthority.DeriveVoidOperationKey(lineage.AuthKey);
         await using var released = await SnapshotAsync(trip.TripId);
         Assert.Equal("PAYMENT_VOID_PENDING", released.Saga!.CurrentStep);
         Assert.Equal(voidKey, released.Saga.VoidKey);
