@@ -63,8 +63,11 @@ internal static class MigrationConcurrencyProbe
                 Assert.Same(transaction, command.Transaction);
                 locks.Add(sql);
             }
-            if (!sql.StartsWith($"DO $$ BEGIN IF EXISTS (SELECT 1 FROM {table})", StringComparison.Ordinal) &&
-                !sql.StartsWith($"DO $$ BEGIN IF EXISTS (SELECT 1 FROM {table} WHERE", StringComparison.Ordinal))
+            // W10 adds a second down-migration epoch, so a full downgrade reaches
+            // more than one post-lock guard in the same migration transaction.
+            // Validate each guard against the locks acquired since the prior one.
+            if (!sql.StartsWith("DO $$ BEGIN IF EXISTS (SELECT 1 FROM driver_", StringComparison.Ordinal) ||
+                !sql.Contains($"FROM {table}", StringComparison.Ordinal))
                 return result;
 
             Assert.Equal(lockOrder.Select(name => $"LOCK TABLE {name} IN ACCESS EXCLUSIVE MODE"), locks);
@@ -82,6 +85,7 @@ internal static class MigrationConcurrencyProbe
                 owned.Parameters.AddWithValue(name);
                 Assert.Equal(1L, await owned.ExecuteScalarAsync(ct));
             }
+            locks.Clear();
             Entered.TrySetResult(((NpgsqlConnection)command.Connection!).ProcessID);
             if (pause) await Resume.Task.WaitAsync(Timeout, ct);
             return result;

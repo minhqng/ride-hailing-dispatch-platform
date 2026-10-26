@@ -5,6 +5,8 @@ namespace Driver.Messaging;
 /// <summary>B-owned v1 local intents. Wire schema/routing require joint approval before publication.</summary>
 public static class DriverTransitionEvents
 {
+    public const string TripStarted = "DriverTripStarted";
+    public const string TripCompleted = "DriverTripCompleted";
     public const string Available = "DriverAvailable";
     public const string Offline = "DriverOffline";
     public const string Reserved = "DriverReserved";

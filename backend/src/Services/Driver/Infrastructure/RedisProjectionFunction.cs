@@ -25,14 +25,15 @@ namespace Driver.Infrastructure;
 /// </summary>
 public static class RedisProjectionFunction
 {
-    // v3 adds server-epoch fencing under a distinct library identity. A v1 row lacks
+    // v4 fences delayed ON_TRIP locations after completion under a distinct
+    // library identity; existing v3 libraries are never replaced. A v1 row lacks
     // the PostgreSQL authority-domain marker and is rejected until the
     // coordinated deployment cutover rebuilds it; numeric versions from the
     // former Redis lifecycle must never be compared with PostgreSQL versions.
-    public const string LibraryName = "driver_projection_v3";
-    public const string FunctionName = "update_driver_projection_v3";
-    public const string StatusFunctionName = "update_driver_status_v3";
-    public const string SessionFunctionName = "fence_driver_session_v3";
+    public const string LibraryName = "driver_projection_v4";
+    public const string FunctionName = "update_driver_projection_v4";
+    public const string StatusFunctionName = "update_driver_status_v4";
+    public const string SessionFunctionName = "fence_driver_session_v4";
     public const string AuthorityDomain = "postgres-v1";
 
     /// <summary>
@@ -67,7 +68,7 @@ public static class RedisProjectionFunction
     public const int DegradedLegacyAuthorityDomain = -4;
 
     public const string LibrarySource = """
-        #!lua name=driver_projection_v3
+        #!lua name=driver_projection_v4
         -- Epochs are decimal int64 strings: Lua doubles cannot safely compare
         -- the entire PostgreSQL bigint range.
         local function epoch_less(a, b)
@@ -188,9 +189,9 @@ public static class RedisProjectionFunction
           end
           -- A location command can create GEO eligibility only for the exact
           -- authoritative state revision it observed. This blocks an old
-          -- location replay from making a later AVAILABLE-after-release state
+          -- location replay from making a later AVAILABLE-after-release/completion state
           -- eligible merely because its session/sequence looks newer.
-          if status == 'AVAILABLE' and final_status == 'AVAILABLE' and ver ~= tonumber(final_ver) then
+          if final_status == 'AVAILABLE' and (status ~= 'AVAILABLE' or ver ~= tonumber(final_ver)) then
             return 0
           end
           if (not apply_state) and (not apply_loc) then
@@ -280,8 +281,8 @@ public static class RedisProjectionFunction
           redis.call('ZREM', keys[2], args[2])
           return 1
         end
-        redis.register_function('update_driver_projection_v3', update_driver_projection)
-        redis.register_function('update_driver_status_v3', update_driver_status)
-        redis.register_function('fence_driver_session_v3', fence_driver_session)
+        redis.register_function('update_driver_projection_v4', update_driver_projection)
+        redis.register_function('update_driver_status_v4', update_driver_status)
+        redis.register_function('fence_driver_session_v4', fence_driver_session)
         """;
 }
