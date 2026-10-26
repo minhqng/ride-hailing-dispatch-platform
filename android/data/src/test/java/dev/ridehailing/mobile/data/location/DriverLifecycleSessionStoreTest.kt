@@ -324,4 +324,120 @@ class DriverLifecycleSessionStoreTest {
         val generation = store.bindAuthenticatedDriver("driver-A", store.currentGeneration())
         assertEquals(requestId, store.pendingRecoveryOrNull(generation)!!.requestId)
     }
+
+    // --- D1: exact pending GoOffline terminalization CAS ---
+
+    @Test fun supersessionRequiresStrictlyNewerOnlineAndTheExactOwnedTuple() = runTest {
+        val store = store(file())
+        val generation = grant(store, "driver-A", 1)
+        val pending = store.pendingOfflineCommand({ "offline-0" }, generation)
+
+        assertFalse(
+            "A different messageId is a different logical operation",
+            store.supersedeOfflineCommand(pending.copy(messageId = "other"), 1, "driver-A", generation)
+        )
+        assertFalse(
+            "An online sequence equal to the pending sequence is not newer",
+            store.supersedeOfflineCommand(pending, pending.sequenceNo, "driver-A", generation)
+        )
+        assertFalse(
+            "Another owner cannot clear this pending tuple",
+            store.supersedeOfflineCommand(pending, 1, "driver-B", generation)
+        )
+        assertFalse(
+            "A stale lifecycle generation cannot clear this pending tuple",
+            store.supersedeOfflineCommand(pending, 1, "driver-A", generation + 1)
+        )
+        assertEquals(pending, store.pendingOfflineOrNull(generation))
+
+        assertTrue(store.supersedeOfflineCommand(pending, pending.sequenceNo + 1, "driver-A", generation))
+        assertNull(store.pendingOfflineOrNull(generation))
+    }
+
+    @Test fun definitiveRejectionClearsOnlyTheExactTupleAndNewIntentAllocatesAgain() = runTest {
+        val store = store(file())
+        val generation = grant(store, "driver-A", 1)
+        val pending = store.pendingOfflineCommand({ "offline-0" }, generation)
+
+        assertFalse(
+            "A different sequence is a different command identity",
+            store.rejectOfflineCommand(pending.copy(sequenceNo = pending.sequenceNo + 9), "driver-A", generation)
+        )
+        assertEquals(pending, store.pendingOfflineOrNull(generation))
+
+        assertTrue(store.rejectOfflineCommand(pending, "driver-A", generation))
+        assertNull(store.pendingOfflineOrNull(generation))
+
+        val next = store.pendingOfflineCommand({ "offline-next" }, generation)
+        assertEquals(pending.sequenceNo + 1, next.sequenceNo)
+        assertNotEquals(pending.messageId, next.messageId)
+        assertEquals(1L, next.epoch)
+    }
+
+    @Test fun lateAccountTerminalizationCannotClearTheNewDriversPendingOffline() = runTest {
+        val store = store(file())
+        val generationA = grant(store, "driver-A", 1)
+        val pendingA = store.pendingOfflineCommand({ "offline-a" }, generationA)
+
+        val afterLogout = store.invalidate()
+        val generationB = store.bindAuthenticatedDriver("driver-B", afterLogout)
+        val operationB = store.pendingRecovery(0, 0, generationB)
+        val grantB = store.adoptGrant(operationB.requestId, UUID.randomUUID().toString(), 1, generationB)
+        val pendingB = store.pendingOfflineCommand({ "offline-b" }, grantB)
+
+        assertFalse(
+            "Driver A's stale supersession must not erase Driver B's pending command",
+            store.supersedeOfflineCommand(pendingA, 99, "driver-A", generationA)
+        )
+        assertFalse(
+            "Driver A's stale rejection must not erase Driver B's pending command",
+            store.rejectOfflineCommand(pendingA, "driver-A", generationA)
+        )
+        assertFalse(
+            "Mixing Driver A's tuple with Driver B's owner must not erase Driver B's pending command",
+            store.rejectOfflineCommand(pendingA, "driver-B", grantB)
+        )
+        assertEquals(pendingB, store.pendingOfflineOrNull(grantB))
+        assertEquals("driver-B", store.snapshot()!!.driverId)
+    }
+
+    @Test fun epochRotationMakesTheOldPendingInertWithoutTouchingTheNewGrantPending() = runTest {
+        val store = store(file())
+        val generation1 = grant(store, "driver-A", 1)
+        val old = store.pendingOfflineCommand({ "old-offline" }, generation1)
+        val recovery = store.pendingRecovery(1, 4, generation1)
+        val generation2 = store.adoptGrant(recovery.requestId, UUID.randomUUID().toString(), 2, generation1)
+        val current = store.pendingOfflineCommand({ "new-offline" }, generation2)
+
+        assertFalse(store.supersedeOfflineCommand(old, 99, "driver-A", generation2))
+        assertFalse(store.rejectOfflineCommand(old, "driver-A", generation2))
+        assertEquals(current, store.pendingOfflineOrNull(generation2))
+        assertEquals(2L, current.epoch)
+        assertTrue(runCatching { store.nextCommandIdentity(generation1) }.isFailure)
+    }
+
+    @Test fun pendingTerminalizationSurvivesProcessRecreationAndKeepsSequenceMonotonic() = runTest {
+        val file = file()
+        val original = store(file)
+        val generation = grant(original, "driver-A", 3)
+        val pending = original.pendingOfflineCommand({ "offline-0" }, generation)
+        val online = original.nextCommandIdentity(generation)
+
+        scopes.forEach { it.cancel() }
+        scopes.forEach { it.coroutineContext[Job]?.children?.toList()?.joinAll() }
+
+        val restarted = store(file)
+        restarted.bindAuthenticatedDriver("driver-A", generation)
+        assertEquals(pending, restarted.pendingOfflineCommand({ "must-not-use" }, generation))
+        assertFalse(
+            "A stale generation cannot terminalize the durable tuple after restart",
+            restarted.supersedeOfflineCommand(pending, online.sequenceNo, "driver-A", generation + 1)
+        )
+        assertTrue(restarted.supersedeOfflineCommand(pending, online.sequenceNo, "driver-A", generation))
+        assertNull(restarted.pendingOfflineOrNull(generation))
+
+        val next = restarted.nextCommandIdentity(generation)
+        assertEquals(online.sequenceNo + 1, next.sequenceNo)
+        assertEquals(3L, next.epoch)
+    }
 }

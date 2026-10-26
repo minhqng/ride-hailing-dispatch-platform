@@ -257,6 +257,79 @@ class DriverLifecycleSessionStore(private val preferences: DataStore<Preferences
         }
     }
 
+    /** Read-only view of the exact unresolved GoOffline identity; never mints a new one. */
+    suspend fun pendingOfflineOrNull(expectedGeneration: Long? = null): PendingCommand? = mutex.withLock {
+        val current = preferences.data.first()
+        assertGeneration(current, expectedGeneration)
+        val session = current[OFFLINE_SESSION] ?: return@withLock null
+        val sequence = current[OFFLINE_SEQUENCE] ?: return@withLock null
+        val message = current[OFFLINE_MESSAGE] ?: return@withLock null
+        if (current[SESSION] != session) return@withLock null
+        val epoch = current[EPOCH] ?: return@withLock null
+        PendingCommand(session, sequence, message, epoch)
+    }
+
+    /**
+     * D1: an acknowledged GoOnline accepted with a strictly newer sequence is
+     * authoritative evidence that the older pending GoOffline is no longer the
+     * operation to retry. Clear only the exact tuple under the owner,
+     * generation, epoch and session CAS; a stale callback is a no-op.
+     */
+    suspend fun supersedeOfflineCommand(
+        command: PendingCommand,
+        onlineSequenceNo: Long,
+        driverId: String,
+        expectedGeneration: Long
+    ): Boolean = mutex.withLock {
+        var cleared = false
+        preferences.edit { current ->
+            if (onlineSequenceNo > command.sequenceNo &&
+                isCurrentOfflineOwner(current, command, driverId, expectedGeneration)) {
+                clearOffline(current)
+                cleared = true
+            }
+        }
+        cleared
+    }
+
+    /**
+     * D1: the Driver service definitively rejected this exact GoOffline
+     * command. Close only that tuple; never manufacture success and let the
+     * next explicit intent allocate a new identity.
+     */
+    suspend fun rejectOfflineCommand(
+        command: PendingCommand,
+        driverId: String,
+        expectedGeneration: Long
+    ): Boolean = mutex.withLock {
+        var cleared = false
+        preferences.edit { current ->
+            if (isCurrentOfflineOwner(current, command, driverId, expectedGeneration)) {
+                clearOffline(current)
+                cleared = true
+            }
+        }
+        cleared
+    }
+
+    private fun isCurrentOfflineOwner(
+        current: Preferences,
+        command: PendingCommand,
+        driverId: String,
+        expectedGeneration: Long
+    ): Boolean {
+        val generation = current[GENERATION] ?: 0L
+        return current[DRIVER] == driverId &&
+            generation == expectedGeneration &&
+            generation >= generationHighWater &&
+            (activeDriverId == null || activeDriverId == driverId) &&
+            current[EPOCH] == command.epoch &&
+            current[SESSION] == command.sessionId &&
+            current[OFFLINE_SESSION] == command.sessionId &&
+            current[OFFLINE_SEQUENCE] == command.sequenceNo &&
+            current[OFFLINE_MESSAGE] == command.messageId
+    }
+
     private fun assertGeneration(current: Preferences, expected: Long?) {
         check((current[GENERATION] ?: 0L) >= generationHighWater &&
             (expected == null || (current[GENERATION] ?: 0L) == expected)) {
