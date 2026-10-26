@@ -21,6 +21,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 /**
  * D-W09-S6 activity/history shell ViewModel oracle.
@@ -98,6 +100,7 @@ class RiderTripHistoryViewModelTest {
     ) : RecoveryPreferencesRepository {
         val tripIdFlow = MutableStateFlow(initialTripId)
         var clearCalls = 0
+        var clearFailure: Exception? = null
 
         override val activeTripId: Flow<String?> = tripIdFlow
         override val lastRole: Flow<String?> = MutableStateFlow(null)
@@ -116,6 +119,7 @@ class RiderTripHistoryViewModelTest {
         }
 
         override suspend fun clearActiveTripIdIfMatches(expectedTripId: String): Boolean {
+            clearFailure?.let { throw it }
             if (tripIdFlow.value != expectedTripId) return false
             clearCalls++
             tripIdFlow.value = null
@@ -132,6 +136,54 @@ class RiderTripHistoryViewModelTest {
         val state = viewModel.uiState.value
         assertTrue("Expected Content but was $state", state is RiderTripHistoryUiState.Content)
         return state as RiderTripHistoryUiState.Content
+    }
+
+    @Test
+    fun `empty history marker cleanup IO failure surfaces error and preserves pointer`() = runTest {
+        val repository = GatedTripRepository()
+        val recovery = FakeRecoveryPreferencesRepository("old-trip")
+        recovery.clearFailure = IOException("disk unavailable")
+        val viewModel = RiderTripHistoryViewModel(repository, recovery)
+        runCurrent()
+        repository.byIdGates.single().second.complete(Result.success(null))
+        runCurrent()
+        repository.activeGates.single().complete(Result.success(null))
+        runCurrent()
+        assertTrue(viewModel.uiState.value is RiderTripHistoryUiState.Error)
+        assertEquals("old-trip", recovery.tripIdFlow.value)
+        assertEquals(0, recovery.clearCalls)
+    }
+
+    @Test
+    fun `live fallback marker cleanup IO failure surfaces error and preserves pointer`() = runTest {
+        val repository = GatedTripRepository()
+        val recovery = FakeRecoveryPreferencesRepository("old-trip")
+        recovery.clearFailure = IOException("disk unavailable")
+        val viewModel = RiderTripHistoryViewModel(repository, recovery)
+        runCurrent()
+        repository.byIdGates.single().second.complete(Result.success(null))
+        runCurrent()
+        repository.activeGates.single().complete(Result.success(snapshot("new-trip", "MATCHING")))
+        runCurrent()
+        assertTrue(viewModel.uiState.value is RiderTripHistoryUiState.Error)
+        assertEquals("old-trip", recovery.tripIdFlow.value)
+        assertEquals(0, recovery.clearCalls)
+    }
+
+    @Test
+    fun `history cleanup cancellation does not publish empty history`() = runTest {
+        val repository = GatedTripRepository()
+        val recovery = FakeRecoveryPreferencesRepository("old-trip")
+        recovery.clearFailure = CancellationException("screen closed")
+        val viewModel = RiderTripHistoryViewModel(repository, recovery)
+        runCurrent()
+        repository.byIdGates.single().second.complete(Result.success(null))
+        runCurrent()
+        repository.activeGates.single().complete(Result.success(null))
+        runCurrent()
+        assertTrue(viewModel.uiState.value is RiderTripHistoryUiState.Loading)
+        assertEquals("old-trip", recovery.tripIdFlow.value)
+        assertEquals(0, recovery.clearCalls)
     }
 
     @Test

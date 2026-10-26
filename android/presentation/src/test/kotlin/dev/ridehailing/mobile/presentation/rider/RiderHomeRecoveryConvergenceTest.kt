@@ -24,6 +24,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 /**
  * D-W09-S4 Rider Home recovery convergence after mid-read marker replacement.
@@ -101,6 +103,7 @@ class RiderHomeRecoveryConvergenceTest {
     ) : RecoveryPreferencesRepository {
         val tripIdFlow = MutableStateFlow(initialTripId)
         var clearCalls = 0
+        var clearFailure: Exception? = null
 
         override val activeTripId: Flow<String?> = tripIdFlow
         override val lastRole: Flow<String?> = MutableStateFlow(null)
@@ -119,6 +122,7 @@ class RiderHomeRecoveryConvergenceTest {
         }
 
         override suspend fun clearActiveTripIdIfMatches(expectedTripId: String): Boolean {
+            clearFailure?.let { throw it }
             if (tripIdFlow.value != expectedTripId) return false
             clearCalls++
             tripIdFlow.value = null
@@ -135,6 +139,70 @@ class RiderHomeRecoveryConvergenceTest {
         val state = viewModel.uiState.value
         assertTrue("Expected Content but was $state", state is RiderHomeUiState.Content)
         return state as RiderHomeUiState.Content
+    }
+
+    @Test
+    fun `initially absent pointer replaced during empty GET reconciles newer ride`() = runTest {
+        val repository = GatedTripRepository()
+        val recovery = FakeRecoveryPreferencesRepository(null)
+        val viewModel = RiderHomeViewModel(repository, recovery)
+        runCurrent()
+        recovery.setActiveTripId("new-trip")
+        repository.activeGates.single().complete(Result.success(null))
+        runCurrent()
+        assertEquals(2, repository.activeGates.size)
+        assertTrue(viewModel.uiState.value is RiderHomeUiState.Loading)
+        repository.activeGates[1].complete(Result.success(snapshot("new-trip")))
+        runCurrent()
+        assertEquals("new-trip", content(viewModel).activeTripId)
+        assertEquals("new-trip", recovery.tripIdFlow.value)
+        assertEquals(0, recovery.clearCalls)
+        assertEquals(0, repository.createRideCalls)
+    }
+
+    @Test
+    fun `initially absent pointer churn remains bounded and honest`() = runTest {
+        val repository = GatedTripRepository()
+        val recovery = FakeRecoveryPreferencesRepository(null)
+        val viewModel = RiderHomeViewModel(repository, recovery)
+        runCurrent()
+        repeat(3) { index ->
+            recovery.setActiveTripId("new-trip-$index")
+            repository.activeGates[index].complete(Result.success(null))
+            runCurrent()
+        }
+        assertEquals(3, repository.activeGates.size)
+        assertEquals("new-trip-2", content(viewModel).activeTripId)
+        assertTrue(content(viewModel).isCheckingActiveTrip)
+        assertEquals(0, recovery.clearCalls)
+    }
+
+    @Test
+    fun `marker clear IO failure produces error and preserves pointer`() = runTest {
+        val repository = GatedTripRepository()
+        val recovery = FakeRecoveryPreferencesRepository("old-trip")
+        recovery.clearFailure = IOException("disk unavailable")
+        val viewModel = RiderHomeViewModel(repository, recovery)
+        runCurrent()
+        repository.activeGates.single().complete(Result.success(null))
+        runCurrent()
+        assertTrue(viewModel.uiState.value is RiderHomeUiState.Error)
+        assertEquals("old-trip", recovery.tripIdFlow.value)
+        assertEquals(0, recovery.clearCalls)
+    }
+
+    @Test
+    fun `marker clear cancellation does not complete an empty home state`() = runTest {
+        val repository = GatedTripRepository()
+        val recovery = FakeRecoveryPreferencesRepository("old-trip")
+        recovery.clearFailure = CancellationException("screen closed")
+        val viewModel = RiderHomeViewModel(repository, recovery)
+        runCurrent()
+        repository.activeGates.single().complete(Result.success(null))
+        runCurrent()
+        assertTrue(viewModel.uiState.value is RiderHomeUiState.Loading)
+        assertEquals("old-trip", recovery.tripIdFlow.value)
+        assertEquals(0, recovery.clearCalls)
     }
 
     @Test

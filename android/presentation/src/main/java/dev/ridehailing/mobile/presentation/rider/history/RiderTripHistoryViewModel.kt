@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /**
  * State holder for the read-only Rider trip-activity/history shell
@@ -62,90 +63,98 @@ class RiderTripHistoryViewModel(
     private fun load() {
         val generation = ++loadGeneration
         viewModelScope.launch {
-            if (generation != loadGeneration) return@launch
-
-            val repository = tripRepository
-            if (repository == null) {
-                // Standalone shell: no canonical authority reachable; honest
-                // empty presentation, never a fabricated history.
-                _uiState.value = RiderTripHistoryUiState.Empty(
-                    message = "Trip activity is unavailable in this environment."
-                )
-                return@launch
-            }
-            _uiState.value = RiderTripHistoryUiState.Loading
-
-            val marker = recoveryPreferencesRepository?.activeTripId?.firstOrNull()
-            if (generation != loadGeneration) return@launch
-
-            val confirmed = mutableListOf<TripHistoryItem>()
-            var pointerConfirmed = false
-
-            if (marker != null) {
-                val byId = repository.getTripById(marker)
+            try {
                 if (generation != loadGeneration) return@launch
-                val byIdSnapshot = byId.getOrNull()
-                if (byId.isFailure) {
-                    // UNKNOWN on the pointer trip: fail honest, keep the pointer.
-                    _uiState.value = RiderTripHistoryUiState.Error(
-                        byId.exceptionOrNull()?.message ?: "Unable to load trip activity."
+
+                val repository = tripRepository
+                if (repository == null) {
+                    // Standalone shell: no canonical authority reachable; honest
+                    // empty presentation, never a fabricated history.
+                    _uiState.value = RiderTripHistoryUiState.Empty(
+                        message = "Trip activity is unavailable in this environment."
                     )
                     return@launch
                 }
-                if (byIdSnapshot != null) {
-                    confirmed += RiderTripHistoryMapper.map(byIdSnapshot)
-                    pointerConfirmed = true
-                }
-            }
+                _uiState.value = RiderTripHistoryUiState.Loading
 
-            val liveRideConfirmed = pointerConfirmed &&
-                confirmed.single().stateIsTerminal.not()
-            if (liveRideConfirmed) {
-                // The pointer is the canonically confirmed live ride; no
-                // second read is needed.
-                _uiState.value = RiderTripHistoryUiState.Content(
-                    trips = confirmed,
-                    notice = HISTORY_LIMIT_NOTICE
-                )
-                return@launch
-            }
+                val marker = recoveryPreferencesRepository?.activeTripId?.firstOrNull()
+                if (generation != loadGeneration) return@launch
 
-            val active = repository.getActiveTrip()
-            if (generation != loadGeneration) return@launch
-            val activeSnapshot = active.getOrNull()
-            if (active.isFailure && confirmed.isEmpty()) {
-                _uiState.value = RiderTripHistoryUiState.Error(
-                    active.exceptionOrNull()?.message ?: "Unable to load trip activity."
-                )
-                return@launch
-            }
-            if (activeSnapshot != null) {
-                if (confirmed.none { it.tripId == activeSnapshot.tripId }) {
-                    confirmed += RiderTripHistoryMapper.map(activeSnapshot)
+                val confirmed = mutableListOf<TripHistoryItem>()
+                var pointerConfirmed = false
+
+                if (marker != null) {
+                    val byId = repository.getTripById(marker)
+                    if (generation != loadGeneration) return@launch
+                    val byIdSnapshot = byId.getOrNull()
+                    if (byId.isFailure) {
+                        // UNKNOWN on the pointer trip: fail honest, keep the pointer.
+                        _uiState.value = RiderTripHistoryUiState.Error(
+                            byId.exceptionOrNull()?.message ?: "Unable to load trip activity."
+                        )
+                        return@launch
+                    }
+                    if (byIdSnapshot != null) {
+                        confirmed += RiderTripHistoryMapper.map(byIdSnapshot)
+                        pointerConfirmed = true
+                    }
                 }
-                if (marker != null && !pointerConfirmed) {
-                    // The pointer trip no longer reads back (missing or
-                    // foreign) while another ride is live: the pointer is
-                    // stale. Clear only the exact observed identity.
+
+                val liveRideConfirmed = pointerConfirmed &&
+                    confirmed.single().stateIsTerminal.not()
+                if (liveRideConfirmed) {
+                    // The pointer is the canonically confirmed live ride; no
+                    // second read is needed.
+                    _uiState.value = RiderTripHistoryUiState.Content(
+                        trips = confirmed,
+                        notice = HISTORY_LIMIT_NOTICE
+                    )
+                    return@launch
+                }
+
+                val active = repository.getActiveTrip()
+                if (generation != loadGeneration) return@launch
+                val activeSnapshot = active.getOrNull()
+                if (active.isFailure && confirmed.isEmpty()) {
+                    _uiState.value = RiderTripHistoryUiState.Error(
+                        active.exceptionOrNull()?.message ?: "Unable to load trip activity."
+                    )
+                    return@launch
+                }
+                if (activeSnapshot != null) {
+                    if (confirmed.none { it.tripId == activeSnapshot.tripId }) {
+                        confirmed += RiderTripHistoryMapper.map(activeSnapshot)
+                    }
+                    if (marker != null && !pointerConfirmed) {
+                        // The pointer trip no longer reads back (missing or
+                        // foreign) while another ride is live: the pointer is
+                        // stale. Clear only the exact observed identity.
+                        recoveryPreferencesRepository.clearActiveTripIdIfMatches(marker)
+                        if (generation != loadGeneration) return@launch
+                    }
+                } else if (marker != null && !pointerConfirmed) {
+                    // Both canonical reads confirm nothing exists for this
+                    // account: clear the exact observed pointer (CAS refusal
+                    // preserves a newer identity).
                     recoveryPreferencesRepository.clearActiveTripIdIfMatches(marker)
                     if (generation != loadGeneration) return@launch
                 }
-            } else if (marker != null && !pointerConfirmed) {
-                // Both canonical reads confirm nothing exists for this
-                // account: clear the exact observed pointer (CAS refusal
-                // preserves a newer identity).
-                recoveryPreferencesRepository.clearActiveTripIdIfMatches(marker)
-                if (generation != loadGeneration) return@launch
-            }
-            _uiState.value = if (confirmed.isEmpty()) {
-                RiderTripHistoryUiState.Empty(
-                    message = "No rides are available for this account yet."
-                )
-            } else {
-                RiderTripHistoryUiState.Content(
-                    trips = confirmed,
-                    notice = HISTORY_LIMIT_NOTICE
-                )
+                _uiState.value = if (confirmed.isEmpty()) {
+                    RiderTripHistoryUiState.Empty(
+                        message = "No rides are available for this account yet."
+                    )
+                } else {
+                    RiderTripHistoryUiState.Content(
+                        trips = confirmed,
+                        notice = HISTORY_LIMIT_NOTICE
+                    )
+                }
+            } catch (_: IOException) {
+                if (generation == loadGeneration) {
+                    _uiState.value = RiderTripHistoryUiState.Error(
+                        "Unable to read or update ride recovery information. Refresh to try again."
+                    )
+                }
             }
         }
     }
