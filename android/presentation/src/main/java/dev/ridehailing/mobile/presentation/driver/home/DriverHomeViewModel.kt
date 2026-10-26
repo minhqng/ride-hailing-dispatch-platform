@@ -12,6 +12,7 @@ import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinator
@@ -46,6 +47,10 @@ import kotlinx.coroutines.launch
  *   (W05 F-03 latest-wins).
  * - authorityEpoch invalidates every read that began before a later GoOnline/GoOffline ATTEMPT,
  *   including attempts that later fail. Query cancellation is local cleanup only, never authority.
+ * - A typed unknown outcome or unprovable side-effect failure installs an uncertainty fence before
+ *   releasing the command lock and requests one canonical read. The command is never replayed.
+ *   A conflict refreshes canonical state. Only a definitive typed rejection preserves the prior
+ *   DriverState as current without reconciliation.
  */
 class DriverHomeViewModel(
     private val driverRepository: DriverRepository,
@@ -67,19 +72,58 @@ class DriverHomeViewModel(
         val backendStatusText: String,
         val backendNotice: String?,
         val isMutating: Boolean,
+        val isReconciling: Boolean,
+        val isMutationOutcomeUnconfirmed: Boolean,
+        val isDriverStateStale: Boolean,
+        val errorMessage: String?,
+        val isSessionActionRequired: Boolean,
+        val isAccountPermissionRequired: Boolean,
+        val hasStatusCheckCompleted: Boolean
+    )
+
+    private data class MutationSlice(
+        val isMutating: Boolean,
+        val isReconciling: Boolean,
+        val isMutationOutcomeUnconfirmed: Boolean,
+        val isDriverStateStale: Boolean,
         val errorMessage: String?
     )
 
+    private data class GuardSlice(
+        val isSessionActionRequired: Boolean,
+        val isAccountPermissionRequired: Boolean,
+        val hasStatusCheckCompleted: Boolean
+    )
+
+    /** The canonical read that follows a non-confirmed mutation outcome. */
+    private enum class ReconciliationReason {
+        UNCONFIRMED_MUTATION,
+        CONFLICT
+    }
+
+    private enum class MutationAuthorityRequirement {
+        NONE,
+        REAUTHENTICATION,
+        PERMISSION
+    }
+
     private val _driverState = MutableStateFlow<DriverState?>(null)
     private val _isBackendAvailable = MutableStateFlow(false)
-    private val _backendStatusText = MutableStateFlow("Dispatch status unavailable")
+    private val _backendStatusText = MutableStateFlow("Dispatch status not checked")
     private val _backendNotice = MutableStateFlow<String?>(
-        "Driver dispatch service is disconnected. Background matching is currently unavailable."
+        "Dispatch status has not been confirmed yet."
     )
     private val _locationServiceState = MutableStateFlow<LocationServiceState>(LocationServiceState.Disabled)
     private val _isMutatingState = MutableStateFlow(false)
+    private val _isReconciling = MutableStateFlow(false)
+    private val _isMutationOutcomeUnconfirmed = MutableStateFlow(false)
+    private val _isDriverStateStale = MutableStateFlow(false)
     private val _errorMessage = MutableStateFlow<String?>(null)
+    private val _mutationAuthorityRequirement = MutableStateFlow(MutationAuthorityRequirement.NONE)
+    private val _hasStatusCheckCompleted = MutableStateFlow(false)
     private val _sessionEnded = MutableStateFlow(false)
+    /** True while [_errorMessage] is the conflict notice, so a confirming read can retire it. */
+    private var conflictMessageActive = false
 
 
     val sessionEnded: StateFlow<Boolean> = _sessionEnded.asStateFlow()
@@ -143,17 +187,45 @@ class DriverHomeViewModel(
 
     private val mutationFlow = combine(
         _isMutatingState,
+        _isReconciling,
+        _isMutationOutcomeUnconfirmed,
+        _isDriverStateStale,
         _errorMessage
-    ) { isMutating, err ->
-        isMutating to err
+    ) { isMutating, isReconciling, isUnconfirmed, isStale, err ->
+        MutationSlice(isMutating, isReconciling, isUnconfirmed, isStale, err)
+    }
+
+    private val guardFlow = combine(
+        _mutationAuthorityRequirement,
+        _hasStatusCheckCompleted
+    ) { requirement, checked ->
+        GuardSlice(
+            isSessionActionRequired = requirement == MutationAuthorityRequirement.REAUTHENTICATION,
+            isAccountPermissionRequired = requirement == MutationAuthorityRequirement.PERMISSION,
+            hasStatusCheckCompleted = checked
+        )
     }
 
     private val stateSliceFlow = combine(
         _driverState,
         backendReachabilityFlow,
-        mutationFlow
-    ) { dState, (isAvail, statusText, notice), (isMutating, err) ->
-        StateSlice(dState, isAvail, statusText, notice, isMutating, err)
+        mutationFlow,
+        guardFlow
+    ) { dState, (isAvail, statusText, notice), mutation, guard ->
+        StateSlice(
+            driverState = dState,
+            isBackendAvailable = isAvail,
+            backendStatusText = statusText,
+            backendNotice = notice,
+            isMutating = mutation.isMutating,
+            isReconciling = mutation.isReconciling,
+            isMutationOutcomeUnconfirmed = mutation.isMutationOutcomeUnconfirmed,
+            isDriverStateStale = mutation.isDriverStateStale,
+            errorMessage = mutation.errorMessage,
+            isSessionActionRequired = guard.isSessionActionRequired,
+            isAccountPermissionRequired = guard.isAccountPermissionRequired,
+            hasStatusCheckCompleted = guard.hasStatusCheckCompleted
+        )
     }
 
     val uiState: StateFlow<DriverHomeUiState> = combine(
@@ -176,6 +248,12 @@ class DriverHomeViewModel(
             lastSample = sample,
             uploadState = upload,
             isMutatingState = slice.isMutating,
+            isReconciling = slice.isReconciling,
+            isMutationOutcomeUnconfirmed = slice.isMutationOutcomeUnconfirmed,
+            isDriverStateStale = slice.isDriverStateStale,
+            isSessionActionRequired = slice.isSessionActionRequired,
+            isAccountPermissionRequired = slice.isAccountPermissionRequired,
+            hasStatusCheckCompleted = slice.hasStatusCheckCompleted,
             errorMessage = slice.errorMessage
         )
     }.stateIn(
@@ -195,6 +273,16 @@ class DriverHomeViewModel(
                 driverLocationUploader.clearSamples()
                 _driverState.value = null
                 _isBackendAvailable.value = false
+                _backendStatusText.value = "Dispatch status unavailable"
+                _backendNotice.value =
+                    "Driver dispatch service is disconnected. Background matching is currently unavailable."
+                _isReconciling.value = false
+                _isMutationOutcomeUnconfirmed.value = false
+                _isDriverStateStale.value = false
+                _mutationAuthorityRequirement.value = MutationAuthorityRequirement.NONE
+                _hasStatusCheckCompleted.value = true
+                conflictMessageActive = false
+                _errorMessage.value = null
             }
         }
         requestDriverStateRefresh()
@@ -216,15 +304,18 @@ class DriverHomeViewModel(
         when (action) {
             is DriverHomeUiAction.Refresh -> {
                 _errorMessage.value = null
+                conflictMessageActive = false
                 requestDriverStateRefresh()
             }
             is DriverHomeUiAction.DismissError -> {
                 _errorMessage.value = null
+                conflictMessageActive = false
             }
             is DriverHomeUiAction.GoOnline -> goOnline()
             is DriverHomeUiAction.GoOffline -> goOffline()
             is DriverHomeUiAction.RecoverSession -> {
                 _errorMessage.value = null
+                conflictMessageActive = false
                 beginRecovery(recoveryAttempts)
             }
             is DriverHomeUiAction.EndSession -> endSession()
@@ -279,9 +370,12 @@ class DriverHomeViewModel(
      *   Stale results are discarded completely, including stale failures (which must not
      *   downgrade newer presentation to backend-unavailable).
      */
-    private fun requestDriverStateRefresh(fromForeground: Boolean = false) {
-        if (_isMutatingState.value || endingSession) return
-        if (fromForeground && activeQueries.isNotEmpty()) return
+    private fun requestDriverStateRefresh(
+        fromForeground: Boolean = false,
+        reconciliation: ReconciliationReason? = null
+    ): Boolean {
+        if (_isMutatingState.value || endingSession) return false
+        if (fromForeground && activeQueries.isNotEmpty()) return false
         val capturedEpoch = authorityEpoch
         val mySequence = ++readSequence
         latestIssuedSequence = mySequence
@@ -294,6 +388,9 @@ class DriverHomeViewModel(
                 driverRepository.getDriverState().fold(
                     onSuccess = { state ->
                         if (capturedEpoch != authorityEpoch || mySequence != latestIssuedSequence || _isMutatingState.value) return@fold
+                        val wasOutcomeUnconfirmed = _isMutationOutcomeUnconfirmed.value
+                        val hadAuthorityRequirement = _mutationAuthorityRequirement.value != MutationAuthorityRequirement.NONE
+                        val hadConflictNotice = conflictMessageActive
                         _driverState.value = state
                         if (state.status == DriverStatus.OFFLINE) {
                             val tracking = trackingCoordinator.trackingState.value
@@ -309,6 +406,32 @@ class DriverHomeViewModel(
                             DriverStatus.ON_TRIP -> "Dispatch Connected — On Trip"
                         }
                         _backendNotice.value = null
+                        // Any current canonical read resolves an earlier unknown
+                        // mutation outcome. This does not claim the original command
+                        // succeeded; it only establishes the server's current state.
+                        _isReconciling.value = false
+                        _isMutationOutcomeUnconfirmed.value = false
+                        _isDriverStateStale.value = false
+                        _hasStatusCheckCompleted.value = true
+                        // A successful canonical read is the only evidence that
+                        // authorization/account permission is usable again. The
+                        // action fence is dropped only after that proof arrives.
+                        _mutationAuthorityRequirement.value = MutationAuthorityRequirement.NONE
+                        if (hadAuthorityRequirement) {
+                            _errorMessage.value = null
+                            conflictMessageActive = false
+                            _backendNotice.value = "Dispatch access restored. Current status confirmed with the server."
+                        } else if (wasOutcomeUnconfirmed || reconciliation == ReconciliationReason.UNCONFIRMED_MUTATION) {
+                            _errorMessage.value = null
+                            _backendNotice.value = "Current dispatch status confirmed with the server."
+                        }
+                        if (hadConflictNotice) {
+                            _errorMessage.value = null
+                            conflictMessageActive = false
+                            if (!hadAuthorityRequirement) {
+                                _backendNotice.value = "Current dispatch status confirmed with the server."
+                            }
+                        }
                         val rotated = detectRotatedGrant(state)
                         if (endingSession || capturedEpoch != authorityEpoch || mySequence != latestIssuedSequence) return@fold
                         when (rotated) {
@@ -316,11 +439,80 @@ class DriverHomeViewModel(
                             false -> maybeResumeTracking(state, capturedEpoch, mySequence)
                         }
                     },
-                    onFailure = {
+                    onFailure = { error ->
                         if (capturedEpoch != authorityEpoch || mySequence != latestIssuedSequence || _isMutatingState.value) return@fold
+                        _isReconciling.value = false
+                        _hasStatusCheckCompleted.value = true
+                        val appError = (error as? AppErrorException)?.error
+                        val authorityError = appError?.takeIf { requiresAuthorityAction(it) }
+                        val hasKnownState = _driverState.value != null
+                        if (_isMutationOutcomeUnconfirmed.value) {
+                            _isBackendAvailable.value = serverAnswered(error)
+                            if (authorityError != null) {
+                                applyAuthorityRequirement(authorityError)
+                                _backendStatusText.value = unconfirmedAuthorityStatus(authorityError)
+                                _backendNotice.value = unconfirmedAuthorityNotice(authorityError)
+                                _errorMessage.value = unconfirmedAuthorityMessage(authorityError)
+                                conflictMessageActive = false
+                            } else {
+                                _backendStatusText.value = "Dispatch status unconfirmed"
+                                _backendNotice.value =
+                                    "Your last dispatch update may not have reached the server. Tap Refresh to check again."
+                                _errorMessage.value =
+                                    "Status unconfirmed. Tap Refresh to check your current dispatch state."
+                            }
+                            return@fold
+                        }
+                        if (reconciliation == ReconciliationReason.CONFLICT) {
+                            // A conflict proved the retained snapshot stale even
+                            // when the refresh itself could not complete.
+                            _isDriverStateStale.value = true
+                            _isBackendAvailable.value = serverAnswered(error)
+                            if (authorityError != null) {
+                                applyAuthorityRequirement(authorityError)
+                                _backendStatusText.value = staleAuthorityStatus(authorityError)
+                                _backendNotice.value = staleAuthorityNotice(authorityError)
+                                _errorMessage.value = staleAuthorityMessage(authorityError)
+                                conflictMessageActive = false
+                            } else {
+                                _backendStatusText.value = "Dispatch status refresh failed"
+                                _backendNotice.value =
+                                    "The server reported a conflict, but the latest status could not be loaded. Tap Refresh."
+                            }
+                            return@fold
+                        }
+                        if (authorityError != null) {
+                            applyAuthorityRequirement(authorityError)
+                            if (hasKnownState) _isDriverStateStale.value = true
+                            // A 401/403 is a server answer, not a transport
+                            // disconnection. Keep the actionable auth/permission
+                            // guidance instead of an unreachable claim.
+                            _isBackendAvailable.value = true
+                            _backendStatusText.value = readAuthorityStatus(authorityError)
+                            _backendNotice.value = readAuthorityNotice(authorityError)
+                            _errorMessage.value = readAuthorityMessage(authorityError)
+                            conflictMessageActive = false
+                            return@fold
+                        }
+                        if (serverAnswered(error)) {
+                            // Typed server rejection after a retry: the server is
+                            // reachable, so never label it as an unreachable network.
+                            _isBackendAvailable.value = true
+                            if (hasKnownState) _isDriverStateStale.value = true
+                            _backendStatusText.value = "Dispatch status refresh failed"
+                            _backendNotice.value = if (hasKnownState) {
+                                "Dispatch status could not be refreshed. Showing last known state. Tap Refresh to try again."
+                            } else {
+                                "Dispatch status could not be loaded. Tap Refresh to try again."
+                            }
+                            return@fold
+                        }
                         _isBackendAvailable.value = false
                         _backendStatusText.value = "Dispatch status unavailable"
-                        if (_driverState.value != null) {
+                        if (hasKnownState) {
+                            // Reachability and currency are independent proofs:
+                            // a failed read leaves retained state last-known only.
+                            _isDriverStateStale.value = true
                             _backendNotice.value = "Dispatch service unreachable. Showing last known state."
                         } else {
                             _backendNotice.value = "Driver dispatch service is disconnected. Background matching is currently unavailable."
@@ -333,11 +525,14 @@ class DriverHomeViewModel(
         }
         activeQueries.add(job)
         job.start()
+        return true
     }
 
 
     private fun beginRecovery(attempts: Int) {
-        if (_isMutatingState.value || endingSession) return
+        if (_isMutatingState.value || _isReconciling.value ||
+            _isMutationOutcomeUnconfirmed.value || _isDriverStateStale.value ||
+            endingSession) return
         authorityEpoch++
         activeQueries.toList().forEach { it.cancel() }
         activeQueries.clear()
@@ -361,6 +556,10 @@ class DriverHomeViewModel(
                         _isBackendAvailable.value = true
                         _backendStatusText.value = "Dispatch Connected — ${state.status.name}"
                         _backendNotice.value = "Driver session recovered. Tracking can resume when location requirements are met."
+                        _hasStatusCheckCompleted.value = true
+                        _mutationAuthorityRequirement.value = MutationAuthorityRequirement.NONE
+                        conflictMessageActive = false
+                        _errorMessage.value = null
                         trackingCoordinator.clearRecoveryRequired()
                         if (state.status == DriverStatus.AVAILABLE && trackingCoordinator.canStartTracking(
                                 permissionCoordinator.permissionState.value, _locationServiceState.value)) {
@@ -374,6 +573,10 @@ class DriverHomeViewModel(
                         if (endingSession || recoveryEpoch != authorityEpoch) return@fold
                         if (authorized && confirmed != null) {
                             _driverState.value = confirmed
+                            _hasStatusCheckCompleted.value = true
+                            _mutationAuthorityRequirement.value = MutationAuthorityRequirement.NONE
+                            conflictMessageActive = false
+                            _errorMessage.value = null
                             trackingCoordinator.clearRecoveryRequired()
                             maybeResumeTracking(confirmed, recoveryEpoch)
                         } else {
@@ -439,7 +642,9 @@ class DriverHomeViewModel(
 
     private fun onTrackingPrerequisitesChanged() {
         stopTrackingIfPrerequisitesLost()
-        if (endingSession || _isMutatingState.value || !_isBackendAvailable.value || activeQueries.isNotEmpty()) return
+        if (endingSession || _isMutatingState.value || _isReconciling.value ||
+            _isMutationOutcomeUnconfirmed.value || _isDriverStateStale.value ||
+            !_isBackendAvailable.value || activeQueries.isNotEmpty()) return
         val state = _driverState.value ?: return
         // Capture before launch: a later read or logout must not lend its
         // generation to an already queued readiness callback.
@@ -483,6 +688,12 @@ class DriverHomeViewModel(
         _backendStatusText.value = "Dispatch status unavailable"
         _backendNotice.value =
             "Driver dispatch service is disconnected. Background matching is currently unavailable."
+        _isReconciling.value = false
+        _isMutationOutcomeUnconfirmed.value = false
+        _isDriverStateStale.value = false
+        _mutationAuthorityRequirement.value = MutationAuthorityRequirement.NONE
+        _hasStatusCheckCompleted.value = true
+        conflictMessageActive = false
         _errorMessage.value = null
         viewModelScope.launch {
             try {
@@ -499,10 +710,36 @@ class DriverHomeViewModel(
             }
         }
     }
+    /**
+     * Synchronous entry fence for authoritative lifecycle commands.
+     *
+     * uiState is a combine(...).stateIn(...) projection and can legitimately be one
+     * emission behind a raw StateFlow transition on Main.immediate. Safety-critical
+     * entry checks therefore read the raw flags directly; derived canGo* remains the
+     * UX/business projection and is rechecked in [goOnline]/[goOffline].
+     */
+    private fun mutationEntryBlocked(): Boolean =
+        _isMutatingState.value || _isReconciling.value ||
+            _isMutationOutcomeUnconfirmed.value || _isDriverStateStale.value ||
+            _mutationAuthorityRequirement.value != MutationAuthorityRequirement.NONE ||
+            endingSession || logoutInProgress || _sessionEnded.value
+
+    private fun onlineEntryAllowed(): Boolean {
+        if (mutationEntryBlocked() || !_isBackendAvailable.value) return false
+        if (_driverState.value?.status != DriverStatus.OFFLINE) return false
+        if (permissionCoordinator.permissionState.value !is PermissionState.Granted) return false
+        if (_locationServiceState.value !is LocationServiceState.Enabled) return false
+        return (uiState.value as? DriverHomeUiState.Content)?.canGoOnline == true
+    }
+
+    private fun offlineEntryAllowed(): Boolean {
+        if (mutationEntryBlocked() || !_isBackendAvailable.value) return false
+        if (_driverState.value?.status != DriverStatus.AVAILABLE) return false
+        return (uiState.value as? DriverHomeUiState.Content)?.canGoOffline == true
+    }
+
     private fun goOnline() {
-        if (_isMutatingState.value || endingSession) return
-        val content = uiState.value as? DriverHomeUiState.Content ?: return
-        if (!content.canGoOnline) return
+        if (!onlineEntryAllowed()) return
 
         // Authority-attempt invalidation (D-W07-05): every accepted mutation attempt
         // invalidates older reads, including attempts that later fail. Synchronous on the
@@ -527,6 +764,12 @@ class DriverHomeViewModel(
                     _isBackendAvailable.value = true
                     _backendStatusText.value = "Dispatch Connected — Available"
                     _backendNotice.value = null
+                    _isReconciling.value = false
+                    _isMutationOutcomeUnconfirmed.value = false
+                    _isDriverStateStale.value = false
+                    _mutationAuthorityRequirement.value = MutationAuthorityRequirement.NONE
+                    _hasStatusCheckCompleted.value = true
+                    conflictMessageActive = false
                     _isMutatingState.value = false
 
                     // Defense-in-depth: verify prerequisites still hold after
@@ -545,19 +788,14 @@ class DriverHomeViewModel(
                     }
                 },
                 onFailure = { error ->
-                    if (endingSession || mutationEpoch != authorityEpoch) return@fold
-                    _isMutatingState.value = false
-                    _isBackendAvailable.value = false
-                    _errorMessage.value = error.message ?: "Failed to go online: dispatch service is currently unavailable."
+                    handleMutationFailure(error, mutationEpoch)
                 }
             )
         }
     }
 
     private fun goOffline() {
-        if (_isMutatingState.value || endingSession) return
-        val content = uiState.value as? DriverHomeUiState.Content ?: return
-        if (!content.canGoOffline) return
+        if (!offlineEntryAllowed()) return
 
         // Authority-attempt invalidation (D-W07-05): symmetric to goOnline().
         authorityEpoch++
@@ -575,6 +813,12 @@ class DriverHomeViewModel(
                     _isBackendAvailable.value = true
                     _backendStatusText.value = "Dispatch Connected — Offline"
                     _backendNotice.value = null
+                    _isReconciling.value = false
+                    _isMutationOutcomeUnconfirmed.value = false
+                    _isDriverStateStale.value = false
+                    _mutationAuthorityRequirement.value = MutationAuthorityRequirement.NONE
+                    _hasStatusCheckCompleted.value = true
+                    conflictMessageActive = false
                     _isMutatingState.value = false
 
                     try {
@@ -584,12 +828,206 @@ class DriverHomeViewModel(
                     }
                 },
                 onFailure = { error ->
-                    if (endingSession || mutationEpoch != authorityEpoch) return@fold
-                    _isMutatingState.value = false
-                    _errorMessage.value = error.message ?: "Failed to go offline: backend operation failed."
+                    handleMutationFailure(error, mutationEpoch)
                 }
             )
         }
+    }
+
+    /**
+     * Classifies a mutation failure by its canonical [AppError] semantics.
+     *
+     * Only a definitive typed server rejection may preserve the old Driver state
+     * as current while leaving dispatch reachable. An unknown outcome or an
+     * untyped side-effecting failure must reconcile canonical Driver state without
+     * replaying the command. A conflict refreshes canonical state instead of
+     * pretending the backend is disconnected.
+     */
+    private fun handleMutationFailure(error: Throwable, mutationEpoch: Long) {
+        if (endingSession || mutationEpoch != authorityEpoch) return
+        val appError = (error as? AppErrorException)?.error
+        when {
+            appError == null -> startMutationReconciliation(
+                ReconciliationReason.UNCONFIRMED_MUTATION,
+                mutationEpoch
+            )
+            requiresAuthorityAction(appError) ->
+                finishDefinitiveMutationFailure(appError, mutationEpoch)
+            appError is AppError.UnknownOutcome ||
+                appError.retryDirective == RetryDirective.RECONCILE_EXISTING -> startMutationReconciliation(
+                ReconciliationReason.UNCONFIRMED_MUTATION,
+                mutationEpoch
+            )
+            appError is AppError.Conflict ||
+                appError.retryDirective == RetryDirective.REFRESH_RESOURCE -> {
+                _errorMessage.value =
+                    "Dispatch status changed on the server. Review the updated status before trying again."
+                conflictMessageActive = true
+                _isBackendAvailable.value = true
+                startMutationReconciliation(ReconciliationReason.CONFLICT, mutationEpoch)
+            }
+            else -> finishDefinitiveMutationFailure(appError, mutationEpoch)
+        }
+    }
+
+    /**
+     * Installs the uncertainty fence before releasing the command lock, then asks
+     * for exactly one canonical read. The read reuses the existing epoch/sequence
+     * authority; it never retries the mutation.
+     */
+    private fun startMutationReconciliation(
+        reason: ReconciliationReason,
+        mutationEpoch: Long
+    ) {
+        if (endingSession || mutationEpoch != authorityEpoch) return
+        _isReconciling.value = true
+        if (reason == ReconciliationReason.UNCONFIRMED_MUTATION) {
+            _isMutationOutcomeUnconfirmed.value = true
+            _isDriverStateStale.value = false
+            _backendNotice.value =
+                "Your last dispatch update may not have reached the server. Checking the current status."
+            conflictMessageActive = false
+            _errorMessage.value = null
+        } else {
+            // A conflict proves the prior snapshot is not current even before
+            // the canonical read returns.
+            _isDriverStateStale.value = true
+            _backendNotice.value = "Reviewing the latest dispatch status."
+        }
+        _backendStatusText.value = "Checking dispatch status…"
+        _isMutatingState.value = false
+
+        if (!requestDriverStateRefresh(reconciliation = reason)) {
+            _isReconciling.value = false
+        }
+    }
+
+    private fun finishDefinitiveMutationFailure(appError: AppError, mutationEpoch: Long) {
+        if (endingSession || mutationEpoch != authorityEpoch) return
+        _isReconciling.value = false
+        _isMutationOutcomeUnconfirmed.value = false
+        _isDriverStateStale.value = false
+        conflictMessageActive = false
+        if (requiresAuthorityAction(appError)) {
+            // The command was rejected by a reachable server. Keep both lifecycle
+            // commands fenced until a canonical read proves usable authorization.
+            applyAuthorityRequirement(appError)
+            _isBackendAvailable.value = true
+            _backendStatusText.value = readAuthorityStatus(appError)
+            _backendNotice.value = readAuthorityNotice(appError)
+            _errorMessage.value = definitiveAuthorityMessage(appError)
+            _isMutatingState.value = false
+            return
+        }
+        if (appError is AppError.NetworkUnavailable) {
+            _isBackendAvailable.value = false
+            _backendStatusText.value = "Dispatch status unavailable"
+            _backendNotice.value = "Dispatch service unreachable."
+        } else {
+            // The server answered the command; a rejected business operation is
+            // not evidence that the dispatch infrastructure is disconnected.
+            _isBackendAvailable.value = true
+        }
+        _errorMessage.value = definitiveMutationMessage(appError)
+        _isMutatingState.value = false
+    }
+
+    private fun requiresAuthorityAction(appError: AppError): Boolean =
+        appError is AppError.Auth || appError is AppError.Permission ||
+            appError.retryDirective == RetryDirective.REAUTH_OR_USER_ACTION
+
+    private fun applyAuthorityRequirement(appError: AppError) {
+        _mutationAuthorityRequirement.value =
+            if (appError is AppError.Permission) {
+                MutationAuthorityRequirement.PERMISSION
+            } else {
+                MutationAuthorityRequirement.REAUTHENTICATION
+            }
+    }
+
+    private fun readAuthorityStatus(appError: AppError): String =
+        if (appError is AppError.Permission) "Dispatch access not permitted"
+        else "Dispatch access requires sign-in"
+
+    private fun readAuthorityNotice(appError: AppError): String =
+        if (appError is AppError.Permission) {
+            "This account is not permitted to load dispatch status. Sign out if you need a different account."
+        } else {
+            "Your session is no longer authorized. Sign out and sign in again to load dispatch status."
+        }
+
+    private fun readAuthorityMessage(appError: AppError): String =
+        if (appError is AppError.Permission) {
+            "Your account is not permitted to load dispatch status. Sign out if you need a different account."
+        } else {
+            "Your session is no longer authorized. Sign out and sign in again to load dispatch status."
+        }
+
+    private fun definitiveAuthorityMessage(appError: AppError): String =
+        if (appError is AppError.Permission) {
+            "Your account is not permitted to change dispatch status. Sign out if you need a different account."
+        } else {
+            "Your session is no longer authorized. Sign out and sign in again to change dispatch status."
+        }
+
+    private fun unconfirmedAuthorityStatus(appError: AppError): String =
+        if (appError is AppError.Permission) "Dispatch status unconfirmed — access not permitted"
+        else "Dispatch status unconfirmed — sign-in required"
+
+    private fun unconfirmedAuthorityNotice(appError: AppError): String =
+        if (appError is AppError.Permission) {
+            "Your last dispatch update is still unconfirmed. Sign out if you need a different account."
+        } else {
+            "Your last dispatch update is still unconfirmed. Sign out and sign in again; dispatch will be checked after sign-in."
+        }
+
+    private fun unconfirmedAuthorityMessage(appError: AppError): String =
+        if (appError is AppError.Permission) {
+            "Your account is not permitted, and your last dispatch update is still unconfirmed. Sign out if you need a different account."
+        } else {
+            "Your session is no longer authorized, and your last dispatch update is still unconfirmed. Sign out and sign in again."
+        }
+
+    private fun staleAuthorityStatus(appError: AppError): String =
+        if (appError is AppError.Permission) "Dispatch status stale — access not permitted"
+        else "Dispatch status stale — sign-in required"
+
+    private fun staleAuthorityNotice(appError: AppError): String =
+        if (appError is AppError.Permission) {
+            "The last known dispatch status is stale. Sign out if you need a different account."
+        } else {
+            "The last known dispatch status is stale. Sign out and sign in again."
+        }
+
+    private fun staleAuthorityMessage(appError: AppError): String =
+        if (appError is AppError.Permission) {
+            "Your account is not permitted, and the last known dispatch status is stale. Sign out if you need a different account."
+        } else {
+            "Your session is no longer authorized, and the last known dispatch status is stale. Sign out and sign in again."
+        }
+
+    private fun serverAnswered(error: Throwable): Boolean {
+        val appError = (error as? AppErrorException)?.error ?: return false
+        return appError !is AppError.NetworkUnavailable && appError !is AppError.UnknownOutcome
+    }
+
+    private fun definitiveMutationMessage(appError: AppError): String = when (appError) {
+        is AppError.Validation ->
+            "This dispatch update is not valid for the current Driver state. Tap Refresh to review it."
+        is AppError.Auth ->
+            "Your session is no longer authorized. Sign out and sign in again to change dispatch status."
+        is AppError.Permission ->
+            "Your account is not permitted to change dispatch status. Sign out if you need a different account."
+        is AppError.Terminal ->
+            "Dispatch cannot complete this update in the current state."
+        is AppError.Transient ->
+            "Dispatch could not complete the update. Try again."
+        is AppError.NetworkUnavailable ->
+            "Cannot reach dispatch. Check your connection and try again."
+        is AppError.Conflict ->
+            "Dispatch status changed on the server. Review the updated status before trying again."
+        is AppError.UnknownOutcome ->
+            "Dispatch status is unconfirmed. Tap Refresh to check again."
     }
 
     /**
