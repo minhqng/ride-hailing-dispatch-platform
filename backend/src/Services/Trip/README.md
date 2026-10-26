@@ -58,11 +58,22 @@ No best-effort Trip publisher was introduced; reliable outbound publication belo
 
 | Type / routing family | Required payload | Source aggregate |
 | --- | --- | --- |
-| DriverReserved, DriverAccepted, DriverReleased / `driver.#` | tripId, matchingRound, driverId, reservationId | Driver id; positive monotonic aggregateVersion |
-| MatchingProgressed / `matching.#` | tripId, matchingRound, stage S0/S1/S2, status OPEN/EXHAUSTED/UNKNOWN | Trip id; positive monotonic aggregateVersion |
+| DriverReserved, DriverAccepted, DriverReservationReleased / `driver.#` | tripId, matchingRound, driverId, reservationId | Driver id; positive monotonic aggregateVersion |
+| MatchingProgressed, MatchingFailed / `matching.#` | tripId, matchingRound; stage S0/S1/S2 + status OPEN/EXHAUSTED/UNKNOWN, or resultIdentity + workflowVersion | Trip id; positive monotonic aggregateVersion |
 | C Payment events / `payment.#` | tripId, operationKey; full C payload preserved | Payment source identity retained |
 
-Driver/Matching payloads are a proposed joint A/B handoff, not a claim that B already publishes them.
+B-W09 publishes `DriverReservationReleased` (never `DriverReleased`) and
+`MatchingFailed`. The Trip consumer accepts `MatchingFailed` only when the
+envelope messageId equals payload resultIdentity, aggregateVersion equals
+payload workflowVersion, aggregateId equals tripId, and the payload round
+equals the Trip's current round. A stale round is a durable `StaleNoOp` and
+never terminates a newer Trip; a failure for a Trip that already holds an
+assignment is a `StateConflict` and never regresses it. Unknown types or
+versions are `PermanentSchema` and mutate nothing. B's production relay stays
+disabled, so this is a consumed contract, not an activated deployment.
+
+Driver/Matching payloads are now consumed under the canonical B-W09 contract;
+B's production publication remains an explicit deployment gate.
 PaymentAuthorized, PaymentAuthorizationFailed, PaymentCaptured, PaymentCapturePending,
 PaymentRequiresReview and PaymentVoided retain `PendingWorkflow` receipts. Without persisted
 expected Saga operation lineage, W8 cannot safely authorize a Trip or invent a compensation key.

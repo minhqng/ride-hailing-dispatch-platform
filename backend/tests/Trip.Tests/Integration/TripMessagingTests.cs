@@ -74,7 +74,7 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
         var trip = await Seed();
         var old = new TripIntegrationFact(trip.TripId, 0, "driver-released", Guid.NewGuid());
         await Handler.HandleAsync(Message("DriverReserved", old, 2), default);
-        await Handler.HandleAsync(Message("DriverReleased", old, 3), default);
+        await Handler.HandleAsync(Message("DriverReservationReleased", old, 3), default);
         await Handler.HandleAsync(Message("DriverReserved", old, 2), default);
         await using var db = new TripDbContext(Options);
         var saved = (await new TripRepository(db).GetAsync(trip.TripId))!;
@@ -83,7 +83,7 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
         Assert.Equal(3, saved.Version);
         var newer = old with { ReservationId = Guid.NewGuid() };
         await Handler.HandleAsync(Message("DriverReserved", newer, 4), default);
-        await Handler.HandleAsync(Message("DriverReleased", old, 3), default);
+        await Handler.HandleAsync(Message("DriverReservationReleased", old, 3), default);
         saved = (await new TripRepository(db).GetAsync(trip.TripId))!;
         Assert.Equal(newer.ReservationId, saved.ReservationId);
         Assert.Equal(TripState.DriverReserved, saved.State);
@@ -94,7 +94,7 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
     {
         var trip = await Seed();
         var old = new TripIntegrationFact(trip.TripId, 0, "driver-release-first", Guid.NewGuid());
-        await Handler.HandleAsync(Message("DriverReleased", old, 3), default);
+        await Handler.HandleAsync(Message("DriverReservationReleased", old, 3), default);
         await Handler.HandleAsync(Message("DriverReserved", old, 2), default);
         await using var db = new TripDbContext(Options);
         Assert.Equal(TripState.Matching, (await new TripRepository(db).GetAsync(trip.TripId))!.State);
