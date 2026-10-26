@@ -270,7 +270,7 @@ class TwoDeviceRideLifecycleRegressionTest {
         assertTrue("Driver sees Completed", driverState6 is DriverTripUiState.Completed)
         val completed = driverState6 as DriverTripUiState.Completed
         assertEquals("Trip complete", completed.rideCompletionText)
-        assertTrue("Payment state is PendingCapture without synthetic key", completed.paymentState is PaymentReceiptState.PendingCapture)
+        assertTrue("Payment result is unavailable without a server projection", completed.paymentState is PaymentReceiptState.Unavailable)
         assertFalse("Payment is not settled yet", completed.paymentState.isSettled)
 
         // Rider observes Completed
