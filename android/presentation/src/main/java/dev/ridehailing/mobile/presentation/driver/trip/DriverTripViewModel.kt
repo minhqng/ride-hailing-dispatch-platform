@@ -251,10 +251,23 @@ class DriverTripViewModel(
         trackingCoordinator?.stopTracking()
         viewModelScope.launch {
             try {
-                driverRepository?.goOffline()
+                val repository = driverRepository
+                if (repository == null) {
+                    _uiState.value = DriverTripUiState.Error("Driver authority is unavailable.")
+                    return@launch
+                }
+                repository.goOffline().fold(
+                    onSuccess = { state ->
+                        if (state.status == DriverStatus.OFFLINE) {
+                            onComplete()
+                        } else {
+                            _uiState.value = DriverTripUiState.Error("Driver is still active. Refresh its status.")
+                        }
+                    },
+                    onFailure = { error -> handleMutationFailure(error, pendingAction = "GO_OFFLINE") }
+                )
             } finally {
                 isMutating = false
-                onComplete()
             }
         }
     }
