@@ -18,6 +18,8 @@
 // explicitly; deployment migration strategy belongs to repository/platform
 // conventions.
 using Matching.Application;
+using Matching.Messaging;
+using MemberB.Outbox;
 using Matching.Domain;
 using Matching.Infrastructure;
 using Matching.Infrastructure.Persistence;
@@ -85,6 +87,7 @@ builder.Services.AddHttpClient<DriverApiClient>(c =>
     var baseUrl = Environment.GetEnvironmentVariable("DRIVER_BASE_URL") ?? "http://driver:8080";
     c.BaseAddress = new Uri(baseUrl);
 });
+builder.AddMatchingIsolatedRelay(matchingDbConfigured);
 var app = builder.Build();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "matching" }));
@@ -92,7 +95,9 @@ app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "ma
 // ConnectionStrings:MatchingDatabase no durable round can execute, so ready
 // is truthfully NOT READY (503); this dials nothing (config presence only,
 // no DB/Redis connection at startup).
-app.MapGet("/health/ready", () => matchingDbConfigured
+app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>() is { Ready: false }
+    ? Results.Json(new { status = "not-ready", service = "matching", reason = "isolated-relay-degraded" }, statusCode: 503)
+    : matchingDbConfigured
     ? Results.Ok(new { status = "ready", service = "matching" })
     : Results.Json(new { status = "not-ready", service = "matching", reason = "missing-required:MatchingDatabase" }, statusCode: 503));
 app.MapGet("/info", () => Results.Ok(new { service = "matching", status = "foundation" }));
