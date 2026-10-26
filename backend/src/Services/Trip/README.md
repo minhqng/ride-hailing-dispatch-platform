@@ -75,8 +75,9 @@ disabled, so this is a consumed contract, not an activated deployment.
 Driver/Matching payloads are now consumed under the canonical B-W09 contract;
 B's production publication remains an explicit deployment gate.
 PaymentAuthorized, PaymentAuthorizationFailed, PaymentCaptured, PaymentCapturePending,
-PaymentRequiresReview and PaymentVoided retain `PendingWorkflow` receipts. Without persisted
-expected Saga operation lineage, W8 cannot safely authorize a Trip or invent a compensation key.
+PaymentRequiresReview and PaymentVoided are reconciled against the persisted W10 Saga's
+operation, Trip, fare and Payment result identity. Results without an expected Saga remain
+`PendingWorkflow` receipts until durable lineage exists; recovery then reprocesses them.
 
 One transaction claims messageId, locks the Trip, applies legal-state/fencing guards, stores the
 outcome and original canonical payload, then commits. Duplicate payload with the same messageId
@@ -101,3 +102,24 @@ Driver receipts retain the source aggregate version separately from Trip statusV
 DriverReserved with a new messageId cannot reassign a reservation already released at a newer Driver
 revision; a stale Release cannot remove a replacement. Upgraded Driver receipts without a source
 revision require reconciliation before subsequent Driver effects, rather than guessing an ordering.
+
+## W10 persisted workflow
+
+[TripWorkflow](Application/TripWorkflow.cs) stages authorization, capture and exact compensation
+with Trip persistence. [TripWorkflowRecovery](Application/TripWorkflowRecovery.cs) locks at most
+50 Trip rows per poll to adopt eligible W09 assignments, consume authoritative cleanup-executor
+completion, and reconcile retained Payment receipts. Unknown remote outcomes remain pending or
+review; deadlines never manufacture success. Existing authorized rows retain their Payment lineage.
+The additive Saga migration preserves W09 cleanup lease/attempt state. Operational rollback stops
+workers and retains recovery data rather than dropping Saga/receipt/outbox tables.
+
+Void commands from the Saga and the optional Development cleanup transport share the same
+authorization-derived operation identity. Canonical DriverReservationReleased confirmations must
+match stored cleanup lineage and pass the retained Driver source-version fence. MatchingFailed
+and late-reservation cleanup keep their W09 rules.
+
+Production dependencies remain explicit: authenticated Driver Release/Start/Complete transport,
+DriverAccepted publication, and an approved Trip/Driver lifecycle sequence. DriverTripStarted and
+DriverTripCompleted local B intents are not accepted as arbitrary Trip state changes. No production
+B relay was activated. Trip HTTP currently maps Rider create/cancel/reads only; Driver-scoped Trip
+read, Start/Complete and Payment receipt projection remain team contracts.
