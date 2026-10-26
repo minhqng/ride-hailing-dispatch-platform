@@ -321,15 +321,9 @@ class DriverTripViewModel(
                 )
             }
             "COMPLETED" -> {
-                // Truthful payment presentation (D-W10-08, RHI-023):
-                // isPaymentAuthorized represents pre-ride authorization. Payment capture is an
-                // asynchronous downstream Saga step that executes after COMPLETED.
-                // Never invent synthetic operation keys ("op-...", "settlement-...") without a canonical Payment source.
-                val paymentState = if (snapshot.isPaymentAuthorized) {
-                    PaymentReceiptState.PendingCapture
-                } else {
-                    PaymentReceiptState.PendingReview(reason = "Payment authorization was not verified")
-                }
+                // The Trip snapshot has authorization evidence only. Until the
+                // backend supplies a capture/receipt projection, settlement is unknown.
+                val paymentState: PaymentReceiptState = PaymentReceiptState.Unavailable
                 _uiState.value = DriverTripUiState.Completed(
                     trip = info,
                     paymentState = paymentState,

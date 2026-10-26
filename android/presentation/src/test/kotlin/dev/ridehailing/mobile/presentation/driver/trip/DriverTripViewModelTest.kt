@@ -317,7 +317,7 @@ class DriverTripViewModelTest {
         // D-W10-08: Truthful payment presentation
         assertEquals("Trip complete", completed.rideCompletionText)
         assertNotNull(completed.paymentState)
-        assertTrue(completed.paymentState is PaymentReceiptState.PendingCapture)
+        assertTrue(completed.paymentState is PaymentReceiptState.Unavailable)
         assertFalse(completed.paymentState.isSettled)
     }
 
@@ -358,12 +358,12 @@ class DriverTripViewModelTest {
 
         val state = viewModel.uiState.value as DriverTripUiState.Completed
         assertEquals("COMPLETED", state.trip.state)
-        assertTrue(state.paymentState is PaymentReceiptState.PendingCapture)
+        assertTrue(state.paymentState is PaymentReceiptState.Unavailable)
         assertFalse(state.paymentState.isSettled)
     }
 
     @Test
-    fun `completed trip with unauthorized payment maps truthfully to PendingReview without synthetic key`() = runTest {
+    fun `completed trip without payment result reports unavailable`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("COMPLETED", 12L, false))
         val driverRepo = FakeDriverRepo()
 
@@ -378,8 +378,8 @@ class DriverTripViewModelTest {
 
         val state = viewModel.uiState.value as DriverTripUiState.Completed
         assertEquals("COMPLETED", state.trip.state)
-        assertTrue(state.paymentState is PaymentReceiptState.PendingReview)
-        assertEquals(null, (state.paymentState as PaymentReceiptState.PendingReview).operationKey)
+        assertTrue(state.paymentState is PaymentReceiptState.Unavailable)
+        assertEquals("Payment unavailable", state.paymentStatusText)
     }
 
     @Test
