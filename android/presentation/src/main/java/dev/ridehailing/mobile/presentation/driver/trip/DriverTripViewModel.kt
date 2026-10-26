@@ -205,10 +205,23 @@ class DriverTripViewModel(
 
     private fun reconcileUnknown() {
         if (isMutating) return
+        val pendingAction = (_uiState.value as? DriverTripUiState.UnknownOutcome)?.pendingAction
         isMutating = true
         _uiState.value = DriverTripUiState.Loading
         viewModelScope.launch {
             try {
+                if (pendingAction == "GO_OFFLINE") {
+                    val driverResult = driverRepository?.getDriverState()
+                    if (driverResult == null) {
+                        _uiState.value = DriverTripUiState.Error("Driver authority is unavailable.")
+                        return@launch
+                    }
+                    val error = driverResult.exceptionOrNull()
+                    if (error != null) {
+                        handleMutationFailure(error, pendingAction = "GO_OFFLINE")
+                        return@launch
+                    }
+                }
                 resolveDriverIdentity()
                 // Reconcile by reading canonical state, NEVER by blindly re-issuing mutations (docs/01 §6.13)
                 tripRepository.getTripById(tripId).fold(
