@@ -483,5 +483,29 @@ class DriverTripViewModelTest {
 
         assertTrue(trackingCoordinator.trackingState.value is TrackingState.Stopped)
     }
+    @Test
+    fun offlineFailureKeepsTheDriverOnTheTripScreen() = runTest {
+        val unknown = AppErrorException(AppError.UnknownOutcome(
+            message = "Offline outcome unknown",
+            retryDirective = RetryDirective.RECONCILE_EXISTING
+        ))
+        val driverRepo = object : DriverRepository {
+            override suspend fun getDriverState() = Result.success(
+                DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101"))
+            override suspend fun goOnline() = getDriverState()
+            override suspend fun goOffline(): Result<DriverState> = Result.failure(unknown)
+        }
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10", driverId = "driver-101", reservationId = "res-101",
+            tripRepository = FakeTripRepo(sampleTrip("IN_PROGRESS")), driverRepository = driverRepo
+        )
+        advanceUntilIdle()
+        var navigated = false
+        viewModel.driverGoOffline { navigated = true }
+        advanceUntilIdle()
+        assertFalse(navigated)
+        assertTrue(viewModel.uiState.value is DriverTripUiState.UnknownOutcome)
+    }
+
 }
 
