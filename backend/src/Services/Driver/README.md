@@ -103,10 +103,12 @@ business identity. Only a positive `PublishOutcome.Confirmed` settlement sets
 [isolated relay](Messaging/README.md#disposable-relay-proof) adds real broker
 confirmation tests and eligibility-aware claims; it has no production mode.
 
-Publication remains disabled. Trip currently expects `DriverReleased`, lacks
-`MatchingFailed` handling, and requires non-null reservation round. Joint wire
-schema/routing approval, authenticated transport, relay supervision and connected
-consumer deduplication remain gates. Do not alias release event names.
+Publication remains disabled. Trip now consumes `DriverReservationReleased` and
+`MatchingFailed` under the canonical B-W09 contract (messageId=resultIdentity,
+aggregateVersion=workflowVersion, exact round/reservation fencing). Joint wire
+schema/routing approval, authenticated transport, relay supervision, connected
+consumer deduplication and a production relay mode remain gates. Do not alias
+release event names.
 The Outbox migration refuses downgrade once any outgoing intent or new lineage
 exists; preserve it and use a separately reviewed fenced recovery.
 
