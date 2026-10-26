@@ -13,9 +13,12 @@ import dev.ridehailing.mobile.domain.location.LocationUploadState
  *
  * Rules:
  * - Separates independent dimensions: authoritative DriverState, backend reachability, permission state,
- *   location services state, tracking state, telemetry upload state, mutation lock, and transient error.
+ *   location services state, tracking state, telemetry upload state, mutation lock, canonical-state
+ *   reconciliation, mutation-outcome uncertainty, and transient error.
  * - Does NOT infer backend reachability from DriverStatus; successful OFFLINE query means backend is available.
  * - driverState == null represents unknown authority and strictly disables GoOnline.
+ * - While mutation outcome is unconfirmed or reconciliation is running, mutations and explicit recovery
+ *   stay fenced and any retained DriverState is presented only as last known, never as current.
  * - Stale state with isBackendAvailable == false disables all mutations (GoOnline / GoOffline).
  * - Product-facing copy only; zero internal project or team jargon.
  */
@@ -28,8 +31,9 @@ sealed interface DriverHomeUiState {
 
         // Dimension 2: Backend Dispatch Reachability & Notices
         val isBackendAvailable: Boolean = false,
-        val backendStatusText: String = "Dispatch status unavailable",
-        val backendNotice: String? = "Driver dispatch service is disconnected. Background matching is currently unavailable.",
+        val backendStatusText: String = "Dispatch status not checked",
+        val backendNotice: String? = "Dispatch status has not been confirmed yet.",
+        val hasStatusCheckCompleted: Boolean = false,
 
         // Dimension 3: Runtime Permission State
         val permissionState: PermissionState = PermissionState.NotDetermined,
@@ -47,19 +51,60 @@ sealed interface DriverHomeUiState {
         // Dimension 7: In-Flight Mutation Lock
         val isMutatingState: Boolean = false,
 
-        // Dimension 8: Transient Error Message
+        // Dimension 8: Canonical-State Reconciliation
+        /**
+         * True while an automatic canonical Driver-state read is resolving a
+         * mutation that could not be confirmed or a server conflict.
+         */
+        val isReconciling: Boolean = false,
+
+        /**
+         * True when the last GoOnline/GoOffline command may have reached the
+         * server but its outcome is still unknown. Mutations remain fenced until
+         * a canonical read confirms the current Driver state.
+         */
+        val isMutationOutcomeUnconfirmed: Boolean = false,
+
+        /**
+         * True when a conflict proved [driverState] outdated, or an ordinary
+         * canonical read failed after a known state. The retained value is last
+         * known, not current.
+         */
+        val isDriverStateStale: Boolean = false,
+
+        /**
+         * True after a 401/auth rejection remains unresolved. GoOnline/GoOffline
+         * stay fenced until a successful canonical read proves authorization.
+         * Sign Out and Refresh remain reachable; session recovery keeps the
+         * ordinary mutation/staleness fence.
+         */
+        val isSessionActionRequired: Boolean = false,
+
+        /** True after a 403/permission rejection remains unresolved. */
+        val isAccountPermissionRequired: Boolean = false,
+
+        // Dimension 9: Transient Error Message
         val errorMessage: String? = null
     ) : DriverHomeUiState {
+        private val isMutationFenced: Boolean
+            get() = isMutatingState || isReconciling ||
+                isMutationOutcomeUnconfirmed || isDriverStateStale
+
+        private val isAuthorityActionRequired: Boolean
+            get() = isSessionActionRequired || isAccountPermissionRequired
+
         // Authoritative business command eligibilities
         val canGoOnline: Boolean get() = isBackendAvailable &&
             driverState?.status == DriverStatus.OFFLINE &&
             permissionState is PermissionState.Granted &&
             locationServiceState is LocationServiceState.Enabled &&
-            !isMutatingState
+            !isMutationFenced && !isAuthorityActionRequired
 
         val canGoOffline: Boolean get() = isBackendAvailable &&
             driverState?.status == DriverStatus.AVAILABLE &&
-            !isMutatingState
+            !isMutationFenced && !isAuthorityActionRequired
+
+        val canRecoverSession: Boolean get() = !isMutationFenced
 
         // Compatibility properties for W3/W4 callers
         val isDispatchAvailable: Boolean get() = isBackendAvailable
