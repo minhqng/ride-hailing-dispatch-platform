@@ -38,6 +38,8 @@ public sealed class NotificationStoreTests
                 "ALTER DATABASE notification_db OWNER TO notification_app",
                 "CREATE DATABASE trip_db",
                 "CREATE DATABASE payment_db",
+                "CREATE DATABASE driver_db",
+                "REVOKE CONNECT ON DATABASE driver_db FROM PUBLIC",
                 "REVOKE CONNECT ON DATABASE trip_db FROM PUBLIC",
                 "REVOKE CONNECT ON DATABASE payment_db FROM PUBLIC"
             })
@@ -46,7 +48,7 @@ public sealed class NotificationStoreTests
                 await command.ExecuteNonQueryAsync();
             }
         }
-        foreach (var database in new[] { "trip_db", "payment_db" })
+        foreach (var database in new[] { "trip_db", "payment_db", "driver_db" })
         {
             var adminSettings = new Npgsql.NpgsqlConnectionStringBuilder(postgres.GetConnectionString()) { Database = database };
             await using var admin = new Npgsql.NpgsqlConnection(adminSettings.ConnectionString);
@@ -75,11 +77,18 @@ public sealed class NotificationStoreTests
         Assert.Equal(3, stale.AttemptCount);
         await using var verify = await dataSource.OpenConnectionAsync();
         var tables = (await Dapper.SqlMapper.QueryAsync<string>(verify,
-            "SELECT table_name FROM information_schema.tables WHERE table_schema='public'")).ToArray();
-        Assert.Equal(new[] { "notification_deliveries" }, tables);
+            "SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")).ToArray();
+        Assert.Equal(new[] { "device_registrations", "notification_deliveries", "notification_inbox", "notification_jobs" }, tables.Order().ToArray());
         await Assert.ThrowsAsync<InvalidOperationException>(() => repository.RecordAttemptAsync(
             "event-1", "other-trip", "TRIP_UPDATED", DateTimeOffset.UtcNow, CancellationToken.None));
-        foreach (var database in new[] { "trip_db", "payment_db" })
+        var pipeline = new NotificationPipeline(dataSource);
+        await pipeline.RegisterAsync("rider", Guid.NewGuid(), "fixture-device", default);
+        var id = Guid.NewGuid(); var resource = Guid.NewGuid().ToString("D");
+        await pipeline.EnqueueAsync(new RideHailing.Messaging.MessageEnvelopeV1<NotificationSignal>(id,
+            "NotificationRequested", 1, DateTimeOffset.UtcNow, "independence", null, resource, 1,
+            new(id, "rider", "Trip", resource, "TripChanged")), default);
+        await pipeline.DeliverOneAsync(new FailingSender(), default);
+        foreach (var database in new[] { "trip_db", "payment_db", "driver_db" })
         {
             var deniedSettings = new Npgsql.NpgsqlConnectionStringBuilder(settings.ConnectionString) { Database = database };
             await using var denied = new Npgsql.NpgsqlConnection(deniedSettings.ConnectionString);
@@ -90,5 +99,9 @@ public sealed class NotificationStoreTests
             await admin.OpenAsync();
             Assert.Equal("unchanged", await Dapper.SqlMapper.ExecuteScalarAsync<string>(admin, "SELECT status FROM business_state WHERE id=1"));
         }
+    }
+    private sealed class FailingSender : INotificationSender {
+        public Task<SendOutcome> SendAsync(string token, NotificationSignal signal, CancellationToken ct)
+            => Task.FromResult(SendOutcome.Retryable);
     }
 }

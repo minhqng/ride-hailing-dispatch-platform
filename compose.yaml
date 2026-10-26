@@ -205,7 +205,7 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
-    # No ports by design: the worker exposes no HTTP surface.
+    # Registration API is disabled by default. Enable with the W11 override; no public port here.
 
 volumes:
   pgdata:
