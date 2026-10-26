@@ -34,6 +34,10 @@ public sealed record FailureMetadata(string MessageId, string MessageType, int S
 public static class MessagingMetrics
 {
     public static readonly Meter Meter = new("RideHailing.Messaging", "1.0.0");
+    public static readonly Counter<long> Duplicate = Meter.CreateCounter<long>("consumer_duplicate_total");
+    public static readonly Counter<long> Redelivery = Meter.CreateCounter<long>("consumer_redelivery_total");
+    public static readonly Counter<long> ProcessFailed = Meter.CreateCounter<long>("consumer_process_fail_total");
+    public static readonly Counter<long> Acknowledged = Meter.CreateCounter<long>("consumer_ack_total");
     public static readonly Counter<long> Retry = Meter.CreateCounter<long>("messaging_retry_total");
     public static readonly Counter<long> DeadLetter = Meter.CreateCounter<long>("messaging_dlq_total");
 }
