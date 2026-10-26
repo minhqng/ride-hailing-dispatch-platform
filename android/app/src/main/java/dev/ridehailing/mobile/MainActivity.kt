@@ -7,8 +7,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridehailing.mobile.navigation.RideHailingNavHost
+import dev.ridehailing.mobile.navigation.StartupRecoveryViewModel
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
@@ -24,6 +29,15 @@ class MainActivity : ComponentActivity() {
         // downward. No container object travels through composables, and no
         // presentation code reaches upward into :app.
         val container = (application as RideHailingApp).container
+        val startupViewModel = ViewModelProvider(
+            this,
+            StartupRecoveryViewModel.Factory(
+                container.sessionProvider,
+                container.recoveryPreferencesRepository,
+                container.tripRepository,
+                container.driverRepository
+            )
+        )[StartupRecoveryViewModel::class.java]
         val riderHomeViewModelFactory = RiderHomeViewModel.Factory(
             tripRepository = container.tripRepository,
             recoveryPreferencesRepository = container.recoveryPreferencesRepository
@@ -55,12 +69,22 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    RideHailingNavHost(
-                        riderHomeViewModelFactory = riderHomeViewModelFactory,
-                        riderBookingViewModelFactory = riderBookingViewModelFactory,
-                        activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider,
-                        riderTripHistoryViewModelFactory = riderTripHistoryViewModelFactory
-                    )
+                    val startupPlan by startupViewModel.plan.collectAsStateWithLifecycle()
+                    val startupAlreadyApplied by startupViewModel.navigationApplied.collectAsStateWithLifecycle()
+                    if (startupPlan == null) {
+                        CircularProgressIndicator()
+                    } else {
+                        RideHailingNavHost(
+                            startupPlan = startupPlan,
+                            validateStartupPlan = startupViewModel::validateForNavigation,
+                            startupAlreadyApplied = startupAlreadyApplied,
+                            onStartupApplied = startupViewModel::markNavigationApplied,
+                            riderHomeViewModelFactory = riderHomeViewModelFactory,
+                            riderBookingViewModelFactory = riderBookingViewModelFactory,
+                            activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider,
+                            riderTripHistoryViewModelFactory = riderTripHistoryViewModelFactory
+                        )
+                    }
                 }
             }
         }
