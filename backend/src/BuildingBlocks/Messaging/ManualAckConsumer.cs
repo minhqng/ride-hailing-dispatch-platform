@@ -19,7 +19,7 @@ public static class ManualAckConsumer
     // transaction or dedup is implied: the business owner implements both locally.
     public static async Task RunAsync<T>(IConnection connection, string queue,
         Func<MessageEnvelopeV1<T>, CancellationToken, Task> handler, CancellationToken cancellationToken,
-        Action? onAcknowledged = null, Action? onSubscribed = null)
+        Action? onAcknowledged = null, Action? onSubscribed = null, FaultPointProvider? faults = null)
     {
         if (!RabbitTopologyV1.Queues.Any(x => x.Name == queue)) throw new ArgumentException("Unknown owned queue.");
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -32,6 +32,7 @@ public static class ManualAckConsumer
         consumer.UnregisteredAsync += (_, _) => { completion.TrySetException(new IOException("Consumer registration cancelled.")); stopping.Cancel(); return Task.CompletedTask; };
         consumer.ReceivedAsync += async (_, delivery) =>
         {
+            if (delivery.Redelivered) MessagingMetrics.Redelivery.Add(1);
             var body = delivery.Body.ToArray();
             MessageEnvelopeV1<T>? message = null;
             var handlerCommitted = false;
@@ -57,8 +58,10 @@ public static class ManualAckConsumer
                     throw new MessageHandlingException(FailureClass.PermanentSchema);
                 await handler(message, stopping.Token);
                 handlerCommitted = true;
+                if (faults is not null) await faults.HitAsync(FaultPointProvider.AfterCommitBeforeAck, stopping.Token);
                 stopping.Token.ThrowIfCancellationRequested();
                 await channel.BasicAckAsync(delivery.DeliveryTag, false, stopping.Token);
+                MessagingMetrics.Acknowledged.Add(1);
                 onAcknowledged?.Invoke();
             }
             catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }
@@ -71,6 +74,7 @@ public static class ManualAckConsumer
             }
             catch (Exception error)
             {
+                MessagingMetrics.ProcessFailed.Add(1);
                 try
                 {
                     var failureClass = error is MessageHandlingException classified ? classified.Failure : FailureClass.TransientDependency;
