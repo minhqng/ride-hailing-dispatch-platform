@@ -65,6 +65,9 @@ if (driverDbConfigured)
     // no service writes another service database.
     builder.Services.AddScoped<ReserveDriverService>();
     builder.Services.AddScoped<ReleaseDriverService>();
+    builder.Services.AddSingleton<ITripLifecycleAuthority, UnknownTripLifecycleAuthority>();
+    builder.Services.AddScoped<MarkTripStartedService>();
+    builder.Services.AddScoped<MarkTripCompletedService>();
     builder.Services.AddScoped<GoOfflineService>();
     builder.Services.AddScoped<GoOnlineService>();
     builder.Services.AddScoped<DriverStateReader>();
