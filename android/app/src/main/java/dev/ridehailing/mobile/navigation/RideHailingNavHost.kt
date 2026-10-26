@@ -4,11 +4,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import dev.ridehailing.mobile.RideHailingApp
@@ -28,6 +34,8 @@ import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
+import dev.ridehailing.mobile.presentation.navigation.RiderTrip
+import dev.ridehailing.mobile.presentation.startup.StartupRecoveryPlan
 import dev.ridehailing.mobile.service.LocationForegroundService
 
 /**
@@ -44,8 +52,31 @@ fun RideHailingNavHost(
     riderHomeViewModelFactory: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory? = null,
     riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
     activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null,
-    appContainer: AppContainer? = null
+    riderTripHistoryViewModelFactory: dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModel.Factory? = null,
+    appContainer: AppContainer? = null,
+    startupPlan: StartupRecoveryPlan? = null,
+    validateStartupPlan: (suspend (StartupRecoveryPlan) -> StartupRecoveryPlan)? = null,
+    startupAlreadyApplied: Boolean? = null,
+    onStartupApplied: () -> Unit = {}
 ) {
+    // Production consumption belongs to the retained ViewModel, so a new
+    // process applies its fresh canonical result even with saved navigation.
+    // Standalone hosts retain a saveable fallback for screen restoration.
+    var savedStartupApplied by rememberSaveable { mutableStateOf(false) }
+    val startupApplied = startupAlreadyApplied ?: savedStartupApplied
+    var preparedPlan by remember(startupPlan) { mutableStateOf<StartupRecoveryPlan?>(null) }
+    LaunchedEffect(startupPlan) {
+        startupPlan?.let {
+            // Once startup was applied, restore NavController first so the
+            // current graph, rather than an obsolete initial Auth plan, can be
+            // checked against the trusted session below.
+            preparedPlan = if (startupApplied) it else validateStartupPlan?.invoke(it) ?: it
+        }
+    }
+    if (startupPlan != null && preparedPlan == null) {
+        CircularProgressIndicator()
+        return
+    }
     val context = LocalContext.current
     val container = remember(appContainer, context) {
         appContainer ?: (context.applicationContext as? RideHailingApp)?.container ?: DefaultAppContainer(context)
@@ -98,7 +129,7 @@ fun RideHailingNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = startDestination,
+        startDestination = preparedPlan?.rootGraph() ?: startDestination,
         modifier = modifier
     ) {
         authNavGraph(
@@ -126,7 +157,11 @@ fun RideHailingNavHost(
             },
             onNavigateToTrip = { tripId ->
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTrip(tripId))
-            }
+            },
+            onNavigateToHistory = {
+                navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTripHistory)
+            },
+            riderTripHistoryViewModelFactory = riderTripHistoryViewModelFactory
         )
         driverNavGraph(
             driverHomeViewModelFactory = {
@@ -160,5 +195,30 @@ fun RideHailingNavHost(
                 )
             }
         )
+    }
+
+    LaunchedEffect(preparedPlan) {
+        val plan = preparedPlan ?: return@LaunchedEffect
+        // Recheck after composition and immediately before applying navigation.
+        // No suspended resource fetch or business command follows this check.
+        val currentHierarchy = navController.currentBackStackEntry?.destination?.hierarchy
+        val currentGraph = when {
+            currentHierarchy?.any { it.hasRoute<AuthGraph>() } == true -> AuthGraph
+            currentHierarchy?.any { it.hasRoute<RiderGraph>() } == true -> RiderGraph
+            currentHierarchy?.any { it.hasRoute<DriverGraph>() } == true -> DriverGraph
+            else -> null
+        }
+        val candidate = startupPlanForNavigation(plan, startupApplied, currentGraph)
+        val currentPlan = validateStartupPlan?.invoke(candidate) ?: candidate
+        startupNavigationTargets(currentPlan, startupApplied, currentGraph).forEach { target ->
+            navController.navigate(target) {
+                if (target !is RiderTrip) {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                }
+                launchSingleTop = true
+            }
+        }
+        savedStartupApplied = true
+        onStartupApplied()
     }
 }

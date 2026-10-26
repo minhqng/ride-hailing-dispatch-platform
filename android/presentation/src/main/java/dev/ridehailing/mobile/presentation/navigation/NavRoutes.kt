@@ -32,6 +32,9 @@ data object RiderHome
 data object RiderBooking
 
 @Serializable
+data object RiderTripHistory
+
+@Serializable
 data class RiderTrip(val tripId: String)
 
 @Serializable
