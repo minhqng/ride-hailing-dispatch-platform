@@ -47,9 +47,11 @@ Delivery updates never rebuild an envelope from the round's newer revision,
 including after cancellation, or change round/stage/attempt/result identity.
 Downgrade refuses to discard delivery evidence once a row has been processed.
 
-No publisher, relay, worker or new endpoint is enabled. Trip's lack of
-`MatchingFailed` handling, joint wire/routing approval, authenticated transport
-and connected consumer acceptance remain production gates. Local settlement
-tests simulate shared publish outcomes. The optional
+No publisher, relay, worker or new endpoint is enabled. Trip consumes
+`MatchingFailed` under the canonical contract (messageId=resultIdentity,
+aggregateVersion=workflowVersion, current round required); joint wire/routing
+approval, authenticated transport, connected consumer acceptance and a
+production relay mode remain production gates. Local settlement tests simulate
+shared publish outcomes. The optional
 [isolated relay](Messaging/README.md) adds real relay-to-broker proofs,
 eligibility-aware claims and test-only worker registration, default off.

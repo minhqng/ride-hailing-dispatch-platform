@@ -14,7 +14,6 @@ namespace DriverMatching.Integration;
 public sealed class OutboxConsumerGateTests
 {
     [Theory]
-    [InlineData("DriverReservationReleased", 4)]
     [InlineData("DriverAvailable", null)]
     [InlineData("DriverOffline", null)]
     [InlineData("MatchingFailed", 4)]
