@@ -24,6 +24,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 /**
  * D-W09-S5 startup recovery coordinator oracle.
@@ -63,6 +65,7 @@ class StartupRecoveryCoordinatorTest {
         val lastRoleFlow = MutableStateFlow(initialLastRole)
         var clearCalls = 0
         var setTripIdCalls = 0
+        var clearFailure: Exception? = null
 
         override val activeTripId: Flow<String?> = tripIdFlow
         override val lastRole: Flow<String?> = lastRoleFlow
@@ -85,6 +88,7 @@ class StartupRecoveryCoordinatorTest {
         }
 
         override suspend fun clearActiveTripIdIfMatches(expectedTripId: String): Boolean {
+            clearFailure?.let { throw it }
             if (tripIdFlow.value != expectedTripId) return false
             clearCalls++
             tripIdFlow.value = null
@@ -515,5 +519,101 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(StartupRecoveryPlan.RiderDefault, plan)
         assertEquals("trip-marker", recovery.tripIdFlow.value)
         assertEquals(0, recovery.clearCalls)
+    }
+
+    @Test
+    fun `logout during active lookup rejects stale trip and does not clear marker`() = runTest {
+        val session = FakeSessionProvider(riderSession())
+        val recovery = FakeRecoveryPreferencesRepository("trip-old")
+        val trips = GatedTripRepository()
+        val coordinator = StartupRecoveryCoordinator(session, recovery, trips)
+        val resolution = async { coordinator.resolveStartupDestination() }
+        testScheduler.runCurrent()
+        session.state = SessionState.Unauthenticated
+        trips.activeGates.single().complete(Result.success(null))
+        assertEquals(StartupRecoveryPlan.RequireAuthentication, resolution.await())
+        assertEquals("trip-old", recovery.tripIdFlow.value)
+        assertEquals(0, recovery.clearCalls)
+    }
+
+    @Test
+    fun `role change during active lookup cannot navigate into stale rider trip`() = runTest {
+        val session = FakeSessionProvider(riderSession())
+        val recovery = FakeRecoveryPreferencesRepository("trip-old")
+        val trips = GatedTripRepository()
+        val resolution = async {
+            StartupRecoveryCoordinator(session, recovery, trips).resolveStartupDestination()
+        }
+        testScheduler.runCurrent()
+        session.state = driverSession()
+        trips.activeGates.single().complete(Result.success(snapshot("trip-from-old-session")))
+        assertEquals(StartupRecoveryPlan.RequireAuthentication, resolution.await())
+        assertEquals("trip-old", recovery.tripIdFlow.value)
+        assertEquals(0, recovery.clearCalls)
+    }
+
+    @Test
+    fun `logout during driver lookup cannot return a driver destination`() = runTest {
+        val session = FakeSessionProvider(driverSession())
+        val gate = CompletableDeferred<Result<DriverState>>()
+        val spy = SpyDriverRepository(Result.success(driverState(DriverStatus.AVAILABLE)))
+        val drivers = object : DriverRepository by spy {
+            override suspend fun getDriverState() = gate.await()
+        }
+        val resolution = async {
+            StartupRecoveryCoordinator(session, FakeRecoveryPreferencesRepository(), driverRepository = drivers)
+                .resolveStartupDestination()
+        }
+        testScheduler.runCurrent()
+        session.state = SessionState.Unauthenticated
+        gate.complete(Result.success(driverState(DriverStatus.RESERVED, "old-assignment")))
+        assertEquals(StartupRecoveryPlan.RequireAuthentication, resolution.await())
+        assertEquals(0, spy.recoverSessionCalls)
+    }
+
+    @Test
+    fun `recovery clear IO failure keeps marker and returns honest rider default`() = runTest {
+        val recovery = FakeRecoveryPreferencesRepository("trip-old")
+        recovery.clearFailure = IOException("disk unavailable")
+        val trips = GatedTripRepository()
+        val resolution = async {
+            StartupRecoveryCoordinator(FakeSessionProvider(riderSession()), recovery, trips)
+                .resolveStartupDestination()
+        }
+        testScheduler.runCurrent()
+        trips.activeGates.single().complete(Result.success(null))
+        assertEquals(StartupRecoveryPlan.RiderDefault, resolution.await())
+        assertEquals("trip-old", recovery.tripIdFlow.value)
+        assertEquals(0, recovery.clearCalls)
+    }
+
+    @Test
+    fun `recovery clear cancellation propagates rather than resolving a destination`() = runTest {
+        val recovery = FakeRecoveryPreferencesRepository("trip-old")
+        recovery.clearFailure = CancellationException("activity closed")
+        val trips = GatedTripRepository()
+        val resolution = async {
+            StartupRecoveryCoordinator(FakeSessionProvider(riderSession()), recovery, trips)
+                .resolveStartupDestination()
+        }
+        testScheduler.runCurrent()
+        trips.activeGates.single().complete(Result.success(null))
+        testScheduler.runCurrent()
+        assertTrue(resolution.isCancelled)
+        assertEquals("trip-old", recovery.tripIdFlow.value)
+    }
+
+    @Test
+    fun `session lookup failure cannot authorize recovery`() = runTest {
+        val provider = object : SessionProvider {
+            override suspend fun getSessionState(): SessionState = throw IOException("identity unavailable")
+        }
+        val trips = GatedTripRepository()
+        assertEquals(
+            StartupRecoveryPlan.RequireAuthentication,
+            StartupRecoveryCoordinator(provider, FakeRecoveryPreferencesRepository("marker"), trips)
+                .resolveStartupDestination()
+        )
+        assertEquals(0, trips.activeGates.size)
     }
 }

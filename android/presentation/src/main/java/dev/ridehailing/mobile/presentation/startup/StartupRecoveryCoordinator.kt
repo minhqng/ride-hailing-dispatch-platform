@@ -7,6 +7,8 @@ import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.CancellationException
+import java.io.IOException
 
 /**
  * Resolved startup recovery destination for one cold-start event
@@ -14,8 +16,9 @@ import kotlinx.coroutines.flow.firstOrNull
  *
  * Invariants:
  * - [RequireAuthentication] is the only lawful outcome for an untrusted
- *   session; production Identity currently fails closed, so production
- *   composition can only ever observe this plan (BLOCKED_IDENTITY wiring).
+ *   session. The app composes this coordinator with its real repositories;
+ *   until Identity supplies a trusted session, the production provider still
+ *   fails closed to this plan.
  * - A validated Rider destination carries a tripId that came exclusively from
  *   the canonical Trip refetch — never from the recovery pointer.
  * - [DriverDefault] never claims tracking state: local tracking lifecycle is
@@ -89,13 +92,48 @@ class StartupRecoveryCoordinator(
 ) {
 
     suspend fun resolveStartupDestination(): StartupRecoveryPlan {
-        return when (val session = sessionProvider.getSessionState()) {
-            is SessionState.Unauthenticated -> StartupRecoveryPlan.RequireAuthentication
-            is SessionState.Authenticated -> when (session.role) {
+        val session = readSession() as? SessionState.Authenticated
+            ?: return StartupRecoveryPlan.RequireAuthentication
+        val plan = try {
+            when (session.role) {
                 UserRole.RIDER -> resolveRider()
                 UserRole.DRIVER -> resolveDriver()
             }
+        } catch (_: IOException) {
+            // Local persistence failure is uncertainty, not permission to discard
+            // a marker or navigate into an unconfirmed resource.
+            when (session.role) {
+                UserRole.RIDER -> StartupRecoveryPlan.RiderDefault
+                UserRole.DRIVER -> StartupRecoveryPlan.DriverDefault(false)
+            }
         }
+        return validateForNavigation(plan)
+    }
+
+    /** Recheck at the navigation boundary too: a suspended read may outlive logout.
+     * Role-only SessionState cannot detect a same-role account replacement.
+     */
+    suspend fun validateForNavigation(plan: StartupRecoveryPlan): StartupRecoveryPlan {
+        if (plan == StartupRecoveryPlan.RequireAuthentication) return plan
+        val expectedRole = when (plan) {
+            StartupRecoveryPlan.RiderDefault,
+            is StartupRecoveryPlan.RiderActiveTrip -> UserRole.RIDER
+            is StartupRecoveryPlan.DriverDefault -> UserRole.DRIVER
+            StartupRecoveryPlan.RequireAuthentication -> return plan
+        }
+        return if ((readSession() as? SessionState.Authenticated)?.role == expectedRole) {
+            plan
+        } else {
+            StartupRecoveryPlan.RequireAuthentication
+        }
+    }
+
+    private suspend fun readSession(): SessionState? = try {
+        sessionProvider.getSessionState()
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        null
     }
 
     private suspend fun resolveRider(): StartupRecoveryPlan {
@@ -104,6 +142,10 @@ class StartupRecoveryCoordinator(
         val tripRepository = tripRepository ?: return StartupRecoveryPlan.RiderDefault
 
         val result = tripRepository.getActiveTrip()
+        (result.exceptionOrNull() as? CancellationException)?.let { throw it }
+        if (validateForNavigation(StartupRecoveryPlan.RiderDefault) ==
+            StartupRecoveryPlan.RequireAuthentication
+        ) return StartupRecoveryPlan.RequireAuthentication
         val snapshot = result.getOrNull()
         return when {
             result.isSuccess && snapshot != null ->
@@ -125,7 +167,9 @@ class StartupRecoveryCoordinator(
     private suspend fun resolveDriver(): StartupRecoveryPlan {
         val driverRepository = driverRepository
             ?: return StartupRecoveryPlan.DriverDefault(driverStateValidated = false)
-        val state = driverRepository.getDriverState().getOrNull()
+        val result = driverRepository.getDriverState()
+        (result.exceptionOrNull() as? CancellationException)?.let { throw it }
+        val state = result.getOrNull()
             ?: return StartupRecoveryPlan.DriverDefault(driverStateValidated = false)
         return StartupRecoveryPlan.DriverDefault(
             driverStateValidated = true,
