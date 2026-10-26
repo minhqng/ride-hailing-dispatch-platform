@@ -31,8 +31,10 @@ fun NavGraphBuilder.riderNavGraph(
     riderHomeViewModelFactory: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory? = null,
     riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
     activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null,
+    riderTripHistoryViewModelFactory: dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModel.Factory? = null,
     onNavigateToBooking: () -> Unit = {},
-    onNavigateToTrip: (String) -> Unit = {}
+    onNavigateToTrip: (String) -> Unit = {},
+    onNavigateToHistory: () -> Unit = {}
 ) {
     navigation<RiderGraph>(
         startDestination = RiderHome
@@ -41,7 +43,8 @@ fun NavGraphBuilder.riderNavGraph(
             dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen(
                 viewModelFactory = riderHomeViewModelFactory,
                 onNavigateToBooking = onNavigateToBooking,
-                onNavigateToTrip = onNavigateToTrip
+                onNavigateToTrip = onNavigateToTrip,
+                onNavigateToHistory = onNavigateToHistory
             )
         }
         composable<RiderBooking> {
@@ -54,6 +57,11 @@ fun NavGraphBuilder.riderNavGraph(
             val route = backStackEntry.toRoute<RiderTrip>()
             val factory = activeTripViewModelFactoryProvider?.invoke(route.tripId)
             RiderActiveTripScreen(viewModelFactory = factory)
+        }
+        composable<RiderTripHistory> {
+            dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreen(
+                viewModelFactory = riderTripHistoryViewModelFactory
+            )
         }
     }
 }

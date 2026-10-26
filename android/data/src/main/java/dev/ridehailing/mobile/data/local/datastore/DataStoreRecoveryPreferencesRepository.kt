@@ -89,6 +89,17 @@ class DataStoreRecoveryPreferencesRepository(
         }
     }
 
+    override suspend fun clearActiveTripIdIfMatches(expectedTripId: String): Boolean {
+        var cleared = false
+        dataStore.edit { preferences ->
+            if (preferences[KEY_ACTIVE_TRIP_ID] == expectedTripId) {
+                preferences.remove(KEY_ACTIVE_TRIP_ID)
+                cleared = true
+            }
+        }
+        return cleared
+    }
+
     override suspend fun clearAll() {
         dataStore.edit { preferences ->
             preferences.clear()

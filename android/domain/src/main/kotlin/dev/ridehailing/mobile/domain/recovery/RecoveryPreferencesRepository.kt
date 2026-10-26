@@ -20,5 +20,17 @@ interface RecoveryPreferencesRepository {
     suspend fun setLastRole(role: String?)
     suspend fun setSafeUiPreference(preference: String?)
     suspend fun clearActiveTripId()
+
+    /**
+     * Atomically clears [activeTripId] only when it still equals [expectedTripId].
+     *
+     * Returns true only when this call removed the expected pointer. Implementations
+     * that cannot provide an atomic compare-and-clear must fail closed and return
+     * false; a read-then-clear sequence is not an atomic guarantee. The production
+     * DataStore implementation performs the comparison and removal inside one
+     * serialized edit.
+     */
+    suspend fun clearActiveTripIdIfMatches(expectedTripId: String): Boolean = false
+
     suspend fun clearAll()
 }
