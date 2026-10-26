@@ -1,0 +1,72 @@
+[
+  {
+    "original": "ef0ac3072d4c0639ff0af1f0c71707fd9584dafc",
+    "candidate": "f802a18ced6cb77d9c2618c71e60d050fbc6dfa3",
+    "authorAndDate": "vitquaybarking|2026-10-25T11:08:04+07:00",
+    "authorPreserved": true,
+    "patchEqual": false
+  },
+  {
+    "original": "248f6234feb59605426ac51aafc1e506c3c55ed7",
+    "candidate": "978ff8719dff5baa18448295494fd22075c9736f",
+    "authorAndDate": "vitquaybarking|2026-10-25T11:21:29+07:00",
+    "authorPreserved": true,
+    "patchEqual": true
+  },
+  {
+    "original": "f3c7fbbf215bec56f2a9afe8e72763d2eafa7a70",
+    "candidate": "8b406621cc707bd2de55c5b5698c427ca4052c62",
+    "authorAndDate": "vitquaybarking|2026-10-25T11:28:08+07:00",
+    "authorPreserved": true,
+    "patchEqual": true
+  },
+  {
+    "original": "f1a0052da333d98fbac0664cf62998ae50fc10c1",
+    "candidate": "689a4d6ee966e3c7e12cbaee397de2751eae9d0c",
+    "authorAndDate": "vitquaybarking|2026-10-25T11:33:18+07:00",
+    "authorPreserved": true,
+    "patchEqual": true
+  },
+  {
+    "original": "8160cafea3bb4f236eb583f77f0b6765c89ccb1f",
+    "candidate": "1af06059078fbd4e4416597d1a3bc582a7137c63",
+    "authorAndDate": "giaback|2026-10-25T17:05:08+07:00",
+    "authorPreserved": true,
+    "patchEqual": true
+  },
+  {
+    "original": "3efa3f76e9ed0b77794bf836571d514f58e07f1d",
+    "candidate": "4f395e945b633866f02032ef0e40838f3d6c35e9",
+    "authorAndDate": "giaback|2026-10-25T17:05:13+07:00",
+    "authorPreserved": true,
+    "patchEqual": true
+  },
+  {
+    "original": "b37bab773a2e47c457d4b9e1b8967f5b33e513bc",
+    "candidate": "397d63d2c71db7bfcb7644d15828f68a742c51d2",
+    "authorAndDate": "giaback|2026-10-25T17:05:17+07:00",
+    "authorPreserved": true,
+    "patchEqual": true
+  },
+  {
+    "original": "7aa36e26f59f7511ab4c1b672ca35b627cd09de7",
+    "candidate": "9d373901cd1c4bf40df0102c3566d1fdc14b3a6c",
+    "authorAndDate": "giaback|2026-10-25T17:05:21+07:00",
+    "authorPreserved": true,
+    "patchEqual": true
+  },
+  {
+    "original": "c4bd0bb5f7af9ec57eef4e32e3bc5d27942de703",
+    "candidate": "506ccb64e809bcdf987b49f2e867a614d756c1b0",
+    "authorAndDate": "giaback|2026-10-25T17:24:59+07:00",
+    "authorPreserved": true,
+    "patchEqual": true
+  },
+  {
+    "original": "04238f799b04ce4dbc0e2d5979b35963658b998b",
+    "candidate": "97c0bb406b72460a29eb19d3a4926456b092a1f0",
+    "authorAndDate": "giaback|2026-10-25T18:40:24+07:00",
+    "authorPreserved": true,
+    "patchEqual": true
+  }
+]
