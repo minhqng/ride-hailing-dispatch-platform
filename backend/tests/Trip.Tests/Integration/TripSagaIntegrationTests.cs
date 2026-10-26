@@ -258,7 +258,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Empty(await VoidIntentsAsync(after.Db, trip.TripId));
 
         // Exact reservation evidence completes pre-start compensation.
-        await handler.HandleAsync(DriverMessage("DriverReleased",
+        await handler.HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
         await using var finished = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Cancelled, finished.Trip.State);
@@ -268,7 +268,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Empty(await VoidIntentsAsync(finished.Db, trip.TripId));
 
         // Redelivered release evidence changes nothing and is reported stale.
-        var replay = DriverMessage("DriverReleased",
+        var replay = DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3);
         await handler.HandleAsync(replay, default);
         await using var still = await SnapshotAsync(trip.TripId);
@@ -280,13 +280,56 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Release_confirmation_cannot_bypass_driver_source_version_fence()
+    {
+        var (trip, lineage) = await ReserveAndAcceptAsync();
+        var handler = new TripMessageHandler(Options);
+        await handler.HandleAsync(PaymentMessage("PaymentAuthorizationFailed", trip.TripId,
+            Guid.NewGuid(), lineage.AuthKey, "AUTH_FAILED"), default);
+        var stale = DriverMessage("DriverReservationReleased",
+            new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 2);
+        await handler.HandleAsync(stale, default);
+        await using (var pending = await SnapshotAsync(trip.TripId))
+        {
+            Assert.Equal(TripState.DriverAccepted, pending.Trip.State);
+            Assert.Equal("COMPENSATING", pending.Saga!.Status);
+            Assert.Null((await pending.Db.CleanupIntents.SingleAsync(x => x.TripId == trip.TripId)).ConfirmedAt);
+            Assert.Equal("StaleNoOp", (await pending.Db.MessageReceipts.SingleAsync(x => x.MessageId == stale.MessageId)).Outcome);
+        }
+        await handler.HandleAsync(stale with { MessageId = Guid.NewGuid(), AggregateVersion = 3 }, default);
+        await using var finished = await SnapshotAsync(trip.TripId);
+        Assert.Equal(TripState.Cancelled, finished.Trip.State);
+        Assert.Equal("COMPENSATED", finished.Saga!.Status);
+        Assert.NotNull((await finished.Db.CleanupIntents.SingleAsync(x => x.TripId == trip.TripId)).ConfirmedAt);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0L)]
+    public async Task Release_confirmation_requires_positive_source_version(long? version)
+    {
+        var (trip, lineage) = await ReserveAndAcceptAsync();
+        var handler = new TripMessageHandler(Options);
+        await handler.HandleAsync(PaymentMessage("PaymentAuthorizationFailed", trip.TripId,
+            Guid.NewGuid(), lineage.AuthKey, "AUTH_FAILED"), default);
+        var invalid = DriverMessage("DriverReservationReleased",
+            new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3) with { AggregateVersion = version };
+        var error = await Assert.ThrowsAsync<MessageHandlingException>(() => handler.HandleAsync(invalid, default));
+        Assert.Equal(FailureClass.PermanentSchema, error.Failure);
+        await using var pending = await SnapshotAsync(trip.TripId);
+        Assert.Equal("COMPENSATING", pending.Saga!.Status);
+        Assert.Null((await pending.Db.CleanupIntents.SingleAsync(x => x.TripId == trip.TripId)).ConfirmedAt);
+        Assert.False(await pending.Db.MessageReceipts.AnyAsync(x => x.MessageId == invalid.MessageId));
+    }
+
+    [Fact]
     public async Task Stale_authorization_success_after_compensated_saga_conflicts()
     {
         var (trip, lineage) = await ReserveAndAcceptAsync();
         var handler = new TripMessageHandler(Options);
         await handler.HandleAsync(PaymentMessage("PaymentAuthorizationFailed", trip.TripId,
             Guid.NewGuid(), lineage.AuthKey, "AUTH_FAILED"), default);
-        await handler.HandleAsync(DriverMessage("DriverReleased",
+        await handler.HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
         await using var finished = await SnapshotAsync(trip.TripId);
         Assert.Equal("COMPENSATED", finished.Saga!.Status);
@@ -330,7 +373,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Equal(lineage.DriverId, oldRelease.DriverId);
         Assert.Equal(lineage.Round, oldRelease.MatchingRound);
 
-        await handler.HandleAsync(DriverMessage("DriverReleased",
+        await handler.HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
 
         await using var settled = await SnapshotAsync(trip.TripId);
@@ -362,7 +405,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Empty(await VoidIntentsAsync(cancelled.Db, trip.TripId));
 
         // Release alone cannot claim the authorization refund; payment says no:
-        await handler.HandleAsync(DriverMessage("DriverReleased",
+        await handler.HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
         await using var released = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Cancelled, released.Trip.State);
@@ -671,7 +714,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         // A fresh process settles the exact release and must create exactly one
         // deterministic void command.
         var handler = new TripMessageHandler(Options);
-        await handler.HandleAsync(DriverMessage("DriverReleased",
+        await handler.HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
         var voidKey = TripWorkflow.OperationKey(trip.TripId, "void");
         await using var released = await SnapshotAsync(trip.TripId);
@@ -681,7 +724,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Single(await VoidIntentsAsync(released.Db, trip.TripId));
 
         // Redelivered release evidence (new transport id) is a no-op repair.
-        await handler.HandleAsync(DriverMessage("DriverReleased",
+        await handler.HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
         await using var stable = await SnapshotAsync(trip.TripId);
         Assert.Equal(voidKey, stable.Saga!.VoidKey);
