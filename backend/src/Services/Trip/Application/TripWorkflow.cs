@@ -13,6 +13,8 @@ public static class TripWorkflow
 
     public static string OperationKey(Guid tripId, string kind) => $"trip:{tripId:N}:{kind}:v1";
 
+    public static string VoidOperationKey(string authorizationKey) => $"{authorizationKey}.void";
+
     // Called before the authoritative repository SaveChanges. The Trip's OCC
     // guard and Saga StepVersion protect the entire atomic write, including intents.
     public static async Task StageAsync(TripDbContext db, Domain.Trip trip, CancellationToken ct)
@@ -151,7 +153,7 @@ public static class TripWorkflow
 
     private static async Task RequireVoidAsync(TripDbContext db, Domain.Trip trip, TripSaga saga, DateTime now, CancellationToken ct)
     {
-        saga.VoidKey ??= OperationKey(trip.TripId, "void");
+        saga.VoidKey ??= VoidOperationKey(saga.AuthorizationKey);
         await TripCleanupStore.AddAsync(db, trip.TripId, "VoidAuthorization", saga.AuthorizationKey,
             saga.DriverId, saga.MatchingRound, now, ct);
     }
