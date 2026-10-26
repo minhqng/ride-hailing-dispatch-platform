@@ -76,7 +76,7 @@ public sealed class PaymentMessageWorkerTests(PaymentFixture database) : IClassF
 
         var repo = new PaymentRepository(database.Source);
         var handler = new PaymentMessageHandler(repo);
-        var worker = new PaymentMessageWorker(config, handler, NullLogger<PaymentMessageWorker>.Instance);
+        var worker = new PaymentMessageWorker(config, handler, new PaymentOutbox(database.Source), NullLogger<PaymentMessageWorker>.Instance);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(4));
         await worker.StartAsync(cts.Token);
@@ -119,7 +119,7 @@ public sealed class PaymentMessageWorkerTests(PaymentFixture database) : IClassF
             ["Messaging:Password"] = pass,
         }).Build();
         var repo = new PaymentRepository(database.Source);
-        var worker = new PaymentMessageWorker(config, new PaymentMessageHandler(repo), NullLogger<PaymentMessageWorker>.Instance);
+        var worker = new PaymentMessageWorker(config, new PaymentMessageHandler(repo), new PaymentOutbox(database.Source), NullLogger<PaymentMessageWorker>.Instance);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         await worker.StartAsync(cts.Token);
         await Task.Delay(TimeSpan.FromSeconds(3), CancellationToken.None);
@@ -152,7 +152,7 @@ public sealed class PaymentMessageWorkerTests(PaymentFixture database) : IClassF
         }).Build();
         var repo = new PaymentRepository(database.Source);
         var logger = new RecordingLogger();
-        var worker = new PaymentMessageWorker(config, new PaymentMessageHandler(repo), logger);
+        var worker = new PaymentMessageWorker(config, new PaymentMessageHandler(repo), new PaymentOutbox(database.Source), logger);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         await worker.StartAsync(cts.Token);
         // 3 consecutive failures: warn, warn, critical+fault. 5s delays => ~10s + connect time.
