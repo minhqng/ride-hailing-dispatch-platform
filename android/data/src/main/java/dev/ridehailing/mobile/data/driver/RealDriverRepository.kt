@@ -10,6 +10,7 @@ import dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapper
 import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverState
+import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
@@ -20,6 +21,9 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Production implementation of [DriverRepository] connecting to the backend Driver
@@ -124,11 +128,21 @@ class RealDriverRepository(
         sessionEpoch: Long = 0
     ): Result<DriverState> {
         return try {
-            lifecycleSessionStore?.snapshot()?.let { grant ->
+            val store = lifecycleSessionStore
+            val grant = store?.snapshot()
+            if (store != null) {
+                check(grant != null) { "Driver session recovery required." }
                 check(grant.sessionId == deviceSessionId && grant.epoch == sessionEpoch) {
                     "Driver session recovery required; location belongs to another grant."
                 }
-            } ?: check(lifecycleSessionStore == null) { "Driver session recovery required." }
+            }
+            // Capture the exact older pending tuple before dispatch. Only this
+            // tuple may be superseded by the acknowledged GoOnline response.
+            val pending = if (store != null && grant != null) {
+                store.pendingOfflineOrNull(grant.generation)
+            } else {
+                null
+            }
             val response = driverApiService.goOnline(
                 GoOnlineRequestDto(
                     deviceSessionId = deviceSessionId,
@@ -144,7 +158,23 @@ class RealDriverRepository(
             if (response.isSuccessful) {
                 val body = response.body()
                 if (body != null) {
-                    Result.success(DriverStateMapper.toDomain(body))
+                    val state = DriverStateMapper.toDomain(body)
+                    // D1: an acknowledged AVAILABLE response under the same
+                    // authenticated grant and a strictly newer accepted
+                    // sequence supersedes the older pending GoOffline. A lost
+                    // response or an unrelated state transition never does.
+                    if (store != null && grant != null && pending != null &&
+                        state.status == DriverStatus.AVAILABLE &&
+                        state.driverId == grant.driverId &&
+                        state.sessionEpoch == grant.epoch) {
+                        store.supersedeOfflineCommand(
+                            command = pending,
+                            onlineSequenceNo = sequenceNo,
+                            driverId = state.driverId,
+                            expectedGeneration = grant.generation
+                        )
+                    }
+                    Result.success(state)
                 } else {
                     Result.failure(IllegalStateException("Empty Driver state response"))
                 }
@@ -171,7 +201,7 @@ class RealDriverRepository(
             // advanced the durable generation must not let this stale
             // callback carry the minted identity to the backend (D-W09-05).
             // An invalidated lifecycle has no snapshot at all and aborts too.
-            if (pending != null) {
+            val boundGrant = if (pending != null) {
                 val snapshot = lifecycleSessionStore.snapshot()
                 if (snapshot == null || snapshot.generation != boundGeneration) {
                     return Result.failure(
@@ -180,6 +210,9 @@ class RealDriverRepository(
                         )
                     )
                 }
+                snapshot
+            } else {
+                null
             }
             val response = driverApiService.goOffline(
                 GoOfflineRequestDto(
@@ -207,7 +240,19 @@ class RealDriverRepository(
                     Result.failure(IllegalStateException("Empty Driver state response"))
                 }
             } else {
-                Result.failure(mappedError(response.code(), response.errorBody()?.string(), isMutating = true))
+                val rawError = response.errorBody()?.string()
+                // D1: only a verified Driver-service rejection of this exact
+                // command may terminalize the pending identity. Ambiguous 409
+                // provenance, unknown codes, timeouts, IO and 5xx keep it.
+                if (response.code() == 409 && pending != null && boundGrant != null &&
+                    boundGeneration != null && isDefinitiveGoOfflineRejection(rawError)) {
+                    lifecycleSessionStore.rejectOfflineCommand(
+                        command = pending,
+                        driverId = boundGrant.driverId,
+                        expectedGeneration = boundGeneration
+                    )
+                }
+                Result.failure(mappedError(response.code(), rawError, isMutating = true))
             }
         } catch (e: CancellationException) {
             throw e
@@ -340,6 +385,19 @@ class RealDriverRepository(
 
         /** Authority fetch failed; the command is not issued. */
         data class Failed(val error: Throwable) : LifecycleBind
+    }
+
+    /**
+     * True only for the Driver contract's definitive GoOffline rejection
+     * codes. Parses the stable envelope `code`, never the message string.
+     * An unparseable or unknown 409 is ambiguous and keeps the pending tuple.
+     */
+    private fun isDefinitiveGoOfflineRejection(rawBody: String?): Boolean {
+        if (rawBody.isNullOrBlank()) return false
+        val code = runCatching {
+            Json.parseToJsonElement(rawBody).jsonObject["code"]?.jsonPrimitive?.content
+        }.getOrNull()
+        return code == "STALE_COMMAND" || code == "STATE_CONFLICT"
     }
 
     private fun mappedError(statusCode: Int, rawBody: String?, isMutating: Boolean): AppErrorException {
