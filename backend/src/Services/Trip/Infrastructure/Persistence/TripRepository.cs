@@ -90,6 +90,17 @@ public sealed class TripRepository(TripDbContext db)
             // rolls back; this is the same losing aggregate writer, not a 500.
             throw new TripConcurrencyConflictException(trip.TripId, trip.Version, ex);
         }
+        catch (InvalidOperationException ex) when (ex.InnerException is DbUpdateException
+            { InnerException: PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected } })
+        {
+            // The deterministic outbox intent adds a second lock alongside the
+            // guarded Trip row. Concurrent cancel/reserve writers can deadlock;
+            // PostgreSQL aborts exactly one transaction. EF surfaces 40P01 as a
+            // transient InvalidOperationException wrapper. Reload committed
+            // truth through the same narrow conflict path instead of leaking a
+            // 500; the aborted batch left no partial intent behind.
+            throw new TripConcurrencyConflictException(trip.TripId, trip.Version, ex);
+        }
 
         trip.MarkPersisted();
     }
