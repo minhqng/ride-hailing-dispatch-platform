@@ -74,6 +74,10 @@ public sealed class DriverReservationHistoryRecord
     /// </summary>
     public int VersionAtReserve { get; private set; }
 
+    public int? MatchingRound { get; private set; }
+    public string? CorrelationId { get; private set; }
+    public string? CausationId { get; private set; }
+
     // EF Core materialization only.
     private DriverReservationHistoryRecord()
     {

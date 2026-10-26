@@ -135,6 +135,13 @@ public sealed class ReleaseDriverService
                         db, request, row.Version, aggregate.Version, now, ct).ConfigureAwait(false);
                     await MarkHistoryReleasedAsync(
                         db, request.ReservationId, reason, now, ct).ConfigureAwait(false);
+                    var original = await db.ReservationHistory.AsNoTracking()
+                        .SingleAsync(x => x.ReservationId == request.ReservationId, ct);
+                    var lineage = new Driver.Messaging.DriverEventLineage(original.MatchingRound,
+                        request.Lineage?.CorrelationId ?? original.CorrelationId, request.Lineage?.CausationId);
+                    await DriverOutboxWriter.WriteAsync(db, request.DriverId, aggregate.Version,
+                        Driver.Messaging.DriverTransitionEvents.ReservationReleased, now, lineage,
+                        request.TripId, request.ReservationId, reason, ct);
                     await tx.CommitAsync(ct).ConfigureAwait(false);
 
                     var projection = await SafeRefreshAsync(
