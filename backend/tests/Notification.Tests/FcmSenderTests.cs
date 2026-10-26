@@ -35,6 +35,36 @@ public sealed class FcmSenderTests
         Assert.Equal(new[] { "token-1", "token-2" }, handler.Tokens);
     }
     [Fact]
+    public async Task Credential_read_failure_retries_without_sending_and_can_recover()
+    {
+        var handler = new HttpFake(200, "{}");
+        var reads = 0;
+        var sender = new FcmSender(new HttpClient(handler), "test-project", _ =>
+            ++reads == 1
+                ? Task.FromException<string>(new IOException("Credential source temporarily unavailable."))
+                : Task.FromResult("rotated-test-token"));
+
+        Assert.Equal(SendOutcome.Retryable, await sender.SendAsync("device", Signal(), default));
+        Assert.Empty(handler.Tokens);
+        Assert.Equal(SendOutcome.Delivered, await sender.SendAsync("device", Signal(), default));
+        Assert.Equal(new[] { "rotated-test-token" }, handler.Tokens);
+    }
+
+    [Fact]
+    public async Task Caller_cancellation_during_credential_read_is_propagated()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var handler = new HttpFake(200, "{}");
+        var sender = new FcmSender(new HttpClient(handler), "test-project",
+            ct => Task.FromCanceled<string>(ct));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            sender.SendAsync("device", Signal(), cancellation.Token));
+        Assert.Empty(handler.Tokens);
+    }
+
+    [Fact]
     public void Extra_business_fields_are_rejected() {
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<NotificationSignal>("{\"paymentSuccess\":true}"));
     }

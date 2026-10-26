@@ -35,6 +35,8 @@ using deployment's Google credentials. The Compose override mounts FCM_SECRET_DI
 directory; rotate its access-token file atomically (a single-file bind mount would retain the old inode). Never put credentials in app config or this repository.
 UNREGISTERED deactivates only the exact token used; concurrent refresh remains active. Auth/rate/server
 errors retry; INVALID_ARGUMENT alone is not interpreted as proof the token is invalid.
+Credential-file I/O failures use the same bounded retry policy; caller cancellation still
+propagates. Invalid project configuration and credential permission failures remain errors.
 
 A crash after FCM accepted but before the local delivered marker can resend a SIGNAL. This is
 at-least-once delivery, not exactly-once FCM. Android must dedup presentation if needed and refetch the
