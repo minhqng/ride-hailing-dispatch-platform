@@ -53,7 +53,7 @@ class DefaultAppContainer(
         DriverLifecycleSessionGrants(driverLifecycleSessionStore)
     override val authRepository: AuthRepository = DataModule.createAuthRepository(driverLifecycleSessionStore)
     override val sessionProvider: SessionProvider = authRepository
-    override val tripRepository: TripRepository = DataModule.createTripRepository(transportConfig)
+    override val tripRepository: TripRepository = DataModule.createTripRepository(transportConfig, sessionProvider)
     override val recoveryPreferencesRepository: RecoveryPreferencesRepository =
         DataModule.createRecoveryPreferencesRepository(context)
     override val driverLocationSource: DriverLocationSource =

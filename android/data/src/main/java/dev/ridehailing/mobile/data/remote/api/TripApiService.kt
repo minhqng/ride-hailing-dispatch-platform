@@ -18,7 +18,22 @@ import retrofit2.http.Path
 @kotlinx.serialization.Serializable
 data class CancelTripRequestDto(val expectedVersion: Long)
 
+@kotlinx.serialization.Serializable
+data class DriverTripCommandDto(val operationId: String, val reservationId: String,
+    val matchingRound: Int, val expectedVersion: Long)
+
 interface TripApiService {
+    @GET("driver/rides/active")
+    suspend fun getCurrentDriverTrip(): Response<TripSnapshotDto>
+
+    @GET("driver/rides/{tripId}")
+    suspend fun getDriverTripById(@Path("tripId") tripId: String): Response<TripSnapshotDto>
+
+    @POST("driver/rides/{tripId}/start")
+    suspend fun startDriverTrip(@Path("tripId") tripId: String, @Body body: DriverTripCommandDto): Response<TripSnapshotDto>
+
+    @POST("driver/rides/{tripId}/complete")
+    suspend fun completeDriverTrip(@Path("tripId") tripId: String, @Body body: DriverTripCommandDto): Response<TripSnapshotDto>
     @POST("rides/{tripId}/cancel")
     suspend fun cancelTrip(@Path("tripId") tripId: String,
         @Body body: CancelTripRequestDto): Response<TripSnapshotDto>

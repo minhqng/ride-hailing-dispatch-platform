@@ -11,6 +11,8 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
  * typed code/retryDirective/resourceId, never on message text.
  */
 interface TripRepository {
+    suspend fun getCurrentDriverTrip(): Result<TripSnapshot?> = getActiveTrip()
+    suspend fun getDriverTripById(tripId: String): Result<TripSnapshot?> = getTripById(tripId)
     /** Version-fenced pre-start cancellation; UNKNOWN must refetch the same trip. */
     suspend fun cancelTrip(tripId: String, expectedVersion: Long): Result<TripSnapshot> =
         Result.failure(UnsupportedOperationException("Cancellation is unavailable."))
