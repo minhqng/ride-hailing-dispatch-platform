@@ -10,14 +10,14 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Messaging;
 
-// Driver/Matching contract proposed for joint A/B review. Payment facts are
+// Driver/Matching facts follow the canonical assignment contract. Payment facts are
 // retained verbatim for workflow reconciliation until expected Saga lineage exists.
 // MatchingFailed mirrors the B-W09 Matching outbox payload exactly:
 // resultIdentity is the event MessageId and workflowVersion is its AggregateVersion.
 public sealed record TripIntegrationFact(Guid TripId, int? MatchingRound = null,
     string? DriverId = null, Guid? ReservationId = null, string? Stage = null,
     string? Status = null, string? OperationKey = null, Guid? ResultIdentity = null,
-    long? WorkflowVersion = null);
+    long? WorkflowVersion = null, Guid? OperationId = null);
 
 public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
 {
@@ -34,6 +34,8 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                 envelope.CausationId?.Length > 256) throw new ArgumentException();
             if (envelope.MessageType is "DriverReserved" or "DriverAccepted" or "DriverReservationReleased")
             {
+                if (envelope.MessageType == "DriverAccepted" && (fact.OperationId is null || fact.OperationId == Guid.Empty))
+                    throw new ArgumentException();
                 if (fact.MatchingRound is null or < 0 || string.IsNullOrWhiteSpace(fact.DriverId) ||
                     fact.DriverId.Length > 128 || envelope.AggregateId != fact.DriverId || envelope.AggregateVersion is null or < 1 || fact.ReservationId is null || fact.ReservationId == Guid.Empty)
                     throw new ArgumentException();

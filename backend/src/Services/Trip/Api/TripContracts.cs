@@ -1,4 +1,5 @@
 using Trip.Domain;
+using System.Text.Json.Serialization;
 
 namespace Trip.Api;
 
@@ -25,7 +26,9 @@ public sealed record TripSnapshotDto(
     bool IsPaymentAuthorized,
     DateTime CreatedAt,
     DateTime LastUpdatedAt,
-    string? MatchingStage = null, string? MatchingStatus = null)
+    string? MatchingStage = null, string? MatchingStatus = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PaymentStatus = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DriverSynchronizationStatus = null)
 {
     public static TripSnapshotDto FromDomain(Domain.Trip trip) => new(
         trip.TripId,
