@@ -1,10 +1,9 @@
-using RabbitMQ.Client;
 using RideHailing.Messaging;
 
 namespace Payment;
 
-public sealed class PaymentMessageWorker(IConfiguration configuration, PaymentMessageHandler handler,
-    Payment.Persistence.PaymentOutbox outbox,
+public sealed class PaymentMessageWorker(IConfiguration configuration, IHostEnvironment environment,
+    PaymentMessageHandler handler, Payment.Persistence.PaymentOutbox outbox,
     ILogger<PaymentMessageWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -21,13 +20,9 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, PaymentMe
         {
             try
             {
-                var factory = new ConnectionFactory {
-                    HostName = configuration["Messaging:Host"] ?? "rabbitmq",
-                    Port = int.TryParse(configuration["Messaging:Port"], out var port) ? port : AmqpTcpEndpoint.UseDefaultPort,
-                    UserName = configuration["Messaging:Username"] ?? throw new InvalidOperationException("Broker user required."),
-                    Password = configuration["Messaging:Password"] ?? throw new InvalidOperationException("Broker password required."),
-                    AutomaticRecoveryEnabled = false
-                };
+                var factory = RabbitBrokerSettings
+                    .FromConfiguration(configuration, environment.IsDevelopment())
+                    .CreateFactory();
                 await using var connection = await factory.CreateConnectionAsync(stoppingToken);
                 await using (var topology = await connection.CreateChannelAsync(cancellationToken: stoppingToken))
                     await RabbitTopologyV1.DeclareAsync(topology, stoppingToken);
