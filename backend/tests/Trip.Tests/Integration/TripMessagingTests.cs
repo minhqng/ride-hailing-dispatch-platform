@@ -35,7 +35,8 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
     private static MessageEnvelopeV1<JsonElement> Message(string type, TripIntegrationFact fact, long version = 1) =>
         new(Guid.NewGuid(), type, 1, DateTimeOffset.UtcNow, "flow-test", "cause-test",
             type.StartsWith("Driver") ? fact.DriverId! : fact.TripId.ToString("D"), version,
-            JsonSerializer.SerializeToElement(fact, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+            JsonSerializer.SerializeToElement(type == "DriverAccepted" ? fact with { OperationId = fact.OperationId ?? Guid.NewGuid() } : fact,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)));
 
     [Fact]
     public async Task Unversioned_legacy_Driver_receipt_requires_reconciliation_without_new_effect()

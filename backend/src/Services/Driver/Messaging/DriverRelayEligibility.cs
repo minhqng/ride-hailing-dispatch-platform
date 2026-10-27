@@ -7,7 +7,7 @@ namespace Driver.Messaging;
 
 public static class DriverRelayEligibility
 {
-    public static IReadOnlySet<string> OwnedEvents { get; } = new HashSet<string>(StringComparer.Ordinal) { "DriverAvailable", "DriverOffline", "DriverReserved", "DriverReservationReleased" };
+    public static IReadOnlySet<string> OwnedEvents { get; } = new HashSet<string>(StringComparer.Ordinal) { "DriverAvailable", "DriverOffline", "DriverReserved", "DriverReservationReleased", "DriverAccepted" };
 
     public static MessageEnvelopeV1<JsonElement>? Read(DriverOutboxRecord row, IReadOnlySet<string> approved)
     {
@@ -27,6 +27,8 @@ public static class DriverRelayEligibility
                 message.Payload.ValueKind != JsonValueKind.Object ||
                 message.OccurredAt.UtcTicks / 10 != row.OccurredAt.Ticks / 10) return null;
             var p = message.Payload;
+            if (row.MessageType == "DriverAccepted" && (!p.TryGetProperty("operationId", out var operation) ||
+                operation.ValueKind != JsonValueKind.String || !operation.TryGetGuid(out var operationId) || operationId == Guid.Empty)) return null;
             if (message.SchemaVersion != row.SchemaVersion || message.AggregateId != row.DriverId ||
                 message.AggregateVersion != row.AggregateVersion || row.AggregateVersion < 1 ||
                 message.CorrelationId != row.CorrelationId || message.CausationId != row.CausationId ||
@@ -36,7 +38,7 @@ public static class DriverRelayEligibility
                 ReadInt(p.GetProperty("matchingRound")) != row.MatchingRound ||
                 !p.TryGetProperty("releaseReason", out var reason) ||
                 reason.ValueKind is not (JsonValueKind.Null or JsonValueKind.String)) return null;
-            if (row.MessageType is "DriverReserved" or "DriverReservationReleased")
+            if (row.MessageType is "DriverReserved" or "DriverReservationReleased" or "DriverAccepted")
             {
                 if (row.TripId is null || row.TripId == Guid.Empty || row.ReservationId is null ||
                     row.ReservationId == Guid.Empty || row.MatchingRound is null or < 0) return null;

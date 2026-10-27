@@ -1,0 +1,22 @@
+﻿{
+    "preexistingRefs":  {
+                            "count":  81,
+                            "drift":  [
+
+                                      ]
+                        },
+    "otherWorktrees":  {
+                           "count":  45,
+                           "drift":  [
+
+                                     ]
+                       },
+    "originalCandidate":  "d48ac749c082396ec37d5ef775c1af77e8772def",
+    "originalTree":  "a5286557da272d43ba00e57db11e543ebaf0ebff",
+    "sourceDiff":  [
+
+                   ],
+    "primaryDirty":  [
+                         "?? \"C\\357\\200\\272Usersadmin/\""
+                     ]
+}

@@ -47,7 +47,7 @@ class DriverHomeSessionLifecycleTest {
 
     private val testDispatcher = StandardTestDispatcher()
 
-    private class ScriptedDriverRepository : DriverRepository {
+    private class ScriptedDriverRepository(private val grants: FakeSessionGrants) : DriverRepository {
         var stateResult: Result<DriverState> = Result.failure(IllegalStateException("No state scripted"))
         var recoveryGate: CompletableDeferred<Unit>? = null
         /** Scripted outcomes consumed LIFO→first-first by subsequent recover attempts. */
@@ -79,11 +79,19 @@ class DriverHomeSessionLifecycleTest {
         override suspend fun recoverSession(): Result<DriverState> {
             callLog.add("recoverSession")
             recoveryGate?.await()
-            return if (recoveryResults.isNotEmpty()) {
+            val outcome = if (recoveryResults.isNotEmpty()) {
                 recoveryResults.removeFirst()
             } else {
                 Result.failure(IllegalStateException("No recovery scripted"))
             }
+            // Real recovery binds the authenticated Driver and adopts the
+            // server grant before reporting success. Model that durable
+            // boundary so post-recovery continuity checks are not bypassed.
+            outcome.getOrNull()?.let { state ->
+                grants.boundOwner = state.driverId
+                grants.persistedEpoch = state.sessionEpoch
+            }
+            return outcome
         }
 
         fun recoverCalls(): Int = callLog.count { it == "recoverSession" }
@@ -161,9 +169,9 @@ class DriverHomeSessionLifecycleTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        repository = ScriptedDriverRepository()
-        uploader = FakeDriverLocationUploader()
         grants = FakeSessionGrants()
+        repository = ScriptedDriverRepository(grants)
+        uploader = FakeDriverLocationUploader()
         locationSource = LiveLocationSource()
         events.clear()
         logoutGate = null
@@ -211,6 +219,15 @@ class DriverHomeSessionLifecycleTest {
         driverId = "driver-1",
         status = DriverStatus.AVAILABLE,
         version = version,
+        sessionEpoch = sessionEpoch
+    )
+
+    private fun activeState(status: DriverStatus, sessionEpoch: Long, version: Int = 1) = DriverState(
+        driverId = "driver-1",
+        status = status,
+        version = version,
+        currentTripId = "trip-1",
+        currentReservationId = "reservation-1",
         sessionEpoch = sessionEpoch
     )
 
@@ -441,7 +458,7 @@ class DriverHomeSessionLifecycleTest {
         assertTrue(content(viewModel).trackingState is TrackingState.RecoveryRequired)
     }
 
-    @Test fun `nonavailable statuses and missing permission never resume capture`() = runTest {
+    @Test fun `OFFLINE and missing permission never resume capture`() = runTest {
         grants.persistedEpoch = 5
         val viewModel = createViewModel()
         repository.stateResult = Result.success(availableState(5))
@@ -449,13 +466,174 @@ class DriverHomeSessionLifecycleTest {
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
         grantPermissionsAndEnableGps(viewModel)
-        for (status in listOf(DriverStatus.OFFLINE, DriverStatus.RESERVED, DriverStatus.ON_TRIP)) {
-            repository.stateResult = Result.success(availableState(5).copy(status = status))
-            viewModel.onAction(DriverHomeUiAction.Refresh)
-            testDispatcher.scheduler.advanceUntilIdle()
-            assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
-        }
+        repository.stateResult = Result.success(
+            availableState(5).copy(status = DriverStatus.OFFLINE)
+        )
+        viewModel.onAction(DriverHomeUiAction.Refresh)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(
+            "OFFLINE must never auto-resume tracking even with a valid grant",
+            content(viewModel).trackingState is TrackingState.Stopped
+        )
+        assertEquals(0, locationSource.samples.subscriptionCount.value)
         assertEquals(0, repository.recoverCalls())
+    }
+
+    @Test fun `RESERVED with a valid grant resumes exactly one collector`() =
+        activeContinuity(DriverStatus.RESERVED)
+
+    @Test fun `ON_TRIP with a valid grant resumes exactly one collector`() =
+        activeContinuity(DriverStatus.ON_TRIP)
+
+    private fun activeContinuity(status: DriverStatus) = runTest {
+        grants.persistedEpoch = 5
+        repository.stateResult = Result.success(activeState(status, sessionEpoch = 5))
+        val coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader)
+        val viewModel = createViewModel(coordinator = coordinator)
+        grantPermissionsAndEnableGps(viewModel)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val running = content(viewModel).trackingState as TrackingState.Running
+        assertEquals(1, locationSource.samples.subscriptionCount.value)
+
+        // A resume storm (foreground + repeated readiness callbacks) must reuse
+        // the same local session instead of minting another collector.
+        viewModel.onForegroundResumed()
+        viewModel.onAction(DriverHomeUiAction.SyncPermissionState(true, true, false))
+        viewModel.onAction(DriverHomeUiAction.UpdateLocationServiceState(isEnabled = true))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, locationSource.samples.subscriptionCount.value)
+        assertEquals(
+            running.sessionId,
+            (content(viewModel).trackingState as TrackingState.Running).sessionId
+        )
+        coordinator.stopTracking()
+    }
+
+    @Test fun `RESERVED resumes only after permission restoration`() = runTest {
+        grants.persistedEpoch = 5
+        repository.stateResult = Result.success(activeState(DriverStatus.RESERVED, sessionEpoch = 5))
+        val coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader)
+        val viewModel = createViewModel(coordinator = coordinator)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onAction(DriverHomeUiAction.UpdateLocationServiceState(isEnabled = true))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(
+            "Location services alone cannot resume without permission",
+            content(viewModel).trackingState is TrackingState.Stopped
+        )
+        assertEquals(0, locationSource.samples.subscriptionCount.value)
+
+        viewModel.onAction(DriverHomeUiAction.UpdatePermissionResult(true, true, false))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(
+            "An authorized RESERVED Driver must resume capture once permission returns",
+            content(viewModel).trackingState is TrackingState.Running
+        )
+        assertEquals(1, locationSource.samples.subscriptionCount.value)
+        coordinator.stopTracking()
+    }
+
+    @Test fun `ON_TRIP resumes after location services restoration`() = runTest {
+        grants.persistedEpoch = 5
+        repository.stateResult = Result.success(activeState(DriverStatus.ON_TRIP, sessionEpoch = 5))
+        val coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader)
+        val viewModel = createViewModel(coordinator = coordinator)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onAction(DriverHomeUiAction.UpdatePermissionResult(true, true, false))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(
+            "Permission alone cannot resume while location services stay disabled",
+            content(viewModel).trackingState is TrackingState.Stopped
+        )
+
+        viewModel.onAction(DriverHomeUiAction.UpdateLocationServiceState(isEnabled = true))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(
+            "An authorized ON_TRIP Driver must resume capture once services return",
+            content(viewModel).trackingState is TrackingState.Running
+        )
+        assertEquals(1, locationSource.samples.subscriptionCount.value)
+        coordinator.stopTracking()
+    }
+
+    @Test fun `recovery success resumes an active RESERVED assignment`() = runTest {
+        repository.scriptRecovery(listOf(Result.success(activeState(DriverStatus.RESERVED, sessionEpoch = 7))))
+        val coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader)
+        val viewModel = createViewModel(coordinator = coordinator)
+        grantPermissionsAndEnableGps(viewModel)
+        viewModel.onAction(DriverHomeUiAction.RecoverSession)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, repository.recoverCalls())
+        assertEquals(activeState(DriverStatus.RESERVED, sessionEpoch = 7), content(viewModel).driverState)
+        assertTrue(
+            "Confirmed recovery of an active assignment must resume capture",
+            content(viewModel).trackingState is TrackingState.Running
+        )
+        assertEquals(1, locationSource.samples.subscriptionCount.value)
+        coordinator.stopTracking()
+    }
+
+    @Test fun `active assignments never resume without a current authorized grant`() = runTest {
+        for (boundary in listOf("no-grant", "retired", "foreign")) {
+            grants = FakeSessionGrants().apply {
+                persistedEpoch = if (boundary == "no-grant") null else 5
+                if (boundary == "retired") retired.add(5)
+                if (boundary == "foreign") boundOwner = "another-driver"
+            }
+            repository = ScriptedDriverRepository(grants).apply {
+                stateResult = Result.success(activeState(DriverStatus.ON_TRIP, sessionEpoch = 5))
+            }
+            val coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader)
+            val viewModel = createViewModel(coordinator = coordinator)
+            grantPermissionsAndEnableGps(viewModel)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertTrue(
+                "$boundary must never resume an active assignment",
+                content(viewModel).trackingState is TrackingState.Stopped
+            )
+            assertEquals(0, locationSource.samples.subscriptionCount.value)
+            assertEquals(0, repository.recoverCalls())
+        }
+    }
+
+    @Test fun `changed session epoch interrupts an active assignment until recovery`() = runTest {
+        grants.persistedEpoch = 5
+        repository.stateResult = Result.success(activeState(DriverStatus.RESERVED, sessionEpoch = 6))
+        val coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader)
+        val viewModel = createViewModel(coordinator = coordinator)
+        grantPermissionsAndEnableGps(viewModel)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(
+            "A rotated epoch must require explicit recovery, not resume the old session",
+            content(viewModel).trackingState is TrackingState.RecoveryRequired
+        )
+        assertEquals(0, locationSource.samples.subscriptionCount.value)
+        assertEquals(0, repository.recoverCalls())
+    }
+
+    @Test fun `logout during an active assignment stops the collector`() = runTest {
+        grants.persistedEpoch = 5
+        repository.stateResult = Result.success(activeState(DriverStatus.ON_TRIP, sessionEpoch = 5))
+        val coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader)
+        val viewModel = createViewModel(coordinator = coordinator)
+        grantPermissionsAndEnableGps(viewModel)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(content(viewModel).trackingState is TrackingState.Running)
+        assertEquals(1, locationSource.samples.subscriptionCount.value)
+
+        viewModel.onAction(DriverHomeUiAction.EndSession)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
+        assertEquals(0, locationSource.samples.subscriptionCount.value)
+        assertEquals(1, uploader.clearSamplesCalls)
     }
 
     @Test
@@ -506,7 +684,7 @@ class DriverHomeSessionLifecycleTest {
                 if (boundary == "retired") retired.add(5)
                 if (boundary == "foreign") boundOwner = "another-driver"
             }
-            repository = ScriptedDriverRepository().apply {
+            repository = ScriptedDriverRepository(grants).apply {
                 stateResult = Result.success(availableState(5).let {
                     if (boundary == "offline") it.copy(status = DriverStatus.OFFLINE) else it
                 })

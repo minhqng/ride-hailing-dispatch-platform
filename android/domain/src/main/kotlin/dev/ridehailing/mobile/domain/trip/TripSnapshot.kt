@@ -27,5 +27,6 @@ data class TripSnapshot(
     val createdAt: String,
     val lastUpdatedAt: String,
     val matchingStage: String? = null,
-    val matchingStatus: String? = null
+    val matchingStatus: String? = null,
+    val paymentReceiptState: PaymentReceiptState = PaymentReceiptState.Unavailable
 )
