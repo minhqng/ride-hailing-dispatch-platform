@@ -36,7 +36,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
     private static MessageEnvelopeV1<JsonElement> DriverMessage(string type,
         TripIntegrationFact fact, long version) => new(Guid.NewGuid(), type, 1,
         DateTimeOffset.UtcNow, "saga-flow", "saga-cause", fact.DriverId!, version,
-        JsonSerializer.SerializeToElement(fact, Web));
+        JsonSerializer.SerializeToElement(type == "DriverAccepted" ? fact with { OperationId = fact.OperationId ?? Guid.NewGuid() } : fact, Web));
 
     private static Guid PaymentMessageId(Guid operationId, string type)
     {
