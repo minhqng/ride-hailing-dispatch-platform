@@ -15,6 +15,7 @@ import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
+import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingSession
 
 /**
  * Application composition container for `:app` (docs/02 §2.3, docs/05D §7.2 D-W03-06).
@@ -33,6 +34,13 @@ interface AppContainer {
     val driverRepository: DriverRepository
     val driverLocationUploader: DriverLocationUploader
     val driverOfferRepository: DriverOfferRepository
+    /**
+     * Process-retained tracking authority. NavHost and every Driver ViewModel
+     * must resolve the coordinator through this owner: Activity recreation
+     * retains ViewModels but not the Compose composition, so a per-composition
+     * coordinator would diverge from the surviving collector.
+     */
+    val driverTrackingSession: DriverTrackingSession
 }
 
 /**
@@ -53,7 +61,7 @@ class DefaultAppContainer(
         DriverLifecycleSessionGrants(driverLifecycleSessionStore)
     override val authRepository: AuthRepository = DataModule.createAuthRepository(driverLifecycleSessionStore)
     override val sessionProvider: SessionProvider = authRepository
-    override val tripRepository: TripRepository = DataModule.createTripRepository(transportConfig)
+    override val tripRepository: TripRepository = DataModule.createTripRepository(transportConfig, sessionProvider)
     override val recoveryPreferencesRepository: RecoveryPreferencesRepository =
         DataModule.createRecoveryPreferencesRepository(context)
     override val driverLocationSource: DriverLocationSource =
@@ -66,4 +74,10 @@ class DefaultAppContainer(
         DataModule.createDriverLocationUploader(transportConfig, sessionGrants = driverSessionGrants)
     override val driverOfferRepository: DriverOfferRepository =
         DataModule.createDriverOfferRepository(transportConfig)
+    override val driverTrackingSession: DriverTrackingSession =
+        DriverTrackingSession(
+            locationSource = driverLocationSource,
+            uploader = driverLocationUploader,
+            sessionGrants = driverSessionGrants
+        )
 }

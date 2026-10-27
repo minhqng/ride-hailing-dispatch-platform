@@ -1,0 +1,541 @@
+[
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.auth.SessionStateTest.xml",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.driver.DriverPlatformStateTest.xml",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.driver.DriverStateTest.xml",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.driver.offer.DriverOfferRefTest.xml",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.error.AppErrorTest.xml",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.foundation.FoundationTest.xml",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.location.LocationSampleTest.xml",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.location.LocationUploadStateTest.xml",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.map.GeoPointTest.xml",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest.xml",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.trip.TripLifecycleDomainTest.xml",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/domain/build/test-results/test/TEST-dev.ridehailing.mobile.domain.trip.TripStartGuardTest.xml",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest.xml",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.auth.DefaultSessionProviderTest.xml",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.FixtureDriverRepositoryTest.xml",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepositoryTest.xml",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepositoryTest.xml",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest.xml",
+    "tests": 19,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.RealDriverRepositoryTest.xml",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.UnavailableDriverRepositoryTest.xml",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest.xml",
+    "tests": 14,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.AndroidLocationServicesCheckerTest.xml",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.AndroidLocationSourceTest.xml",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.BoundedLocationBufferTest.xml",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest.xml",
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.FixtureDriverLocationUploaderTest.xml",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest.xml",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploaderTest.xml",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.remote.client.HttpConfigurationTest.xml",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.remote.interceptor.CorrelationInterceptorTest.xml",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.remote.interceptor.CredentialInterceptorTest.xml",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest.xml",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.remote.mapper.TripSnapshotDtoMappingTest.xml",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.CrossTeamContractSmokeTest.xml",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.FixtureTripRepositoryCreateRideTest.xml",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest.xml",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest.xml",
+    "tests": 17,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.RealTripRepositoryTest.xml",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.RealTripRepositoryTripReadTest.xml",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/data/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.W05ContractSmokeTest.xml",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.rideha-VT79NN9Q46DOC.mobile.presentation.platform.notification.NotificationProposedPayloadCompatibilityTest.xml",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.auth.AuthViewModelTest.xml",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.designsystem.tokens.SpacingTest.xml",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest.xml",
+    "tests": 25,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest.xml",
+    "tests": 66,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest.xml",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest.xml",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest.xml",
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelFactoryTest.xml",
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest.xml",
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest.xml",
+    "tests": 19,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.integration.TwoDeviceRideLifecycleRegressionTest.xml",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.navigation.DriverOfferNavigationWiringTest.xml",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.navigation.NavDestinationsTest.xml",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.navigation.NavRoutesTest.xml",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.navigation.RootDestinationResolverTest.xml",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.notification.NotificationAbsenceRecoveryTest.xml",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest.xml",
+    "tests": 25,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest.xml",
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest.xml",
+    "tests": 8,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingBridgeTest.xml",
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest.xml",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest.xml",
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest.xml",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest.xml",
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelFactoryTest.xml",
+    "tests": 3,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest.xml",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.booking.RiderDriverIntegrationGlueTest.xml",
+    "tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryMapperTest.xml",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest.xml",
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.home.RiderHomeFactoryTest.xml",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest.xml",
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest.xml",
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.RiderHomeViewModelTest.xml",
+    "tests": 4,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/presentation/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest.xml",
+    "tests": 21,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/app/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.AppContainerWiringTest.xml",
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  {
+    "path": "android/app/build/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest.xml",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+]

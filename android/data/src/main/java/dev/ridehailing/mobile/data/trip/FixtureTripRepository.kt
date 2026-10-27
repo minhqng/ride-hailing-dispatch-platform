@@ -1,5 +1,8 @@
 package dev.ridehailing.mobile.data.trip
 
+import dev.ridehailing.mobile.domain.error.AppError
+import dev.ridehailing.mobile.domain.error.AppErrorException
+import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
@@ -44,6 +47,109 @@ class FixtureTripRepository(
     ): Result<TripSnapshot> {
         _recordedCreateRides.add(RecordedCreateRide(idempotencyKey, pickup, dropoff))
         return Result.success(fixtureSnapshot ?: createDefaultMatchingFixture())
+    }
+
+    override suspend fun startTrip(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String,
+        pickupChallengeId: String?
+    ): Result<TripSnapshot> {
+        val current = fixtureSnapshot ?: return Result.failure(
+            AppErrorException(AppError.Conflict("Trip not found", tripId, RetryDirective.REFRESH_RESOURCE))
+        )
+        if (current.tripId != tripId) {
+            return Result.failure(AppErrorException(AppError.Conflict("Trip not found", tripId, RetryDirective.REFRESH_RESOURCE)))
+        }
+
+        // Idempotent duplicate replay (RHI-006): If already IN_PROGRESS with same assignment
+        if (current.state == "IN_PROGRESS" && current.assignedDriverId == driverId && current.reservationId == reservationId) {
+            return Result.success(current)
+        }
+
+        if (current.assignedDriverId != driverId || current.reservationId != reservationId) {
+            return Result.failure(
+                AppErrorException(AppError.Conflict("StartTrip assignment mismatch", tripId, RetryDirective.REFRESH_RESOURCE))
+            )
+        }
+
+        // Optimistic concurrency control (OCC) version check
+        if (current.statusVersion != expectedVersion) {
+            return Result.failure(
+                AppErrorException(
+                    AppError.Conflict(
+                        message = "Version conflict: expected $expectedVersion but found ${current.statusVersion}",
+                        resourceId = tripId,
+                        retryDirective = RetryDirective.REFRESH_RESOURCE
+                    )
+                )
+            )
+        }
+
+        if (current.state != "READY_TO_START" || !current.isPaymentAuthorized) {
+            return Result.failure(
+                AppErrorException(AppError.Conflict("Trip is not in READY_TO_START or payment is unauthorized", tripId, RetryDirective.REFRESH_RESOURCE))
+            )
+        }
+
+        val updated = current.copy(
+            state = "IN_PROGRESS",
+            statusVersion = current.statusVersion + 1L
+        )
+        fixtureSnapshot = updated
+        return Result.success(updated)
+    }
+
+    override suspend fun completeTrip(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String
+    ): Result<TripSnapshot> {
+        val current = fixtureSnapshot ?: return Result.failure(
+            AppErrorException(AppError.Conflict("Trip not found", tripId, RetryDirective.REFRESH_RESOURCE))
+        )
+        if (current.tripId != tripId) {
+            return Result.failure(AppErrorException(AppError.Conflict("Trip not found", tripId, RetryDirective.REFRESH_RESOURCE)))
+        }
+
+        // Idempotent duplicate replay (RHI-004, RHI-023)
+        if (current.state == "COMPLETED" && current.assignedDriverId == driverId && current.reservationId == reservationId) {
+            return Result.success(current)
+        }
+
+        if (current.assignedDriverId != driverId || current.reservationId != reservationId) {
+            return Result.failure(
+                AppErrorException(AppError.Conflict("CompleteTrip assignment mismatch", tripId, RetryDirective.REFRESH_RESOURCE))
+            )
+        }
+
+        // Optimistic concurrency control (OCC) version check
+        if (current.statusVersion != expectedVersion) {
+            return Result.failure(
+                AppErrorException(
+                    AppError.Conflict(
+                        message = "Version conflict: expected $expectedVersion but found ${current.statusVersion}",
+                        resourceId = tripId,
+                        retryDirective = RetryDirective.REFRESH_RESOURCE
+                    )
+                )
+            )
+        }
+
+        if (current.state != "IN_PROGRESS") {
+            return Result.failure(
+                AppErrorException(AppError.Conflict("Trip is not in IN_PROGRESS state", tripId, RetryDirective.REFRESH_RESOURCE))
+            )
+        }
+
+        val updated = current.copy(
+            state = "COMPLETED",
+            statusVersion = current.statusVersion + 1L
+        )
+        fixtureSnapshot = updated
+        return Result.success(updated)
     }
 
     fun setFixtureSnapshot(snapshot: TripSnapshot?) {

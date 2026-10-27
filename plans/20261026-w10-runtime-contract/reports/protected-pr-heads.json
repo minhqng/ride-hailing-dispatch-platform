@@ -1,0 +1,53 @@
+{
+  "provider": "Connected GitHub metadata; gh unavailable on PATH",
+  "prs": [
+    {
+      "number": 73,
+      "state": "open",
+      "base": "feature/A-W09-trip-outbox",
+      "head": "feature/A-W10-persisted-saga",
+      "headSha": "f1a0052da333d98fbac0664cf62998ae50fc10c1",
+      "url": "https://github.com/minhqng/ride-hailing-dispatch-platform/pull/73"
+    },
+    {
+      "number": 75,
+      "state": "open",
+      "base": "feature/D-W09-process-recovery",
+      "head": "feature/D-W10-trip-lifecycle",
+      "headSha": "04238f799b04ce4dbc0e2d5979b35963658b998b",
+      "url": "https://github.com/minhqng/ride-hailing-dispatch-platform/pull/75"
+    },
+    {
+      "number": 74,
+      "state": "open",
+      "base": "feature/A-W10-persisted-saga",
+      "head": "feature/A-W11-ride-rescue",
+      "headSha": "d850ff16f60e767497b62f7d0150ec8f90f7f952",
+      "url": "https://github.com/minhqng/ride-hailing-dispatch-platform/pull/74"
+    },
+    {
+      "number": 71,
+      "state": "open",
+      "base": "feature/B-W10-driver-lifecycle",
+      "head": "feature/B-W11-fault-rescue",
+      "headSha": "806de172d87062ca4f7c3cd07bb5bc3c3020986c",
+      "url": "https://github.com/minhqng/ride-hailing-dispatch-platform/pull/71"
+    },
+    {
+      "number": 41,
+      "state": "open",
+      "base": "feature/C-W10-payment-outbox",
+      "head": "feature/C-W11-notification-faults",
+      "headSha": "2c95cf279554dc865c71f6d2708fa46960df06f8",
+      "url": "https://github.com/minhqng/ride-hailing-dispatch-platform/pull/41"
+    },
+    {
+      "number": 76,
+      "state": "open",
+      "base": "feature/D-W10-trip-lifecycle",
+      "head": "feature/D-W11-ride-rescue",
+      "headSha": "f1d89debec33d43d84e11ae0d1ca15a8d2112370",
+      "url": "https://github.com/minhqng/ride-hailing-dispatch-platform/pull/76"
+    }
+  ]
+}

@@ -35,6 +35,7 @@
          (extern alias DriverSvc / PaymentSvc) so test types never leak into
          production code; Trip production itself keeps its HTTP-only seams. -->
     <ProjectReference Include="../../src/Services/Driver/Driver.csproj" Aliases="DriverSvc" />
+    <ProjectReference Include="../../src/Gateway/Gateway.csproj" Aliases="GatewaySvc" />
     <ProjectReference Include="../../src/Services/Payment/Payment.csproj" Aliases="PaymentSvc" />
   </ItemGroup>
 

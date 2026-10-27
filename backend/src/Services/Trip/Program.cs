@@ -10,21 +10,26 @@ using Trip.Messaging;
 using Trip.Application;
 using Trip.Infrastructure.Execution;
 using Trip.Infrastructure.Persistence;
+using RideHailing.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Authorization semantics are structurally production-correct: endpoints
-// require the Rider role derived from auth context. No production
-// authentication handler is registered here (AUTH_RUNTIME_DEPENDENCY: the
-// Identity token mechanism is not on this stack yet); test hosts inject a
-// test-only scheme per-host via ConfigureTestServices. No fake production
-// issuer, hard-coded user or magic development header exists in this file.
+// Mobile roles and service subjects come from validated bearer claims.
+// Missing issuer/key configuration remains fail-closed; credential issuance
+// and runtime provisioning are owned by Identity.
 //
 // Authorization failures keep the stable error envelope through
 // RideAuthResultHandler (401/403 with code + RetryDirective, no internals).
-builder.Services.AddAuthentication();
+builder.Services.AddConfiguredRideBearer(builder.Configuration);
 builder.Services.AddAuthorizationBuilder().AddPolicy(
-    "Rider", policy => policy.RequireAuthenticatedUser().RequireRole(RiderIdentity.RiderRole));
+    "Rider", policy => policy.RequireAuthenticatedUser().RequireRole(RiderIdentity.RiderRole))
+    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole("Driver"))
+    .AddPolicy("DriverService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "DriverService"));
+builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverAuthority");
+builder.Services.AddSingleton<DriverAuthorityClient>();
+builder.Services.AddScoped<TripDriverDispatch>();
+if (builder.Configuration.GetValue<bool>("DriverRuntime:RecoveryEnabled"))
+    builder.Services.AddHostedService<TripDriverRecovery>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, RideAuthResultHandler>();
 
 // Trip-owned persistence (W3 boundary: TripDbContext owns ONLY Trip schema).
@@ -54,9 +59,9 @@ builder.Services.AddScoped<CancelTripHandler>();
 // Cancellation cleanup executor. Opt-in: without
 // Cleanup:Enabled nothing background starts at all. With Enable but no
 // configured transport the worker runs and keeps every obligation pending
-// with visible diagnostics — never a fabricated success. Each transport is
-// registered only in Development when its base URL is configured. Production
-// Driver/Payment transport contracts and service identity remain dependencies.
+// with visible diagnostics. The authenticated Driver adapter uses durable
+// exact-reservation commands. Legacy cleanup adapters remain Development-only;
+// Payment Saga coordination uses the existing durable message transport.
 builder.Services.Configure<TripCleanupExecutorOptions>(builder.Configuration.GetSection("Cleanup"));
 var cleanupOptions = builder.Configuration.GetSection("Cleanup").Get<TripCleanupExecutorOptions>() ?? new();
 if (cleanupOptions.Enabled)
@@ -64,7 +69,10 @@ if (cleanupOptions.Enabled)
     if (string.IsNullOrWhiteSpace(tripConnection))
         throw new InvalidOperationException("Cleanup executor requires ConnectionStrings:TripDatabase.");
     builder.Services.AddSingleton(NpgsqlDataSource.Create(tripConnection));
-    if (builder.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(cleanupOptions.DriverBaseUrl))
+    if (!string.IsNullOrWhiteSpace(builder.Configuration["DriverAuthority:BaseUrl"]) &&
+        !string.IsNullOrWhiteSpace(builder.Configuration["DriverAuthority:BearerToken"]))
+        builder.Services.AddSingleton<IDriverReleaseAuthority, RuntimeDriverReleaseAuthority>();
+    else if (builder.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(cleanupOptions.DriverBaseUrl))
     {
         builder.Services.AddHttpClient<HttpDriverReleaseAuthority>((_, client) =>
         {
@@ -101,6 +109,7 @@ app.MapGet("/health/ready", () => messagingEnabled && !app.Services.GetRequiredS
 app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundation" }));
 
 app.MapTripEndpoints();
+app.MapDriverTripEndpoints();
 
 app.Run();
 

@@ -1,0 +1,166 @@
+﻿{
+    "relativeLinksChecked":  31,
+    "brokenLinks":  [
+
+                    ],
+    "originalMembers":  [
+                            {
+                                "original":  "ef0ac3072d4c0639ff0af1f0c71707fd9584dafc",
+                                "replay":  "f802a18ced6cb77d9c2618c71e60d050fbc6dfa3",
+                                "authorAndDatePreserved":  true,
+                                "ancestor":  true
+                            },
+                            {
+                                "original":  "248f6234feb59605426ac51aafc1e506c3c55ed7",
+                                "replay":  "978ff8719dff5baa18448295494fd22075c9736f",
+                                "authorAndDatePreserved":  true,
+                                "ancestor":  true
+                            },
+                            {
+                                "original":  "f3c7fbbf215bec56f2a9afe8e72763d2eafa7a70",
+                                "replay":  "8b406621cc707bd2de55c5b5698c427ca4052c62",
+                                "authorAndDatePreserved":  true,
+                                "ancestor":  true
+                            },
+                            {
+                                "original":  "f1a0052da333d98fbac0664cf62998ae50fc10c1",
+                                "replay":  "689a4d6ee966e3c7e12cbaee397de2751eae9d0c",
+                                "authorAndDatePreserved":  true,
+                                "ancestor":  true
+                            },
+                            {
+                                "original":  "8160cafea3bb4f236eb583f77f0b6765c89ccb1f",
+                                "replay":  "1af06059078fbd4e4416597d1a3bc582a7137c63",
+                                "authorAndDatePreserved":  true,
+                                "ancestor":  true
+                            },
+                            {
+                                "original":  "3efa3f76e9ed0b77794bf836571d514f58e07f1d",
+                                "replay":  "4f395e945b633866f02032ef0e40838f3d6c35e9",
+                                "authorAndDatePreserved":  true,
+                                "ancestor":  true
+                            },
+                            {
+                                "original":  "b37bab773a2e47c457d4b9e1b8967f5b33e513bc",
+                                "replay":  "397d63d2c71db7bfcb7644d15828f68a742c51d2",
+                                "authorAndDatePreserved":  true,
+                                "ancestor":  true
+                            },
+                            {
+                                "original":  "7aa36e26f59f7511ab4c1b672ca35b627cd09de7",
+                                "replay":  "9d373901cd1c4bf40df0102c3566d1fdc14b3a6c",
+                                "authorAndDatePreserved":  true,
+                                "ancestor":  true
+                            },
+                            {
+                                "original":  "c4bd0bb5f7af9ec57eef4e32e3bc5d27942de703",
+                                "replay":  "506ccb64e809bcdf987b49f2e867a614d756c1b0",
+                                "authorAndDatePreserved":  true,
+                                "ancestor":  true
+                            },
+                            {
+                                "original":  "04238f799b04ce4dbc0e2d5979b35963658b998b",
+                                "replay":  "97c0bb406b72460a29eb19d3a4926456b092a1f0",
+                                "authorAndDatePreserved":  true,
+                                "ancestor":  true
+                            }
+                        ],
+    "sixLeaderCorrectionsRetained":  true,
+    "protectedSnapshotRefs":  [
+                                  {
+                                      "source":  "refs/heads/feature/B-W11-fault-rescue",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/heads/feature/B-W11-fault-rescue",
+                                      "sha":  "806de172d87062ca4f7c3cd07bb5bc3c3020986c"
+                                  },
+                                  {
+                                      "source":  "refs/heads/leader/integrate-w10-quality",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/heads/leader/integrate-w10-quality",
+                                      "sha":  "d48ac749c082396ec37d5ef775c1af77e8772def"
+                                  },
+                                  {
+                                      "source":  "refs/heads/leader/prep/A-W10",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/heads/leader/prep/A-W10",
+                                      "sha":  "98dda34532d046347037c78caa8fc434398c33b8"
+                                  },
+                                  {
+                                      "source":  "refs/heads/leader/prep/A-W11",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/heads/leader/prep/A-W11",
+                                      "sha":  "b30bb650bd01d998e5d7410610a89a822709c72b"
+                                  },
+                                  {
+                                      "source":  "refs/heads/leader/prep/B-W11",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/heads/leader/prep/B-W11",
+                                      "sha":  "f11b75c567930421423bb5a663dbc9d131a8ab24"
+                                  },
+                                  {
+                                      "source":  "refs/heads/leader/prep/C-W11",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/heads/leader/prep/C-W11",
+                                      "sha":  "e84993b8006ff25c190f78084432af2acb6eba77"
+                                  },
+                                  {
+                                      "source":  "refs/heads/leader/quality/A-W10-on-W09",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/heads/leader/quality/A-W10-on-W09",
+                                      "sha":  "689a4d6ee966e3c7e12cbaee397de2751eae9d0c"
+                                  },
+                                  {
+                                      "source":  "refs/heads/leader/quality/D-W10-on-W09",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/heads/leader/quality/D-W10-on-W09",
+                                      "sha":  "97c0bb406b72460a29eb19d3a4926456b092a1f0"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/feature/A-W10-persisted-saga",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/feature/A-W10-persisted-saga",
+                                      "sha":  "f1a0052da333d98fbac0664cf62998ae50fc10c1"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/feature/A-W11-ride-rescue",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/feature/A-W11-ride-rescue",
+                                      "sha":  "d850ff16f60e767497b62f7d0150ec8f90f7f952"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/feature/B-W11-fault-rescue",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/feature/B-W11-fault-rescue",
+                                      "sha":  "806de172d87062ca4f7c3cd07bb5bc3c3020986c"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/feature/C-W11-notification-faults",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/feature/C-W11-notification-faults",
+                                      "sha":  "2c95cf279554dc865c71f6d2708fa46960df06f8"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/feature/D-W10-trip-lifecycle",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/feature/D-W10-trip-lifecycle",
+                                      "sha":  "04238f799b04ce4dbc0e2d5979b35963658b998b"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/feature/D-W11-ride-rescue",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/feature/D-W11-ride-rescue",
+                                      "sha":  "f1d89debec33d43d84e11ae0d1ca15a8d2112370"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/leader/prep/A-W10",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/leader/prep/A-W10",
+                                      "sha":  "98dda34532d046347037c78caa8fc434398c33b8"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/leader/prep/A-W11",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/leader/prep/A-W11",
+                                      "sha":  "b30bb650bd01d998e5d7410610a89a822709c72b"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/leader/prep/B-W11",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/leader/prep/B-W11",
+                                      "sha":  "f11b75c567930421423bb5a663dbc9d131a8ab24"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/leader/prep/C-W11",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/leader/prep/C-W11",
+                                      "sha":  "e84993b8006ff25c190f78084432af2acb6eba77"
+                                  },
+                                  {
+                                      "source":  "refs/remotes/origin/main",
+                                      "anchor":  "refs/snapshots/w10-runtime-20261026/remotes/origin/main",
+                                      "sha":  "7042c6d04e2da56bcc7b7c39654eefc917a0a6bf"
+                                  }
+                              ]
+}

@@ -1,0 +1,909 @@
+{
+  "remoteMain": "7042c6d04e2da56bcc7b7c39654eefc917a0a6bf",
+  "localMain": "c4cd1275f010a267891947d10bdca5190a95e491",
+  "qualityHead": "d48ac749c082396ec37d5ef775c1af77e8772def",
+  "qualityTree": "a5286557da272d43ba00e57db11e543ebaf0ebff",
+  "repairBaseline": "32bac4ceebdda5d09b314dec20ba9ac276f7d942",
+  "author": "Khahn_nh <nghoangkhanh67@gmail.com> 1793068808 +0700",
+  "committer": "Khahn_nh <nghoangkhanh67@gmail.com> 1793068808 +0700",
+  "refs": [
+    {
+      "ref": "refs/heads/feature/B-W07-reconciliation-fencing",
+      "expected": "ec562ea75ba964ae2306f03e85d981f583fd24db",
+      "actual": "ec562ea75ba964ae2306f03e85d981f583fd24db",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/feature/B-W08-progressive-matching",
+      "expected": "ff546921d41542f900b2d0cadadbc988d49c45c2",
+      "actual": "ff546921d41542f900b2d0cadadbc988d49c45c2",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/feature/B-W09-ci-portability-repair",
+      "expected": "68451b3c184e65785f2f51b99b7ee56f1023cbe7",
+      "actual": "68451b3c184e65785f2f51b99b7ee56f1023cbe7",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/feature/B-W09-contract-bounded-relay",
+      "expected": "ad28e7bb29ad87bee6e01fe32dc5d1543a8a25ee",
+      "actual": "ad28e7bb29ad87bee6e01fe32dc5d1543a8a25ee",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/feature/B-W09-driver-matching-outbox",
+      "expected": "68451b3c184e65785f2f51b99b7ee56f1023cbe7",
+      "actual": "68451b3c184e65785f2f51b99b7ee56f1023cbe7",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/feature/B-W10-driver-lifecycle",
+      "expected": "ad28e7bb29ad87bee6e01fe32dc5d1543a8a25ee",
+      "actual": "ad28e7bb29ad87bee6e01fe32dc5d1543a8a25ee",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/feature/B-W10-lifecycle-checkpoint",
+      "expected": "5ef8424c5895776b854c6d649541ac7155059440",
+      "actual": "5ef8424c5895776b854c6d649541ac7155059440",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/feature/B-W11-fault-rescue",
+      "expected": "806de172d87062ca4f7c3cd07bb5bc3c3020986c",
+      "actual": "806de172d87062ca4f7c3cd07bb5bc3c3020986c",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/deliver-w07-a",
+      "expected": "0f5da24834c85dd9b5a762a3c43f4c15dbc047eb",
+      "actual": "0f5da24834c85dd9b5a762a3c43f4c15dbc047eb",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/deliver-w07-b",
+      "expected": "decb5c09740a635ee0211073f7f405fe41bf23c2",
+      "actual": "decb5c09740a635ee0211073f7f405fe41bf23c2",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/deliver-w07-c",
+      "expected": "cfbbba907166171489ca149a5ccbd3f4adeade22",
+      "actual": "cfbbba907166171489ca149a5ccbd3f4adeade22",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/deliver-w07-chain",
+      "expected": "59fc8c02242d0063a41a17b294fc0d2763bf9873",
+      "actual": "59fc8c02242d0063a41a17b294fc0d2763bf9873",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/deliver-w07-d",
+      "expected": "59fc8c02242d0063a41a17b294fc0d2763bf9873",
+      "actual": "59fc8c02242d0063a41a17b294fc0d2763bf9873",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/A-W09-resume",
+      "expected": "bb20e21b43ecb440067162d15dd11b618c145476",
+      "actual": "bb20e21b43ecb440067162d15dd11b618c145476",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/B-W09",
+      "expected": "5031b139c0db76a97906a80cd2a0cbb0bff9b849",
+      "actual": "5031b139c0db76a97906a80cd2a0cbb0bff9b849",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/B-W10",
+      "expected": "3bbe4103d1ff42d678aba64e39cb54e0c3215df5",
+      "actual": "3bbe4103d1ff42d678aba64e39cb54e0c3215df5",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/C-W09",
+      "expected": "f5014e6fe42b6c642bddcf15e9f4336fe6681798",
+      "actual": "f5014e6fe42b6c642bddcf15e9f4336fe6681798",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/C-W10",
+      "expected": "8dda1bc0431a7fb58f7c53c51aaee9f3762379af",
+      "actual": "8dda1bc0431a7fb58f7c53c51aaee9f3762379af",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/C-notification-prerequisite-resume",
+      "expected": "96de4b7d32014e9edd12a806c627d2d1a0108f41",
+      "actual": "96de4b7d32014e9edd12a806c627d2d1a0108f41",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/D-W05-offline-terminalization",
+      "expected": "5806ff468070643c3a40f1ce7e483ab85611616e",
+      "actual": "5806ff468070643c3a40f1ce7e483ab85611616e",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/D-W08-notification-routing",
+      "expected": "d5ce7b085719ba10a9c0e9f5a2e53055369af3ff",
+      "actual": "d5ce7b085719ba10a9c0e9f5a2e53055369af3ff",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/D-W09-resume",
+      "expected": "6b13bd3bd0b65ced94bee8d30014b90d6eb8ac44",
+      "actual": "6b13bd3bd0b65ced94bee8d30014b90d6eb8ac44",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/D-driver-mutation-reconciliation",
+      "expected": "d03f25be54657afc6fe64dff69df1c1dd8ee6248",
+      "actual": "d03f25be54657afc6fe64dff69df1c1dd8ee6248",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/W08-A",
+      "expected": "b42fe161cb228295eedd9a4f2e408bacd558894a",
+      "actual": "b42fe161cb228295eedd9a4f2e408bacd558894a",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/delivery/W08-C",
+      "expected": "8640760ec482c25b3694661b14525465f546f715",
+      "actual": "8640760ec482c25b3694661b14525465f546f715",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/integrate-w07-repair",
+      "expected": "1f7a568ac9def3c89be717548a31f9a33a97820b",
+      "actual": "1f7a568ac9def3c89be717548a31f9a33a97820b",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/integrate-w09-resume",
+      "expected": "c41475a6b20b9144f34c40a70d8210d4799442e0",
+      "actual": "c41475a6b20b9144f34c40a70d8210d4799442e0",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/integrate-w10-quality",
+      "expected": "d48ac749c082396ec37d5ef775c1af77e8772def",
+      "actual": "d48ac749c082396ec37d5ef775c1af77e8772def",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/integration/W10",
+      "expected": "dafb640898c3e84fbb7d4d8ee15da393b86dbc0c",
+      "actual": "dafb640898c3e84fbb7d4d8ee15da393b86dbc0c",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/prep/A-W09",
+      "expected": "f821a748d4f1e16fb67adff390c33ff6c9bba6d5",
+      "actual": "f821a748d4f1e16fb67adff390c33ff6c9bba6d5",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/prep/A-W09-fix",
+      "expected": "74cb876dc6a7609ade5e17978589681a6079fdb4",
+      "actual": "74cb876dc6a7609ade5e17978589681a6079fdb4",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/prep/A-W10",
+      "expected": "98dda34532d046347037c78caa8fc434398c33b8",
+      "actual": "98dda34532d046347037c78caa8fc434398c33b8",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/prep/A-W11",
+      "expected": "b30bb650bd01d998e5d7410610a89a822709c72b",
+      "actual": "b30bb650bd01d998e5d7410610a89a822709c72b",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/prep/B-W11",
+      "expected": "f11b75c567930421423bb5a663dbc9d131a8ab24",
+      "actual": "f11b75c567930421423bb5a663dbc9d131a8ab24",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/prep/C-W11",
+      "expected": "e84993b8006ff25c190f78084432af2acb6eba77",
+      "actual": "e84993b8006ff25c190f78084432af2acb6eba77",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/prep/D-W09",
+      "expected": "b312cf32f108c822f24f0ff9a0ba54cbcf836bea",
+      "actual": "b312cf32f108c822f24f0ff9a0ba54cbcf836bea",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/quality/A-W10-on-W09",
+      "expected": "689a4d6ee966e3c7e12cbaee397de2751eae9d0c",
+      "actual": "689a4d6ee966e3c7e12cbaee397de2751eae9d0c",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/quality/D-W10-on-W09",
+      "expected": "97c0bb406b72460a29eb19d3a4926456b092a1f0",
+      "actual": "97c0bb406b72460a29eb19d3a4926456b092a1f0",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/repair-pr59-final-correctness",
+      "expected": "2d079175f1798143f6f79adde90d122a6383b8bf",
+      "actual": "2d079175f1798143f6f79adde90d122a6383b8bf",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/w07-followup-remediation-prep",
+      "expected": "59fc8c02242d0063a41a17b294fc0d2763bf9873",
+      "actual": "59fc8c02242d0063a41a17b294fc0d2763bf9873",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/w09-b-trip-contract",
+      "expected": "c4c4eef843efc1772b9d102012e37e2bbb57b2c2",
+      "actual": "c4c4eef843efc1772b9d102012e37e2bbb57b2c2",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/leader/w09-final-integration",
+      "expected": "c21c573c932ba3bdde571fff3a0dd3045b356e0d",
+      "actual": "c21c573c932ba3bdde571fff3a0dd3045b356e0d",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/main",
+      "expected": "c4cd1275f010a267891947d10bdca5190a95e491",
+      "actual": "c4cd1275f010a267891947d10bdca5190a95e491",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/review/w07-followup-remediation",
+      "expected": "38dfe4a9e8bb8cd66b579ccf24d57101626cb17a",
+      "actual": "38dfe4a9e8bb8cd66b579ccf24d57101626cb17a",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/heads/review/w07-followup-remediation-v2",
+      "expected": "93fbaf7fa7a23e6f11d24660a11490a743a1f058",
+      "actual": "93fbaf7fa7a23e6f11d24660a11490a743a1f058",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/HEAD",
+      "expected": "7042c6d04e2da56bcc7b7c39654eefc917a0a6bf",
+      "actual": "7042c6d04e2da56bcc7b7c39654eefc917a0a6bf",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/build/D-android-r8-release-optimization",
+      "expected": "980997d18fc47081bcbfcb1115eeabdd8ac65b01",
+      "actual": "980997d18fc47081bcbfcb1115eeabdd8ac65b01",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/A-W09-trip-outbox",
+      "expected": "84f15f39535a3e434e165e8ed3e0c0de15061594",
+      "actual": "84f15f39535a3e434e165e8ed3e0c0de15061594",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/A-W10-persisted-saga",
+      "expected": "f1a0052da333d98fbac0664cf62998ae50fc10c1",
+      "actual": "f1a0052da333d98fbac0664cf62998ae50fc10c1",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/A-W11-ride-rescue",
+      "expected": "d850ff16f60e767497b62f7d0150ec8f90f7f952",
+      "actual": "d850ff16f60e767497b62f7d0150ec8f90f7f952",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/B-W09-driver-matching-outbox",
+      "expected": "68451b3c184e65785f2f51b99b7ee56f1023cbe7",
+      "actual": "68451b3c184e65785f2f51b99b7ee56f1023cbe7",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/B-W10-driver-lifecycle",
+      "expected": "5ef8424c5895776b854c6d649541ac7155059440",
+      "actual": "5ef8424c5895776b854c6d649541ac7155059440",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/B-W11-fault-rescue",
+      "expected": "806de172d87062ca4f7c3cd07bb5bc3c3020986c",
+      "actual": "806de172d87062ca4f7c3cd07bb5bc3c3020986c",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/C-W09-consumer-dedup",
+      "expected": "604f23f6fbc94fad598c1474ad043dbeec054bfa",
+      "actual": "604f23f6fbc94fad598c1474ad043dbeec054bfa",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/C-W10-payment-outbox",
+      "expected": "2d2b9092be4d0f1e9781332a74e8bbbfccc5d06f",
+      "actual": "2d2b9092be4d0f1e9781332a74e8bbbfccc5d06f",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/C-W11-notification-faults",
+      "expected": "2c95cf279554dc865c71f6d2708fa46960df06f8",
+      "actual": "2c95cf279554dc865c71f6d2708fa46960df06f8",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/D-W08-safe-notification-routing",
+      "expected": "c18869533b440431de59229b109a895b6022e1a3",
+      "actual": "c18869533b440431de59229b109a895b6022e1a3",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/D-W09-process-recovery",
+      "expected": "a8f013ca84110ab4a9c79737dff8e7c7c114b9e2",
+      "actual": "a8f013ca84110ab4a9c79737dff8e7c7c114b9e2",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/D-W10-trip-lifecycle",
+      "expected": "04238f799b04ce4dbc0e2d5979b35963658b998b",
+      "actual": "04238f799b04ce4dbc0e2d5979b35963658b998b",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/feature/D-W11-ride-rescue",
+      "expected": "f1d89debec33d43d84e11ae0d1ca15a8d2112370",
+      "actual": "f1d89debec33d43d84e11ae0d1ca15a8d2112370",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/fix/D-W05-W07-mutation-reconciliation",
+      "expected": "609c8835daea95640c4500be429c27892b46c23e",
+      "actual": "609c8835daea95640c4500be429c27892b46c23e",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/fix/D-W05-durable-offline-terminalization",
+      "expected": "1583a02dc33462b50f22d1ab07110cb32f1aa51f",
+      "actual": "1583a02dc33462b50f22d1ab07110cb32f1aa51f",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/fix/D-driver-permission-instrumentation-fixture",
+      "expected": "126125200856e91e0eb070aec8b2f267660cd226",
+      "actual": "126125200856e91e0eb070aec8b2f267660cd226",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/delivery/A-W09-resume",
+      "expected": "bb20e21b43ecb440067162d15dd11b618c145476",
+      "actual": "bb20e21b43ecb440067162d15dd11b618c145476",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/delivery/B-W09",
+      "expected": "5031b139c0db76a97906a80cd2a0cbb0bff9b849",
+      "actual": "5031b139c0db76a97906a80cd2a0cbb0bff9b849",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/delivery/B-W10",
+      "expected": "3bbe4103d1ff42d678aba64e39cb54e0c3215df5",
+      "actual": "3bbe4103d1ff42d678aba64e39cb54e0c3215df5",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/delivery/C-W09",
+      "expected": "f5014e6fe42b6c642bddcf15e9f4336fe6681798",
+      "actual": "f5014e6fe42b6c642bddcf15e9f4336fe6681798",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/delivery/C-W10",
+      "expected": "8dda1bc0431a7fb58f7c53c51aaee9f3762379af",
+      "actual": "8dda1bc0431a7fb58f7c53c51aaee9f3762379af",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/delivery/C-notification-prerequisite-resume",
+      "expected": "96de4b7d32014e9edd12a806c627d2d1a0108f41",
+      "actual": "96de4b7d32014e9edd12a806c627d2d1a0108f41",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/delivery/D-W05-offline-terminalization",
+      "expected": "5806ff468070643c3a40f1ce7e483ab85611616e",
+      "actual": "5806ff468070643c3a40f1ce7e483ab85611616e",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/delivery/D-W08-notification-routing",
+      "expected": "d5ce7b085719ba10a9c0e9f5a2e53055369af3ff",
+      "actual": "d5ce7b085719ba10a9c0e9f5a2e53055369af3ff",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/delivery/D-W09-resume",
+      "expected": "6b13bd3bd0b65ced94bee8d30014b90d6eb8ac44",
+      "actual": "6b13bd3bd0b65ced94bee8d30014b90d6eb8ac44",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/delivery/D-driver-mutation-reconciliation",
+      "expected": "d03f25be54657afc6fe64dff69df1c1dd8ee6248",
+      "actual": "d03f25be54657afc6fe64dff69df1c1dd8ee6248",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/prep/A-W09-fix",
+      "expected": "74cb876dc6a7609ade5e17978589681a6079fdb4",
+      "actual": "74cb876dc6a7609ade5e17978589681a6079fdb4",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/prep/A-W10",
+      "expected": "98dda34532d046347037c78caa8fc434398c33b8",
+      "actual": "98dda34532d046347037c78caa8fc434398c33b8",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/prep/A-W11",
+      "expected": "b30bb650bd01d998e5d7410610a89a822709c72b",
+      "actual": "b30bb650bd01d998e5d7410610a89a822709c72b",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/prep/B-W11",
+      "expected": "f11b75c567930421423bb5a663dbc9d131a8ab24",
+      "actual": "f11b75c567930421423bb5a663dbc9d131a8ab24",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/prep/C-W11",
+      "expected": "e84993b8006ff25c190f78084432af2acb6eba77",
+      "actual": "e84993b8006ff25c190f78084432af2acb6eba77",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/prep/D-W09",
+      "expected": "b312cf32f108c822f24f0ff9a0ba54cbcf836bea",
+      "actual": "b312cf32f108c822f24f0ff9a0ba54cbcf836bea",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/leader/w09-b-trip-contract",
+      "expected": "c4c4eef843efc1772b9d102012e37e2bbb57b2c2",
+      "actual": "c4c4eef843efc1772b9d102012e37e2bbb57b2c2",
+      "unchanged": true
+    },
+    {
+      "ref": "refs/remotes/origin/main",
+      "expected": "7042c6d04e2da56bcc7b7c39654eefc917a0a6bf",
+      "actual": "7042c6d04e2da56bcc7b7c39654eefc917a0a6bf",
+      "unchanged": true
+    }
+  ],
+  "otherWorktrees": [
+    {
+      "path": "D:/ride-hailing-dispatch-platform",
+      "head": "ec562ea75ba964ae2306f03e85d981f583fd24db",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/rh-worktrees/w10-80",
+      "head": "9d6a4e2b4e23d5d3d77da92f7e110dc071b6b120",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/rh-worktrees/w10-81",
+      "head": "7a2b1f085bae67d8b38fa162d2dd77531db779e0",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/rh-worktrees/w10-82",
+      "head": "89cbf1170f7782f45cba9bf73102a0f2fc42c6b7",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/rh-worktrees/w10-83",
+      "head": "ffd96639ccae074f2a93be344ed2bcf8f44a5650",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-delivery-a-w09-resume",
+      "head": "bb20e21b43ecb440067162d15dd11b618c145476",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-delivery-b-w10",
+      "head": "3bbe4103d1ff42d678aba64e39cb54e0c3215df5",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-delivery-c-w10",
+      "head": "8dda1bc0431a7fb58f7c53c51aaee9f3762379af",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-delivery-d-w05-offline",
+      "head": "5806ff468070643c3a40f1ce7e483ab85611616e",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-delivery-d-w08-notification",
+      "head": "d5ce7b085719ba10a9c0e9f5a2e53055369af3ff",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-delivery-d-w09-resume",
+      "head": "6b13bd3bd0b65ced94bee8d30014b90d6eb8ac44",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-platform-delivery-b-w09",
+      "head": "5031b139c0db76a97906a80cd2a0cbb0bff9b849",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-platform-delivery-c-w09",
+      "head": "f5014e6fe42b6c642bddcf15e9f4336fe6681798",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-platform-delivery-d-mutation",
+      "head": "d03f25be54657afc6fe64dff69df1c1dd8ee6248",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-platform-integrate-w07-repair",
+      "head": "1f7a568ac9def3c89be717548a31f9a33a97820b",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-platform-pr59-final-correctness",
+      "head": "2d079175f1798143f6f79adde90d122a6383b8bf",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-platform-w07-audit/source-b",
+      "head": "ec562ea75ba964ae2306f03e85d981f583fd24db",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-platform-w07-delivery",
+      "head": "59fc8c02242d0063a41a17b294fc0d2763bf9873",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-platform-w07-followup-remediation",
+      "head": "93fbaf7fa7a23e6f11d24660a11490a743a1f058",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-platform-w08-a-delivery",
+      "head": "b42fe161cb228295eedd9a4f2e408bacd558894a",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-platform-w08-c-delivery",
+      "head": "8640760ec482c25b3694661b14525465f546f715",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-W10",
+      "head": "ad28e7bb29ad87bee6e01fe32dc5d1543a8a25ee",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-W10-checkpoint",
+      "head": "5ef8424c5895776b854c6d649541ac7155059440",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-W11",
+      "head": "806de172d87062ca4f7c3cd07bb5bc3c3020986c",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-W8",
+      "head": "ff546921d41542f900b2d0cadadbc988d49c45c2",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-W9",
+      "head": "68451b3c184e65785f2f51b99b7ee56f1023cbe7",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-W9-ci-repair",
+      "head": "68451b3c184e65785f2f51b99b7ee56f1023cbe7",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-dispatch-W9-relay",
+      "head": "ad28e7bb29ad87bee6e01fe32dc5d1543a8a25ee",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-final-merge-77",
+      "head": "33493901fac29d907d065f0fa5fdd68ac4b3dc35",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-final-merge-78",
+      "head": "33493901fac29d907d065f0fa5fdd68ac4b3dc35",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-final-merge-79",
+      "head": "d5638c6354a703dd7f3437a35142c5b841186909",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-integrate-w09-resume",
+      "head": "c41475a6b20b9144f34c40a70d8210d4799442e0",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-integration-w10",
+      "head": "dafb640898c3e84fbb7d4d8ee15da393b86dbc0c",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-leader-w09-contract",
+      "head": "c4c4eef843efc1772b9d102012e37e2bbb57b2c2",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-notification-prerequisite-resume",
+      "head": "96de4b7d32014e9edd12a806c627d2d1a0108f41",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-prep-a-w09",
+      "head": "f821a748d4f1e16fb67adff390c33ff6c9bba6d5",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-prep-a-w09-fix",
+      "head": "74cb876dc6a7609ade5e17978589681a6079fdb4",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-prep-a-w10",
+      "head": "98dda34532d046347037c78caa8fc434398c33b8",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-prep-a-w11",
+      "head": "b30bb650bd01d998e5d7410610a89a822709c72b",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-prep-b-w11",
+      "head": "f11b75c567930421423bb5a663dbc9d131a8ab24",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-prep-c-w11",
+      "head": "e84993b8006ff25c190f78084432af2acb6eba77",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-prep-d-w09",
+      "head": "b312cf32f108c822f24f0ff9a0ba54cbcf836bea",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-source-a-w09",
+      "head": "84f15f39535a3e434e165e8ed3e0c0de15061594",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-w09-final-integration",
+      "head": "c21c573c932ba3bdde571fff3a0dd3045b356e0d",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    },
+    {
+      "path": "D:/ride-hailing-w10-quality",
+      "head": "d48ac749c082396ec37d5ef775c1af77e8772def",
+      "headUnchanged": true,
+      "dirtyUnchanged": true
+    }
+  ],
+  "memberReplayAuthors": [
+    {
+      "original": "ef0ac3072d4c0639ff0af1f0c71707fd9584dafc",
+      "replay": "f802a18ced6cb77d9c2618c71e60d050fbc6dfa3",
+      "originalAuthor": "vitquaybarking|leanhviet2005@gmail.com|2026-10-25T11:08:04+07:00",
+      "replayAuthor": "vitquaybarking|leanhviet2005@gmail.com|2026-10-25T11:08:04+07:00",
+      "authorPreserved": true,
+      "ancestor": true
+    },
+    {
+      "original": "248f6234feb59605426ac51aafc1e506c3c55ed7",
+      "replay": "978ff8719dff5baa18448295494fd22075c9736f",
+      "originalAuthor": "vitquaybarking|leanhviet2005@gmail.com|2026-10-25T11:21:29+07:00",
+      "replayAuthor": "vitquaybarking|leanhviet2005@gmail.com|2026-10-25T11:21:29+07:00",
+      "authorPreserved": true,
+      "ancestor": true
+    },
+    {
+      "original": "f3c7fbbf215bec56f2a9afe8e72763d2eafa7a70",
+      "replay": "8b406621cc707bd2de55c5b5698c427ca4052c62",
+      "originalAuthor": "vitquaybarking|leanhviet2005@gmail.com|2026-10-25T11:28:08+07:00",
+      "replayAuthor": "vitquaybarking|leanhviet2005@gmail.com|2026-10-25T11:28:08+07:00",
+      "authorPreserved": true,
+      "ancestor": true
+    },
+    {
+      "original": "f1a0052da333d98fbac0664cf62998ae50fc10c1",
+      "replay": "689a4d6ee966e3c7e12cbaee397de2751eae9d0c",
+      "originalAuthor": "vitquaybarking|leanhviet2005@gmail.com|2026-10-25T11:33:18+07:00",
+      "replayAuthor": "vitquaybarking|leanhviet2005@gmail.com|2026-10-25T11:33:18+07:00",
+      "authorPreserved": true,
+      "ancestor": true
+    },
+    {
+      "original": "8160cafea3bb4f236eb583f77f0b6765c89ccb1f",
+      "replay": "1af06059078fbd4e4416597d1a3bc582a7137c63",
+      "originalAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T17:05:08+07:00",
+      "replayAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T17:05:08+07:00",
+      "authorPreserved": true,
+      "ancestor": true
+    },
+    {
+      "original": "3efa3f76e9ed0b77794bf836571d514f58e07f1d",
+      "replay": "4f395e945b633866f02032ef0e40838f3d6c35e9",
+      "originalAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T17:05:13+07:00",
+      "replayAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T17:05:13+07:00",
+      "authorPreserved": true,
+      "ancestor": true
+    },
+    {
+      "original": "b37bab773a2e47c457d4b9e1b8967f5b33e513bc",
+      "replay": "397d63d2c71db7bfcb7644d15828f68a742c51d2",
+      "originalAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T17:05:17+07:00",
+      "replayAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T17:05:17+07:00",
+      "authorPreserved": true,
+      "ancestor": true
+    },
+    {
+      "original": "7aa36e26f59f7511ab4c1b672ca35b627cd09de7",
+      "replay": "9d373901cd1c4bf40df0102c3566d1fdc14b3a6c",
+      "originalAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T17:05:21+07:00",
+      "replayAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T17:05:21+07:00",
+      "authorPreserved": true,
+      "ancestor": true
+    },
+    {
+      "original": "c4bd0bb5f7af9ec57eef4e32e3bc5d27942de703",
+      "replay": "506ccb64e809bcdf987b49f2e867a614d756c1b0",
+      "originalAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T17:24:59+07:00",
+      "replayAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T17:24:59+07:00",
+      "authorPreserved": true,
+      "ancestor": true
+    },
+    {
+      "original": "04238f799b04ce4dbc0e2d5979b35963658b998b",
+      "replay": "97c0bb406b72460a29eb19d3a4926456b092a1f0",
+      "originalAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T18:40:24+07:00",
+      "replayAuthor": "giaback|dlbach2005@gmail.com|2026-10-25T18:40:24+07:00",
+      "authorPreserved": true,
+      "ancestor": true
+    }
+  ],
+  "inheritedLeaderCorrections": [
+    {
+      "sha": "17e769fb6bea1395a39e911c03d039241b7eefe6",
+      "author": "Khahn_nh",
+      "date": "2026-10-26T22:26:38+07:00",
+      "subject": "fix(trip): reconcile canonical reservation release with saga compensation",
+      "ancestor": true
+    },
+    {
+      "sha": "e010dfce2a3db4b206f928f71fafeaa85a62aa94",
+      "author": "Khahn_nh",
+      "date": "2026-10-26T22:29:44+07:00",
+      "subject": "fix(trip): reuse cleanup payment identity across saga transports",
+      "ancestor": true
+    },
+    {
+      "sha": "f092060b4a29290614f0a062cffc375654c60a02",
+      "author": "Khahn_nh",
+      "date": "2026-10-26T22:29:44+07:00",
+      "subject": "fix(android): retain offline uncertainty before leaving driver trip",
+      "ancestor": true
+    },
+    {
+      "sha": "90e52b0547604c41fad269fdb8da5a0414ed8ecf",
+      "author": "Khahn_nh",
+      "date": "2026-10-26T22:35:29+07:00",
+      "subject": "fix(trip): reconcile legacy saga and durable cleanup recovery",
+      "ancestor": true
+    },
+    {
+      "sha": "c37c516c7e6b4a0afd205543095947c0d338912f",
+      "author": "Khahn_nh",
+      "date": "2026-10-26T22:42:32+07:00",
+      "subject": "fix(android): await server payment projection before reporting receipt state",
+      "ancestor": true
+    },
+    {
+      "sha": "0c9df82125b3903863eb6cf28402fafd265f59ca",
+      "author": "Khahn_nh",
+      "date": "2026-10-26T22:49:25+07:00",
+      "subject": "fix(android): reconcile offline uncertainty with driver authority",
+      "ancestor": true
+    }
+  ],
+  "deliveredW10": [
+    {
+      "ref": "leader/delivery/B-W10",
+      "sha": "3bbe4103d1ff42d678aba64e39cb54e0c3215df5",
+      "onMain": true
+    },
+    {
+      "ref": "leader/delivery/C-W10",
+      "sha": "8dda1bc0431a7fb58f7c53c51aaee9f3762379af",
+      "onMain": true
+    }
+  ],
+  "implementationHead": "9e67dc3d4f8e72066c11f5afc81b50d41370038a",
+  "verifiedAt": "2026-10-27T02:57:19.187Z"
+}

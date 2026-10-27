@@ -57,7 +57,8 @@ object DataModule {
         )
     }
 
-    fun createTripRepository(config: TransportConfig): TripRepository {
+    fun createTripRepository(config: TransportConfig,
+        sessionProvider: dev.ridehailing.mobile.domain.auth.SessionProvider? = null): TripRepository {
         // Only permit fixtures in explicit debug mode when configured (docs/05D §7.2 D-W03-06).
         // Release builds strictly require real repository wiring (ARCH-RH-004).
         return if (config.isDebug && config.useFixtures) {
@@ -66,7 +67,11 @@ object DataModule {
             val okHttpClient = HttpClientFactory.createOkHttpClient(config)
             val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
             val tripApi = retrofit.create(TripApiService::class.java)
-            RealTripRepository(tripApi)
+            RealTripRepository(tripApi) {
+                val state = sessionProvider?.getSessionState()
+                state is dev.ridehailing.mobile.domain.auth.SessionState.Authenticated &&
+                    state.role == dev.ridehailing.mobile.domain.auth.UserRole.DRIVER
+            }
         }
     }
 

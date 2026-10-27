@@ -95,15 +95,17 @@ Apply the Trip EF migration chain before enabling `Cleanup:Enabled`; configure
 `ConnectionStrings:TripDatabase`. Executor settings and defaults live in
 `TripCleanupExecutorOptions` in the linked source.
 
-HTTP adapters are **Development-only**: `Cleanup:DriverBaseUrl` targets Driver's
+Legacy cleanup HTTP adapters are **Development-only**: `Cleanup:DriverBaseUrl` targets Driver's
 Development-only `/internal/driver/release`, requiring an authenticated
 `CleanupExecutor` role and `Cleanup:DriverBearerToken`; `Cleanup:PaymentBaseUrl`
 targets the existing Development Payment simulator operation/reconcile routes.
-No token issuer or credential is supplied by this implementation. In Production,
-neither adapter nor the Driver release route is registered; obligations stay pending.
-Approved production service identity, Driver release transport and Payment
-void/reconcile interfaces remain dependencies. Development integration tests prove
-owned database effects, not a production cleanup path.
+The approved hybrid Driver adapter is registered when `DriverAuthority:BaseUrl` and
+`DriverAuthority:BearerToken` are configured. It records an immutable versioned request before
+calling the TripService-only Driver release route and reuses the same operation after uncertainty.
+Its [configuration and recovery contract](backend/src/Services/Trip/README.md#guarded-runtime-integration)
+is described in the linked service guide. No token issuer or credential is supplied.
+Missing production configuration leaves obligations pending. Payment's legacy HTTP void adapter
+remains Development-only; Saga Payment commands/results use the existing durable broker path.
 
 Retryable and unknown outcomes wait `Cleanup:RetryDelaySeconds` between attempts.
 `Cleanup:MaxAttempts` bounds automatic dispatch, including expired crash leases.

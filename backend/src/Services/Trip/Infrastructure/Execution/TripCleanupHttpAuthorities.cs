@@ -72,7 +72,7 @@ public sealed class HttpPaymentVoidAuthority(HttpClient httpClient) : IPaymentVo
     public const string CleanupVoidProviderMode = "Success";
 
     public static string DeriveVoidOperationKey(string authorizationOperationKey) =>
-        $"{authorizationOperationKey}.void";
+        Trip.Application.TripWorkflow.VoidOperationKey(authorizationOperationKey);
 
     public async Task<PaymentVoidVerdict> VoidAsync(
         PaymentVoidInvocation invocation, CancellationToken cancellationToken)
@@ -120,7 +120,7 @@ public sealed class HttpPaymentVoidAuthority(HttpClient httpClient) : IPaymentVo
         using var reconcile = await httpClient.GetAsync(
             $"dev/payment/operations/{Uri.EscapeDataString(voidOperationKey)}/reconcile", cancellationToken);
         if (!reconcile.IsSuccessStatusCode)
-            return new PaymentVoidVerdict.Unknown($"Reconcile of {voidOperationKey} unavailable ({(int)reconcile.StatusCode}).");
+            return new PaymentVoidVerdict.Unknown($"Payment reconciliation unavailable ({(int)reconcile.StatusCode}).");
         var reconciled = await reconcile.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, cancellationToken);
         var outcome = reconciled.GetPropertyOrDefault("outcome");
         return outcome switch
