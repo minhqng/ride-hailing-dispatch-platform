@@ -155,9 +155,14 @@ class FixtureTripRepositoryLifecycleTest {
     }
 
     @Test
-    fun `RealTripRepository safely returns infrastructure unready for unpublished endpoints`() = runTest {
+    fun `RealTripRepository preserves unknown outcome when authority is unavailable`() = runTest {
         // Construct RealTripRepository with mock service
         val mockService = object : dev.ridehailing.mobile.data.remote.api.TripApiService {
+            override suspend fun getCurrentDriverTrip() = getDriverTripById("trip-1")
+            override suspend fun getDriverTripById(tripId: String): retrofit2.Response<dev.ridehailing.mobile.data.remote.dto.TripSnapshotDto> =
+                retrofit2.Response.error(503, okhttp3.ResponseBody.create(null, "{\"code\":\"UNKNOWN_OUTCOME\",\"message\":\"Refetch Trip\",\"retryDirective\":\"RECONCILE_EXISTING\"}"))
+            override suspend fun startDriverTrip(tripId: String, body: dev.ridehailing.mobile.data.remote.api.DriverTripCommandDto) = getDriverTripById(tripId)
+            override suspend fun completeDriverTrip(tripId: String, body: dev.ridehailing.mobile.data.remote.api.DriverTripCommandDto) = getDriverTripById(tripId)
             override suspend fun cancelTrip(tripId: String, body: dev.ridehailing.mobile.data.remote.api.CancelTripRequestDto) = throw NotImplementedError()
             override suspend fun getActiveTrip() = throw NotImplementedError()
             override suspend fun getTripById(tripId: String) = throw NotImplementedError()
@@ -169,13 +174,13 @@ class FixtureTripRepositoryLifecycleTest {
         assertTrue(startResult.isFailure)
         val startErr = startResult.exceptionOrNull() as? AppErrorException
         assertNotNull(startErr)
-        assertTrue(startErr!!.error is AppError.Terminal)
+        assertTrue(startErr!!.error is AppError.UnknownOutcome)
 
         val completeResult = realRepo.completeTrip("trip-1", 1L, "driver-1", "res-1")
         assertTrue(completeResult.isFailure)
         val completeErr = completeResult.exceptionOrNull() as? AppErrorException
         assertNotNull(completeErr)
-        assertTrue(completeErr!!.error is AppError.Terminal)
+        assertTrue(completeErr!!.error is AppError.UnknownOutcome)
     }
 }
 

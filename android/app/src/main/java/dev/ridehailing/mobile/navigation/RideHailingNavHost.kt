@@ -200,7 +200,8 @@ fun RideHailingNavHost(
                         tripId = tripId,
                         tripRepository = container.tripRepository,
                         driverRepository = container.driverRepository,
-                        trackingCoordinator = trackingCoordinator
+                        trackingCoordinator = trackingCoordinator,
+                        sessionGrants = container.driverSessionGrants
                     )
                 )
             },

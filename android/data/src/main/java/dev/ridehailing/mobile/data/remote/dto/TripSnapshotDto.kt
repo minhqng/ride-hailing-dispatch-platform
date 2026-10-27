@@ -53,7 +53,8 @@ data class TripSnapshotDto(
     val createdAt: String,
     val lastUpdatedAt: String,
     val matchingStage: String? = null,
-    val matchingStatus: String? = null
+    val matchingStatus: String? = null,
+    val paymentStatus: String? = null
 ) {
     /**
      * Resolves the active fare object regardless of whether wire uses A-W04 'fare'

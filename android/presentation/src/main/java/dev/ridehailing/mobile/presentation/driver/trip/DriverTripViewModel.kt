@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.ensureActive
 
 /**
  * State holder and ViewModel for Driver Trip execution lifecycle (D-W10-01 through D-W10-10).
@@ -40,7 +42,8 @@ class DriverTripViewModel(
     reservationId: String = "",
     private val tripRepository: TripRepository,
     private val driverRepository: DriverRepository? = null,
-    private val trackingCoordinator: DriverTrackingCoordinator? = null
+    private val trackingCoordinator: DriverTrackingCoordinator? = null,
+    private val sessionGrants: dev.ridehailing.mobile.domain.driver.DriverSessionGrants? = null
 ) : ViewModel() {
 
     var driverId: String = driverId
@@ -54,9 +57,12 @@ class DriverTripViewModel(
     private var currentPickupVerification: PickupVerificationState = PickupVerificationState.Unverified
     private var lastKnownSnapshot: TripSnapshot? = null
     private var isMutating: Boolean = false
+    @Volatile private var sessionInvalidated = false
+    private var removeInvalidationListener: (() -> Unit)? = null
 
     val canStartTrip: Boolean
         get() {
+            if (sessionInvalidated) return false
             val snapshot = lastKnownSnapshot ?: return false
             return TripStartGuard.canStart(
                 trip = snapshot,
@@ -67,6 +73,13 @@ class DriverTripViewModel(
         }
 
     init {
+        removeInvalidationListener = sessionGrants?.addInvalidationListener {
+            sessionInvalidated = true
+            currentPickupVerification = PickupVerificationState.Unverified
+            lastKnownSnapshot = null
+            viewModelScope.coroutineContext.cancelChildren()
+            _uiState.value = DriverTripUiState.Error("Session changed. Sign in and refresh your current Trip.")
+        }
         loadTrip()
         observeTrackingState()
     }
@@ -96,6 +109,7 @@ class DriverTripViewModel(
     private suspend fun resolveDriverIdentity(trip: TripSnapshot? = null) {
         if (driverId.isBlank() && driverRepository != null) {
             val state = driverRepository.getDriverState().getOrNull()
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             if (state != null) {
                 driverId = state.driverId
                 if (reservationId.isBlank()) {
@@ -112,13 +126,13 @@ class DriverTripViewModel(
     }
 
     private fun loadTrip() {
-        if (isMutating) return
+        if (sessionInvalidated || isMutating) return
         isMutating = true
         _uiState.value = DriverTripUiState.Loading
         viewModelScope.launch {
             try {
                 resolveDriverIdentity()
-                tripRepository.getTripById(tripId).fold(
+                tripRepository.getDriverTripById(tripId).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
                     onSuccess = { snapshot ->
                         if (snapshot == null) {
                             _uiState.value = DriverTripUiState.Error("Active trip not found on dispatch authority.")
@@ -129,7 +143,8 @@ class DriverTripViewModel(
                         }
                     },
                     onFailure = { error ->
-                        _uiState.value = DriverTripUiState.Error(error.message ?: "Failed to load trip state.")
+                        _uiState.value = DriverTripUiState.Error(error.message ?: "Failed to load trip state.",
+                            lastKnownTrip = lastKnownSnapshot?.let { DriverTripUiState.ActiveDriverTripInfo.fromDomain(it) })
                     }
                 )
             } finally {
@@ -157,7 +172,7 @@ class DriverTripViewModel(
                     driverId = driverId,
                     reservationId = reservationId,
                     pickupChallengeId = challengeId
-                ).fold(
+                ).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
                     onSuccess = { updated ->
                         lastKnownSnapshot = updated
                         mapSnapshotToUiState(updated)
@@ -174,7 +189,7 @@ class DriverTripViewModel(
 
     fun completeRide() {
         val snapshot = lastKnownSnapshot ?: return
-        if (isMutating || snapshot.state != "IN_PROGRESS") return
+        if (sessionInvalidated || isMutating || snapshot.state != "IN_PROGRESS") return
         isMutating = true
 
         _uiState.value = DriverTripUiState.Completing(
@@ -188,7 +203,7 @@ class DriverTripViewModel(
                     expectedVersion = snapshot.statusVersion,
                     driverId = driverId,
                     reservationId = reservationId
-                ).fold(
+                ).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
                     onSuccess = { updated ->
                         lastKnownSnapshot = updated
                         mapSnapshotToUiState(updated)
@@ -204,7 +219,7 @@ class DriverTripViewModel(
     }
 
     private fun reconcileUnknown() {
-        if (isMutating) return
+        if (sessionInvalidated || isMutating) return
         val pendingAction = (_uiState.value as? DriverTripUiState.UnknownOutcome)?.pendingAction
         isMutating = true
         _uiState.value = DriverTripUiState.Loading
@@ -212,6 +227,7 @@ class DriverTripViewModel(
             try {
                 if (pendingAction == "GO_OFFLINE") {
                     val driverResult = driverRepository?.getDriverState()
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     if (driverResult == null) {
                         _uiState.value = DriverTripUiState.Error("Driver authority is unavailable.")
                         return@launch
@@ -224,7 +240,7 @@ class DriverTripViewModel(
                 }
                 resolveDriverIdentity()
                 // Reconcile by reading canonical state, NEVER by blindly re-issuing mutations (docs/01 §6.13)
-                tripRepository.getTripById(tripId).fold(
+                tripRepository.getDriverTripById(tripId).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
                     onSuccess = { snapshot ->
                         if (snapshot != null) {
                             resolveDriverIdentity(snapshot)
@@ -258,7 +274,7 @@ class DriverTripViewModel(
     }
 
     fun driverGoOffline(onComplete: () -> Unit = {}) {
-        if (isMutating) return
+        if (sessionInvalidated || isMutating) return
         isMutating = true
         // Synchronously stop tracking to prevent leaking FGS/location updates during navigation
         trackingCoordinator?.stopTracking()
@@ -269,7 +285,7 @@ class DriverTripViewModel(
                     _uiState.value = DriverTripUiState.Error("Driver authority is unavailable.")
                     return@launch
                 }
-                repository.goOffline().fold(
+                repository.goOffline().also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
                     onSuccess = { state ->
                         if (state.status == DriverStatus.OFFLINE) {
                             onComplete()
@@ -304,7 +320,7 @@ class DriverTripViewModel(
             }
             else -> {
                 _uiState.value = DriverTripUiState.Error(
-                    message = error.message ?: "Operation failed. Please try again."
+                    message = error.message ?: "Operation failed. Please try again.", lastKnownTrip = lastTrip
                 )
             }
         }
@@ -334,9 +350,8 @@ class DriverTripViewModel(
                 )
             }
             "COMPLETED" -> {
-                // The Trip snapshot has authorization evidence only. Until the
-                // backend supplies a capture/receipt projection, settlement is unknown.
-                val paymentState: PaymentReceiptState = PaymentReceiptState.Unavailable
+                // Render only the server-owned safe Payment projection.
+                val paymentState: PaymentReceiptState = snapshot.paymentReceiptState
                 _uiState.value = DriverTripUiState.Completed(
                     trip = info,
                     paymentState = paymentState,
@@ -358,6 +373,11 @@ class DriverTripViewModel(
         }
     }
 
+    override fun onCleared() {
+        removeInvalidationListener?.invoke()
+        super.onCleared()
+    }
+
     companion object {
         fun provideFactory(
             tripId: String,
@@ -365,7 +385,8 @@ class DriverTripViewModel(
             driverId: String = "",
             reservationId: String = "",
             driverRepository: DriverRepository? = null,
-            trackingCoordinator: DriverTrackingCoordinator? = null
+            trackingCoordinator: DriverTrackingCoordinator? = null,
+            sessionGrants: dev.ridehailing.mobile.domain.driver.DriverSessionGrants? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -375,7 +396,8 @@ class DriverTripViewModel(
                     reservationId = reservationId,
                     tripRepository = tripRepository,
                     driverRepository = driverRepository,
-                    trackingCoordinator = trackingCoordinator
+                    trackingCoordinator = trackingCoordinator,
+                    sessionGrants = sessionGrants
                 ) as T
             }
         }

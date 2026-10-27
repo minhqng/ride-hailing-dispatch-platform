@@ -107,7 +107,8 @@ sealed interface DriverTripUiState {
 
     data class Error(
         val message: String,
-        val canRetry: Boolean = true
+        val canRetry: Boolean = true,
+        val lastKnownTrip: ActiveDriverTripInfo? = null
     ) : DriverTripUiState
 }
 

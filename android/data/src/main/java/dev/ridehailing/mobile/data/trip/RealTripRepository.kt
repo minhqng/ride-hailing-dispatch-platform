@@ -23,7 +23,8 @@ import kotlinx.coroutines.CancellationException
  * failure carries [AppErrorException] so callers branch on typed errors, never message text.
  */
 class RealTripRepository(
-    private val tripApiService: TripApiService
+    private val tripApiService: TripApiService,
+    private val isDriverSession: suspend () -> Boolean = { false }
 ) : TripRepository {
 
     override suspend fun cancelTrip(tripId: String, expectedVersion: Long): Result<TripSnapshot> {
@@ -52,6 +53,7 @@ class RealTripRepository(
     }
 
     override suspend fun getActiveTrip(): Result<TripSnapshot?> {
+        if (isDriverSession()) return getCurrentDriverTrip()
         return try {
             val response = tripApiService.getActiveTrip()
             if (response.isSuccessful) {
@@ -84,6 +86,7 @@ class RealTripRepository(
     }
 
     override suspend fun getTripById(tripId: String): Result<TripSnapshot?> {
+        if (isDriverSession()) return getDriverTripById(tripId)
         return try {
             val response = tripApiService.getTripById(tripId)
             if (response.isSuccessful) {
@@ -169,39 +172,60 @@ class RealTripRepository(
         }
     }
 
-    override suspend fun startTrip(
-        tripId: String,
-        expectedVersion: Long,
-        driverId: String,
-        reservationId: String,
-        pickupChallengeId: String?
-    ): Result<TripSnapshot> {
-        // Upstream dependency status: Member A Trip API in W10 does not publish an HTTP StartTrip route.
-        // Return typed infrastructure unready error without inventing unpublished endpoints.
-        return Result.failure(
-            AppErrorException(
-                AppError.Terminal(
-                    message = "StartTrip endpoint is not yet published by backend authority.",
-                    retryDirective = RetryDirective.DO_NOT_RETRY
-                )
-            )
-        )
-    }
+    override suspend fun getCurrentDriverTrip(): Result<TripSnapshot?> = readDriverTrip(null)
 
-    override suspend fun completeTrip(
-        tripId: String,
-        expectedVersion: Long,
-        driverId: String,
-        reservationId: String
-    ): Result<TripSnapshot> {
-        // Upstream dependency status: Member A Trip API in W10 does not publish an HTTP CompleteTrip route.
-        return Result.failure(
-            AppErrorException(
-                AppError.Terminal(
-                    message = "CompleteTrip endpoint is not yet published by backend authority.",
-                    retryDirective = RetryDirective.DO_NOT_RETRY
-                )
-            )
-        )
+    override suspend fun getDriverTripById(tripId: String): Result<TripSnapshot?> = readDriverTrip(tripId)
+
+    private suspend fun readDriverTrip(tripId: String?): Result<TripSnapshot?> = try {
+        val response = if (tripId == null) tripApiService.getCurrentDriverTrip() else tripApiService.getDriverTripById(tripId)
+        when {
+            response.code() == 404 -> Result.success(null)
+            response.isSuccessful && response.body() != null -> Result.success(TripSnapshotMapper.toDomain(response.body()!!))
+            else -> Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                if (response.isSuccessful) 503 else response.code(), response.errorBody()?.string())))
+        }
+    } catch (e: CancellationException) { throw e
+    } catch (e: IOException) { Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e), e))
+    } catch (e: Exception) { Result.failure(e) }
+
+    override suspend fun startTrip(tripId: String, expectedVersion: Long, driverId: String,
+        reservationId: String, pickupChallengeId: String?): Result<TripSnapshot> =
+        driverCommand(true, tripId, expectedVersion, driverId, reservationId)
+
+    override suspend fun completeTrip(tripId: String, expectedVersion: Long, driverId: String,
+        reservationId: String): Result<TripSnapshot> =
+        driverCommand(false, tripId, expectedVersion, driverId, reservationId)
+
+    private suspend fun driverCommand(start: Boolean, tripId: String, expectedVersion: Long,
+        driverId: String, reservationId: String): Result<TripSnapshot> {
+        return try {
+            // Resolve round from an authorized server read. Replays keep the original
+            // version/reservation identity, including after process recreation.
+            val snapshot = getDriverTripById(tripId).getOrThrow()
+            if (!start && snapshot?.state == "COMPLETED" && snapshot.assignedDriverId == driverId &&
+                snapshot.reservationId == reservationId) return Result.success(snapshot)
+            if (snapshot == null || snapshot.assignedDriverId != driverId || snapshot.reservationId != reservationId ||
+                snapshot.statusVersion != expectedVersion) {
+                return Result.failure(AppErrorException(AppError.Conflict(
+                    message = "Assignment changed. Refresh this Trip.", resourceId = tripId,
+                    retryDirective = RetryDirective.REFRESH_RESOURCE)))
+            }
+            val kind = if (start) "Start" else "Complete"
+            val identity = listOf(kind, tripId, reservationId, expectedVersion.toString()).joinToString("|")
+            val operationId = java.util.UUID.nameUUIDFromBytes(identity.toByteArray(Charsets.UTF_8)).toString()
+            val body = dev.ridehailing.mobile.data.remote.api.DriverTripCommandDto(
+                operationId, reservationId, snapshot.matchingRound, expectedVersion)
+            val response = if (start) tripApiService.startDriverTrip(tripId, body) else tripApiService.completeDriverTrip(tripId, body)
+            if (response.isSuccessful && response.body() != null) {
+                Result.success(TripSnapshotMapper.toDomain(response.body()!!))
+            } else {
+                Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                    if (response.isSuccessful) 503 else response.code(), response.errorBody()?.string(), isMutating = true)))
+            }
+        } catch (e: CancellationException) { throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(AppError.UnknownOutcome(
+                message = "Trip command outcome is unknown. Refetch this Trip.", resourceId = tripId), e))
+        } catch (e: Exception) { Result.failure(e) }
     }
 }
