@@ -143,4 +143,12 @@ class DriverTrackingCoordinator(
         stopTracking()
         _trackingState.value = TrackingState.Error(message)
     }
+
+    /**
+     * Drops the sample retained only for UI. Used when the owning Driver
+     * identity/session ends so a later account can never observe it.
+     */
+    fun clearRetainedState() {
+        _lastSample.value = null
+    }
 }
