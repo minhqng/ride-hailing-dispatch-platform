@@ -1,9 +1,9 @@
-// Gateway foundation host. API edge only — no business aggregate lives here.
-// YARP routing is the planned architecture choice but is NOT configured until
-// the first real Gateway routing task (foundation must not carry unused deps).
+// API edge only: authenticated mobile routes forward to their aggregate owners.
 using System.Diagnostics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Gateway;
+using RideHailing.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 var serviceInstanceId = $"gateway-{Environment.MachineName}-{Guid.NewGuid():N}";
@@ -21,7 +21,11 @@ builder.Services.AddOpenTelemetry()
             tracing.AddOtlpExporter();
     });
 builder.Services.AddHttpClient("trace-sample");
+builder.Services.AddConfiguredRideBearer(builder.Configuration);
+builder.Services.AddHttpClient("MobileProxy").ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 var app = builder.Build();
+app.UseAuthentication();
+app.MapMobileAuthorityRoutes();
 
 var gatewayActivitySource = new ActivitySource("RideHailing.Gateway");
 
