@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../BuildingBlocks/Messaging/Messaging.csproj" />
+    <ProjectReference Include="../../BuildingBlocks/Security/Security.csproj" />
     <!-- W4 executable Redis projection path (derived only, never authority). -->
     <PackageReference Include="StackExchange.Redis" />
     <!-- W6 Driver-owned reservation persistence (EF + Npgsql provider,
