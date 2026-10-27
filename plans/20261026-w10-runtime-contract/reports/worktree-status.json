@@ -1,0 +1,425 @@
+﻿[
+    {
+        "path":  "D:/ride-hailing-dispatch-platform",
+        "head":  "ec562ea75ba964ae2306f03e85d981f583fd24db",
+        "dirty":  [
+                      "?? \"C\\357\\200\\272Usersadmin/\""
+                  ]
+    },
+    {
+        "path":  "D:/rh-worktrees/w10-80",
+        "head":  "9d6a4e2b4e23d5d3d77da92f7e110dc071b6b120",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/rh-worktrees/w10-81",
+        "head":  "7a2b1f085bae67d8b38fa162d2dd77531db779e0",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/rh-worktrees/w10-82",
+        "head":  "89cbf1170f7782f45cba9bf73102a0f2fc42c6b7",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/rh-worktrees/w10-83",
+        "head":  "ffd96639ccae074f2a93be344ed2bcf8f44a5650",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-delivery-a-w09-resume",
+        "head":  "bb20e21b43ecb440067162d15dd11b618c145476",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-delivery-b-w10",
+        "head":  "3bbe4103d1ff42d678aba64e39cb54e0c3215df5",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-delivery-c-w10",
+        "head":  "8dda1bc0431a7fb58f7c53c51aaee9f3762379af",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-delivery-d-w05-offline",
+        "head":  "5806ff468070643c3a40f1ce7e483ab85611616e",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-delivery-d-w08-notification",
+        "head":  "d5ce7b085719ba10a9c0e9f5a2e53055369af3ff",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-delivery-d-w09-resume",
+        "head":  "6b13bd3bd0b65ced94bee8d30014b90d6eb8ac44",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-platform-delivery-b-w09",
+        "head":  "5031b139c0db76a97906a80cd2a0cbb0bff9b849",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-platform-delivery-c-w09",
+        "head":  "f5014e6fe42b6c642bddcf15e9f4336fe6681798",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-platform-delivery-d-mutation",
+        "head":  "d03f25be54657afc6fe64dff69df1c1dd8ee6248",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-platform-integrate-w07-repair",
+        "head":  "1f7a568ac9def3c89be717548a31f9a33a97820b",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-platform-pr59-final-correctness",
+        "head":  "2d079175f1798143f6f79adde90d122a6383b8bf",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-platform-w07-audit/source-b",
+        "head":  "ec562ea75ba964ae2306f03e85d981f583fd24db",
+        "dirty":  [
+                      "?? backend/tests/Matching.Tests/RecoveryListingAuditTests.cs"
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-platform-w07-delivery",
+        "head":  "59fc8c02242d0063a41a17b294fc0d2763bf9873",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-platform-w07-followup-remediation",
+        "head":  "93fbaf7fa7a23e6f11d24660a11490a743a1f058",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-platform-w08-a-delivery",
+        "head":  "b42fe161cb228295eedd9a4f2e408bacd558894a",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-platform-w08-c-delivery",
+        "head":  "8640760ec482c25b3694661b14525465f546f715",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-W10",
+        "head":  "ad28e7bb29ad87bee6e01fe32dc5d1543a8a25ee",
+        "dirty":  [
+                      "M  backend/src/Services/Driver/Api/DriverEndpoints.cs",
+                      "M  backend/src/Services/Driver/Application/DriverLocationIngressService.cs",
+                      "A  backend/src/Services/Driver/Application/DriverTripLifecycleContract.cs",
+                      "A  backend/src/Services/Driver/Application/DriverTripLifecycleService.cs",
+                      "A  backend/src/Services/Driver/Application/MarkTripCompletedService.cs",
+                      "A  backend/src/Services/Driver/Application/MarkTripStartedService.cs",
+                      "M  backend/src/Services/Driver/Application/QueryReservationOutcome.cs",
+                      "M  backend/src/Services/Driver/Application/QueryReservationOutcomeService.cs",
+                      "M  backend/src/Services/Driver/Application/ReleaseDriverService.cs",
+                      "M  backend/src/Services/Driver/Application/ReserveDriverService.cs",
+                      "M  backend/src/Services/Driver/Domain/DriverAggregate.cs",
+                      "M  backend/src/Services/Driver/Infrastructure/Persistence/DriverDbContext.cs",
+                      "M  backend/src/Services/Driver/Infrastructure/Persistence/DriverReservationHistoryRecord.cs",
+                      "A  backend/src/Services/Driver/Infrastructure/Persistence/Migrations/20261023090000_AddDriverTripLifecycle.Designer.cs",
+                      "A  backend/src/Services/Driver/Infrastructure/Persistence/Migrations/20261023090000_AddDriverTripLifecycle.cs",
+                      "M  backend/src/Services/Driver/Infrastructure/Persistence/Migrations/DriverDbContextModelSnapshot.cs",
+                      "M  backend/src/Services/Driver/Infrastructure/RedisProjectionFunction.cs",
+                      "M  backend/src/Services/Driver/Messaging/DriverTransitionEvents.cs",
+                      "M  backend/src/Services/Driver/Program.cs",
+                      "M  backend/src/Services/Driver/README.md",
+                      "A  backend/tests/Driver.Tests/DriverCompensationTests.cs",
+                      "M  backend/tests/Driver.Tests/DriverOutboxDeliveryTests.cs",
+                      "M  backend/tests/Driver.Tests/DriverOutboxDowngradeConcurrencyTests.cs",
+                      "A  backend/tests/Driver.Tests/DriverTripLifecycleTests.cs",
+                      "A  backend/tests/Driver.Tests/DriverTripLocationTests.cs",
+                      "A  backend/tests/Driver.Tests/DriverTripProjectionRedisTests.cs",
+                      "M  backend/tests/Driver.Tests/HistoryMigrationTests.cs",
+                      "M  backend/tests/Driver.Tests/MigrationConcurrencyProbe.cs",
+                      "M  backend/tests/Driver.Tests/ProjectionGuardTests.cs",
+                      "M  backend/tests/Driver.Tests/ReservationDecisionTests.cs"
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-W10-checkpoint",
+        "head":  "5ef8424c5895776b854c6d649541ac7155059440",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-W11",
+        "head":  "806de172d87062ca4f7c3cd07bb5bc3c3020986c",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-W8",
+        "head":  "ff546921d41542f900b2d0cadadbc988d49c45c2",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-W9",
+        "head":  "68451b3c184e65785f2f51b99b7ee56f1023cbe7",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-W9-ci-repair",
+        "head":  "68451b3c184e65785f2f51b99b7ee56f1023cbe7",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-dispatch-W9-relay",
+        "head":  "ad28e7bb29ad87bee6e01fe32dc5d1543a8a25ee",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-final-merge-77",
+        "head":  "33493901fac29d907d065f0fa5fdd68ac4b3dc35",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-final-merge-78",
+        "head":  "33493901fac29d907d065f0fa5fdd68ac4b3dc35",
+        "dirty":  [
+                      "A  backend/src/BuildingBlocks/Messaging.Tests/FaultPointTests.cs",
+                      "A  backend/src/BuildingBlocks/Messaging/FaultPointProvider.cs",
+                      "M  backend/src/BuildingBlocks/Messaging/ManualAckConsumer.cs",
+                      "M  backend/src/BuildingBlocks/Messaging/RetryPolicy.cs",
+                      "M  backend/src/Services/Payment/PaymentMessageHandler.cs",
+                      "M  backend/src/Services/Payment/Persistence/PaymentRepository.cs",
+                      "M  backend/src/Services/Payment/Persistence/payment-schema.sql",
+                      "A  backend/tests/Payment.Tests/PaymentInboxTests.cs",
+                      "A  evidence/member-c/w09-consumers/README.md"
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-final-merge-79",
+        "head":  "d5638c6354a703dd7f3437a35142c5b841186909",
+        "dirty":  [
+                      "M  backend/src/Services/Driver/Application/GoOfflineService.cs",
+                      "M  backend/src/Services/Driver/Application/GoOnlineService.cs",
+                      "M  backend/src/Services/Driver/Application/ReleaseDriverRequest.cs",
+                      "M  backend/src/Services/Driver/Application/ReleaseDriverService.cs",
+                      "M  backend/src/Services/Driver/Application/ReserveDriverRequest.cs",
+                      "M  backend/src/Services/Driver/Application/ReserveDriverService.cs",
+                      "M  backend/src/Services/Driver/Driver.csproj",
+                      "M  backend/src/Services/Driver/Infrastructure/Persistence/DriverDbContext.cs",
+                      "A  backend/src/Services/Driver/Infrastructure/Persistence/DriverOutboxRecord.cs",
+                      "A  backend/src/Services/Driver/Infrastructure/Persistence/DriverOutboxStore.cs",
+                      "A  backend/src/Services/Driver/Infrastructure/Persistence/DriverOutboxWriter.cs",
+                      "M  backend/src/Services/Driver/Infrastructure/Persistence/DriverReservationHistoryRecord.cs",
+                      "A  backend/src/Services/Driver/Infrastructure/Persistence/Migrations/20261022020721_AddDriverOutbox.Designer.cs",
+                      "A  backend/src/Services/Driver/Infrastructure/Persistence/Migrations/20261022020721_AddDriverOutbox.cs",
+                      "M  backend/src/Services/Driver/Infrastructure/Persistence/Migrations/DriverDbContextModelSnapshot.cs",
+                      "A  backend/src/Services/Driver/Messaging/DriverOutboxRelay.cs",
+                      "A  backend/src/Services/Driver/Messaging/DriverOutboxWorker.cs",
+                      "A  backend/src/Services/Driver/Messaging/DriverRelayEligibility.cs",
+                      "A  backend/src/Services/Driver/Messaging/DriverTransitionEvents.cs",
+                      "M  backend/src/Services/Driver/Messaging/README.md",
+                      "M  backend/src/Services/Driver/Program.cs",
+                      "M  backend/src/Services/Driver/README.md",
+                      "A  backend/src/Services/DriverMatchingRelay/IsolatedRelayHealth.cs",
+                      "A  backend/src/Services/DriverMatchingRelay/IsolatedRelayOptions.cs",
+                      "A  backend/src/Services/DriverMatchingRelay/IsolatedRelayPublisher.cs",
+                      "A  backend/src/Services/DriverMatchingRelay/README.md",
+                      "M  backend/src/Services/Matching/Infrastructure/Persistence/MatchingDbContext.cs",
+                      "A  backend/src/Services/Matching/Infrastructure/Persistence/MatchingOutboxStore.cs",
+                      "A  backend/src/Services/Matching/Infrastructure/Persistence/Migrations/20261022020732_AddMatchingOutboxDelivery.Designer.cs",
+                      "A  backend/src/Services/Matching/Infrastructure/Persistence/Migrations/20261022020732_AddMatchingOutboxDelivery.cs",
+                      "M  backend/src/Services/Matching/Infrastructure/Persistence/Migrations/MatchingDbContextModelSnapshot.cs",
+                      "M  backend/src/Services/Matching/Infrastructure/Persistence/ProgressiveMatchingRecords.cs",
+                      "M  backend/src/Services/Matching/Matching.csproj",
+                      "A  backend/src/Services/Matching/Messaging/MatchingOutboxRelay.cs",
+                      "A  backend/src/Services/Matching/Messaging/MatchingOutboxWorker.cs",
+                      "A  backend/src/Services/Matching/Messaging/MatchingRelayEligibility.cs",
+                      "M  backend/src/Services/Matching/Messaging/README.md",
+                      "M  backend/src/Services/Matching/Program.cs",
+                      "M  backend/src/Services/Matching/README.md",
+                      "A  backend/tests/Driver.Tests/DriverOnlineOutboxTests.cs",
+                      "A  backend/tests/Driver.Tests/DriverOutboxAtomicityTests.cs",
+                      "A  backend/tests/Driver.Tests/DriverOutboxDeliveryTests.cs",
+                      "A  backend/tests/Driver.Tests/DriverOutboxDowngradeConcurrencyTests.cs",
+                      "A  backend/tests/Driver.Tests/DriverRequestAbiCompatibilityTests.cs",
+                      "A  backend/tests/Driver.Tests/MigrationConcurrencyProbe.cs",
+                      "M  backend/tests/Driver.Tests/ReservationDecisionTests.cs",
+                      "A  backend/tests/DriverMatching.Integration/BoundedRelayBrokerTests.cs",
+                      "A  backend/tests/DriverMatching.Integration/DriverChildProcess.cs",
+                      "A  backend/tests/DriverMatching.Integration/DriverChildProcessTests.cs",
+                      "M  backend/tests/DriverMatching.Integration/DriverMatching.Integration.csproj",
+                      "A  backend/tests/DriverMatching.Integration/MatchingRelayBrokerTests.cs",
+                      "A  backend/tests/DriverMatching.Integration/OutboxConsumerGateTests.cs",
+                      "A  backend/tests/DriverMatching.Integration/RelayAckProxy.cs",
+                      "A  backend/tests/DriverMatching.Integration/RelayBrokerFixture.cs",
+                      "A  backend/tests/DriverMatching.Integration/RelayEligibilityTests.cs",
+                      "A  backend/tests/DriverMatching.Integration/RelayLifecycleTests.cs",
+                      "A  backend/tests/Matching.Tests/MatchingOutboxDeliveryTests.cs",
+                      "A  backend/tests/Matching.Tests/MatchingOutboxDowngradeConcurrencyTests.cs",
+                      "A  backend/tests/Matching.Tests/MigrationConcurrencyProbe.cs",
+                      "A  evidence/member-b/w09-bounded-relay/README.md",
+                      "A  evidence/member-b/w09-driver-outbox/README.md",
+                      "A  evidence/member-b/w09-driver-outbox/repair-report.md",
+                      "A  evidence/member-b/w09-relay-lifecycle-repair/README.md",
+                      "A  plans/20261023-b-w09-bounded-relay/plan.md",
+                      "A  plans/20261023-b-w09-relay-lifecycle-repair/plan.md"
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-integrate-w09-resume",
+        "head":  "c41475a6b20b9144f34c40a70d8210d4799442e0",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-integration-w10",
+        "head":  "dafb640898c3e84fbb7d4d8ee15da393b86dbc0c",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-leader-w09-contract",
+        "head":  "c4c4eef843efc1772b9d102012e37e2bbb57b2c2",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-notification-prerequisite-resume",
+        "head":  "96de4b7d32014e9edd12a806c627d2d1a0108f41",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-prep-a-w09",
+        "head":  "f821a748d4f1e16fb67adff390c33ff6c9bba6d5",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-prep-a-w09-fix",
+        "head":  "74cb876dc6a7609ade5e17978589681a6079fdb4",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-prep-a-w10",
+        "head":  "98dda34532d046347037c78caa8fc434398c33b8",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-prep-a-w11",
+        "head":  "b30bb650bd01d998e5d7410610a89a822709c72b",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-prep-b-w11",
+        "head":  "f11b75c567930421423bb5a663dbc9d131a8ab24",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-prep-c-w11",
+        "head":  "e84993b8006ff25c190f78084432af2acb6eba77",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-prep-d-w09",
+        "head":  "b312cf32f108c822f24f0ff9a0ba54cbcf836bea",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-source-a-w09",
+        "head":  "84f15f39535a3e434e165e8ed3e0c0de15061594",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-w09-final-integration",
+        "head":  "c21c573c932ba3bdde571fff3a0dd3045b356e0d",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-w10-quality",
+        "head":  "d48ac749c082396ec37d5ef775c1af77e8772def",
+        "dirty":  [
+
+                  ]
+    },
+    {
+        "path":  "D:/ride-hailing-w10-runtime-repair",
+        "head":  "d48ac749c082396ec37d5ef775c1af77e8772def",
+        "dirty":  [
+                      "?? plans/20261026-w10-runtime-contract/"
+                  ]
+    }
+]

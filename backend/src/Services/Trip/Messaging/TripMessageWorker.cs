@@ -1,13 +1,12 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using RabbitMQ.Client;
 using RideHailing.Messaging;
 using Trip.Infrastructure.Persistence;
 
 namespace Trip.Messaging;
 
-public sealed class TripMessageWorker(IConfiguration configuration, IServiceScopeFactory scopes,
-    ILogger<TripMessageWorker> logger) : BackgroundService
+public sealed class TripMessageWorker(IConfiguration configuration, IHostEnvironment environment,
+    IServiceScopeFactory scopes, ILogger<TripMessageWorker> logger) : BackgroundService
 {
     private int connected;
     public bool IsReady => Volatile.Read(ref connected) == 3;
@@ -15,8 +14,16 @@ public sealed class TripMessageWorker(IConfiguration configuration, IServiceScop
     private static async Task RelayAsync(DbContextOptions<TripDbContext> options, ConfirmedPublisher publisher, CancellationToken ct)
     {
         var relay = new TripOutbox(options);
+        var recovery = new Trip.Application.TripWorkflowRecovery(options);
+        var nextRecovery = DateTime.MinValue;
         while (!ct.IsCancellationRequested)
         {
+            if (DateTime.UtcNow >= nextRecovery)
+            {
+                await recovery.ReconcileAsync(ct);
+                await recovery.MarkOverdueAsync(DateTime.UtcNow, ct);
+                nextRecovery = DateTime.UtcNow.AddSeconds(15);
+            }
             if (!publisher.IsOpen) throw new IOException("Trip publisher channel closed.");
             if (!await relay.DispatchOneAsync((exchange, key, message, token) =>
                 publisher.PublishAsync(exchange, key, message, token), ct))
@@ -34,14 +41,9 @@ public sealed class TripMessageWorker(IConfiguration configuration, IServiceScop
                 using var scope = scopes.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<TripDbContext>();
                 await db.Database.MigrateAsync(run.Token);
-                var factory = new ConnectionFactory
-                {
-                    HostName = configuration["Messaging:Host"] ?? "rabbitmq",
-                    Port = configuration.GetValue("Messaging:Port", 5672),
-                    UserName = configuration["Messaging:Username"] ?? throw new InvalidOperationException("Broker user required."),
-                    Password = configuration["Messaging:Password"] ?? throw new InvalidOperationException("Broker password required."),
-                    AutomaticRecoveryEnabled = false
-                };
+                var factory = RabbitBrokerSettings
+                    .FromConfiguration(configuration, environment.IsDevelopment())
+                    .CreateFactory();
                 await using var connection = await factory.CreateConnectionAsync(run.Token);
                 await using (var channel = await connection.CreateChannelAsync(cancellationToken: run.Token))
                     await RabbitTopologyV1.DeclareAsync(channel, run.Token);

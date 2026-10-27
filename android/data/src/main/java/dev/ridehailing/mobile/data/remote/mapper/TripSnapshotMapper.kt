@@ -40,7 +40,15 @@ object TripSnapshotMapper {
             createdAt = dto.createdAt,
             lastUpdatedAt = dto.lastUpdatedAt,
             matchingStage = dto.matchingStage,
-            matchingStatus = dto.matchingStatus
+            matchingStatus = dto.matchingStatus,
+            paymentReceiptState = when (dto.paymentStatus) {
+                "PENDING" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.AuthorizationPending
+                "AUTHORIZED" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.Authorized
+                "CAPTURE_PENDING" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.PendingCapture
+                "CAPTURED" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.Captured()
+                "REQUIRES_REVIEW" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.PendingReview()
+                else -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.Unavailable
+            }
         )
     }
 }

@@ -34,6 +34,7 @@ public sealed class DriverDbContext : DbContext
     }
 
     public DbSet<DriverOutboxRecord> Outbox => Set<DriverOutboxRecord>();
+    public DbSet<DriverRuntimeOperation> RuntimeOperations => Set<DriverRuntimeOperation>();
 
     public DbSet<DriverRecord> Drivers => Set<DriverRecord>();
     public DbSet<DriverSessionRecoveryRecord> SessionRecoveries => Set<DriverSessionRecoveryRecord>();
@@ -42,6 +43,15 @@ public sealed class DriverDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<DriverRuntimeOperation>(e =>
+        {
+            e.ToTable("driver_runtime_operations");
+            e.HasKey(x => new { x.Kind, x.OperationId });
+            e.Property(x => x.CommandJson).IsRequired();
+            e.Property(x => x.Kind).HasMaxLength(16);
+            e.Property(x => x.DriverId).HasMaxLength(128);
+            e.HasIndex(x => x.ReservationId).IsUnique().HasFilter("\"Kind\" = 'Accept'");
+        });
         modelBuilder.Entity<DriverOutboxRecord>(e =>
         {
             e.ToTable("driver_outbox");
@@ -52,8 +62,8 @@ public sealed class DriverDbContext : DbContext
             e.Property(x => x.MessageType).HasMaxLength(64);
             e.ToTable(t =>
             {
-                t.HasCheckConstraint("CK_driver_outbox_identity", "\"AggregateVersion\" >= 1 AND \"SchemaVersion\" = 1 AND \"MessageType\" IN ('DriverAvailable','DriverOffline','DriverReserved','DriverReservationReleased','DriverTripStarted','DriverTripCompleted')");
-                t.HasCheckConstraint("CK_driver_outbox_reservation", "(\"MessageType\" IN ('DriverReserved','DriverReservationReleased','DriverTripStarted','DriverTripCompleted')) = (\"ReservationId\" IS NOT NULL AND \"TripId\" IS NOT NULL)");
+                t.HasCheckConstraint("CK_driver_outbox_identity", "\"AggregateVersion\" >= 1 AND \"SchemaVersion\" = 1 AND \"MessageType\" IN ('DriverAvailable','DriverOffline','DriverReserved','DriverReservationReleased','DriverTripStarted','DriverTripCompleted','DriverAccepted')");
+                t.HasCheckConstraint("CK_driver_outbox_reservation", "(\"MessageType\" IN ('DriverReserved','DriverReservationReleased','DriverTripStarted','DriverTripCompleted','DriverAccepted')) = (\"ReservationId\" IS NOT NULL AND \"TripId\" IS NOT NULL)");
                 t.HasCheckConstraint("CK_driver_outbox_round", "\"MatchingRound\" IS NULL OR \"MatchingRound\" >= 0");
             });
             DriverOutboxStore.ConfigureDelivery(e);

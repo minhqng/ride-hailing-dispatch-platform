@@ -1,0 +1,17 @@
+﻿f802a18ced6cb77d9c2618c71e60d050fbc6dfa3|vitquaybarking|2026-10-25T11:08:04+07:00|feat(A-W10): persist Trip payment saga and recovery
+978ff8719dff5baa18448295494fd22075c9736f|vitquaybarking|2026-10-25T11:21:29+07:00|fix(A-W10): keep saga tests within context lifetime
+8b406621cc707bd2de55c5b5698c427ca4052c62|vitquaybarking|2026-10-25T11:28:08+07:00|test(A-W10): cancel using persisted trip version
+689a4d6ee966e3c7e12cbaee397de2751eae9d0c|vitquaybarking|2026-10-25T11:33:18+07:00|test(A-W10): use void operation key in payment fact
+1af06059078fbd4e4416597d1a3bc582a7137c63|giaback|2026-10-25T17:05:08+07:00|feat(domain): Define driver trip lifecycle contracts and start guards (D-W10-01..08)
+4f395e945b633866f02032ef0e40838f3d6c35e9|giaback|2026-10-25T17:05:13+07:00|feat(data): Implement fixture trip lifecycle repository and honest backend terminal state (D-W10-03..07)
+397d63d2c71db7bfcb7644d15828f68a742c51d2|giaback|2026-10-25T17:05:17+07:00|feat(presentation): Implement DriverTrip execution UI and lifecycle state machine (D-W10-01..10)
+9d373901cd1c4bf40df0102c3566d1fdc14b3a6c|giaback|2026-10-25T17:05:21+07:00|test(integration): Add two-device ride lifecycle regression suite (D-W10-11)
+506ccb64e809bcdf987b49f2e867a614d756c1b0|giaback|2026-10-25T17:24:59+07:00|fix(driver): Address adversarial review findings for dynamic identity, back navigation, mutation locks, and offline cleanup
+97c0bb406b72460a29eb19d3a4926456b092a1f0|giaback|2026-10-25T18:40:24+07:00|fix(driver): quarantine pickup mock, enforce tracking and payment receipt truthfulness (D-W10)
+17e769fb6bea1395a39e911c03d039241b7eefe6|Khahn_nh|2026-10-26T22:26:38+07:00|fix(trip): reconcile canonical reservation release with saga compensation
+e010dfce2a3db4b206f928f71fafeaa85a62aa94|Khahn_nh|2026-10-26T22:29:44+07:00|fix(trip): reuse cleanup payment identity across saga transports
+f092060b4a29290614f0a062cffc375654c60a02|Khahn_nh|2026-10-26T22:29:44+07:00|fix(android): retain offline uncertainty before leaving driver trip
+90e52b0547604c41fad269fdb8da5a0414ed8ecf|Khahn_nh|2026-10-26T22:35:29+07:00|fix(trip): reconcile legacy saga and durable cleanup recovery
+c37c516c7e6b4a0afd205543095947c0d338912f|Khahn_nh|2026-10-26T22:42:32+07:00|fix(android): await server payment projection before reporting receipt state
+0c9df82125b3903863eb6cf28402fafd265f59ca|Khahn_nh|2026-10-26T22:49:25+07:00|fix(android): reconcile offline uncertainty with driver authority
+d48ac749c082396ec37d5ef775c1af77e8772def|Khahn_nh|2026-10-26T22:55:30+07:00|docs(w10): record quality restack validation and contract blockers

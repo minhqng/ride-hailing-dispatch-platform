@@ -5,18 +5,19 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RideHailing.Messaging;
 using Trip.Domain;
+using Trip.Application;
 using Trip.Infrastructure.Persistence;
 
 namespace Trip.Messaging;
 
-// Driver/Matching contract proposed for joint A/B review. Payment facts are
+// Driver/Matching facts follow the canonical assignment contract. Payment facts are
 // retained verbatim for workflow reconciliation until expected Saga lineage exists.
 // MatchingFailed mirrors the B-W09 Matching outbox payload exactly:
 // resultIdentity is the event MessageId and workflowVersion is its AggregateVersion.
 public sealed record TripIntegrationFact(Guid TripId, int? MatchingRound = null,
     string? DriverId = null, Guid? ReservationId = null, string? Stage = null,
     string? Status = null, string? OperationKey = null, Guid? ResultIdentity = null,
-    long? WorkflowVersion = null);
+    long? WorkflowVersion = null, Guid? OperationId = null);
 
 public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
 {
@@ -33,6 +34,8 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                 envelope.CausationId?.Length > 256) throw new ArgumentException();
             if (envelope.MessageType is "DriverReserved" or "DriverAccepted" or "DriverReservationReleased")
             {
+                if (envelope.MessageType == "DriverAccepted" && (fact.OperationId is null || fact.OperationId == Guid.Empty))
+                    throw new ArgumentException();
                 if (fact.MatchingRound is null or < 0 || string.IsNullOrWhiteSpace(fact.DriverId) ||
                     fact.DriverId.Length > 128 || envelope.AggregateId != fact.DriverId || envelope.AggregateVersion is null or < 1 || fact.ReservationId is null || fact.ReservationId == Guid.Empty)
                     throw new ArgumentException();
@@ -72,6 +75,8 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
         try
         {
             await using var db = new TripDbContext(options);
+            db.IntegrationCorrelationId = envelope.CorrelationId;
+            db.IntegrationCausationId = envelope.MessageId.ToString("D");
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             // Claim first: same messageId on different Trips cannot evade dedup.
             var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -95,19 +100,9 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
             var trip = TripMapper.ToDomain(row);
             var now = DateTime.UtcNow;
             receipt.Outcome = "StaleNoOp";
-            if (envelope.MessageType.StartsWith("Payment", StringComparison.Ordinal))
-            {
-                // W8 has no persisted expected authorize operation. Never turn an
-                // arbitrary old payment result into READY_TO_START or a new void.
-                receipt.Outcome = "PendingWorkflow";
-            }
-            else if (envelope.MessageType == "DriverReserved" && trip.State is TripState.Cancelled or TripState.MatchFailed)
-            {
-                await TripCleanupStore.AddAsync(db, fact.TripId, "ReleaseReservation",
-                    fact.ReservationId!.Value.ToString("D"), fact.DriverId, fact.MatchingRound!.Value, now, ct);
-                receipt.Outcome = "CleanupRequired";
-            }
-            else if (fact.MatchingRound == trip.MatchingRound && !TripStateRules.IsTerminal(trip.State))
+            var staleDriverVersion = false;
+            if (envelope.MessageType == "DriverReservationReleased" ||
+                fact.MatchingRound == trip.MatchingRound && !TripStateRules.IsTerminal(trip.State))
             {
                 if (envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
                     await db.MessageReceipts.AnyAsync(x => x.TripId == fact.TripId && x.MessageType.StartsWith("Driver") &&
@@ -116,11 +111,39 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                 // Driver source revision is independent of Trip statusVersion.
                 // Retain release knowledge even after the assignment pair is cleared:
                 // a new transport id cannot replay an older reservation into MATCHING.
-                var staleDriverVersion = envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
+                staleDriverVersion = envelope.MessageType.StartsWith("Driver", StringComparison.Ordinal) &&
                     await db.MessageReceipts.AnyAsync(x => x.TripId == fact.TripId &&
                         x.SourceAggregateId == envelope.AggregateId && x.MessageType.StartsWith("Driver") &&
                         (x.Outcome == "Applied" || x.Outcome == "NoOp") &&
                         x.SourceVersion >= envelope.AggregateVersion, ct);
+            }
+            if (envelope.MessageType.StartsWith("Payment", StringComparison.Ordinal))
+            {
+                receipt.Outcome = await TripWorkflow.PaymentAsync(db, trip, envelope, fact.OperationKey!, ct);
+            }
+            else if (envelope.MessageType == "DriverReservationReleased" && !staleDriverVersion &&
+                await TripWorkflow.ReleaseConfirmedAsync(db, trip, fact.DriverId!, fact.ReservationId!.Value,
+                    fact.MatchingRound!.Value, now, ct))
+            {
+                receipt.Outcome = "Applied";
+            }
+            else if (envelope.MessageType == "DriverReserved" && trip.State is TripState.Cancelled or TripState.MatchFailed)
+            {
+                try
+                {
+                    await TripCleanupStore.AddAsync(db, fact.TripId, "ReleaseReservation",
+                        fact.ReservationId!.Value.ToString("D"), fact.DriverId, fact.MatchingRound!.Value, now, ct);
+                }
+                catch (InvalidOperationException)
+                {
+                    // The same reservation identity under different Driver/round
+                    // lineage is a contradictory fact, not a new obligation.
+                    throw new MessageHandlingException(FailureClass.DomainConflict);
+                }
+                receipt.Outcome = "CleanupRequired";
+            }
+            else if (fact.MatchingRound == trip.MatchingRound && !TripStateRules.IsTerminal(trip.State))
+            {
                 try
                 {
                     var applied = staleDriverVersion ? false : envelope.MessageType switch

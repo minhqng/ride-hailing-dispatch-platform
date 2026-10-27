@@ -14,6 +14,7 @@ public sealed record ReleaseDriverRequest(
     Guid ReservationId,
     string? ReleaseReason = null)
 {
+    public RideHailing.Messaging.DriverRuntimeCommand? RuntimeCommand { get; init; }
     public Driver.Messaging.DriverEventLineage? Lineage { get; init; }
 
     public ReleaseDriverRequest(string DriverId, Guid TripId, Guid ReservationId,

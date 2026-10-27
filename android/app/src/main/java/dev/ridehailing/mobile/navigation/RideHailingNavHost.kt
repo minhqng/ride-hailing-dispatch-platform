@@ -31,7 +31,6 @@ import dev.ridehailing.mobile.presentation.navigation.RootDestinationResolver
 import dev.ridehailing.mobile.presentation.navigation.authNavGraph
 import dev.ridehailing.mobile.presentation.navigation.driverNavGraph
 import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
-import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 import dev.ridehailing.mobile.presentation.navigation.RiderTrip
@@ -82,12 +81,11 @@ fun RideHailingNavHost(
         appContainer ?: (context.applicationContext as? RideHailingApp)?.container ?: DefaultAppContainer(context)
     }
 
-    val trackingCoordinator = remember(container) {
-        DriverTrackingCoordinator(
-            locationSource = container.driverLocationSource,
-            uploader = container.driverLocationUploader
-        )
-    }
+    // F-01: the coordinator belongs to the process-retained AppContainer
+    // session, never to this composition. Activity recreation retains the
+    // navigation ViewModels but rebuilds this host; resolving the same owner
+    // keeps one collector, one local session and one FGS observation.
+    val trackingCoordinator = container.driverTrackingSession.coordinator
 
     // Production FGS lifecycle (F-05): foreground-only, tied to authorized
     // tracking. Tracking starts only after backend GoOnline success with
@@ -103,27 +101,22 @@ fun RideHailingNavHost(
         }
     }
     LaunchedEffect(trackingState) {
-        when (val s = trackingState) {
-            is TrackingState.Running -> {
+        when (foregroundTrackingAction(trackingState, LocationForegroundService.isServiceRunning.value)) {
+            ForegroundTrackingAction.Start -> {
                 try {
-                    LocationForegroundService.start(context, s.sessionId)
+                    LocationForegroundService.start(context, (trackingState as TrackingState.Running).sessionId)
                 } catch (error: Exception) {
                     trackingCoordinator.foregroundServiceFailed(
                         "Location foreground service could not start: ${error.message ?: "platform restriction"}")
                 }
             }
-            is TrackingState.Stopped,
-            is TrackingState.Stopping,
-            is TrackingState.Error,
-            is TrackingState.RecoveryRequired -> {
+            ForegroundTrackingAction.Stop -> {
                 try {
-                    if (LocationForegroundService.isServiceRunning.value) {
-                        LocationForegroundService.stop(context)
-                    }
+                    LocationForegroundService.stop(context)
                 } catch (_: Exception) {
                 }
             }
-            is TrackingState.Starting -> Unit
+            ForegroundTrackingAction.None -> Unit
         }
     }
 
@@ -193,6 +186,23 @@ fun RideHailingNavHost(
                         driverOfferRepository = container.driverOfferRepository
                     )
                 )
+            },
+            driverTripViewModelFactory = { tripId ->
+                viewModel(
+                    factory = dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModel.provideFactory(
+                        tripId = tripId,
+                        tripRepository = container.tripRepository,
+                        driverRepository = container.driverRepository,
+                        trackingCoordinator = trackingCoordinator,
+                        sessionGrants = container.driverSessionGrants
+                    )
+                )
+            },
+            onNavigateToTrip = { tripId ->
+                navController.navigate(dev.ridehailing.mobile.presentation.navigation.DriverTrip(tripId))
+            },
+            onNavigateBack = {
+                navController.popBackStack()
             }
         )
     }
@@ -221,4 +231,25 @@ fun RideHailingNavHost(
         savedStartupApplied = true
         onStartupApplied()
     }
+}
+
+internal enum class ForegroundTrackingAction { Start, Stop, None }
+
+/**
+ * Authoritative mapping from tracking runtime state to the foreground
+ * service. A still-Running service is never started twice after Activity
+ * recreation, and a non-running tracking session always releases a service
+ * that outlived it.
+ */
+internal fun foregroundTrackingAction(
+    state: TrackingState,
+    serviceRunning: Boolean
+): ForegroundTrackingAction = when (state) {
+    is TrackingState.Running -> if (serviceRunning) ForegroundTrackingAction.None else ForegroundTrackingAction.Start
+    is TrackingState.Starting -> ForegroundTrackingAction.None
+    is TrackingState.Stopped,
+    is TrackingState.Stopping,
+    is TrackingState.Error,
+    is TrackingState.RecoveryRequired ->
+        if (serviceRunning) ForegroundTrackingAction.Stop else ForegroundTrackingAction.None
 }

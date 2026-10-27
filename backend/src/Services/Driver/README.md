@@ -114,12 +114,13 @@ exists; preserve it and use a separately reviewed fenced recovery.
 
 ## Driver-owned ride lifecycle
 
-`MarkTripStartedService` and `MarkTripCompletedService` are application primitives,
-with no new HTTP endpoint or message consumer. Each command binds Driver, Trip,
+`MarkTripStartedService` and `MarkTripCompletedService` are application primitives
+behind the guarded runtime HTTP endpoints below. Each command binds Driver, Trip,
 reservation, matching round, expected Driver version, trusted source and operation
 UUID. Source and operation identify a command; they do not authenticate its caller.
-`ITripLifecycleAuthority` defaults to UNKNOWN. Production use requires an approved
-authenticated Trip authority and transport contract.
+`ITripLifecycleAuthority` uses the approved authenticated Trip HTTP adapter. Missing
+configuration remains UNKNOWN. Production Start authority is denied until W12 supplies
+real verified pickup; a permission result alone is never a distributed transaction fence.
 
 Start requires exact current RESERVED ownership and corroborating history with a
 known matching round. It preserves reservation/Trip identities through ON_TRIP.
@@ -142,15 +143,16 @@ Each real transition atomically persists its history and one immutable local
 `DriverTripStarted` or `DriverTripCompleted` intent. Completion does not append
 another `DriverAvailable`. Original W9 intents remain unchanged. Both new types
 are excluded from the isolated relay allowlist, even if configured as approved.
-Joint A/B/C wire semantics, authenticated transport and consumer acceptance remain
-external dependencies; no production publication is enabled.
+The approved hybrid contract below supplies HTTP authority and committed acceptance facts;
+no production publication is enabled by default.
 
 A permission check before a Driver transaction cannot atomically fence later
 Trip permission loss. A must supply a durable authorized transition/operation
 contract with assignment fencing and a defined point of no return. The current
 Trip implementation does not provide the complete PickupChallenge start proof.
-Controlled test authorities prove B-local behavior only. Likewise, compensation
-adapter tests do not prove a connected Payment-failure Saga; A owns that gate.
+Controlled test authorities prove B-local behavior only. The connected runtime tests
+in Trip.Tests separately exercise Payment-failure compensation through real broker,
+database and guarded Driver HTTP; they do not prove production credentials or pickup.
 
 After an unavailable or lost response, retain the original D/T/R and operation
 identity and reconcile/retry it. Pre-start exact release cannot undo ON_TRIP.
@@ -159,3 +161,42 @@ status projection, and completion eligibility still requires a fresh authorized
 location sample at the new version. Apply the new forward migration before using
 the primitives; drain old Driver writers before lifecycle traffic. Retain expanded
 schema and receipts on rollback once lifecycle evidence exists.
+
+## Guarded runtime integration
+
+[Runtime endpoints](Api/DriverRuntimeEndpoints.cs) expose authenticated Driver acceptance and
+TripService-only assignment lookup, Start/Complete and exact release. The mobile acceptance
+route derives DriverId from claims and checks the persisted session grant, reservation history,
+round and expected version. [Acceptance](Application/AcceptDriverTripService.cs) commits one
+business OperationId receipt and one separate stable-message DriverAccepted outbox fact with
+a newer Driver revision. No fact is emitted before commit. Trip requires the business OperationId
+and retains its existing W09 source-version/assignment/inbox fences.
+
+Internal commands bind the full immutable operation. Start/Complete use durable history receipts;
+release additionally records the exact runtime command in `driver_runtime_operations` in the
+release transaction. Replay reports historical success without releasing a newer reservation.
+ON_TRIP cannot be released. Completion requires A's exact durable COMPLETED operation; it never
+sets Trip state. Redis remains a derived post-commit projection.
+
+Operation receipts are namespaced by business kind and UUID: a mobile acceptance UUID cannot
+shadow a TripService release UUID. Release accepts only the supplied version, or the one known
+acceptance-only revision of the same original reservation, under the current row lock/CAS.
+This lets pre-start compensation win concurrent acceptance without changing the immutable request
+or clearing any newer reservation. Other version/round/ownership conflicts remain rejected.
+
+Use the shared `Authentication:Issuer`, `Authentication:Audience`, `Authentication:SigningKey`
+validator configuration and provision `ServiceIdentity:TripServiceSubject` explicitly. Set
+`TripAuthority:BaseUrl` and `TripAuthority:BearerToken` for a DriverService principal accepted
+by Trip. HTTPS is mandatory outside Development; redirects are disabled. No credentials or
+issuer are built in. Mobile JWT session claims must match the server-owned Driver grant.
+
+[DriverFactRelay](Messaging/DriverFactRelay.cs) reuses existing durable claims, eligibility and
+fenced settlement for DriverReserved/Accepted/ReservationReleased on the canonical event exchange.
+It preserves MessageId under crash/republication, limits publication time, retains unknown leases
+and parks exhausted attempts. [DriverFactWorker](Messaging/DriverFactWorker.cs) is registered only
+when `DriverFactRelay:Enabled` is explicitly enabled. It remains OFF in delivered configuration.
+Do not enable it without separate authorization, provisioned topology/topic ACLs, credentials,
+`Messaging:Host`, `Port`, `VirtualHost`, `Username`, `Password`, and production TLS. It cannot run
+alongside the isolated sink relay because their delivery acknowledgements must not be mixed.
+This worker publishes only; it does not grant itself topology/ACL privileges. Never grant other
+producers write access to Driver-owned routing keys. Retain receipts/outbox/history on rollback.

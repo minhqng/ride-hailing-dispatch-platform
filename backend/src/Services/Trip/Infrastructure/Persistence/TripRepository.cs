@@ -65,6 +65,7 @@ public sealed class TripRepository(TripDbContext db)
             throw new TripConcurrencyConflictException(trip.TripId, trip.Version);
         }
 
+        await Trip.Application.TripWorkflow.StageAsync(db, trip, cancellationToken);
         TripMapper.ApplyToRecord(trip, tracked);
 
         // Pin the concurrency guard to the declared base (equal to the just
@@ -83,7 +84,7 @@ public sealed class TripRepository(TripDbContext db)
             throw new TripConcurrencyConflictException(trip.TripId, trip.Version, ex);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException
-            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_trip_outbox" })
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_trip_outbox" or "PK_trip_sagas" or "IX_trip_sagas_TripId" })
         {
             // Two writers of revision N+1 can race on the deterministic intent
             // before EF executes UPDATE ... WHERE version=N. The whole batch

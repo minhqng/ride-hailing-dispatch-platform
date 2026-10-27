@@ -24,6 +24,11 @@ public sealed class TripDbContext : DbContext
 
     public DbSet<TripCleanupIntent> CleanupIntents => Set<TripCleanupIntent>();
 
+    public DbSet<TripSaga> Sagas => Set<TripSaga>();
+    public DbSet<TripDriverOperation> DriverOperations => Set<TripDriverOperation>();
+    public string? IntegrationCorrelationId { get; set; }
+    public string? IntegrationCausationId { get; set; }
+
     public DbSet<TripOutboxMessage> Outbox => Set<TripOutboxMessage>();
 
     // Stage durable invalidation intents before EF opens its atomic SaveChanges
@@ -43,7 +48,7 @@ public sealed class TripDbContext : DbContext
                 {
                     NotificationId = id, AccountId = row.RiderId, ResourceType = "Trip",
                     ResourceId = row.TripId.ToString("D"), EventType = "TripChanged"
-                }, row.UpdatedAt));
+                }, row.UpdatedAt, IntegrationCorrelationId, IntegrationCausationId));
         }
     }
 
@@ -60,6 +65,28 @@ public sealed class TripDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<TripDriverOperation>(e =>
+        {
+            e.ToTable("trip_driver_operations");
+            e.HasKey(x => new { x.Kind, x.OperationId });
+            e.Property(x => x.DriverId).HasMaxLength(128);
+            e.Property(x => x.Kind).HasMaxLength(16);
+            e.Property(x => x.Status).HasMaxLength(16);
+            e.Property(x => x.LastOutcome).HasMaxLength(32);
+            e.HasIndex(x => new { x.TripId, x.Kind, x.ReservationId }).IsUnique();
+            e.HasIndex(x => new { x.Status, x.NextAttemptAt });
+            e.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<TripSaga>(entity =>
+        {
+            entity.ToTable("trip_sagas");
+            entity.HasKey(x => x.SagaId);
+            entity.HasIndex(x => x.TripId).IsUnique();
+            entity.Property(x => x.StepVersion).IsConcurrencyToken();
+            entity.Property(x => x.PendingOperationKey).HasMaxLength(128);
+            entity.HasIndex(x => new { x.Status, x.DeadlineAt });
+            entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<TripOutboxMessage>(entity =>
         {
             entity.ToTable("trip_outbox");
