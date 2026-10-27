@@ -22,4 +22,5 @@ public sealed record DriverTransitionPayload(
     [property: JsonPropertyName("tripId")] Guid? TripId = null,
     [property: JsonPropertyName("reservationId")] Guid? ReservationId = null,
     [property: JsonPropertyName("matchingRound")] int? MatchingRound = null,
-    [property: JsonPropertyName("releaseReason")] string? ReleaseReason = null);
+    [property: JsonPropertyName("releaseReason")] string? ReleaseReason = null,
+    [property: JsonPropertyName("operationId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? OperationId = null);

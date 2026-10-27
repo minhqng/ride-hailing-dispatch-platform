@@ -10,7 +10,7 @@ public static class DriverOutboxWriter
     public static async Task WriteAsync(DriverDbContext db, string driverId, int version,
         string messageType, DateTime occurredAt, DriverEventLineage? lineage = null,
         Guid? tripId = null, Guid? reservationId = null, string? releaseReason = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default, Guid? operationId = null)
     {
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("Driver intent requires the authoritative transaction.");
@@ -19,7 +19,7 @@ public static class DriverOutboxWriter
         // null in storage and intentionally fails its production validation gate.
         var envelope = new MessageEnvelopeV1<DriverTransitionPayload>(messageId, messageType, 1,
             new DateTimeOffset(occurredAt), lineage?.CorrelationId!, lineage?.CausationId,
-            driverId, version, new(driverId, tripId, reservationId, lineage?.MatchingRound, releaseReason));
+            driverId, version, new(driverId, tripId, reservationId, lineage?.MatchingRound, releaseReason, operationId));
         db.Outbox.Add(new DriverOutboxRecord
         {
             MessageId = messageId, DriverId = driverId, AggregateVersion = version,
