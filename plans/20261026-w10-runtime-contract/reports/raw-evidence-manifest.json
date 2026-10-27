@@ -1,0 +1,695 @@
+{
+    "root":  "D:/rh-w10-runtime-evidence/20261027-safe-runtime-build",
+    "files":  [
+                  {
+                      "path":  "android/app/lint-results-debug.xml",
+                      "bytes":  24138,
+                      "sha256":  "0c82209fffd214c9b9379d6deef9c91956bc799726e41d61c06fc03703b71526"
+                  },
+                  {
+                      "path":  "android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+                      "bytes":  36426,
+                      "sha256":  "fb2e741f49d42031eb453095869021daddf3c8e14ad85251231e3dac5fa69184"
+                  },
+                  {
+                      "path":  "android/app/build/outputs/apk/debug/app-debug.apk",
+                      "bytes":  13970661,
+                      "sha256":  "29b481b4a6cca6a5e1b0878bd5fcdc3347aa4a0e31785353f85b4d349a900cc6"
+                  },
+                  {
+                      "path":  "android/app/build/outputs/apk/release/app-release-unsigned.apk",
+                      "bytes":  9905427,
+                      "sha256":  "4572ba5bc7857abfdea3177e93f08f2f2ecfd02f1cd0c136a2bfe9883af443b0"
+                  },
+                  {
+                      "path":  "android/app/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.AppContainerWiringTest.xml",
+                      "bytes":  2809,
+                      "sha256":  "c0e6ef46198beae693a0c0d7ae4891ca8d674b33a5d441c1eae09137e25ea709"
+                  },
+                  {
+                      "path":  "android/app/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest.xml",
+                      "bytes":  2003,
+                      "sha256":  "bd15a5c30b83e2df841512f1027bdda87d3eccb043d32efbb13f185bc21903c5"
+                  },
+                  {
+                      "path":  "android/app/test-results/testDebugUnitTest/binary/output-events.bin",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "android/app/test-results/testDebugUnitTest/binary/results-generic.bin",
+                      "bytes":  4049,
+                      "sha256":  "e7483056a9c944230b1d2acc40022586eeec49d394ca3451046eb92338a8f73f"
+                  },
+                  {
+                      "path":  "android/data/lint-results-debug.xml",
+                      "bytes":  86,
+                      "sha256":  "a4150903520c5012f6285a9db3152eea0347eee4cf929599f7dc4d75cc51767d"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest.xml",
+                      "bytes":  1024,
+                      "sha256":  "ea07f1025a4ae30857978d2bf72eb26aa0c1b7960dd572b1ca0400af06f5c1f1"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.auth.DefaultSessionProviderTest.xml",
+                      "bytes":  520,
+                      "sha256":  "67e5557ebe7843ab8ad4404e7c9559caad05f37b120f979c400b91daea8a1b1a"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.FixtureDriverRepositoryTest.xml",
+                      "bytes":  1173,
+                      "sha256":  "ef65429a953bb2f6fb6c69187f997c7e207d2a6153fcd15e6009bd56535ebf23"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepositoryTest.xml",
+                      "bytes":  1035,
+                      "sha256":  "7e68a84a7a54426d2bbfbc0c8d96acbfc70af2ae61c15a5c51b17c8b26b1242e"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepositoryTest.xml",
+                      "bytes":  726,
+                      "sha256":  "a8af21e0dcae63d1c00ddb0b6c49bac33785bdbf3500718186582c012129ecf2"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest.xml",
+                      "bytes":  3970,
+                      "sha256":  "6629d005d030fa186b5d41206e4f23d48f4eaf5fd31bef71e70d849c128b4fc4"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.RealDriverRepositoryTest.xml",
+                      "bytes":  1282,
+                      "sha256":  "c819cda077f3953e847b664768809a09b02c98b5bc77e86f75252dd8743a3d9b"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.driver.UnavailableDriverRepositoryTest.xml",
+                      "bytes":  886,
+                      "sha256":  "7d7a3f036374698a0960f433b53afcf9d696acefdc6a3e5a3b6f41665a58e9ce"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest.xml",
+                      "bytes":  3098,
+                      "sha256":  "cb19fd9db482441f290f948c147bfa945529c7c552f8a931d46ee1024a706791"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.AndroidLocationServicesCheckerTest.xml",
+                      "bytes":  536,
+                      "sha256":  "34c43920937726af0f1aab66f6c1a7c0357d950546774fa0b1bd6792ff3c9380"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.AndroidLocationSourceTest.xml",
+                      "bytes":  2236,
+                      "sha256":  "090ad4bdb5d643774eacd4d4e78f73bd8abd24e6419a4a899c18835414cd3f90"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.BoundedLocationBufferTest.xml",
+                      "bytes":  1611,
+                      "sha256":  "1ccbea713a293fe68582ad2f6e78e3a7b65915562accc29c4cbe81abea15a361"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest.xml",
+                      "bytes":  4368,
+                      "sha256":  "d73c862cac9025989d6f96327525ec4a0fcfd7f054aa8f12500abcda7095a729"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.FixtureDriverLocationUploaderTest.xml",
+                      "bytes":  704,
+                      "sha256":  "d387006e9105852dfb2e55134a08a214ed0c21b07611f779963fe84e0886ba7c"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest.xml",
+                      "bytes":  2083,
+                      "sha256":  "bfcf1f3bb9d3f80653f3c02abe49147f643c13ffea2e8087681727eb44183d00"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploaderTest.xml",
+                      "bytes":  745,
+                      "sha256":  "fdd515ffa827e41bf745bb3841b13a9a3725a1827fbc58500a5426c2a43f7459"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.remote.client.HttpConfigurationTest.xml",
+                      "bytes":  890,
+                      "sha256":  "8af53fc5485a4a9ad58a386a956fe19783ba48ba0977d2683e89b53bae5ddfb6"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.remote.interceptor.CorrelationInterceptorTest.xml",
+                      "bytes":  736,
+                      "sha256":  "fdef09c1a8013e43d6d199fede5e7eb70372e2d87372416ba56fcc6401cefb36"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.remote.interceptor.CredentialInterceptorTest.xml",
+                      "bytes":  756,
+                      "sha256":  "caa9a7dbf74e788462afd1f0ed2f695f90489b28ad3ddc108dbcba77712699bc"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest.xml",
+                      "bytes":  2355,
+                      "sha256":  "042db23a478bedb7179c4b21bd2ca459250f92e18a1c2d94480ad4695e81ce2c"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.remote.mapper.TripSnapshotDtoMappingTest.xml",
+                      "bytes":  1244,
+                      "sha256":  "c580219cc81e7a44b7dfed5aa2b8471fd39ce613a1bef60a74e643a220349cd3"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.CrossTeamContractSmokeTest.xml",
+                      "bytes":  1324,
+                      "sha256":  "b7d5f4af6a9b9159f437d569e57b040848ca501390dec911a069dd108cff9709"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.FixtureTripRepositoryCreateRideTest.xml",
+                      "bytes":  555,
+                      "sha256":  "facb9243131fafd1b7ce6a5585ce0a819d6b43fe4b0f4f7c298e3c7bb6606d7c"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest.xml",
+                      "bytes":  1631,
+                      "sha256":  "b3c08220f5f5e3db03600374071984e1d33ba1cd8788c13292717bde87a966c6"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest.xml",
+                      "bytes":  3577,
+                      "sha256":  "4f9202d8c992d9c5a0304c270296975fd5d7c707b76ba7c332e9817b82f6d1a3"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.RealTripRepositoryTest.xml",
+                      "bytes":  10943,
+                      "sha256":  "5410827f7a9666a8240a529e445a8f2f09f52a9e15ec893389d042d8099f27be"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.RealTripRepositoryTripReadTest.xml",
+                      "bytes":  1033,
+                      "sha256":  "e6ce513cee2ddeddbd20815378379f47fc603b7a9f3a613ef7a9163a89711e7c"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.data.trip.W05ContractSmokeTest.xml",
+                      "bytes":  847,
+                      "sha256":  "e4583262ffbe440de988e3c78a7dc5ccef1301c5b552747de12b94a53160e408"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/binary/output-events.bin",
+                      "bytes":  13069,
+                      "sha256":  "0242fc6df69aadbac6f7ccf67167076073e6845a3a95498543c957518423443c"
+                  },
+                  {
+                      "path":  "android/data/test-results/testDebugUnitTest/binary/results-generic.bin",
+                      "bytes":  34085,
+                      "sha256":  "3d5db87af547e49fb85dd1b7da055bc7450a79e40099d0ad02719fa68c774baf"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.auth.SessionStateTest.xml",
+                      "bytes":  638,
+                      "sha256":  "6f338d681c1f8723a1f69d9db9b8be3a44d9d63316ad38209d7f664e8e3cae64"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.driver.DriverPlatformStateTest.xml",
+                      "bytes":  806,
+                      "sha256":  "a16bf63d8e91c1263c91eb7db3b145314114aee2c23a181049f4c05852db3604"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.driver.DriverStateTest.xml",
+                      "bytes":  1114,
+                      "sha256":  "262d44dde672ee04e156a73d35c817ac3dbb98bff4c9f73ac0b634d077f38abe"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.driver.offer.DriverOfferRefTest.xml",
+                      "bytes":  784,
+                      "sha256":  "842297bc1edfc651956365871cc28c868135dda5a8fe710dbfe9137f99854e7d"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.error.AppErrorTest.xml",
+                      "bytes":  1441,
+                      "sha256":  "66bfe7d24805e43471e00f5cccd67746ba55dfd57c5958e6c97c19c96c90c565"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.foundation.FoundationTest.xml",
+                      "bytes":  505,
+                      "sha256":  "7ad165ab8784c0afa2357869908fdc1c71ea76f7b0e1e5b293bcdc917f37e539"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.location.LocationSampleTest.xml",
+                      "bytes":  1397,
+                      "sha256":  "fe00c65bda0a1245286315a853fb86ac5b88a91c731fd80319983b89981e1bd5"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.location.LocationUploadStateTest.xml",
+                      "bytes":  690,
+                      "sha256":  "d2d83bbf4a571e41dcc3fb1d08c51f3723de5f0cea7179a843ad643e0cc164ba"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.map.GeoPointTest.xml",
+                      "bytes":  904,
+                      "sha256":  "4b76c04622bdc8200af2c2d44b00b3558ac513041789f1e319b9671d1e9bc457"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest.xml",
+                      "bytes":  2889,
+                      "sha256":  "68af639b88315cad63e3d467592ed18ce9cd4a03310c857075da21994fad350e"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.trip.TripLifecycleDomainTest.xml",
+                      "bytes":  1087,
+                      "sha256":  "ee08b96512bd89a918c8a200268cc00ee90eccacbed085967c7b3523b6c6a210"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/TEST-dev.ridehailing.mobile.domain.trip.TripStartGuardTest.xml",
+                      "bytes":  1523,
+                      "sha256":  "2d9cb3d74a33511645b3a63e780998d22c880bc1367308f5390e795403f404fc"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/binary/output-events.bin",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "android/domain/test-results/test/binary/results-generic.bin",
+                      "bytes":  10317,
+                      "sha256":  "33d414e84c9fa1c737598355b97a3ad7494f7964fbbbbb6440ebfa4267154014"
+                  },
+                  {
+                      "path":  "android/presentation/lint-results-debug.xml",
+                      "bytes":  4541,
+                      "sha256":  "74e661e446fb9733dda12c45b5ed1f08943aae636a2a14f751d67482f6abf8ca"
+                  },
+                  {
+                      "path":  "android/presentation/build/outputs/apk/androidTest/debug/presentation-debug-androidTest.apk",
+                      "bytes":  13472277,
+                      "sha256":  "db43bc84a094c40e717cbf64a2c4c07bb6404a65d6afab19a3cd7299d13642bf"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.rideha-VT79NN9Q46DOC.mobile.presentation.platform.notification.NotificationProposedPayloadCompatibilityTest.xml",
+                      "bytes":  1292,
+                      "sha256":  "d1dcecda8e44062aac83c3aaa990e503aa8ecb40430941ec70770c608d3fbabf"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.auth.AuthViewModelTest.xml",
+                      "bytes":  1339,
+                      "sha256":  "054eb54595851c5383d295612e2f484e826ba308cc397aebaa52e0cec535c8c7"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.designsystem.tokens.SpacingTest.xml",
+                      "bytes":  515,
+                      "sha256":  "96ce79926709a679638d1ea118c5f6a9e899f1c90eae75c35feff10ddbd96753"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest.xml",
+                      "bytes":  5042,
+                      "sha256":  "300a1381d3fd631e538a02ed9b08d1e0c8b21efd5063965a9399835ace37972f"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest.xml",
+                      "bytes":  12437,
+                      "sha256":  "d78b91704c32fb8120513ed54739d688a4eff75fa0aa36463cfe0fbe20f5e785"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest.xml",
+                      "bytes":  1547,
+                      "sha256":  "d56c47f14508dafcc94544b6098fb4770d6393d87c9f2b1f344b723ebffe009b"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest.xml",
+                      "bytes":  2300,
+                      "sha256":  "5f2b478a202ae1406f7608dc3e1044984cb858e508ee765c451b244489074da9"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest.xml",
+                      "bytes":  2551,
+                      "sha256":  "219d6061c8fb05508615eee3946c83fc501447a19805d57ee42a580236a4f37d"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelFactoryTest.xml",
+                      "bytes":  760,
+                      "sha256":  "5718c488f660d96575840398249e5ef9d46f79a9fef19493ae71ba0f7fd0ce7e"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest.xml",
+                      "bytes":  2603,
+                      "sha256":  "e746d9a2ed4bd36b9c350c04186a8061987d9e400bdb8e4271e40847f5014761"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest.xml",
+                      "bytes":  4004,
+                      "sha256":  "d13637658a64ac119abe79c9bb57e459e820d0bba6a56aa01dbc219b00c77623"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.integration.TwoDeviceRideLifecycleRegressionTest.xml",
+                      "bytes":  584,
+                      "sha256":  "be275cbcd5a3223b18b2e526f91faa6f81e734241e0e43360c7ee02ae9f13866"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.navigation.DriverOfferNavigationWiringTest.xml",
+                      "bytes":  553,
+                      "sha256":  "803c25ffeb158e1bd3db33b6036132dbbc6d7add85ccad3dfc43852b9ea06d67"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.navigation.NavDestinationsTest.xml",
+                      "bytes":  527,
+                      "sha256":  "1a19d5896797965555a85c58a9727981c10dffcfb26960a74e583cfdd10a9d2f"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.navigation.NavRoutesTest.xml",
+                      "bytes":  811,
+                      "sha256":  "437bcd6cebe4c13a4b01516e9cde0cc8e21d0be55ed87c671a55113684eb3698"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.navigation.RootDestinationResolverTest.xml",
+                      "bytes":  883,
+                      "sha256":  "6bef74d5db77bd96e76f91326a0f2442c14902b0f1260595292540bc047056af"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.notification.NotificationAbsenceRecoveryTest.xml",
+                      "bytes":  589,
+                      "sha256":  "43cdf008dfbdfa9ab99ff6dc362da11994eadb24417cd034d9bf140cd1ce71a7"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest.xml",
+                      "bytes":  5397,
+                      "sha256":  "2d9f409266d26c980a03fa1c609f098fe07199f73c7d857a55e607f5c4285536"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest.xml",
+                      "bytes":  2454,
+                      "sha256":  "9ef155958a6c529fc512c2572a47816f1449e9def9131994b16163d43af98803"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest.xml",
+                      "bytes":  1897,
+                      "sha256":  "19d2917cb9fd3d5af2fca9b358205c714f68d94ed5eb7f90c05fde44d8627c92"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingBridgeTest.xml",
+                      "bytes":  1427,
+                      "sha256":  "2616090f9828355324cfce623c0304a689e12301df059129e82d959e934767f4"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest.xml",
+                      "bytes":  1708,
+                      "sha256":  "ce1d6f7294a4e411e3942a35bbc74c7fb5870333afd1a5f767c3c876e21319cf"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest.xml",
+                      "bytes":  3399,
+                      "sha256":  "93e1e2360a833eb91d6cb1a9524ad295e5fc1c9068b56fd751d7b2b3f3fc8b3d"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest.xml",
+                      "bytes":  1715,
+                      "sha256":  "e2df26569753436f288a953931702f7b43a9c15ec22f8b57bbcdb372a0aab2fc"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest.xml",
+                      "bytes":  3247,
+                      "sha256":  "5c09b3a9425dbc5fed6d3b0f9528519d8438af16278782a2c30e31fee81fb360"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelFactoryTest.xml",
+                      "bytes":  963,
+                      "sha256":  "85b3f17e99c4f49fc8368f325ae286c6e114e4c269a8c754f7fb589e408265a7"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest.xml",
+                      "bytes":  3260,
+                      "sha256":  "b1bfbdee1fe664d62e85071413338544c88bfd8e2c0bdc17997730ee7776f0bc"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.booking.RiderDriverIntegrationGlueTest.xml",
+                      "bytes":  577,
+                      "sha256":  "26040edbc4606eb556c1194cf80d34089861336df073e68b458f6c494e7506e6"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryMapperTest.xml",
+                      "bytes":  1262,
+                      "sha256":  "c53d4eb13fe5f66333656da23b130053d01c29572762ebf9cc988cbecb669a04"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest.xml",
+                      "bytes":  2958,
+                      "sha256":  "a1e3510654a68a6f25ce6043495425487de66b1f4297cd2f6350a798c5d81d7b"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.home.RiderHomeFactoryTest.xml",
+                      "bytes":  1069,
+                      "sha256":  "42ef78de26387fa66f5e105c51907b1ea622657cf081c9208b70851859065de2"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest.xml",
+                      "bytes":  2252,
+                      "sha256":  "a8f9b72e56dfa7d53d48c75c808c336c071649d911e18c3680a01868ab7d0247"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest.xml",
+                      "bytes":  1631,
+                      "sha256":  "9e08f93dc8336ddb84178b07912039f2992d1632e1cddffa4b7f7c2ba227d95b"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.rider.RiderHomeViewModelTest.xml",
+                      "bytes":  1037,
+                      "sha256":  "a133fe5d6270317cdd5b4b7ceda929d28a2e3409fe7b73607692969ba4a67e2b"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/TEST-dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest.xml",
+                      "bytes":  4391,
+                      "sha256":  "1abcf70d79f21ebac4dfff03e8ae9b15ad9b7a5a48c390ebb975fd9694f706b6"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/binary/output-events.bin",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                  },
+                  {
+                      "path":  "android/presentation/test-results/testDebugUnitTest/binary/results-generic.bin",
+                      "bytes":  67373,
+                      "sha256":  "d5e0cb688967be7c5baae494432cea54ba256cc822903529259d5fd39c8cc7ca"
+                  },
+                  {
+                      "path":  "local-test-results/gateway-runtime.trx",
+                      "bytes":  15487,
+                      "sha256":  "88f42137386927ccfcdd6a0c51d5f673d1ab1c72ea93480325ad231c5b568cb8"
+                  },
+                  {
+                      "path":  "local-test-results/migration-regression.trx",
+                      "bytes":  18280,
+                      "sha256":  "75d9ac897044e7ef20cbeb07164f52902b05906cf1c2f0f76852c6e2faf83597"
+                  },
+                  {
+                      "path":  "local-test-results/runtime-complete-focused.trx",
+                      "bytes":  122804,
+                      "sha256":  "ab129642f286e49fdbe9470403f048215303da6e727f28dce4dc6ec993e1acf3"
+                  },
+                  {
+                      "path":  "local-test-results/runtime-final-focused.trx",
+                      "bytes":  105526,
+                      "sha256":  "3a774db6c85cd43b6cfeac05094f7843eb6e85bbb2755fab5839121a2ccac250"
+                  },
+                  {
+                      "path":  "local-test-results/runtime-http.trx",
+                      "bytes":  99360,
+                      "sha256":  "e3b767ccb9a8c2541e089fae23fd4ac21ea5d5a46834719c26a1f9bafc827d1a"
+                  },
+                  {
+                      "path":  "local-test-results/runtime-joined.trx",
+                      "bytes":  152342,
+                      "sha256":  "bf84a18fd381d0570991adf89848ab3b00e93e08cab6432e2d5dbcc0bf6cc44b"
+                  },
+                  {
+                      "path":  "local-test-results/runtime-sealed-focused.trx",
+                      "bytes":  126175,
+                      "sha256":  "ff693a921ff89a2458df9dadd343f6072a77d02b59472813d9ccc4c09469b898"
+                  },
+                  {
+                      "path":  "local-test-results/runtime-verified.trx",
+                      "bytes":  153586,
+                      "sha256":  "264c0286d1881e1b50de48cb510ac9bbbb619ab58c66e7a5837b1e11821c5c58"
+                  },
+                  {
+                      "path":  "local-test-results/trip-final.trx",
+                      "bytes":  757512,
+                      "sha256":  "f8f9305989277aa67c68e9dee8444b1857be9e5f817d1bcba8f70ec70b61daa8"
+                  },
+                  {
+                      "path":  "local-test-results/final/_04ec82b796a3_2026-10-26_17_00_37_net10.0.trx",
+                      "bytes":  50943,
+                      "sha256":  "3415bc3116922c6306143041b60e344ce8cb0f7e2abfe6581147d7bc78c19d45"
+                  },
+                  {
+                      "path":  "local-test-results/final/_04ec82b796a3_2026-10-26_17_00_40_net10.0.trx",
+                      "bytes":  76319,
+                      "sha256":  "7b5d7656f10b5b9ca05e6312ca86834f4d8814a282751a41b942eacd0329d659"
+                  },
+                  {
+                      "path":  "local-test-results/final-candidate/_811fb0ef00f2_2026-10-26_17_11_31_net10.0.trx",
+                      "bytes":  50950,
+                      "sha256":  "383861e168a68f270214b738d373d82ecf43c6c90ad758af5c459c04cb892e3a"
+                  },
+                  {
+                      "path":  "local-test-results/final-candidate/_811fb0ef00f2_2026-10-26_17_11_35_net10.0.trx",
+                      "bytes":  76319,
+                      "sha256":  "ddfbb8ee6c41dff5675ccc5c75efd08b791fb3f7eebf8a464188aa865fada7ff"
+                  },
+                  {
+                      "path":  "local-test-results/final-pass/_0677d3979688_2026-10-27_02_39_32_net10.0.trx",
+                      "bytes":  50942,
+                      "sha256":  "04e3fe40a2ddf010ae3b2ed1d37c41c5bae137ca753b6f3edf44d23c97c7257b"
+                  },
+                  {
+                      "path":  "local-test-results/final-pass/_0677d3979688_2026-10-27_02_39_35_net10.0.trx",
+                      "bytes":  76319,
+                      "sha256":  "369f5fb977887a4a22ff8c54da0c92421fb875f12cc72b222cf7a32dbcc6f9ff"
+                  },
+                  {
+                      "path":  "local-test-results/final-pass/_0677d3979688_2026-10-27_02_42_35_net10.0.trx",
+                      "bytes":  533611,
+                      "sha256":  "2093f4db25505b7554cd78e1292fa1f71aba099bbe87088825d873cba23ee9fa"
+                  },
+                  {
+                      "path":  "local-test-results/final-pass/_0677d3979688_2026-10-27_02_45_53_net10.0.trx",
+                      "bytes":  221964,
+                      "sha256":  "f09a9535196cb2f4e1c5d0432c0f8ce5de42a4d4965fcf42995a31d6ca71b57d"
+                  },
+                  {
+                      "path":  "local-test-results/final-pass/_0677d3979688_2026-10-27_02_47_16_net10.0.trx",
+                      "bytes":  4582,
+                      "sha256":  "30102f6d65e5e5e915e42c12be57a17297182f77abe606f51f365bf7796254e6"
+                  },
+                  {
+                      "path":  "local-test-results/final-pass/_0677d3979688_2026-10-27_02_47_18_net10.0.trx",
+                      "bytes":  4270,
+                      "sha256":  "2868220feb23e1c62e618448091d564024b19e69456bde2958c7928fbfbe0340"
+                  },
+                  {
+                      "path":  "local-test-results/final-pass/_0677d3979688_2026-10-27_02_47_20_net10.0.trx",
+                      "bytes":  389346,
+                      "sha256":  "aec3bf8b1a1a104da4886de6b015c0a72e717a1f53d060b1a6793ac346c285a4"
+                  },
+                  {
+                      "path":  "local-test-results/final-pass/_0677d3979688_2026-10-27_02_48_12_net10.0.trx",
+                      "bytes":  47598,
+                      "sha256":  "b7b956a7f50776c7b8a10c8d762da06121b5f585fecf747dacd35081fffa55c3"
+                  },
+                  {
+                      "path":  "local-test-results/final-pass/_0677d3979688_2026-10-27_02_48_48_net10.0.trx",
+                      "bytes":  177421,
+                      "sha256":  "a20188332c8386393d65166a928e04563e9923ba257077956f6797fe60bfdce2"
+                  },
+                  {
+                      "path":  "local-test-results/final-pass/_0677d3979688_2026-10-27_02_50_38_net10.0.trx",
+                      "bytes":  805160,
+                      "sha256":  "6e3c670694f3648568ddd56746a6ec56686f6c01779f3edbfa76e7319957e52a"
+                  },
+                  {
+                      "path":  "local-test-results/verified-final/_47166bc52bef_2026-10-27_02_25_03_net10.0.trx",
+                      "bytes":  50946,
+                      "sha256":  "77dbc0c6e5a1644c548b38a16e9d0eb707c7dc960a742c468ef5dbc362409929"
+                  },
+                  {
+                      "path":  "local-test-results/verified-final/_47166bc52bef_2026-10-27_02_25_07_net10.0.trx",
+                      "bytes":  76319,
+                      "sha256":  "8fecd08fa80300b67ee2304abe0b0209e5e2811d3420a875762fb1178b552593"
+                  },
+                  {
+                      "path":  "local-test-results/verified-final/_47166bc52bef_2026-10-27_02_27_47_net10.0.trx",
+                      "bytes":  548657,
+                      "sha256":  "becec822dba93968ea06bc4f59df89540bc60592fa76a5cd189780140b651feb"
+                  },
+                  {
+                      "path":  "local-test-results/verified-final/_47166bc52bef_2026-10-27_02_32_08_net10.0.trx",
+                      "bytes":  221676,
+                      "sha256":  "7cdb487fb18f2202adb72f6a38679332c4dfa45ab48a78415ac5e055b8d34b8c"
+                  },
+                  {
+                      "path":  "local-test-results/verified-final/_47166bc52bef_2026-10-27_02_33_31_net10.0.trx",
+                      "bytes":  4582,
+                      "sha256":  "e488776f9ae54e4242474f074aa7e64fe941da3631968e54552266272b6ac81e"
+                  },
+                  {
+                      "path":  "local-test-results/verified-final/_47166bc52bef_2026-10-27_02_33_32_net10.0.trx",
+                      "bytes":  4270,
+                      "sha256":  "c7162cbfd6c0e1016ad9b39dfc2a6b075981c808d78f956aa166ef4492f76327"
+                  },
+                  {
+                      "path":  "logs/local-android-final-pass.log",
+                      "bytes":  46874,
+                      "sha256":  "8f5ac045044558f0e370f40dbfed612ce9916964dd1ebf3249ab5c69ed732a55"
+                  },
+                  {
+                      "path":  "logs/local-android-final.log",
+                      "bytes":  59220,
+                      "sha256":  "f7cbd71e1376bf4f691fac293a05cf73cb9f2289fad1f6167d315c36fdeaca8f"
+                  },
+                  {
+                      "path":  "logs/local-android-focused.log",
+                      "bytes":  13768,
+                      "sha256":  "237a776cd00aadc1466336f0c0c826fec184aa9e1b7fe78794c79f217df09abc"
+                  },
+                  {
+                      "path":  "logs/local-android-session-focused.log",
+                      "bytes":  7928,
+                      "sha256":  "32d7965ab704c91f38b52df6ccb126d7478e1eb06c46637d63857e22a2fc3b08"
+                  },
+                  {
+                      "path":  "logs/local-backend-candidate.log",
+                      "bytes":  7396,
+                      "sha256":  "ace90ca44188ffdbc59b70a2b407fb45962f2b2f5bfd1eb467f01c927fdb2625"
+                  },
+                  {
+                      "path":  "logs/local-backend-final-pass.log",
+                      "bytes":  12162,
+                      "sha256":  "bd1c1343d3fef36d3518f44006e30bcf784414f5ad39868c3aaf821b58ab9fe7"
+                  },
+                  {
+                      "path":  "logs/local-backend-final.log",
+                      "bytes":  7176,
+                      "sha256":  "6878652251ecd15197b69c0b9b7421f6813a48a74772b9d1694bcf677c38fba5"
+                  },
+                  {
+                      "path":  "logs/local-backend-verified-final.log",
+                      "bytes":  26050,
+                      "sha256":  "e05c1d3e45af5a8605280a01513e20af5ce40f6a95d39a5c06165e6afa4f6024"
+                  },
+                  {
+                      "path":  "logs/local-gateway-focused.log",
+                      "bytes":  10178,
+                      "sha256":  "daa392ced208829d8e62cb2f1d488c765cd02fa130300f2b5ec1276fe5f1b1de"
+                  },
+                  {
+                      "path":  "logs/local-migration-regression.log",
+                      "bytes":  722,
+                      "sha256":  "630f256cc1b68580b4900ce604d8922b822cd37ce97da9252fb80c107e101558"
+                  },
+                  {
+                      "path":  "logs/local-runtime-complete-focused.log",
+                      "bytes":  10198,
+                      "sha256":  "b008522cfa46f05a20b3d9cd0ea5659f45b7e3466fd9742cbe06c22243b04daf"
+                  },
+                  {
+                      "path":  "logs/local-runtime-final-focused.log",
+                      "bytes":  10192,
+                      "sha256":  "a03c8b7ad4e82368f48f5179e97b5420efdc6280581b71937bcba1c755aabdc4"
+                  },
+                  {
+                      "path":  "logs/local-runtime-focused.log",
+                      "bytes":  10340,
+                      "sha256":  "ee023aa66560e48d389cbffef2a674ec3f75f3abbdd705325379788543688346"
+                  },
+                  {
+                      "path":  "logs/local-runtime-joined.log",
+                      "bytes":  10178,
+                      "sha256":  "44c038ee7c75556c0e5bfa05bffd86e066e7da2494f102ea14c16d0b99c89cae"
+                  },
+                  {
+                      "path":  "logs/local-runtime-sealed-focused.log",
+                      "bytes":  10194,
+                      "sha256":  "4cada9538e1b512af5b828b0a4c268712a85af37c50458af374966a86444c72a"
+                  },
+                  {
+                      "path":  "logs/local-runtime-verified.log",
+                      "bytes":  10182,
+                      "sha256":  "7d5975c663465e6f95aa901bee85e68d063d39b0dd5e684bf2339da17271b439"
+                  },
+                  {
+                      "path":  "logs/local-trip-suite.log",
+                      "bytes":  11074,
+                      "sha256":  "f9baa66c99950c9a389a2b4c3c1590e6d8a03982b2d4e22eb513fc0ffb4fe4b7"
+                  }
+              ]
+}

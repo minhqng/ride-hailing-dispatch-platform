@@ -71,3 +71,9 @@ A PIN bypass or fake verified state is not offered. No canonical document or exp
 ## Consequences and resume
 
 No runtime source, schema, security settings, routing, Android behavior, relay configuration or protected branch was changed. Continue from the repair branch after the decision; do not reconstruct the inherited candidate. Preserve all original authors and existing leader corrections. Then refine operation persistence/migrations, implement the proposed boundaries, verify the mandatory scenarios at their real layers, run final gates, and seal a new candidate. A fresh session must independently review it before delivery.
+
+## Approved leader decision — 2026-10-26
+
+The leader explicitly approved Option C (hybrid authenticated idempotent HTTP plus existing durable outbox/inbox) and fail-closed W10 pickup sequencing. This supersedes the pending decision above without deleting its rationale. Full PickupChallenge remains W12; RHI-022/029/030 remain mandatory. W10 production Start must return an explicit precondition failure until real server-owned verified evidence exists. No configuration, mobile boolean, fixture or permissive provider may satisfy that guard. Positive preconditioned component tests do not prove PIN verification or a full physical ride.
+
+Source completion and local infrastructure integration may be reviewed independently of full G1 physical closure, production credential provisioning, relay authorization and real-device execution. Implement the approved transport, exact operations, acceptance producer, scoped reads, safe receipt projection and Android calls now. No further scope approval is needed for that work. Production relay remains disabled.

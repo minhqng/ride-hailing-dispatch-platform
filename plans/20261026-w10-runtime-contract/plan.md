@@ -1,6 +1,6 @@
 # W10 runtime contract repair
 
-Status: stopped at the requested architecture decision barrier; no runtime implementation started.
+Status: BUILD complete for the approved safe runtime source scope. Local gates pass; immutable candidate awaits a fresh independent review. Production pickup remains blocked pending W12.
 
 Outcome: close the four W10 runtime seams on the exact quality candidate, retaining member history and canonical authority, then produce an immutable candidate for a fresh independent review.
 
@@ -14,9 +14,9 @@ Acceptance: authenticated and assignment-scoped runtime interfaces; durable acce
 |---|---|---|
 | Verify refs, worktrees, candidate and authors | Complete | [Preflight](reports/preflight-snapshot.json), [worktrees](reports/worktree-status.json), [ledger](reports/inherited-commit-ledger.txt) |
 | Inspect canonical W10 and source boundaries | Complete for architecture gate | [ADR](reports/architecture-decision.md) |
-| Resolve production Start precondition scope | Awaiting leader decision | Canonical verified pickup versus W10 placeholder; ADR decision request |
-| Implement transport, producer, scoped APIs and Android | Not started | Requires resolution of preceding scope decision |
-| Behavioral/infrastructure and full validation | Not run | Requires implementation; inherited results are not fresh evidence |
-| Immutable candidate and fresh independent review | Not ready | [Session report](reports/build-report.md) |
+| Resolve production Start precondition scope | Approved | Append-only ADR decision: hybrid; production Start blocked until W12 |
+| Implement transport, producer, scoped APIs and Android | Complete; build-session self-review done | Guarded HTTP, committed acceptance fact, durable Driver operations, scoped projections, Android real calls |
+| Behavioral/infrastructure and full validation | Complete | Backend 1269/0/0; Android 623/0/0; lint 0 errors; Debug/Release and instrumentation assembly pass; device execution NOT_RUN |
+| Immutable candidate and fresh independent review | Candidate ready; independent review pending next session | [Safe runtime build report](reports/safe-runtime-build-report.md), [proof map](reports/behavioral-proof-map.md), [ledger](reports/runtime-commit-ledger.json) |
 
-Do not weaken RHI-022 or claim successful production Start while this decision is pending. Resume from this branch without replaying the ten original member commits or six existing leader corrections.
+Do not weaken RHI-022 or claim successful production Start before W12. Source completion and local integration are separate from full G1 physical closure, credential provisioning, live relay authorization and device evidence. Continue without replaying the ten original member commits or six existing leader corrections.
