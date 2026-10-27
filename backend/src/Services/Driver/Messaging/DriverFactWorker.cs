@@ -1,6 +1,5 @@
 using Driver.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using RabbitMQ.Client;
 using RideHailing.Messaging;
 
 namespace Driver.Messaging;
@@ -9,17 +8,9 @@ public sealed class DriverFactWorker(IConfiguration config, IHostEnvironment env
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        var host = config["Messaging:Host"] ?? throw new InvalidOperationException("Broker host required.");
-        var tls = config.GetValue("Messaging:Tls", !environment.IsDevelopment());
-        if (!environment.IsDevelopment() && !tls) throw new InvalidOperationException("Production broker requires TLS.");
-        var factory = new ConnectionFactory
-        {
-            HostName = host, Port = config.GetValue("Messaging:Port", tls ? 5671 : 5672),
-            VirtualHost = config["Messaging:VirtualHost"] ?? throw new InvalidOperationException("Broker vhost required."),
-            UserName = config["Messaging:Username"] ?? throw new InvalidOperationException("Broker user required."),
-            Password = config["Messaging:Password"] ?? throw new InvalidOperationException("Broker credential required."),
-            Ssl = new SslOption { Enabled = tls, ServerName = host }, AutomaticRecoveryEnabled = false
-        };
+        var factory = RabbitBrokerSettings
+            .FromConfiguration(config, environment.IsDevelopment())
+            .CreateFactory();
         var options = new DbContextOptionsBuilder<DriverDbContext>().UseNpgsql(config.GetConnectionString(DriverDbContext.ConnectionStringName)).Options;
         try
         {
