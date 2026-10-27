@@ -561,10 +561,10 @@ class DriverHomeViewModel(
                         conflictMessageActive = false
                         _errorMessage.value = null
                         trackingCoordinator.clearRecoveryRequired()
-                        if (state.status == DriverStatus.AVAILABLE && trackingCoordinator.canStartTracking(
-                                permissionCoordinator.permissionState.value, _locationServiceState.value)) {
-                            trackingCoordinator.startTracking(viewModelScope)
-                        }
+                        // Recovery does not grant tracking by itself: the same
+                        // grant, epoch, identity and prerequisite checks as
+                        // continuity resume still decide whether capture starts.
+                        maybeResumeTracking(state, recoveryEpoch)
                     },
                     onFailure = { error ->
                         val confirmed = driverRepository.getDriverState().getOrNull()
@@ -625,7 +625,10 @@ class DriverHomeViewModel(
     private suspend fun maybeResumeTracking(state: DriverState, expectedAuthorityEpoch: Long, expectedReadSequence: Long? = null) {
         val current = trackingCoordinator.trackingState.value
         if (current !is TrackingState.Stopped && current !is TrackingState.Error) return
-        if (state.status != DriverStatus.AVAILABLE) return
+        // An authorized Driver with an active assignment must keep sending
+        // location: RESERVED and ON_TRIP are eligible states, not a reason to
+        // drop capture. OFFLINE/terminal states never auto-resume.
+        if (!state.status.supportsActiveTracking()) return
         val grants = sessionGrants ?: return
         // No bound grant: the fresh-client flow requires an explicit recovery
         // first; auto-starting capture without a grant would emit nothing
@@ -1076,4 +1079,14 @@ class DriverHomeViewModel(
             }
         }
     }
+}
+
+/**
+ * States in which an authorized Driver who already holds a session grant must
+ * keep or resume location capture. OFFLINE is never auto-resumed; any future
+ * terminal status is excluded by default.
+ */
+private fun DriverStatus.supportsActiveTracking(): Boolean = when (this) {
+    DriverStatus.AVAILABLE, DriverStatus.RESERVED, DriverStatus.ON_TRIP -> true
+    DriverStatus.OFFLINE -> false
 }
