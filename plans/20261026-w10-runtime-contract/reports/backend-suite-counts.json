@@ -1,0 +1,92 @@
+[
+    {
+        "suite":  "Security",
+        "testAssembly":  "Security.Tests.dll",
+        "total":  13,
+        "passed":  13,
+        "failed":  0,
+        "notExecuted":  0,
+        "trx":  "_0677d3979688_2026-10-27_02_39_32_net10.0.trx"
+    },
+    {
+        "suite":  "Messaging",
+        "testAssembly":  "Messaging.Tests.dll",
+        "total":  45,
+        "passed":  45,
+        "failed":  0,
+        "notExecuted":  0,
+        "trx":  "_0677d3979688_2026-10-27_02_39_35_net10.0.trx"
+    },
+    {
+        "suite":  "Driver",
+        "testAssembly":  "Driver.Tests.dll",
+        "total":  342,
+        "passed":  342,
+        "failed":  0,
+        "notExecuted":  0,
+        "trx":  "_0677d3979688_2026-10-27_02_42_35_net10.0.trx"
+    },
+    {
+        "suite":  "DriverMatching",
+        "testAssembly":  "DriverMatching.Integration.dll",
+        "total":  135,
+        "passed":  135,
+        "failed":  0,
+        "notExecuted":  0,
+        "trx":  "_0677d3979688_2026-10-27_02_45_53_net10.0.trx"
+    },
+    {
+        "suite":  "Gateway",
+        "testAssembly":  "Gateway.Tests.dll",
+        "total":  2,
+        "passed":  2,
+        "failed":  0,
+        "notExecuted":  0,
+        "trx":  "_0677d3979688_2026-10-27_02_47_16_net10.0.trx"
+    },
+    {
+        "suite":  "Identity",
+        "testAssembly":  "Identity.Tests.dll",
+        "total":  2,
+        "passed":  2,
+        "failed":  0,
+        "notExecuted":  0,
+        "trx":  "_0677d3979688_2026-10-27_02_47_18_net10.0.trx"
+    },
+    {
+        "suite":  "Matching",
+        "testAssembly":  "Matching.Tests.dll",
+        "total":  290,
+        "passed":  290,
+        "failed":  0,
+        "notExecuted":  0,
+        "trx":  "_0677d3979688_2026-10-27_02_47_20_net10.0.trx"
+    },
+    {
+        "suite":  "Notification",
+        "testAssembly":  "Notification.Tests.dll",
+        "total":  21,
+        "passed":  21,
+        "failed":  0,
+        "notExecuted":  0,
+        "trx":  "_0677d3979688_2026-10-27_02_48_12_net10.0.trx"
+    },
+    {
+        "suite":  "Payment",
+        "testAssembly":  "Payment.Tests.dll",
+        "total":  112,
+        "passed":  112,
+        "failed":  0,
+        "notExecuted":  0,
+        "trx":  "_0677d3979688_2026-10-27_02_48_48_net10.0.trx"
+    },
+    {
+        "suite":  "Trip",
+        "testAssembly":  "Trip.Tests.dll",
+        "total":  307,
+        "passed":  307,
+        "failed":  0,
+        "notExecuted":  0,
+        "trx":  "_0677d3979688_2026-10-27_02_50_38_net10.0.trx"
+    }
+]
