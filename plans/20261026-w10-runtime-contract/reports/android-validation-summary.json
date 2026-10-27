@@ -1,0 +1,77 @@
+{
+  "groups": {
+    "domain/test": {
+      "tests": 61,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "data/testDebugUnitTest": {
+      "tests": 182,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "presentation/testDebugUnitTest": {
+      "tests": 356,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "app/testDebugUnitTest": {
+      "tests": 24,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "total": {
+    "tests": 623,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": [
+    {
+      "path": "android/app/build/reports/lint-results-debug.xml",
+      "errors": 0,
+      "warnings": 25
+    },
+    {
+      "path": "android/data/build/reports/lint-results-debug.xml",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "path": "android/presentation/build/reports/lint-results-debug.xml",
+      "errors": 0,
+      "warnings": 5
+    }
+  ],
+  "deviceExecution": "NOT_RUN",
+  "reason": "adb devices -l returned no attached devices",
+  "debug": "PASS",
+  "release": "PASS",
+  "instrumentationAssembly": "PASS",
+  "command": "./android/gradlew.bat -p android --no-daemon test lint assembleDebug assembleRelease :app:assembleDebugAndroidTest :presentation:assembleDebugAndroidTest",
+  "log": "local-android-final-pass.log",
+  "incrementalBuild": "47 tasks executed; 282 up-to-date; configuration cache reused; unchanged module outputs retained",
+  "apkFiles": [
+    {
+      "path": "android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+      "bytes": 36426
+    },
+    {
+      "path": "android/app/build/outputs/apk/debug/app-debug.apk",
+      "bytes": 13970661
+    },
+    {
+      "path": "android/app/build/outputs/apk/release/app-release-unsigned.apk",
+      "bytes": 9905427
+    },
+    {
+      "path": "android/presentation/build/outputs/apk/androidTest/debug/presentation-debug-androidTest.apk",
+      "bytes": 13472277
+    }
+  ]
+}

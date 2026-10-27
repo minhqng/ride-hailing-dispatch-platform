@@ -1,0 +1,17 @@
+[
+  {
+    "path": "android/app/build/reports/lint-results-debug.xml",
+    "errors": 0,
+    "warnings": 25
+  },
+  {
+    "path": "android/data/build/reports/lint-results-debug.xml",
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "path": "android/presentation/build/reports/lint-results-debug.xml",
+    "errors": 0,
+    "warnings": 5
+  }
+]
