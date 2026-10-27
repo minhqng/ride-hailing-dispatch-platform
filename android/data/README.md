@@ -30,3 +30,16 @@ buffers, and invalidates identities without changing Driver/Trip business state.
 Each transmitted sample is rechecked against the current session and epoch;
 retired samples are discarded without relabeling them. Already dispatched HTTP
 requests remain subject to the server's epoch fence.
+
+Driver Trip reads use `/driver/rides/active` and `/driver/rides/{tripId}`; Rider reads retain
+`/rides` ownership. [RealTripRepository](src/main/java/dev/ridehailing/mobile/data/trip/RealTripRepository.kt)
+resolves the round from an authorized read and sends a deterministic per-command operation UUID,
+reservation and expected version. DriverId and pickup verification never travel as authorization
+evidence. Mutating I/O/empty success responses remain outcome-unknown and require canonical
+refetch; stale assignments fail before dispatch. Receipt mapping uses server PENDING, AUTHORIZED,
+CAPTURE_PENDING, CAPTURED and REQUIRES_REVIEW; missing/unknown evidence is UNAVAILABLE.
+
+AppContainer supplies the session provider for role-aware recovery reads. The existing credential
+interceptor remains the single attachment boundary. The production Identity provider still fails
+closed; issuance and trusted session/token adoption must be provisioned by its owner before live
+authenticated device operation. No token, user, PIN or settled receipt is fabricated here.

@@ -12,6 +12,9 @@ package dev.ridehailing.mobile.domain.trip
 sealed interface PaymentReceiptState {
     val canonicalName: String
     val isSettled: Boolean get() = false
+    data object AuthorizationPending : PaymentReceiptState {
+        override val canonicalName: String = "PENDING"
+    }
 
     data object Authorized : PaymentReceiptState {
         override val canonicalName: String = "AUTHORIZED"

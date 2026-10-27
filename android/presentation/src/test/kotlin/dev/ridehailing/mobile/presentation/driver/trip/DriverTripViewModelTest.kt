@@ -38,6 +38,131 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class DriverTripViewModelTest {
 
+    @Test
+    fun `failed refresh retains last confirmed Trip without inventing progress`() = runTest {
+        val base = FakeTripRepo(sampleTrip("READY_TO_START"))
+        var failRead = false
+        val repo = object : TripRepository by base {
+            override suspend fun getDriverTripById(tripId: String): Result<TripSnapshot?> =
+                if (failRead) Result.failure(java.io.IOException("Network unavailable")) else base.getTripById(tripId)
+        }
+        val viewModel = DriverTripViewModel("trip-w10", "driver-101", "res-101", repo)
+        advanceUntilIdle()
+        failRead = true
+        viewModel.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+        val error = viewModel.uiState.value as DriverTripUiState.Error
+        assertEquals("trip-w10", error.lastKnownTrip!!.tripId)
+        assertEquals(10L, error.lastKnownTrip.statusVersion)
+        assertEquals(0, base.startCalls)
+        assertFalse(viewModel.canStartTrip)
+    }
+
+    @Test
+    fun `session invalidation suppresses a late Trip response and all further commands`() = runTest {
+        val pending = kotlinx.coroutines.CompletableDeferred<Result<TripSnapshot?>>()
+        val base = FakeTripRepo(sampleTrip("IN_PROGRESS"))
+        val repo = object : TripRepository by base {
+            override suspend fun getDriverTripById(tripId: String): Result<TripSnapshot?> =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { pending.await() }
+        }
+        var invalidate: ((String?) -> Unit)? = null
+        val grants = object : dev.ridehailing.mobile.domain.driver.DriverSessionGrants {
+            override fun addInvalidationListener(listener: (String?) -> Unit): () -> Unit {
+                invalidate = listener
+                return { invalidate = null }
+            }
+            override suspend fun persistedSessionEpoch(): Long? = 1
+            override suspend fun retiredSessionEpochs(): Set<Long> = emptySet()
+        }
+        val viewModel = DriverTripViewModel("trip-w10", "driver-101", "res-101", repo,
+            sessionGrants = grants)
+        testScheduler.runCurrent()
+        invalidate!!.invoke("different-account")
+        pending.complete(Result.success(sampleTrip("IN_PROGRESS")))
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Error)
+        assertTrue((viewModel.uiState.value as DriverTripUiState.Error).message.contains("Session changed"))
+        viewModel.completeRide()
+        advanceUntilIdle()
+        assertEquals(0, base.completeCalls)
+        assertFalse(viewModel.canStartTrip)
+    }
+
+    @Test
+    fun `session invalidation prevents a late identity lookup from loading another Trip`() = runTest {
+        val pending = kotlinx.coroutines.CompletableDeferred<Result<DriverState>>()
+        val driver = object : DriverRepository by FakeDriverRepo() {
+            override suspend fun getDriverState(): Result<DriverState> =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { pending.await() }
+        }
+        val base = FakeTripRepo(sampleTrip("IN_PROGRESS"))
+        var reads = 0
+        val repo = object : TripRepository by base {
+            override suspend fun getDriverTripById(tripId: String): Result<TripSnapshot?> {
+                reads++
+                return base.getTripById(tripId)
+            }
+        }
+        var invalidate: ((String?) -> Unit)? = null
+        val grants = object : dev.ridehailing.mobile.domain.driver.DriverSessionGrants {
+            override fun addInvalidationListener(listener: (String?) -> Unit): () -> Unit {
+                invalidate = listener
+                return { invalidate = null }
+            }
+            override suspend fun persistedSessionEpoch(): Long? = 1
+            override suspend fun retiredSessionEpochs(): Set<Long> = emptySet()
+        }
+        val viewModel = DriverTripViewModel("trip-w10", tripRepository = repo, driverRepository = driver, sessionGrants = grants)
+        testScheduler.runCurrent()
+        invalidate!!.invoke("different-account")
+        pending.complete(Result.success(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101")))
+        advanceUntilIdle()
+        assertEquals(0, reads)
+        assertEquals("", viewModel.driverId)
+        assertTrue((viewModel.uiState.value as DriverTripUiState.Error).message.contains("Session changed"))
+    }
+
+    @Test
+    fun `session invalidation suppresses a late offline navigation callback`() = runTest {
+        val pending = kotlinx.coroutines.CompletableDeferred<Result<DriverState>>()
+        val driver = object : DriverRepository by FakeDriverRepo() {
+            override suspend fun goOffline(): Result<DriverState> =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { pending.await() }
+        }
+        var invalidate: ((String?) -> Unit)? = null
+        val grants = object : dev.ridehailing.mobile.domain.driver.DriverSessionGrants {
+            override fun addInvalidationListener(listener: (String?) -> Unit): () -> Unit {
+                invalidate = listener
+                return { invalidate = null }
+            }
+            override suspend fun persistedSessionEpoch(): Long? = 1
+            override suspend fun retiredSessionEpochs(): Set<Long> = emptySet()
+        }
+        val viewModel = DriverTripViewModel("trip-w10", "driver-101", "res-101",
+            FakeTripRepo(sampleTrip("COMPLETED")), driver, sessionGrants = grants)
+        advanceUntilIdle()
+        var navigations = 0
+        viewModel.driverGoOffline { navigations++ }
+        testScheduler.runCurrent()
+        invalidate!!.invoke("different-account")
+        pending.complete(Result.success(DriverState("driver-101", DriverStatus.OFFLINE, 7, null, null)))
+        advanceUntilIdle()
+        assertEquals(0, navigations)
+        assertTrue((viewModel.uiState.value as DriverTripUiState.Error).message.contains("Session changed"))
+    }
+
+    @Test
+    fun `completed Trip renders the server Payment review projection`() = runTest {
+        val repo = FakeTripRepo(sampleTrip("COMPLETED").copy(paymentReceiptState = PaymentReceiptState.PendingReview()))
+        val viewModel = DriverTripViewModel("trip-w10", "driver-101", "res-101", repo)
+        advanceUntilIdle()
+        val completed = viewModel.uiState.value as DriverTripUiState.Completed
+        assertTrue(completed.paymentState is PaymentReceiptState.PendingReview)
+        assertEquals("Payment pending/review", completed.paymentStatusText)
+        assertFalse(completed.paymentState.isSettled)
+    }
+
     private val testDispatcher = StandardTestDispatcher()
 
     @Before

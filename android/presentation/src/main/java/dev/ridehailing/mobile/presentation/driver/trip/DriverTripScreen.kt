@@ -233,7 +233,7 @@ fun DriverTripScreenContent(
             }
             is DriverTripUiState.Error -> {
                 ErrorState(
-                    message = uiState.message,
+                    message = uiState.lastKnownTrip?.let { "${uiState.message}\nLast confirmed Trip: ${it.tripId} (version ${it.statusVersion})." } ?: uiState.message,
                     onRetryClick = { onAction(DriverTripUiAction.Refresh) }
                 )
             }
@@ -327,7 +327,7 @@ private fun DriverTripDetailContent(
                     if (!pickupVerification.isVerified) {
                         Spacer(modifier = Modifier.height(Spacing.small))
                         Text(
-                            text = "Pickup verification is required before starting ride. Verification authority is pending W12 live challenge integration.",
+                            text = "Pickup verification is not available yet. You cannot start this ride until it is verified.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
