@@ -118,8 +118,48 @@ authorization-derived operation identity. Canonical DriverReservationReleased co
 match stored cleanup lineage and pass the retained Driver source-version fence. MatchingFailed
 and late-reservation cleanup keep their W09 rules.
 
-Production dependencies remain explicit: authenticated Driver Release/Start/Complete transport,
-DriverAccepted publication, and an approved Trip/Driver lifecycle sequence. DriverTripStarted and
-DriverTripCompleted local B intents are not accepted as arbitrary Trip state changes. No production
-B relay was activated. Trip HTTP currently maps Rider create/cancel/reads only; Driver-scoped Trip
-read, Start/Complete and Payment receipt projection remain team contracts.
+## Guarded runtime integration
+
+The approved hybrid runtime adds [Driver-scoped reads and commands](Api/DriverTripEndpoints.cs),
+[durable Driver operations](Infrastructure/Persistence/TripDriverOperation.cs),
+[HTTP dispatch/recovery](Application/TripDriverDispatch.cs), and
+[production release transport](Infrastructure/Execution/RuntimeDriverReleaseAuthority.cs).
+DriverTripStarted/Completed facts still cannot arbitrarily mutate Trip state. Production Start
+returns `412 PICKUP_VERIFICATION_REQUIRED` after assignment/payment/state authorization; no
+pickup request field or configuration can bypass it. Full PickupChallenge remains W12.
+
+`GET /driver/rides/active` and `GET /driver/rides/{tripId}` derive the Driver from authenticated
+claims and canonical assignment. `POST /driver/rides/{tripId}/start` and `/complete` bind a stable
+operation UUID, reservation, round and expected Trip version. Complete atomically commits
+physical COMPLETED, Saga/capture and the exact Driver command. Driver I/O follows commit;
+failure retains pending forward recovery. Repeating the original request replays; changing its
+identity conflicts. Read snapshots expose safe `paymentStatus` and `driverSynchronizationStatus`;
+COMPLETED alone never means CAPTURED. Legacy/missing payment evidence is UNAVAILABLE.
+
+Configure `Authentication:Issuer`, `Authentication:Audience`, `Authentication:SigningKey` from
+the approved secret source; the existing [validator](../../BuildingBlocks/Security/BearerBaseline.cs)
+is reused. No issuer or credential is supplied. Mobile JWT subject/Driver role and
+`driver_session_epoch` / `driver_session_id` must bind the current server-owned Driver grant.
+Set `ServiceIdentity:DriverServiceSubject` for the configured DriverService principal.
+Configure `DriverAuthority:BaseUrl` and `DriverAuthority:BearerToken` for the TripService caller
+accepted by Driver. Authority HTTP requires HTTPS outside Development and never follows redirects.
+
+Apply the additive EF migration chain before runtime traffic. Enable `DriverRuntime:RecoveryEnabled`
+for restart dispatch of pending completions, and `Cleanup:Enabled` for leased compensation. When
+DriverAuthority is configured, cleanup uses the production adapter instead of the legacy Development
+adapter. The cleanup executor alone retries Release; the completion recovery worker alone retries
+Complete. Missing dependencies leave durable work pending. REQUIRES_REVIEW records retain conflicts;
+there is no automatic rekey/redrive. Inspect `trip_driver_operations` and `trip_cleanup_intents` using
+the owning database's approved operational access. Roll back by disabling workers/traffic and
+retaining rows; down migrations refuse to discard populated operation tables.
+
+HTTP outcomes retain the existing error envelope and retry directives: applied/replay
+are 200 (with `X-Operation-Outcome`), malformed requests 400, missing identity 401,
+invalid role/session 403, unowned/missing Trip 404, stale assignment/version or conflicting
+operation 409, missing pickup 412, and unavailable/unknown dependencies 503. Unknown
+mutation outcomes require read-back and the original logical operation, never a new UUID.
+Driver's internal result uses the narrow `DriverRuntimeResult` outcome/version contract.
+
+Rider endpoints and W09 recovery are preserved. Identity issuance, actual credential provisioning,
+broker ACLs, live relay activation and real-device execution remain deployment/team dependencies.
+No B production relay is activated by these source changes.
