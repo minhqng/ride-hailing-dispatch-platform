@@ -66,6 +66,9 @@ public sealed class ReleaseDriverService
         CancellationToken ct = default)
     {
         if (request is null) throw new ArgumentNullException(nameof(request));
+        if (request.RuntimeCommand is { } wire && (!AcceptDriverTripService.Valid(wire) ||
+            wire.DriverId != request.DriverId || wire.TripId != request.TripId || wire.ReservationId != request.ReservationId))
+            return new ReleaseDriverOutcome.ValidationFailure("invalid-runtime-command");
         if (string.IsNullOrWhiteSpace(request.DriverId))
             return new ReleaseDriverOutcome.ValidationFailure("driverId must be non-blank.");
         if (request.TripId == Guid.Empty)
@@ -86,6 +89,8 @@ public sealed class ReleaseDriverService
                 .BeginTransactionAsync(IsolationLevel.ReadCommitted, ct)
                 .ConfigureAwait(false);
             {
+                if (request.RuntimeCommand is { } runtime)
+                    await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({runtime.OperationId.ToString()}, 0))", ct);
                 var row = await ReserveDriverService.LockRowAsync(db, request.DriverId, ct)
                     .ConfigureAwait(false);
 
@@ -94,6 +99,16 @@ public sealed class ReleaseDriverService
                 {
                     await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                     return new ReleaseDriverOutcome.NotFound();
+                }
+
+                if (request.RuntimeCommand is { } replayCommand)
+                {
+                    var prior = await db.RuntimeOperations.FindAsync(["Release", replayCommand.OperationId], ct);
+                    if (prior is not null)
+                        return prior.Kind == "Release" && prior.CommandJson == System.Text.Json.JsonSerializer.Serialize(replayCommand)
+                            ? new ReleaseDriverOutcome.ReplayAlreadyReleased(request.DriverId, request.TripId,
+                                request.ReservationId, prior.Version, new(ReservationProjectionResult.Degraded, "receipt-replay"))
+                            : new ReleaseDriverOutcome.ValidationFailure("operation-identity-reused");
                 }
 
                 // 2. Current RESERVED under exactly (R,T) → the only path
@@ -106,6 +121,19 @@ public sealed class ReleaseDriverService
                 {
                     var active = await ReserveDriverService.LookupHistoryAsync(
                         db, request.ReservationId, ct).ConfigureAwait(false);
+                    if (request.RuntimeCommand is { } guarded)
+                    {
+                        var lineageHistory = await db.ReservationHistory.AsNoTracking().SingleOrDefaultAsync(x => x.ReservationId == request.ReservationId, ct);
+                        // Pre-start compensation wins a concurrent acceptance of the
+                        // SAME reservation. Only that durable, known revision may
+                        // intervene; ownership and current-row CAS remain exact.
+                        var acceptance = row.Version == guarded.ExpectedVersion ? null : await db.RuntimeOperations.AsNoTracking()
+                            .SingleOrDefaultAsync(x => x.Kind == "Accept" && x.DriverId == request.DriverId && x.ReservationId == request.ReservationId, ct);
+                        var acceptanceOnly = lineageHistory?.VersionAtReserve == guarded.ExpectedVersion &&
+                            acceptance?.Version == row.Version && row.Version == guarded.ExpectedVersion + 1;
+                        if (row.Version != guarded.ExpectedVersion && !acceptanceOnly || lineageHistory?.MatchingRound != guarded.MatchingRound)
+                            return new ReleaseDriverOutcome.StaleReservationConflict("version-or-round-mismatch");
+                    }
                     if (active is null ||
                         !string.Equals(active.DriverId, request.DriverId, StringComparison.Ordinal) ||
                         active.TripId != request.TripId ||
@@ -129,6 +157,10 @@ public sealed class ReleaseDriverService
                     }
 
                     var now = _clock.GetUtcNow().UtcDateTime;
+                    if (request.RuntimeCommand is { } committed)
+                        db.RuntimeOperations.Add(new() { OperationId = committed.OperationId, Kind = "Release",
+                            CommandJson = System.Text.Json.JsonSerializer.Serialize(committed), DriverId = committed.DriverId,
+                            ReservationId = committed.ReservationId, Version = aggregate.Version, CommittedAt = now });
                     var reason = request.ReleaseReason ??
                         Infrastructure.Persistence.DriverHistoryReasons.Released;
                     await PersistReleaseAsync(

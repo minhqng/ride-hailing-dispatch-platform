@@ -9,15 +9,18 @@ using Driver.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
+using RideHailing.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(new DriverDbOptions());
 // Endpoints require the authenticated Driver role. Production supplies no
 // fake issuer, hard-coded user, or magic development header; test hosts add
 // their test-only scheme in ConfigureTestServices.
-builder.Services.AddAuthentication();
+builder.Services.AddConfiguredRideBearer(builder.Configuration);
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole));
+    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole))
+    .AddPolicy("TripService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "TripService"));
+builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "TripAuthority");
 // Development proof role only; production service identity is not approved yet.
 if (builder.Environment.IsDevelopment())
     builder.Services.AddAuthorizationBuilder().AddPolicy("CleanupExecutor",
@@ -65,7 +68,8 @@ if (driverDbConfigured)
     // no service writes another service database.
     builder.Services.AddScoped<ReserveDriverService>();
     builder.Services.AddScoped<ReleaseDriverService>();
-    builder.Services.AddSingleton<ITripLifecycleAuthority, UnknownTripLifecycleAuthority>();
+    builder.Services.AddSingleton<ITripLifecycleAuthority, HttpTripLifecycleAuthority>();
+    builder.Services.AddScoped<AcceptDriverTripService>();
     builder.Services.AddScoped<MarkTripStartedService>();
     builder.Services.AddScoped<MarkTripCompletedService>();
     builder.Services.AddScoped<GoOfflineService>();
@@ -75,6 +79,14 @@ if (driverDbConfigured)
 }
 
 builder.AddDriverIsolatedRelay(driverDbConfigured);
+// OFF unless deployment owners explicitly provision and authorize this route.
+if (builder.Configuration.GetValue<bool>("DriverFactRelay:Enabled"))
+{
+    if (builder.Configuration.GetValue<bool>("IsolatedOutboxRelay:Enabled"))
+        throw new InvalidOperationException("Business and isolated sink relays cannot share delivery acknowledgements.");
+    if (!driverDbConfigured) throw new InvalidOperationException("Driver fact relay requires DriverDatabase.");
+    builder.Services.AddHostedService<DriverFactWorker>();
+}
 var app = builder.Build();
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "driver" }));
@@ -86,6 +98,7 @@ app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>()
 app.MapGet("/info", () => Results.Ok(new { service = "driver", status = "foundation" }));
 
 app.MapDriverEndpoints();
+app.MapDriverRuntimeEndpoints();
 
 app.Run();
 
