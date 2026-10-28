@@ -56,7 +56,10 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
         Guid tripId, int round, string driverId, Guid reservationId, long version) => new(
         Guid.NewGuid(), type, 1, DateTimeOffset.UtcNow, "w11-api", "w11-api", driverId, version,
         JsonSerializer.SerializeToElement(
-            new TripIntegrationFact(tripId, round, driverId, reservationId), Web));
+            // The delivered W10 acceptance contract requires the business
+            // OperationId on DriverAccepted facts.
+            new TripIntegrationFact(tripId, round, driverId, reservationId,
+                OperationId: type == "DriverAccepted" ? Guid.NewGuid() : null), Web));
 
     private async Task<(Guid TripId, long Version, string DriverId, Guid ReservationId)> AcceptedTripAsync(
         WebApplicationFactory<Program> host)

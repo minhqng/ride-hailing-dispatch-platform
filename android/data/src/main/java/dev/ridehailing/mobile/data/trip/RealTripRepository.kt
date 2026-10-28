@@ -236,15 +236,37 @@ class RealTripRepository(
         reservationId: String,
         matchingRound: Int
     ): Result<TripSnapshot> {
-        // Upstream dependency status: Member A Trip API in W11 (PR #74) is unmerged on the selected base.
-        // Production command fails closed with typed terminal error without inventing unpublished endpoints.
-        return Result.failure(
-            AppErrorException(
-                AppError.Terminal(
-                    message = "ReportUnableToPickup endpoint is not yet published by backend authority.",
-                    retryDirective = RetryDirective.DO_NOT_RETRY
-                )
-            )
-        )
+        return try {
+            // The exact current assignment is a precondition; never post a
+            // rescue for another Driver/reservation/round. RECOVERING is
+            // accepted so a lost-response retry can replay idempotently.
+            val snapshot = getDriverTripById(tripId).getOrThrow()
+            if (snapshot == null || snapshot.assignedDriverId != driverId ||
+                snapshot.reservationId != reservationId || snapshot.matchingRound != matchingRound ||
+                snapshot.state !in setOf("DRIVER_ACCEPTED", "READY_TO_START", "RECOVERING")) {
+                return Result.failure(AppErrorException(AppError.Conflict(
+                    message = "Assignment changed. Refresh this Trip.", resourceId = tripId,
+                    retryDirective = RetryDirective.REFRESH_RESOURCE)))
+            }
+            if (snapshot.statusVersion != expectedVersion) {
+                return Result.failure(AppErrorException(AppError.Conflict(
+                    message = "Trip version changed. Refresh this Trip.", resourceId = tripId,
+                    retryDirective = RetryDirective.REFRESH_RESOURCE)))
+            }
+            val response = tripApiService.reportUnableToPickup(tripId,
+                dev.ridehailing.mobile.data.remote.api.UnableToPickupRequestDto(
+                    expectedVersion, reservationId, matchingRound))
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(TripSnapshotMapper.toDomain(body))
+            } else {
+                Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                    if (response.isSuccessful) 503 else response.code(), response.errorBody()?.string(), isMutating = true)))
+            }
+        } catch (e: CancellationException) { throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(AppError.UnknownOutcome(
+                message = "Ride rescue outcome is unknown. Refetch this Trip.", resourceId = tripId), e))
+        } catch (e: Exception) { Result.failure(e) }
     }
 }

@@ -187,8 +187,7 @@ class FixtureTripRepositoryLifecycleTest {
         assertTrue(rescueResult.isFailure)
         val rescueErr = rescueResult.exceptionOrNull() as? AppErrorException
         assertNotNull(rescueErr)
-        assertTrue(rescueErr!!.error is AppError.Terminal)
-        assertEquals("ReportUnableToPickup endpoint is not yet published by backend authority.", rescueErr.error.message)
+        assertTrue(rescueErr!!.error is AppError.UnknownOutcome)
     }
 
     @Test
