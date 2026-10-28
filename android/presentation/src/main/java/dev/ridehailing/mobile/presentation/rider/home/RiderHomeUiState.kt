@@ -11,7 +11,9 @@ sealed interface RiderHomeUiState {
         val activeTripId: String? = null,
         val activeTripState: String? = null,
         val isCheckingActiveTrip: Boolean = false,
-        val statusMessage: String? = null
+        val statusMessage: String? = null,
+        /** Sign-out is delegated to the auth owner and still in flight. */
+        val isSigningOut: Boolean = false
     ) : RiderHomeUiState
 
     data class Error(

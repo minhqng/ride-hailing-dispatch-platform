@@ -6,4 +6,7 @@ package dev.ridehailing.mobile.presentation.rider.home
 sealed interface RiderHomeUiAction {
     data object Refresh : RiderHomeUiAction
     data object DismissError : RiderHomeUiAction
+
+    /** Explicit logout/account-switch entry; delegates to the single auth owner. */
+    data object EndSession : RiderHomeUiAction
 }

@@ -40,7 +40,8 @@ class MainActivity : ComponentActivity() {
         )[StartupRecoveryViewModel::class.java]
         val riderHomeViewModelFactory = RiderHomeViewModel.Factory(
             tripRepository = container.tripRepository,
-            recoveryPreferencesRepository = container.recoveryPreferencesRepository
+            recoveryPreferencesRepository = container.recoveryPreferencesRepository,
+            authRepository = container.authRepository
         )
         val riderBookingViewModelFactory = RiderBookingViewModel.Factory(
             tripRepository = container.tripRepository,
