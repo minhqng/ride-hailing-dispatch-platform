@@ -356,6 +356,51 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Rider_cancel_during_replacement_matching_stays_rehydratable_and_voids_the_retained_authorization()
+    {
+        var (trip, lineage) = await AcceptedAsync(authorize: true);
+        var handler = new TripMessageHandler(Options);
+        Assert.Equal(RescueTripStatus.Applied,
+            (await RescueAsync(trip.TripId, lineage.DriverId)).Status);
+        await handler.HandleAsync(DriverMessage("DriverReservationReleased",
+            new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
+
+        var matching = await TripAsync(trip.TripId);
+        Assert.Equal(TripState.Matching, matching.State);
+        Assert.Equal(1, matching.MatchingRound);
+        Assert.True(matching.IsPaymentAuthorized);
+        Assert.Null(matching.AssignedDriverId);
+
+        var cancelled = await new CancelTripHandler(Options).HandleAsync(
+            trip.TripId, trip.RiderId, matching.Version);
+        Assert.Equal(CancelTripStatus.Cancelled, cancelled.Status);
+
+        // The retained Trip-level authorization with no assignment is legal in
+        // the rescue terminal state: canonical reads and recovery must
+        // rehydrate it instead of failing closed on every access.
+        var reread = await new CommittedRideReader(Options).GetTripAsync(trip.TripId, default);
+        Assert.NotNull(reread);
+        Assert.Equal(TripState.Cancelled, reread!.State);
+        Assert.Equal(1, reread.RescueCount);
+        Assert.True(reread.IsPaymentAuthorized);
+        Assert.Null(reread.AssignedDriverId);
+
+        await using (var db = new TripDbContext(Options))
+        {
+            var voidIntent = await db.CleanupIntents.SingleAsync(x =>
+                x.TripId == trip.TripId && x.Kind == "VoidAuthorization");
+            Assert.Equal(lineage.AuthKey, voidIntent.Identity);
+            Assert.Null(voidIntent.ConfirmedAt);
+        }
+
+        await handler.HandleAsync(Payment("PaymentVoided", trip.TripId, Guid.NewGuid(),
+            TripWorkflow.VoidOperationKey(lineage.AuthKey), "VOIDED"), default);
+        var saga = Assert.Single(await SagasAsync(trip.TripId));
+        Assert.Equal("CANCELLED", saga.CurrentStep);
+        Assert.Equal("COMPENSATED", saga.Status);
+    }
+
+    [Fact]
     public async Task Rider_cancel_during_rescue_completes_release_then_voids_one_trip_authorization()
     {
         var (trip, lineage) = await AcceptedAsync(authorize: true);

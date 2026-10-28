@@ -74,9 +74,10 @@ class DriverTripViewModel(
         }
 
     // Rescue authority is stricter than start/complete: it requires the
-    // authenticated assignment identity and never derives it from a snapshot.
-    private val authenticatedDriverId = driverId
-    private val authenticatedReservationId = reservationId
+    // authenticated assignment identity and never derives it from a Trip
+    // snapshot. The Driver authority read (session-checked) may supply it.
+    private var authenticatedDriverId = driverId
+    private var authenticatedReservationId = reservationId
 
     val canReportUnableToPickup: Boolean
         get() {
@@ -151,6 +152,12 @@ class DriverTripViewModel(
                 driverId = state.driverId
                 if (reservationId.isBlank()) {
                     reservationId = state.currentReservationId ?: trip?.reservationId ?: ""
+                }
+                // The authority read is the authenticated identity source for
+                // rescue; a Trip snapshot never is.
+                if (authenticatedDriverId.isBlank()) authenticatedDriverId = state.driverId
+                if (authenticatedReservationId.isBlank()) {
+                    authenticatedReservationId = state.currentReservationId ?: ""
                 }
             }
         }
