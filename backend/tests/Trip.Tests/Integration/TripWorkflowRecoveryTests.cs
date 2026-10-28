@@ -27,8 +27,14 @@ public sealed class TripWorkflowRecoveryTests(TripPostgresFixture fixture)
             await db.Database.ExecuteSqlRawAsync("""
                 DROP TABLE trip_sagas;
                 ALTER TABLE trip_cleanup_intents DROP COLUMN "ConfirmedAt";
-                DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261018120444_AddPersistedTripSaga';
+                ALTER TABLE trips DROP COLUMN "rescue_count";
+                ALTER TABLE trips DROP COLUMN "pickup_context_revoked_at";
+                DELETE FROM "__EFMigrationsHistory" WHERE "MigrationId" IN
+                    ('20261018120444_AddPersistedTripSaga', '20261025044046_AddRideRescue');
                 """);
+            // Re-apply the deleted migrations so the current model's columns
+            // exist again; the Trip Saga row itself is what stays absent.
+            await db.Database.MigrateAsync();
             var now = DateTime.UtcNow;
             var trip = Trip.Domain.Trip.Create(Guid.NewGuid(), Guid.NewGuid().ToString(),
                 new GeoPoint(10, 106), new GeoPoint(11, 106), new FareSnapshot(10000, "VND", "v1", now), now);
