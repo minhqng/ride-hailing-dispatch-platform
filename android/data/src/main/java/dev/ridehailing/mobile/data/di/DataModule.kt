@@ -47,13 +47,20 @@ private val Context.driverLifecyclePreferencesDataStore: DataStore<Preferences> 
  */
 object DataModule {
 
-    fun createAuthRepository(lifecycleSessionStore: DriverLifecycleSessionStore): AuthRepository {
+    fun createAuthRepository(
+        lifecycleSessionStore: DriverLifecycleSessionStore,
+        recoveryPreferencesRepository: RecoveryPreferencesRepository? = null
+    ): AuthRepository {
         // Logout must invalidate the durable Driver lifecycle generation
         // (D-W09-05): stale account callbacks may not acquire a new command
         // identity after an account switch. Wiring is mandatory so the
         // invalidation hook cannot be silently dropped in production.
+        // Recovery/presentation hints are device-global, not account-scoped;
+        // the auth owner clears them so a later account never observes the
+        // previous account's recovery pointer or role hint.
         return DefaultAuthRepository(
-            lifecycleInvalidation = { lifecycleSessionStore.invalidate() }
+            lifecycleInvalidation = { lifecycleSessionStore.invalidate() },
+            localStateCleanup = { recoveryPreferencesRepository?.clearAll() }
         )
     }
 

@@ -18,11 +18,14 @@ import dev.ridehailing.mobile.data.trip.FixtureTripRepository
 import dev.ridehailing.mobile.data.trip.RealTripRepository
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.auth.SessionProvider
+import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.di.AppContainer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -133,6 +136,31 @@ class AppContainerWiringTest {
             "Stale identity acquisition after logout must fail closed.",
             failure.message?.contains("No authenticated Driver lifecycle session is bound") == true
         )
+    }
+
+    @Test
+    fun `logout clears device global recovery hints through the single auth owner`() = runTest {
+        // N18: recovery pointers/role hints are not account-scoped. They must
+        // be cleared by logout so a later account can never observe the
+        // previous account's recovery state.
+        var cleared = 0
+        val recovery = object : RecoveryPreferencesRepository {
+            override val activeTripId: Flow<String?> = MutableStateFlow("trip-old-account")
+            override val lastRole: Flow<String?> = MutableStateFlow("RIDER")
+            override val safeUiPreference: Flow<String?> = MutableStateFlow("HOME")
+            override suspend fun setActiveTripId(tripId: String?) {}
+            override suspend fun setLastRole(role: String?) {}
+            override suspend fun setSafeUiPreference(preference: String?) {}
+            override suspend fun clearActiveTripId() {}
+            override suspend fun clearAll() {
+                cleared++
+            }
+        }
+        val authRepo = DataModule.createAuthRepository(createLifecycleStore(), recovery)
+
+        authRepo.logout()
+
+        assertEquals("Sign-out must clear recovery hints exactly once", 1, cleared)
     }
 
     @Test

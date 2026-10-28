@@ -141,7 +141,8 @@ fun RideHailingNavHost(
             riderHomeViewModelFactory = riderHomeViewModelFactory
                 ?: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory(
                     tripRepository = container.tripRepository,
-                    recoveryPreferencesRepository = container.recoveryPreferencesRepository
+                    recoveryPreferencesRepository = container.recoveryPreferencesRepository,
+                    authRepository = container.authRepository
                 ),
             riderBookingViewModelFactory = riderBookingViewModelFactory,
             activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider,
@@ -153,6 +154,11 @@ fun RideHailingNavHost(
             },
             onNavigateToHistory = {
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTripHistory)
+            },
+            onSessionEnded = {
+                navController.navigate(AuthGraph) {
+                    popUpTo(RiderGraph) { inclusive = true }
+                }
             },
             riderTripHistoryViewModelFactory = riderTripHistoryViewModelFactory
         )
