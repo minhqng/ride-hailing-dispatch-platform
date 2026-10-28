@@ -1,0 +1,110 @@
+# W10 integration runtime overlay. NEVER a production deployment.
+#
+# Explicit, distinct project identity. Integration containers/volumes must
+# never share the normal local `ride-hailing-mobile` project: a same-project
+# teardown would recreate or stop the developer's normal stack. A top-level
+# `name` is only the default; `-p` and COMPOSE_PROJECT_NAME outrank it, so the
+# documented commands and scripts always pass this exact project name and
+# reject a conflicting environment override.
+#
+# Usage (see infra/integration/README.md):
+#   docker compose -p ride-hailing-mobile-integration \
+#     -f compose.yaml -f compose.integration.yaml \
+#     up -d --build postgres redis rabbitmq trip payment driver gateway
+#
+# This overlay activates the existing W10 chain exactly once: Trip
+# messaging/cleanup/driver recovery, the Driver fact relay, Payment messaging
+# (already enabled in the base file), authenticated service identities and
+# Gateway routing. It does not change the normal compose defaults.
+#
+# Security boundary:
+# - loopback-only published ports (inherited from the base file);
+# - short-lived HS256 tokens minted by scripts/local-integration/mint-token.py
+#   from an ephemeral key that exists only in the untracked .env;
+# - no Identity issuance, no committed key, no fake production issuer;
+# - Payment keeps Development here because the local broker is plaintext. Its
+#   /dev surface is local-only; the production path is proven separately with
+#   a Production Payment host (TripPaymentVoidE2ETests). Never deploy this
+#   overlay as production.
+
+name: ride-hailing-mobile-integration
+
+services:
+  trip:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Authentication__Issuer: ${INTEGRATION_AUTH_ISSUER:?set in .env}
+      Authentication__Audience: ${INTEGRATION_AUTH_AUDIENCE:?set in .env}
+      Authentication__SigningKey: ${INTEGRATION_AUTH_SIGNING_KEY:?set in .env}
+      ServiceIdentity__DriverServiceSubject: ${INTEGRATION_DRIVER_SERVICE_SUBJECT:-driver-service}
+      DriverAuthority__BaseUrl: http://driver:8080
+      DriverAuthority__BearerToken: ${INTEGRATION_TRIP_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
+      Messaging__Enabled: "true"
+      Messaging__Host: rabbitmq
+      Messaging__Port: "5672"
+      Messaging__VirtualHost: /
+      Messaging__Username: ${RABBITMQ_USER:-ride}
+      Messaging__Password: ${RABBITMQ_PASSWORD:?set in .env}
+      Messaging__Tls: "false"
+      Cleanup__Enabled: "true"
+      Cleanup__PollIntervalSeconds: "10"
+      Cleanup__RetryDelaySeconds: "10"
+      DriverRuntime__RecoveryEnabled: "true"
+      # Migrate before the cleanup executor hosted service starts; the message
+      # worker's own migration remains idempotent.
+      DatabaseMigrate__OnStartup: "true"
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    stop_grace_period: 30s
+
+  driver:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Authentication__Issuer: ${INTEGRATION_AUTH_ISSUER:?set in .env}
+      Authentication__Audience: ${INTEGRATION_AUTH_AUDIENCE:?set in .env}
+      Authentication__SigningKey: ${INTEGRATION_AUTH_SIGNING_KEY:?set in .env}
+      ServiceIdentity__TripServiceSubject: ${INTEGRATION_TRIP_SERVICE_SUBJECT:-trip-service}
+      TripAuthority__BaseUrl: http://trip:8080
+      TripAuthority__BearerToken: ${INTEGRATION_DRIVER_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
+      DriverFactRelay__Enabled: "true"
+      IsolatedOutboxRelay__Enabled: "false"
+      Messaging__Host: rabbitmq
+      Messaging__Port: "5672"
+      Messaging__VirtualHost: /
+      Messaging__Username: ${RABBITMQ_USER:-ride}
+      Messaging__Password: ${RABBITMQ_PASSWORD:?set in .env}
+      Messaging__Tls: "false"
+      # Driver has no auto-migration; this explicit opt-in runs the EF chain
+      # before the fact relay starts. Off in production by default.
+      DatabaseMigrate__OnStartup: "true"
+    # Trip starts first so its worker declares the v1 topology and subscribes
+    # before Driver can publish facts.
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      trip: { condition: service_healthy }
+    stop_grace_period: 30s
+
+  payment:
+    environment:
+      Messaging__VirtualHost: /
+      Messaging__Tls: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:8080/health/ready || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    stop_grace_period: 30s
+
+  gateway:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Authentication__Issuer: ${INTEGRATION_AUTH_ISSUER:?set in .env}
+      Authentication__Audience: ${INTEGRATION_AUTH_AUDIENCE:?set in .env}
+      Authentication__SigningKey: ${INTEGRATION_AUTH_SIGNING_KEY:?set in .env}
+      Services__TripBaseUrl: http://trip:8080
+      Services__DriverBaseUrl: http://driver:8080
+    depends_on:
+      trip: { condition: service_healthy }
+      driver: { condition: service_healthy }
