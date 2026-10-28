@@ -105,6 +105,10 @@ public sealed class Trip
 
     public string? PaymentOperationKey { get; private set; }
 
+    // Persisted cause of a pre-start cancellation. Null for non-cancelled
+    // Trips and for legacy CANCELLED rows created before this fact existed.
+    public string? CancellationReason { get; private set; }
+
     // Revision last persisted (or created) for this in-memory instance. Lets
     // the repository guard stale writes precisely: the writer's base must
     // still be current in the database. Internal: persistence mechanics, not
@@ -137,7 +141,8 @@ public sealed class Trip
         bool isPaymentAuthorized,
         string? paymentOperationKey,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
-        int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null)
+        int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
+        string? cancellationReason = null)
     {
         TripId = tripId;
         RiderId = riderId;
@@ -161,6 +166,7 @@ public sealed class Trip
         PickupContextRevokedAt = pickupContextRevokedAtUtc is { } revoked
             ? DateTime.SpecifyKind(revoked, DateTimeKind.Utc)
             : null;
+        CancellationReason = cancellationReason;
     }
 
     // Called by the repository after a successful persist so a continued
@@ -226,7 +232,8 @@ public sealed class Trip
         bool isPaymentAuthorized = false,
         string? paymentOperationKey = null,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
-        int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null)
+        int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
+        string? cancellationReason = null)
     {
         if (tripId == Guid.Empty)
         {
@@ -264,6 +271,9 @@ public sealed class Trip
         ValidateAssignmentPair(assignedDriverId, reservationId);
         ValidatePaymentPair(isPaymentAuthorized, paymentOperationKey, assignedDriverId, reservationId,
             state, matchingRound, rescueCount);
+        if (cancellationReason is not null &&
+            (state != TripState.Cancelled || !TripCancellationReason.IsKnown(cancellationReason)))
+            throw new ArgumentException("Persisted cancellation reason is corrupted.");
 
         return new Trip(
             tripId, riderId, state, matchingRound, version,
@@ -272,7 +282,7 @@ public sealed class Trip
             DateTime.SpecifyKind(updatedAtUtc, DateTimeKind.Utc),
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
-            rescueCount, pickupContextRevokedAtUtc);
+            rescueCount, pickupContextRevokedAtUtc, cancellationReason);
     }
 
     // Structural state transition + Version discipline shared by all intent
@@ -760,6 +770,7 @@ public sealed class Trip
                 "before start; cancellation is legal only pre-start.");
         }
 
+        CancellationReason = TripCancellationReason.RiderCancelled;
         TransitionTo(TripState.Cancelled, now);
         return new TripCancelOutcome(Applied: true, Compensation: BuildCompensationIntent());
     }
@@ -920,6 +931,41 @@ public sealed class Trip
         if (IsPaymentAuthorized)
             throw new InvalidOperationException("A successful authorization cannot be failed by another result.");
 
+        CancellationReason = TripCancellationReason.AuthorizationFailedDuringRescue;
+        TransitionTo(TripState.Cancelled, now);
+        return true;
+    }
+
+    // W11 terminal Rescue outcome (docs/01 §3.2/§6.9): the replacement round
+    // exhausted matching with no Driver. The Trip is CANCELLED with an explicit
+    // RESCUE_NO_DRIVER reason instead of MATCH_FAILED, so the retained Trip-level
+    // authorization is compensated by the normal cancellation workflow rather
+    // than left dangling on a terminal MatchFailed row.
+    //   Source: MATCHING replacement round (RescueCount > 0, MatchingRound > 0)
+    //     with no current assignment.
+    //   Target: CANCELLED terminal with CancellationReason = RESCUE_NO_DRIVER.
+    //   Replay: already CANCELLED with the same reason -> false without mutation.
+    //   Rejection: any other state/lineage throws without mutation.
+    public bool CancelAfterRescueNoDriver(DateTime nowUtc)
+    {
+        var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+
+        if (State == TripState.Cancelled)
+        {
+            if (CancellationReason == TripCancellationReason.RescueNoDriver) return false;
+            throw new InvalidOperationException(
+                "A Trip cancelled for another reason cannot become RESCUE_NO_DRIVER.");
+        }
+
+        if (State != TripState.Matching || RescueCount == 0 || MatchingRound == 0 ||
+            AssignedDriverId is not null || ReservationId is not null)
+        {
+            throw new InvalidOperationException(
+                "RESCUE_NO_DRIVER is legal only when a replacement matching round ends with " +
+                "no current assignment.");
+        }
+
+        CancellationReason = TripCancellationReason.RescueNoDriver;
         TransitionTo(TripState.Cancelled, now);
         return true;
     }
@@ -990,13 +1036,14 @@ public sealed class Trip
 
     private TripCompensationIntent BuildCompensationIntent()
     {
-        if (AssignedDriverId is null || ReservationId is null)
+        var releaseNeeded = AssignedDriverId is not null && ReservationId is not null;
+        if (!releaseNeeded && !IsPaymentAuthorized)
         {
             return TripCompensationIntent.None;
         }
 
         return new TripCompensationIntent(
-            DriverReleaseNeeded: true,
+            DriverReleaseNeeded: releaseNeeded,
             DriverId: AssignedDriverId,
             ReservationId: ReservationId,
             PaymentVoidNeeded: IsPaymentAuthorized,
@@ -1088,8 +1135,12 @@ public sealed class Trip
             // authoritative for the unchanged Trip/Fare. Cancelling during that
             // replacement matching keeps the same retained authorization until
             // its void is confirmed, so the terminal state must rehydrate too.
+            // MATCH_FAILED is accepted for defence in depth: the W11 terminal
+            // no-replacement path now cancels as RESCUE_NO_DRIVER, but a legacy
+            // or externally-created MATCH_FAILED row with retained authority must
+            // never become unreadable/unrecoverable.
             if (driverId is null && reservationId is null &&
-                state is TripState.Matching or TripState.Cancelled &&
+                state is (TripState.Matching or TripState.Cancelled or TripState.MatchFailed) &&
                 rescueCount > 0 && matchingRound > 0)
                 return;
 
