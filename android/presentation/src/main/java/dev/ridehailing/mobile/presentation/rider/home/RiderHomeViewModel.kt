@@ -3,8 +3,10 @@ package dev.ridehailing.mobile.presentation.rider.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,15 +25,33 @@ import java.io.IOException
  *   was replaced mid-read, CAS refusal) trigger a bounded reconciliation
  *   re-observation instead of converging to an obsolete empty state
  *   (D-W09-S4); the budget is finite and reset only by user refresh.
+ * - Sign Out is a presentation entry point only: it delegates to the single
+ *   [AuthRepository] owner, which clears the local session, invalidates the
+ *   durable Driver lifecycle generation, and clears device-global recovery
+ *   hints. The screen navigates to Auth only after that call completes, so a
+ *   failed sign-out never looks successful and cannot leak account state.
  * - Free of internal project schedule or milestone copy.
  */
 class RiderHomeViewModel(
     private val tripRepository: TripRepository? = null,
-    private val recoveryPreferencesRepository: RecoveryPreferencesRepository? = null
+    private val recoveryPreferencesRepository: RecoveryPreferencesRepository? = null,
+    private val authRepository: AuthRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<RiderHomeUiState>(RiderHomeUiState.Loading)
     val uiState: StateFlow<RiderHomeUiState> = _uiState.asStateFlow()
+
+    private val _sessionEnded = MutableStateFlow(false)
+    /** True only after the auth owner confirmed sign-out; drives Auth navigation. */
+    val sessionEnded: StateFlow<Boolean> = _sessionEnded.asStateFlow()
+
+    /**
+     * Once sign-out starts, the old account's data must never be re-presented
+     * or refreshed, even if the auth call fails. Only another explicit Sign Out
+     * may follow, so an incomplete sign-out stays visible and retryable.
+     */
+    private var endingSession = false
+    private var logoutInProgress = false
 
     /**
      * Monotonic read generation. Every recovery load captures its generation
@@ -46,9 +66,45 @@ class RiderHomeViewModel(
 
     fun onAction(action: RiderHomeUiAction) {
         when (action) {
-            is RiderHomeUiAction.Refresh -> loadRiderState()
+            is RiderHomeUiAction.EndSession -> endSession()
+            is RiderHomeUiAction.Refresh -> {
+                if (endingSession || logoutInProgress || _sessionEnded.value) return
+                loadRiderState()
+            }
             is RiderHomeUiAction.DismissError -> {
+                if (endingSession || logoutInProgress || _sessionEnded.value) return
                 _uiState.value = RiderHomeUiState.Content()
+            }
+        }
+    }
+
+    /**
+     * Delegates sign-out to the single auth owner. Local cleanup (session,
+     * lifecycle generation, recovery hints) belongs to that owner, so this
+     * screen never becomes a second auth authority and never fabricates a
+     * token or identity. Navigation is signaled only after the owner returns.
+     */
+    private fun endSession() {
+        if (authRepository == null) return
+        if (logoutInProgress || _sessionEnded.value) return
+        endingSession = true
+        logoutInProgress = true
+        // Discard every read captured before the sign-out boundary; a late
+        // result may not repaint the old account after session clearing.
+        loadGeneration++
+        _uiState.value = RiderHomeUiState.Content(isSigningOut = true)
+        viewModelScope.launch {
+            try {
+                authRepository.logout()
+                _sessionEnded.value = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _uiState.value = RiderHomeUiState.Content(
+                    statusMessage = "Sign-out could not finish. Retry Sign Out."
+                )
+            } finally {
+                logoutInProgress = false
             }
         }
     }
@@ -166,7 +222,8 @@ class RiderHomeViewModel(
      */
     class Factory(
         private val tripRepository: TripRepository,
-        private val recoveryPreferencesRepository: RecoveryPreferencesRepository
+        private val recoveryPreferencesRepository: RecoveryPreferencesRepository,
+        private val authRepository: AuthRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -175,7 +232,8 @@ class RiderHomeViewModel(
             }
             return RiderHomeViewModel(
                 tripRepository = tripRepository,
-                recoveryPreferencesRepository = recoveryPreferencesRepository
+                recoveryPreferencesRepository = recoveryPreferencesRepository,
+                authRepository = authRepository
             ) as T
         }
     }
