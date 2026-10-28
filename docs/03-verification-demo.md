@@ -1769,6 +1769,12 @@ Required:
 
 No unresolved S0/S1 in this path.
 
+> **Acceptance note (2026-10-28, `DEC-W10-G1`).** M0 is unchanged and remains
+> unachieved. The W10 durable-core checkpoint does not satisfy M0, Pickup PIN,
+> positive Start, Complete or two-device evidence. Those remain W12 exit
+> obligations. A single-JVM Rider/Driver ViewModel test is never accepted as
+> two-device evidence (`DEC-W10-ANDROID-EVIDENCE`).
+
 ## M1 — Explainable Progressive Matching
 
 Required:
