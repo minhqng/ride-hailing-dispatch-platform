@@ -5,6 +5,7 @@ import dev.ridehailing.mobile.data.remote.api.TripApiService
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
+import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
@@ -105,19 +106,32 @@ class RealTripRepositoryTest {
     }
 
     @Test
-    fun reportUnableToPickup_failsClosedWithTerminalError() = runTest {
-        val result = repository.reportUnableToPickup(
-            tripId = "trip-backend-test",
-            expectedVersion = 2L,
-            driverId = "driver-1",
-            reservationId = "res-1",
-            matchingRound = 1
-        )
+    fun reportUnableToPickup_postsExactAssignmentAndReturnsRecoveringSnapshot() = runTest {
+        respond(snapshot("READY_TO_START", 5))
+        respond(snapshot("RECOVERING", 6))
 
-        assertTrue(result.isFailure)
-        val error = (result.exceptionOrNull() as? AppErrorException)?.error
-        assertTrue(error is AppError.Terminal)
-        assertEquals(RetryDirective.DO_NOT_RETRY, (error as AppError.Terminal).retryDirective)
-        assertTrue(error.message.contains("ReportUnableToPickup endpoint is not yet published"))
+        val result = repository.reportUnableToPickup(tripId, 5, "driver-1", reservation, 2).getOrThrow()
+
+        assertEquals("RECOVERING", result.state)
+        assertEquals(2, server.requestCount)
+        val read = server.takeRequest()
+        val post = server.takeRequest()
+        assertEquals(listOf("GET", "POST"), listOf(read.method, post.method))
+        assertEquals(listOf("/driver/rides/$tripId", "/rides/$tripId/unable-to-pickup"),
+            listOf(read.path, post.path))
+        val body = post.body.readUtf8()
+        assertTrue(body.contains("\"reservationId\":\"$reservation\""))
+        assertTrue(body.contains("\"matchingRound\":2"))
+        assertTrue(body.contains("\"expectedVersion\":5"))
+    }
+
+    @Test
+    fun reportUnableToPickup_rejectsSupersededAssignmentBeforeDispatch() = runTest {
+        respond(snapshot("READY_TO_START", 5).replace(reservation, "cccccccc-cccc-cccc-cccc-cccccccccccc"))
+
+        val result = repository.reportUnableToPickup(tripId, 5, "driver-1", reservation, 2)
+
+        assertTrue((result.exceptionOrNull() as AppErrorException).error is AppError.Conflict)
+        assertEquals(1, server.requestCount)
     }
 }

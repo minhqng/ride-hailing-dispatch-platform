@@ -73,13 +73,18 @@ class DriverTripViewModel(
             )
         }
 
+    // Rescue authority is stricter than start/complete: it requires the
+    // authenticated assignment identity and never derives it from a snapshot.
+    private val authenticatedDriverId = driverId
+    private val authenticatedReservationId = reservationId
+
     val canReportUnableToPickup: Boolean
         get() {
             val snapshot = lastKnownSnapshot ?: return false
             if (isMutating) return false
-            if (driverId.isBlank() || reservationId.isBlank()) return false
-            if (snapshot.assignedDriverId != driverId) return false
-            if (snapshot.reservationId != reservationId) return false
+            if (authenticatedDriverId.isBlank() || authenticatedReservationId.isBlank()) return false
+            if (snapshot.assignedDriverId != authenticatedDriverId) return false
+            if (snapshot.reservationId != authenticatedReservationId) return false
             return snapshot.state == "DRIVER_ACCEPTED" || snapshot.state == "READY_TO_START"
         }
 
@@ -138,18 +143,22 @@ class DriverTripViewModel(
         }
     }
 
-    private suspend fun resolveDriverIdentity() {
-        if (driverRepository != null) {
+    private suspend fun resolveDriverIdentity(trip: TripSnapshot? = null) {
+        if (driverId.isBlank() && driverRepository != null) {
             val state = driverRepository.getDriverState().getOrNull()
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
             if (state != null) {
-                if (driverId.isBlank()) {
-                    driverId = state.driverId
-                }
+                driverId = state.driverId
                 if (reservationId.isBlank()) {
-                    reservationId = state.currentReservationId ?: ""
+                    reservationId = state.currentReservationId ?: trip?.reservationId ?: ""
                 }
             }
+        }
+        if (reservationId.isBlank() && trip != null && (driverId.isBlank() || trip.assignedDriverId == driverId)) {
+            if (driverId.isBlank() && trip.assignedDriverId != null) {
+                driverId = trip.assignedDriverId ?: ""
+            }
+            reservationId = trip.reservationId ?: ""
         }
     }
 
@@ -165,7 +174,7 @@ class DriverTripViewModel(
                         if (snapshot == null) {
                             _uiState.value = DriverTripUiState.Error("Active trip not found on dispatch authority.")
                         } else {
-                            resolveDriverIdentity()
+                            resolveDriverIdentity(snapshot)
                             lastKnownSnapshot = snapshot
                             mapSnapshotToUiState(snapshot)
                         }
@@ -271,7 +280,7 @@ class DriverTripViewModel(
                 tripRepository.getDriverTripById(tripId).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
                     onSuccess = { snapshot ->
                         if (snapshot != null) {
-                            resolveDriverIdentity()
+                            resolveDriverIdentity(snapshot)
                             lastKnownSnapshot = snapshot
                             mapSnapshotToUiState(snapshot)
                         } else {

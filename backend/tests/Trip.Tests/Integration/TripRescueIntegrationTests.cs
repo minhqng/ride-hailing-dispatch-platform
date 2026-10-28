@@ -27,7 +27,12 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
     private static MessageEnvelopeV1<JsonElement> DriverMessage(string type,
         TripIntegrationFact fact, long version) => new(Guid.NewGuid(), type, 1,
         DateTimeOffset.UtcNow, "rescue-flow", "rescue-cause", fact.DriverId!, version,
-        JsonSerializer.SerializeToElement(fact, Web));
+        // The delivered W10 acceptance contract requires the business
+        // OperationId on DriverAccepted facts.
+        JsonSerializer.SerializeToElement(
+            type == "DriverAccepted" && fact.OperationId is null
+                ? fact with { OperationId = Guid.NewGuid() }
+                : fact, Web));
 
     // PaymentEventV1 requires messageId == envelope.MessageId. Build the
     // envelope first, then embed its id so the workflow's exact-identity check
