@@ -1505,6 +1505,15 @@ Do not silently keep tracking forever.
 
 ### D-W10-11 Full base ride two-device regression · 1.5 h
 
+> **Evidence note (2026-10-28, `DEC-W10-ANDROID-EVIDENCE`).**
+> `TWO_DEVICE_EXECUTED: NO`. The former
+> `TwoDeviceRideLifecycleRegressionTest` is a single-JVM, in-memory Rider/Driver
+> ViewModel convergence test, renamed to
+> `RiderDriverViewModelLifecycleConvergenceTest` without changing its
+> assertions. It is not two-device evidence. This task remains `NOT_RUN` and
+> requires two independent Android runtimes with real authenticated backend
+> communication.
+
 ### D-W10-12 Evidence/review · 0.75 h
 
 ## 14.3 Exit G1-Mobile

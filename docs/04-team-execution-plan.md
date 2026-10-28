@@ -1272,9 +1272,28 @@ Green:
 - Payment identity safe;
 - baseline ride lifecycle closes.
 
+> **Acceptance note (2026-10-28, `DEC-W10-G1`).** The gate text above is
+> unchanged and remains an independent outstanding condition. A separate
+> **W10 durable-core acceptance** checkpoint covers Outbox, deduplication,
+> persisted Saga/restart, Payment identity, exact release and durable
+> compensation. It is not G1 GREEN. The baseline lifecycle condition stays
+> `NOT_PROVEN` because production Start remains fail-closed with
+> `412 PICKUP_VERIFICATION_REQUIRED` until the W12 server-owned
+> PickupChallenge exists. Full lifecycle closure and the real two-device run
+> remain W12 exit obligations. See `docs/DECISION-LOG.md`.
+
 ---
 
 ## Week 11 — Ride Rescue implementation + deterministic fault harness
+
+> **Eligibility note (2026-10-28, `DEC-W10-G1` + `DEC-W11-RESCUE-PAYMENT`).**
+> Week 11 may start only after the W10 durable-core acceptance evidence is
+> GREEN, the guarded HTTP release transport is correct, the W11 Saga/Payment
+> rescue contract is documented, and no HIGH/BLOCKER remains in the shared
+> runtime foundation. W11 covers pre-start Rescue only; it must not assume a
+> positive Start, IN_PROGRESS, Complete, capture-after-ride, two-device
+> lifecycle or a production G1 claim. Old Driver/round events cannot advance a
+> replacement assignment.
 
 ### A — `SHARED-CORE + MOBILE-EXTEND`
 
@@ -1364,7 +1383,10 @@ A/B/C still complete canonical DS Week-12 observability/core-release review.
 
 - current PIN gates StartTrip;
 - old challenge after Rescue rejected;
-- no clear secret in generic evidence path.
+- no clear secret in generic evidence path;
+- the deferred `DEC-W10-G1` lifecycle condition is explicitly reopened and
+  closed with a positive Start → IN_PROGRESS → Complete cross-service proof
+  and a real two-device execution. W12 may not inherit a silent G1 GREEN.
 
 ---
 
