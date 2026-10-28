@@ -161,6 +161,7 @@ public sealed class TripDbContext : DbContext
             // W11 Ride Rescue lineage survives process death and redelivery.
             entity.Property(r => r.RescueCount).HasColumnName("rescue_count");
             entity.Property(r => r.PickupContextRevokedAt).HasColumnName("pickup_context_revoked_at");
+            entity.Property(r => r.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(32);
 
             // Slice-2 one-active-Rider defense (RHI-031): the database is the
             // final authority, not the application pre-check. A partial unique

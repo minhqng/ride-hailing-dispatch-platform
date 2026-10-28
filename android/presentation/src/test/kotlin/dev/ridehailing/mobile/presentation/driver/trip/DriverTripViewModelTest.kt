@@ -208,9 +208,11 @@ class DriverTripViewModelTest {
     private class FakeDriverRepo(
         var state: DriverState = DriverState("driver-101", DriverStatus.RESERVED, 5, "trip-w10", "res-101")
     ) : DriverRepository {
+        var goOfflineCalls = 0
         override suspend fun getDriverState(): Result<DriverState> = Result.success(state)
         override suspend fun goOnline(): Result<DriverState> = Result.success(state)
         override suspend fun goOffline(): Result<DriverState> {
+            goOfflineCalls++
             state = state.copy(status = DriverStatus.OFFLINE, currentTripId = null, currentReservationId = null)
             return Result.success(state)
         }
@@ -270,6 +272,8 @@ class DriverTripViewModelTest {
         }
 
         var rescueCalls = 0
+        var lastRescueDriverId = ""
+        var lastRescueReservationId = ""
         var failNextRescueWithUnknown = false
         var failNextRescueWithConflict = false
 
@@ -281,6 +285,8 @@ class DriverTripViewModelTest {
             matchingRound: Int
         ): Result<TripSnapshot> {
             rescueCalls++
+            lastRescueDriverId = driverId
+            lastRescueReservationId = reservationId
             if (failNextRescueWithUnknown) {
                 failNextRescueWithUnknown = false
                 return Result.failure(AppErrorException(AppError.UnknownOutcome("Network timeout during rescue", tripId)))
@@ -946,6 +952,29 @@ class DriverTripViewModelTest {
     }
 
     @Test
+    fun `rescue uses authenticated authority when navigation supplies a driver but omits the reservation`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.canReportUnableToPickup)
+        viewModel.onAction(DriverTripUiAction.RequestUnableToPickup)
+        viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        advanceUntilIdle()
+
+        assertEquals(1, tripRepo.rescueCalls)
+        assertEquals("driver-101", tripRepo.lastRescueDriverId)
+        assertEquals("res-101", tripRepo.lastRescueReservationId)
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Superseded)
+    }
+
+    @Test
     fun `ConfirmUnableToPickup enforces anti-double-tap fencing (D-W11-02)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
@@ -1081,12 +1110,13 @@ class DriverTripViewModelTest {
         val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
         trackingCoordinator.startTracking(this)
 
+        val driverRepo = FakeDriverRepo()
         val viewModel = DriverTripViewModel(
             tripId = "trip-w10",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
-            driverRepository = FakeDriverRepo(),
+            driverRepository = driverRepo,
             trackingCoordinator = trackingCoordinator
         )
         advanceUntilIdle()
@@ -1097,6 +1127,10 @@ class DriverTripViewModelTest {
 
         assertTrue(callbackInvoked)
         assertTrue(trackingCoordinator.trackingState.value is TrackingState.Stopped)
+        // Returning from a superseded assignment must not take the Driver
+        // offline; they remain eligible for a new ride.
+        assertEquals(0, driverRepo.goOfflineCalls)
+        assertEquals(DriverStatus.RESERVED, driverRepo.state.status)
     }
 }
 

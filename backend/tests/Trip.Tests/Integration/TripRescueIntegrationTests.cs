@@ -58,6 +58,23 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
             "rescue-flow", "rescue-cause", operationId.ToString("D"), null, payload);
     }
 
+    // MatchingFailed requires the B-W09 result-identity binding: the payload's
+    // ResultIdentity is the event MessageId and WorkflowVersion is the envelope
+    // AggregateVersion. A malformed payload is rejected before any mutation.
+    private static MessageEnvelopeV1<JsonElement> MatchingFailed(Guid tripId, int round)
+    {
+        var messageId = Guid.NewGuid();
+        var payload = JsonSerializer.SerializeToElement(new
+        {
+            TripId = tripId,
+            MatchingRound = round,
+            ResultIdentity = messageId,
+            WorkflowVersion = 1L
+        }, Web);
+        return new(messageId, "MatchingFailed", 1, DateTimeOffset.UtcNow,
+            "rescue-flow", "rescue-cause", tripId.ToString("D"), 1, payload);
+    }
+
     private sealed record Lineage(string DriverId, Guid Reservation, int Round, string AuthKey);
 
     private async Task<(Trip.Domain.Trip Trip, Lineage Lineage)> AcceptedAsync(
@@ -398,6 +415,61 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
         var saga = Assert.Single(await SagasAsync(trip.TripId));
         Assert.Equal("CANCELLED", saga.CurrentStep);
         Assert.Equal("COMPENSATED", saga.Status);
+    }
+
+    [Fact]
+    public async Task Replacement_matching_exhaustion_cancels_as_rescue_no_driver_and_voids_one_authorization()
+    {
+        var (trip, lineage) = await AcceptedAsync(authorize: true);
+        var handler = new TripMessageHandler(Options);
+        Assert.Equal(RescueTripStatus.Applied,
+            (await RescueAsync(trip.TripId, lineage.DriverId)).Status);
+        await handler.HandleAsync(DriverMessage("DriverReservationReleased",
+            new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
+
+        var matching = await TripAsync(trip.TripId);
+        Assert.Equal(TripState.Matching, matching.State);
+        Assert.Equal(1, matching.MatchingRound);
+        Assert.True(matching.IsPaymentAuthorized);
+        Assert.Null(matching.AssignedDriverId);
+
+        var failed = MatchingFailed(trip.TripId, matching.MatchingRound);
+        await handler.HandleAsync(failed, default);
+
+        var cancelled = await TripAsync(trip.TripId);
+        Assert.Equal(TripState.Cancelled, cancelled.State);
+        Assert.Equal(TripCancellationReason.RescueNoDriver, cancelled.CancellationReason);
+        Assert.True(cancelled.IsPaymentAuthorized);
+        Assert.Null(cancelled.AssignedDriverId);
+        Assert.Null(cancelled.ReservationId);
+
+        await using (var db = new TripDbContext(Options))
+        {
+            var voidIntent = await db.CleanupIntents.SingleAsync(x =>
+                x.TripId == trip.TripId && x.Kind == "VoidAuthorization");
+            Assert.Equal(lineage.AuthKey, voidIntent.Identity);
+            Assert.Null(voidIntent.ConfirmedAt);
+            Assert.Single(await db.Outbox.Where(x => x.AggregateId == trip.TripId &&
+                x.MessageType == "VoidPayment").ToListAsync());
+            Assert.Single(await db.Outbox.Where(x => x.AggregateId == trip.TripId &&
+                x.MessageType == "AuthorizePayment").ToListAsync());
+
+            var saga = await db.Sagas.SingleAsync(x => x.TripId == trip.TripId);
+            Assert.Equal(TripCancellationReason.RescueNoDriver, saga.FailureCode);
+            Assert.Equal("PAYMENT_VOID_PENDING", saga.CurrentStep);
+        }
+
+        // Duplicate MatchingFailed is deduplicated by message identity and
+        // cannot mutate the terminal Trip again.
+        var version = cancelled.Version;
+        await handler.HandleAsync(failed, default);
+        Assert.Equal(version, (await TripAsync(trip.TripId)).Version);
+
+        await handler.HandleAsync(Payment("PaymentVoided", trip.TripId, Guid.NewGuid(),
+            TripWorkflow.VoidOperationKey(lineage.AuthKey), "VOIDED"), default);
+        var compensated = Assert.Single(await SagasAsync(trip.TripId));
+        Assert.Equal("CANCELLED", compensated.CurrentStep);
+        Assert.Equal("COMPENSATED", compensated.Status);
     }
 
     [Fact]

@@ -251,7 +251,7 @@ fun DriverTripScreenContent(
                     )
                     Spacer(modifier = Modifier.height(Spacing.medium))
                     Text(
-                        text = "Ride in Recovery",
+                        text = if (uiState.recovering) "Ride in Recovery" else "Assignment Ended",
                         style = MaterialTheme.typography.headlineMedium
                     )
                     Spacer(modifier = Modifier.height(Spacing.small))
@@ -264,7 +264,11 @@ fun DriverTripScreenContent(
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(Spacing.medium)) {
                             Text(text = "Trip: ${uiState.trip.tripId}", style = MaterialTheme.typography.bodyMedium)
-                            Text(text = "Status: RECOVERING", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                text = if (uiState.recovering) "Status: RECOVERING"
+                                else "Status: ${uiState.trip.state.replace('_', ' ')}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
                     Spacer(modifier = Modifier.height(Spacing.large))

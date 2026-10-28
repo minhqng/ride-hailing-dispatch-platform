@@ -69,6 +69,10 @@ public sealed class TripRecord
 
     public string? PaymentOperationKey { get; private set; }
 
+    // Persisted cause of a pre-start cancellation (W11 RESCUE_NO_DRIVER or
+    // Rider cancellation). Null for non-cancelled and legacy rows.
+    public string? CancellationReason { get; private set; }
+
     // W11 Ride Rescue lineage. RescueCount enforces the P0 one-cycle limit
     // across process death; PickupContextRevokedAt is the revocation hook for
     // the W12 pickup challenge of a superseded assignment.
@@ -99,7 +103,8 @@ public sealed class TripRecord
         bool isPaymentAuthorized = false,
         string? paymentOperationKey = null,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
-        int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null)
+        int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
+        string? cancellationReason = null)
     {
         State = state;
         MatchingRound = matchingRound;
@@ -124,6 +129,7 @@ public sealed class TripRecord
         PickupContextRevokedAt = pickupContextRevokedAtUtc is { } revoked
             ? DateTime.SpecifyKind(revoked, DateTimeKind.Utc)
             : null;
+        CancellationReason = cancellationReason;
     }
 
     internal static TripRecord CreateAuthoritative(
@@ -147,7 +153,8 @@ public sealed class TripRecord
         bool isPaymentAuthorized = false,
         string? paymentOperationKey = null,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
-        int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null)
+        int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
+        string? cancellationReason = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
@@ -165,7 +172,7 @@ public sealed class TripRecord
             fareAmountMinor, fareCurrency, farePriceVersion, fareFrozenAtUtc, updatedAtUtc,
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
-            rescueCount, pickupContextRevokedAtUtc);
+            rescueCount, pickupContextRevokedAtUtc, cancellationReason);
 
         return record;
     }

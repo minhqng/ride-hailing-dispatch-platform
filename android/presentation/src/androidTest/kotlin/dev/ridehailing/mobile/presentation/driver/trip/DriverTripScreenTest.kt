@@ -228,7 +228,8 @@ class DriverTripScreenTest {
                 DriverTripScreenContent(
                     uiState = DriverTripUiState.Superseded(
                         trip = sampleTrip,
-                        reason = "Ride entered recovery. You are no longer assigned to this trip."
+                        reason = "Ride entered recovery. You are no longer assigned to this trip.",
+                        recovering = true
                     ),
                     canStart = false,
                     onAction = { actions.add(it) },
@@ -249,5 +250,29 @@ class DriverTripScreenTest {
         val action = actions[0] as DriverTripUiAction.AcknowledgeSuperseded
         action.onComplete.invoke()
         assertEquals(true, navigatedBack)
+    }
+
+    @Test
+    fun superseded_by_replacement_does_not_claim_recovery() {
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.Superseded(
+                        trip = sampleTrip,
+                        reason = "Another driver has been assigned to this trip.",
+                        recovering = false
+                    ),
+                    canStart = false,
+                    onAction = {},
+                    onNavigateBack = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Assignment Ended").assertExists()
+        composeTestRule.onNodeWithText("Another driver has been assigned to this trip.").assertExists()
+        composeTestRule.onNodeWithText("Ride in Recovery").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Status: RECOVERING").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Status: READY TO START").assertExists()
     }
 }

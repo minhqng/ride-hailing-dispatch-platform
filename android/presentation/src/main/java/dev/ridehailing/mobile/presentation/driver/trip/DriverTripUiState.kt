@@ -89,7 +89,8 @@ sealed interface DriverTripUiState {
 
     data class Superseded(
         val trip: ActiveDriverTripInfo,
-        val reason: String = "Ride entered recovery. You are no longer assigned to this trip."
+        val reason: String = "Ride entered recovery. You are no longer assigned to this trip.",
+        val recovering: Boolean = false
     ) : DriverTripUiState
 
     data class Completed(

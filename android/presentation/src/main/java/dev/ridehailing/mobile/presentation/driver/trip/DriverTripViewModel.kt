@@ -81,6 +81,7 @@ class DriverTripViewModel(
 
     val canReportUnableToPickup: Boolean
         get() {
+            if (sessionInvalidated) return false
             val snapshot = lastKnownSnapshot ?: return false
             if (isMutating) return false
             if (authenticatedDriverId.isBlank() || authenticatedReservationId.isBlank()) return false
@@ -145,16 +146,18 @@ class DriverTripViewModel(
     }
 
     private suspend fun resolveDriverIdentity(trip: TripSnapshot? = null) {
-        if (driverId.isBlank() && driverRepository != null) {
+        if ((driverId.isBlank() || reservationId.isBlank()) && driverRepository != null) {
             val state = driverRepository.getDriverState().getOrNull()
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
             if (state != null) {
-                driverId = state.driverId
+                if (driverId.isBlank()) driverId = state.driverId
                 if (reservationId.isBlank()) {
                     reservationId = state.currentReservationId ?: trip?.reservationId ?: ""
                 }
                 // The authority read is the authenticated identity source for
-                // rescue; a Trip snapshot never is.
+                // rescue; a Trip snapshot never is. Populate it even when a
+                // navigation-supplied driverId is already present but the
+                // reservation was omitted.
                 if (authenticatedDriverId.isBlank()) authenticatedDriverId = state.driverId
                 if (authenticatedReservationId.isBlank()) {
                     authenticatedReservationId = state.currentReservationId ?: ""
@@ -337,8 +340,8 @@ class DriverTripViewModel(
                 tripRepository.reportUnableToPickup(
                     tripId = tripId,
                     expectedVersion = snapshot.statusVersion,
-                    driverId = driverId,
-                    reservationId = reservationId,
+                    driverId = authenticatedDriverId,
+                    reservationId = authenticatedReservationId,
                     matchingRound = snapshot.matchingRound
                 ).fold(
                     onSuccess = { updated ->
@@ -358,15 +361,12 @@ class DriverTripViewModel(
     private fun acknowledgeSuperseded(onComplete: () -> Unit) {
         if (isMutating) return
         isMutating = true
+        // Returning to the dashboard after a superseded assignment must not
+        // force the Driver offline: the Driver may still be eligible for a new
+        // ride. Stop the old trip's location tracking and navigate only.
         trackingCoordinator?.stopTracking()
-        viewModelScope.launch {
-            try {
-                driverRepository?.goOffline()
-            } finally {
-                isMutating = false
-                onComplete()
-            }
-        }
+        isMutating = false
+        onComplete()
     }
 
     /**
@@ -510,7 +510,8 @@ class DriverTripViewModel(
                 currentPickupVerification = PickupVerificationState.Unverified
                 _uiState.value = DriverTripUiState.Superseded(
                     trip = info,
-                    reason = "Ride entered recovery. You are no longer assigned to this trip."
+                    reason = "Ride entered recovery. You are no longer assigned to this trip.",
+                    recovering = true
                 )
             }
             "CANCELLED" -> {
