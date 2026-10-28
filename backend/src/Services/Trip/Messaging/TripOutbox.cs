@@ -9,7 +9,8 @@ namespace Trip.Messaging;
 
 public sealed record TripOutboxHealth(long PendingCount, double OldestPendingAgeSeconds, long AttemptCount, long FailedCount);
 
-public sealed class TripOutbox(DbContextOptions<TripDbContext> options)
+public sealed class TripOutbox(DbContextOptions<TripDbContext> options,
+    ILogger<TripOutbox>? logger = null)
 {
     public const string BeforePublish = "Trip.AfterCommitBeforePublish";
     private static readonly Meter Meter = new("RideHailing.Trip.Outbox", "1.0.0");
@@ -39,6 +40,22 @@ public sealed class TripOutbox(DbContextOptions<TripDbContext> options)
             """).ToListAsync(ct);
         var row = rows.SingleOrDefault();
         if (row is null) return false;
+        if (TripLegacyReleaseOutbox.IsObsolete(row))
+        {
+            // Retired unroutable release command: settle its compatibility
+            // status without publishing or touching the durable obligation.
+            await TripLegacyReleaseOutbox.ApplyAsync(db, row, now, ct);
+            var quarantined = row.Status == TripLegacyReleaseOutbox.QuarantinedStatus;
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            // Only after the row durably leaves PENDING: one warning per
+            // quarantined row, never a log storm from a failing transaction.
+            if (quarantined)
+                logger?.LogWarning(
+                    "Trip legacy release command quarantined: message {MessageId}, trip {TripId}, reason {Reason}. It will not be published or retried; reconcile the durable obligation.",
+                    row.MessageId, row.AggregateId, row.LastError);
+            return true;
+        }
         if (faults is not null) await faults.HitAsync(BeforePublish, ct);
         var headers = JsonSerializer.Deserialize<Dictionary<string, string>>(row.Headers)!;
         using var activity = new Activity("trip.outbox.publish");
