@@ -352,13 +352,11 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Equal(lineage.DriverId, intent.DriverId);
         Assert.Equal(lineage.Round, intent.MatchingRound);
         Assert.Null(intent.ConfirmedAt);
-        var release = Assert.Single(await OutboxAsync(after.Db, trip.TripId, "ReleaseDriver"));
-        Assert.Equal("driver.release", release.RoutingKey);
-        var releasePayload = PayloadOf(release);
-        Assert.Equal(trip.TripId, releasePayload.GetProperty("tripId").GetGuid());
-        Assert.Equal(lineage.DriverId, releasePayload.GetProperty("driverId").GetString());
-        Assert.Equal(lineage.Reservation.ToString("D"), releasePayload.GetProperty("reservationId").GetString());
-        Assert.Equal(lineage.Round, releasePayload.GetProperty("matchingRound").GetInt32());
+        // DEC-W10-DRIVER-RELEASE: release is executed by the guarded HTTP
+        // authority, so no unroutable driver.release command is generated.
+        Assert.Empty(await OutboxAsync(after.Db, trip.TripId, "ReleaseDriver"));
+        Assert.DoesNotContain(await after.Db.Outbox.Where(x => x.AggregateId == trip.TripId).ToListAsync(),
+            x => x.RoutingKey == "driver.release");
         Assert.Empty(await VoidIntentsAsync(after.Db, trip.TripId));
 
         // Exact reservation evidence completes pre-start compensation.
@@ -533,7 +531,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var voidPayload = PayloadOf(voidCommand);
         Assert.Equal(Trip.Infrastructure.Execution.HttpPaymentVoidAuthority.DeriveVoidOperationKey(lineage.AuthKey), voidPayload.GetProperty("operationKey").GetString());
         Assert.Equal(lineage.AuthKey, voidPayload.GetProperty("authorizationOperationKey").GetString());
-        Assert.Single(await OutboxAsync(pendingVoid.Db, trip.TripId, "ReleaseDriver"));
+        Assert.Empty(await OutboxAsync(pendingVoid.Db, trip.TripId, "ReleaseDriver"));
 
         // Exact authoritative void finishes compensation; duplicates stay no-ops.
         var voidId = Guid.NewGuid();
@@ -689,10 +687,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var intent = Assert.Single(await verify.CleanupIntents.Where(x => x.TripId == trip.TripId).ToListAsync());
         Assert.Equal(reservation.ToString("D"), intent.Identity);
         Assert.Null(intent.ConfirmedAt);
-        var release = Assert.Single(await OutboxAsync(verify, trip.TripId, "ReleaseDriver"));
-        var payload = PayloadOf(release);
-        Assert.Equal(reservation.ToString("D"), payload.GetProperty("reservationId").GetString());
-        Assert.Equal(driverId, payload.GetProperty("driverId").GetString());
+        Assert.Empty(await OutboxAsync(verify, trip.TripId, "ReleaseDriver"));
         Assert.Empty(await verify.Sagas.Where(x => x.TripId == trip.TripId).ToListAsync());
     }
 
@@ -801,17 +796,17 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         await using var cancelled = await SnapshotAsync(trip.TripId);
         Assert.Equal(TripState.Cancelled, cancelled.Trip.State);
         Assert.Equal("COMPENSATING", cancelled.Saga!.Status);
-        Assert.Single(await OutboxAsync(cancelled.Db, trip.TripId, "ReleaseDriver"));
+        Assert.Empty(await OutboxAsync(cancelled.Db, trip.TripId, "ReleaseDriver"));
         Assert.Single(await cancelled.Db.CleanupIntents.Where(
             x => x.TripId == trip.TripId && x.Kind == "ReleaseReservation").ToListAsync());
         Assert.Empty(await VoidIntentsAsync(cancelled.Db, trip.TripId));
 
         // Lost-response replay of the same rider command must not duplicate the
-        // durable release obligation or its deterministic command.
+        // durable release obligation or produce an obsolete release command.
         Assert.Equal(CancelTripStatus.Cancelled,
             (await new CancelTripHandler(Options).HandleAsync(trip.TripId, trip.RiderId, version)).Status);
         await using var replayed = await SnapshotAsync(trip.TripId);
-        Assert.Single(await OutboxAsync(replayed.Db, trip.TripId, "ReleaseDriver"));
+        Assert.Empty(await OutboxAsync(replayed.Db, trip.TripId, "ReleaseDriver"));
         Assert.Single(await replayed.Db.CleanupIntents.Where(
             x => x.TripId == trip.TripId && x.Kind == "ReleaseReservation").ToListAsync());
 
@@ -832,7 +827,7 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
         await using var stable = await SnapshotAsync(trip.TripId);
         Assert.Equal(voidKey, stable.Saga!.VoidKey);
-        Assert.Single(await OutboxAsync(stable.Db, trip.TripId, "ReleaseDriver"));
+        Assert.Empty(await OutboxAsync(stable.Db, trip.TripId, "ReleaseDriver"));
         Assert.Single(await OutboxAsync(stable.Db, trip.TripId, "VoidPayment"));
 
         // Restart with the compensation overdue: review stays observable and the
@@ -858,6 +853,6 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Equal("COMPENSATED", repeated.Saga!.Status);
         Assert.Equal(voidId, repeated.Saga.VoidOperationId);
         Assert.Single(await OutboxAsync(repeated.Db, trip.TripId, "VoidPayment"));
-        Assert.Single(await OutboxAsync(repeated.Db, trip.TripId, "ReleaseDriver"));
+        Assert.Empty(await OutboxAsync(repeated.Db, trip.TripId, "ReleaseDriver"));
     }
 }
