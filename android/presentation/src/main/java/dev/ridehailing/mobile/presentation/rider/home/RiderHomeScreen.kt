@@ -12,6 +12,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,9 +49,17 @@ fun RiderHomeScreen(
     },
     onNavigateToBooking: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {},
-    onNavigateToHistory: () -> Unit = {}
+    onNavigateToHistory: () -> Unit = {},
+    onSessionEnded: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val sessionEnded by viewModel.sessionEnded.collectAsStateWithLifecycle()
+
+    // Navigate only after the auth owner confirmed sign-out. A failed or
+    // cancelled logout leaves this screen visible with an honest retry.
+    LaunchedEffect(sessionEnded) {
+        if (sessionEnded) onSessionEnded()
+    }
 
     RiderHomeScreenContent(
         uiState = uiState,
@@ -117,9 +126,27 @@ fun RiderHomeScreenContent(
                         modifier = Modifier.padding(bottom = Spacing.large)
                     )
 
-                    if (uiState.isCheckingActiveTrip) {
+                    if (uiState.isSigningOut) {
+                        CheckingStatusIndicator(
+                            statusText = "Signing out…",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = Spacing.medium)
+                        )
+                    } else if (uiState.isCheckingActiveTrip) {
                         CheckingStatusIndicator(
                             statusText = uiState.statusMessage ?: "Checking active trip status with server…",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = Spacing.medium)
+                        )
+                    } else if (uiState.statusMessage != null) {
+                        // Honest visible outcome (for example an incomplete
+                        // sign-out that must stay retryable), never silent.
+                        Text(
+                            text = uiState.statusMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = Spacing.medium)
@@ -195,6 +222,7 @@ fun RiderHomeScreenContent(
                                 PrimaryButton(
                                     text = "Book a Ride",
                                     onClick = onNavigateToBooking,
+                                    enabled = !uiState.isSigningOut,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(top = Spacing.medium)
@@ -206,15 +234,29 @@ fun RiderHomeScreenContent(
                     PrimaryButton(
                         text = "Refresh Status",
                         onClick = { onAction(RiderHomeUiAction.Refresh) },
+                        enabled = !uiState.isSigningOut,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     SecondaryButton(
                         text = "Trip activity",
                         onClick = onNavigateToHistory,
+                        enabled = !uiState.isSigningOut,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = Spacing.medium)
+                    )
+
+                    // Logout/account-switch entry. The action delegates to the
+                    // single auth owner; this screen never clears credentials
+                    // itself and never fabricates a session.
+                    SecondaryButton(
+                        text = "Sign Out",
+                        onClick = { onAction(RiderHomeUiAction.EndSession) },
+                        enabled = !uiState.isSigningOut,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = Spacing.large)
                     )
                 }
             }
