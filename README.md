@@ -69,6 +69,12 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317 docker compose --profile 
 curl http://localhost:8080/dev/trace-sample
 ```
 
+The W10 integration profile is a separate Compose project. Use
+`-p ride-hailing-mobile-integration` exactly as documented in
+`infra/integration/README.md`, and tear it down only through
+`scripts/local-integration/teardown.sh`; never reuse the normal project
+identity.
+
 Android build/run:
 
 ```sh
