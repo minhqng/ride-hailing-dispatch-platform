@@ -162,7 +162,13 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                         // Round equality is checked before this switch. A stale
                         // MatchingFailed therefore records StaleNoOp instead of
                         // terminating a Trip that has advanced to a newer round.
-                        "MatchingFailed" => trip.MarkMatchingFailed(now),
+                        // A replacement round that exhausts matching is the
+                        // terminal no-replacement Rescue outcome, not MatchFailed:
+                        // it must compensate the retained Trip authorization.
+                        "MatchingFailed" => trip.RescueCount > 0 && trip.MatchingRound > 0 &&
+                            trip.AssignedDriverId is null && trip.ReservationId is null
+                                ? trip.CancelAfterRescueNoDriver(now)
+                                : trip.MarkMatchingFailed(now),
                         _ => false
                     };
                     receipt.Outcome = staleDriverVersion ? "StaleNoOp" : applied ? "Applied" : "NoOp";

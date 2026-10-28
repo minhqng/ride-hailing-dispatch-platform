@@ -285,8 +285,64 @@ public sealed class TripRescueDomainTests
         Assert.True(t.FailRescueAfterPaymentFailure(DriverA, ResA, 0, At(4)));
 
         Assert.Equal(TripState.Cancelled, t.State);
+        Assert.Equal(TripCancellationReason.AuthorizationFailedDuringRescue, t.CancellationReason);
         Assert.Equal(DriverA, t.AssignedDriverId);
         Assert.Equal(ResA, t.ReservationId);
         Assert.False(t.IsPaymentAuthorized);
+    }
+
+    [Fact]
+    public void Replacement_matching_failure_cancels_as_rescue_no_driver_and_requests_void()
+    {
+        var t = RecoveredTrip(); // MATCHING round 1, retained Trip-level authorization
+        Assert.True(t.IsPaymentAuthorized);
+
+        Assert.True(t.CancelAfterRescueNoDriver(At(6)));
+
+        Assert.Equal(TripState.Cancelled, t.State);
+        Assert.Equal(TripCancellationReason.RescueNoDriver, t.CancellationReason);
+        Assert.Null(t.AssignedDriverId);
+        Assert.Null(t.ReservationId);
+        Assert.True(t.IsPaymentAuthorized);
+
+        // Replay is a no-op; a Rider cancellation with another reason cannot be
+        // relabelled by a late MatchingFailed fact.
+        var version = t.Version;
+        Assert.False(t.CancelAfterRescueNoDriver(At(7)));
+        Assert.Equal(version, t.Version);
+    }
+
+    [Fact]
+    public void Cancellation_with_retained_authorization_and_no_assignment_requests_void()
+    {
+        var t = RecoveredTrip(); // MATCHING round 1, no current assignment
+        Assert.True(t.IsPaymentAuthorized);
+        Assert.Null(t.AssignedDriverId);
+
+        var outcome = t.CancelBeforeStart(At(6));
+
+        Assert.True(outcome.Applied);
+        Assert.Equal(TripState.Cancelled, t.State);
+        Assert.Equal(TripCancellationReason.RiderCancelled, t.CancellationReason);
+        Assert.True(outcome.Compensation.PaymentVoidNeeded);
+        Assert.Equal(PayKey, outcome.Compensation.PaymentOperationKey);
+        Assert.False(outcome.Compensation.DriverReleaseNeeded);
+    }
+
+    [Fact]
+    public void MatchFailed_with_retained_authorization_and_no_assignment_rehydrates()
+    {
+        var created = new DateTime(2026, 10, 25, 8, 0, 0, DateTimeKind.Utc);
+        var trip = Trip.Domain.Trip.Rehydrate(
+            Guid.NewGuid(), "rider-w11-legacy", TripState.MatchFailed, 1, 7,
+            new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652),
+            new FareSnapshot(185000, "VND", "v1", created), created, created.AddMinutes(7),
+            isPaymentAuthorized: true, paymentOperationKey: PayKey, rescueCount: 1);
+
+        Assert.Equal(TripState.MatchFailed, trip.State);
+        Assert.True(trip.IsPaymentAuthorized);
+        Assert.Null(trip.AssignedDriverId);
+        Assert.Null(trip.ReservationId);
+        Assert.Equal(PayKey, trip.PaymentOperationKey);
     }
 }

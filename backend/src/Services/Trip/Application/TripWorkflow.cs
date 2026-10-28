@@ -102,7 +102,8 @@ public static class TripWorkflow
                 // unknown: a resolved authorization is compensated by void, not
                 // by re-sending the authorize command.
                 saga.Move(CompensationPending, CompensationPending,
-                    saga.AuthorizationResolved ? null : saga.AuthorizationKey, now, "RIDER_CANCELLED");
+                    saga.AuthorizationResolved ? null : saga.AuthorizationKey, now,
+                    trip.CancellationReason ?? TripCancellationReason.RiderCancelled);
                 saga.CancelRequested = true;
             }
         }

@@ -114,8 +114,11 @@ namespace Trip.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripDriverOperation", b =>
                 {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<Guid>("OperationId")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<int>("Attempts")
@@ -135,11 +138,6 @@ namespace Trip.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("ExpectedTripVersion")
                         .HasColumnType("bigint");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
 
                     b.Property<string>("LastOutcome")
                         .HasMaxLength(32)
@@ -311,6 +309,11 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
                         .HasColumnName("assigned_driver_id");
+
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("cancellation_reason");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")

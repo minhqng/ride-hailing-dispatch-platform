@@ -29,7 +29,7 @@ internal static class TripMapper
             trip.ReservationId,
             trip.IsPaymentAuthorized,
             trip.PaymentOperationKey, trip.MatchingStage, trip.MatchingStatus, trip.MatchingProgressVersion,
-            trip.RescueCount, trip.PickupContextRevokedAt);
+            trip.RescueCount, trip.PickupContextRevokedAt, trip.CancellationReason);
 
     public static void ApplyToRecord(Domain.Trip trip, TripRecord record)
     {
@@ -55,7 +55,7 @@ internal static class TripMapper
             trip.ReservationId,
             trip.IsPaymentAuthorized,
             trip.PaymentOperationKey, trip.MatchingStage, trip.MatchingStatus, trip.MatchingProgressVersion,
-            trip.RescueCount, trip.PickupContextRevokedAt);
+            trip.RescueCount, trip.PickupContextRevokedAt, trip.CancellationReason);
     }
 
     public static Domain.Trip ToDomain(TripRecord record)
@@ -100,7 +100,7 @@ internal static class TripMapper
                 record.ReservationId,
                 record.IsPaymentAuthorized,
                 record.PaymentOperationKey, record.MatchingStage, record.MatchingStatus, record.MatchingProgressVersion,
-                record.RescueCount, record.PickupContextRevokedAt);
+                record.RescueCount, record.PickupContextRevokedAt, record.CancellationReason);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {
