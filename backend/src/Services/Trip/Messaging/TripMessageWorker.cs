@@ -6,14 +6,16 @@ using Trip.Infrastructure.Persistence;
 namespace Trip.Messaging;
 
 public sealed class TripMessageWorker(IConfiguration configuration, IHostEnvironment environment,
-    IServiceScopeFactory scopes, ILogger<TripMessageWorker> logger) : BackgroundService
+    IServiceScopeFactory scopes, ILogger<TripMessageWorker> logger,
+    ILogger<TripOutbox> outboxLogger) : BackgroundService
 {
     private int connected;
     public bool IsReady => Volatile.Read(ref connected) == 3;
 
-    private static async Task RelayAsync(DbContextOptions<TripDbContext> options, ConfirmedPublisher publisher, CancellationToken ct)
+    private static async Task RelayAsync(DbContextOptions<TripDbContext> options, ConfirmedPublisher publisher,
+        ILogger<TripOutbox> outboxLogger, CancellationToken ct)
     {
-        var relay = new TripOutbox(options);
+        var relay = new TripOutbox(options, outboxLogger);
         var recovery = new Trip.Application.TripWorkflowRecovery(options);
         var nextRecovery = DateTime.MinValue;
         while (!ct.IsCancellationRequested)
@@ -52,7 +54,8 @@ public sealed class TripMessageWorker(IConfiguration configuration, IHostEnviron
                 var consumers = new[] { "trip.driver.events.v1", "trip.matching.events.v1", "trip.payment.events.v1" }
                     .Select(queue => ManualAckConsumer.RunAsync<JsonElement>(connection, queue, handler.HandleAsync, run.Token,
                         onSubscribed: () => Interlocked.Increment(ref connected))).Append(RelayAsync(
-                        scope.ServiceProvider.GetRequiredService<DbContextOptions<TripDbContext>>(), publisher, run.Token)).ToArray();
+                        scope.ServiceProvider.GetRequiredService<DbContextOptions<TripDbContext>>(), publisher,
+                        outboxLogger, run.Token)).ToArray();
                 try { await await Task.WhenAny(consumers); }
                 finally
                 {
