@@ -38,13 +38,19 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * D-W10-11: Full base ride two-device regression test (docs/05D §14.2 D-W10-11).
+ * Single-JVM Rider/Driver ViewModel lifecycle convergence over an in-memory
+ * Trip authority. This is NOT two-device evidence and does not exercise HTTP,
+ * a backend, an emulator or a device.
  *
- * Simulates concurrent Rider and Driver presentation layers observing and mutating
- * a shared canonical Trip authority across the entire lifecycle:
+ * Canonical D-W10-11 remains:
+ *   TWO_DEVICE_EXECUTED: NO
+ *   REASON: No actual two-device backend-integrated test was performed.
+ *
+ * The test drives concurrent Rider and Driver presentation layers observing and
+ * mutating a shared canonical Trip authority across the entire lifecycle:
  * 1. DRIVER_ACCEPTED -> 2. READY_TO_START -> 3. StartRide -> 4. IN_PROGRESS -> 5. CompleteRide -> 6. COMPLETED
  *
- * Verifies critical safety invariants:
+ * Verifies critical safety invariants at the presentation/ViewModel layer:
  * - RHI-022: StartTrip requires current assignment, authorized payment and verified pickup challenge.
  * - RHI-006: Duplicate StartTrip is idempotent.
  * - RHI-004 / RHI-023: Duplicate CompleteTrip is idempotent; COMPLETED is terminal for physical ride.
@@ -52,7 +58,7 @@ import org.junit.Test
  * - D-W10-09 / D-W10-10: Location tracking remains active throughout trip and halts on offline.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class TwoDeviceRideLifecycleRegressionTest {
+class RiderDriverViewModelLifecycleConvergenceTest {
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -166,7 +172,7 @@ class TwoDeviceRideLifecycleRegressionTest {
     }
 
     @Test
-    fun `two-device full ride regression verifies convergence across all stages`() = runTest {
+    fun `rider and driver viewmodels converge across all lifecycle stages`() = runTest {
         val initialTrip = TripSnapshot(
             tripId = "trip-regression-10",
             state = "DRIVER_ACCEPTED",
@@ -184,7 +190,7 @@ class TwoDeviceRideLifecycleRegressionTest {
         )
         val sharedAuthority = SharedTripAuthority(initialTrip)
 
-        // Device 1: Rider Active Trip ViewModel
+        // Rider presentation layer: Active Trip ViewModel
         val riderRecovery = TestRecoveryRepository()
         val riderVm = RiderActiveTripViewModel(
             tripId = "trip-regression-10",
@@ -192,7 +198,7 @@ class TwoDeviceRideLifecycleRegressionTest {
             recoveryPreferencesRepository = riderRecovery
         )
 
-        // Device 2: Driver Trip ViewModel with Tracking
+        // Driver presentation layer: Trip ViewModel with tracking
         val driverRepo = TestDriverRepository(
             DriverState("driver-alpha", DriverStatus.RESERVED, 4, "trip-regression-10", "res-alpha")
         )
@@ -223,7 +229,7 @@ class TwoDeviceRideLifecycleRegressionTest {
         // Payment authorized in backend Saga
         sharedAuthority.updatePaymentAuthorized()
 
-        // Both devices refresh
+        // Both ViewModels refresh
         riderVm.onAction(dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripUiAction.Refresh)
         driverVm.onAction(DriverTripUiAction.Refresh)
         advanceUntilIdle()
