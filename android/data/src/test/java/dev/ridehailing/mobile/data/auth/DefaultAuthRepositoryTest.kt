@@ -86,4 +86,79 @@ class DefaultAuthRepositoryTest {
 
         assertTrue("logout must call clearSession", clearCalled)
     }
+
+    @Test
+    fun `logout clears session before lifecycle invalidation and device recovery hints`() = runTest {
+        val events = mutableListOf<String>()
+        val storage = object : SessionStorage {
+            override suspend fun hasSession(): Boolean = false
+            override suspend fun clearSession() {
+                events.add("session")
+            }
+        }
+        val repository = DefaultAuthRepository(
+            storage,
+            lifecycleInvalidation = { events.add("lifecycle") },
+            localStateCleanup = { events.add("recovery") }
+        )
+
+        repository.logout()
+
+        assertEquals(
+            "Auth owns sign-out ordering: credentials first, then durable identity, then non-authoritative hints",
+            listOf("session", "lifecycle", "recovery"),
+            events
+        )
+    }
+
+    @Test
+    fun `failed recovery hint cleanup is surfaced but credentials stay cleared`() = runTest {
+        var sessionActive = true
+        var invalidations = 0
+        val storage = object : SessionStorage {
+            override suspend fun hasSession() = sessionActive
+            override suspend fun clearSession() {
+                sessionActive = false
+            }
+        }
+        val repository = DefaultAuthRepository(
+            storage,
+            lifecycleInvalidation = { invalidations++ },
+            localStateCleanup = { throw IOException("recovery preferences unavailable") }
+        )
+
+        val failure = runCatching { repository.logout() }.exceptionOrNull()
+
+        assertTrue(failure is IOException)
+        assertFalse("Credentials must not survive a sign-out attempt", sessionActive)
+        assertEquals("Durable identity invalidation still ran", 1, invalidations)
+        assertTrue(repository.getSessionState() is SessionState.Unauthenticated)
+    }
+
+    @Test
+    fun `failed lifecycle invalidation still clears recovery hints`() = runTest {
+        var sessionActive = true
+        var recoveryCleared = 0
+        val storage = object : SessionStorage {
+            override suspend fun hasSession() = sessionActive
+            override suspend fun clearSession() {
+                sessionActive = false
+            }
+        }
+        val repository = DefaultAuthRepository(
+            storage,
+            lifecycleInvalidation = { throw IOException("lifecycle persistence unavailable") },
+            localStateCleanup = { recoveryCleared++ }
+        )
+
+        val failure = runCatching { repository.logout() }.exceptionOrNull()
+
+        assertTrue(failure is IOException)
+        assertFalse(sessionActive)
+        assertEquals(
+            "Recovery hints are an independent leak surface and must still be cleared",
+            1,
+            recoveryCleared
+        )
+    }
 }

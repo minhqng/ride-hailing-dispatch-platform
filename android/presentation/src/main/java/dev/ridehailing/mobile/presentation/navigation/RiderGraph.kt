@@ -26,6 +26,10 @@ import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
  * active-trip screen: the graph accepts a narrow per-trip factory provider
  * downward (never reaches upward into the container) plus navigation seams
  * for booking and active-trip entry. No duplicate Rider destinations exist.
+ *
+ * N18: the graph exposes a top-level sign-out navigation seam. RiderHome only
+ * signals after the auth owner confirmed logout; the application host pops the
+ * whole Rider graph so a signed-out account cannot return with Back.
  */
 fun NavGraphBuilder.riderNavGraph(
     riderHomeViewModelFactory: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory? = null,
@@ -34,7 +38,8 @@ fun NavGraphBuilder.riderNavGraph(
     riderTripHistoryViewModelFactory: dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModel.Factory? = null,
     onNavigateToBooking: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {},
-    onNavigateToHistory: () -> Unit = {}
+    onNavigateToHistory: () -> Unit = {},
+    onSessionEnded: () -> Unit = {}
 ) {
     navigation<RiderGraph>(
         startDestination = RiderHome
@@ -44,7 +49,8 @@ fun NavGraphBuilder.riderNavGraph(
                 viewModelFactory = riderHomeViewModelFactory,
                 onNavigateToBooking = onNavigateToBooking,
                 onNavigateToTrip = onNavigateToTrip,
-                onNavigateToHistory = onNavigateToHistory
+                onNavigateToHistory = onNavigateToHistory,
+                onSessionEnded = onSessionEnded
             )
         }
         composable<RiderBooking> {

@@ -4,6 +4,9 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
+import dev.ridehailing.mobile.domain.auth.AuthRepository
+import dev.ridehailing.mobile.domain.auth.SessionState
+import dev.ridehailing.mobile.domain.auth.UserRole
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -81,6 +84,12 @@ class RiderHomeFactoryTest {
         }
     }
 
+    private class FakeAuth(private val events: MutableList<String>) : AuthRepository {
+        override suspend fun getSessionState(): SessionState = SessionState.Authenticated(UserRole.RIDER)
+        override suspend fun login(accountIdentifier: String): Result<UserRole> = Result.success(UserRole.RIDER)
+        override suspend fun logout() { events.add("logout") }
+    }
+
     @Test
     fun `factory delivers canonical active trip for RiderTrip navigation`() = runTest {
         val repo = FakeTrip(Result.success(snapshot("trip-canonical-1")))
@@ -128,5 +137,23 @@ class RiderHomeFactoryTest {
         testDispatcher.scheduler.advanceUntilIdle()
         val content = vm.uiState.value as RiderHomeUiState.Content
         assertEquals("trip-recovered-9", content.activeTripId)
+    }
+
+    @Test
+    fun `factory delivers the auth owner required for sign out navigation`() = runTest {
+        val events = mutableListOf<String>()
+        val factory = RiderHomeViewModel.Factory(
+            FakeTrip(Result.success(null)),
+            FakeRecovery(),
+            FakeAuth(events)
+        )
+        val vm = factory.create(RiderHomeViewModel::class.java)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.onAction(RiderHomeUiAction.EndSession)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("logout"), events)
+        assertTrue("Factory-wired sign-out must signal Auth navigation", vm.sessionEnded.value)
     }
 }
