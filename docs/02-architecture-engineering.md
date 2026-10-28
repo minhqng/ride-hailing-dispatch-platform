@@ -2444,6 +2444,12 @@ If answers are weak, reject it.
 | **MOB-A20** | OTel evidence stack, not business authority | ACCEPTED |
 | **MOB-A21** | Docker Compose baseline; no Kubernetes P0 | ACCEPTED |
 | **MOB-A22** | P1 performance work before optional feature breadth | ACCEPTED |
+| **DEC-W10-G1** | staged W10 durable-core acceptance; original G1 lifecycle condition stays open (`NOT_PROVEN`) | APPROVED_BY_TECHNICAL_LEADER (2026-10-28) |
+| **DEC-W10-DRIVER-RELEASE** | guarded service HTTP is the sole Driver release execution path; no RabbitMQ release consumer | APPROVED_BY_TECHNICAL_LEADER (2026-10-28) |
+| **DEC-W10-PAYMENT-VOID** | RabbitMQ is the production Payment Void transport; Development HTTP is not production proof | APPROVED_BY_TECHNICAL_LEADER (2026-10-28) |
+| **DEC-W11-RESCUE-PAYMENT** | Ride Rescue keeps one Trip Saga and reuses/reconciles the same Trip-scoped authorization | APPROVED_DESIGN_DIRECTION (2026-10-28) |
+
+Detailed scope, constraints and the W11 contract appendix: `docs/DECISION-LOG.md`.
 
 ---
 

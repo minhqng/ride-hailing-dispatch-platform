@@ -4,6 +4,11 @@ Read in this order. Higher documents own meaning; lower documents own execution.
 If they conflict, the higher document wins and the conflict needs a Decision Log
 entry — do not silently reconcile.
 
+Decision Log: `DECISION-LOG.md`. Each entry records a technical-leader-approved
+amendment, its exact scope and the canonical text it qualifies. An entry governs
+only inside its stated scope; it never rewrites the original requirement and
+never records unexecuted evidence as PASS.
+
 1. `00-product-scope-flows.md` — WHAT/WHY: thesis, scope (P0/P1/P2), flows,
    Progressive Matching, Ride Rescue, Pickup PIN, failure UX.
 2. `01-trip-matching-safety-contract.md` — CORRECTNESS: identities, state

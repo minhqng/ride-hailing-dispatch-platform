@@ -1,0 +1,475 @@
+# Decision Log
+
+Approved amendments to the canonical document set. Every entry records a
+technical-leader decision, its exact scope and the canonical text it amends.
+`docs/README.md` defines precedence; an entry governs only inside its stated
+scope and never rewrites the original requirement it qualifies.
+
+Entries do not record evidence as PASS. An entry may open a staged acceptance
+checkpoint; only executed evidence at the required layer can make that
+checkpoint GREEN.
+
+| ID | Title | Status | Amends |
+|---|---|---|---|
+| `DEC-W10-G1` | Staged W10 durable-core acceptance; lifecycle closure stays open | `APPROVED_BY_TECHNICAL_LEADER` | docs/04 G1 acceptance semantics; W11 eligibility note |
+| `DEC-W10-DRIVER-RELEASE` | One authoritative Driver release execution path: guarded HTTP | `APPROVED_BY_TECHNICAL_LEADER` | docs/02 §16 messaging/retry-owner usage for release |
+| `DEC-W10-PAYMENT-VOID` | RabbitMQ is the production Payment Void transport | `APPROVED_BY_TECHNICAL_LEADER` | docs/02 §16; docs/05C C-W10-04 runtime transport |
+| `DEC-W11-RESCUE-PAYMENT` | Ride Rescue: same Trip, same charge; one Trip Saga | `APPROVED_DESIGN_DIRECTION` (W11 contract) | docs/00 §4.8; docs/01 §4.5/§6.9; docs/04 Week 11 |
+| `DEC-W10-ANDROID-EVIDENCE` | Accurate naming of the single-JVM Rider/Driver test | `APPROVED_BY_TECHNICAL_LEADER` | docs/05D D-W10-11 evidence wording |
+| `DEC-W10-CI-GOVERNANCE` | CI restoration and branch-protection proposal | `APPROVED_BY_TECHNICAL_LEADER` | docs/03 §18/§19; docs/04 §12 (proposal only) |
+
+Recorded: 2026-10-28. Approval evidence: the technical leader's Build directive
+for this date explicitly approved these directions. No additional signature,
+meeting or external review is asserted.
+
+---
+
+## DEC-W10-G1 — Staged durable-core acceptance
+
+```text
+ID:
+DEC-W10-G1
+
+Status:
+APPROVED_BY_TECHNICAL_LEADER
+
+Recorded:
+2026-10-28
+
+Scope:
+W10–W12 milestone reconciliation
+```
+
+### Context
+
+`docs/04-team-execution-plan.md` defines the `G1 — Durable Shared Core` gate
+with five conditions, the last being “baseline ride lifecycle closes”.
+`RHI-022` requires a successful current `PickupChallenge` verification before
+`StartTrip`. PickupChallenge is scheduled in W12, after W11. W10 ships a
+fail-closed Start (`412 PICKUP_VERIFICATION_REQUIRED`) and no server-owned
+pickup authority. The canonical set is therefore internally inconsistent; the
+2026-10-26 leader decision to fail closed was recorded only in
+`plans/20261026-w10-runtime-contract/reports/architecture-decision.md`, not in
+a canonical Decision Log.
+
+### Decision
+
+1. The original G1 gate text remains unchanged and remains an independent
+   outstanding condition. This entry does not mark G1 GREEN.
+
+2. A separate acceptance checkpoint, **W10 durable-core acceptance**, covers
+   exactly:
+
+   - durable transactional Outbox;
+   - message deduplication and redelivery safety;
+   - persisted Saga and restart recovery;
+   - stable Payment logical identity;
+   - exact Driver reservation/release identity;
+   - durable compensation and UNKNOWN-outcome handling.
+
+3. What is proven and what is not is stated by executed evidence, not by this
+   approval. At the time of recording:
+
+   - proven at real PostgreSQL/RabbitMQ layers: Outbox crash-window,
+     duplicate/redelivery, persisted Saga restart, Payment identity,
+     exact release fencing, decline compensation, stale/duplicate fencing;
+   - unproven: the authorized-cancel Void as one executable
+     Trip-outbox → Payment → PaymentVoided → Trip path; a deployed runtime
+     with Trip messaging/cleanup/relay active; a positive Start → IN_PROGRESS
+     → Complete lifecycle; a real two-device execution.
+
+   The checkpoint is not GREEN merely because this decision is approved. Its
+   final acceptance requires the W10 transport/runtime evidence listed in the
+   leader directive (release transport, Void broker E2E, integration profile,
+   runtime boot) with no fabricated or inferred result.
+
+   > Evidence update (2026-10-28, same recording date): the hardening build
+   > executed those W10 slices and recorded the results in
+   > `plans/20261028-w10-hardening/reports/W10_HARDENING_REPORT.md`. That
+   > evidence closes the staged durable-core checkpoint only; the original G1
+   > lifecycle condition and two-device execution remain open.
+
+4. Preserve, without erasure or rewording:
+
+```text
+ORIGINAL_G1:
+NOT_PROVEN
+
+BASELINE_START_COMPLETE:
+NOT_PROVEN
+
+REAL_TWO_DEVICE:
+NOT_RUN
+```
+
+5. Staged acceptance is an explicit scope/timing exception, not a silent
+   weakening of the P0 lifecycle contract. W10 must never be reported as
+   “G1 GREEN”, “production-complete”, or “two-device proven”.
+
+6. Production `StartTrip` remains fail-closed with
+   `412 PICKUP_VERIFICATION_REQUIRED` until a legitimate server-owned,
+   current-assignment PickupChallenge has been verified. Full
+   PickupChallenge/PIN authority remains W12 scope. Prohibited without
+   exception: hardcoded PIN, fake verification, `pickupVerified=true`
+   shortcut, test-only public endpoint, Rider/Driver identity bypass, removal
+   of StartTrip authorization, or accepting mobile-only verification as
+   server authority. RHI-022/029/030 remain mandatory.
+
+7. W11 Ride Rescue preparation and implementation may proceed only when all
+   of the following hold:
+
+   - W10 durable-core acceptance evidence is GREEN at the layers required by
+     the leader directive;
+   - the release transport is correct (DEC-W10-DRIVER-RELEASE);
+   - the W11 Saga/rescue payment contract is documented
+     (DEC-W11-RESCUE-PAYMENT);
+   - no unresolved HIGH/BLOCKER remains in the shared runtime foundation.
+
+   W11 may implement canonical pre-start Ride Rescue without claiming that
+   W12 Pickup PIN or complete physical ride closure already works. W11 main
+   integration remains subject to its own independent quality review.
+
+8. Full lifecycle acceptance is deferred to W12. W12 exit must deliver the
+   real server-owned PickupChallenge, a positive Start → IN_PROGRESS →
+   Complete cross-service proof, and a real two-device execution, and must
+   explicitly close the deferred G1 lifecycle condition. W12 owns reopening
+   and closing this deferred invariant; it may not inherit a silent GREEN.
+
+9. Reporting must use “W10 durable-core acceptance” and must state the
+   original G1 condition as `NOT_PROVEN` until the evidence exists.
+
+---
+
+## DEC-W10-DRIVER-RELEASE — Guarded HTTP is the authoritative release path
+
+```text
+ID:
+DEC-W10-DRIVER-RELEASE
+
+Status:
+APPROVED_BY_TECHNICAL_LEADER
+
+Recorded:
+2026-10-28
+
+Scope:
+W10 cancellation/compensation release transport
+```
+
+### Context
+
+Trip cancellation persisted a durable cleanup intent and also generated an
+Outbox command `ReleaseDriver` with routing key `driver.release`. No queue in
+`RabbitTopologyV1` binds that key, mandatory publication returns `Unroutable`,
+and the existing guarded Driver HTTP release path performs the real release.
+The unroutable command could never confirm and retried forever.
+
+### Decision
+
+1. The authoritative release execution path is:
+
+```text
+durable Trip cleanup intent
+→ Trip cleanup executor
+→ authenticated, guarded Driver HTTP release
+→ exact Driver-side fence and durable replay receipt
+→ retry/reconciliation under the same identity
+```
+
+2. No second RabbitMQ release consumer is introduced in W10. No competing
+   release authority is created. Driver remains the only writer of its
+   reservation state.
+
+3. Trip must stop generating and dispatching the obsolete unroutable
+   `driver.release` command. The durable cleanup obligation must remain
+   committed atomically with the cancellation/compensation state.
+
+4. The HTTP release remains authenticated as the authorized service, bound to
+   the exact DriverId, TripId and ReservationId, fenced against stale/newer
+   reservations, idempotent for a genuine replay, fail-closed for a different
+   reservation, and recoverable after timeout/UNKNOWN. HTTP must not run
+   inside an unnecessarily long PostgreSQL transaction.
+
+5. Legacy `ReleaseDriver` rows:
+
+   - are never marked `PUBLISHED` when they were not published;
+   - are never blindly deleted;
+   - may be retired from attempted publication only after the matching durable
+     `ReleaseReservation` cleanup intent exists;
+   - remain quarantined and visible when the durable obligation cannot be
+     matched (corrupt lineage);
+   - never release anything by themselves; an old cleanup command can never
+     free a newer reservation.
+
+6. Publisher confirms remain enabled globally. Unrelated Outbox publications
+   continue.
+
+---
+
+## DEC-W10-PAYMENT-VOID — RabbitMQ is the production transport
+
+```text
+ID:
+DEC-W10-PAYMENT-VOID
+
+Status:
+APPROVED_BY_TECHNICAL_LEADER
+
+Recorded:
+2026-10-28
+
+Scope:
+W10 Payment void transport and evidence
+```
+
+### Decision
+
+1. The authoritative production path is:
+
+```text
+Trip cancellation/compensation
+→ durable VoidPayment intent + Trip Outbox
+→ RabbitMQ (ride.commands.v1, payment.VoidPayment)
+→ Payment consumer
+→ durable Payment Void effect + Payment result Outbox
+→ RabbitMQ (ride.events.v1, payment.PaymentVoided)
+→ Trip PaymentVoided consumer
+→ Saga/cleanup reconciliation
+```
+
+2. The Development-only HTTP Void adapter may remain for existing development
+   tests. It is not a production transport and must not be used as E2E proof
+   of the production path. No unauthenticated production HTTP Void endpoint is
+   authorized. No second Payment Void authority is created.
+
+3. The missing proof is one cross-service test with real Trip and Payment
+   PostgreSQL, real RabbitMQ, the production messaging handlers/workers and
+   actual schema/routing keys. It must assert durable final state, not a
+   returned HTTP status:
+
+   - one stable authorization operation key and one stable void operation key;
+   - exactly one durable Void effect and one canonical `PaymentVoided` event;
+   - publisher confirmation and a Trip receipt;
+   - a legal Saga compensation result and confirmed cleanup intent;
+   - no duplicate business effect on replay/redelivery;
+   - one high-value failure scenario (lost confirmation, redelivery or
+     restart) using the existing test infrastructure.
+
+4. Prohibited: fake Payment results, unauthorized Payment mutation,
+   Trip-fabricated `PaymentVoided`, a Development-only transport as production
+   proof, duplicate operation keys on retry, or claiming full E2E without
+   executing the broker path.
+
+---
+
+## DEC-W11-RESCUE-PAYMENT — Same Trip, same charge
+
+```text
+ID:
+DEC-W11-RESCUE-PAYMENT
+
+Status:
+APPROVED_DESIGN_DIRECTION
+
+Recorded:
+2026-10-28
+
+Scope:
+W11 Ride Rescue future implementation contract (no W11 code in W10 hardening)
+```
+
+### Core business rule
+
+Ride Rescue preserves:
+
+```text
+Same TripId.
+Same frozen FareSnapshot.
+Same logical charge.
+Maximum one rescue under current canonical scope.
+New MatchingRound after conclusive old cleanup.
+New Driver/Reservation assignment lineage.
+```
+
+Changing Driver does not automatically create another Payment authorization or
+another charge.
+
+### Payment policy
+
+- If the same Trip's authorization succeeded and remains valid, reuse it.
+- If authorization is pending or UNKNOWN, reconcile the same logical operation
+  identity. Do not mint a new Authorize operation because `matchingRound`
+  changed.
+- If authorization was voided, definitively invalidated, captured in an
+  incompatible state, or cannot be safely reconciled, fail closed under the
+  existing legal transition/cancellation policy.
+- Never silently resurrect a voided authorization.
+- No automatic re-authorization in W11 without a separately approved business
+  contract.
+- Void is tied to a genuine terminal cancellation/compensation decision, not
+  merely to replacing Driver A with Driver B.
+
+### Saga architecture
+
+- Retain one Trip-level Saga coordinator. Do not create a second Saga engine.
+- Separate Trip-level Payment identity from matching-round/assignment-level
+  reservation identity.
+- A planned, small durable extension is an assignment-lineage child record
+  keyed by `(TripId, MatchingRound, ReservationId)`, holding the Driver,
+  generation state (`CURRENT`/`SUPERSEDED`), source versions, the exact
+  cleanup identity and timestamps. The existing Saga keeps its immutable
+  initial lineage for compatibility; the child record provides the current
+  generation and history.
+- Preserve stable Trip-scoped Payment keys, `StepVersion` concurrency,
+  persisted Outbox, exact cleanup identities, restart recovery and old-event
+  fencing.
+- Never blindly mutate the original lineage fields or lose old cleanup
+  history.
+
+### Required progression
+
+```text
+DRIVER_ACCEPTED / READY_TO_START
+→ ReportUnableToPickup (authenticated current Driver, current Reservation)
+→ verify current Driver and Reservation
+→ RECOVERING (rescueCount + 1; P0 maximum one)
+→ durable old-reservation release
+→ UNKNOWN outcome remains RECOVERING
+→ reconcile exact old reservation
+→ conclusive release
+→ MatchingRound + 1
+→ MATCHING
+→ replacement assignment (DRIVER_RESERVED / acceptance flow)
+→ reuse or reconcile the Trip Payment authorization
+→ legal new assignment progression
+```
+
+- Old Driver/round events cannot advance the new assignment.
+- The original FareSnapshot remains frozen.
+- No second `CreateRide`.
+- No overlapping current reservations.
+- No new matching round before conclusive cleanup.
+- `RECOVERING` must be included in recovery scans; a restart resumes the same
+  cleanup identity and cannot advance the round early.
+
+### Design deliverable (specification only)
+
+Future W11 implementation must provide:
+
+1. Schema: the assignment-lineage child table; a bounded `rescueCount` (P0
+   max 1) on the Trip or Saga; a controlled `MatchingRound` increment; no
+   relaxation of the one-Saga-per-Trip uniqueness.
+2. Payment: reuse the existing Trip-scoped authorization key; never create a
+   round-scoped Authorize key in W11; the existing derived void key remains
+   the only void identity.
+3. Transitions: pre-start-only `ReportUnableToPickup`; `RECOVERING` cannot
+   mint a new round; conclusive cleanup only.
+4. Fencing: existing round/source-version/exact-assignment guards remain
+   unchanged; superseded assignment events are stale no-ops or conflicts.
+5. Recovery: `RECOVERING` included in restart scans; cleanup obligations
+   remain durable; no round advance before conclusive reconciliation.
+6. Tests at the lowest reliable layers: real-PostgreSQL concurrency for
+   rescue-vs-cancel/accept/release races; real cross-service Driver release;
+   Payment authorization reuse/reconcile; restart; stale old-event fencing;
+   one logical charge and at most one void.
+
+This entry is a specification for later W11 implementation. It authorizes no
+W11 application code in the W10 hardening session.
+
+---
+
+## DEC-W10-ANDROID-EVIDENCE — Accurate naming, unchanged behavior
+
+```text
+ID:
+DEC-W10-ANDROID-EVIDENCE
+
+Status:
+APPROVED_BY_TECHNICAL_LEADER
+
+Recorded:
+2026-10-28
+
+Scope:
+W10 Android evidence naming only
+```
+
+`TwoDeviceRideLifecycleRegressionTest` is a single-JVM in-memory Rider/Driver
+ViewModel convergence test, not a two-device or backend-integrated execution.
+It is renamed to `RiderDriverViewModelLifecycleConvergenceTest`; every
+assertion is retained. Canonical D-W10-11 stays:
+
+```text
+TWO_DEVICE_EXECUTED:
+NO
+
+REASON:
+No actual two-device backend-integrated test was performed.
+```
+
+A future true two-device test requires two independent Android runtimes and
+real authenticated backend communication. Android JVM tests remain useful at
+their actual layer. No mock two-device runner and no W12 Pickup PIN work is
+introduced by this decision.
+
+---
+
+## DEC-W10-CI-GOVERNANCE — Restore execution, then enforce
+
+```text
+ID:
+DEC-W10-CI-GOVERNANCE
+
+Status:
+APPROVED_BY_TECHNICAL_LEADER
+
+Recorded:
+2026-10-28
+
+Scope:
+CI/governance proposal only; no repository setting was changed
+```
+
+### Observed state (2026-10-28)
+
+- PR #88: MERGED; 0 reviews; all three checks (`backend/foundation`,
+  `android/foundation`, `platform/validate`) FAILURE in about 2 seconds with
+  zero steps executed.
+- Failure annotation: recent account payments failed or the spending limit
+  must be increased (GitHub Actions billing).
+- `main` is not branch-protected (HTTP 404); rulesets are empty; the
+  repository has zero self-hosted runners.
+
+This is an account-billing/setup failure, not an application test failure. A
+local GREEN run is not a substitute for remote required checks.
+
+### Restoration steps (owner: account admin)
+
+1. GitHub Settings → Billing & plans: resolve the failed payment method or
+   raise/clear the spending limit.
+2. Verify with a draft PR touching `backend/**` and `android/**` that each job
+   executes steps (not zero) before relying on the checks.
+3. Optional fallback: register a self-hosted runner through an
+   infrastructure/security decision; never point untrusted PRs at a
+   privileged runner.
+4. Do not repeatedly rerun blocked workflows; each attempt fails at setup.
+5. Do not disable checks, fabricate a run, change billing, or make the
+   repository public in this session.
+
+### Branch-protection proposal (not applied)
+
+- Require a pull request before merging; at least one approval, plus the
+  second reviewer required by docs/04 §12 for Trip FSM/Saga, Payment
+  idempotency, Rescue and PickupChallenge.
+- Dismiss stale approvals on new commits; require approval of the most recent
+  reviewable push.
+- Require status checks `backend/foundation`, `android/foundation`,
+  `platform/validate`; require the branch to be up to date / exact-head.
+- Require conversation resolution.
+- Block force pushes and branch deletion; apply the ruleset to administrators
+  with a recorded emergency-bypass procedure.
+- Keep contribution history linear and attributable where supported. Preserve
+  merge commits when squashing would erase member authorship; do not require
+  squash and never rewrite original member commits.
+- No merge while a required check is pending or failing, and no artificial
+  co-authors or AI/agent attribution trailers.
