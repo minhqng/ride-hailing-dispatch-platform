@@ -85,16 +85,32 @@ if (builder.Configuration.GetValue<bool>("DriverFactRelay:Enabled"))
     if (builder.Configuration.GetValue<bool>("IsolatedOutboxRelay:Enabled"))
         throw new InvalidOperationException("Business and isolated sink relays cannot share delivery acknowledgements.");
     if (!driverDbConfigured) throw new InvalidOperationException("Driver fact relay requires DriverDatabase.");
+    builder.Services.AddSingleton<DriverFactRelayHealth>();
     builder.Services.AddHostedService<DriverFactWorker>();
 }
 var app = builder.Build();
 
+// Explicit, opt-in deployment migration step. Off by default so a production
+// host never mutates schema implicitly; the integration profile turns it on
+// because Driver has no auto-migration hosted service.
+if (builder.Configuration.GetValue<bool>("DatabaseMigrate:OnStartup"))
+{
+    using var migrationScope = app.Services.CreateScope();
+    migrationScope.ServiceProvider.GetRequiredService<DriverDbContext>().Database.Migrate();
+}
+
 app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "driver" }));
-app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>() is { Ready: false }
-    ? Results.Json(new { status = "not-ready", service = "driver", reason = "isolated-relay-degraded" }, statusCode: 503)
-    : driverDbConfigured
-    ? Results.Ok(new { status = "ready", service = "driver" })
-    : Results.Json(new { status = "not-ready", service = "driver", reason = "missing-required:DriverDatabase" }, statusCode: 503));
+app.MapGet("/health/ready", () =>
+{
+    if (app.Services.GetService<IsolatedRelayHealth>() is { Ready: false })
+        return Results.Json(new { status = "not-ready", service = "driver", reason = "isolated-relay-degraded" }, statusCode: 503);
+    if (!driverDbConfigured)
+        return Results.Json(new { status = "not-ready", service = "driver", reason = "missing-required:DriverDatabase" }, statusCode: 503);
+    if (builder.Configuration.GetValue<bool>("DriverFactRelay:Enabled") &&
+        app.Services.GetService<DriverFactRelayHealth>() is { Connected: false })
+        return Results.Json(new { status = "not-ready", service = "driver", reason = "fact-relay-not-connected" }, statusCode: 503);
+    return Results.Ok(new { status = "ready", service = "driver" });
+});
 app.MapGet("/info", () => Results.Ok(new { service = "driver", status = "foundation" }));
 
 app.MapDriverEndpoints();

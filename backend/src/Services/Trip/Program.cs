@@ -103,6 +103,18 @@ if (messagingEnabled)
 }
 var app = builder.Build();
 
+// Explicit, opt-in deployment migration step. Trip's message worker also
+// migrates on connect, but the cleanup executor is a separate hosted service
+// and must never observe a pre-migration schema. Off by default outside the
+// isolated integration profile.
+if (builder.Configuration.GetValue<bool>("DatabaseMigrate:OnStartup"))
+{
+    if (string.IsNullOrWhiteSpace(tripConnection))
+        throw new InvalidOperationException("DatabaseMigrate:OnStartup requires ConnectionStrings:TripDatabase.");
+    using var migrationScope = app.Services.CreateScope();
+    migrationScope.ServiceProvider.GetRequiredService<TripDbContext>().Database.Migrate();
+}
+
 app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "trip" }));
 app.MapGet("/health/ready", () => messagingEnabled && !app.Services.GetRequiredService<TripMessageWorker>().IsReady
     ? Results.StatusCode(503) : Results.Ok(new { status = "ready", service = "trip" }));

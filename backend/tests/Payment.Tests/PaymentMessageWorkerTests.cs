@@ -98,6 +98,7 @@ public sealed class PaymentMessageWorkerTests(PaymentFixture database) : IClassF
             var firstKey = Guid.NewGuid().ToString("N");
             await PublishAuthorizeAsync(brokerConnectionString, firstKey, Guid.NewGuid(), cts.Token);
             await WaitForOperationAsync(repo, firstKey, TimeSpan.FromSeconds(45));
+            Assert.True(worker.IsReady);
 
             // Three independent outages, each separated by successful operation.
             for (var outage = 1; outage <= 3; outage++)
