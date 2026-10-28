@@ -47,7 +47,8 @@ if (builder.Configuration.GetValue<bool>("Messaging:Enabled"))
     if (string.IsNullOrWhiteSpace(paymentConnectionString)) throw new InvalidOperationException("Message handling requires durable Payment storage.");
     builder.Services.AddSingleton<PaymentMessageHandler>();
     builder.Services.AddSingleton<PaymentOutbox>();
-    builder.Services.AddHostedService<PaymentMessageWorker>();
+    builder.Services.AddSingleton<PaymentMessageWorker>();
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<PaymentMessageWorker>());
 }
 var app = builder.Build();
 
@@ -63,6 +64,13 @@ app.MapGet("/health/ready", async Task<IResult> (IServiceProvider services, Canc
         }
         catch (NpgsqlException) { return Results.StatusCode(StatusCodes.Status503ServiceUnavailable); }
     }
+    // Database reachability alone does not prove the command consumer is
+    // subscribed. When messaging is enabled, report not-ready until the real
+    // worker holds its queue subscription.
+    if (builder.Configuration.GetValue<bool>("Messaging:Enabled") &&
+        services.GetService<PaymentMessageWorker>() is not { IsReady: true })
+        return Results.Json(new { status = "not-ready", service = "payment", reason = "messaging-not-subscribed" },
+            statusCode: StatusCodes.Status503ServiceUnavailable);
     return Results.Ok(new { status = "ready", service = "payment" });
 });
 app.MapGet("/info", () => Results.Ok(new { service = "payment", status = "foundation" }));

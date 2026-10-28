@@ -6,6 +6,9 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, IHostEnvi
     PaymentMessageHandler handler, Payment.Persistence.PaymentOutbox outbox,
     ILogger<PaymentMessageWorker> logger) : BackgroundService
 {
+    private int subscribed;
+    public bool IsReady => Volatile.Read(ref subscribed) == 1;
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // Episodic reconnect budget: consecutive transport failures share one bounded
@@ -30,10 +33,13 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, IHostEnvi
                 consecutiveFailures = 0;
                 using var run = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
                 await using var publisher = await ConfirmedPublisher.CreateAsync(connection, run.Token);
-                var consumers = ManualAckConsumer.RunAsync<PaymentMessage>(connection, "payment.commands.v1", handler.HandleAsync, run.Token);
+                var consumers = ManualAckConsumer.RunAsync<PaymentMessage>(connection, "payment.commands.v1",
+                    handler.HandleAsync, run.Token,
+                    onSubscribed: () => Volatile.Write(ref subscribed, 1));
                 var relay = RelayAsync(publisher, run.Token);
                 try { await await Task.WhenAny(consumers, relay); }
                 finally {
+                    Volatile.Write(ref subscribed, 0);
                     await run.CancelAsync();
                     try { await Task.WhenAll(consumers, relay); } catch { /* Preserve original failure. */ }
                 }
@@ -42,6 +48,7 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, IHostEnvi
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
+                Volatile.Write(ref subscribed, 0);
                 consecutiveFailures++;
                 if (consecutiveFailures >= maxConsecutiveFailures)
                 {
