@@ -926,6 +926,26 @@ class DriverTripViewModelTest {
     }
 
     @Test
+    fun `rescue becomes available from the authenticated Driver authority when navigation omits identity (D-W11-01)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "",
+            reservationId = "",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        assertTrue(viewModel.canReportUnableToPickup)
+        viewModel.onAction(DriverTripUiAction.RequestUnableToPickup)
+        viewModel.onAction(DriverTripUiAction.ConfirmUnableToPickup)
+        advanceUntilIdle()
+        assertEquals(1, tripRepo.rescueCalls)
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Superseded)
+    }
+
+    @Test
     fun `ConfirmUnableToPickup enforces anti-double-tap fencing (D-W11-02)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
