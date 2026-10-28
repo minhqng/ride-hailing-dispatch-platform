@@ -1085,8 +1085,11 @@ public sealed class Trip
             // A successful Trip-level authorization survives Ride Rescue. Once
             // exact old-assignment cleanup opens the next round, MATCHING has
             // no current assignment yet, but the same payment effect remains
-            // authoritative for the unchanged Trip/Fare.
-            if (driverId is null && reservationId is null && state == TripState.Matching &&
+            // authoritative for the unchanged Trip/Fare. Cancelling during that
+            // replacement matching keeps the same retained authorization until
+            // its void is confirmed, so the terminal state must rehydrate too.
+            if (driverId is null && reservationId is null &&
+                state is TripState.Matching or TripState.Cancelled &&
                 rescueCount > 0 && matchingRound > 0)
                 return;
 
