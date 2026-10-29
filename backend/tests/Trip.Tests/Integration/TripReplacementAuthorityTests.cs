@@ -255,6 +255,7 @@ public sealed class TripReplacementAuthorityTests(TripPostgresFixture fixture)
     [InlineData("RenamedContractKind", "driver-evidence-unknown-shape", true)]
     [InlineData("HistoricallyReleased", "driver-evidence-missing-release", true)]
     [InlineData("CurrentlyOwned", "driver-still-owns", false)]
+    [InlineData("DefinitivelyRejected", "driver-reservation-revoked", false)]
     public async Task Contract_drift_is_retryable_while_coherent_contradiction_is_denied(
         string kind, string reason, bool retryable)
     {
