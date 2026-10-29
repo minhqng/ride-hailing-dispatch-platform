@@ -10,12 +10,14 @@
 # Usage (see infra/integration/README.md):
 #   docker compose -p ride-hailing-mobile-integration \
 #     -f compose.yaml -f compose.integration.yaml \
-#     up -d --build postgres redis rabbitmq trip payment driver gateway
+#     up -d --build postgres redis rabbitmq trip payment driver matching gateway
 #
 # This overlay activates the existing W10 chain exactly once: Trip
 # messaging/cleanup/driver recovery, the Driver fact relay, Payment messaging
 # (already enabled in the base file), authenticated service identities and
-# Gateway routing. It does not change the normal compose defaults.
+# Gateway routing. It also activates ordinary Matching intake/execution with
+# authenticated Trip permission and Driver reservation transport. It does not
+# change the normal compose defaults.
 #
 # Security boundary:
 # - loopback-only published ports (inherited from the base file);
@@ -37,6 +39,7 @@ services:
       Authentication__Audience: ${INTEGRATION_AUTH_AUDIENCE:?set in .env}
       Authentication__SigningKey: ${INTEGRATION_AUTH_SIGNING_KEY:?set in .env}
       ServiceIdentity__DriverServiceSubject: ${INTEGRATION_DRIVER_SERVICE_SUBJECT:-driver-service}
+      ServiceIdentity__MatchingServiceSubject: ${INTEGRATION_MATCHING_SERVICE_SUBJECT:-matching-service}
       DriverAuthority__BaseUrl: http://driver:8080
       DriverAuthority__BearerToken: ${INTEGRATION_TRIP_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
       Messaging__Enabled: "true"
@@ -46,6 +49,8 @@ services:
       Messaging__Username: ${RABBITMQ_USER:-ride}
       Messaging__Password: ${RABBITMQ_PASSWORD:?set in .env}
       Messaging__Tls: "false"
+      # Ordinary matching admission and its MatchingService auth prerequisite.
+      MatchingAdmission__Enabled: "true"
       Cleanup__Enabled: "true"
       Cleanup__PollIntervalSeconds: "10"
       Cleanup__RetryDelaySeconds: "10"
@@ -65,10 +70,12 @@ services:
       Authentication__Audience: ${INTEGRATION_AUTH_AUDIENCE:?set in .env}
       Authentication__SigningKey: ${INTEGRATION_AUTH_SIGNING_KEY:?set in .env}
       ServiceIdentity__TripServiceSubject: ${INTEGRATION_TRIP_SERVICE_SUBJECT:-trip-service}
+      ServiceIdentity__MatchingServiceSubject: ${INTEGRATION_MATCHING_SERVICE_SUBJECT:-matching-service}
       TripAuthority__BaseUrl: http://trip:8080
       TripAuthority__BearerToken: ${INTEGRATION_DRIVER_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
       DriverFactRelay__Enabled: "true"
       IsolatedOutboxRelay__Enabled: "false"
+      MatchingReservation__Enabled: "true"
       Messaging__Host: rabbitmq
       Messaging__Port: "5672"
       Messaging__VirtualHost: /
@@ -84,6 +91,37 @@ services:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       trip: { condition: service_healthy }
+    stop_grace_period: 30s
+
+  matching:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ServiceIdentity__TripServiceSubject: ${INTEGRATION_TRIP_SERVICE_SUBJECT:-trip-service}
+      ConnectionStrings__MatchingDatabase: Host=postgres;Database=${POSTGRES_DB_MATCHING:-matching_db};Username=matching_app;Password=${MATCHING_DB_PASSWORD:?set in .env}
+      DatabaseMigrate__OnStartup: "true"
+      Messaging__Enabled: "true"
+      Messaging__Host: rabbitmq
+      Messaging__Port: "5672"
+      Messaging__VirtualHost: /
+      Messaging__Username: ${RABBITMQ_USER:-ride}
+      Messaging__Password: ${RABBITMQ_PASSWORD:?set in .env}
+      Messaging__Tls: "false"
+      # Ordinary matching is opt-in and fail-closed: the intake consumer, round
+      # executor, production terminal-outbox relay and both authenticated
+      # authority transports start only with a valid matching database, broker,
+      # service credentials and Trip/Driver URLs.
+      Matching__Ordinary__Enabled: "true"
+      Matching__Ordinary__PollMilliseconds: "1000"
+      CandidateStartAuthority__BaseUrl: http://trip:8080
+      CandidateStartAuthority__BearerToken: ${INTEGRATION_MATCHING_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
+      DriverReservationAuthority__BaseUrl: http://driver:8080
+      DriverReservationAuthority__BearerToken: ${INTEGRATION_MATCHING_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      trip: { condition: service_healthy }
+      driver: { condition: service_healthy }
     stop_grace_period: 30s
 
   payment:

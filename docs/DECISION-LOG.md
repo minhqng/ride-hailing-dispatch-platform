@@ -16,12 +16,14 @@ checkpoint GREEN.
 | `DEC-W10-PAYMENT-VOID` | RabbitMQ is the production Payment Void transport | `APPROVED_BY_TECHNICAL_LEADER` | docs/02 §16; docs/05C C-W10-04 runtime transport |
 | `DEC-W11-RESCUE-PAYMENT` | Ride Rescue: same Trip, same charge; one Trip Saga | `APPROVED_DESIGN_DIRECTION` (W11 contract) | docs/00 §4.8; docs/01 §4.5/§6.9; docs/04 Week 11 |
 | `DEC-W11-REPLACEMENT-TRANSPORT` | Ride Rescue replacement: Trip-owned admission, authenticated precheck, durable Matching intake | `APPROVED_DESIGN_DIRECTION` (W11 production contract) | DEC-W11-RESCUE-PAYMENT §Required progression; docs/00 §4.8 |
+| `DEC-W12-ORDINARY-MATCHING-TRANSPORT` | Ordinary RideRequested production matching: Trip admission, Matching executor, authenticated Driver reserve | `APPROVED_BY_TECHNICAL_LEADER` | docs/02 §11/§16; docs/04 W6–W8 residual; DEC-W11-REPLACEMENT-TRANSPORT §Out of scope |
 | `DEC-W10-ANDROID-EVIDENCE` | Accurate naming of the single-JVM Rider/Driver test | `APPROVED_BY_TECHNICAL_LEADER` | docs/05D D-W10-11 evidence wording |
 | `DEC-W10-CI-GOVERNANCE` | CI restoration and branch-protection proposal | `APPROVED_BY_TECHNICAL_LEADER` | docs/03 §18/§19; docs/04 §12 (proposal only) |
 
-Recorded: 2026-10-28. Approval evidence: the technical leader's Build directive
-for this date explicitly approved these directions. No additional signature,
-meeting or external review is asserted.
+Recorded: 2026-10-28 (W10/W11 entries) and 2026-10-29
+(`DEC-W12-ORDINARY-MATCHING-TRANSPORT`). Approval evidence: the technical
+leader's Build directives for those dates explicitly approved these
+directions. No additional signature, meeting or external review is asserted.
 
 ---
 
@@ -481,6 +483,145 @@ downgrade still requires the documented full quiesce.
 W12 PickupChallenge, ordinary Matching reservation execution/assignment
 transport, Driver event publishing, and any new Payment authorization remain
 unchanged. `ORIGINAL_G1` remains `NOT_PROVEN`.
+
+---
+
+## DEC-W12-ORDINARY-MATCHING-TRANSPORT — Ordinary RideRequested production path
+
+```text
+ID:
+DEC-W12-ORDINARY-MATCHING-TRANSPORT
+
+Status:
+APPROVED_BY_TECHNICAL_LEADER
+
+Recorded:
+2026-10-29
+
+Scope:
+Pre-W12 ordinary matching/reservation production integration; W06–W08 residual
+```
+
+### Context
+
+The W11 replacement transport was delivered and closed via #92/#94. Ordinary
+`RideRequested` matching remained unwired: CreateRide did not publish it, no
+consumer owned ordinary intake, no production code invoked the progressive
+execution services, `ICandidateStartGate` and `IDriverReservationAuthority`
+were always unavailable, and `MatchingFailed` had only a disposable isolated
+sink. This entry authorizes the smallest production integration of the
+existing owners; it creates no new business-state owner and no second dispatch
+engine.
+
+### Decision
+
+1. **Trip admission is atomic with CreateRide.** The winning CreateRide
+   transaction writes exactly one deterministic ordinary `RideRequested`
+   outbox row for `(tripId, round 0)` on `ride.requested` with the frozen
+   pickup coordinates, Trip aggregate version and a stable causation identity.
+   A replay never adds a second row. The row may remain pending while
+   messaging is disabled.
+
+2. **Matching owns ordinary intake.** `matching.intake.v1` binds exactly the
+   ordinary `ride.requested` key and consumes round zero. Replacement keeps
+   `matching.ride-requested` and its authoritative copy in
+   `matching.commands.v1`. Durable `matching_receipts` and the
+   per-`(tripId, matchingRound)` row decide one logical admission. The
+   ordinary consumer acknowledges a misrouted round > 0 without mutation, and
+   the replacement consumer acknowledges round 0 without mutation. The
+   distinct keys also mean a disabled mode never accumulates the other mode's
+   traffic in its queue.
+
+3. **Execution is a restart-safe scan, not a new owner.** A default-off
+   Matching worker scans PROCESSING progressive rounds with a durable keyset
+   cursor and invokes only the existing `OpenStage`, claim, reservation,
+   reconciliation and `CompleteNoDriver` operations. The cursor guarantees a
+   permanently waiting round cannot occupy a fixed oldest batch forever and
+   starve newer rounds. An IN_FLIGHT/UNKNOWN attempt is reconciled before any
+   successor; conclusive REJECTED attempts are the only basis for stage
+   advancement; stage 2 exhaustion atomically writes `MatchingFailed`.
+   Replacement rounds admitted under `DEC-W11-REPLACEMENT-TRANSPORT` use the
+   same runner when ordinary matching is enabled; a replacement-only
+   deployment still stops after durable intake.
+
+4. **Candidate-start permission is an authenticated Trip read.**
+   `POST /internal/trip/candidate-start/check` under the `MatchingService`
+   policy returns permitted only for the live Trip round in `MATCHING` with no
+   assignment, plus an active non-revoked replacement admission for round > 0.
+   It is a bounded precheck, not a distributed lock; Trip still fences every
+   late assignment and executes exact cleanup.
+
+5. **Driver reservation is an authenticated service command.**
+   `POST /internal/driver/reservations/reserve` under `MatchingService` invokes
+   the existing guarded `ReserveDriverService`; Driver remains the only writer
+   of reservation state. Matching verifies the exact `(driverId, tripId,
+   reservationId)`, observed version and rejection reason in every reply; an
+   unbound or malformed success is contract drift, never evidence.
+
+6. **Matching terminal events use a production Outbox relay.**
+   `MatchingFailed` is claimed from `matching_outbox` under the existing lease
+   policy and published to `ride.events.v1` with `matching.failed`; only a
+   publisher confirm settles the row. The isolated test sink remains
+   test-only and cannot share delivery acknowledgements with the production
+   relay.
+
+7. **Default deny and startup validation.** Ordinary matching, its brokers and
+   both authority clients are installed only when
+   `Matching:Ordinary:Enabled=true`, `Messaging:Enabled=true`, the Matching
+   database and authenticated Trip/Driver URLs are present. Trip stages the
+   admission only when `MatchingAdmission:Enabled=true`, and Driver accepts
+   the reserve command only with `MatchingReservation:Enabled=true`; both
+   require `ServiceIdentity:MatchingServiceSubject` at startup. Missing
+   configuration fails startup. Matching marks `/health/ready` degraded after
+   an authority `401`/`403`/transport failure, so a credential mismatch cannot
+   remain silently green. No Rider/Driver principal can invoke an internal
+   authority route; wrong role or subject is `403`.
+
+### Required behavior mapping
+
+- no duplicate logical admission: intake receipt + logical-round constraint;
+- stable Trip/round identity: Trip-owned round and deterministic command;
+- current-round fencing: round/attempt ledger and Trip round equality;
+- guarded Driver reservation: Driver OCC/history and exact response binding;
+- no duplicate Trip assignment: Driver uniqueness + Trip OCC + receipted fact;
+- no second CreateRide/Payment charge: unchanged existing authorities;
+- crash recovery: durable intake, claim, attempt reconciliation and outbox;
+- UNKNOWN: retained until exact reconciliation, never converted to success.
+
+### Out of scope
+
+W12 PickupChallenge/PIN, Start/Complete positive lifecycle, Payment capture,
+Driver offer/reject UX, notification delivery, two-device execution,
+production credential provisioning and performance. `ORIGINAL_G1` remains
+`NOT_PROVEN`; `REAL_TWO_DEVICE` remains `NOT_RUN`.
+
+### Deployment / rollback
+
+The ordinary admission starts with CreateRide while
+`MatchingAdmission:Enabled=true`. Trips created before this change or while
+the admission flag is disabled have no `RideRequested` row and are not
+backfilled automatically; they must be explicitly reconciled or cancelled
+rather than treated as matched. The new `matching.intake.v1` binding uses
+`ride.requested`; a fresh topology declaration creates it. No schema
+migration is added.
+
+Disable `Matching:Ordinary:Enabled` first to stop intake/execution, then
+disable `Messaging:Enabled` on Matching to stop terminal publication. Retain
+`matching_inputs`, rounds, attempts, receipts and outbox rows; re-enabling
+replays the same identities. No schema downgrade is required.
+
+### Deferred follow-ups
+
+- Trip cancellation before reservation does not yet terminalize or suppress a
+  Matching round scan; safety is preserved by the candidate-start gate, but
+  the round remains PROCESSING (#95).
+- Driver release/rejection after a reservation does not yet re-enter matching
+  for the same Trip; the Trip may return to MATCHING with a RESERVED Matching
+  round (#96).
+- `MatchingProgressed` is not emitted; Rider stage/status progress remains a
+  separate M1 residual (#97).
+These are tracked as dedicated follow-up issues; they do not relax the safety
+path delivered here.
 
 ---
 

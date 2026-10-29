@@ -17,8 +17,13 @@ public sealed class MatchingReplacementHandler(DbContextOptions<MatchingDbContex
     public async Task HandleAsync(MessageEnvelopeV1<RideRequested> message, CancellationToken ct)
     {
         var payload = message.Payload;
-        if (message.MessageType != "RideRequested" || payload is null ||
-            payload.TripId == Guid.Empty || payload.MatchingRound < 1 ||
+        if (message.MessageType != "RideRequested" || payload is null)
+            throw new MessageHandlingException(FailureClass.PermanentSchema);
+        // Ordinary round zero uses ride.requested and is owned by
+        // matching.intake.v1. Acknowledge a misrouted duplicate here instead
+        // of dead-lettering an otherwise valid admission.
+        if (payload.MatchingRound == 0) return;
+        if (payload.TripId == Guid.Empty || payload.MatchingRound < 1 ||
             message.AggregateVersion is null ||
             !Guid.TryParse(message.AggregateId, out var aggregateId) || aggregateId != payload.TripId ||
             !Guid.TryParse(message.CausationId, out var sourceOperation) ||
