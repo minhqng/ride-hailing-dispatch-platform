@@ -42,11 +42,15 @@ Both sides are default-deny. Trip maps the authority endpoint only when
 `ReplacementTransport:Enabled=true`; Matching installs the consumer, HTTP
 adapters and startup validation only when
 `Matching:ReplacementAuthority:Enabled=true`. Enabling requires the Matching
-database plus authenticated Trip/Driver authority URLs and tokens. Denied
-commands are rejected durably, transient failures retry, and the same message
-identity replays one durable receipt. Disable the Matching consumer first, then
-the Trip endpoint; durable admissions and outbox rows remain and may be
-replayed after re-enable. Ordinary Matching reservation execution and W12
+database plus authenticated Trip/Driver authority URLs and tokens. Trip answers
+with an explicit tri-state: a durable denial is `Conflict` (rejected), while a
+timeout, 5xx, auth/configuration failure or missing dependency is `Unavailable`
+and retries before dead-lettering. The same message identity replays one
+durable receipt; malformed Trip requests are a permanent schema failure.
+Disable the Matching consumer first, then the Trip endpoint; durable admissions
+and outbox rows remain and may be replayed after re-enable. While Matching is
+disabled its durable queue retains commands, so enable the consumer first and
+monitor queue depth. Ordinary Matching reservation execution and W12
 PickupChallenge remain outside this contract.
 
 `MatchingRecoveryDiagnostics` returns local round/stage and local supersession.

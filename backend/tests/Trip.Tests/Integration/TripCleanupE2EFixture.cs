@@ -128,6 +128,11 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
     public async Task WipeCleanupDataAsync()
     {
         await using var connection = await _tripDataSource!.OpenConnectionAsync();
+        // The replacement admission FK is Restrict, so it must be removed
+        // before its Trip row.
+        await using var admissions = connection.CreateCommand();
+        admissions.CommandText = """DELETE FROM trip_replacement_admissions;""";
+        await admissions.ExecuteNonQueryAsync();
         await using var intents = connection.CreateCommand();
         intents.CommandText = """DELETE FROM trip_cleanup_intents;""";
         await intents.ExecuteNonQueryAsync();

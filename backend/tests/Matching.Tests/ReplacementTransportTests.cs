@@ -48,14 +48,16 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
     {
         public ReplacementRoundRequest? Seen { get; private set; }
         public bool Deny { get; set; }
+        public bool Unavailable { get; set; }
         public DateTime ReleasedAt { get; set; } = releasedAt;
 
-        public Task<ReplacementRoundPermission?> CheckAsync(ReplacementRoundRequest request, CancellationToken ct)
+        public Task<ReplacementAuthorityCheck> CheckAsync(ReplacementRoundRequest request, CancellationToken ct)
         {
             Seen = request;
-            if (Deny) return Task.FromResult<ReplacementRoundPermission?>(null);
-            return Task.FromResult<ReplacementRoundPermission?>(new ReplacementRoundPermission(request,
-                new ExactReleaseObservation(request.SupersededAttempt, ReleasedAt)));
+            if (Unavailable) return Task.FromResult(ReplacementAuthorityCheck.Unavailable);
+            if (Deny) return Task.FromResult(ReplacementAuthorityCheck.Denied);
+            return Task.FromResult(ReplacementAuthorityCheck.Grant(new ReplacementRoundPermission(request,
+                new ExactReleaseObservation(request.SupersededAttempt, ReleasedAt))));
         }
     }
 
@@ -127,15 +129,51 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
         var message = Message(old, 5, 11, Guid.NewGuid());
 
         authority.Deny = true;
-        await Assert.ThrowsAsync<MessageHandlingException>(() => handler.HandleAsync(message, default));
+        var denied = await Assert.ThrowsAsync<MessageHandlingException>(() => handler.HandleAsync(message, default));
+        Assert.Equal(FailureClass.DomainConflict, denied.Failure);
         await using (var db = new MatchingDbContext(Options))
             Assert.False(await db.MatchingRounds.AnyAsync(x => x.TripId == old.TripId && x.MatchingRound == 5));
 
         authority.Deny = false;
         driver.ReleasedAt = releasedAt.AddTicks(1);
-        await Assert.ThrowsAsync<MessageHandlingException>(() => handler.HandleAsync(message, default));
+        var mismatch = await Assert.ThrowsAsync<MessageHandlingException>(() => handler.HandleAsync(message, default));
+        Assert.Equal(FailureClass.DomainConflict, mismatch.Failure);
         await using (var db = new MatchingDbContext(Options))
             Assert.False(await db.MatchingRounds.AnyAsync(x => x.TripId == old.TripId && x.MatchingRound == 5));
+    }
+
+    [Fact]
+    public async Task Transient_authority_or_cleanup_unavailability_is_retried_not_permanently_rejected()
+    {
+        var old = await SeedReservedAsync();
+        var releasedAt = T0.UtcDateTime.AddMinutes(1);
+        var (handler, authority, driver) = Handler(releasedAt);
+        var message = Message(old, 5, 11, Guid.NewGuid());
+
+        authority.Unavailable = true;
+        var error = await Assert.ThrowsAsync<MessageHandlingException>(() => handler.HandleAsync(message, default));
+        Assert.Equal(FailureClass.TransientDependency, error.Failure);
+        await AssertNoReplacementEffectAsync(old);
+
+        authority.Unavailable = false;
+        driver.Reply = new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence");
+        error = await Assert.ThrowsAsync<MessageHandlingException>(() => handler.HandleAsync(message, default));
+        Assert.Equal(FailureClass.TransientDependency, error.Failure);
+        await AssertNoReplacementEffectAsync(old);
+
+        // The same transport identity still admits once the dependency recovers.
+        driver.Reply = null!;
+        await handler.HandleAsync(message, default);
+        await using var db = new MatchingDbContext(Options);
+        Assert.True(await db.MatchingRounds.AnyAsync(x => x.TripId == old.TripId && x.MatchingRound == 5));
+        Assert.Single(await db.MatchingReceipts.Where(x => x.TripId == old.TripId).ToListAsync());
+    }
+
+    private async Task AssertNoReplacementEffectAsync(ClaimedAttempt old)
+    {
+        await using var db = new MatchingDbContext(Options);
+        Assert.False(await db.MatchingRounds.AnyAsync(x => x.TripId == old.TripId && x.MatchingRound == 5));
+        Assert.False(await db.MatchingReceipts.AnyAsync(x => x.TripId == old.TripId));
     }
 
     [Fact]
@@ -188,8 +226,10 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
         });
 
         var trip = new HttpTripReplacementAuthority(new StubFactory(handler));
-        Assert.Equal(request, (await trip.CheckAsync(request, default))!.Request);
-        Assert.Equal(old, (await trip.CheckAsync(request, default))!.Cleanup.Identity);
+        var granted = await trip.CheckAsync(request, default);
+        Assert.Equal(ReplacementAuthorityState.Granted, granted.State);
+        Assert.Equal(request, granted.Permission!.Request);
+        Assert.Equal(old, granted.Permission.Cleanup.Identity);
 
         var driver = new HttpDriverReservationAuthority(new StubFactory(handler));
         var evidence = Assert.IsType<ReservationQueryReply.HistoricallyReleased>(
@@ -207,11 +247,19 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
 
         var denied = new HttpTripReplacementAuthority(new StubFactory(new StubHandler(_ =>
             Task.FromResult(Json(new { permitted = false, permission = (object?)null, reason = "replacement-revoked" })))));
-        Assert.Null(await denied.CheckAsync(request, default));
+        Assert.Equal(ReplacementAuthorityState.Denied, (await denied.CheckAsync(request, default)).State);
+
+        var invalid = new HttpTripReplacementAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest)))));
+        Assert.Equal(ReplacementAuthorityState.Denied, (await invalid.CheckAsync(request, default)).State);
 
         var error = new HttpTripReplacementAuthority(new StubFactory(new StubHandler(_ =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)))));
-        Assert.Null(await error.CheckAsync(request, default));
+        Assert.Equal(ReplacementAuthorityState.Unavailable, (await error.CheckAsync(request, default)).State);
+
+        var unauthorized = new HttpTripReplacementAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized)))));
+        Assert.Equal(ReplacementAuthorityState.Unavailable, (await unauthorized.CheckAsync(request, default)).State);
 
         var unavailable = new HttpDriverReservationAuthority(new StubFactory(new StubHandler(_ =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway)))));

@@ -172,8 +172,12 @@ through the read-only
 [reservation evidence endpoint](../Driver/Api/DriverRuntimeEndpoints.cs). A
 cancellation, replacement reservation or terminal Trip state revokes the
 admission, and live Trip state is re-read on every check. The endpoint is mapped
-only when `ReplacementTransport:Enabled=true`; Matching's consumer is separately
-opt-in. See `DEC-W11-REPLACEMENT-TRANSPORT`.
+only when `ReplacementTransport:Enabled=true`; in that mode startup requires
+`ConnectionStrings:TripDatabase`, `DriverReplacementEvidence:BaseUrl`,
+`DriverReplacementEvidence:BearerToken` and
+`ServiceIdentity:MatchingServiceSubject`, and otherwise fails rather than
+defaulting open. Matching's consumer is separately opt-in. See
+`DEC-W11-REPLACEMENT-TRANSPORT`.
 
 Rider endpoints and W09 recovery are preserved. Identity issuance, actual credential provisioning,
 broker ACLs, live relay activation and real-device execution remain deployment/team dependencies.
