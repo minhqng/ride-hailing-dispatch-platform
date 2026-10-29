@@ -32,6 +32,7 @@ public abstract record ReservationReserveReply
     public sealed record VersionConflict(int CurrentVersion) : ReservationReserveReply;
     public sealed record NotAvailable(string Reason) : ReservationReserveReply;
     public sealed record NotFound : ReservationReserveReply;
+    public sealed record ContradictoryIdentity(string Reason) : ReservationReserveReply;
     public sealed record ValidationFailure(string Reason) : ReservationReserveReply;
     public sealed record DependencyUnavailable(string Reason) : ReservationReserveReply;
 }

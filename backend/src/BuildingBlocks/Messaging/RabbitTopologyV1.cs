@@ -25,6 +25,11 @@ public static class RabbitTopologyV1
         new("trip.driver.events.v1", EventsExchange, "driver.#", Critical: true),
         new("trip.matching.events.v1", EventsExchange, "matching.#", Critical: true),
         new("matching.commands.v1", CommandsExchange, "matching.#", Critical: true),
+        // Ordinary matching admission is owned by Matching's intake consumer.
+        // It deliberately avoids the matching.* prefix so an ordinary ride can
+        // never accumulate in the replacement-only command queue when rescue
+        // transport is disabled. Replacement keeps matching.ride-requested.
+        new("matching.intake.v1", CommandsExchange, "ride.requested", Critical: true),
         new("trip.payment.events.v1", EventsExchange, "payment.#", Critical: true),
         new("notification.commands.v1", CommandsExchange, "notification.#", Critical: false)
     ];

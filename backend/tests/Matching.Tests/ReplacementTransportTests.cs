@@ -215,6 +215,22 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
                     reason = (string?)null
                 });
             }
+            if (path.EndsWith("/internal/driver/reservations/reserve", StringComparison.Ordinal))
+            {
+                var posted = await http.Content!.ReadFromJsonAsync<DriverRuntimeCommand>(
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                Assert.Equal(old.ReservationId, posted!.OperationId);
+                Assert.Equal(old.ReservationId, posted.ReservationId);
+                Assert.Equal(old.TripId, posted.TripId);
+                Assert.Equal(old.DriverId, posted.DriverId);
+                Assert.Equal(old.ObservedDriverVersion, posted.ExpectedVersion);
+                Assert.Equal(old.MatchingRound, posted.MatchingRound);
+                return Json(new
+                {
+                    outcome = "Reserved", driverId = old.DriverId, tripId = old.TripId,
+                    reservationId = old.ReservationId, version = old.ObservedDriverVersion + 1
+                });
+            }
             Assert.Equal($"/internal/driver/reservations/{old.ReservationId:D}", path);
             Assert.Contains($"driverId={old.DriverId}", http.RequestUri.Query);
             Assert.Contains($"tripId={old.TripId:D}", http.RequestUri.Query);
@@ -235,8 +251,48 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
         var evidence = Assert.IsType<ReservationQueryReply.HistoricallyReleased>(
             await driver.QueryAsync(old, default));
         Assert.Equal(releasedAt, evidence.ReleasedAt);
-        Assert.IsType<ReservationReserveReply.DependencyUnavailable>(
+        var reserved = Assert.IsType<ReservationReserveReply.Reserved>(
             await driver.ReserveAsync(old, default));
+        Assert.Equal(old.ReservationId, reserved.ReservationId);
+        Assert.Equal(old.ObservedDriverVersion + 1, reserved.Version);
+    }
+
+    [Fact]
+    public async Task Http_reserve_transport_requires_an_exact_bound_reply()
+    {
+        var old = new ClaimedAttempt(Guid.NewGuid(), 4, 0, "driver-7", Guid.NewGuid(), 9);
+
+        var mismatched = new HttpDriverReservationAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(Json(new
+            {
+                outcome = "Reserved", driverId = "other-driver", tripId = old.TripId,
+                reservationId = old.ReservationId, version = old.ObservedDriverVersion + 1
+            })))));
+        Assert.IsType<ReservationReserveReply.ContradictoryIdentity>(
+            await mismatched.ReserveAsync(old, default));
+
+        var staleDenial = new HttpDriverReservationAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(Json(new
+            {
+                outcome = "DefinitivelyRejected", driverId = old.DriverId, tripId = old.TripId,
+                reservationId = old.ReservationId, expectedVersion = old.ObservedDriverVersion + 1,
+                reason = "not-available"
+            })))));
+        Assert.IsType<ReservationReserveReply.ContradictoryIdentity>(
+            await staleDenial.ReserveAsync(old, default));
+
+        var unavailable = new HttpDriverReservationAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway)))));
+        Assert.IsType<ReservationReserveReply.DependencyUnavailable>(
+            await unavailable.ReserveAsync(old, default));
+
+        var missing = new HttpDriverReservationAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)))));
+        Assert.IsType<ReservationReserveReply.NotFound>(await missing.ReserveAsync(old, default));
+
+        var invalid = new HttpDriverReservationAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest)))));
+        Assert.IsType<ReservationReserveReply.ValidationFailure>(await invalid.ReserveAsync(old, default));
     }
 
     [Fact]

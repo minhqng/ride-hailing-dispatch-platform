@@ -467,11 +467,10 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
     }
 
     [Fact]
-    public async Task ProductionHostHasNoWorkerOrUnauthenticatedIntakeRoute()
+    public async Task DefaultHostHasNoMatchingWorkerOrUnauthenticatedIntakeRoute()
     {
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
-            .UseSetting("ConnectionStrings:MatchingDatabase", pg.ConnectionString)
-            .UseSetting("Messaging:Enabled", "true"));
+            .UseSetting("ConnectionStrings:MatchingDatabase", pg.ConnectionString));
         using var scope = factory.Services.CreateScope();
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<RideRequestedIntakeService>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<ProgressiveMatchingService>());

@@ -20,6 +20,7 @@ command writes it without printing it):
 Examples:
   set -a; . ./.env; set +a
   python3 scripts/local-integration/mint-token.py --role TripService --subject trip-service
+  python3 scripts/local-integration/mint-token.py --role MatchingService --subject matching-service
   python3 scripts/local-integration/mint-token.py --role Driver --subject driver-1 \
       --driver-session-epoch 7 --driver-session-id session-1
 
@@ -60,7 +61,7 @@ def is_placeholder_key(key: str) -> bool:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Mint a LOCAL-ONLY integration JWT.")
     parser.add_argument("--role", required=True,
-                        choices=["Rider", "Driver", "TripService", "DriverService"])
+                        choices=["Rider", "Driver", "TripService", "DriverService", "MatchingService"])
     parser.add_argument("--subject", required=True)
     parser.add_argument("--minutes", type=int, default=15)
     parser.add_argument("--audience", default=None,

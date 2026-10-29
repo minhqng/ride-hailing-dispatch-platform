@@ -43,6 +43,7 @@ internal sealed record ReservationEvidence(string? TerminalStatus, AttemptExecut
         ReservationReserveReply.VersionConflict => Unresolved("version-conflict:query-required"),
         ReservationReserveReply.NotAvailable r => Unresolved("not-available:" + r.Reason + ":query-required"),
         ReservationReserveReply.NotFound => Unresolved("not-found:query-required"),
+        ReservationReserveReply.ContradictoryIdentity r => Invariant(r.Reason),
         ReservationReserveReply.ValidationFailure r => new(null, AttemptExecutionKind.ValidationFailure, r.Reason),
         ReservationReserveReply.DependencyUnavailable r => new(null, AttemptExecutionKind.DependencyUnavailable, r.Reason),
         _ => Invariant("unsupported-reserve-reply")
