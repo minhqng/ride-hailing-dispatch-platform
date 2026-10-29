@@ -23,14 +23,16 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Integration;
 
-// Test-only bearer scheme for the Driver internal release endpoint. It maps
-// the exact configured cleanup credential to a CleanupExecutor principal and
-// stands in for the production Identity token issuer (declared
+// Test-only bearer scheme for the Driver internal endpoints. It maps two
+// exact configured credentials to the CleanupExecutor and TripService service
+// principals and stands in for the production Identity token issuer (declared
 // AUTH_RUNTIME_DEPENDENCY in both services). It never grants a Driver role,
 // never mints a Driver identity, and lives under tests/ only.
 public sealed class BearerCleanupExecutorOptions : AuthenticationSchemeOptions
 {
     public const string TestCleanupBearerToken = "test-cleanup-executor-bearer";
+    public const string TestTripServiceBearerToken = "test-trip-service-bearer";
+    public const string TripServiceSubject = "trip-service-e2e";
 }
 
 public sealed class BearerCleanupExecutorHandler(
@@ -44,20 +46,30 @@ public sealed class BearerCleanupExecutorHandler(
     {
         var authorization = Request.Headers.Authorization.FirstOrDefault();
         var isBearer = authorization?.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) == true;
-        if (!isBearer ||
-            !string.Equals(authorization!["Bearer ".Length..].Trim(),
-                BearerCleanupExecutorOptions.TestCleanupBearerToken, StringComparison.Ordinal))
-        {
+        if (!isBearer)
             return Task.FromResult(AuthenticateResult.NoResult());
-        }
 
-        var cleanupRole = DriverSvc::Driver.Application.DriverIdentity.CleanupExecutorRole;
+        var token = authorization!["Bearer ".Length..].Trim();
+        string? subject;
+        string role;
+        if (string.Equals(token, BearerCleanupExecutorOptions.TestCleanupBearerToken, StringComparison.Ordinal))
+        {
+            subject = "trip-cleanup-executor";
+            role = DriverSvc::Driver.Application.DriverIdentity.CleanupExecutorRole;
+        }
+        else if (string.Equals(token, BearerCleanupExecutorOptions.TestTripServiceBearerToken, StringComparison.Ordinal))
+        {
+            subject = BearerCleanupExecutorOptions.TripServiceSubject;
+            role = "TripService";
+        }
+        else return Task.FromResult(AuthenticateResult.NoResult());
+
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, "trip-cleanup-executor"),
-            new("sub", "trip-cleanup-executor"),
-            new(ClaimTypes.Role, cleanupRole),
-            new("role", cleanupRole),
+            new(ClaimTypes.NameIdentifier, subject),
+            new("sub", subject),
+            new(ClaimTypes.Role, role),
+            new("role", role),
         };
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme));
         return Task.FromResult(AuthenticateResult.Success(
@@ -99,6 +111,8 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
     public string TripConnectionString => _tripPostgres.GetConnectionString();
 
     private string DriverConnectionString => _driverPostgres.GetConnectionString();
+    /// <summary>Driver connection string for direct evidence assertions/seeding.</summary>
+    public string DriverDatabaseConnectionString => DriverConnectionString;
     /// <summary>Payment connection string for direct ledger assertions.</summary>
     public string PaymentConnectionString => _paymentPostgres.GetConnectionString();
 
@@ -200,6 +214,8 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
                 new Dictionary<string, string?>
                 {
                     ["ConnectionStrings:DriverDatabase"] = DriverConnectionString,
+                    ["ServiceIdentity:TripServiceSubject"] = BearerCleanupExecutorOptions.TripServiceSubject,
+                    ["ServiceIdentity:MatchingServiceSubject"] = "matching-service-e2e",
                 }));
             builder.ConfigureTestServices(services =>
             {

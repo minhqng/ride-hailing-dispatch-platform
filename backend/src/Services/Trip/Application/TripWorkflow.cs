@@ -574,7 +574,65 @@ public static class TripWorkflow
         }
 
         trip.ConcludeRescueRelease(saga.DriverId, saga.ReservationId, saga.MatchingRound, now);
+        await StageReplacementAdmissionAsync(db, trip, saga, now, ct);
         saga.Move(RescuedStep, "SUCCEEDED", null, now, "RIDE_RESCUE");
+    }
+
+    /// <summary>
+    /// Records the exact replacement authorization and its outbox command in
+    /// the same Trip transaction that advances the round. The command is inert
+    /// until Matching's explicit replacement switch installs a consumer and a
+    /// real authority; publication is retried by the existing Trip outbox.
+    /// </summary>
+    private static async Task StageReplacementAdmissionAsync(TripDbContext db, Domain.Trip trip,
+        TripSaga saga, DateTime now, CancellationToken ct)
+    {
+        var sourceOperationId = TripReplacementIdentity.SourceOperationId(trip.TripId, saga.ReservationId);
+        var admitted = db.ReplacementAdmissions.Local.Any(x => x.TripId == trip.TripId) ||
+            await db.ReplacementAdmissions.AsNoTracking().AnyAsync(x => x.TripId == trip.TripId, ct);
+        if (!admitted)
+        {
+            db.ReplacementAdmissions.Add(new TripReplacementAdmission
+            {
+                TripId = trip.TripId,
+                SupersededMatchingRound = saga.MatchingRound,
+                NewMatchingRound = trip.MatchingRound,
+                DriverId = saga.DriverId,
+                ReservationId = saga.ReservationId,
+                SourceOperationId = sourceOperationId,
+                TripVersion = trip.Version,
+                AdmittedAt = now,
+            });
+        }
+
+        var intent = TripReplacementIdentity.OutboxIntent(saga.ReservationId);
+        var messageId = TripOutboxMessage.Identity(trip.TripId, intent);
+        var staged = db.Outbox.Local.Any(x => x.MessageId == messageId) ||
+            await db.Outbox.AsNoTracking().AnyAsync(x => x.MessageId == messageId, ct);
+        if (staged) return;
+
+        db.Outbox.Add(TripOutboxMessage.Create(trip.TripId, trip.Version, "RideRequested", intent,
+            "matching.ride-requested", new
+            {
+                TripId = trip.TripId,
+                MatchingRound = trip.MatchingRound,
+                PickupLatitude = trip.Pickup.Latitude,
+                PickupLongitude = trip.Pickup.Longitude,
+            }, now, trip.TripId.ToString("D"), sourceOperationId.ToString("D")));
+    }
+
+    /// <summary>
+    /// Explicit revocation. The authority also re-reads live Trip state, so
+    /// this is an auditable narrowing, not the only safety fence.
+    /// </summary>
+    public static async Task RevokeReplacementAdmissionAsync(TripDbContext db, Guid tripId,
+        string reason, DateTime now, CancellationToken ct)
+    {
+        var admission = db.ReplacementAdmissions.Local.SingleOrDefault(x => x.TripId == tripId) ??
+            await db.ReplacementAdmissions.SingleOrDefaultAsync(x => x.TripId == tripId, ct);
+        if (admission is null || admission.RevokedAt is not null) return;
+        admission.RevokedAt = DateTime.SpecifyKind(now, DateTimeKind.Utc);
+        admission.RevokedReason = reason;
     }
 
     private static async Task FinishCompensationAsync(TripDbContext db, Domain.Trip trip, TripSaga saga, DateTime now, CancellationToken ct)

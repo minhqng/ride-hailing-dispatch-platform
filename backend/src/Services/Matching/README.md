@@ -23,10 +23,15 @@ finalizes `REJECTED`; absent snapshots and negative reserve replies retain
 contradictions return an explicit invariant error and keep the attempt fenced.
 The round itself remains `PROCESSING`.
 
-Production registers unavailable Driver authority and a denying candidate gate.
-There is no reservation execution endpoint/worker or authenticated internal
-Driver transport enabled. `DRIVER_BASE_URL` configures only the existing HTTP shell;
-it cannot enable reservation execution. Real Driver application-service adapters
+Production registers unavailable Driver authority and a denying candidate gate
+for ordinary reservation execution. The W11 replacement command consumer is
+separate and opt-in: when `Matching:ReplacementAuthority:Enabled=true`, Matching
+hosts `matching.commands.v1`, calls the authenticated Trip authority and reads
+exact Driver release evidence without mutating Driver state. Both sides default
+to disabled. There is no ordinary reservation execution endpoint/worker or
+authenticated internal Driver reserve transport enabled. `DRIVER_BASE_URL`
+configures only the existing HTTP shell; it cannot enable reservation execution.
+Real Driver application-service adapters
 exist only in integration tests. Trip permission/epoch integration, Driver-owned
 event publication, late-reservation cleanup and C-owned transport remain external
 acceptance gates. See [reconciliation evidence](../../../../evidence/member-b/w07-unknown-reconciliation/README.md).

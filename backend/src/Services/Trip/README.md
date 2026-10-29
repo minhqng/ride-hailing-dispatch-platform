@@ -160,6 +160,21 @@ operation 409, missing pickup 412, and unavailable/unknown dependencies 503. Unk
 mutation outcomes require read-back and the original logical operation, never a new UUID.
 Driver's internal result uses the narrow `DriverRuntimeResult` outcome/version contract.
 
+## Rescue replacement authority
+
+[TripReplacementAuthorityService](Application/TripReplacementAuthorityService.cs)
+serves Matching's authenticated replacement precheck. Concluding the rescue
+writes one `trip_replacement_admissions` row and a deterministic `RideRequested`
+outbox command in the same transaction; the command is retried by the existing
+Trip outbox. The precheck requires the exact admission, the live `MATCHING` new
+round, a confirmed cleanup intent, and Driver's exact historical `releasedAt`
+through the read-only
+[reservation evidence endpoint](../Driver/Api/DriverRuntimeEndpoints.cs). A
+cancellation, replacement reservation or terminal Trip state revokes the
+admission, and live Trip state is re-read on every check. The endpoint is mapped
+only when `ReplacementTransport:Enabled=true`; Matching's consumer is separately
+opt-in. See `DEC-W11-REPLACEMENT-TRANSPORT`.
+
 Rider endpoints and W09 recovery are preserved. Identity issuance, actual credential provisioning,
 broker ACLs, live relay activation and real-device execution remain deployment/team dependencies.
 No B production relay is activated by these source changes.

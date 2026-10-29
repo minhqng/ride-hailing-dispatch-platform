@@ -1,0 +1,90 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Matching.Application;
+
+namespace Matching.Infrastructure;
+
+/// <summary>
+/// Authenticated Trip authority adapter for the W11 replacement precheck.
+/// A non-permitted/unavailable answer is denial, never inferred permission.
+/// </summary>
+public sealed class HttpTripReplacementAuthority(IHttpClientFactory clients) : ITripReplacementAuthority
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public async Task<ReplacementRoundPermission?> CheckAsync(ReplacementRoundRequest request, CancellationToken ct)
+    {
+        using var response = await clients.CreateClient("TripReplacementAuthority")
+            .PostAsJsonAsync("/internal/trip/replacement-authority/check", request, Json, ct);
+        if (!response.IsSuccessStatusCode) return null;
+        var reply = await response.Content.ReadFromJsonAsync<TripReplacementAuthorityReply>(Json, ct);
+        return reply is { Permitted: true, Permission: not null } && reply.Permission.Request == request
+            ? reply.Permission : null;
+    }
+
+    private sealed record TripReplacementAuthorityReply(bool Permitted,
+        ReplacementRoundPermission? Permission, string? Reason);
+}
+
+/// <summary>
+/// Authenticated Driver readback for exact historical release evidence. Only
+/// query is implemented: the production reservation-mutation transport remains
+/// explicitly unapproved and fail-closed.
+/// </summary>
+public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients) : IDriverReservationAuthority
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public async Task<ReservationQueryReply> QueryAsync(ClaimedAttempt identity, CancellationToken ct)
+    {
+        using var response = await clients.CreateClient("DriverReservationAuthority").GetAsync(
+            $"/internal/driver/reservations/{identity.ReservationId:D}" +
+            $"?driverId={Uri.EscapeDataString(identity.DriverId)}&tripId={identity.TripId:D}", ct);
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+            return new ReservationQueryReply.ValidationFailure("driver-evidence-validation-failure");
+        if (!response.IsSuccessStatusCode)
+            return new ReservationQueryReply.DependencyUnavailable(
+                $"degraded:driver-evidence-http-{(int)response.StatusCode}");
+        var reply = await response.Content.ReadFromJsonAsync<DriverEvidenceReply>(Json, ct);
+        if (reply is null) return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-empty");
+        return reply.Kind switch
+        {
+            "DefinitivelyRejected" when reply.DriverId is { } d && reply.TripId is { } t =>
+                new ReservationQueryReply.DefinitivelyRejected(d, t, reply.ReservationId, reply.Version ?? 0,
+                    reply.Reason ?? "rejected"),
+            "CurrentlyOwned" when reply.DriverId is { } d && reply.TripId is { } t =>
+                new ReservationQueryReply.CurrentlyOwned(d, t, reply.ReservationId, reply.Version ?? 0),
+            "HistoricallyReleased" when reply.DriverId is { } d && reply.TripId is { } t &&
+                reply.ReleasedAt is { } releasedAt =>
+                new ReservationQueryReply.HistoricallyReleased(d, t, reply.ReservationId, releasedAt),
+            "HistoricallyCompleted" when reply.DriverId is { } d && reply.TripId is { } t &&
+                reply.CompletedAt is { } completedAt =>
+                new ReservationQueryReply.HistoricallyCompleted(d, t, reply.ReservationId, completedAt),
+            "CurrentlyOwnedByOther" when reply.DriverId is { } d =>
+                new ReservationQueryReply.CurrentlyOwnedByOther(d, reply.Status ?? "UNKNOWN",
+                    reply.CurrentReservationId, reply.CurrentTripId),
+            "NotObserved" when reply.DriverId is { } d && reply.TripId is { } t =>
+                new ReservationQueryReply.NotObserved(d, t, reply.ReservationId),
+            "ContradictoryIdentity" => new ReservationQueryReply.ContradictoryIdentity(
+                reply.Reason ?? "contradictory-identity"),
+            "ValidationFailure" => new ReservationQueryReply.ValidationFailure(
+                reply.Reason ?? "validation-failure"),
+            "DependencyUnavailable" => new ReservationQueryReply.DependencyUnavailable(
+                reply.Reason ?? "degraded:driver-db-unavailable"),
+            _ => new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-unknown-shape"),
+        };
+    }
+
+    public Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult<ReservationReserveReply>(new ReservationReserveReply.DependencyUnavailable(
+            "degraded:reservation-transport-not-approved"));
+    }
+
+    private sealed record DriverEvidenceReply(string Kind, string? DriverId, Guid? TripId,
+        Guid ReservationId, int? Version = null, DateTime? ReleasedAt = null, DateTime? CompletedAt = null,
+        string? Status = null, Guid? CurrentReservationId = null, Guid? CurrentTripId = null,
+        string? Reason = null);
+}
