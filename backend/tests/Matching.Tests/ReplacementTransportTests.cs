@@ -298,7 +298,12 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
         // A success status that claims permission but carries no cleanup
         // evidence is also a contract anomaly.
         var incomplete = new HttpTripReplacementAuthority(new StubFactory(new StubHandler(_ =>
-            Task.FromResult(Json(new { permitted = true, permission = (object?)null, reason = (string?)null })))));
+            Task.FromResult(Json(new
+            {
+                permitted = true,
+                permission = new ReplacementRoundPermission(request, null!),
+                reason = (string?)null
+            })))));
         Assert.Equal(ReplacementAuthorityState.Unavailable,
             (await incomplete.CheckAsync(request, default)).State);
 
