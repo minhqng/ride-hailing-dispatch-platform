@@ -31,6 +31,9 @@ public sealed class TripDbContext : DbContext
 
     public DbSet<TripOutboxMessage> Outbox => Set<TripOutboxMessage>();
 
+    // One durable authorization per Trip: W11 permits at most one rescue cycle.
+    public DbSet<TripReplacementAdmission> ReplacementAdmissions => Set<TripReplacementAdmission>();
+
     // Stage durable invalidation intents before EF opens its atomic SaveChanges
     // transaction (or inside the caller's larger transaction). No network IO here.
     private void StageTripIntents()
@@ -100,6 +103,17 @@ public sealed class TripDbContext : DbContext
             entity.Property(x => x.LastError).HasMaxLength(64);
             entity.HasIndex(x => new { x.Status, x.NextAttemptAt, x.OccurredAt });
             entity.HasIndex(x => new { x.AggregateId, x.AggregateVersion });
+        });
+        modelBuilder.Entity<TripReplacementAdmission>(entity =>
+        {
+            entity.ToTable("trip_replacement_admissions");
+            entity.HasKey(x => x.TripId);
+            entity.Property(x => x.DriverId).IsRequired().HasMaxLength(128);
+            entity.Property(x => x.RevokedReason).HasMaxLength(64);
+            entity.HasIndex(x => x.ReservationId).IsUnique();
+            entity.HasIndex(x => x.SourceOperationId).IsUnique();
+            entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<TripMessageReceipt>(entity =>
         {

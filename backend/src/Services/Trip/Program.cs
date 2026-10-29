@@ -24,9 +24,13 @@ builder.Services.AddConfiguredRideBearer(builder.Configuration);
 builder.Services.AddAuthorizationBuilder().AddPolicy(
     "Rider", policy => policy.RequireAuthenticatedUser().RequireRole(RiderIdentity.RiderRole))
     .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole))
-    .AddPolicy("DriverService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "DriverService"));
+    .AddPolicy("DriverService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "DriverService"))
+    .AddPolicy("MatchingService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "MatchingService"));
 builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverAuthority");
+builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverReplacementEvidence");
 builder.Services.AddSingleton<DriverAuthorityClient>();
+builder.Services.AddSingleton<IDriverReplacementEvidence, HttpDriverReplacementEvidence>();
+builder.Services.AddScoped<TripReplacementAuthorityService>();
 builder.Services.AddScoped<TripDriverDispatch>();
 if (builder.Configuration.GetValue<bool>("DriverRuntime:RecoveryEnabled"))
     builder.Services.AddHostedService<TripDriverRecovery>();
@@ -102,6 +106,20 @@ if (messagingEnabled)
     builder.Services.AddSingleton<TripMessageWorker>();
     builder.Services.AddHostedService(sp => sp.GetRequiredService<TripMessageWorker>());
 }
+// Replacement transport is default-deny. When explicitly enabled, every
+// required dependency must fail deployment at startup, never on the first
+// message: the Matching subject, Driver readback URL/token and Trip database.
+var replacementEnabled = builder.Configuration.GetValue<bool>("ReplacementTransport:Enabled");
+if (replacementEnabled)
+{
+    if (string.IsNullOrWhiteSpace(tripConnection))
+        throw new InvalidOperationException(
+            "ReplacementTransport:Enabled requires ConnectionStrings:TripDatabase.");
+    AuthorityHttpClient.Validate(builder.Configuration, builder.Environment, "DriverReplacementEvidence");
+    if (string.IsNullOrWhiteSpace(builder.Configuration["ServiceIdentity:MatchingServiceSubject"]))
+        throw new InvalidOperationException(
+            "ReplacementTransport:Enabled requires ServiceIdentity:MatchingServiceSubject.");
+}
 var app = builder.Build();
 
 // Explicit, opt-in deployment migration step. Trip's message worker also
@@ -124,6 +142,11 @@ app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundatio
 app.MapTripEndpoints();
 app.MapDriverTripEndpoints();
 app.MapDriverRideEndpoints();
+// Both sides must be explicitly enabled: Matching installs the consumer and
+// authority adapter; Trip exposes the precheck. The durable admission is
+// still written on rescue, so enabling later only affects new commands.
+if (replacementEnabled)
+    app.MapTripReplacementEndpoints();
 
 app.Run();
 

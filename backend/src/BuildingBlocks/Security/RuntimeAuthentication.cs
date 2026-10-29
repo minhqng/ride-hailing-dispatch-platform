@@ -36,6 +36,17 @@ public static class RuntimeAuthentication
         return ids.Length == 1 && !string.IsNullOrWhiteSpace(ids[0]) && ids[0].Length <= 128 ? ids[0] : null;
     }
 
+    /// <summary>
+    /// True only when the authenticated principal carries exactly the service
+    /// role and the configured service subject. Used for read-only endpoints
+    /// that two service identities may call; never a bypass of either policy.
+    /// </summary>
+    public static bool IsService(ClaimsPrincipal user, IConfiguration config, string role)
+    {
+        var subject = config[$"ServiceIdentity:{role}Subject"];
+        return !string.IsNullOrWhiteSpace(subject) && user.IsInRole(role) && Subject(user) == subject;
+    }
+
     public static bool SessionMatches(ClaimsPrincipal user, long epoch, string? sessionId) =>
         long.TryParse(user.FindFirstValue("driver_session_epoch"), NumberStyles.None,
             CultureInfo.InvariantCulture, out var suppliedEpoch) && suppliedEpoch == epoch &&

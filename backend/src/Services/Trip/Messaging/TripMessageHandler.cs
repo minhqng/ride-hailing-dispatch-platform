@@ -175,6 +175,11 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                 }
                 catch (InvalidOperationException) { receipt.Outcome = "StateConflict"; }
             }
+            if (trip.MatchingRound > 0 &&
+                (trip.AssignedDriverId is not null || TripStateRules.IsTerminal(trip.State)))
+                await TripWorkflow.RevokeReplacementAdmissionAsync(db, trip.TripId,
+                    trip.AssignedDriverId is not null ? "replacement-reserved" : "trip-terminal",
+                    now, ct);
             receipt.CommittedAt = now;
             await new TripRepository(db).SaveAsync(trip, ct);
             await tx.CommitAsync(ct);
