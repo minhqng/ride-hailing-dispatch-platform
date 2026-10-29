@@ -8,6 +8,50 @@ namespace Messaging.Tests;
 public sealed class MessagingRuntimeTests
 {
     [Fact]
+    public async Task Ordinary_and_replacement_ride_requested_keys_route_to_distinct_queues()
+    {
+        await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build();
+        await broker.StartAsync();
+        await using var connection = await new ConnectionFactory
+        {
+            Uri = new Uri(broker.GetConnectionString()), AutomaticRecoveryEnabled = false
+        }.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
+        await RabbitTopologyV1.DeclareAsync(channel);
+        const string intake = "matching.intake.v1";
+        const string replacement = "matching.commands.v1";
+        await channel.QueuePurgeAsync(intake);
+        await channel.QueuePurgeAsync(replacement);
+        await using var publisher = await ConfirmedPublisher.CreateAsync(connection);
+
+        var ordinary = new MessageEnvelopeV1<object>(Guid.NewGuid(), "RideRequested", 1,
+            DateTimeOffset.UtcNow, "flow", "cause", "trip", 1, new { });
+        Assert.Equal(PublishOutcome.Confirmed, await publisher.PublishAsync(
+            RabbitTopologyV1.CommandsExchange, "ride.requested", ordinary));
+        await AssertMessageCountAsync(channel, intake, 1);
+        Assert.Equal(0u, (await channel.QueueDeclarePassiveAsync(replacement)).MessageCount);
+
+        var replacementMessage = new MessageEnvelopeV1<object>(Guid.NewGuid(), "RideRequested", 1,
+            DateTimeOffset.UtcNow, "flow", "cause", "trip", 2, new { });
+        Assert.Equal(PublishOutcome.Confirmed, await publisher.PublishAsync(
+            RabbitTopologyV1.CommandsExchange, "matching.ride-requested", replacementMessage));
+        await AssertMessageCountAsync(channel, replacement, 1);
+        Assert.Equal(1u, (await channel.QueueDeclarePassiveAsync(intake)).MessageCount);
+    }
+
+    private static async Task AssertMessageCountAsync(IChannel channel, string queue, uint expected)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        while (true)
+        {
+            var count = (await channel.QueueDeclarePassiveAsync(queue, timeout.Token)).MessageCount;
+            if (count == expected) return;
+            Assert.True(count < expected, $"Queue {queue} exceeded expected count {expected} (observed {count}).");
+            await Task.Delay(50, timeout.Token);
+        }
+    }
+
+    [Fact]
     public async Task Publisher_distinguishes_confirm_unroutable_nack_and_connection_loss()
     {
         await using var broker = new RabbitMqBuilder("rabbitmq:4.3.6-management").Build(); await broker.StartAsync();

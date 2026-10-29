@@ -1,4 +1,4 @@
-# W10 local integration runtime
+# Local integration runtime (W10 chain + ordinary matching)
 
 `compose.integration.yaml` is an opt-in overlay over the normal local
 `compose.yaml`. It activates the existing W10 chain once:
@@ -9,6 +9,8 @@
 - Driver fact relay (`DriverFactRelay:Enabled=true`);
 - the existing Payment message worker and result Outbox (already enabled in
   the base file);
+- ordinary Matching intake/execution, Trip candidate-start permission,
+  guarded Driver reservation and the Matching terminal-outbox relay;
 - authenticated service identities and Gateway routing.
 
 It is **not** a production deployment and it is **not** E2E evidence.
@@ -68,6 +70,7 @@ INTEGRATION_AUTH_AUDIENCE=ride-hailing-mobile
 INTEGRATION_AUTH_SIGNING_KEY=<generated ephemeral key, local only>
 INTEGRATION_TRIP_SERVICE_SUBJECT=trip-service
 INTEGRATION_DRIVER_SERVICE_SUBJECT=driver-service
+INTEGRATION_MATCHING_SERVICE_SUBJECT=matching-service
 ```
 
 Generate the key by replacing the empty value in `.env` (keep exactly one
@@ -81,7 +84,7 @@ sed -i "s|^INTEGRATION_AUTH_SIGNING_KEY=.*|INTEGRATION_AUTH_SIGNING_KEY=$(python
 and rejects keys shorter than 32 bytes. Do not reuse a key from documentation,
 another environment or a committed file.
 
-3. Mint two short-lived service tokens (15 minutes by default):
+3. Mint three short-lived service tokens (15 minutes by default):
 
 ```bash
 set -a; . ./.env; set +a
@@ -89,6 +92,8 @@ export INTEGRATION_TRIP_SERVICE_TOKEN="$(python3 scripts/local-integration/mint-
   --role TripService --subject "${INTEGRATION_TRIP_SERVICE_SUBJECT:-trip-service}")"
 export INTEGRATION_DRIVER_SERVICE_TOKEN="$(python3 scripts/local-integration/mint-token.py \
   --role DriverService --subject "${INTEGRATION_DRIVER_SERVICE_SUBJECT:-driver-service}")"
+export INTEGRATION_MATCHING_SERVICE_TOKEN="$(python3 scripts/local-integration/mint-token.py \
+  --role MatchingService --subject "${INTEGRATION_MATCHING_SERVICE_SUBJECT:-matching-service}")"
 ```
 
 For a Rider or Driver smoke call, mint a user token separately:
@@ -100,7 +105,9 @@ python3 scripts/local-integration/mint-token.py --role Driver --subject driver-1
 ```
 
 Tokens are credentials: keep them in the process environment or the untracked
-`.env`, never in a committed file or log.
+`.env`, never in a committed file or log. Matching reads its authority token at
+startup; after re-minting, restart `matching` so both outbound clients use the
+fresh token.
 
 ## Start, verify, stop
 
@@ -109,7 +116,7 @@ docker compose -p ride-hailing-mobile-integration \
   -f compose.yaml -f compose.integration.yaml config
 docker compose -p ride-hailing-mobile-integration \
   -f compose.yaml -f compose.integration.yaml \
-  up -d --build postgres redis rabbitmq trip payment driver gateway
+  up -d --build postgres redis rabbitmq trip payment driver matching gateway
 docker compose -p ride-hailing-mobile-integration \
   -f compose.yaml -f compose.integration.yaml ps
 docker compose -p ride-hailing-mobile-integration \
@@ -124,6 +131,9 @@ postgres/redis/rabbitmq healthy
 → Trip: EF migrations, v1 topology declaration, 3 broker subscriptions
 → Driver: explicit EF migration (DatabaseMigrate:OnStartup),
           fact relay connects, readiness includes the relay
+→ Matching: explicit EF migration, ordinary intake + round executor,
+            terminal-outbox relay and authenticated Trip/Driver transports;
+            readiness requires both broker subscriptions
 → Payment: Development schema initializer + worker
 → Gateway: requires Trip and Driver readiness
 ```
@@ -140,13 +150,43 @@ bash scripts/local-integration/teardown.sh --volumes
 Do not run `docker compose ... down -v` directly unless you have first checked
 `docker ps -a`/`docker volume ls` project labels yourself.
 
+## Ordinary matching transport
+
+`matching` is default-deny. The overlay enables it only with the Matching
+database, broker credentials, a MatchingService token and the Trip/Driver
+authority URLs; a missing dependency fails startup. Trip
+(`MatchingAdmission:Enabled`) and Driver (`MatchingReservation:Enabled`)
+explicitly require the MatchingService subject; Matching marks readiness
+degraded after an authority `401`/`403`/transport failure. The durable path is:
+
+```text
+Rider CreateRide (Trip transaction)
+→ deterministic RideRequested Outbox row
+→ RabbitMQ matching.intake.v1 (ride.requested)
+→ Matching durable intake receipt/round
+→ restart-safe round executor
+→ authenticated Trip candidate-start precheck
+→ authenticated Driver reserve (Driver remains the only reservation writer)
+→ DriverReserved Outbox fact
+→ Trip DRIVER_RESERVED
+→ Driver accept → Trip DRIVER_ACCEPTED
+```
+
+A NO_DRIVER round writes `MatchingFailed` durably; the production Matching
+outbox relay publishes it to `ride.events.v1` (`matching.failed`) and Trip
+reaches `MATCH_FAILED`. The replacement command keeps its authoritative copy
+in `matching.commands.v1`; each consumer acknowledges only the shape it owns.
+This profile does **not** prove a two-device UI run, Start/Pickup PIN, capture
+or production credentials.
+
 ## What readiness does and does not prove
 
 `verify-runtime.sh` checks:
 
 - the effective Compose project is exactly `ride-hailing-mobile-integration`;
-- `/health/ready` for Gateway, Trip, Driver and Payment;
-- exactly one consumer on `payment.commands.v1` and each Trip queue;
+- `/health/ready` for Gateway, Trip, Driver, Matching and Payment;
+- exactly one consumer on `payment.commands.v1`, each Trip queue and
+  `matching.intake.v1`;
 - no `driver.release` binding;
 - positive and negative service-authentication probes (wrong subject, wrong
   role, wrong audience, expired token) against the real Driver release route,

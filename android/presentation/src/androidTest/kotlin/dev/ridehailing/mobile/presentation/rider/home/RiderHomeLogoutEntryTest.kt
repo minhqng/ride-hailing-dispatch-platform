@@ -21,7 +21,8 @@ class RiderHomeLogoutEntryTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun `content exposes signOut entry and dispatches EndSession`() {
+    // No spaces: D8 rejects generated lambda class names with spaces below DEX 040.
+    fun contentExposesSignOutEntryAndDispatchesEndSession() {
         val actions = mutableListOf<RiderHomeUiAction>()
         composeTestRule.setContent {
             RideHailingTheme {
