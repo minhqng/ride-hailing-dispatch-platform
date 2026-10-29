@@ -58,16 +58,34 @@ jobs:
         working-directory: android
         run: |
           set -euo pipefail
-          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          shopt -u nullglob
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "expected exactly one release APK, found ${#apks[@]}" >&2
+            exit 1
+          fi
+          apk="${apks[0]}"
           mapping=app/build/outputs/mapping/release/mapping.txt
+          configuration=app/build/outputs/mapping/release/configuration.txt
+          usage=app/build/outputs/mapping/release/usage.txt
           test -s "$apk"
           test -s "$mapping"
+          test -s "$configuration"
+          test -s "$usage"
           IFS= read -r mapping_header < "$mapping"
           [ "$mapping_header" = "# compiler: R8" ]
+          grep -q "proguard-android-optimize.txt" "$configuration"
+          if grep -q -- "-dontoptimize" "$configuration"; then
+            echo "R8 optimization was disabled by -dontoptimize" >&2
+            exit 1
+          fi
+          grep -q '^dev\.ridehailing\.' "$usage"
           grep -q "dev.ridehailing.mobile.MainActivity" app/build/outputs/mapping/release/seeds.txt
-          # grep -c consumes the full listing, avoiding a SIGPIPE under pipefail.
-          unzip -l "$apk" | grep -c "classes.dex" > /dev/null
-          unzip -l "$apk" | grep -c "resources.arsc" > /dev/null
+          # Read the whole listing so grep never closes the pipe early (SIGPIPE/141).
+          entries="$(unzip -Z1 "$apk")"
+          grep -qx "classes.dex" <<<"$entries"
+          grep -qx "resources.arsc" <<<"$entries"
           if grep -q "android.enableR8.fullMode=false" gradle.properties; then
             echo "R8 full mode opt-out found in gradle.properties" >&2
             exit 1
