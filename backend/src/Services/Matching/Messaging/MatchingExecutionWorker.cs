@@ -14,6 +14,7 @@ public sealed class MatchingExecutionWorker(IServiceScopeFactory scopes, Matchin
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(options.PollMilliseconds));
+        MatchingScanCursor? cursor = null;
         do
         {
             try
@@ -21,8 +22,9 @@ public sealed class MatchingExecutionWorker(IServiceScopeFactory scopes, Matchin
                 using var scope = scopes.CreateScope();
                 var workflow = scope.ServiceProvider.GetRequiredService<ProgressiveMatchingService>();
                 var runner = scope.ServiceProvider.GetRequiredService<MatchingWorkflowRunner>();
-                var rounds = await workflow.ListRecoverableAsync(options.BatchSize, stoppingToken);
-                foreach (var round in rounds)
+                var page = await workflow.ListRecoverablePageAsync(cursor, options.BatchSize, stoppingToken);
+                cursor = page.Next;
+                foreach (var round in page.Rounds)
                 {
                     try
                     {

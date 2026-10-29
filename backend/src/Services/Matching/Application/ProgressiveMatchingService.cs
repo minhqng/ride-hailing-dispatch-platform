@@ -18,6 +18,10 @@ public sealed record MatchingProgress(Guid TripId, int MatchingRound, int StageN
 }
 public sealed record MatchingProgressed(Guid TripId, int MatchingRound, string Stage, string Status, long WorkflowVersion);
 public sealed record MatchingRecoveryKey(Guid TripId, int MatchingRound, int CurrentStage, long WorkflowVersion, bool CancelRequested);
+// Keyset cursor for fair recovery scans: every pass resumes after the last
+// row instead of re-reading the oldest fixed batch forever.
+public sealed record MatchingScanCursor(Guid TripId, int MatchingRound);
+public sealed record MatchingRecoveryPage(IReadOnlyList<MatchingRecoveryKey> Rounds, MatchingScanCursor? Next);
 public sealed record StageOutcome(string Kind, MatchingProgress? State = null);
 public sealed record MatchingFailed(Guid TripId, int MatchingRound, Guid ResultIdentity, long WorkflowVersion);
 
@@ -30,15 +34,34 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
     private sealed record State(MatchingRoundRecord Round, MatchingInputRecord Input,
         List<MatchingAttemptRecord> Attempts, List<MatchingStageRecord> Stages);
 
-    public async Task<IReadOnlyList<MatchingRecoveryKey>> ListRecoverableAsync(int limit, CancellationToken ct = default)
+    public async Task<IReadOnlyList<MatchingRecoveryKey>> ListRecoverableAsync(int limit, CancellationToken ct = default) =>
+        (await ListRecoverablePageAsync(null, limit, ct)).Rounds;
+
+    /// <summary>
+    /// Stable keyset page over PROCESSING progressive rounds. The worker
+    /// advances the cursor between polls, so a permanently waiting round can
+    /// occupy at most one slot per scan instead of starving every newer round.
+    /// Include cancelled rounds: uncertainty still needs exact reconciliation.
+    /// </summary>
+    public async Task<MatchingRecoveryPage> ListRecoverablePageAsync(MatchingScanCursor? after, int limit,
+        CancellationToken ct = default)
     {
         if (limit is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(limit));
         await using var db = new MatchingDbContext(options);
-        // Include cancelled rounds: uncertainty still needs exact reconciliation.
-        return await db.MatchingRounds.AsNoTracking().Where(r => r.Progressive && r.Status == MatchingRoundStatuses.Processing)
-            .OrderBy(r => r.UpdatedAt).ThenBy(r => r.TripId).ThenBy(r => r.MatchingRound).Take(limit)
+        var query = after is null
+            ? db.MatchingRounds.AsNoTracking().Where(r => r.Progressive && r.Status == MatchingRoundStatuses.Processing)
+            : db.MatchingRounds.FromSqlInterpolated($"""
+                SELECT * FROM matching_rounds
+                WHERE progressive AND status = 'PROCESSING'
+                  AND (trip_id, matching_round) > ({after.TripId}::uuid, {after.MatchingRound})
+                """).AsNoTracking();
+        var rows = await query.OrderBy(r => r.TripId).ThenBy(r => r.MatchingRound).Take(limit)
             .Select(r => new MatchingRecoveryKey(r.TripId, r.MatchingRound, r.CurrentStage, r.WorkflowRevision, r.CancelRequested))
             .ToListAsync(ct);
+        var next = rows.Count == limit
+            ? new MatchingScanCursor(rows[^1].TripId, rows[^1].MatchingRound)
+            : null;
+        return new(rows, next);
     }
 
     public async Task<MatchingProgress?> InspectAsync(Guid tripId, int round, CancellationToken ct = default)

@@ -59,6 +59,27 @@ public sealed class MatchingWorkflowRunnerTests(MatchingPostgresFixture pg, Matc
     }
 
     [Fact]
+    public async Task RecoverableScanPagesEveryWaitingRoundWithoutStarvation()
+    {
+        var trips = new List<Guid>();
+        for (var index = 0; index < 5; index++) trips.Add(await AcceptedAsync());
+        var service = Workflow();
+
+        var seen = new List<(Guid TripId, int MatchingRound)>();
+        MatchingScanCursor? cursor = null;
+        do
+        {
+            var page = await service.ListRecoverablePageAsync(cursor, 2);
+            seen.AddRange(page.Rounds.Select(round => (round.TripId, round.MatchingRound)));
+            cursor = page.Next;
+        } while (cursor is not null);
+
+        // One Trip may legitimately own multiple rounds; identity is the pair.
+        foreach (var trip in trips) Assert.Single(seen.Where(value => value.TripId == trip));
+        Assert.Equal(seen.Count, seen.Distinct().Count());
+    }
+
+    [Fact]
     public async Task RunnerReservesFirstEligibleDriverAndDoesNotStartTheRoundAgain()
     {
         var trip = await AcceptedAsync();

@@ -19,7 +19,8 @@ public sealed class OrdinaryMatchingAdmissionTests(TripPostgresFixture fixture)
         .UseNpgsql(fixture.ConnectionString).Options;
 
     private CreateRideHandler Handler(TripDbContext db) =>
-        new(new TripRepository(db), new CommittedRideReader(Options));
+        new(new TripRepository(db), new CommittedRideReader(Options),
+            new TripMatchingAdmissionOptions { Enabled = true });
 
     private static string Rider() => "rider-ordinary-" + Guid.NewGuid().ToString("N");
     private static string Key() => "key-" + Guid.NewGuid().ToString("N");
@@ -65,6 +66,21 @@ public sealed class OrdinaryMatchingAdmissionTests(TripPostgresFixture fixture)
         Assert.Equal(CreateRideStatus.Replay, replay.Status);
         db.ChangeTracker.Clear();
         Assert.Single(await db.Outbox.Where(x => x.AggregateId == trip.TripId &&
+            x.MessageType == "RideRequested").ToListAsync());
+    }
+
+    [Fact]
+    public async Task DisabledAdmissionStagesNoMatchingCommand()
+    {
+        var rider = Rider();
+        await using var db = new TripDbContext(Options);
+        await db.Database.MigrateAsync();
+        var handler = new CreateRideHandler(new TripRepository(db), new CommittedRideReader(Options));
+        var result = await handler.HandleAsync(rider, Key(), 10.762, 106.682, 10.800, 106.700, Now);
+
+        Assert.Equal(CreateRideStatus.Created, result.Status);
+        db.ChangeTracker.Clear();
+        Assert.Empty(await db.Outbox.Where(x => x.AggregateId == result.Trip!.TripId &&
             x.MessageType == "RideRequested").ToListAsync());
     }
 

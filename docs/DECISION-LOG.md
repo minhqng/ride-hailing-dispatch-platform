@@ -533,11 +533,13 @@ engine.
    traffic in its queue.
 
 3. **Execution is a restart-safe scan, not a new owner.** A default-off
-   Matching worker scans PROCESSING progressive rounds and invokes only the
-   existing `OpenStage`, claim, reservation, reconciliation and
-   `CompleteNoDriver` operations. An IN_FLIGHT/UNKNOWN attempt is reconciled
-   before any successor; conclusive REJECTED attempts are the only basis for
-   stage advancement; stage 2 exhaustion atomically writes `MatchingFailed`.
+   Matching worker scans PROCESSING progressive rounds with a durable keyset
+   cursor and invokes only the existing `OpenStage`, claim, reservation,
+   reconciliation and `CompleteNoDriver` operations. The cursor guarantees a
+   permanently waiting round cannot occupy a fixed oldest batch forever and
+   starve newer rounds. An IN_FLIGHT/UNKNOWN attempt is reconciled before any
+   successor; conclusive REJECTED attempts are the only basis for stage
+   advancement; stage 2 exhaustion atomically writes `MatchingFailed`.
    Replacement rounds admitted under `DEC-W11-REPLACEMENT-TRANSPORT` use the
    same runner when ordinary matching is enabled; a replacement-only
    deployment still stops after durable intake.
@@ -566,9 +568,14 @@ engine.
 7. **Default deny and startup validation.** Ordinary matching, its brokers and
    both authority clients are installed only when
    `Matching:Ordinary:Enabled=true`, `Messaging:Enabled=true`, the Matching
-   database and authenticated Trip/Driver URLs are present. Missing
-   configuration fails startup. No Rider/Driver principal can invoke an
-   internal authority route; wrong role or subject is `403`.
+   database and authenticated Trip/Driver URLs are present. Trip stages the
+   admission only when `MatchingAdmission:Enabled=true`, and Driver accepts
+   the reserve command only with `MatchingReservation:Enabled=true`; both
+   require `ServiceIdentity:MatchingServiceSubject` at startup. Missing
+   configuration fails startup. Matching marks `/health/ready` degraded after
+   an authority `401`/`403`/transport failure, so a credential mismatch cannot
+   remain silently green. No Rider/Driver principal can invoke an internal
+   authority route; wrong role or subject is `403`.
 
 ### Required behavior mapping
 
