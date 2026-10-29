@@ -15,9 +15,12 @@ public static class TripReplacementEndpoints
     {
         var decision = await authority.CheckAsync(request, ct);
         // A structurally invalid command is the caller's permanent contract
-        // error; it must not look like a normal denial (200) to the consumer.
-        return decision.Reason == "invalid-replacement-request"
-            ? Results.BadRequest(decision)
+        // error; dependency unavailability is retryable, never a permission
+        // denial. Only conclusive evidence produces a normal 200 denial.
+        if (decision.Reason == "invalid-replacement-request")
+            return Results.BadRequest(decision);
+        return decision.Retryable
+            ? Results.Json(decision, statusCode: StatusCodes.Status503ServiceUnavailable)
             : Results.Json(decision);
     }
 }

@@ -2,6 +2,7 @@ using System.Net;
 using Matching.Application;
 using Matching.Infrastructure;
 using Matching.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,6 +51,28 @@ public sealed class MatchingHostTests
         Assert.IsType<CandidateDiscoveryAdapter>(discovery);
         var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
         Assert.Same(TimeProvider.System, clock);
+    }
+
+    [Theory]
+    [InlineData("", "required")]
+    [InlineData("not-an-absolute-uri", "absolute")]
+    [InlineData("http://trip-authority.test/", "HTTPS")]
+    public void Replacement_mode_rejects_invalid_trip_authority_configuration(
+        string baseUrl, string expected)
+    {
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment("Production");
+            b.UseSetting("ConnectionStrings:MatchingDatabase", _pg.ConnectionString);
+            b.UseSetting("Matching:ReplacementAuthority:Enabled", "true");
+            b.UseSetting("TripReplacementAuthority:BaseUrl", baseUrl);
+            b.UseSetting("TripReplacementAuthority:BearerToken", "test-token");
+            b.UseSetting("DriverReservationAuthority:BaseUrl", "https://driver-authority.test/");
+            b.UseSetting("DriverReservationAuthority:BearerToken", "test-token");
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+        Assert.Contains(expected, error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

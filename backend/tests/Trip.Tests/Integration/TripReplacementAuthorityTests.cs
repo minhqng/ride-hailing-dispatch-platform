@@ -1,10 +1,16 @@
+using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using RideHailing.Messaging;
 using Trip.Application;
 using Trip.Domain;
 using Trip.Infrastructure.Persistence;
 using Trip.Messaging;
+using Trip.Tests.TestAuth;
 using Xunit;
 
 namespace Trip.Tests.Integration;
@@ -223,5 +229,73 @@ public sealed class TripReplacementAuthorityTests(TripPostgresFixture fixture)
         TripMapper.ApplyToRecord(assigned, row);
         await second.SaveChangesAsync();
         Assert.Equal("trip-not-awaiting-replacement", (await service.CheckAsync(request, default)).Reason);
+    }
+
+    [Fact]
+    public async Task Driver_dependency_unavailability_is_retryable_and_maps_to_503()
+    {
+        var (tripId, _, lineage, _) = await RescuedAsync();
+        await using var db = new TripDbContext(Options);
+        var admission = await db.ReplacementAdmissions.AsNoTracking().SingleAsync(x => x.TripId == tripId);
+        var old = new TripReplacementAttempt(tripId, 0, 0, lineage.DriverId, lineage.Reservation, 1);
+        var request = new TripReplacementRequest(old, 1, admission.SourceOperationId, admission.TripVersion);
+
+        // Transport/dependency failures are retryable; they must never be
+        // reported as a conclusive denial that Matching would dead-letter.
+        foreach (var kind in new[] { "Unavailable", "DependencyUnavailable" })
+        {
+            var service = new TripReplacementAuthorityService(Options,
+                new Evidence(new(kind, null, null, null, null, "driver-evidence-http-503")));
+            var decision = await service.CheckAsync(request, default);
+            Assert.False(decision.Permitted);
+            Assert.True(decision.Retryable);
+            Assert.Equal("driver-evidence-http-503", decision.Reason);
+        }
+
+        // The endpoint exposes retryability as a transport failure (503) while
+        // a conclusive denial remains a normal 200.
+        using var host = new TripApiFactory().CreateHostWithDatabase(fixture.ConnectionString);
+        using var configured = host.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("ConnectionStrings:TripDatabase", fixture.ConnectionString);
+            builder.UseSetting("ReplacementTransport:Enabled", "true");
+            builder.UseSetting("ServiceIdentity:MatchingServiceSubject", "matching-service-e2e");
+            builder.UseSetting("DriverReplacementEvidence:BaseUrl", "http://driver-evidence.test/");
+            builder.UseSetting("DriverReplacementEvidence:BearerToken", "test-token");
+            builder.ConfigureTestServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(
+                    d => d.ServiceType == typeof(IDriverReplacementEvidence));
+                if (descriptor is not null) services.Remove(descriptor);
+                services.AddSingleton<IDriverReplacementEvidence>(new Evidence(
+                    new("Unavailable", null, null, null, null, "driver-evidence-http-503")));
+            });
+        });
+        using var client = configured.CreateClient();
+        using var message = new HttpRequestMessage(HttpMethod.Post,
+            "/internal/trip/replacement-authority/check")
+        {
+            Content = JsonContent.Create(new
+            {
+                supersededAttempt = new
+                {
+                    tripId, matchingRound = 0, ordinal = 0, driverId = lineage.DriverId,
+                    reservationId = lineage.Reservation, observedDriverVersion = 1
+                },
+                newMatchingRound = 1,
+                sourceOperationId = admission.SourceOperationId,
+                tripAuthorityVersion = admission.TripVersion,
+            }),
+        };
+        message.Headers.Add("X-Test-Sub", "matching-service-e2e");
+        message.Headers.Add("X-Test-Role", "MatchingService");
+
+        using var response = await client.SendAsync(message);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(body.GetProperty("permitted").GetBoolean());
+        Assert.True(body.GetProperty("retryable").GetBoolean());
+        Assert.Equal("driver-evidence-http-503", body.GetProperty("reason").GetString());
     }
 }

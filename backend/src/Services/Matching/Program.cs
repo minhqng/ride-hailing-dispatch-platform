@@ -50,7 +50,6 @@ if (matchingDbConfigured)
     // Uses the shared TimeProvider singleton for updated_at.
     builder.Services.AddScoped<MatchingAttemptClaimService>();
     builder.Services.AddScoped<MatchingReservationExecutionService>();
-    builder.Services.AddScoped<RideRequestedIntakeService>();
     builder.Services.AddScoped<ProgressiveMatchingService>();
 }
 // Explicitly disabled until authenticated Driver transport and Trip permission
@@ -67,31 +66,38 @@ if (replacementEnabled)
 {
     if (!matchingDbConfigured)
         throw new InvalidOperationException("Matching replacement transport requires ConnectionStrings:MatchingDatabase.");
-    RequireAuthority(builder.Configuration, "TripReplacementAuthority");
-    RequireAuthority(builder.Configuration, "DriverReservationAuthority");
+    RequireAuthority(builder.Configuration, builder.Environment, "TripReplacementAuthority");
+    RequireAuthority(builder.Configuration, builder.Environment, "DriverReservationAuthority");
     builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "TripReplacementAuthority");
     builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverReservationAuthority");
     builder.Services.AddSingleton<IDriverReservationAuthority, HttpDriverReservationAuthority>();
     builder.Services.AddSingleton<ITripReplacementAuthority, HttpTripReplacementAuthority>();
     builder.Services.AddSingleton<RescueCleanupObserver>();
-    builder.Services.AddScoped(sp => new RideRequestedIntakeService(
-        sp.GetRequiredService<DbContextOptions<MatchingDbContext>>(),
-        sp.GetRequiredService<ProgressiveMatchingPolicy>(),
-        sp.GetRequiredService<TimeProvider>(),
-        sp.GetRequiredService<ITripReplacementAuthority>(),
-        sp.GetRequiredService<RescueCleanupObserver>()));
     builder.Services.AddScoped<MatchingReplacementHandler>();
     builder.Services.AddSingleton<MatchingReplacementHealth>();
     builder.Services.AddHostedService<MatchingReplacementWorker>();
 }
 
-static void RequireAuthority(IConfiguration config, string name)
+// One registration owns the choice: replacement mode gets the real authority,
+// default-deny gets the denial-only intake. Registration order cannot silently
+// swap the consumer's authority.
+if (matchingDbConfigured)
 {
-    if (string.IsNullOrWhiteSpace(config[$"{name}:BaseUrl"]) ||
-        string.IsNullOrWhiteSpace(config[$"{name}:BearerToken"]))
-        throw new InvalidOperationException(
-            $"{name}:BaseUrl and {name}:BearerToken are required when replacement transport is enabled.");
+    builder.Services.AddScoped(sp => replacementEnabled
+        ? new RideRequestedIntakeService(
+            sp.GetRequiredService<DbContextOptions<MatchingDbContext>>(),
+            sp.GetRequiredService<ProgressiveMatchingPolicy>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ITripReplacementAuthority>(),
+            sp.GetRequiredService<RescueCleanupObserver>())
+        : new RideRequestedIntakeService(
+            sp.GetRequiredService<DbContextOptions<MatchingDbContext>>(),
+            sp.GetRequiredService<ProgressiveMatchingPolicy>(),
+            sp.GetRequiredService<TimeProvider>()));
 }
+
+static void RequireAuthority(IConfiguration config, IHostEnvironment environment, string name)
+    => AuthorityHttpClient.Validate(config, environment, name);
 builder.Services.AddSingleton(new MatchingRedisOptions());
 // B-W05-03: server-side policy only. Validated at startup so bad static
 // config fails deployment, never random per-request calls.
