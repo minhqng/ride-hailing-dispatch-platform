@@ -82,7 +82,7 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
         Assert.Equal(TripState.Matching, saved.State);
         Assert.Null(saved.ReservationId);
         Assert.Equal(3, saved.Version);
-        var newer = old with { ReservationId = Guid.NewGuid() };
+        var newer = old with { ReservationId = Guid.NewGuid(), MatchingRound = 1 };
         await Handler.HandleAsync(Message("DriverReserved", newer, 4), default);
         await Handler.HandleAsync(Message("DriverReservationReleased", old, 3), default);
         saved = (await new TripRepository(db).GetAsync(trip.TripId))!;
@@ -91,14 +91,26 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
     }
 
     [Fact]
-    public async Task Release_arriving_before_reserve_prevents_old_reservation_reactivation()
+    public async Task Release_arriving_before_reserve_concludes_the_exact_released_round()
     {
         var trip = await Seed();
         var old = new TripIntegrationFact(trip.TripId, 0, "driver-release-first", Guid.NewGuid());
         await Handler.HandleAsync(Message("DriverReservationReleased", old, 3), default);
         await Handler.HandleAsync(Message("DriverReserved", old, 2), default);
         await using var db = new TripDbContext(Options);
-        Assert.Equal(TripState.Matching, (await new TripRepository(db).GetAsync(trip.TripId))!.State);
+        var saved = (await new TripRepository(db).GetAsync(trip.TripId))!;
+        // The exact out-of-order pair is conclusive: round 0 was released and
+        // the canonical next round is open. The old reservation never becomes
+        // current again.
+        Assert.Equal(TripState.Matching, saved.State);
+        Assert.Equal(1, saved.MatchingRound);
+        Assert.Null(saved.AssignedDriverId);
+        Assert.Null(saved.ReservationId);
+        var staged = Assert.Single(await db.Outbox.Where(x => x.AggregateId == trip.TripId &&
+            x.MessageType == "RideRequested").ToListAsync());
+        using var payload = JsonDocument.Parse(staged.Payload);
+        Assert.Equal(1, payload.RootElement.GetProperty("matchingRound").GetInt32());
+        Assert.Equal(old.ReservationId, payload.RootElement.GetProperty("sourceReservationId").GetGuid());
     }
 
     [Fact]
@@ -186,6 +198,59 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
         Assert.Equal("S1", saved.MatchingStage);
         Assert.Equal(reservation, saved.ReservationId);
         Assert.Equal(4, saved.Version);
+    }
+
+    [Fact]
+    public async Task Rescue_replacement_release_before_reserve_terminalizes_and_notifies_matching()
+    {
+        var trip = await Seed();
+        await using (var setup = new TripDbContext(Options))
+            Assert.Equal(1, await setup.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE trips SET state = 'MATCHING', matching_round = 1, rescue_count = 1,
+                    assigned_driver_id = NULL, reservation_id = NULL, version = version + 1
+                WHERE trip_id = {trip.TripId}
+                """));
+        var released = new TripIntegrationFact(trip.TripId, 1, "rescue-driver", Guid.NewGuid());
+        await Handler.HandleAsync(Message("DriverReservationReleased", released, 3), default);
+        await Handler.HandleAsync(Message("DriverReserved", released, 2), default);
+
+        await using var db = new TripDbContext(Options);
+        var saved = (await new TripRepository(db).GetAsync(trip.TripId))!;
+        Assert.Equal(TripState.Cancelled, saved.State);
+        Assert.Equal(TripCancellationReason.RescueNoDriver, saved.CancellationReason);
+        Assert.Equal(1, saved.MatchingRound);
+        var staged = Assert.Single(await db.Outbox.Where(x => x.AggregateId == trip.TripId &&
+            x.MessageType == "MatchingCancellationRequested").ToListAsync());
+        Assert.Equal("ride.matching-cancelled", staged.RoutingKey);
+        using var payload = JsonDocument.Parse(staged.Payload);
+        Assert.Equal(1, payload.RootElement.GetProperty("matchingRound").GetInt32());
+    }
+
+    [Fact]
+    public async Task Reserved_progress_is_informational_and_never_assigns_a_driver()
+    {
+        var trip = await Seed();
+        await Handler.HandleAsync(Message("MatchingProgressed",
+            new(trip.TripId, 0, Stage: "S0", Status: "RESERVED"), 1), default);
+        await using (var db = new TripDbContext(Options))
+        {
+            var saved = (await new TripRepository(db).GetAsync(trip.TripId))!;
+            Assert.Equal(TripState.Matching, saved.State);
+            Assert.Equal("S0", saved.MatchingStage);
+            Assert.Equal("RESERVED", saved.MatchingStatus);
+            Assert.Null(saved.AssignedDriverId);
+        }
+
+        // A stale progress fact cannot move the recorded stage backwards.
+        await Handler.HandleAsync(Message("MatchingProgressed",
+            new(trip.TripId, 0, Stage: "S0", Status: "OPEN"), 1), default);
+        var reservation = Guid.NewGuid();
+        await Handler.HandleAsync(Message("DriverReserved", new(trip.TripId, 0, "winner", reservation)), default);
+        await using var verify = new TripDbContext(Options);
+        var final = (await new TripRepository(verify).GetAsync(trip.TripId))!;
+        Assert.Equal(TripState.DriverReserved, final.State);
+        Assert.Equal(reservation, final.ReservationId);
+        Assert.Equal("RESERVED", final.MatchingStatus);
     }
 
     [Fact]

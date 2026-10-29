@@ -9,7 +9,8 @@ using RideHailing.Messaging;
 
 namespace Matching.Application;
 
-public sealed record RideRequested(Guid TripId, int MatchingRound, double PickupLatitude, double PickupLongitude);
+public sealed record RideRequested(Guid TripId, int MatchingRound, double PickupLatitude, double PickupLongitude,
+    Guid? SourceReservationId = null);
 public enum IntakeKind { Accepted, Replay, Conflict, Invalid, AcceptanceUnknown }
 public sealed record IntakeOutcome(IntakeKind Kind, string Reason)
 {
@@ -160,6 +161,7 @@ public sealed class RideRequestedIntakeService(
             var receipt = await db.MatchingReceipts.AsNoTracking().SingleAsync(x => x.MessageId == message.MessageId, ct);
             return new(receipt.MessageFingerprint == envelope ? IntakeKind.Replay : IntakeKind.Conflict, "message-receipt");
         }
+        MatchingRoundRecord? created = null;
         var input = await db.MatchingInputs.AsNoTracking().SingleOrDefaultAsync(x =>
             x.TripId == payload.TripId && x.MatchingRound == payload.MatchingRound, ct);
         if (input is not null && input.BusinessFingerprint != business)
@@ -178,6 +180,7 @@ public sealed class RideRequestedIntakeService(
                 initial.RequiredCapability, "{}", now);
             round.EnableProgressive();
             db.MatchingRounds.Add(round);
+            created = round;
             db.MatchingInputs.Add(new MatchingInputRecord
             {
                 TripId = payload.TripId, MatchingRound = payload.MatchingRound,
@@ -189,8 +192,51 @@ public sealed class RideRequestedIntakeService(
             });
         }
         await db.SaveChangesAsync(ct);
+        // Serialize with cancellation before consulting its tombstone. The
+        // cancellation consumer never waits on this uncommitted insert while
+        // holding the lock: it checks visibility without FOR UPDATE first.
         await RoundAdmission.SerializeAsync(db, payload.TripId, ct);
-        if (input is null && permission is null && await RoundAdmission.HasOtherRoundAsync(db, payload.TripId, payload.MatchingRound, ct))
+        // A cancellation that arrived before this admission left a durable
+        // tombstone. Applying it inside this transaction means the executor
+        // can never observe the round as PROCESSING.
+        var cancellation = await db.MatchingCancellations.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.TripId == payload.TripId && x.MatchingRound == payload.MatchingRound, ct);
+        var sourceBase = input?.SourceVersion ?? message.AggregateVersion!.Value;
+        if (cancellation is not null && cancellation.SourceVersion > sourceBase)
+        {
+            var roundToCancel = created ?? await db.MatchingRounds.SingleAsync(x =>
+                x.TripId == payload.TripId && x.MatchingRound == payload.MatchingRound, ct);
+            if (roundToCancel.Status == MatchingRoundStatuses.Processing)
+            {
+                var cancelledAt = clock.GetUtcNow().UtcDateTime;
+                roundToCancel.ObserveCancellation(cancellation.SourceVersion, cancelledAt);
+                roundToCancel.Cancel(cancelledAt);
+                await db.SaveChangesAsync(ct);
+            }
+        }
+        if (input is null && permission is null && payload.MatchingRound > 0 &&
+            (payload.SourceReservationId is not null ||
+             await RoundAdmission.HasOtherRoundAsync(db, payload.TripId, payload.MatchingRound, ct)))
+        {
+            var rematch = await CheckOrdinaryRematchAsync(db, payload, message.AggregateVersion!.Value, ct);
+            if (rematch.State == RematchState.Pending)
+                return new(IntakeKind.AcceptanceUnknown, "ordinary-rematch-pending");
+            if (rematch.State == RematchState.Denied)
+                return new(IntakeKind.Conflict, "ordinary-rematch-not-authorized");
+            if (rematch.State == RematchState.Supersede)
+            {
+                var prior = rematch.Prior!;
+                var supersededAt = clock.GetUtcNow().UtcDateTime;
+                prior.ObserveCancellation(message.AggregateVersion!.Value, supersededAt);
+                var priorAttempts = await db.MatchingAttempts.AsNoTracking().Where(a =>
+                    a.TripId == payload.TripId && a.MatchingRound == prior.MatchingRound).ToListAsync(ct);
+                if (!priorAttempts.Any(a => a.Status is MatchingAttemptStatuses.InFlight or MatchingAttemptStatuses.Unknown))
+                    prior.Cancel(supersededAt);
+                await db.SaveChangesAsync(ct);
+            }
+        }
+        if (input is null && permission is null && payload.MatchingRound == 0 &&
+            await RoundAdmission.HasOtherRoundAsync(db, payload.TripId, payload.MatchingRound, ct))
             return new(IntakeKind.Conflict, "replacement-requires-trip-authority");
         if (input is null && permission is not null)
         {
@@ -204,6 +250,46 @@ public sealed class RideRequestedIntakeService(
         }
         await tx.CommitAsync(ct);
         return new(input is null ? IntakeKind.Accepted : IntakeKind.Replay, "durably-accepted");
+    }
+
+    private enum RematchState { Granted, Supersede, Pending, Denied }
+    private sealed record RematchDecision(RematchState State, MatchingRoundRecord? Prior = null);
+
+    /// <summary>
+    /// Ordinary re-entry is a canonical new round after a conclusive
+    /// pre-acceptance release. The request must name an exact attempt from the
+    /// immediately preceding round. RESERVED is the normal case; a PROCESSING
+    /// prior round is superseded when the release won the race with Matching's
+    /// local RESERVED commit. A prior round that is not visible yet is a
+    /// retryable ordering gap, not a permanent conflict.
+    /// </summary>
+    private static async Task<RematchDecision> CheckOrdinaryRematchAsync(MatchingDbContext db,
+        RideRequested payload, long sourceVersion, CancellationToken ct)
+    {
+        if (payload.SourceReservationId is not { } released || released == Guid.Empty ||
+            payload.MatchingRound < 1) return new(RematchState.Denied);
+        if (await db.MatchingRounds.AnyAsync(x =>
+                x.TripId == payload.TripId && x.MatchingRound > payload.MatchingRound, ct))
+            return new(RematchState.Denied);
+
+        var prior = await db.MatchingRounds.SingleOrDefaultAsync(x =>
+            x.TripId == payload.TripId && x.MatchingRound == payload.MatchingRound - 1, ct);
+        if (prior is null) return new(RematchState.Pending);
+        if (!prior.Progressive) return new(RematchState.Denied);
+        if (prior.Status == MatchingRoundStatuses.Reserved)
+            return new(prior.WinningReservationId == released ? RematchState.Granted : RematchState.Denied);
+        if (prior.Status != MatchingRoundStatuses.Processing) return new(RematchState.Denied);
+        var priorSource = await db.MatchingInputs.AsNoTracking().Where(x =>
+                x.TripId == payload.TripId && x.MatchingRound == prior.MatchingRound)
+            .Select(x => (long?)x.SourceVersion).SingleOrDefaultAsync(ct) ?? 0;
+        if (sourceVersion <= priorSource) return new(RematchState.Denied);
+
+        var attempts = await db.MatchingAttempts.AsNoTracking().Where(a =>
+            a.TripId == payload.TripId && a.MatchingRound == prior.MatchingRound).ToListAsync(ct);
+        if (attempts.Any(a => a.Status == MatchingAttemptStatuses.Reserved)) return new(RematchState.Denied);
+        var exact = attempts.Where(a => a.ReservationId == released).ToList();
+        if (exact.Count == 0) return new(RematchState.Denied);
+        return new(RematchState.Supersede, prior);
     }
 
     private static string Fingerprint<T>(T value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value))));

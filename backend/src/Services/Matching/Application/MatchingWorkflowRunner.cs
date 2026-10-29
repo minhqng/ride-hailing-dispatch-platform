@@ -43,10 +43,11 @@ public sealed class MatchingWorkflowRunner(
             var reconciled = await execution.ReconcileAsync(tripId, round, active.Ordinal,
                 retryNotObserved: !progress.CancelRequested, stop);
             if (progress.CancelRequested)
-                return new(MatchingPassKind.Waiting, "cancelled:" + reconciled.Reason);
+                return await CancelAsync(tripId, round, "reconcile:" + reconciled.Reason, stop);
             return Map(reconciled, "reconcile");
         }
-        if (progress.CancelRequested) return new(MatchingPassKind.Waiting, "cancelled");
+        if (progress.CancelRequested)
+            return await CancelAsync(tripId, round, "observed", stop);
 
         if (progress.StageNo < 0)
         {
@@ -126,6 +127,15 @@ public sealed class MatchingWorkflowRunner(
                 : new(MatchingPassKind.Waiting, "no-driver:" + completed.Kind, starts);
         }
         return new(MatchingPassKind.Progressed, "start-budget-reached", starts);
+    }
+
+    private async Task<MatchingPassOutcome> CancelAsync(Guid tripId, int round, string phase,
+        CancellationToken ct)
+    {
+        var outcome = await workflow.FinalizeCancellationAsync(tripId, round, ct);
+        return outcome.Kind is "CANCELLED" or "TERMINAL"
+            ? new(MatchingPassKind.Terminal, "cancelled:" + phase)
+            : new(MatchingPassKind.Waiting, "cancelled:" + phase + ":" + outcome.Kind);
     }
 
     private static MatchingAttemptRecord? Active(MatchingProgress progress) =>

@@ -85,7 +85,8 @@ public sealed class RescueRoundMutationRaceTests(MatchingPostgresFixture pg)
         Assert.Equal(IntakeKind.Accepted, (await replacementWork!).Kind);
         Assert.Equal(replacementFirst ? "SUPERSEDED" : noDriver ? "NO_DRIVER" : "OPENED", result.Kind);
         await using var final = new MatchingDbContext(options);
-        Assert.Equal(replacementFirst || !noDriver ? 0 : 1, await final.MatchingOutbox.CountAsync(o => o.TripId == trip, ct));
+        Assert.Equal(replacementFirst || !noDriver ? 0 : 1,
+            await final.MatchingOutbox.CountAsync(o => o.TripId == trip && o.MessageType == "MatchingFailed", ct));
         Assert.Equal(noDriver ? 3 : replacementFirst ? 1 : 2, await final.MatchingStages.CountAsync(s => s.TripId == trip && s.MatchingRound == 4, ct));
         Assert.Single(await final.MatchingInputs.Where(i => i.TripId == trip && i.MatchingRound == 5).ToListAsync(ct));
     }

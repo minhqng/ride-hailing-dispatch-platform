@@ -20,7 +20,6 @@ public sealed class MatchingOutboxProductionWorker(IConfiguration configuration,
     MatchingOutboxStore store, MatchingOutboxHealth health,
     ILogger<MatchingOutboxProductionWorker> logger) : BackgroundService
 {
-    public const string RoutingKey = "matching.failed";
     private readonly string workerId = "matching-outbox-" + Guid.NewGuid().ToString("N");
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -57,10 +56,11 @@ public sealed class MatchingOutboxProductionWorker(IConfiguration configuration,
                             continue;
                         }
                         var envelope = MatchingRelayEligibility.Read(row, MatchingRelayEligibility.OwnedEvents);
-                        var outcome = envelope is null
+                        var routingKey = MatchingRelayEligibility.RoutingKey(row.MessageType);
+                        var outcome = envelope is null || routingKey is null
                             ? PublishOutcome.Unknown
                             : await publisher.PublishAsync(RabbitTopologyV1.EventsExchange,
-                                RoutingKey, envelope, stoppingToken);
+                                routingKey, envelope, stoppingToken);
                         // Unknown intentionally retains the lease: the broker
                         // may already have the message. Only a confirm settles.
                         if (outcome == PublishOutcome.Unknown || stoppingToken.IsCancellationRequested) continue;
