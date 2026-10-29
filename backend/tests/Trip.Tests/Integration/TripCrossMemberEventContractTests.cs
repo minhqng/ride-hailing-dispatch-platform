@@ -188,15 +188,18 @@ public sealed class TripCrossMemberEventContractTests(TripPostgresFixture fixtur
         await handler.HandleAsync(DriverFact("DriverReserved", tripId, 0, "driver-a", oldReservation, 2), default);
         var firstRelease = DriverFact("DriverReservationReleased", tripId, 0, "driver-a", oldReservation, 3);
         await handler.HandleAsync(firstRelease, default);
-        await handler.HandleAsync(DriverFact("DriverReserved", tripId, 0, "driver-b", newerReservation, 1), default);
+        // The conclusive pre-acceptance release opened canonical round 1.
+        await handler.HandleAsync(DriverFact("DriverReserved", tripId, 1, "driver-b", newerReservation, 1), default);
 
         // Exact duplicate of the historical release: dedup must not touch B.
         await handler.HandleAsync(firstRelease, default);
         // A new transport id carrying a newer Driver revision still references
-        // reservation A, so it cannot clear the current assignment B.
+        // reservation A in the superseded round, so it cannot clear B.
         await handler.HandleAsync(
             DriverFact("DriverReservationReleased", tripId, 0, "driver-a", oldReservation, 5), default);
 
+        var orphanReservation = Guid.NewGuid();
+        await handler.HandleAsync(DriverFact("DriverReserved", tripId, 0, "driver-c", orphanReservation, 2), default);
         await using (var db = new TripDbContext(Options()))
         {
             var saved = (await new TripRepository(db).GetAsync(tripId))!;
@@ -204,11 +207,15 @@ public sealed class TripCrossMemberEventContractTests(TripPostgresFixture fixtur
             Assert.Equal(newerReservation, saved.ReservationId);
             Assert.Equal("driver-b", saved.AssignedDriverId);
             Assert.Equal(4, saved.Version);
+            var orphan = await db.CleanupIntents.SingleAsync(x => x.TripId == tripId &&
+                x.Kind == "ReleaseReservation" && x.Identity == orphanReservation.ToString("D"));
+            Assert.Equal("driver-c", orphan.DriverId);
+            Assert.Equal(0, orphan.MatchingRound);
             await new CancelTripHandler(Options()).HandleAsync(tripId, saved.RiderId, saved.Version);
         }
 
         await handler.HandleAsync(
-            DriverFact("DriverReservationReleased", tripId, 0, "driver-b", newerReservation, 6), default);
+            DriverFact("DriverReservationReleased", tripId, 1, "driver-b", newerReservation, 6), default);
         await using var terminal = new TripDbContext(Options());
         var final = (await new TripRepository(terminal).GetAsync(tripId))!;
         Assert.Equal(TripState.Cancelled, final.State);
@@ -264,6 +271,58 @@ public sealed class TripCrossMemberEventContractTests(TripPostgresFixture fixtur
         await new TripMessageHandler(Options()).HandleAsync(message, default);
         await using var verify = new TripDbContext(Options());
         Assert.Equal(TripState.MatchFailed, (await new TripRepository(verify).GetAsync(tripId))!.State);
+    }
+
+    [Fact]
+    public async Task PreAcceptanceReleaseOpensCanonicalNextRoundAndStagesOneOrdinaryRequest()
+    {
+        var (tripId, _) = await SeedAsync();
+        var handler = new TripMessageHandler(Options());
+        var released = Guid.NewGuid();
+        await handler.HandleAsync(DriverFact("DriverReserved", tripId, 0, "driver-a", released, 2), default);
+        var release = DriverFact("DriverReservationReleased", tripId, 0, "driver-a", released, 3);
+        await handler.HandleAsync(release, default);
+
+        await using var db = new TripDbContext(Options());
+        var saved = (await new TripRepository(db).GetAsync(tripId))!;
+        Assert.Equal(TripState.Matching, saved.State);
+        Assert.Equal(1, saved.MatchingRound);
+        Assert.Null(saved.AssignedDriverId);
+        Assert.Null(saved.ReservationId);
+
+        var rows = await db.Outbox.Where(x => x.AggregateId == tripId && x.MessageType == "RideRequested").ToListAsync();
+        var staged = Assert.Single(rows);
+        Assert.Equal("ride.requested", staged.RoutingKey);
+        Assert.Equal(saved.Version, staged.AggregateVersion);
+        using (var payload = JsonDocument.Parse(staged.Payload))
+        {
+            Assert.Equal(1, payload.RootElement.GetProperty("matchingRound").GetInt32());
+            Assert.Equal(released, payload.RootElement.GetProperty("sourceReservationId").GetGuid());
+        }
+
+        // A new transport identity replaying the same conclusive release cannot
+        // manufacture a second admission.
+        await handler.HandleAsync(DriverFact("DriverReservationReleased", tripId, 0,
+            "driver-a", released, 3, Guid.NewGuid()), default);
+        await using (var replay = new TripDbContext(Options()))
+            Assert.Single(await replay.Outbox.Where(x => x.AggregateId == tripId &&
+                x.MessageType == "RideRequested").ToListAsync());
+
+        var newer = Guid.NewGuid();
+        await handler.HandleAsync(DriverFact("DriverReserved", tripId, 1, "driver-b", newer, 4), default);
+        await using var assigned = new TripDbContext(Options());
+        var current = (await new TripRepository(assigned).GetAsync(tripId))!;
+        Assert.Equal(TripState.DriverReserved, current.State);
+        Assert.Equal(1, current.MatchingRound);
+        Assert.Equal(newer, current.ReservationId);
+
+        // The superseded round's release cannot clear the newer assignment.
+        await handler.HandleAsync(DriverFact("DriverReservationReleased", tripId, 0,
+            "driver-a", released, 5, Guid.NewGuid()), default);
+        await using var fenced = new TripDbContext(Options());
+        var after = (await new TripRepository(fenced).GetAsync(tripId))!;
+        Assert.Equal(TripState.DriverReserved, after.State);
+        Assert.Equal(newer, after.ReservationId);
     }
 
     [Fact]

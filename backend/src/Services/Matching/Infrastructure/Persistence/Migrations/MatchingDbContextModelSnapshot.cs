@@ -98,6 +98,42 @@ namespace Matching.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingCancellationRecord", b =>
+                {
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<int>("MatchingRound")
+                        .HasColumnType("integer")
+                        .HasColumnName("matching_round");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<long>("SourceVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("source_version");
+
+                    b.HasKey("TripId", "MatchingRound");
+
+                    b.ToTable("matching_cancellations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_matching_cancellations_source", "matching_round >= 0 AND source_version >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Matching.Infrastructure.Persistence.MatchingInputRecord", b =>
                 {
                     b.Property<Guid>("TripId")
@@ -213,8 +249,7 @@ namespace Matching.Infrastructure.Persistence.Migrations
 
                     b.HasKey("MessageId");
 
-                    b.HasIndex("TripId", "MatchingRound")
-                        .IsUnique();
+                    b.HasIndex("TripId", "MatchingRound");
 
                     b.HasIndex("DeliveryState", "NextAttemptAt", "LeaseExpiresAt");
 
@@ -364,11 +399,11 @@ namespace Matching.Infrastructure.Persistence.Migrations
 
                     b.ToTable("matching_rounds", null, t =>
                         {
-                            t.HasCheckConstraint("CK_matching_rounds_result", "(status = 'PROCESSING' AND result_identity IS NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'NO_DRIVER' AND current_stage = 2 AND result_identity IS NOT NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'RESERVED' AND result_identity IS NOT NULL AND winning_reservation_id IS NOT NULL AND selected_driver_id IS NOT NULL)");
+                            t.HasCheckConstraint("CK_matching_rounds_result", "(status = 'PROCESSING' AND result_identity IS NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'NO_DRIVER' AND current_stage = 2 AND result_identity IS NOT NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'RESERVED' AND result_identity IS NOT NULL AND winning_reservation_id IS NOT NULL AND selected_driver_id IS NOT NULL) OR (progressive AND status = 'CANCELLED' AND result_identity IS NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL)");
 
                             t.HasCheckConstraint("CK_matching_rounds_round_nonnegative", "matching_round >= 0");
 
-                            t.HasCheckConstraint("CK_matching_rounds_status_w5", "status IN ('PROCESSING', 'RESERVED', 'NO_DRIVER')");
+                            t.HasCheckConstraint("CK_matching_rounds_status_w5", "status IN ('PROCESSING', 'RESERVED', 'NO_DRIVER', 'CANCELLED')");
 
                             t.HasCheckConstraint("CK_matching_rounds_workflow", "current_stage BETWEEN -1 AND 2 AND workflow_revision >= 0 AND (progressive OR (status = 'PROCESSING' AND current_stage = -1))");
                         });

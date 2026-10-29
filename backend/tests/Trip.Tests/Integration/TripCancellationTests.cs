@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Trip.Application;
@@ -66,6 +67,33 @@ public sealed class TripCancellationTests(TripPostgresFixture fixture)
         if (phase > 0) Assert.Contains(intents, x => x.Kind == "ReleaseReservation" &&
             x.Identity == trip.ReservationId!.Value.ToString("D") && x.DriverId == trip.AssignedDriverId);
         if (phase == 3) Assert.Contains(intents, x => x.Kind == "VoidAuthorization" && x.Identity == trip.PaymentOperationKey);
+    }
+
+    [Theory]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)] [InlineData(3)]
+    public async Task Cancellation_stages_matching_evidence_for_every_pre_start_state(int phase)
+    {
+        var trip = await Seed(phase);
+        var handler = new CancelTripHandler(Options);
+        Assert.Equal(CancelTripStatus.Cancelled,
+            (await handler.HandleAsync(trip.TripId, trip.RiderId, trip.Version)).Status);
+
+        await using var db = new TripDbContext(Options);
+        var rows = await db.Outbox.Where(x => x.AggregateId == trip.TripId &&
+            x.MessageType == "MatchingCancellationRequested").ToListAsync();
+        var row = Assert.Single(rows);
+        Assert.Equal("ride.matching-cancelled", row.RoutingKey);
+        Assert.Equal(trip.MatchingRound, 0);
+        Assert.True(row.AggregateVersion > trip.Version);
+        using var payload = JsonDocument.Parse(row.Payload);
+        Assert.Equal(trip.TripId, payload.RootElement.GetProperty("tripId").GetGuid());
+        Assert.Equal(0, payload.RootElement.GetProperty("matchingRound").GetInt32());
+        Assert.Equal("rider-cancelled", payload.RootElement.GetProperty("reason").GetString());
+
+        var replay = await handler.HandleAsync(trip.TripId, trip.RiderId, trip.Version);
+        Assert.Equal(CancelTripStatus.Cancelled, replay.Status);
+        Assert.Single(await db.Outbox.Where(x => x.AggregateId == trip.TripId &&
+            x.MessageType == "MatchingCancellationRequested").ToListAsync());
     }
 
     [Fact]

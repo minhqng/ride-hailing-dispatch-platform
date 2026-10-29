@@ -12,8 +12,9 @@ public sealed record MatchingProgress(Guid TripId, int MatchingRound, int StageN
     long WorkflowVersion, string RoundStatus, bool CancelRequested, Guid? ResultIdentity,
     IReadOnlyList<MatchingStageRecord> Stages, IReadOnlyList<MatchingAttemptRecord> Attempts)
 {
-    // Proposed A/B progress payload only. A winning reservation is Driver-owned.
-    public MatchingProgressed? ToProgressed() => StageNo < 0 || RoundStatus == MatchingRoundStatuses.Reserved ? null :
+    // Progress is informational only; a winning reservation stays Driver-owned.
+    // RESERVED reports Matching's conclusive stage outcome, never Trip truth.
+    public MatchingProgressed? ToProgressed() => StageNo < 0 || RoundStatus == MatchingRoundStatuses.Cancelled ? null :
         new(TripId, MatchingRound, $"S{StageNo}", Progress, WorkflowVersion);
 }
 public sealed record MatchingProgressed(Guid TripId, int MatchingRound, string Stage, string Status, long WorkflowVersion);
@@ -116,7 +117,14 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
             {
                 current.Stages[^1].Status = "EXHAUSTED";
                 current.Stages[^1].UpdatedAt = now;
+                MatchingProgressOutbox.Enqueue(db, tripId, round, stageNo - 1, "EXHAUSTED",
+                    current.Round.WorkflowRevision, now, current.Input.CorrelationId,
+                    current.Input.MessageId.ToString("D"));
+                current.Round.BumpWorkflowRevision(now);
             }
+            MatchingProgressOutbox.Enqueue(db, tripId, round, stageNo, "OPEN",
+                current.Round.WorkflowRevision, now, current.Input.CorrelationId,
+                current.Input.MessageId.ToString("D"));
             db.MatchingStages.Add(new MatchingStageRecord
             {
                 TripId = tripId, MatchingRound = round, StageNo = stageNo, StartOrdinal = start,
@@ -161,12 +169,15 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
             state.Round.CompleteWithoutDriver(resultId, now);
             state.Stages[^1].Status = "EXHAUSTED";
             state.Stages[^1].UpdatedAt = now;
+            MatchingProgressOutbox.Enqueue(db, tripId, round, 2, "EXHAUSTED",
+                state.Round.WorkflowRevision, now, state.Input.CorrelationId,
+                state.Input.MessageId.ToString("D"));
             var envelope = new MessageEnvelopeV1<MatchingFailed>(resultId, "MatchingFailed", 1, now,
                 state.Input.CorrelationId, state.Input.MessageId.ToString("D"), tripId.ToString("D"),
                 state.Round.WorkflowRevision, new(tripId, round, resultId, state.Round.WorkflowRevision));
             db.MatchingOutbox.Add(new MatchingOutboxRecord
             {
-                MessageId = resultId, TripId = tripId, MatchingRound = round,
+                MessageId = resultId, TripId = tripId, MatchingRound = round, MessageType = "MatchingFailed",
                 EnvelopeJson = JsonSerializer.Serialize(envelope), CreatedAt = now
             });
             await db.SaveChangesAsync(ct);
@@ -190,6 +201,87 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return new("CANCELLATION_OBSERVED", View(state));
+    }
+
+    /// <summary>
+    /// Consumes Trip-authored cancellation evidence. The flag is durable even
+    /// when an IN_FLIGHT/UNKNOWN attempt still owns reconciliation; only a
+    /// round with no remote uncertainty becomes terminal immediately.
+    /// </summary>
+    public async Task<StageOutcome> CancelFromTripAsync(Guid tripId, int round, long sourceVersion,
+        CancellationToken ct = default, Guid? messageId = null, string reason = "trip-cancelled")
+    {
+        if (tripId == Guid.Empty || round < 0 || sourceVersion < 1) return new("INVALID");
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 128) return new("INVALID");
+        await using var db = new MatchingDbContext(options);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // Intake takes the same per-Trip advisory lock before committing a new
+        // round. A cancellation that arrives first therefore leaves a durable
+        // tombstone intake must observe, and one that arrives after a committed
+        // round sees that round. No global ordering is assumed.
+        await RoundAdmission.SerializeAsync(db, tripId, ct);
+        // A concurrent intake may have inserted the round but not committed.
+        // A plain read does not wait on that insert; taking FOR UPDATE here
+        // while holding the advisory lock would deadlock against intake's
+        // later lock acquisition. Only lock a visible (committed) row.
+        if (await db.MatchingRounds.AsNoTracking().AnyAsync(x =>
+                x.TripId == tripId && x.MatchingRound == round, ct))
+            await MatchingAttemptClaimService.LockRoundAsync(db, tripId, round, ct);
+        var state = await LoadAsync(db, tripId, round, ct);
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (state is null)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO matching_cancellations
+                    (trip_id, matching_round, source_version, reason, message_id, received_at)
+                VALUES ({tripId}, {round}, {sourceVersion}, {reason}, {messageId ?? Guid.NewGuid()}, {now})
+                ON CONFLICT (trip_id, matching_round) DO UPDATE
+                SET source_version = GREATEST(matching_cancellations.source_version, EXCLUDED.source_version),
+                    reason = CASE WHEN EXCLUDED.source_version >= matching_cancellations.source_version
+                        THEN EXCLUDED.reason ELSE matching_cancellations.reason END,
+                    message_id = CASE WHEN EXCLUDED.source_version >= matching_cancellations.source_version
+                        THEN EXCLUDED.message_id ELSE matching_cancellations.message_id END,
+                    received_at = CASE WHEN EXCLUDED.source_version >= matching_cancellations.source_version
+                        THEN EXCLUDED.received_at ELSE matching_cancellations.received_at END
+                """, ct);
+            await tx.CommitAsync(ct);
+            return new("DEFERRED");
+        }
+        if (state.Round.Status != MatchingRoundStatuses.Processing) return new("TERMINAL", View(state));
+        if (sourceVersion <= state.Input.SourceVersion) return new("STALE_SOURCE_VERSION", View(state));
+
+        state.Round.ObserveCancellation(sourceVersion, now);
+        var active = state.Attempts.Any(a => a.Status is MatchingAttemptStatuses.InFlight or MatchingAttemptStatuses.Unknown);
+        if (!active) state.Round.Cancel(now);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new(active ? "AWAITING_RECONCILIATION" : "CANCELLED", View(state));
+    }
+
+    /// <summary>
+    /// Bounded restart-safe follow-up: once reconciliation has removed the
+    /// last remote uncertainty, a cancellation-requested round terminalizes
+    /// and leaves the recovery scan.
+    /// </summary>
+    public async Task<StageOutcome> FinalizeCancellationAsync(Guid tripId, int round,
+        CancellationToken ct = default)
+    {
+        if (tripId == Guid.Empty || round < 0) return new("INVALID");
+        await using var db = new MatchingDbContext(options);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await RoundAdmission.SerializeAsync(db, tripId, ct);
+        await MatchingAttemptClaimService.LockRoundAsync(db, tripId, round, ct);
+        var state = await LoadAsync(db, tripId, round, ct);
+        if (state is null) return new("INPUT_NOT_FOUND_OR_LEGACY");
+        if (state.Round.Status != MatchingRoundStatuses.Processing) return new("TERMINAL", View(state));
+        if (!state.Round.CancelRequested) return new("NOT_CANCELLED", View(state));
+        if (state.Attempts.Any(a => a.Status is MatchingAttemptStatuses.InFlight or MatchingAttemptStatuses.Unknown))
+            return new("AWAITING_RECONCILIATION", View(state));
+
+        state.Round.Cancel(clock.GetUtcNow().UtcDateTime);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new("CANCELLED", View(state));
     }
 
     private async Task<bool> PermittedAsync(Guid trip, int round, CancellationToken ct)

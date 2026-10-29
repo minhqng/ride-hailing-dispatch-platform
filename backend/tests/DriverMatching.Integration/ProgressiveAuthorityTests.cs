@@ -78,7 +78,7 @@ public sealed class ProgressiveAuthorityTests(ReservationReconciliationFixture f
         Assert.Equal(AttemptExecutionKind.Reserved, (await Execution(authority).StartAsync(trip, 8, 1)).Kind);
         var final = (await Workflow().InspectAsync(trip, 8))!;
         Assert.Equal("RESERVED", final.RoundStatus);
-        Assert.Null(final.ToProgressed());
+        Assert.Equal("RESERVED", final.ToProgressed()!.Status);
         Assert.Equal(1, final.StageNo);
         Assert.Equal("FENCED", (await Workflow().OpenStageAsync(trip, 8, 2)).Kind);
         await using var driver = new DriverDbContext(fixture.DriverOptions);
@@ -93,7 +93,9 @@ public sealed class ProgressiveAuthorityTests(ReservationReconciliationFixture f
         Assert.Equal(winner.ReservationId, round.WinningReservationId);
         Assert.Equal(next, round.SelectedDriverId);
         Assert.NotNull(round.ResultIdentity);
-        Assert.False(await matching.MatchingOutbox.AnyAsync(o => o.TripId == trip));
+        Assert.False(await matching.MatchingOutbox.AnyAsync(o => o.TripId == trip && o.MessageType == "MatchingFailed"));
+        Assert.Contains(await matching.MatchingOutbox.Where(o => o.TripId == trip).ToListAsync(),
+            o => o.MessageType == "MatchingProgressed" && o.EnvelopeJson.Contains("\"RESERVED\"", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -179,7 +181,9 @@ public sealed class ProgressiveAuthorityTests(ReservationReconciliationFixture f
         Assert.Equal("FENCED", (await Workflow().CompleteNoDriverAsync(trip, 8, s2.WorkflowVersion)).Kind);
         await using var db = new MatchingDbContext(fixture.MatchingOptions);
         Assert.Equal("RESERVED", (await db.MatchingRounds.SingleAsync(x => x.TripId == trip)).Status);
-        Assert.False(await db.MatchingOutbox.AnyAsync(x => x.TripId == trip));
+        Assert.False(await db.MatchingOutbox.AnyAsync(x => x.TripId == trip && x.MessageType == "MatchingFailed"));
+        Assert.Contains(await db.MatchingOutbox.Where(x => x.TripId == trip).ToListAsync(),
+            x => x.MessageType == "MatchingProgressed" && x.EnvelopeJson.Contains("\"RESERVED\"", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -208,7 +212,8 @@ public sealed class ProgressiveAuthorityTests(ReservationReconciliationFixture f
         Assert.Equal(terminal.ResultIdentity, replay.State.ResultIdentity);
         Assert.Empty(replay.State.Attempts);
         await using var db = new MatchingDbContext(fixture.MatchingOptions);
-        Assert.Single(await db.MatchingOutbox.Where(x => x.TripId == trip).ToListAsync());
+        Assert.Single(await db.MatchingOutbox.Where(x =>
+            x.TripId == trip && x.MessageType == "MatchingFailed").ToListAsync());
     }
 
     private sealed class DelayedDiscovery(ICandidateDiscoverySource source, TaskCompletionSource discovered, TaskCompletionSource release) : ICandidateDiscoverySource

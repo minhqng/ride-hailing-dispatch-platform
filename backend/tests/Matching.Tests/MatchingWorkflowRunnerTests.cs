@@ -141,7 +141,7 @@ public sealed class MatchingWorkflowRunnerTests(MatchingPostgresFixture pg, Matc
         Assert.Equal(2, state.StageNo);
         Assert.Equal(new[] { "EXHAUSTED", "EXHAUSTED", "EXHAUSTED" }, state.Stages.Select(s => s.Status));
         await using var db = new MatchingDbContext(Options);
-        var outbox = await db.MatchingOutbox.SingleAsync(x => x.TripId == trip);
+        var outbox = await db.MatchingOutbox.SingleAsync(x => x.TripId == trip && x.MessageType == "MatchingFailed");
         Assert.Equal("MatchingFailed", outbox.MessageType);
         Assert.Equal("PENDING", outbox.DeliveryState);
     }

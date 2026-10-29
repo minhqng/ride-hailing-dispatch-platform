@@ -122,7 +122,7 @@ public sealed class MatchingRoundPostgresTests
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(t => t, StringComparer.Ordinal)
                 .ToList();
-            Assert.Equal(["matching_attempts", "matching_inputs", "matching_outbox", "matching_receipts", "matching_rounds", "matching_stages"], tables);
+            Assert.Equal(["matching_attempts", "matching_cancellations", "matching_inputs", "matching_outbox", "matching_receipts", "matching_rounds", "matching_stages"], tables);
         }
 
         var tripId = Guid.NewGuid();

@@ -125,6 +125,9 @@ public sealed class RelayBrokerFixture : IAsyncLifetime
         var before = (await service.InspectAsync(trip, 4))!;
         Assert.Equal("NO_DRIVER", (await service.CompleteNoDriverAsync(trip, 4, before.WorkflowVersion)).State!.RoundStatus);
         await using var db = new M.MatchingDbContext(options);
+        // Relay transport fixtures exercise the immutable terminal intent;
+        // per-stage progress rows have their own focused coverage.
+        await db.MatchingOutbox.Where(x => x.MessageType == "MatchingProgressed").ExecuteDeleteAsync();
         return await db.MatchingOutbox.AsNoTracking().SingleAsync();
     }
 
