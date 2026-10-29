@@ -14,6 +14,10 @@ public static class TripReplacementEndpoints
         TripReplacementAuthorityService authority, CancellationToken ct)
     {
         var decision = await authority.CheckAsync(request, ct);
-        return Results.Json(decision);
+        // A structurally invalid command is the caller's permanent contract
+        // error; it must not look like a normal denial (200) to the consumer.
+        return decision.Reason == "invalid-replacement-request"
+            ? Results.BadRequest(decision)
+            : Results.Json(decision);
     }
 }

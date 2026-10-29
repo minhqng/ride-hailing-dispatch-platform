@@ -31,21 +31,39 @@ public sealed class RideRequestedIntakeService(
     public Task<IntakeOutcome> AcceptReplacementAsync(MessageEnvelopeV1<RideRequested> message,
         ReplacementRoundRequest request, CancellationToken ct = default) => AcceptAsync(message, request, ct);
 
-    private async Task<ReplacementRoundPermission?> PermissionAsync(ReplacementRoundRequest request, CancellationToken ct)
+    private sealed record ReplacementCheck(ReplacementAuthorityState State,
+        ReplacementRoundPermission? Permission, string Reason);
+
+    private async Task<ReplacementCheck> PermissionAsync(ReplacementRoundRequest request, CancellationToken ct)
     {
-        if (replacementAuthority is null || cleanupObserver is null) return null;
+        if (replacementAuthority is null || cleanupObserver is null)
+            return new(ReplacementAuthorityState.Denied, null, "replacement-authority-not-configured");
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         budget.CancelAfter(TimeSpan.FromSeconds(5));
         try
         {
-            var permission = await replacementAuthority.CheckAsync(request, budget.Token).WaitAsync(budget.Token);
-            if (permission?.Request != request || permission.Cleanup.Identity != request.SupersededAttempt) return null;
-            var observed = await cleanupObserver.ObserveAsync(request.SupersededAttempt, budget.Token);
-            return observed == permission.Cleanup ? permission : null;
+            var authority = await replacementAuthority.CheckAsync(request, budget.Token).WaitAsync(budget.Token);
+            if (authority.State == ReplacementAuthorityState.Unavailable)
+                return new(ReplacementAuthorityState.Unavailable, null, "replacement-authority-unavailable");
+            if (authority.State != ReplacementAuthorityState.Granted ||
+                authority.Permission?.Request != request)
+                return new(ReplacementAuthorityState.Denied, null, "replacement-permission-denied");
+            var cleanup = await cleanupObserver.ObserveStateAsync(request.SupersededAttempt, budget.Token);
+            if (cleanup.State == ReplacementEvidenceState.Unavailable)
+                return new(ReplacementAuthorityState.Unavailable, null, "replacement-cleanup-unavailable");
+            if (cleanup.State != ReplacementEvidenceState.Observed ||
+                cleanup.Observation != authority.Permission.Cleanup)
+                return new(ReplacementAuthorityState.Denied, null, "replacement-cleanup-mismatch");
+            return new(ReplacementAuthorityState.Granted, authority.Permission, "replacement-granted");
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; }
-        catch (TimeoutException) { return null; }
-        catch (HttpRequestException) { return null; }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        { return new(ReplacementAuthorityState.Unavailable, null, "replacement-authority-timeout"); }
+        catch (TimeoutException)
+        { return new(ReplacementAuthorityState.Unavailable, null, "replacement-authority-timeout"); }
+        catch (HttpRequestException)
+        { return new(ReplacementAuthorityState.Unavailable, null, "replacement-authority-transport"); }
+        catch (JsonException)
+        { return new(ReplacementAuthorityState.Denied, null, "replacement-authority-malformed-reply"); }
     }
 
     public Task<IntakeOutcome> AcceptAsync(MessageEnvelopeV1<RideRequested> message, CancellationToken ct = default) =>
@@ -117,8 +135,12 @@ public sealed class RideRequestedIntakeService(
             }
             else
             {
-                permission = await PermissionAsync(request, ct);
-                if (permission is null) return new(IntakeKind.Conflict, "replacement-permission-unconfirmed");
+                var check = await PermissionAsync(request, ct);
+                if (check.State == ReplacementAuthorityState.Unavailable)
+                    return new(IntakeKind.AcceptanceUnknown, check.Reason);
+                if (check.State != ReplacementAuthorityState.Granted || check.Permission is null)
+                    return new(IntakeKind.Conflict, check.Reason);
+                permission = check.Permission;
             }
         }
         var admissionJson = permission is null ? null : JsonSerializer.Serialize(permission);

@@ -190,6 +190,13 @@ validator configuration and provision `ServiceIdentity:TripServiceSubject` expli
 by Trip. HTTPS is mandatory outside Development; redirects are disabled. No credentials or
 issuer are built in. Mobile JWT session claims must match the server-owned Driver grant.
 
+`GET /internal/driver/reservations/{reservationId}` is a read-only exact-reservation
+evidence route used by Trip/Matching replacement authority. It accepts only the
+configured `ServiceIdentity:TripServiceSubject` or `ServiceIdentity:MatchingServiceSubject`
+under the matching service role, or the Development test principal; it never mutates
+a reservation and never mints an identity. Both subjects are required for their
+respective callers and a missing/blank subject leaves that caller default-denied.
+
 [DriverFactRelay](Messaging/DriverFactRelay.cs) reuses existing durable claims, eligibility and
 fenced settlement for DriverReserved/Accepted/ReservationReleased on the canonical event exchange.
 It preserves MessageId under crash/republication, limits publication time, retains unknown leases

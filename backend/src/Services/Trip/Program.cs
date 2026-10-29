@@ -106,6 +106,23 @@ if (messagingEnabled)
     builder.Services.AddSingleton<TripMessageWorker>();
     builder.Services.AddHostedService(sp => sp.GetRequiredService<TripMessageWorker>());
 }
+// Replacement transport is default-deny. When explicitly enabled, every
+// required dependency must fail deployment at startup, never on the first
+// message: the Matching subject, Driver readback URL/token and Trip database.
+var replacementEnabled = builder.Configuration.GetValue<bool>("ReplacementTransport:Enabled");
+if (replacementEnabled)
+{
+    if (string.IsNullOrWhiteSpace(tripConnection))
+        throw new InvalidOperationException(
+            "ReplacementTransport:Enabled requires ConnectionStrings:TripDatabase.");
+    if (string.IsNullOrWhiteSpace(builder.Configuration["DriverReplacementEvidence:BaseUrl"]) ||
+        string.IsNullOrWhiteSpace(builder.Configuration["DriverReplacementEvidence:BearerToken"]))
+        throw new InvalidOperationException(
+            "ReplacementTransport:Enabled requires DriverReplacementEvidence:BaseUrl and DriverReplacementEvidence:BearerToken.");
+    if (string.IsNullOrWhiteSpace(builder.Configuration["ServiceIdentity:MatchingServiceSubject"]))
+        throw new InvalidOperationException(
+            "ReplacementTransport:Enabled requires ServiceIdentity:MatchingServiceSubject.");
+}
 var app = builder.Build();
 
 // Explicit, opt-in deployment migration step. Trip's message worker also
@@ -131,7 +148,7 @@ app.MapDriverRideEndpoints();
 // Both sides must be explicitly enabled: Matching installs the consumer and
 // authority adapter; Trip exposes the precheck. The durable admission is
 // still written on rescue, so enabling later only affects new commands.
-if (builder.Configuration.GetValue<bool>("ReplacementTransport:Enabled"))
+if (replacementEnabled)
     app.MapTripReplacementEndpoints();
 
 app.Run();

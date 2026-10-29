@@ -321,8 +321,8 @@ public sealed class RescueMatchingTests(MatchingPostgresFixture pg)
 
     private sealed class ReplacementAuthority(ReplacementRoundPermission permission) : ITripReplacementAuthority
     {
-        public Task<ReplacementRoundPermission?> CheckAsync(ReplacementRoundRequest request, CancellationToken ct) =>
-            Task.FromResult<ReplacementRoundPermission?>(permission);
+        public Task<ReplacementAuthorityCheck> CheckAsync(ReplacementRoundRequest request, CancellationToken ct) =>
+            Task.FromResult(ReplacementAuthorityCheck.Grant(permission));
     }
 
     private sealed class ReleasedAuthority(ExactReleaseObservation proof) : IDriverReservationAuthority

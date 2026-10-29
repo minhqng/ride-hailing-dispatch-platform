@@ -181,6 +181,23 @@ public sealed class TripReplacementAuthorityTests(TripPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Replacement_reservation_revokes_the_admission()
+    {
+        var (tripId, _, _, _) = await RescuedAsync();
+        var current = await LoadAsync(tripId);
+
+        var outcome = await new RecordDriverReservationHandler(Options).HandleAsync(
+            new RecordDriverReservationCommand(tripId, "driver-replacement-b", Guid.NewGuid(), 1,
+                current.Version), default);
+        Assert.Equal(RecordDriverReservationStatus.Applied, outcome.Status);
+
+        await using var db = new TripDbContext(Options);
+        var admission = await db.ReplacementAdmissions.AsNoTracking().SingleAsync(x => x.TripId == tripId);
+        Assert.NotNull(admission.RevokedAt);
+        Assert.Equal("replacement-reserved", admission.RevokedReason);
+    }
+
+    [Fact]
     public async Task Unconfirmed_release_or_assignment_window_cannot_authorize()
     {
         var (tripId, _, lineage, _) = await RescuedAsync();
