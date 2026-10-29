@@ -36,6 +36,13 @@ public sealed class FailureRouter : IAsyncDisposable
         return value switch { int n when n > 0 => n, long n when n > 0 && n <= int.MaxValue => (int)n,
             _ => int.MaxValue };
     }
+    // Bounded diagnostic reason; never splits a surrogate pair.
+    private static string Bounded(string reason)
+    {
+        var length = Math.Min(reason.Length, 64);
+        if (length > 0 && char.IsHighSurrogate(reason[length - 1])) length--;
+        return reason[..length];
+    }
     public async Task<FailureAction> TransferAsync(string sourceQueue, ReadOnlyMemory<byte> body,
         IReadOnlyBasicProperties properties, FailureMetadata failure, CancellationToken cancellationToken = default)
     {
@@ -56,8 +63,7 @@ public sealed class FailureRouter : IAsyncDisposable
             ["rh-message-id"] = failure.MessageId
         };
         if (!string.IsNullOrWhiteSpace(failure.Reason))
-            headers["rh-failure-reason"] = failure.Reason.Length > 64
-                ? failure.Reason[..64] : failure.Reason;
+            headers["rh-failure-reason"] = Bounded(failure.Reason);
         foreach (var name in new[] { TraceContextHeaders.TraceParent, TraceContextHeaders.TraceState })
             if (properties.Headers?.TryGetValue(name, out var value) == true) headers[name] = value;
         var outgoing = new BasicProperties { Persistent = true, ContentType = "application/json",

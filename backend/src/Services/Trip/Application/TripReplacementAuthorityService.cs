@@ -17,7 +17,7 @@ public sealed record TripReplacementDecision(bool Permitted, TripReplacementPerm
     string? Reason, bool Retryable = false);
 
 public sealed record DriverReplacementEvidence(string Kind, string? DriverId, Guid? TripId,
-    Guid? ReservationId, DateTime? ReleasedAt, string? Reason);
+    Guid? ReservationId, DateTimeOffset? ReleasedAt, string? Reason);
 
 public interface IDriverReplacementEvidence
 {
@@ -39,15 +39,19 @@ public sealed class HttpDriverReplacementEvidence(IHttpClientFactory clients, IC
     public async Task<DriverReplacementEvidence> QueryAsync(TripReplacementAttempt identity, CancellationToken ct)
     {
         if (!Configured) return new("Unavailable", null, null, null, null, "driver-evidence-not-configured");
+        // Bound this hop so a hung Driver surfaces as a retryable Trip answer
+        // instead of being aborted only by Matching's outer budget.
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(TimeSpan.FromSeconds(3));
         try
         {
             using var response = await clients.CreateClient("DriverReplacementEvidence").GetAsync(
                 $"/internal/driver/reservations/{identity.ReservationId:D}" +
-                $"?driverId={Uri.EscapeDataString(identity.DriverId)}&tripId={identity.TripId:D}", ct);
+                $"?driverId={Uri.EscapeDataString(identity.DriverId)}&tripId={identity.TripId:D}", budget.Token);
             if (!response.IsSuccessStatusCode)
                 return new("Unavailable", null, null, null, null, $"driver-evidence-http-{(int)response.StatusCode}");
             var reply = await response.Content.ReadFromJsonAsync<DriverReservationEvidenceReply>(
-                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web), ct);
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web), budget.Token);
             return reply is null
                 ? new("Unavailable", null, null, null, null, "driver-evidence-empty")
                 : new(reply.Kind, reply.DriverId, reply.TripId, reply.ReservationId, reply.ReleasedAt, reply.Reason);
@@ -58,10 +62,12 @@ public sealed class HttpDriverReplacementEvidence(IHttpClientFactory clients, IC
         { return new("Unavailable", null, null, null, null, "driver-evidence-transport"); }
         catch (System.Text.Json.JsonException)
         { return new("Unavailable", null, null, null, null, "driver-evidence-malformed"); }
+        catch (NotSupportedException)
+        { return new("Unavailable", null, null, null, null, "driver-evidence-malformed"); }
     }
 
     private sealed record DriverReservationEvidenceReply(string Kind, string? DriverId = null,
-        Guid? TripId = null, Guid? ReservationId = null, DateTime? ReleasedAt = null, string? Reason = null);
+        Guid? TripId = null, Guid? ReservationId = null, DateTimeOffset? ReleasedAt = null, string? Reason = null);
 }
 
 /// <summary>
@@ -122,7 +128,9 @@ public sealed class TripReplacementAuthorityService(DbContextOptions<TripDbConte
             evidence.ReleasedAt is not { } releasedAt || releasedAt == default)
             return Denied(evidence.Reason ?? "driver-release-not-exact");
 
-        return new(true, new(request, new(old, DateTime.SpecifyKind(releasedAt, DateTimeKind.Utc))), null);
+        // Driver's timestamptz is exact to the instant; normalize any explicit
+        // offset to UTC instead of relabeling an ambiguous local value.
+        return new(true, new(request, new(old, releasedAt.UtcDateTime)), null);
     }
 
     private static TripReplacementDecision Denied(string reason) => new(false, null, reason);

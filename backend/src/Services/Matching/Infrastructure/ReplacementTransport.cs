@@ -26,9 +26,14 @@ public sealed class HttpTripReplacementAuthority(IHttpClientFactory clients) : I
         {
             var reply = await response.Content.ReadFromJsonAsync<TripReplacementAuthorityReply>(Json, ct);
             if (reply is null) return ReplacementAuthorityCheck.Unavailable;
-            return reply is { Permitted: true, Permission: not null } && reply.Permission.Request == request
-                ? ReplacementAuthorityCheck.Grant(reply.Permission)
-                : ReplacementAuthorityCheck.Denied;
+            // A success status that claims permission must echo this exact
+            // request; anything else is a contract/transport anomaly, not a
+            // business denial, so it retries instead of dead-lettering.
+            if (reply.Permitted)
+                return reply.Permission is { } permission && permission.Request == request
+                    ? ReplacementAuthorityCheck.Grant(permission)
+                    : ReplacementAuthorityCheck.Unavailable;
+            return ReplacementAuthorityCheck.Denied;
         }
         catch (JsonException)
         {
@@ -51,42 +56,53 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients) :
 
     public async Task<ReservationQueryReply> QueryAsync(ClaimedAttempt identity, CancellationToken ct)
     {
-        using var response = await clients.CreateClient("DriverReservationAuthority").GetAsync(
-            $"/internal/driver/reservations/{identity.ReservationId:D}" +
-            $"?driverId={Uri.EscapeDataString(identity.DriverId)}&tripId={identity.TripId:D}", ct);
-        if (response.StatusCode == HttpStatusCode.BadRequest)
-            return new ReservationQueryReply.ValidationFailure("driver-evidence-validation-failure");
-        if (!response.IsSuccessStatusCode)
-            return new ReservationQueryReply.DependencyUnavailable(
-                $"degraded:driver-evidence-http-{(int)response.StatusCode}");
-        var reply = await response.Content.ReadFromJsonAsync<DriverEvidenceReply>(Json, ct);
-        if (reply is null) return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-empty");
-        return reply.Kind switch
+        try
         {
-            "DefinitivelyRejected" when reply.DriverId is { } d && reply.TripId is { } t =>
-                new ReservationQueryReply.DefinitivelyRejected(d, t, reply.ReservationId, reply.Version ?? 0,
-                    reply.Reason ?? "rejected"),
-            "CurrentlyOwned" when reply.DriverId is { } d && reply.TripId is { } t =>
-                new ReservationQueryReply.CurrentlyOwned(d, t, reply.ReservationId, reply.Version ?? 0),
-            "HistoricallyReleased" when reply.DriverId is { } d && reply.TripId is { } t &&
-                reply.ReleasedAt is { } releasedAt =>
-                new ReservationQueryReply.HistoricallyReleased(d, t, reply.ReservationId, releasedAt),
-            "HistoricallyCompleted" when reply.DriverId is { } d && reply.TripId is { } t &&
-                reply.CompletedAt is { } completedAt =>
-                new ReservationQueryReply.HistoricallyCompleted(d, t, reply.ReservationId, completedAt),
-            "CurrentlyOwnedByOther" when reply.DriverId is { } d =>
-                new ReservationQueryReply.CurrentlyOwnedByOther(d, reply.Status ?? "UNKNOWN",
-                    reply.CurrentReservationId, reply.CurrentTripId),
-            "NotObserved" when reply.DriverId is { } d && reply.TripId is { } t =>
-                new ReservationQueryReply.NotObserved(d, t, reply.ReservationId),
-            "ContradictoryIdentity" => new ReservationQueryReply.ContradictoryIdentity(
-                reply.Reason ?? "contradictory-identity"),
-            "ValidationFailure" => new ReservationQueryReply.ValidationFailure(
-                reply.Reason ?? "validation-failure"),
-            "DependencyUnavailable" => new ReservationQueryReply.DependencyUnavailable(
-                reply.Reason ?? "degraded:driver-db-unavailable"),
-            _ => new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-unknown-shape"),
-        };
+            using var response = await clients.CreateClient("DriverReservationAuthority").GetAsync(
+                $"/internal/driver/reservations/{identity.ReservationId:D}" +
+                $"?driverId={Uri.EscapeDataString(identity.DriverId)}&tripId={identity.TripId:D}", ct);
+            if (response.StatusCode == HttpStatusCode.BadRequest)
+                return new ReservationQueryReply.ValidationFailure("driver-evidence-validation-failure");
+            if (!response.IsSuccessStatusCode)
+                return new ReservationQueryReply.DependencyUnavailable(
+                    $"degraded:driver-evidence-http-{(int)response.StatusCode}");
+            var reply = await response.Content.ReadFromJsonAsync<DriverEvidenceReply>(Json, ct);
+            if (reply is null) return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-empty");
+            return reply.Kind switch
+            {
+                "DefinitivelyRejected" when reply.DriverId is { } d && reply.TripId is { } t =>
+                    new ReservationQueryReply.DefinitivelyRejected(d, t, reply.ReservationId, reply.Version ?? 0,
+                        reply.Reason ?? "rejected"),
+                "CurrentlyOwned" when reply.DriverId is { } d && reply.TripId is { } t =>
+                    new ReservationQueryReply.CurrentlyOwned(d, t, reply.ReservationId, reply.Version ?? 0),
+                "HistoricallyReleased" when reply.DriverId is { } d && reply.TripId is { } t &&
+                    reply.ReleasedAt is { } releasedAt =>
+                    new ReservationQueryReply.HistoricallyReleased(d, t, reply.ReservationId, releasedAt),
+                "HistoricallyCompleted" when reply.DriverId is { } d && reply.TripId is { } t &&
+                    reply.CompletedAt is { } completedAt =>
+                    new ReservationQueryReply.HistoricallyCompleted(d, t, reply.ReservationId, completedAt),
+                "CurrentlyOwnedByOther" when reply.DriverId is { } d =>
+                    new ReservationQueryReply.CurrentlyOwnedByOther(d, reply.Status ?? "UNKNOWN",
+                        reply.CurrentReservationId, reply.CurrentTripId),
+                "NotObserved" when reply.DriverId is { } d && reply.TripId is { } t =>
+                    new ReservationQueryReply.NotObserved(d, t, reply.ReservationId),
+                "ContradictoryIdentity" => new ReservationQueryReply.ContradictoryIdentity(
+                    reply.Reason ?? "contradictory-identity"),
+                "ValidationFailure" => new ReservationQueryReply.ValidationFailure(
+                    reply.Reason ?? "validation-failure"),
+                "DependencyUnavailable" => new ReservationQueryReply.DependencyUnavailable(
+                    reply.Reason ?? "degraded:driver-db-unavailable"),
+                _ => new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-unknown-shape"),
+            };
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        { return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-timeout"); }
+        catch (HttpRequestException)
+        { return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-transport"); }
+        catch (JsonException)
+        { return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-malformed"); }
+        catch (NotSupportedException)
+        { return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-malformed"); }
     }
 
     public Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken ct)

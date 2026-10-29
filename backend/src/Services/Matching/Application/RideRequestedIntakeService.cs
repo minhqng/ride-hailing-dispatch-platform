@@ -63,7 +63,7 @@ public sealed class RideRequestedIntakeService(
         catch (HttpRequestException)
         { return new(ReplacementAuthorityState.Unavailable, null, "replacement-authority-transport"); }
         catch (JsonException)
-        { return new(ReplacementAuthorityState.Denied, null, "replacement-authority-malformed-reply"); }
+        { return new(ReplacementAuthorityState.Unavailable, null, "replacement-authority-malformed-reply"); }
     }
 
     public Task<IntakeOutcome> AcceptAsync(MessageEnvelopeV1<RideRequested> message, CancellationToken ct = default) =>
