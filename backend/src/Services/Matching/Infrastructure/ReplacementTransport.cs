@@ -25,15 +25,17 @@ public sealed class HttpTripReplacementAuthority(IHttpClientFactory clients) : I
         try
         {
             var reply = await response.Content.ReadFromJsonAsync<TripReplacementAuthorityReply>(Json, ct);
-            if (reply is null) return ReplacementAuthorityCheck.Unavailable;
+            if (reply?.Permitted is not { } permitted)
+                return ReplacementAuthorityCheck.Unavailable;
+            if (!permitted) return ReplacementAuthorityCheck.Denied;
             // A success status that claims permission must echo this exact
-            // request; anything else is a contract/transport anomaly, not a
-            // business denial, so it retries instead of dead-lettering.
-            if (reply.Permitted)
-                return reply.Permission is { } permission && permission.Request == request
-                    ? ReplacementAuthorityCheck.Grant(permission)
-                    : ReplacementAuthorityCheck.Unavailable;
-            return ReplacementAuthorityCheck.Denied;
+            // request with complete cleanup evidence; anything else is a
+            // contract/transport anomaly, not a business denial, so it retries
+            // instead of dead-lettering.
+            return reply.Permission is { Cleanup: not null } permission &&
+                permission.Request == request
+                ? ReplacementAuthorityCheck.Grant(permission)
+                : ReplacementAuthorityCheck.Unavailable;
         }
         catch (JsonException)
         {
@@ -41,7 +43,7 @@ public sealed class HttpTripReplacementAuthority(IHttpClientFactory clients) : I
         }
     }
 
-    private sealed record TripReplacementAuthorityReply(bool Permitted,
+    private sealed record TripReplacementAuthorityReply(bool? Permitted,
         ReplacementRoundPermission? Permission, string? Reason);
 }
 
@@ -77,10 +79,10 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients) :
                     new ReservationQueryReply.CurrentlyOwned(d, t, reply.ReservationId, reply.Version ?? 0),
                 "HistoricallyReleased" when reply.DriverId is { } d && reply.TripId is { } t &&
                     reply.ReleasedAt is { } releasedAt =>
-                    new ReservationQueryReply.HistoricallyReleased(d, t, reply.ReservationId, releasedAt),
+                    new ReservationQueryReply.HistoricallyReleased(d, t, reply.ReservationId, releasedAt.UtcDateTime),
                 "HistoricallyCompleted" when reply.DriverId is { } d && reply.TripId is { } t &&
                     reply.CompletedAt is { } completedAt =>
-                    new ReservationQueryReply.HistoricallyCompleted(d, t, reply.ReservationId, completedAt),
+                    new ReservationQueryReply.HistoricallyCompleted(d, t, reply.ReservationId, completedAt.UtcDateTime),
                 "CurrentlyOwnedByOther" when reply.DriverId is { } d =>
                     new ReservationQueryReply.CurrentlyOwnedByOther(d, reply.Status ?? "UNKNOWN",
                         reply.CurrentReservationId, reply.CurrentTripId),
@@ -113,7 +115,7 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients) :
     }
 
     private sealed record DriverEvidenceReply(string Kind, string? DriverId, Guid? TripId,
-        Guid ReservationId, int? Version = null, DateTime? ReleasedAt = null, DateTime? CompletedAt = null,
-        string? Status = null, Guid? CurrentReservationId = null, Guid? CurrentTripId = null,
-        string? Reason = null);
+        Guid ReservationId, int? Version = null, DateTimeOffset? ReleasedAt = null,
+        DateTimeOffset? CompletedAt = null, string? Status = null,
+        Guid? CurrentReservationId = null, Guid? CurrentTripId = null, string? Reason = null);
 }

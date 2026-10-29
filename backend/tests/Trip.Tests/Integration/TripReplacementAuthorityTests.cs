@@ -232,6 +232,50 @@ public sealed class TripReplacementAuthorityTests(TripPostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Explicit_offset_release_is_normalized_to_the_exact_utc_instant()
+    {
+        var (tripId, _, lineage, _) = await RescuedAsync();
+        await using var db = new TripDbContext(Options);
+        var admission = await db.ReplacementAdmissions.AsNoTracking().SingleAsync(x => x.TripId == tripId);
+        var old = new TripReplacementAttempt(tripId, 0, 0, lineage.DriverId, lineage.Reservation, 1);
+        var request = new TripReplacementRequest(old, 1, admission.SourceOperationId, admission.TripVersion);
+        var offset = new DateTimeOffset(2026, 10, 25, 7, 5, 0, TimeSpan.FromHours(7));
+
+        var granted = await new TripReplacementAuthorityService(Options,
+            new Evidence(new("HistoricallyReleased", lineage.DriverId, tripId, lineage.Reservation,
+                offset, null))).CheckAsync(request, default);
+
+        Assert.True(granted.Permitted);
+        Assert.Equal(new DateTime(2026, 10, 25, 0, 5, 0, DateTimeKind.Utc),
+            granted.Permission!.Cleanup.ReleasedAt);
+        Assert.Equal(DateTimeKind.Utc, granted.Permission.Cleanup.ReleasedAt.Kind);
+    }
+
+    [Theory]
+    [InlineData("RenamedContractKind", "driver-evidence-unknown-shape", true)]
+    [InlineData("HistoricallyReleased", "driver-evidence-missing-release", true)]
+    [InlineData("CurrentlyOwned", "driver-still-owns", false)]
+    public async Task Contract_drift_is_retryable_while_coherent_contradiction_is_denied(
+        string kind, string reason, bool retryable)
+    {
+        var (tripId, _, lineage, _) = await RescuedAsync();
+        await using var db = new TripDbContext(Options);
+        var admission = await db.ReplacementAdmissions.AsNoTracking().SingleAsync(x => x.TripId == tripId);
+        var old = new TripReplacementAttempt(tripId, 0, 0, lineage.DriverId, lineage.Reservation, 1);
+        var request = new TripReplacementRequest(old, 1, admission.SourceOperationId, admission.TripVersion);
+        var releasedAt = kind == "HistoricallyReleased" ? (DateTimeOffset?)null
+            : new DateTimeOffset(2026, 10, 25, 0, 5, 0, TimeSpan.Zero);
+
+        var decision = await new TripReplacementAuthorityService(Options,
+            new Evidence(new(kind, lineage.DriverId, tripId, lineage.Reservation, releasedAt, reason)))
+            .CheckAsync(request, default);
+
+        Assert.False(decision.Permitted);
+        Assert.Equal(retryable, decision.Retryable);
+        Assert.Equal(reason, decision.Reason);
+    }
+
+    [Fact]
     public async Task Driver_dependency_unavailability_is_retryable_and_maps_to_503()
     {
         var (tripId, _, lineage, _) = await RescuedAsync();

@@ -283,10 +283,37 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
 
         // Claimed permission that does not echo this exact request is an
         // anomaly, not a business denial.
+        var otherRequest = request with { NewMatchingRound = request.NewMatchingRound + 1 };
         var inconsistent = new HttpTripReplacementAuthority(new StubFactory(new StubHandler(_ =>
-            Task.FromResult(Json(new { permitted = true, permission = (object?)null, reason = (string?)null })))));
+            Task.FromResult(Json(new
+            {
+                permitted = true,
+                permission = new ReplacementRoundPermission(otherRequest,
+                    new ExactReleaseObservation(otherRequest.SupersededAttempt, T0.UtcDateTime)),
+                reason = (string?)null
+            })))));
         Assert.Equal(ReplacementAuthorityState.Unavailable,
             (await inconsistent.CheckAsync(request, default)).State);
+
+        // A success status that claims permission but carries no cleanup
+        // evidence is also a contract anomaly.
+        var incomplete = new HttpTripReplacementAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(Json(new { permitted = true, permission = (object?)null, reason = (string?)null })))));
+        Assert.Equal(ReplacementAuthorityState.Unavailable,
+            (await incomplete.CheckAsync(request, default)).State);
+
+        // A body that omits `permitted` is contract drift, not a denial.
+        var missing = new HttpTripReplacementAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(Json(new { reason = "renamed" })))));
+        Assert.Equal(ReplacementAuthorityState.Unavailable,
+            (await missing.CheckAsync(request, default)).State);
+
+        // Caller cancellation is never converted into a retryable answer.
+        var cancelled = new CancellationToken(canceled: true);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => denied.CheckAsync(request, cancelled));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => unavailable.QueryAsync(old, cancelled));
     }
 
     private static HttpResponseMessage Json(object value) => new(HttpStatusCode.OK)
