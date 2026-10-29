@@ -16,6 +16,9 @@ public static class DriverRuntimeEndpoints
         string? Status = null, Guid? CurrentReservationId = null, Guid? CurrentTripId = null,
         string? Reason = null);
 
+    public sealed record DriverReserveReply(string Outcome, string? DriverId = null, Guid? TripId = null,
+        Guid? ReservationId = null, int? ExpectedVersion = null, int? Version = null, string? Reason = null);
+
     public static void MapDriverRuntimeEndpoints(this WebApplication app)
     {
         app.MapPost("/driver/trips/{tripId:guid}/accept", AcceptAsync).RequireAuthorization("Driver");
@@ -27,6 +30,42 @@ public static class DriverRuntimeEndpoints
         app.MapPost("/internal/driver/trips/complete", (DriverRuntimeCommand c, IServiceProvider services, CancellationToken ct) => LifecycleAsync(c, services, false, ct))
             .RequireAuthorization("TripService");
         app.MapPost("/internal/driver/reservations/release", ReleaseAsync).RequireAuthorization("TripService");
+        // Matching-owned reservation attempt ingress. The caller is an
+        // authenticated Matching service; identities come from its durable
+        // attempt ledger, never from a Rider/Driver client.
+        app.MapPost("/internal/driver/reservations/reserve", ReserveAsync).RequireAuthorization("MatchingService");
+    }
+
+    private static async Task<IResult> ReserveAsync(DriverRuntimeCommand body, IServiceProvider services, CancellationToken ct)
+    {
+        if (!AcceptDriverTripService.Valid(body)) return Result("ValidationFailure");
+        var reserve = services.GetService<ReserveDriverService>();
+        if (reserve is null) return Result("DependencyUnavailable");
+        var result = await reserve.ReserveAsync(new(body.DriverId, body.TripId, body.ReservationId,
+            body.ExpectedVersion, new Driver.Messaging.DriverEventLineage(body.MatchingRound,
+                body.CorrelationId, body.OperationId.ToString("D"))), ct);
+        return result switch
+        {
+            ReserveDriverOutcome.Reserved r => Results.Ok(new DriverReserveReply("Reserved",
+                r.DriverId, r.TripId, r.ReservationId, Version: r.Version)),
+            ReserveDriverOutcome.ReplaySuccess r => Results.Ok(new DriverReserveReply("ReplaySuccess",
+                r.DriverId, r.TripId, r.ReservationId, Version: r.Version)),
+            ReserveDriverOutcome.DefinitivelyRejected r => Results.Ok(new DriverReserveReply("DefinitivelyRejected",
+                r.DriverId, r.TripId, r.ReservationId, r.ExpectedVersion, Reason: r.Reason)),
+            ReserveDriverOutcome.DifferentReservationConflict r => Results.Ok(new DriverReserveReply(
+                "DifferentReservationConflict", Reason: r.Reason)),
+            ReserveDriverOutcome.VersionConflict r => Results.Ok(new DriverReserveReply(
+                "VersionConflict", Version: r.CurrentVersion)),
+            ReserveDriverOutcome.NotAvailable r => Results.Ok(new DriverReserveReply(
+                "NotAvailable", Reason: r.Reason)),
+            ReserveDriverOutcome.NotFound => Results.NotFound(new DriverReserveReply("NotFound")),
+            ReserveDriverOutcome.ValidationFailure r => Results.BadRequest(new DriverReserveReply(
+                "ValidationFailure", Reason: r.Reason)),
+            ReserveDriverOutcome.DependencyUnavailable r => Results.Json(new DriverReserveReply(
+                "DependencyUnavailable", Reason: r.Reason), statusCode: StatusCodes.Status503ServiceUnavailable),
+            _ => Results.Json(new DriverReserveReply("DependencyUnavailable", Reason: "unmapped-reserve-outcome"),
+                statusCode: StatusCodes.Status503ServiceUnavailable)
+        };
     }
 
     private static async Task<IResult> AcceptAsync(Guid tripId, AcceptanceBody body, HttpContext http, IServiceProvider services, CancellationToken ct)

@@ -31,6 +31,7 @@ builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, 
 builder.Services.AddSingleton<DriverAuthorityClient>();
 builder.Services.AddSingleton<IDriverReplacementEvidence, HttpDriverReplacementEvidence>();
 builder.Services.AddScoped<TripReplacementAuthorityService>();
+builder.Services.AddScoped<TripCandidateStartAuthorityService>();
 builder.Services.AddScoped<TripDriverDispatch>();
 if (builder.Configuration.GetValue<bool>("DriverRuntime:RecoveryEnabled"))
     builder.Services.AddHostedService<TripDriverRecovery>();
@@ -142,6 +143,7 @@ app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundatio
 app.MapTripEndpoints();
 app.MapDriverTripEndpoints();
 app.MapDriverRideEndpoints();
+app.MapTripCandidateStartEndpoints();
 // Both sides must be explicitly enabled: Matching installs the consumer and
 // authority adapter; Trip exposes the precheck. The durable admission is
 // still written on rescue, so enabling later only affects new commands.
