@@ -132,6 +132,7 @@ public sealed class TripReplacementAuthorityService(DbContextOptions<TripDbConte
             case "HistoricallyCompleted":
             case "ContradictoryIdentity":
             case "ValidationFailure":
+            case "DefinitivelyRejected":
                 return Denied(evidence.Reason ?? "driver-release-not-exact");
             // An unknown/renamed kind is contract drift, not evidence of a
             // denial; retry so a rolling deployment can recover.
