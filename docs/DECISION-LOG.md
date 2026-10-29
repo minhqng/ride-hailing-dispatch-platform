@@ -597,11 +597,13 @@ production credential provisioning and performance. `ORIGINAL_G1` remains
 
 ### Deployment / rollback
 
-The ordinary admission starts with CreateRide. Trips created before this
-change have no `RideRequested` row and are not backfilled automatically; they
-must be explicitly reconciled or cancelled rather than treated as matched.
-The new `matching.intake.v1` binding uses `ride.requested`; a fresh topology
-declaration creates it. No schema migration is added.
+The ordinary admission starts with CreateRide while
+`MatchingAdmission:Enabled=true`. Trips created before this change or while
+the admission flag is disabled have no `RideRequested` row and are not
+backfilled automatically; they must be explicitly reconciled or cancelled
+rather than treated as matched. The new `matching.intake.v1` binding uses
+`ride.requested`; a fresh topology declaration creates it. No schema
+migration is added.
 
 Disable `Matching:Ordinary:Enabled` first to stop intake/execution, then
 disable `Messaging:Enabled` on Matching to stop terminal publication. Retain
