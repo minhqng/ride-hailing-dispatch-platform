@@ -131,6 +131,9 @@ if (messagingEnabled)
         sp.GetRequiredService<TimeProvider>(), delivery));
     builder.Services.AddSingleton<MatchingOutboxHealth>();
     builder.Services.AddHostedService<MatchingOutboxProductionWorker>();
+    builder.Services.AddScoped<MatchingCancellationHandler>();
+    builder.Services.AddSingleton<MatchingCancellationHealth>();
+    builder.Services.AddHostedService<MatchingCancellationWorker>();
 }
 
 // One registration owns the choice: replacement mode gets the real authority,
@@ -209,6 +212,8 @@ app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>()
     ? Results.Json(new { status = "not-ready", service = "matching", reason = "ordinary-intake-degraded" }, statusCode: 503)
     : messagingEnabled && app.Services.GetService<MatchingOutboxHealth>() is { Connected: false }
     ? Results.Json(new { status = "not-ready", service = "matching", reason = "matching-outbox-degraded" }, statusCode: 503)
+    : messagingEnabled && app.Services.GetService<MatchingCancellationHealth>() is { Connected: false }
+    ? Results.Json(new { status = "not-ready", service = "matching", reason = "matching-cancellation-degraded" }, statusCode: 503)
     : driverTransportEnabled && app.Services.GetService<MatchingAuthorityHealth>() is { Healthy: false } authorityHealth
     ? Results.Json(new { status = "not-ready", service = "matching", reason = "authority-degraded:" + authorityHealth.Reason }, statusCode: 503)
     : replacementEnabled && app.Services.GetService<MatchingReplacementHealth>() is { Connected: false }

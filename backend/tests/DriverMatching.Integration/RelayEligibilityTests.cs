@@ -52,6 +52,54 @@ public sealed class RelayEligibilityTests
         Assert.Null(DM.DriverRelayEligibility.Read(row, DM.DriverRelayEligibility.OwnedEvents));
     }
 
+    [Fact]
+    public void MatchingProgressEnvelopeIsEligibleWithItsOwnRoutingKey()
+    {
+        var id = Guid.NewGuid(); var trip = Guid.NewGuid(); var occurred = DateTimeOffset.UtcNow;
+        var message = new MessageEnvelopeV1<MatchingSvc::Matching.Application.MatchingProgressed>(id,
+            "MatchingProgressed", 1, occurred, "source", "cause", trip.ToString("D"), 3,
+            new(trip, 2, "S1", "OPEN", 3));
+        var row = new M.MatchingOutboxRecord
+        {
+            MessageId = id, TripId = trip, MatchingRound = 2, MessageType = "MatchingProgressed",
+            CreatedAt = occurred.UtcDateTime, EnvelopeJson = JsonSerializer.Serialize(message)
+        };
+        Assert.NotNull(MM.MatchingRelayEligibility.Read(row, MM.MatchingRelayEligibility.OwnedEvents));
+        Assert.Equal("matching.progressed", MM.MatchingRelayEligibility.RoutingKey("MatchingProgressed"));
+        Assert.Equal("matching.failed", MM.MatchingRelayEligibility.RoutingKey("MatchingFailed"));
+        Assert.Null(MM.MatchingRelayEligibility.RoutingKey("Other"));
+    }
+
+    [Theory]
+    [InlineData("trip")]
+    [InlineData("round")]
+    [InlineData("stage")]
+    [InlineData("status")]
+    [InlineData("version")]
+    [InlineData("camel-payload")]
+    [InlineData("malformed")]
+    public void MatchingRejectsIncorrectProgressEnvelopeWithoutReconstructingState(string mutation)
+    {
+        var id = Guid.NewGuid(); var trip = Guid.NewGuid(); var occurred = DateTimeOffset.UtcNow;
+        var message = new MessageEnvelopeV1<MatchingSvc::Matching.Application.MatchingProgressed>(id,
+            "MatchingProgressed", 1, occurred, "source", "cause", trip.ToString("D"), 3,
+            new(trip, 2, "S1", "OPEN", 3));
+        var json = JsonNode.Parse(JsonSerializer.Serialize(message))!;
+        switch (mutation)
+        {
+            case "trip": json["payload"]!["TripId"] = Guid.NewGuid(); break;
+            case "round": json["payload"]!["MatchingRound"] = 3; break;
+            case "stage": json["payload"]!["Stage"] = "S3"; break;
+            case "status": json["payload"]!["Status"] = "DONE"; break;
+            case "version": json["payload"]!["WorkflowVersion"] = 9; break;
+            case "camel-payload": json["payload"]!["tripId"] = trip; json["payload"]!.AsObject().Remove("TripId"); break;
+        }
+        var row = new M.MatchingOutboxRecord { MessageId = id, TripId = trip, MatchingRound = 2,
+            MessageType = "MatchingProgressed", CreatedAt = occurred.UtcDateTime,
+            EnvelopeJson = mutation == "malformed" ? "{" : json.ToJsonString() };
+        Assert.Null(MM.MatchingRelayEligibility.Read(row, MM.MatchingRelayEligibility.OwnedEvents));
+    }
+
     [Theory]
     [InlineData("trip")]
     [InlineData("round")]

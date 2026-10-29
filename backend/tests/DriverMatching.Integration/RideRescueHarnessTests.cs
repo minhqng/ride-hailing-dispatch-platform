@@ -123,7 +123,8 @@ public sealed class RideRescueHarnessTests(ReservationReconciliationFixture fixt
         Assert.Equal(2, await matching.MatchingRounds.CountAsync(r => r.TripId == old.TripId));
         Assert.Equal(1, await matching.MatchingInputs.CountAsync(r => r.TripId == old.TripId));
         Assert.Equal(1, await matching.MatchingReceipts.CountAsync(r => r.TripId == old.TripId));
-        Assert.False(await matching.MatchingOutbox.AnyAsync(r => r.TripId == old.TripId));
+        Assert.False(await matching.MatchingOutbox.AnyAsync(r =>
+            r.TripId == old.TripId && r.MessageType == "MatchingFailed"));
         // Identity replay survives revocation, while new side effects do not.
         trip.Grant = null;
         Assert.Equal(IntakeKind.Replay, (await intake.AcceptReplacementAsync(message, request)).Kind);

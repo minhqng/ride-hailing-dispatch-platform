@@ -15,11 +15,10 @@ public sealed class MatchingOrdinaryIntakeHandler(RideRequestedIntakeService int
         var payload = message.Payload;
         if (message.MessageType != "RideRequested" || payload is null)
             throw new MessageHandlingException(FailureClass.PermanentSchema);
-        // Replacement commands use matching.ride-requested and are consumed by
-        // the replacement worker. A round > 0 here is a misrouted duplicate and
-        // is acknowledged without mutation; this queue owns round zero only.
-        if (payload.MatchingRound > 0) return;
-
+        // This queue is the ordinary workflow for every round: round zero is
+        // initial admission and round N is a canonical re-entry that must name
+        // the released winner of round N-1. Replacement commands arrive on
+        // matching.ride-requested and are consumed by the replacement worker.
         var outcome = await intake.AcceptAsync(message, ct);
         if (outcome.AckEligible) return;
         throw outcome.Kind switch

@@ -53,7 +53,7 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
             else if (envelope.MessageType == "MatchingProgressed")
             {
                 if (envelope.AggregateId != fact.TripId.ToString("D") || fact.MatchingRound is null or < 0 || fact.Stage is not ("S0" or "S1" or "S2") ||
-                    fact.Status is not ("OPEN" or "EXHAUSTED" or "UNKNOWN") || envelope.AggregateVersion is null or < 1)
+                    fact.Status is not ("OPEN" or "EXHAUSTED" or "UNKNOWN" or "RESERVED") || envelope.AggregateVersion is null or < 1)
                     throw new ArgumentException();
             }
             else if (envelope.MessageType is "PaymentAuthorized" or "PaymentAuthorizationFailed" or
@@ -146,7 +146,29 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
             {
                 try
                 {
-                    var applied = staleDriverVersion ? false : envelope.MessageType switch
+                    var applied = false;
+                    // Transport order is not guaranteed. A release can arrive
+                    // before its reserve; in that case the exact reservation is
+                    // recorded and immediately released in this transaction so
+                    // the Trip does not remain MATCHING with a terminal
+                    // Matching round. The receipt evidence is checked by exact
+                    // driver/reservation/round, never by timing.
+                    if (staleDriverVersion && envelope.MessageType == "DriverReserved" &&
+                        trip.State == TripState.Matching && trip.AssignedDriverId is null &&
+                        trip.ReservationId is null &&
+                        await TripWorkflow.WasExactReleaseObservedAsync(db, fact.TripId, envelope.AggregateId,
+                            fact.ReservationId!.Value, fact.MatchingRound!.Value, ct))
+                    {
+                        if (trip.RecordDriverReservation(fact.DriverId!, fact.ReservationId!.Value,
+                                fact.MatchingRound.Value, now))
+                            applied = trip.RescueCount == 0
+                                ? trip.ConcludePreAcceptanceRelease(fact.DriverId!, fact.ReservationId!.Value,
+                                    fact.MatchingRound.Value, now)
+                                : trip.CancelAfterReplacementRelease(fact.DriverId!, fact.ReservationId!.Value,
+                                    fact.MatchingRound.Value, now);
+                        staleDriverVersion = false;
+                    }
+                    else if (!staleDriverVersion) applied = envelope.MessageType switch
                     {
                         // While the superseded assignment is RECOVERING, same-round
                         // Driver facts are stale evidence. They must be consumed as
@@ -157,7 +179,13 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                         "DriverAccepted" when trip.State == TripState.Matching => throw new MessageHandlingException(FailureClass.TransientDependency),
                         "DriverAccepted" => trip.RecordDriverAccepted(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
                         "DriverReservationReleased" when trip.State == TripState.Recovering => false,
-                        "DriverReservationReleased" => trip.ReturnToMatchingAfterGuardedRelease(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
+                        // A conclusive pre-acceptance release opens a canonical
+                        // new round. A released rescue replacement is terminal:
+                        // P0 allows one rescue cycle, not unbounded rematches.
+                        "DriverReservationReleased" when trip.RescueCount == 0 =>
+                            trip.ConcludePreAcceptanceRelease(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
+                        "DriverReservationReleased" =>
+                            trip.CancelAfterReplacementRelease(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
                         "MatchingProgressed" => trip.RecordMatchingProgress(fact.MatchingRound.Value, fact.Stage!, fact.Status!, envelope.AggregateVersion!.Value, now),
                         // Round equality is checked before this switch. A stale
                         // MatchingFailed therefore records StaleNoOp instead of
@@ -175,6 +203,49 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                 }
                 catch (InvalidOperationException) { receipt.Outcome = "StateConflict"; }
             }
+            // Stage the canonical new-round admission in the same Trip
+            // transaction that advanced the round. This covers a normal
+            // release and the release-before-reserve ordering; a duplicate
+            // fact re-reads state at the same identity and adds no second row.
+            if (trip.RescueCount == 0 && trip.State == TripState.Matching &&
+                trip.AssignedDriverId is null && trip.ReservationId is null &&
+                fact.ReservationId is { } releasedReservation && fact.MatchingRound is { } releasedRound &&
+                trip.MatchingRound == releasedRound + 1)
+                await TripWorkflow.StageOrdinaryRematchRequestAsync(db, trip, releasedReservation, now, ct);
+            // A late reservation for a superseded round (or a different current
+            // assignment) is authoritative Driver evidence that a reservation
+            // exists outside the Trip's current context. It cannot advance the
+            // Trip, but it must be released exactly; stale no-op alone would
+            // leave the Driver reserved forever.
+            var reservedCurrent = envelope.MessageType == "DriverReserved" &&
+                string.Equals(trip.AssignedDriverId, fact.DriverId, StringComparison.Ordinal) &&
+                trip.ReservationId == fact.ReservationId && trip.MatchingRound == fact.MatchingRound;
+            var releaseObserved = envelope.MessageType == "DriverReserved" && !reservedCurrent &&
+                fact.ReservationId is { } observedReservation && fact.MatchingRound is { } observedRound &&
+                await TripWorkflow.WasExactReleaseObservedAsync(db, fact.TripId, fact.DriverId!,
+                    observedReservation, observedRound, ct);
+            if (envelope.MessageType == "DriverReserved" && !reservedCurrent && !releaseObserved &&
+                fact.ReservationId is { } staleReservation && fact.MatchingRound is { } staleRound)
+            {
+                try
+                {
+                    await TripCleanupStore.AddAsync(db, fact.TripId, "ReleaseReservation",
+                        staleReservation.ToString("D"), fact.DriverId, staleRound, now, ct);
+                    if (receipt.Outcome is "StaleNoOp" or "NoOp" or "StateConflict")
+                        receipt.Outcome = "CleanupRequired";
+                }
+                catch (InvalidOperationException)
+                {
+                    throw new MessageHandlingException(FailureClass.DomainConflict);
+                }
+            }
+            // A released rescue replacement terminalizes the Trip; its round
+            // may still be PROCESSING if Matching's local RESERVED commit was
+            // lost, so the cancellation must also reach Matching. The same
+            // applies when the release arrived before its reserve.
+            if (trip.State == TripState.Cancelled && trip.RescueCount > 0 &&
+                envelope.MessageType is "DriverReservationReleased" or "DriverReserved")
+                await TripWorkflow.StageMatchingCancellationRequestAsync(db, trip, now, ct);
             if (trip.MatchingRound > 0 &&
                 (trip.AssignedDriverId is not null || TripStateRules.IsTerminal(trip.State)))
                 await TripWorkflow.RevokeReplacementAdmissionAsync(db, trip.TripId,

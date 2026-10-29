@@ -29,7 +29,11 @@ public sealed class TripCandidateStartAuthorityService(DbContextOptions<TripDbCo
         if (trip.AssignedDriverId is not null || trip.ReservationId is not null)
             return Denied(request, "trip-already-assigned");
 
-        if (request.MatchingRound > 0)
+        // Ordinary rounds advance only from Trip's own conclusive pre-acceptance
+        // release; the live Trip row above is their authority. Rescue-origin
+        // rounds additionally require the exact non-revoked replacement
+        // admission that opened them.
+        if (request.MatchingRound > 0 && trip.RescueCount > 0)
         {
             var admission = await db.ReplacementAdmissions.AsNoTracking()
                 .SingleOrDefaultAsync(x => x.TripId == request.TripId, ct);
