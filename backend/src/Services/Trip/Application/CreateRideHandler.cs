@@ -38,7 +38,8 @@ namespace Trip.Application;
 // observed through CommittedRideReader (fresh context, separate
 // connection); anything less fails closed as InfrastructureFailure so a
 // later same-key retry can converge. A recheck outage also fails closed.
-public sealed class CreateRideHandler(TripRepository repository, CommittedRideReader committed)
+public sealed class CreateRideHandler(TripRepository repository, CommittedRideReader committed,
+    TripMatchingAdmissionOptions? matchingAdmission = null)
 {
     public async Task<CreateRideResult> HandleAsync(
         string riderId,
@@ -128,7 +129,7 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
         try
         {
             var (claimed, winner) = await repository.TryCreateWithClaimAsync(
-                trip, key, fingerprint, now, cancellationToken).ConfigureAwait(false);
+                trip, key, fingerprint, now, matchingAdmission?.Enabled == true, cancellationToken).ConfigureAwait(false);
 
             if (!claimed)
             {

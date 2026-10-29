@@ -154,7 +154,10 @@ Do not run `docker compose ... down -v` directly unless you have first checked
 
 `matching` is default-deny. The overlay enables it only with the Matching
 database, broker credentials, a MatchingService token and the Trip/Driver
-authority URLs; a missing dependency fails startup. The durable path is:
+authority URLs; a missing dependency fails startup. Trip
+(`MatchingAdmission:Enabled`) and Driver (`MatchingReservation:Enabled`)
+explicitly require the MatchingService subject; Matching marks readiness
+degraded after an authority `401`/`403`/transport failure. The durable path is:
 
 ```text
 Rider CreateRide (Trip transaction)

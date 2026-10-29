@@ -30,6 +30,12 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddAuthorizationBuilder().AddPolicy("CleanupExecutor",
         policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.CleanupExecutorRole));
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, DriverAuthResultHandler>();
+// Ordinary matching reservation is opt-in; the explicit flag makes the
+// service-identity prerequisite a startup failure, never a silent 403 loop.
+if (builder.Configuration.GetValue<bool>("MatchingReservation:Enabled") &&
+    string.IsNullOrWhiteSpace(builder.Configuration["ServiceIdentity:MatchingServiceSubject"]))
+    throw new InvalidOperationException(
+        "MatchingReservation:Enabled requires ServiceIdentity:MatchingServiceSubject.");
 
 // Redis is only a rebuildable projection. Connection establishment is lazy
 // so lifecycle authority is never replaced by Redis when it is unavailable.
