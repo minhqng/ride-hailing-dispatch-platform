@@ -11,10 +11,17 @@ public static class DriverRuntimeEndpoints
 {
     public sealed record AcceptanceBody(Guid OperationId, Guid ReservationId, int MatchingRound, int ExpectedVersion, string CorrelationId);
 
+    public sealed record DriverReservationEvidenceReply(string Kind, string? DriverId, Guid TripId,
+        Guid ReservationId, int? Version = null, DateTime? ReleasedAt = null, DateTime? CompletedAt = null,
+        string? Status = null, Guid? CurrentReservationId = null, Guid? CurrentTripId = null,
+        string? Reason = null);
+
     public static void MapDriverRuntimeEndpoints(this WebApplication app)
     {
         app.MapPost("/driver/trips/{tripId:guid}/accept", AcceptAsync).RequireAuthorization("Driver");
         app.MapGet("/internal/driver/{driverId}/assignment", AssignmentAsync).RequireAuthorization("TripService");
+        app.MapGet("/internal/driver/reservations/{reservationId:guid}", ReservationEvidenceAsync)
+            .RequireAuthorization("ReservationEvidenceReader");
         app.MapPost("/internal/driver/trips/start", (DriverRuntimeCommand c, IServiceProvider services, CancellationToken ct) => LifecycleAsync(c, services, true, ct))
             .RequireAuthorization("TripService");
         app.MapPost("/internal/driver/trips/complete", (DriverRuntimeCommand c, IServiceProvider services, CancellationToken ct) => LifecycleAsync(c, services, false, ct))
@@ -64,6 +71,57 @@ public static class DriverRuntimeEndpoints
             DriverTripLifecycleOutcome.AuthorityDenied => Result("PreconditionFailed"),
             DriverTripLifecycleOutcome.DependencyUnavailable => Result("UnknownOutcome"),
             _ => Result("DependencyUnavailable")
+        };
+    }
+
+    /// <summary>
+    /// Read-only exact reservation evidence for Trip/Matching replacement
+    /// authority. It never mutates Driver state and never mints an identity.
+    /// </summary>
+    private static async Task<IResult> ReservationEvidenceAsync(Guid reservationId, string? driverId,
+        Guid? tripId, IServiceProvider services, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(driverId) || driverId.Length > 128 ||
+            tripId is null || tripId == Guid.Empty || reservationId == Guid.Empty)
+            return Results.Json(new DriverReservationEvidenceReply("ValidationFailure", driverId,
+                tripId ?? Guid.Empty, reservationId, Reason: "invalid-identity"), statusCode: 400);
+        var query = services.GetService<QueryReservationOutcomeService>();
+        if (query is null)
+            return Results.Json(new DriverReservationEvidenceReply("DependencyUnavailable", driverId,
+                tripId.Value, reservationId, Reason: "driver-db-not-configured"), statusCode: 503);
+
+        var outcome = await query.QueryAsync(new(driverId, tripId.Value, reservationId), ct);
+        return outcome switch
+        {
+            QueryReservationOutcome.DefinitivelyRejected x => Results.Json(
+                new DriverReservationEvidenceReply("DefinitivelyRejected", x.DriverId, x.TripId,
+                    x.ReservationId, x.ExpectedVersion, Reason: x.Reason)),
+            QueryReservationOutcome.CurrentlyOwned x => Results.Json(
+                new DriverReservationEvidenceReply("CurrentlyOwned", x.DriverId, x.TripId,
+                    x.ReservationId, x.Version)),
+            QueryReservationOutcome.HistoricallyReleased x => Results.Json(
+                new DriverReservationEvidenceReply("HistoricallyReleased", x.DriverId, x.TripId,
+                    x.ReservationId, ReleasedAt: x.ReleasedAt)),
+            QueryReservationOutcome.HistoricallyCompleted x => Results.Json(
+                new DriverReservationEvidenceReply("HistoricallyCompleted", x.DriverId, x.TripId,
+                    x.ReservationId, CompletedAt: x.CompletedAt)),
+            QueryReservationOutcome.CurrentlyOwnedByOther x => Results.Json(
+                new DriverReservationEvidenceReply("CurrentlyOwnedByOther", x.DriverId, tripId.Value,
+                    reservationId, Status: x.Status, CurrentReservationId: x.CurrentReservationId,
+                    CurrentTripId: x.CurrentTripId)),
+            QueryReservationOutcome.NotObserved x => Results.Json(
+                new DriverReservationEvidenceReply("NotObserved", x.DriverId, x.TripId, x.ReservationId)),
+            QueryReservationOutcome.ContradictoryIdentity x => Results.Json(
+                new DriverReservationEvidenceReply("ContradictoryIdentity", driverId, tripId.Value,
+                    reservationId, Reason: x.Reason)),
+            QueryReservationOutcome.ValidationFailure x => Results.Json(
+                new DriverReservationEvidenceReply("ValidationFailure", driverId, tripId.Value,
+                    reservationId, Reason: x.Reason), statusCode: 400),
+            QueryReservationOutcome.DependencyUnavailable x => Results.Json(
+                new DriverReservationEvidenceReply("DependencyUnavailable", driverId, tripId.Value,
+                    reservationId, Reason: x.Reason), statusCode: 503),
+            _ => Results.Json(new DriverReservationEvidenceReply("DependencyUnavailable", driverId,
+                tripId.Value, reservationId, Reason: "unknown-outcome"), statusCode: 503),
         };
     }
 

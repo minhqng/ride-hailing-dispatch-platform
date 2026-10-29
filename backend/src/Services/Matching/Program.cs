@@ -24,6 +24,7 @@ using Matching.Domain;
 using Matching.Infrastructure;
 using Matching.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using RideHailing.Security;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -49,13 +50,54 @@ if (matchingDbConfigured)
     // Uses the shared TimeProvider singleton for updated_at.
     builder.Services.AddScoped<MatchingAttemptClaimService>();
     builder.Services.AddScoped<MatchingReservationExecutionService>();
-    builder.Services.AddScoped<RideRequestedIntakeService>();
     builder.Services.AddScoped<ProgressiveMatchingService>();
 }
 // Explicitly disabled until authenticated Driver transport and Trip permission
 // are integrated. DRIVER_BASE_URL cannot enable reservation side effects.
 builder.Services.AddSingleton<IDriverReservationAuthority, UnavailableDriverReservationAuthority>();
 builder.Services.AddSingleton<ICandidateStartGate, UnavailableCandidateStartGate>();
+
+// W11 replacement transport is opt-in and default-deny. Enabling it requires
+// the durable Matching database plus authenticated Trip and Driver readback
+// endpoints. Trip's authority is still only a precheck; the assignment fence
+// remains Matching's local round admission plus Trip OCC.
+var replacementEnabled = builder.Configuration.GetValue<bool>("Matching:ReplacementAuthority:Enabled");
+if (replacementEnabled)
+{
+    if (!matchingDbConfigured)
+        throw new InvalidOperationException("Matching replacement transport requires ConnectionStrings:MatchingDatabase.");
+    RequireAuthority(builder.Configuration, builder.Environment, "TripReplacementAuthority");
+    RequireAuthority(builder.Configuration, builder.Environment, "DriverReservationAuthority");
+    builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "TripReplacementAuthority");
+    builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverReservationAuthority");
+    builder.Services.AddSingleton<IDriverReservationAuthority, HttpDriverReservationAuthority>();
+    builder.Services.AddSingleton<ITripReplacementAuthority, HttpTripReplacementAuthority>();
+    builder.Services.AddSingleton<RescueCleanupObserver>();
+    builder.Services.AddScoped<MatchingReplacementHandler>();
+    builder.Services.AddSingleton<MatchingReplacementHealth>();
+    builder.Services.AddHostedService<MatchingReplacementWorker>();
+}
+
+// One registration owns the choice: replacement mode gets the real authority,
+// default-deny gets the denial-only intake. Registration order cannot silently
+// swap the consumer's authority.
+if (matchingDbConfigured)
+{
+    builder.Services.AddScoped(sp => replacementEnabled
+        ? new RideRequestedIntakeService(
+            sp.GetRequiredService<DbContextOptions<MatchingDbContext>>(),
+            sp.GetRequiredService<ProgressiveMatchingPolicy>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ITripReplacementAuthority>(),
+            sp.GetRequiredService<RescueCleanupObserver>())
+        : new RideRequestedIntakeService(
+            sp.GetRequiredService<DbContextOptions<MatchingDbContext>>(),
+            sp.GetRequiredService<ProgressiveMatchingPolicy>(),
+            sp.GetRequiredService<TimeProvider>()));
+}
+
+static void RequireAuthority(IConfiguration config, IHostEnvironment environment, string name)
+    => AuthorityHttpClient.Validate(config, environment, name);
 builder.Services.AddSingleton(new MatchingRedisOptions());
 // B-W05-03: server-side policy only. Validated at startup so bad static
 // config fails deployment, never random per-request calls.
@@ -97,6 +139,8 @@ app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "ma
 // no DB/Redis connection at startup).
 app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>() is { Ready: false }
     ? Results.Json(new { status = "not-ready", service = "matching", reason = "isolated-relay-degraded" }, statusCode: 503)
+    : replacementEnabled && app.Services.GetService<MatchingReplacementHealth>() is { Connected: false }
+    ? Results.Json(new { status = "not-ready", service = "matching", reason = "replacement-transport-degraded" }, statusCode: 503)
     : matchingDbConfigured
     ? Results.Ok(new { status = "ready", service = "matching" })
     : Results.Json(new { status = "not-ready", service = "matching", reason = "missing-required:MatchingDatabase" }, statusCode: 503));

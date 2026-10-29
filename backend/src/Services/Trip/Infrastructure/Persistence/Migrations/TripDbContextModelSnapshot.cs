@@ -420,6 +420,52 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.ToTable("trips", (string)null);
                 });
 
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripReplacementAdmission", b =>
+                {
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AdmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DriverId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<int>("NewMatchingRound")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevokedReason")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("SourceOperationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SupersededMatchingRound")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("TripVersion")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("TripId");
+
+                    b.HasIndex("ReservationId")
+                        .IsUnique();
+
+                    b.HasIndex("SourceOperationId")
+                        .IsUnique();
+
+                    b.ToTable("trip_replacement_admissions", (string)null);
+                });
+
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripSaga", b =>
                 {
                     b.Property<Guid>("SagaId")
@@ -521,6 +567,15 @@ namespace Trip.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripDriverOperation", b =>
+                {
+                    b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripReplacementAdmission", b =>
                 {
                     b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
                         .WithMany()

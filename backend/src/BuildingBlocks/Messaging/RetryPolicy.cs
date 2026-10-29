@@ -29,7 +29,8 @@ public sealed record RetryPolicy(int MaxAttempts = 3, int DelayMilliseconds = 50
 }
 
 public sealed record FailureMetadata(string MessageId, string MessageType, int SchemaVersion,
-    string CorrelationId, int Attempt, FailureClass FailureClass, DateTimeOffset FirstFailure, DateTimeOffset LastFailure);
+    string CorrelationId, int Attempt, FailureClass FailureClass, DateTimeOffset FirstFailure,
+    DateTimeOffset LastFailure, string? Reason = null);
 
 public static class MessagingMetrics
 {

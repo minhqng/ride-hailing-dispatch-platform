@@ -8,9 +8,11 @@ using RabbitMQ.Client.Events;
 
 namespace RideHailing.Messaging;
 
-public sealed class MessageHandlingException(FailureClass failure) : Exception("Classified message handling failure.")
+public sealed class MessageHandlingException(FailureClass failure, string? reason = null)
+    : Exception(reason ?? "Classified message handling failure.")
 {
     public FailureClass Failure { get; } = failure;
+    public string? Reason { get; } = reason;
 }
 
 public static class ManualAckConsumer
@@ -78,6 +80,7 @@ public static class ManualAckConsumer
                 try
                 {
                     var failureClass = error is MessageHandlingException classified ? classified.Failure : FailureClass.TransientDependency;
+                    var reason = error is MessageHandlingException classifiedError ? classifiedError.Reason : null;
                     var failedAt = DateTimeOffset.UtcNow;
                     var firstFailure = failedAt;
                     if (delivery.BasicProperties.Headers?.TryGetValue("rh-first-failure", out var firstValue) == true)
@@ -88,7 +91,8 @@ public static class ManualAckConsumer
                     var metadata = new FailureMetadata(delivery.BasicProperties.MessageId ?? message?.MessageId.ToString("D")
                         ?? Convert.ToHexString(SHA256.HashData(body)), message?.MessageType ?? delivery.BasicProperties.Type ?? "Malformed",
                         message?.SchemaVersion ?? 0, message?.CorrelationId ?? delivery.BasicProperties.CorrelationId ?? "unavailable",
-                        FailureRouter.Attempt(delivery.BasicProperties), failureClass, firstFailure, failedAt);
+                        FailureRouter.Attempt(delivery.BasicProperties), failureClass, firstFailure, failedAt,
+                        reason);
                     await failures.TransferAsync(queue, body, delivery.BasicProperties, metadata, stopping.Token);
                     await channel.BasicAckAsync(delivery.DeliveryTag, false, stopping.Token);
                 }
