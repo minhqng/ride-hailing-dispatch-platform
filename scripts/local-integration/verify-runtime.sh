@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Honest readiness/consumer check for the LOCAL W10 integration overlay.
+# Honest readiness/consumer check for the LOCAL W10 + ordinary matching overlay.
 # This is not an E2E success claim and never substitutes for remote CI or a
 # deployed production smoke.
 set -euo pipefail
@@ -23,6 +23,7 @@ RABBITMQ_USER="${RABBITMQ_USER:-ride}"
 GATEWAY_PORT="${GATEWAY_PORT:-8080}"
 TRIP_PORT="${TRIP_PORT:-8083}"
 DRIVER_PORT="${DRIVER_PORT:-8082}"
+MATCHING_PORT="${MATCHING_PORT:-8084}"
 PAYMENT_PORT="${PAYMENT_PORT:-8085}"
 INTEGRATION_PROJECT_NAME="ride-hailing-mobile-integration"
 NORMAL_PROJECT_NAME="ride-hailing-mobile"
@@ -52,7 +53,7 @@ say "PROJECT ${configured_project} (normal project ${NORMAL_PROJECT_NAME} is out
 
 running_services="$("${COMPOSE[@]}" ps --status running --services)"
 [ -n "${running_services}" ] || fail "no running containers in project '${INTEGRATION_PROJECT_NAME}'"
-for expected in postgres redis rabbitmq trip payment driver gateway; do
+for expected in postgres redis rabbitmq trip payment driver matching gateway; do
   printf '%s\n' "${running_services}" | grep -qx "${expected}" ||
     fail "service '${expected}' is not running in project '${INTEGRATION_PROJECT_NAME}'"
 done
@@ -67,6 +68,7 @@ health() {
 health "http://127.0.0.1:${GATEWAY_PORT}/health/ready" "gateway"
 health "http://127.0.0.1:${TRIP_PORT}/health/ready" "trip (3 broker subscriptions)"
 health "http://127.0.0.1:${DRIVER_PORT}/health/ready" "driver (DB + fact relay connected)"
+health "http://127.0.0.1:${MATCHING_PORT}/health/ready" "matching (intake + terminal outbox connected)"
 health "http://127.0.0.1:${PAYMENT_PORT}/health/ready" "payment (DB + messaging subscription)"
 
 queue_consumers() {
@@ -107,7 +109,7 @@ else
   say "SERVICE_AUTH  NOT_RUN (INTEGRATION_AUTH_SIGNING_KEY not set)"
 fi
 
-for queue in payment.commands.v1 trip.driver.events.v1 trip.matching.events.v1 trip.payment.events.v1; do
+for queue in payment.commands.v1 trip.driver.events.v1 trip.matching.events.v1 trip.payment.events.v1 matching.intake.v1; do
   consumers="$(queue_consumers "$queue")"
   [ "$consumers" -eq 1 ] || fail "queue ${queue} must have exactly 1 consumer (observed ${consumers})"
   say "CONSUMER  ${queue}: 1"
@@ -161,6 +163,39 @@ if [ -n "${INTEGRATION_AUTH_SIGNING_KEY:-}" ]; then
   probe_release "$(python3 scripts/local-integration/mint-token.py --role TripService \
     --subject "${INTEGRATION_TRIP_SERVICE_SUBJECT:-trip-service}" --expired)" \
     401 "expired token"
+
+  probe_candidate() {
+    local token="$1" expected="$2" label="$3" code
+    code="$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST \
+      -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' \
+      --data '{"tripId":"22222222-2222-4222-8222-222222222222","matchingRound":0}' \
+      "http://127.0.0.1:${TRIP_PORT}/internal/trip/candidate-start/check")"
+    [ "${code}" = "${expected}" ] ||
+      fail "service-auth ${label} returned ${code} on candidate-start, expected ${expected}"
+    say "SERVICE_AUTH  ${label} rejected (${code})"
+  }
+  probe_reserve() {
+    local token="$1" expected="$2" label="$3" code
+    code="$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST \
+      -H "Authorization: Bearer ${token}" -H 'Content-Type: application/json' \
+      --data '{"operationId":"44444444-4444-4444-8444-444444444444","tripId":"22222222-2222-4222-8222-222222222222","driverId":"auth-negative-probe","reservationId":"55555555-5555-4555-8555-555555555555","matchingRound":0,"expectedVersion":0,"correlationId":"auth-negative-probe","schemaVersion":1}' \
+      "http://127.0.0.1:${DRIVER_PORT}/internal/driver/reservations/reserve")"
+    [ "${code}" = "${expected}" ] ||
+      fail "service-auth ${label} returned ${code} on reservation reserve, expected ${expected}"
+    say "SERVICE_AUTH  ${label} rejected (${code})"
+  }
+  probe_candidate "$(python3 scripts/local-integration/mint-token.py --role MatchingService \
+    --subject "${INTEGRATION_TRIP_SERVICE_SUBJECT:-trip-service}" --minutes 5)" \
+    403 "wrong MatchingService subject"
+  probe_reserve "$(python3 scripts/local-integration/mint-token.py --role MatchingService \
+    --subject "${INTEGRATION_TRIP_SERVICE_SUBJECT:-trip-service}" --minutes 5)" \
+    403 "wrong MatchingService subject"
+  probe_candidate "$(python3 scripts/local-integration/mint-token.py --role TripService \
+    --subject "${INTEGRATION_MATCHING_SERVICE_SUBJECT:-matching-service}" --minutes 5)" \
+    403 "candidate wrong service role"
+  probe_reserve "$(python3 scripts/local-integration/mint-token.py --role TripService \
+    --subject "${INTEGRATION_MATCHING_SERVICE_SUBJECT:-matching-service}" --minutes 5)" \
+    403 "reserve wrong service role"
   driver_state_after="$(driver_state_fingerprint)"
   [ "${driver_state_before}" = "${driver_state_after}" ] ||
     fail "negative service-auth probes mutated Driver state (before='${driver_state_before}' after='${driver_state_after}')"
@@ -175,12 +210,13 @@ legacy_quarantined="$(psql_scalar "${POSTGRES_DB_TRIP:-trip_db}" 'SELECT count(*
 cleanup_unconfirmed="$(psql_scalar "${POSTGRES_DB_TRIP:-trip_db}" 'SELECT count(*) FROM trip_cleanup_intents WHERE "ConfirmedAt" IS NULL')"
 driver_pending="$(psql_scalar "${POSTGRES_DB_DRIVER:-driver_db}" 'SELECT count(*) FROM driver_outbox WHERE "DeliveryState" IN ('\''PENDING'\'','\''RETRY_WAIT'\'')')"
 payment_unsent="$(psql_scalar "${POSTGRES_DB_PAYMENT:-payment_db}" 'SELECT count(*) FROM payment_events WHERE sent_at IS NULL')"
+matching_pending="$(psql_scalar "${POSTGRES_DB_MATCHING:-matching_db}" 'SELECT count(*) FROM matching_outbox WHERE "DeliveryState" IN ('\''PENDING'\'','\''RETRY_WAIT'\'')')"
 
 say "OUTBOX  trip pending=${trip_pending} retired=${legacy_retired} quarantined=${legacy_quarantined}"
 say "CLEANUP unconfirmed obligations=${cleanup_unconfirmed}"
-say "OUTBOX  driver pending/retry=${driver_pending}; payment unsent=${payment_unsent}"
+say "OUTBOX  driver pending/retry=${driver_pending}; matching pending/retry=${matching_pending}; payment unsent=${payment_unsent}"
 
-if [ "$trip_pending" -gt 0 ] || [ "$driver_pending" -gt 0 ] || [ "$payment_unsent" -gt 0 ]; then
+if [ "$trip_pending" -gt 0 ] || [ "$driver_pending" -gt 0 ] || [ "$matching_pending" -gt 0 ] || [ "$payment_unsent" -gt 0 ]; then
   say "WARN   pending outbox work exists; inspect durable rows before claiming a drained profile"
 fi
 

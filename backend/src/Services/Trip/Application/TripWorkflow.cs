@@ -22,6 +22,24 @@ public static class TripWorkflow
 
     public static string VoidOperationKey(string authorizationKey) => $"{authorizationKey}.void";
 
+    // Ordinary matching admission: the same durable transaction that creates
+    // the MATCHING Trip stages its deterministic RideRequested command. The
+    // relay may publish it later; Matching owns durable receipt and round
+    // identity, so replay after a crash converges on the same logical input.
+    public static void StageInitialMatchingRequest(TripDbContext db, Domain.Trip trip, DateTime now)
+    {
+        const string identity = "matching-request-r0";
+        if (db.Outbox.Local.Any(x => x.MessageId == TripOutboxMessage.Identity(trip.TripId, identity))) return;
+        db.Outbox.Add(TripOutboxMessage.Create(trip.TripId, trip.Version, "RideRequested", identity,
+            "ride.requested", new
+            {
+                TripId = trip.TripId,
+                MatchingRound = trip.MatchingRound,
+                PickupLatitude = trip.Pickup.Latitude,
+                PickupLongitude = trip.Pickup.Longitude,
+            }, now, trip.TripId.ToString("D"), $"create-ride:{trip.TripId:N}"));
+    }
+
     // Called before the authoritative repository SaveChanges. The Trip's OCC
     // guard and Saga StepVersion protect the entire atomic write, including intents.
     public static async Task StageAsync(TripDbContext db, Domain.Trip trip, CancellationToken ct)

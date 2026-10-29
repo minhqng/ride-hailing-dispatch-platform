@@ -48,9 +48,9 @@ public sealed class HttpTripReplacementAuthority(IHttpClientFactory clients) : I
 }
 
 /// <summary>
-/// Authenticated Driver readback for exact historical release evidence. Only
-/// query is implemented: the production reservation-mutation transport remains
-/// explicitly unapproved and fail-closed.
+/// Authenticated Driver authority transport. Query returns exact historical
+/// release evidence; Reserve is the guarded service-to-service mutation added
+/// for ordinary matching. Driver remains the only writer of reservation state.
 /// </summary>
 public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients) : IDriverReservationAuthority
 {
@@ -107,15 +107,72 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients) :
         { return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-malformed"); }
     }
 
-    public Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken ct)
+    public async Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken ct)
     {
-        ct.ThrowIfCancellationRequested();
-        return Task.FromResult<ReservationReserveReply>(new ReservationReserveReply.DependencyUnavailable(
-            "degraded:reservation-transport-not-approved"));
+        try
+        {
+            // The reservation attempt is the logical operation identity. The
+            // Driver outbox records this exact causal lineage; retries reuse it.
+            var command = new RideHailing.Messaging.DriverRuntimeCommand(identity.ReservationId,
+                identity.TripId, identity.DriverId, identity.ReservationId, identity.MatchingRound,
+                identity.ObservedDriverVersion, identity.TripId.ToString("D"));
+            using var response = await clients.CreateClient("DriverReservationAuthority")
+                .PostAsJsonAsync("/internal/driver/reservations/reserve", command, Json, ct);
+            if (response.StatusCode == HttpStatusCode.BadRequest)
+                return new ReservationReserveReply.ValidationFailure("driver-reserve-validation-failure");
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return new ReservationReserveReply.NotFound();
+            if (!response.IsSuccessStatusCode)
+                return new ReservationReserveReply.DependencyUnavailable(
+                    $"degraded:driver-reserve-http-{(int)response.StatusCode}");
+            var reply = await response.Content.ReadFromJsonAsync<DriverReserveReply>(Json, ct);
+            if (reply is null) return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-empty");
+
+            static bool Exact(ClaimedAttempt id, DriverReserveReply r) =>
+                string.Equals(id.DriverId, r.DriverId, StringComparison.Ordinal) &&
+                id.TripId == r.TripId && id.ReservationId == r.ReservationId;
+
+            return reply.Outcome switch
+            {
+                "Reserved" or "ReplaySuccess" when Exact(identity, reply) && reply.Version > identity.ObservedDriverVersion =>
+                    reply.Outcome == "Reserved"
+                        ? new ReservationReserveReply.Reserved(identity.DriverId, identity.TripId, identity.ReservationId, reply.Version!.Value)
+                        : new ReservationReserveReply.ReplaySuccess(identity.DriverId, identity.TripId, identity.ReservationId, reply.Version!.Value),
+                "DefinitivelyRejected" when Exact(identity, reply) &&
+                    reply.ExpectedVersion == identity.ObservedDriverVersion && !string.IsNullOrWhiteSpace(reply.Reason) =>
+                    new ReservationReserveReply.DefinitivelyRejected(identity.DriverId, identity.TripId,
+                        identity.ReservationId, identity.ObservedDriverVersion, reply.Reason!),
+                "DifferentReservationConflict" when !string.IsNullOrWhiteSpace(reply.Reason) =>
+                    new ReservationReserveReply.DifferentReservationConflict(reply.Reason!),
+                "VersionConflict" when reply.Version is not null =>
+                    new ReservationReserveReply.VersionConflict(reply.Version.Value),
+                "NotAvailable" when !string.IsNullOrWhiteSpace(reply.Reason) =>
+                    new ReservationReserveReply.NotAvailable(reply.Reason!),
+                "NotFound" => new ReservationReserveReply.NotFound(),
+                "ValidationFailure" when !string.IsNullOrWhiteSpace(reply.Reason) =>
+                    new ReservationReserveReply.ValidationFailure(reply.Reason!),
+                "DependencyUnavailable" => new ReservationReserveReply.DependencyUnavailable(
+                    reply.Reason ?? "degraded:driver-reserve-unavailable"),
+                // A success-shaped reply that cannot prove this exact attempt
+                // is contract drift, not reservation evidence.
+                _ => new ReservationReserveReply.ContradictoryIdentity("driver-reserve-reply-binding-mismatch")
+            };
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        { return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-timeout"); }
+        catch (HttpRequestException)
+        { return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-transport"); }
+        catch (JsonException)
+        { return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-malformed"); }
+        catch (NotSupportedException)
+        { return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-malformed"); }
     }
 
     private sealed record DriverEvidenceReply(string Kind, string? DriverId, Guid? TripId,
         Guid ReservationId, int? Version = null, DateTimeOffset? ReleasedAt = null,
         DateTimeOffset? CompletedAt = null, string? Status = null,
         Guid? CurrentReservationId = null, Guid? CurrentTripId = null, string? Reason = null);
+
+    private sealed record DriverReserveReply(string Outcome, string? DriverId = null, Guid? TripId = null,
+        Guid? ReservationId = null, int? ExpectedVersion = null, int? Version = null, string? Reason = null);
 }
