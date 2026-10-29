@@ -40,6 +40,7 @@ public sealed class MatchingDbContext : DbContext
     public DbSet<MatchingReceiptRecord> MatchingReceipts => Set<MatchingReceiptRecord>();
     public DbSet<MatchingStageRecord> MatchingStages => Set<MatchingStageRecord>();
     public DbSet<MatchingOutboxRecord> MatchingOutbox => Set<MatchingOutboxRecord>();
+    public DbSet<MatchingCancellationRecord> MatchingCancellations => Set<MatchingCancellationRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -75,9 +76,9 @@ public sealed class MatchingDbContext : DbContext
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_matching_rounds_round_nonnegative", "matching_round >= 0");
-                t.HasCheckConstraint("CK_matching_rounds_status_w5", "status IN ('PROCESSING', 'RESERVED', 'NO_DRIVER')");
+                t.HasCheckConstraint("CK_matching_rounds_status_w5", "status IN ('PROCESSING', 'RESERVED', 'NO_DRIVER', 'CANCELLED')");
                 t.HasCheckConstraint("CK_matching_rounds_workflow", "current_stage BETWEEN -1 AND 2 AND workflow_revision >= 0 AND (progressive OR (status = 'PROCESSING' AND current_stage = -1))");
-                t.HasCheckConstraint("CK_matching_rounds_result", "(status = 'PROCESSING' AND result_identity IS NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'NO_DRIVER' AND current_stage = 2 AND result_identity IS NOT NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'RESERVED' AND result_identity IS NOT NULL AND winning_reservation_id IS NOT NULL AND selected_driver_id IS NOT NULL)");
+                t.HasCheckConstraint("CK_matching_rounds_result", "(status = 'PROCESSING' AND result_identity IS NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'NO_DRIVER' AND current_stage = 2 AND result_identity IS NOT NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL) OR (progressive AND status = 'RESERVED' AND result_identity IS NOT NULL AND winning_reservation_id IS NOT NULL AND selected_driver_id IS NOT NULL) OR (progressive AND status = 'CANCELLED' AND result_identity IS NULL AND winning_reservation_id IS NULL AND selected_driver_id IS NULL)");
             });
         });
 
@@ -177,11 +178,26 @@ public sealed class MatchingDbContext : DbContext
                 t.HasCheckConstraint("CK_matching_stages_status", "\"Status\" IN ('OPEN','EXHAUSTED','RESERVED')");
             });
         });
+        modelBuilder.Entity<MatchingCancellationRecord>(e =>
+        {
+            e.ToTable("matching_cancellations");
+            e.HasKey(x => new { x.TripId, x.MatchingRound });
+            e.Property(x => x.TripId).HasColumnName("trip_id");
+            e.Property(x => x.MatchingRound).HasColumnName("matching_round");
+            e.Property(x => x.SourceVersion).HasColumnName("source_version");
+            e.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(128);
+            e.Property(x => x.MessageId).HasColumnName("message_id");
+            e.Property(x => x.ReceivedAt).HasColumnName("received_at");
+            e.ToTable(t => t.HasCheckConstraint("CK_matching_cancellations_source",
+                "matching_round >= 0 AND source_version >= 1"));
+        });
         modelBuilder.Entity<MatchingOutboxRecord>(e =>
         {
             e.ToTable("matching_outbox");
             e.HasKey(x => x.MessageId);
-            e.HasIndex(x => new { x.TripId, x.MatchingRound }).IsUnique();
+            // A round owns multiple progress facts plus its terminal outcome;
+            // the outbox primary key remains the per-message identity.
+            e.HasIndex(x => new { x.TripId, x.MatchingRound });
             e.HasOne<MatchingRoundRecord>().WithMany().HasForeignKey(x => new { x.TripId, x.MatchingRound });
             e.Property(x => x.EnvelopeJson).HasColumnType("jsonb");
             e.Property(x => x.MessageType).HasMaxLength(64);

@@ -125,8 +125,9 @@ public sealed class OrdinaryMatchingAdmissionTests(TripPostgresFixture fixture)
         await using var _ = db;
         db.ChangeTracker.Clear();
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            UPDATE trips SET state = 'MATCHING', matching_round = 1, assigned_driver_id = NULL,
-                reservation_id = NULL, version = version + 1 WHERE trip_id = {trip.TripId}
+            UPDATE trips SET state = 'MATCHING', matching_round = 1, rescue_count = 1,
+                assigned_driver_id = NULL, reservation_id = NULL, version = version + 1
+            WHERE trip_id = {trip.TripId}
             """);
         var authority = new TripCandidateStartAuthorityService(Options);
 

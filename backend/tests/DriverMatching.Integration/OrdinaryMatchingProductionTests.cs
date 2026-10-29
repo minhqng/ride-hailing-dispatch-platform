@@ -273,6 +273,24 @@ public sealed class OrdinaryMatchingProductionFixture : IAsyncLifetime
         throw new Xunit.Sdk.XunitException($"Trip {tripId} did not reach {state}; last={last}");
     }
 
+    public static async Task<JsonElement> WaitForTripRoundAsync(HttpClient trip, Guid tripId, int round,
+        string state, string token)
+    {
+        JsonElement last = default;
+        for (var attempt = 0; attempt < 240; attempt++)
+        {
+            using var response = await Send(trip, HttpMethod.Get, $"/rides/{tripId}", null, token);
+            if (response.IsSuccessStatusCode)
+            {
+                last = await JsonAsync(response);
+                if (last.GetProperty("state").GetString() == state &&
+                    last.GetProperty("matchingRound").GetInt32() == round) return last;
+            }
+            await Task.Delay(250);
+        }
+        throw new Xunit.Sdk.XunitException($"Trip {tripId} did not reach round {round}/{state}; last={last}");
+    }
+
     private static async Task WaitReadyAsync(HttpClient client, string name)
     {
         string? last = null;
@@ -366,6 +384,63 @@ public sealed class OrdinaryMatchingProductionTests(OrdinaryMatchingProductionFi
     }
 
     [Fact]
+    public async Task PreAcceptanceReleaseOpensCanonicalRoundAndReservesThroughProductionPath()
+    {
+        var first = await fixture.OnlineDriverAsync(Lat, Lon);
+        var rider = "ordinary-rematch-" + Guid.NewGuid().ToString("N");
+        var riderToken = fixture.Token(rider, "Rider");
+        using var created = await OrdinaryMatchingProductionFixture.Send(fixture.Trip, HttpMethod.Post, "/rides",
+            new { pickup = new { latitude = Lat, longitude = Lon }, dropoff = new { latitude = Lat + 0.01, longitude = Lon + 0.01 } },
+            riderToken, "create-" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var tripId = (await OrdinaryMatchingProductionFixture.JsonAsync(created)).GetProperty("tripId").GetGuid();
+        var assigned = await OrdinaryMatchingProductionFixture.WaitForTripAsync(fixture.Trip, tripId,
+            "DRIVER_RESERVED", riderToken);
+        var oldReservation = assigned.GetProperty("reservationId").GetGuid();
+        Assert.Equal(first.DriverId, assigned.GetProperty("assignedDriverId").GetString());
+
+        await fixture.OnlineDriverAsync(Lat + 0.001, Lon + 0.001);
+        using var stateResponse = await OrdinaryMatchingProductionFixture.Send(fixture.Driver, HttpMethod.Get,
+            "/driver/state", null, first.Token);
+        var driverVersion = (await OrdinaryMatchingProductionFixture.JsonAsync(stateResponse))
+            .GetProperty("version").GetInt32();
+        using var released = await OrdinaryMatchingProductionFixture.Send(fixture.Driver, HttpMethod.Post,
+            "/internal/driver/reservations/release", new
+            {
+                operationId = Guid.NewGuid(), tripId, driverId = first.DriverId, reservationId = oldReservation,
+                matchingRound = 0, expectedVersion = driverVersion,
+                correlationId = tripId.ToString("D"), schemaVersion = 1
+            }, fixture.Token("trip-service", "TripService"));
+        Assert.Equal(HttpStatusCode.OK, released.StatusCode);
+
+        var rematched = await OrdinaryMatchingProductionFixture.WaitForTripRoundAsync(fixture.Trip, tripId, 1,
+            "DRIVER_RESERVED", riderToken);
+        var newReservation = rematched.GetProperty("reservationId").GetGuid();
+        Assert.NotEqual(oldReservation, newReservation);
+        Assert.NotNull(rematched.GetProperty("assignedDriverId").GetString());
+
+        await using var matching = new MatchingDbContext(fixture.MatchingOptions);
+        var rounds = await matching.MatchingRounds.AsNoTracking()
+            .Where(x => x.TripId == tripId).OrderBy(x => x.MatchingRound).ToListAsync();
+        Assert.Equal(2, rounds.Count);
+        Assert.Equal("RESERVED", rounds[0].Status);
+        Assert.Equal(oldReservation, rounds[0].WinningReservationId);
+        Assert.Equal("RESERVED", rounds[1].Status);
+        Assert.Equal(newReservation, rounds[1].WinningReservationId);
+        for (var attempt = 0; attempt < 120; attempt++)
+        {
+            if (!await matching.MatchingOutbox.AsNoTracking().AnyAsync(x =>
+                x.TripId == tripId && x.DeliveryState != "SENT")) break;
+            await Task.Delay(250);
+        }
+        var outbox = await matching.MatchingOutbox.AsNoTracking().Where(x => x.TripId == tripId).ToListAsync();
+        Assert.Contains(outbox, x => x.MessageType == "MatchingProgressed" &&
+            JsonDocument.Parse(x.EnvelopeJson).RootElement.GetProperty("payload")
+                .GetProperty("Status").GetString() == "RESERVED");
+        Assert.All(outbox, x => Assert.Equal("SENT", x.DeliveryState));
+    }
+
+    [Fact]
     public async Task NoDriverExhaustsAllStagesAndTripReachesMatchFailed()
     {
         var rider = "ordinary-no-driver-" + Guid.NewGuid().ToString("N");
@@ -381,9 +456,16 @@ public sealed class OrdinaryMatchingProductionTests(OrdinaryMatchingProductionFi
         Assert.Equal(0, failed.GetProperty("matchingRound").GetInt32());
         Assert.Null(failed.GetProperty("assignedDriverId").GetString());
         await using var matching = new MatchingDbContext(fixture.MatchingOptions);
-        var outbox = await matching.MatchingOutbox.AsNoTracking().SingleAsync(x => x.TripId == tripId);
+        var outbox = await matching.MatchingOutbox.AsNoTracking()
+            .SingleAsync(x => x.TripId == tripId && x.MessageType == "MatchingFailed");
         Assert.Equal("SENT", outbox.DeliveryState);
         Assert.NotNull(outbox.ConfirmedAt);
+        // Every durable stage fact is published by the production relay; the
+        // terminal row above is not the only progress source.
+        var progress = await matching.MatchingOutbox.AsNoTracking()
+            .Where(x => x.TripId == tripId && x.MessageType == "MatchingProgressed").ToListAsync();
+        Assert.NotEmpty(progress);
+        Assert.All(progress, row => Assert.Equal("SENT", row.DeliveryState));
     }
 
     [Fact]

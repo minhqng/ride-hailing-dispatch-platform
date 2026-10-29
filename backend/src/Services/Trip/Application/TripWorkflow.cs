@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RideHailing.Messaging;
 using Trip.Domain;
 using Trip.Infrastructure.Persistence;
+using Trip.Messaging;
 
 namespace Trip.Application;
 
@@ -38,6 +39,50 @@ public static class TripWorkflow
                 PickupLatitude = trip.Pickup.Latitude,
                 PickupLongitude = trip.Pickup.Longitude,
             }, now, trip.TripId.ToString("D"), $"create-ride:{trip.TripId:N}"));
+    }
+
+    /// <summary>
+    /// Durable Trip-authored cancellation evidence for a round that may still
+    /// be PROCESSING. It is written in the same Trip transaction as the
+    /// CANCELLED state; Matching decides terminalization from its own ledger.
+    /// </summary>
+    public static async Task StageMatchingCancellationRequestAsync(TripDbContext db, Domain.Trip trip,
+        DateTime now, CancellationToken ct)
+    {
+        var identity = $"matching-cancel-r{trip.MatchingRound}";
+        var messageId = TripOutboxMessage.Identity(trip.TripId, identity);
+        if (db.Outbox.Local.Any(x => x.MessageId == messageId) ||
+            await db.Outbox.AsNoTracking().AnyAsync(x => x.MessageId == messageId, ct)) return;
+        db.Outbox.Add(TripOutboxMessage.Create(trip.TripId, trip.Version, "MatchingCancellationRequested",
+            identity, "ride.matching-cancelled", new
+            {
+                TripId = trip.TripId,
+                MatchingRound = trip.MatchingRound,
+                Reason = "rider-cancelled"
+            }, now, trip.TripId.ToString("D"), $"cancel:{trip.TripId:N}"));
+    }
+
+    /// <summary>
+    /// Canonical ordinary re-entry after a conclusive pre-acceptance release.
+    /// The released winner binds the new round to the immediately preceding
+    /// Matching round; no replacement admission is manufactured.
+    /// </summary>
+    public static async Task StageOrdinaryRematchRequestAsync(TripDbContext db, Domain.Trip trip,
+        Guid releasedReservationId, DateTime now, CancellationToken ct)
+    {
+        var identity = $"matching-request-r{trip.MatchingRound}";
+        var messageId = TripOutboxMessage.Identity(trip.TripId, identity);
+        if (db.Outbox.Local.Any(x => x.MessageId == messageId) ||
+            await db.Outbox.AsNoTracking().AnyAsync(x => x.MessageId == messageId, ct)) return;
+        db.Outbox.Add(TripOutboxMessage.Create(trip.TripId, trip.Version, "RideRequested", identity,
+            "ride.requested", new
+            {
+                TripId = trip.TripId,
+                MatchingRound = trip.MatchingRound,
+                PickupLatitude = trip.Pickup.Latitude,
+                PickupLongitude = trip.Pickup.Longitude,
+                SourceReservationId = releasedReservationId
+            }, now, trip.TripId.ToString("D"), $"pre-acceptance-release:{releasedReservationId:N}"));
     }
 
     // Called before the authoritative repository SaveChanges. The Trip's OCC
@@ -502,6 +547,36 @@ public static class TripWorkflow
             return "Applied"; // physical Trip remains COMPLETED even when capture fails
         }
         return "StaleNoOp";
+    }
+
+    /// <summary>
+    /// Exact out-of-order evidence: a DriverReservationReleased receipt for the
+    /// same driver and reservation whose Driver revision is not older than the
+    /// reserve being applied. The payload is re-read and matched; a receipt for
+    /// another reservation never authorizes this transition.
+    /// </summary>
+    public static async Task<bool> WasExactReleaseObservedAsync(TripDbContext db, Guid tripId, string driverId,
+        Guid reservationId, int round, CancellationToken ct)
+    {
+        // Driver aggregate versions are not comparable across a reserve replay;
+        // the exact (trip, driver, reservation, round) identity is the fence.
+        var releases = await db.MessageReceipts.AsNoTracking()
+            .Where(x => x.TripId == tripId && x.MessageType == "DriverReservationReleased" &&
+                x.SourceAggregateId == driverId && x.SourceVersion != null)
+            .ToListAsync(ct);
+        var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        foreach (var receipt in releases)
+        {
+            try
+            {
+                var fact = JsonSerializer.Deserialize<TripIntegrationFact>(receipt.Payload, json);
+                if (fact is not null && fact.TripId == tripId &&
+                    string.Equals(fact.DriverId, driverId, StringComparison.Ordinal) &&
+                    fact.ReservationId == reservationId && fact.MatchingRound == round) return true;
+            }
+            catch (JsonException) { /* Malformed history cannot authorize cleanup. */ }
+        }
+        return false;
     }
 
     public static async Task<bool> ReleaseConfirmedAsync(TripDbContext db, Domain.Trip trip,

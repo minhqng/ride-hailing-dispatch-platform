@@ -214,6 +214,13 @@ public sealed class MatchingReservationExecutionService(
             var status = await MatchingAttemptClaimService.LockRoundAsync(db, id.TripId, id.MatchingRound, ct);
             if (status != MatchingRoundStatuses.Processing)
                 return new(AttemptExecutionKind.StaleObservation, "round-no-longer-eligible", id);
+            // The snapshot was read before the authority call; cancellation or
+            // another revision bump may have committed since. Progress must
+            // carry the revision written by THIS transaction.
+            var currentRevision = await db.MatchingRounds.AsNoTracking()
+                .Where(r => r.TripId == id.TripId && r.MatchingRound == id.MatchingRound)
+                .Select(r => r.WorkflowRevision)
+                .SingleAsync(ct);
             var rows = await db.MatchingAttempts.AsNoTracking().Where(a =>
                 a.TripId == id.TripId && a.MatchingRound == id.MatchingRound).OrderBy(a => a.Ordinal).ToListAsync(ct);
             if (rows.Where((row, index) => row.Ordinal != index).Any())
@@ -259,6 +266,18 @@ public sealed class MatchingReservationExecutionService(
                         """, ct);
                 }
                 else await MatchingAttemptClaimService.TouchProgressiveAsync(db, id.TripId, id.MatchingRound, now, ct);
+
+                if (next is MatchingAttemptStatuses.Unknown or MatchingAttemptStatuses.Reserved)
+                {
+                    var input = await db.MatchingInputs.AsNoTracking().SingleOrDefaultAsync(x =>
+                        x.TripId == id.TripId && x.MatchingRound == id.MatchingRound, ct);
+                    MatchingProgressOutbox.Enqueue(db, id.TripId, id.MatchingRound, row.StageNo,
+                        next == MatchingAttemptStatuses.Unknown ? "UNKNOWN" : "RESERVED",
+                        currentRevision + 1, now,
+                        input?.CorrelationId ?? id.TripId.ToString("D"),
+                        input?.MessageId.ToString("D") ?? id.ReservationId.ToString("D"));
+                    await db.SaveChangesAsync(ct);
+                }
             }
             await tx.CommitAsync(ct);
             return new(evidence.Kind, evidence.Reason, id, next, evidence.DriverVersion);

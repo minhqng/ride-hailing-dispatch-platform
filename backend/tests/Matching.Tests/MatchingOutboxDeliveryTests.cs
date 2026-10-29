@@ -43,6 +43,9 @@ public sealed class MatchingOutboxDeliveryTests(MatchingPostgresFixture pg, Matc
         var ready = (await service.InspectAsync(trip, 0))!;
         Assert.Equal("NO_DRIVER", (await service.CompleteNoDriverAsync(trip, 0, ready.WorkflowVersion)).State!.RoundStatus);
         await using var db = new MatchingDbContext(options);
+        // Delivery mechanics are orthogonal to progress facts; retain only the
+        // terminal intent this fixture exercises.
+        await db.MatchingOutbox.Where(x => x.MessageType == "MatchingProgressed").ExecuteDeleteAsync();
         return await db.MatchingOutbox.SingleAsync(x => x.TripId == trip);
     }
 

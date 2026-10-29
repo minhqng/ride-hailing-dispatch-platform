@@ -9,6 +9,7 @@ public static class MatchingRoundStatuses
     public const string Processing = "PROCESSING";
     public const string Reserved = "RESERVED";
     public const string NoDriver = "NO_DRIVER";
+    public const string Cancelled = "CANCELLED";
 }
 
 /// <summary>
@@ -117,6 +118,27 @@ public sealed class MatchingRoundRecord
         if (CancellationSourceVersion >= sourceVersion) return;
         CancelRequested = true;
         CancellationSourceVersion = sourceVersion;
+        WorkflowRevision++;
+        UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// Terminal cancellation is legal only after the authenticated Trip fact
+    /// is durably observed and no in-flight/UNKNOWN attempt still owns
+    /// reconciliation. The caller enforces both; this method refuses to erase
+    /// uncertainty on its own.
+    /// </summary>
+    internal void Cancel(DateTime now)
+    {
+        if (!Progressive || Status != MatchingRoundStatuses.Processing || !CancelRequested)
+            throw new InvalidOperationException("Invalid progressive cancellation transition.");
+        Status = MatchingRoundStatuses.Cancelled;
+        WorkflowRevision++;
+        UpdatedAt = now;
+    }
+
+    internal void BumpWorkflowRevision(DateTime now)
+    {
         WorkflowRevision++;
         UpdatedAt = now;
     }
