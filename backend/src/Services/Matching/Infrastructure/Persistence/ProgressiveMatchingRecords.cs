@@ -16,6 +16,21 @@ public sealed class MatchingInputRecord
     public DateTime AcceptedAt { get; init; }
 }
 
+/// <summary>
+/// Trip-authored cancellation evidence that may arrive before the round's
+/// intake message. It is not a round or an assignment; it only preserves the
+/// authenticated source version so intake can create the round terminal.
+/// </summary>
+public sealed class MatchingCancellationRecord
+{
+    public Guid TripId { get; init; }
+    public int MatchingRound { get; init; }
+    public long SourceVersion { get; set; }
+    public string Reason { get; set; } = "";
+    public Guid MessageId { get; set; }
+    public DateTime ReceivedAt { get; set; }
+}
+
 public sealed class MatchingReceiptRecord
 {
     public Guid MessageId { get; init; }

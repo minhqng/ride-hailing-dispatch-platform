@@ -7,7 +7,18 @@ namespace Matching.Messaging;
 
 public static class MatchingRelayEligibility
 {
-    public static IReadOnlySet<string> OwnedEvents { get; } = new HashSet<string>(StringComparer.Ordinal) { "MatchingFailed" };
+    public const string Failed = "MatchingFailed";
+    public const string Progressed = "MatchingProgressed";
+
+    public static IReadOnlySet<string> OwnedEvents { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { Failed, Progressed };
+
+    public static string? RoutingKey(string messageType) => messageType switch
+    {
+        Failed => "matching.failed",
+        Progressed => "matching.progressed",
+        _ => null
+    };
 
     public static MessageEnvelopeV1<JsonElement>? Read(MatchingOutboxRecord row, IReadOnlySet<string> approved)
     {
@@ -31,9 +42,15 @@ public static class MatchingRelayEligibility
                 message.AggregateId != row.TripId.ToString("D") || message.AggregateVersion is null or < 1 ||
                 p.GetProperty("TripId").GetGuid() != row.TripId ||
                 p.GetProperty("MatchingRound").GetInt32() != row.MatchingRound ||
-                p.GetProperty("ResultIdentity").GetGuid() != row.MessageId ||
                 p.GetProperty("WorkflowVersion").GetInt64() != message.AggregateVersion) return null;
-            return message;
+
+            if (row.MessageType == Failed)
+                return p.GetProperty("ResultIdentity").GetGuid() == message.MessageId ? message : null;
+
+            var stage = p.GetProperty("Stage").GetString();
+            var status = p.GetProperty("Status").GetString();
+            return stage is "S0" or "S1" or "S2" &&
+                status is "OPEN" or "EXHAUSTED" or "UNKNOWN" or "RESERVED" ? message : null;
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException)
         { return null; }
@@ -45,5 +62,4 @@ public static class MatchingRelayEligibility
         JsonValueKind.Array => value.EnumerateArray().All(Unique),
         _ => true
     };
-
 }

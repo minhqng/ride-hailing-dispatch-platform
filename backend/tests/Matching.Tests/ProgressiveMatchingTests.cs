@@ -365,7 +365,8 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
         await using (var db = new MatchingDbContext(Options()))
         {
             Assert.Equal("PROCESSING", (await db.MatchingRounds.SingleAsync(x => x.TripId == trip)).Status);
-            Assert.False(await db.MatchingOutbox.AnyAsync(x => x.TripId == trip));
+            Assert.False(await db.MatchingOutbox.AnyAsync(x =>
+                x.TripId == trip && x.MessageType == "MatchingFailed"));
         }
         var done = await service.CompleteNoDriverAsync(trip, 4, ready.WorkflowVersion);
         var replay = await Service().CompleteNoDriverAsync(trip, 4, ready.WorkflowVersion);
@@ -376,13 +377,205 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
         Assert.Equal("REPLAY", terminalStageReplay.Kind);
         Assert.Equal("NO_DRIVER", terminalStageReplay.State!.RoundStatus);
         await using var persisted = new MatchingDbContext(Options());
-        var outgoing = Assert.Single(await persisted.MatchingOutbox.Where(x => x.TripId == trip).ToListAsync());
+        var outgoing = Assert.Single(await persisted.MatchingOutbox
+            .Where(x => x.TripId == trip && x.MessageType == "MatchingFailed").ToListAsync());
         Assert.Equal(done.State.ResultIdentity, outgoing.MessageId);
         var envelope = JsonSerializer.Deserialize<MessageEnvelopeV1<MatchingFailed>>(outgoing.EnvelopeJson)!;
         envelope.Validate();
         Assert.Equal(done.State.WorkflowVersion, envelope.AggregateVersion);
         Assert.Equal("MatchingFailed", envelope.MessageType);
         Assert.Equal("EXHAUSTED", done.State.Progress);
+    }
+
+    [Fact]
+    public async Task TripCancellationTerminalizesAnUnstartedRoundAndLeavesRecoveryScan()
+    {
+        var trip = await AcceptedAsync();
+        await SeedAsync("cancel-ready", 100);
+        var opened = (await Service().OpenStageAsync(trip, 4, 0)).State!;
+        var attempt = Assert.Single(opened.Attempts);
+
+        var cancelled = await Service().CancelFromTripAsync(trip, 4, 13);
+        Assert.Equal("CANCELLED", cancelled.Kind);
+        Assert.Equal("CANCELLED", cancelled.State!.RoundStatus);
+        Assert.True(cancelled.State.CancelRequested);
+        Assert.Equal(attempt.ReservationId,
+            Assert.Single((await Service().InspectAsync(trip, 4))!.Attempts).ReservationId);
+        Assert.DoesNotContain(await Service().ListRecoverableAsync(100), k =>
+            k.TripId == trip && k.MatchingRound == 4);
+        Assert.Equal("FENCED", (await Service().OpenStageAsync(trip, 4, 1)).Kind);
+
+        // A replay at the same or a newer transport source cannot resurrect it.
+        Assert.Equal("TERMINAL", (await Service().CancelFromTripAsync(trip, 4, 13)).Kind);
+        Assert.Equal("TERMINAL", (await Service().CancelFromTripAsync(trip, 4, 14)).Kind);
+        Assert.Equal("CANCELLED", (await Service().InspectAsync(trip, 4))!.RoundStatus);
+    }
+
+    [Fact]
+    public async Task CancellationBeforeIntakeIsDurableAndAdmissionCreatesATerminalRound()
+    {
+        var trip = Guid.NewGuid();
+        var deferred = await Service().CancelFromTripAsync(trip, 4, 13);
+        Assert.Equal("DEFERRED", deferred.Kind);
+        Assert.Null(await Service().InspectAsync(trip, 4));
+
+        var accepted = await Intake().AcceptAsync(CreateMessage(trip));
+        Assert.True(accepted.AckEligible);
+        var state = (await Service().InspectAsync(trip, 4))!;
+        Assert.Equal("CANCELLED", state.RoundStatus);
+        Assert.True(state.CancelRequested);
+        Assert.Empty(state.Attempts);
+        Assert.DoesNotContain(await Service().ListRecoverableAsync(100), k =>
+            k.TripId == trip && k.MatchingRound == 4);
+        Assert.Equal("TERMINAL", (await Service().CancelFromTripAsync(trip, 4, 13)).Kind);
+    }
+
+    [Fact]
+    public async Task RematchWaitsForThePriorRoundInsteadOfDeadLettering()
+    {
+        var trip = Guid.NewGuid();
+        var message = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1,
+            Slice2Builders.T0, "rematch-correlation", "release-command", trip.ToString("D"), 20,
+            new(trip, 5, Lat, Lon, Guid.NewGuid()));
+        var outcome = await Intake().AcceptAsync(message);
+        Assert.Equal(IntakeKind.AcceptanceUnknown, outcome.Kind);
+        Assert.False(outcome.AckEligible);
+        Assert.Null(await Service().InspectAsync(trip, 5));
+    }
+
+    [Fact]
+    public async Task RematchWithAnUnrelatedReleasedReservationIsRejected()
+    {
+        var trip = await AcceptedAsync();
+        await SeedAsync("rematch-wrong", 100);
+        var attempt = Assert.Single((await Service().OpenStageAsync(trip, 4, 0)).State!.Attempts);
+        var message = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1,
+            Slice2Builders.T0, "rematch-correlation", "release-command", trip.ToString("D"), 20,
+            new(trip, 5, Lat, Lon, Guid.NewGuid()));
+        var outcome = await Intake().AcceptAsync(message);
+        Assert.Equal(IntakeKind.Conflict, outcome.Kind);
+        Assert.False(outcome.AckEligible);
+        Assert.Null(await Service().InspectAsync(trip, 5));
+        Assert.Equal(attempt.ReservationId,
+            Assert.Single((await Service().InspectAsync(trip, 4))!.Attempts).ReservationId);
+    }
+
+    [Fact]
+    public async Task RematchSupersedesAPriorRoundWhenReleaseBeatsItsLocalReservedCommit()
+    {
+        var trip = await AcceptedAsync();
+        await SeedAsync("rematch-race", 100);
+        var attempt = Assert.Single((await Service().OpenStageAsync(trip, 4, 0)).State!.Attempts);
+        var claims = new MatchingAttemptClaimService(Options(), clock);
+        await claims.TryClaimAsync(trip, 4, 0);
+        await claims.MarkUnknownAsync(trip, 4, 0, attempt.ReservationId);
+
+        var message = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1,
+            Slice2Builders.T0, "rematch-correlation", "release-command", trip.ToString("D"), 20,
+            new(trip, 5, Lat, Lon, attempt.ReservationId));
+        var accepted = await Intake().AcceptAsync(message);
+        Assert.True(accepted.AckEligible);
+        var prior = (await Service().InspectAsync(trip, 4))!;
+        Assert.Equal("PROCESSING", prior.RoundStatus);
+        Assert.True(prior.CancelRequested);
+        Assert.NotNull(await Service().InspectAsync(trip, 5));
+
+        // Driver release evidence makes the old attempt conclusive negative.
+        // Cancellation then terminalizes without ever starting another attempt.
+        await using (var db = new MatchingDbContext(Options()))
+            Assert.Equal(1, await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE matching_attempts SET status = 'REJECTED'
+                WHERE trip_id = {trip} AND matching_round = 4 AND ordinal = 0 AND status = 'UNKNOWN'
+                """));
+        var finalized = await Service().FinalizeCancellationAsync(trip, 4);
+        Assert.Equal("CANCELLED", finalized.Kind);
+        Assert.Equal("CANCELLED", (await Service().InspectAsync(trip, 4))!.RoundStatus);
+        Assert.Single((await Service().InspectAsync(trip, 4))!.Attempts);
+        Assert.Equal("PROCESSING", (await Service().InspectAsync(trip, 5))!.RoundStatus);
+        Assert.DoesNotContain(await Service().ListRecoverableAsync(100), k =>
+            k.TripId == trip && k.MatchingRound == 4);
+    }
+
+    [Fact]
+    public async Task TripCancellationWaitsForActiveUncertaintyThenTerminalizes()
+    {
+        var trip = await AcceptedAsync();
+        await SeedAsync("cancel-unknown", 100);
+        var attempt = Assert.Single((await Service().OpenStageAsync(trip, 4, 0)).State!.Attempts);
+        var claims = new MatchingAttemptClaimService(Options(), clock);
+        await claims.TryClaimAsync(trip, 4, 0);
+        await claims.MarkUnknownAsync(trip, 4, 0, attempt.ReservationId);
+
+        var waiting = await Service().CancelFromTripAsync(trip, 4, 13);
+        Assert.Equal("AWAITING_RECONCILIATION", waiting.Kind);
+        Assert.Equal("PROCESSING", waiting.State!.RoundStatus);
+        Assert.True(waiting.State.CancelRequested);
+        Assert.Contains(await Service().ListRecoverableAsync(100), k =>
+            k.TripId == trip && k.MatchingRound == 4);
+        Assert.Equal("AWAITING_RECONCILIATION", (await Service().FinalizeCancellationAsync(trip, 4)).Kind);
+
+        // Conclusive lower-level evidence removes the last uncertainty. The
+        // fixture writes it directly, as existing reconciliation tests do.
+        await using (var db = new MatchingDbContext(Options()))
+            Assert.Equal(1, await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE matching_attempts SET status = 'REJECTED'
+                WHERE trip_id = {trip} AND matching_round = 4 AND ordinal = 0 AND status = 'UNKNOWN'
+                """));
+
+        var finalized = await Service().FinalizeCancellationAsync(trip, 4);
+        Assert.Equal("CANCELLED", finalized.Kind);
+        Assert.Equal("CANCELLED", finalized.State!.RoundStatus);
+        Assert.DoesNotContain(await Service().ListRecoverableAsync(100), k =>
+            k.TripId == trip && k.MatchingRound == 4);
+    }
+
+    [Fact]
+    public async Task StageProgressFactsAreWrittenWithTheDurableStageChange()
+    {
+        var trip = await AcceptedAsync();
+        Assert.Equal("OPENED", (await Service().OpenStageAsync(trip, 4, 0)).Kind);
+        await using (var db = new MatchingDbContext(Options()))
+        {
+            var rows = await db.MatchingOutbox.Where(x => x.TripId == trip).ToListAsync();
+            var s0 = Assert.Single(rows);
+            Assert.Equal("MatchingProgressed", s0.MessageType);
+            var envelope = JsonSerializer.Deserialize<MessageEnvelopeV1<MatchingProgressed>>(s0.EnvelopeJson)!;
+            envelope.Validate();
+            Assert.Equal(s0.MessageId, envelope.MessageId);
+            Assert.Equal("S0", envelope.Payload.Stage);
+            Assert.Equal("OPEN", envelope.Payload.Status);
+            Assert.Equal(envelope.AggregateVersion, envelope.Payload.WorkflowVersion);
+            Assert.Equal("PENDING", s0.DeliveryState);
+        }
+
+        Assert.Equal("OPENED", (await Service().OpenStageAsync(trip, 4, 1)).Kind);
+        await using (var db = new MatchingDbContext(Options()))
+        {
+            var progress = await db.MatchingOutbox.Where(x => x.TripId == trip)
+                .OrderBy(x => x.EnvelopeJson).ToListAsync();
+            Assert.Equal(3, progress.Count);
+            var parsed = progress.Select(x =>
+                JsonSerializer.Deserialize<MessageEnvelopeV1<MatchingProgressed>>(x.EnvelopeJson)!).ToList();
+            Assert.Contains(parsed, p => p.Payload.Stage == "S0" && p.Payload.Status == "EXHAUSTED");
+            Assert.Contains(parsed, p => p.Payload.Stage == "S1" && p.Payload.Status == "OPEN");
+            Assert.Equal(parsed.Select(p => p.AggregateVersion!.Value).Distinct().Count(), parsed.Count);
+        }
+
+        Assert.Equal("OPENED", (await Service().OpenStageAsync(trip, 4, 2)).Kind);
+        var ready = (await Service().InspectAsync(trip, 4))!;
+        Assert.Equal("NO_DRIVER", (await Service().CompleteNoDriverAsync(trip, 4, ready.WorkflowVersion)).State!.RoundStatus);
+        await using var final = new MatchingDbContext(Options());
+        var terminal = await final.MatchingOutbox.Where(x => x.TripId == trip && x.MessageType == "MatchingFailed").SingleAsync();
+        var terminalEnvelope = JsonSerializer.Deserialize<MessageEnvelopeV1<MatchingFailed>>(terminal.EnvelopeJson)!;
+        terminalEnvelope.Validate();
+        Assert.Equal(terminal.MessageId, terminalEnvelope.MessageId);
+        var progressAfterTerminal = (await final.MatchingOutbox.Where(x =>
+                x.TripId == trip && x.MessageType == "MatchingProgressed")
+            .Select(x => x.EnvelopeJson).ToListAsync())
+            .Select(json => JsonSerializer.Deserialize<MessageEnvelopeV1<MatchingProgressed>>(json)!)
+            .ToList();
+        Assert.Contains(progressAfterTerminal, p =>
+            p.Payload.Stage == "S2" && p.Payload.Status == "EXHAUSTED");
     }
 
     [Fact]
@@ -396,7 +589,8 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
         var replay = await Service().CompleteNoDriverAsync(trip, 4, ready.WorkflowVersion);
         Assert.Equal("REPLAY", replay.Kind);
         await using var db = new MatchingDbContext(Options());
-        Assert.Equal(replay.State!.ResultIdentity, (await db.MatchingOutbox.SingleAsync(x => x.TripId == trip)).MessageId);
+        Assert.Equal(replay.State!.ResultIdentity, (await db.MatchingOutbox.SingleAsync(x =>
+            x.TripId == trip && x.MessageType == "MatchingFailed")).MessageId);
     }
 
     [Fact]

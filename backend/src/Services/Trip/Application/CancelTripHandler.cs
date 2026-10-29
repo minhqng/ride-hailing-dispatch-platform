@@ -38,6 +38,11 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
             if (outcome.Compensation.PaymentVoidNeeded && await TripWorkflow.FindAsync(db, tripId, ct) is null)
                 await TripCleanupStore.AddAsync(db, tripId, "VoidAuthorization",
                     trip.PaymentOperationKey!, trip.AssignedDriverId, trip.MatchingRound, now, ct);
+            // Stage the fact for every pre-start cancellation. Matching may own
+            // a PROCESSING round even when Trip had a reservation (its local
+            // RESERVED commit can be lost); a terminal RESERVED round simply
+            // acknowledges the fact as a no-op.
+            await TripWorkflow.StageMatchingCancellationRequestAsync(db, trip, now, ct);
             await repository.SaveAsync(trip, ct);
             await tx.CommitAsync(ct);
             return new(CancelTripStatus.Cancelled, trip);

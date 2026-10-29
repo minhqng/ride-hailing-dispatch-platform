@@ -30,6 +30,10 @@ public static class RabbitTopologyV1
         // never accumulate in the replacement-only command queue when rescue
         // transport is disabled. Replacement keeps matching.ride-requested.
         new("matching.intake.v1", CommandsExchange, "ride.requested", Critical: true),
+        // Trip cancellation evidence is its own durable stream: it applies to
+        // ordinary and replacement rounds and must not accumulate in either
+        // mode's request queue when that mode is disabled.
+        new("matching.cancellation.v1", CommandsExchange, "ride.matching-cancelled", Critical: true),
         new("trip.payment.events.v1", EventsExchange, "payment.#", Critical: true),
         new("notification.commands.v1", CommandsExchange, "notification.#", Critical: false)
     ];

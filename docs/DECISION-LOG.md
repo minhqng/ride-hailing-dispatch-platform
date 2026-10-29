@@ -623,6 +623,107 @@ replays the same identities. No schema downgrade is required.
 These are tracked as dedicated follow-up issues; they do not relax the safety
 path delivered here.
 
+> Resolution update (2026-10-29): all three follow-ups are delivered by
+> `DEC-W12-MATCHING-FOLLOWUPS`. The text above records the state at the time
+> this decision was recorded.
+
+---
+
+## DEC-W12-MATCHING-FOLLOWUPS — Cancellation, re-entry and progress facts
+
+```text
+ID:
+DEC-W12-MATCHING-FOLLOWUPS
+
+Status:
+APPROVED_BY_TECHNICAL_LEADER
+
+Recorded:
+2026-10-29
+
+Scope:
+#95/#96/#97 ordinary-matching follow-ups; no new business-state owner
+```
+
+### Decision
+
+1. **Trip cancellation is durable evidence in every pre-start state.**
+   `CancelTripHandler` writes exactly one deterministic
+   `MatchingCancellationRequested` outbox row in the same Trip transaction as
+   `CANCELLED`, including when a reservation already exists; Matching treats a
+   terminal `RESERVED` round as a no-op, so a lost local `RESERVED` commit is
+   still repaired. It is published on `ride.matching-cancelled` and consumed
+   from Matching's dedicated `matching.cancellation.v1` queue, so neither
+   request-mode queue accumulates another mode's traffic. Because no global
+   ordering exists, a cancellation that reaches Matching before the round
+   intake leaves a durable `matching_cancellations` tombstone under the same
+   per-Trip advisory lock; intake creates the round terminal in that case and
+   the executor never sees it as `PROCESSING`. Matching records the Trip source
+   version and reaches `CANCELLED` only when no `IN_FLIGHT`/`UNKNOWN` attempt
+   remains. An active attempt is reconciled first; uncertainty is never erased
+   to satisfy cancellation. A terminal round is excluded from the recovery
+   scan; replay and restart preserve it.
+
+2. **Pre-acceptance release opens a canonical new round.** A conclusive
+   `DriverReservationReleased` for the exact current `DRIVER_RESERVED`
+   assignment and `RescueCount == 0` advances `MatchingRound` by one, clears
+   matching progress and stages one ordinary `RideRequested` on
+   `ride.requested` with `SourceReservationId` equal to the released winner.
+   Ordinary intake accepts a round `N > 0` only when the immediately preceding
+   progressive round is `RESERVED` with that exact winning reservation, or when
+   that round is still `PROCESSING` with the exact released attempt and is
+   superseded/cancelled in the same intake transaction. A prior round not yet
+   visible is retried, never dead-lettered; a mismatched or missing released
+   attempt is rejected. Because Driver outbox order is not guaranteed, a
+   release delivered before its reserve is recognized by exact
+   driver/reservation/round receipt evidence: the Trip records the reservation
+   and immediately concludes the same release, so it never remains `MATCHING`
+   with a terminal Matching round. The same-round-continuation alternative is
+   rejected because `RESERVED` is terminal in §3.7; reusing it would be a
+   forbidden terminal-to-`PROCESSING` transition. A released rescue replacement
+   (`RescueCount > 0`) terminalizes `CANCELLED(RESCUE_NO_DRIVER)` instead of
+   starting an unbounded second rescue; a release arriving before its reserve
+   is consumed as a no-op and the later exact reserve applies the same terminal
+   conclusion, with Matching cancellation staged in that transaction.
+   Exact-assignment fences still reject stale or foreign release facts. A
+   `DriverReserved` for a superseded round or a different current assignment
+   cannot advance the Trip, but it stages an exact `ReleaseReservation`
+   obligation; a stale no-op alone would leave the Driver reserved forever.
+
+3. **Progress is an informational Matching fact.** Stage `OPEN`, `EXHAUSTED`,
+   `UNKNOWN` and winner `RESERVED` rows are written to `matching_outbox` in the
+   same transaction as the durable stage/round change. The production relay
+   publishes them with `matching.progressed`; the isolated sink remains
+   test-only. Trip accepts progress only for its current round, ignores
+   stale/duplicate versions, and never derives assignment or business truth
+   from progress. `MatchingFailed` remains the terminal fact and `DriverReserved`
+   remains the assignment authority.
+
+4. **Schema consequences.** The per-round outbox index becomes non-unique
+   because a round now owns several progress facts plus its terminal outcome.
+   `matching_rounds.status` accepts `CANCELLED` with null result/winner/driver.
+   Stage status vocabulary is unchanged; a cancelled round does not invent a
+   stage result.
+
+### Out of scope
+
+W12 PickupChallenge/PIN, positive Start/Complete lifecycle, Payment capture,
+Driver offer/reject UX, notification delivery, two-device execution and
+production credentials. `ORIGINAL_G1` remains `NOT_PROVEN`;
+`REAL_TWO_DEVICE` remains `NOT_RUN`.
+
+### Evidence
+
+- `Matching.Tests`: cancellation terminalization/uncertainty, cancellation
+  before intake, rematch supersede/pending/mismatched-lineage, progress outbox
+  transactionality, relay eligibility and reservation-cancellation ordering.
+- `Trip.Tests`: cancellation evidence staging only before reservation, canonical
+  re-entry including release-before-reserve, stale-release fencing and
+  informational reserved progress.
+- `DriverMatching.Integration`: real PostgreSQL/RabbitMQ cancellation across a
+  Matching restart; pre-acceptance release → round 1 → a second authenticated
+  Driver reservation; production progress relay confirms.
+
 ---
 
 ## DEC-W10-ANDROID-EVIDENCE — Accurate naming, unchanged behavior

@@ -78,7 +78,8 @@ public sealed class Trip
 
     public bool RecordMatchingProgress(int round, string stage, string status, long sourceVersion, DateTime now)
     {
-        if (stage is not ("S0" or "S1" or "S2") || status is not ("OPEN" or "EXHAUSTED" or "UNKNOWN") || sourceVersion < 1)
+        if (stage is not ("S0" or "S1" or "S2") ||
+            status is not ("OPEN" or "EXHAUSTED" or "UNKNOWN" or "RESERVED") || sourceVersion < 1)
             throw new ArgumentException("Invalid matching progress.");
         if (round != MatchingRound || State != TripState.Matching || sourceVersion <= MatchingProgressVersion)
             return false;
@@ -265,7 +266,7 @@ public sealed class Trip
 
         if ((matchingStage is null) != (matchingStatus is null) || matchingProgressVersion < 0 ||
             (matchingStage is not null && (matchingStage is not ("S0" or "S1" or "S2") ||
-                matchingStatus is not ("OPEN" or "EXHAUSTED" or "UNKNOWN") || matchingProgressVersion < 1)))
+                matchingStatus is not ("OPEN" or "EXHAUSTED" or "UNKNOWN" or "RESERVED") || matchingProgressVersion < 1)))
             throw new ArgumentException("Persisted matching progress is corrupted.");
 
         ValidateAssignmentPair(assignedDriverId, reservationId);
@@ -533,6 +534,104 @@ public sealed class Trip
         AssignedDriverId = null;
         ReservationId = null;
         TransitionTo(TripState.Matching, now);
+        return true;
+    }
+
+    // Ordinary pre-acceptance release (docs/01 §6.7): a conclusive Driver
+    // release for the exact current reservation before acceptance opens the
+    // canonical next matching round. RESERVED is terminal in Matching, so
+    // continuing the same round would violate docs/01 §3.7.
+    //   Source: DRIVER_RESERVED with the exact current assignment.
+    //   Target: MATCHING with NO assignment and MatchingRound + 1.
+    //   Replay: MATCHING with no assignment at round + 1 -> false.
+    //   Rejection: terminal/other source, foreign assignment, or a payment
+    //     authorization (impossible before acceptance) throws without mutation.
+    public bool ConcludePreAcceptanceRelease(
+        string driverId,
+        Guid reservationId,
+        int matchingRound,
+        DateTime nowUtc)
+    {
+        ValidateDriverId(driverId);
+        ValidateReservationId(reservationId);
+        ValidateMatchingRound(matchingRound);
+        var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+
+        if (State == TripState.Matching)
+        {
+            // A release that arrives before its reserve is a safe no-op, but it
+            // remains durable Driver evidence: the receipt's source version
+            // fences the older reservation from reappearing.
+            if (AssignedDriverId is null && ReservationId is null &&
+                (MatchingRound == matchingRound || MatchingRound == matchingRound + 1))
+                return false;
+            throw new InvalidOperationException(
+                "Pre-acceptance release does not match the current Trip matching state.");
+        }
+
+        if (TripStateRules.IsTerminal(State))
+            throw new InvalidOperationException(
+                $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot reopen matching (RHI-004).");
+
+        if (State != TripState.DriverReserved || !IsCurrentAssignment(driverId, reservationId, matchingRound))
+            throw new InvalidOperationException(
+                "Only a conclusive release of the exact current pre-acceptance assignment may open the next round (RHI-005/RHI-028).");
+
+        if (IsPaymentAuthorized)
+            throw new InvalidOperationException(
+                "A payment-authorized assignment cannot be replaced as a pre-acceptance release.");
+
+        AssignedDriverId = null;
+        ReservationId = null;
+        MatchingRound = matchingRound + 1;
+        MatchingStage = null;
+        MatchingStatus = null;
+        MatchingProgressVersion = 0;
+        TransitionTo(TripState.Matching, now);
+        return true;
+    }
+
+    // P0 rescue policy: a replacement Driver released before acceptance means
+    // no replacement remains. The Trip terminalizes with the explicit rescue
+    // cancellation reason instead of opening an unbounded second rescue.
+    //   Source: DRIVER_RESERVED in a rescue-origin round (RescueCount > 0).
+    //   Target: CANCELLED with CancellationReason = RESCUE_NO_DRIVER.
+    //   Replay: already CANCELLED for that reason -> false.
+    public bool CancelAfterReplacementRelease(
+        string driverId,
+        Guid reservationId,
+        int matchingRound,
+        DateTime nowUtc)
+    {
+        ValidateDriverId(driverId);
+        ValidateReservationId(reservationId);
+        ValidateMatchingRound(matchingRound);
+        var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+
+        if (State == TripState.Cancelled)
+        {
+            if (CancellationReason == TripCancellationReason.RescueNoDriver) return false;
+            throw new InvalidOperationException(
+                "A Trip cancelled for another reason cannot become RESCUE_NO_DRIVER.");
+        }
+
+        if (State == TripState.Matching)
+        {
+            // Release before its reserve: consume the exact evidence now and
+            // let the later reserve apply the same release in one transaction.
+            if (AssignedDriverId is null && ReservationId is null && MatchingRound == matchingRound)
+                return false;
+            throw new InvalidOperationException(
+                "A replacement release does not match the current matching round.");
+        }
+
+        if (State != TripState.DriverReserved || RescueCount == 0 || MatchingRound == 0 ||
+            !IsCurrentAssignment(driverId, reservationId, matchingRound))
+            throw new InvalidOperationException(
+                "A released replacement assignment may cancel only its exact rescue-origin round.");
+
+        CancellationReason = TripCancellationReason.RescueNoDriver;
+        TransitionTo(TripState.Cancelled, now);
         return true;
     }
 

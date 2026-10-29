@@ -78,6 +78,9 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
         var ready = (await service.InspectAsync(trip, 0))!;
         Assert.Equal("NO_DRIVER", (await service.CompleteNoDriverAsync(trip, 0, ready.WorkflowVersion)).State!.RoundStatus);
         await using var db = new MatchingDbContext(options);
+        // The downgrade contracts predate per-stage progress rows; keep this
+        // fixture on the single terminal intent it is designed to guard.
+        await db.MatchingOutbox.Where(x => x.MessageType == "MatchingProgressed").ExecuteDeleteAsync();
         return await db.MatchingOutbox.SingleAsync();
     }
 
@@ -124,6 +127,9 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
     public async Task CommittedClaimCannotLoseItsLeaseOrAttemptToDowngrade()
     {
         var options = await Database(); var original = await Seed(options);
+        // Quiesce migrations newer than the delivery guard so the attempted
+        // downgrade reaches the W10 boundary this test owns.
+        await DownTo(options, Current);
         var catalog = await Catalog(options); var business = await Business(options);
         var pause = new MigrationConcurrencyProbe.PauseWrite();
         var writerOptions = new DbContextOptionsBuilder<MatchingDbContext>(options).AddInterceptors(pause).Options;
@@ -155,6 +161,7 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
     public async Task CommittedSettlementCannotLoseDeliveryEvidenceToDowngrade(PublishOutcome outcome, int budget, string state)
     {
         var options = await Database(); var original = await Seed(options);
+        await DownTo(options, Current);
         var lease = Assert.Single(await Store(options, budget).ClaimAsync("settle-worker", 1));
         await using var blocker = new NpgsqlConnection(Connection(options)); await blocker.OpenAsync();
         await using (var setup = new NpgsqlCommand("""
