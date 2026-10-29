@@ -24,6 +24,7 @@ using Matching.Domain;
 using Matching.Infrastructure;
 using Matching.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using RideHailing.Security;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -56,6 +57,41 @@ if (matchingDbConfigured)
 // are integrated. DRIVER_BASE_URL cannot enable reservation side effects.
 builder.Services.AddSingleton<IDriverReservationAuthority, UnavailableDriverReservationAuthority>();
 builder.Services.AddSingleton<ICandidateStartGate, UnavailableCandidateStartGate>();
+
+// W11 replacement transport is opt-in and default-deny. Enabling it requires
+// the durable Matching database plus authenticated Trip and Driver readback
+// endpoints. Trip's authority is still only a precheck; the assignment fence
+// remains Matching's local round admission plus Trip OCC.
+var replacementEnabled = builder.Configuration.GetValue<bool>("Matching:ReplacementAuthority:Enabled");
+if (replacementEnabled)
+{
+    if (!matchingDbConfigured)
+        throw new InvalidOperationException("Matching replacement transport requires ConnectionStrings:MatchingDatabase.");
+    RequireAuthority(builder.Configuration, "TripReplacementAuthority");
+    RequireAuthority(builder.Configuration, "DriverReservationAuthority");
+    builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "TripReplacementAuthority");
+    builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverReservationAuthority");
+    builder.Services.AddSingleton<IDriverReservationAuthority, HttpDriverReservationAuthority>();
+    builder.Services.AddSingleton<ITripReplacementAuthority, HttpTripReplacementAuthority>();
+    builder.Services.AddSingleton<RescueCleanupObserver>();
+    builder.Services.AddScoped(sp => new RideRequestedIntakeService(
+        sp.GetRequiredService<DbContextOptions<MatchingDbContext>>(),
+        sp.GetRequiredService<ProgressiveMatchingPolicy>(),
+        sp.GetRequiredService<TimeProvider>(),
+        sp.GetRequiredService<ITripReplacementAuthority>(),
+        sp.GetRequiredService<RescueCleanupObserver>()));
+    builder.Services.AddScoped<MatchingReplacementHandler>();
+    builder.Services.AddSingleton<MatchingReplacementHealth>();
+    builder.Services.AddHostedService<MatchingReplacementWorker>();
+}
+
+static void RequireAuthority(IConfiguration config, string name)
+{
+    if (string.IsNullOrWhiteSpace(config[$"{name}:BaseUrl"]) ||
+        string.IsNullOrWhiteSpace(config[$"{name}:BearerToken"]))
+        throw new InvalidOperationException(
+            $"{name}:BaseUrl and {name}:BearerToken are required when replacement transport is enabled.");
+}
 builder.Services.AddSingleton(new MatchingRedisOptions());
 // B-W05-03: server-side policy only. Validated at startup so bad static
 // config fails deployment, never random per-request calls.
@@ -97,6 +133,8 @@ app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "ma
 // no DB/Redis connection at startup).
 app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>() is { Ready: false }
     ? Results.Json(new { status = "not-ready", service = "matching", reason = "isolated-relay-degraded" }, statusCode: 503)
+    : replacementEnabled && app.Services.GetService<MatchingReplacementHealth>() is { Connected: false }
+    ? Results.Json(new { status = "not-ready", service = "matching", reason = "replacement-transport-degraded" }, statusCode: 503)
     : matchingDbConfigured
     ? Results.Ok(new { status = "ready", service = "matching" })
     : Results.Json(new { status = "not-ready", service = "matching", reason = "missing-required:MatchingDatabase" }, statusCode: 503));

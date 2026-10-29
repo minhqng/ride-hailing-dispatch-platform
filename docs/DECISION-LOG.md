@@ -15,6 +15,7 @@ checkpoint GREEN.
 | `DEC-W10-DRIVER-RELEASE` | One authoritative Driver release execution path: guarded HTTP | `APPROVED_BY_TECHNICAL_LEADER` | docs/02 §16 messaging/retry-owner usage for release |
 | `DEC-W10-PAYMENT-VOID` | RabbitMQ is the production Payment Void transport | `APPROVED_BY_TECHNICAL_LEADER` | docs/02 §16; docs/05C C-W10-04 runtime transport |
 | `DEC-W11-RESCUE-PAYMENT` | Ride Rescue: same Trip, same charge; one Trip Saga | `APPROVED_DESIGN_DIRECTION` (W11 contract) | docs/00 §4.8; docs/01 §4.5/§6.9; docs/04 Week 11 |
+| `DEC-W11-REPLACEMENT-TRANSPORT` | Ride Rescue replacement: Trip-owned admission, authenticated precheck, durable Matching intake | `APPROVED_DESIGN_DIRECTION` (W11 production contract) | DEC-W11-RESCUE-PAYMENT §Required progression; docs/00 §4.8 |
 | `DEC-W10-ANDROID-EVIDENCE` | Accurate naming of the single-JVM Rider/Driver test | `APPROVED_BY_TECHNICAL_LEADER` | docs/05D D-W10-11 evidence wording |
 | `DEC-W10-CI-GOVERNANCE` | CI restoration and branch-protection proposal | `APPROVED_BY_TECHNICAL_LEADER` | docs/03 §18/§19; docs/04 §12 (proposal only) |
 
@@ -375,6 +376,92 @@ Future W11 implementation must provide:
 
 This entry is a specification for later W11 implementation. It authorizes no
 W11 application code in the W10 hardening session.
+
+---
+
+## DEC-W11-REPLACEMENT-TRANSPORT — Trip-owned admission and durable Matching intake
+
+```text
+ID:
+DEC-W11-REPLACEMENT-TRANSPORT
+
+Status:
+APPROVED_DESIGN_DIRECTION (W11 production contract)
+
+Recorded:
+2026-10-29
+
+Scope:
+Production Trip→Matching replacement authority for #92; W11 rescue only
+```
+
+### Context
+
+The W11 rescue domain could conclude an old reservation and advance the Trip
+round, but production had no `matching.commands.v1` producer, no Matching
+consumer host, and no real Trip or Driver authority. Matching's
+`ICandidateStartGate` and `IDriverReservationAuthority` were always
+`Unavailable*`; replacement intake was a test-only seam. Ordinary Matching
+reservation execution is a separate, still-unwired path and is not created by
+this decision.
+
+### Decision
+
+1. **Trip is the durable authority.** Concluding a rescue writes exactly one
+   `trip_replacement_admissions` row and one deterministic `RideRequested`
+   outbox command in the same Trip transaction. The command identity derives
+   from `(TripId, superseded ReservationId)`; recovery can only reproduce the
+   same logical command. The round does not advance without this admission.
+
+2. **Matching consumes `matching.commands.v1`.** The consumer reconstructs the
+   exact superseded attempt from its own durable `RESERVED` row and never
+   trusts the envelope as authority. Zero attempts is transient; more than one
+   or contradictory lineage is a domain conflict; malformed identity is a
+   permanent schema failure.
+
+3. **Authenticated precheck.** Matching calls
+   `POST /internal/trip/replacement-authority/check` under the `MatchingService`
+   policy. Trip requires the exact admission, live Trip window
+   (`MATCHING`, new round, no assignment), confirmed cleanup intent for the
+   exact `(Driver, Trip, Reservation, round)`, and an authenticated read-only
+   Driver observation of the exact `HistoricallyReleased` timestamp. Trip never
+   mutates Driver reservations.
+
+4. **Permission is a bounded precheck, not a distributed lock.** Assignment
+   safety remains Matching's durable receipt plus per-Trip advisory lock and
+   Trip's OCC plus exact round/reservation fencing. A permission observed before
+   a concurrent cancellation cannot by itself create a second assignment.
+
+5. **Explicit revocation and late events.** Cancellation, a replacement
+   reservation, and terminal Trip states revoke the admission. The authority
+   also re-reads live Trip state on every check, so a late permission, stale
+   redelivery or delayed old event is denied rather than inferred.
+
+6. **Default deny on both sides.** Trip maps the endpoint only when
+   `ReplacementTransport:Enabled=true`. Matching installs the consumer, HTTP
+   adapters and startup validation only when
+   `Matching:ReplacementAuthority:Enabled=true`; enabling requires the Matching
+   database and authenticated Trip/Driver base URLs and tokens. Missing
+   configuration fails startup, not at first message.
+
+7. **Failure semantics.** A denied command is transferred durably to
+   `matching.commands.v1.rejected`; transient dependency failures retry under
+   the existing bounded policy; the same message identity replays one durable
+   receipt and never a second round.
+
+### Rollback
+
+Disable `Matching:ReplacementAuthority:Enabled` first so the consumer stops,
+then disable `ReplacementTransport:Enabled`. Keep `trip_replacement_admissions`,
+`trip_outbox`, `matching_inputs` and receipts; re-enabling replays the same
+identities. No schema downgrade is required to disable transport. A schema
+downgrade still requires the documented full quiesce.
+
+### Out of scope
+
+W12 PickupChallenge, ordinary Matching reservation execution/assignment
+transport, Driver event publishing, and any new Payment authorization remain
+unchanged. `ORIGINAL_G1` remains `NOT_PROVEN`.
 
 ---
 

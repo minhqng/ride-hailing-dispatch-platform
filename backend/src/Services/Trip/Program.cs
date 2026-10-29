@@ -24,9 +24,13 @@ builder.Services.AddConfiguredRideBearer(builder.Configuration);
 builder.Services.AddAuthorizationBuilder().AddPolicy(
     "Rider", policy => policy.RequireAuthenticatedUser().RequireRole(RiderIdentity.RiderRole))
     .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole))
-    .AddPolicy("DriverService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "DriverService"));
+    .AddPolicy("DriverService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "DriverService"))
+    .AddPolicy("MatchingService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "MatchingService"));
 builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverAuthority");
+builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverReplacementEvidence");
 builder.Services.AddSingleton<DriverAuthorityClient>();
+builder.Services.AddSingleton<IDriverReplacementEvidence, HttpDriverReplacementEvidence>();
+builder.Services.AddScoped<TripReplacementAuthorityService>();
 builder.Services.AddScoped<TripDriverDispatch>();
 if (builder.Configuration.GetValue<bool>("DriverRuntime:RecoveryEnabled"))
     builder.Services.AddHostedService<TripDriverRecovery>();
@@ -124,6 +128,11 @@ app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundatio
 app.MapTripEndpoints();
 app.MapDriverTripEndpoints();
 app.MapDriverRideEndpoints();
+// Both sides must be explicitly enabled: Matching installs the consumer and
+// authority adapter; Trip exposes the precheck. The durable admission is
+// still written on rescue, so enabling later only affects new commands.
+if (builder.Configuration.GetValue<bool>("ReplacementTransport:Enabled"))
+    app.MapTripReplacementEndpoints();
 
 app.Run();
 

@@ -31,6 +31,7 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
 
             var now = DateTime.UtcNow;
             var outcome = trip.CancelBeforeStart(now);
+            await TripWorkflow.RevokeReplacementAdmissionAsync(db, tripId, "trip-cancelled", now, ct);
             if (outcome.Compensation.DriverReleaseNeeded)
                 await TripCleanupStore.AddAsync(db, tripId, "ReleaseReservation",
                     trip.ReservationId!.Value.ToString("D"), trip.AssignedDriverId, trip.MatchingRound, now, ct);

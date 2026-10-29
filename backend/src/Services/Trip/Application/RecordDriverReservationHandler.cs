@@ -50,6 +50,9 @@ public sealed class RecordDriverReservationHandler(DbContextOptions<TripDbContex
 
             trip!.RecordDriverReservation(command.DriverId, command.ReservationId,
                 command.MatchingRound, nowUtc);
+            if (command.MatchingRound > 0)
+                await TripWorkflow.RevokeReplacementAdmissionAsync(db, command.TripId,
+                    "replacement-reserved", nowUtc, cancellationToken);
             await repository.SaveAsync(trip, cancellationToken);
             return new(RecordDriverReservationStatus.Applied, trip);
         }
