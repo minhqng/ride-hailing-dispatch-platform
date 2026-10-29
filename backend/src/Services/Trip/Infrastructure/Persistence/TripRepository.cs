@@ -188,10 +188,12 @@ public sealed class TripRepository(TripDbContext db)
                 return (false, winner);
             }
 
-            // The claim is ours: persist the authoritative aggregate in the
-            // SAME transaction so claim<->Trip commit atomically (no orphan
-            // claim, no untracked Trip).
+            // The claim is ours: persist the authoritative aggregate and its
+            // first matching admission in the SAME transaction so claim, Trip
+            // and outbox commit atomically (no orphan claim, no untracked Trip,
+            // no MATCHING Trip whose matching request can never be reproduced).
             db.Trips.Add(TripMapper.ToRecord(trip));
+            Trip.Application.TripWorkflow.StageInitialMatchingRequest(db, trip, now);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
 

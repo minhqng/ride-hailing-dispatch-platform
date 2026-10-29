@@ -52,30 +52,82 @@ if (matchingDbConfigured)
     builder.Services.AddScoped<MatchingReservationExecutionService>();
     builder.Services.AddScoped<ProgressiveMatchingService>();
 }
-// Explicitly disabled until authenticated Driver transport and Trip permission
-// are integrated. DRIVER_BASE_URL cannot enable reservation side effects.
-builder.Services.AddSingleton<IDriverReservationAuthority, UnavailableDriverReservationAuthority>();
-builder.Services.AddSingleton<ICandidateStartGate, UnavailableCandidateStartGate>();
-
-// W11 replacement transport is opt-in and default-deny. Enabling it requires
-// the durable Matching database plus authenticated Trip and Driver readback
-// endpoints. Trip's authority is still only a precheck; the assignment fence
-// remains Matching's local round admission plus Trip OCC.
-var replacementEnabled = builder.Configuration.GetValue<bool>("Matching:ReplacementAuthority:Enabled");
-if (replacementEnabled)
+// Ordinary matching is opt-in and default-deny. Enabling it starts the real
+// intake consumer, the restart-safe round executor and the authenticated
+// Trip/Driver authority transports; none of them is reachable by a Rider.
+var ordinaryOptions = builder.Configuration.GetSection("Matching:Ordinary").Get<MatchingOrdinaryOptions>()
+    ?? new MatchingOrdinaryOptions();
+ordinaryOptions.Validate();
+var ordinaryEnabled = ordinaryOptions.Enabled;
+var messagingEnabled = builder.Configuration.GetValue<bool>("Messaging:Enabled");
+builder.Services.AddSingleton(ordinaryOptions);
+if (ordinaryEnabled)
 {
     if (!matchingDbConfigured)
-        throw new InvalidOperationException("Matching replacement transport requires ConnectionStrings:MatchingDatabase.");
-    RequireAuthority(builder.Configuration, builder.Environment, "TripReplacementAuthority");
+        throw new InvalidOperationException("Matching:Ordinary:Enabled requires ConnectionStrings:MatchingDatabase.");
+    if (!messagingEnabled)
+        throw new InvalidOperationException("Matching:Ordinary:Enabled requires Messaging:Enabled.");
+    RequireAuthority(builder.Configuration, builder.Environment, "CandidateStartAuthority");
     RequireAuthority(builder.Configuration, builder.Environment, "DriverReservationAuthority");
-    builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "TripReplacementAuthority");
+}
+
+// W11 replacement transport is opt-in and default-deny. Trip's authority is
+// only a precheck; the assignment fence remains Matching's local round
+// admission plus Trip OCC.
+var replacementEnabled = builder.Configuration.GetValue<bool>("Matching:ReplacementAuthority:Enabled");
+if (replacementEnabled && !matchingDbConfigured)
+    throw new InvalidOperationException("Matching replacement transport requires ConnectionStrings:MatchingDatabase.");
+
+var driverTransportEnabled = replacementEnabled || ordinaryEnabled;
+if (driverTransportEnabled)
+{
+    RequireAuthority(builder.Configuration, builder.Environment, "DriverReservationAuthority");
     builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverReservationAuthority");
     builder.Services.AddSingleton<IDriverReservationAuthority, HttpDriverReservationAuthority>();
+}
+else builder.Services.AddSingleton<IDriverReservationAuthority, UnavailableDriverReservationAuthority>();
+
+if (ordinaryEnabled)
+{
+    builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "CandidateStartAuthority");
+    builder.Services.AddSingleton<ICandidateStartGate, HttpCandidateStartGate>();
+    builder.Services.AddScoped<MatchingWorkflowRunner>();
+    builder.Services.AddScoped<MatchingOrdinaryIntakeHandler>();
+    builder.Services.AddSingleton<MatchingOrdinaryHealth>();
+    builder.Services.AddHostedService<MatchingIntakeWorker>();
+    builder.Services.AddHostedService<MatchingExecutionWorker>();
+}
+else builder.Services.AddSingleton<ICandidateStartGate, UnavailableCandidateStartGate>();
+
+if (replacementEnabled)
+{
+    RequireAuthority(builder.Configuration, builder.Environment, "TripReplacementAuthority");
+    builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "TripReplacementAuthority");
     builder.Services.AddSingleton<ITripReplacementAuthority, HttpTripReplacementAuthority>();
     builder.Services.AddSingleton<RescueCleanupObserver>();
     builder.Services.AddScoped<MatchingReplacementHandler>();
     builder.Services.AddSingleton<MatchingReplacementHealth>();
     builder.Services.AddHostedService<MatchingReplacementWorker>();
+}
+
+if (messagingEnabled)
+{
+    if (!matchingDbConfigured)
+        throw new InvalidOperationException("Matching Messaging:Enabled requires ConnectionStrings:MatchingDatabase.");
+    if (builder.Configuration.GetValue<bool>("IsolatedOutboxRelay:Enabled"))
+        throw new InvalidOperationException("Business and isolated sink relays cannot share delivery acknowledgements.");
+    // Fail startup on an invalid broker contract instead of retrying forever.
+    _ = RideHailing.Messaging.RabbitBrokerSettings
+        .FromConfiguration(builder.Configuration, builder.Environment.IsDevelopment());
+    var delivery = new OutboxDeliveryOptions(10, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(5));
+    delivery.Validate();
+    builder.Services.AddSingleton(delivery);
+    builder.Services.AddSingleton(sp => new MatchingOutboxStore(
+        new DbContextOptionsBuilder<MatchingDbContext>()
+            .UseNpgsql(builder.Configuration.GetConnectionString(MatchingDbContext.ConnectionStringName)).Options,
+        sp.GetRequiredService<TimeProvider>(), delivery));
+    builder.Services.AddSingleton<MatchingOutboxHealth>();
+    builder.Services.AddHostedService<MatchingOutboxProductionWorker>();
 }
 
 // One registration owns the choice: replacement mode gets the real authority,
@@ -132,6 +184,17 @@ builder.Services.AddHttpClient<DriverApiClient>(c =>
 builder.AddMatchingIsolatedRelay(matchingDbConfigured);
 var app = builder.Build();
 
+// Explicit, opt-in deployment migration step. Off by default; the isolated
+// integration profile enables it so hosted consumers never start against a
+// pre-migration schema.
+if (builder.Configuration.GetValue<bool>("DatabaseMigrate:OnStartup"))
+{
+    if (!matchingDbConfigured)
+        throw new InvalidOperationException("DatabaseMigrate:OnStartup requires ConnectionStrings:MatchingDatabase.");
+    using var migrationScope = app.Services.CreateScope();
+    migrationScope.ServiceProvider.GetRequiredService<MatchingDbContext>().Database.Migrate();
+}
+
 app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "matching" }));
 // Ready = required W5 durability configuration present. Without
 // ConnectionStrings:MatchingDatabase no durable round can execute, so ready
@@ -139,6 +202,10 @@ app.MapGet("/health/live", () => Results.Ok(new { status = "live", service = "ma
 // no DB/Redis connection at startup).
 app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>() is { Ready: false }
     ? Results.Json(new { status = "not-ready", service = "matching", reason = "isolated-relay-degraded" }, statusCode: 503)
+    : ordinaryEnabled && app.Services.GetService<MatchingOrdinaryHealth>() is { Connected: false }
+    ? Results.Json(new { status = "not-ready", service = "matching", reason = "ordinary-intake-degraded" }, statusCode: 503)
+    : messagingEnabled && app.Services.GetService<MatchingOutboxHealth>() is { Connected: false }
+    ? Results.Json(new { status = "not-ready", service = "matching", reason = "matching-outbox-degraded" }, statusCode: 503)
     : replacementEnabled && app.Services.GetService<MatchingReplacementHealth>() is { Connected: false }
     ? Results.Json(new { status = "not-ready", service = "matching", reason = "replacement-transport-degraded" }, statusCode: 503)
     : matchingDbConfigured
