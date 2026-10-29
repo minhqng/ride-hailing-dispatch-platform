@@ -22,11 +22,14 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            // AGP 9.3+ optimization DSL: enables R8 code shrinking,
+            // optimization, obfuscation, and optimized resource shrinking,
+            // plus the built-in Android default keep rules. Debug stays
+            // unoptimized. Project-specific keeps, if ever required, belong in
+            // src/main/keepRules/*.keep rather than a legacy proguard file.
+            optimization {
+                enable = true
+            }
         }
     }
     compileOptions {
