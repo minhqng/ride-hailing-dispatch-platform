@@ -171,8 +171,11 @@ round, a confirmed cleanup intent, and Driver's exact historical `releasedAt`
 through the read-only
 [reservation evidence endpoint](../Driver/Api/DriverRuntimeEndpoints.cs). A
 cancellation, replacement reservation or terminal Trip state revokes the
-admission, and live Trip state is re-read on every check. The endpoint is mapped
-only when `ReplacementTransport:Enabled=true`; in that mode startup requires
+admission, and live Trip state is re-read on every check. A structurally invalid
+command is `400`; Driver release evidence that is temporarily unavailable (timeout,
+transport failure, non-2xx or malformed reply) is `503` with `retryable: true`
+so Matching retries instead of permanently rejecting the command. The endpoint is
+mapped only when `ReplacementTransport:Enabled=true`; in that mode startup requires
 `ConnectionStrings:TripDatabase`, `DriverReplacementEvidence:BaseUrl`,
 `DriverReplacementEvidence:BearerToken` and
 `ServiceIdentity:MatchingServiceSubject`, and otherwise fails rather than
