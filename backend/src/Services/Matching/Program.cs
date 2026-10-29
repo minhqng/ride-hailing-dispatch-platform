@@ -61,6 +61,9 @@ ordinaryOptions.Validate();
 var ordinaryEnabled = ordinaryOptions.Enabled;
 var messagingEnabled = builder.Configuration.GetValue<bool>("Messaging:Enabled");
 builder.Services.AddSingleton(ordinaryOptions);
+// Shared by both outbound authority adapters; readiness reports a 401/403 or
+// transport failure after the first call instead of staying silently green.
+builder.Services.AddSingleton<MatchingAuthorityHealth>();
 if (ordinaryEnabled)
 {
     if (!matchingDbConfigured)
@@ -206,6 +209,8 @@ app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>()
     ? Results.Json(new { status = "not-ready", service = "matching", reason = "ordinary-intake-degraded" }, statusCode: 503)
     : messagingEnabled && app.Services.GetService<MatchingOutboxHealth>() is { Connected: false }
     ? Results.Json(new { status = "not-ready", service = "matching", reason = "matching-outbox-degraded" }, statusCode: 503)
+    : driverTransportEnabled && app.Services.GetService<MatchingAuthorityHealth>() is { Healthy: false } authorityHealth
+    ? Results.Json(new { status = "not-ready", service = "matching", reason = "authority-degraded:" + authorityHealth.Reason }, statusCode: 503)
     : replacementEnabled && app.Services.GetService<MatchingReplacementHealth>() is { Connected: false }
     ? Results.Json(new { status = "not-ready", service = "matching", reason = "replacement-transport-degraded" }, statusCode: 503)
     : matchingDbConfigured

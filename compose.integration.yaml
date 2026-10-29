@@ -49,6 +49,8 @@ services:
       Messaging__Username: ${RABBITMQ_USER:-ride}
       Messaging__Password: ${RABBITMQ_PASSWORD:?set in .env}
       Messaging__Tls: "false"
+      # Ordinary matching admission and its MatchingService auth prerequisite.
+      MatchingAdmission__Enabled: "true"
       Cleanup__Enabled: "true"
       Cleanup__PollIntervalSeconds: "10"
       Cleanup__RetryDelaySeconds: "10"
@@ -73,6 +75,7 @@ services:
       TripAuthority__BearerToken: ${INTEGRATION_DRIVER_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
       DriverFactRelay__Enabled: "true"
       IsolatedOutboxRelay__Enabled: "false"
+      MatchingReservation__Enabled: "true"
       Messaging__Host: rabbitmq
       Messaging__Port: "5672"
       Messaging__VirtualHost: /

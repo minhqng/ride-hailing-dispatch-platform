@@ -25,7 +25,8 @@ public static class TripCandidateStartEndpoints
         catch (Exception ex) when (IsDependencyFailure(ex, ct))
         {
             return Results.Json(new TripCandidateStartDecision(false,
-                "candidate-start-authority-unavailable", Retryable: true),
+                "candidate-start-authority-unavailable", Retryable: true,
+                TripId: request.TripId, MatchingRound: request.MatchingRound),
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
     }

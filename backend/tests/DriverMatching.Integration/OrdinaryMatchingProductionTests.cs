@@ -135,6 +135,7 @@ public sealed class OrdinaryMatchingProductionFixture : IAsyncLifetime
             ["Cleanup:Enabled"] = "false",
             ["DriverRuntime:RecoveryEnabled"] = "false",
             ["ReplacementTransport:Enabled"] = "false",
+            ["MatchingAdmission:Enabled"] = "true",
         };
         return new WebApplicationFactory<TripSvc::Program>().WithWebHostBuilder(b => Configure(b, settings));
     }
@@ -147,6 +148,7 @@ public sealed class OrdinaryMatchingProductionFixture : IAsyncLifetime
             ["DatabaseMigrate:OnStartup"] = "true",
             ["DriverFactRelay:Enabled"] = "true",
             ["IsolatedOutboxRelay:Enabled"] = "false",
+            ["MatchingReservation:Enabled"] = "true",
         };
         return new WebApplicationFactory<DriverSvc::Program>().WithWebHostBuilder(b =>
         {

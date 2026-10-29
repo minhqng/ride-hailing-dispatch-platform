@@ -153,6 +153,7 @@ public sealed class TripRepository(TripDbContext db)
         string idempotencyKey,
         string requestFingerprint,
         DateTime nowUtc,
+        bool stageMatchingAdmission,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(trip);
@@ -193,7 +194,8 @@ public sealed class TripRepository(TripDbContext db)
             // and outbox commit atomically (no orphan claim, no untracked Trip,
             // no MATCHING Trip whose matching request can never be reproduced).
             db.Trips.Add(TripMapper.ToRecord(trip));
-            Trip.Application.TripWorkflow.StageInitialMatchingRequest(db, trip, now);
+            if (stageMatchingAdmission)
+                Trip.Application.TripWorkflow.StageInitialMatchingRequest(db, trip, now);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
 

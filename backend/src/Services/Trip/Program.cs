@@ -37,6 +37,17 @@ if (builder.Configuration.GetValue<bool>("DriverRuntime:RecoveryEnabled"))
     builder.Services.AddHostedService<TripDriverRecovery>();
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, RideAuthResultHandler>();
 
+// Ordinary matching admission is opt-in. Trips created while it is disabled
+// receive no matching command; the deployment must enable it on both Trip and
+// Matching together, with the MatchingService subject configured here.
+var matchingAdmission = builder.Configuration.GetSection("MatchingAdmission")
+    .Get<TripMatchingAdmissionOptions>() ?? new();
+builder.Services.AddSingleton(matchingAdmission);
+if (matchingAdmission.Enabled &&
+    string.IsNullOrWhiteSpace(builder.Configuration["ServiceIdentity:MatchingServiceSubject"]))
+    throw new InvalidOperationException(
+        "MatchingAdmission:Enabled requires ServiceIdentity:MatchingServiceSubject.");
+
 // Trip-owned persistence (W3 boundary: TripDbContext owns ONLY Trip schema).
 // The connection string is read here, but the decision is resolve-time, not
 // startup-branching: the context is ALWAYS registered so test hosts can
