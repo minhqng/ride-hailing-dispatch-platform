@@ -111,13 +111,27 @@ public sealed class RetryPolicyTests
         await using var router = await FailureRouter.CreateAsync(connection);
         var diagnosticId = Guid.NewGuid().ToString("D");
         var now = DateTimeOffset.UtcNow;
+        var reason = new string('r', 63) + "\U0001F600tail";
         await router.TransferAsync("payment.commands.v1", new byte[] { 1 },
             new BasicProperties { MessageId = transportId },
-            new(diagnosticId, "Malformed", 1, "flow", 1, FailureClass.PermanentSchema, now, now));
+            new(diagnosticId, "Malformed", 1, "flow", 1, FailureClass.PermanentSchema, now, now, reason));
         var parked = await GetAsync(channel, "payment.commands.v1.dead");
         Assert.Equal(transportId, parked.BasicProperties.MessageId);
         Assert.Equal(diagnosticId, System.Text.Encoding.UTF8.GetString((byte[])parked.BasicProperties.Headers!["rh-message-id"]!));
+        // Bounded at 64 chars; the emoji starting at index 63 would be split,
+        // so the whole surrogate pair is dropped.
+        Assert.Equal(new string('r', 63),
+            System.Text.Encoding.UTF8.GetString((byte[])parked.BasicProperties.Headers!["rh-failure-reason"]!));
         await channel.BasicAckAsync(parked.DeliveryTag, false);
+
+        // No reason means no diagnostic header at all.
+        await router.TransferAsync("payment.commands.v1", new byte[] { 2 },
+            new BasicProperties { MessageId = "no-reason" },
+            new(diagnosticId, "Malformed", 1, "flow", 1, FailureClass.PermanentSchema, now, now));
+        var bare = await GetAsync(channel, "payment.commands.v1.dead");
+        Assert.Equal("no-reason", bare.BasicProperties.MessageId);
+        Assert.False(bare.BasicProperties.Headers?.ContainsKey("rh-failure-reason") ?? false);
+        await channel.BasicAckAsync(bare.DeliveryTag, false);
     }
 
     internal static async Task<BasicGetResult> GetAsync(IChannel channel, string queue)
