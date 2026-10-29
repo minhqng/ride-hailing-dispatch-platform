@@ -265,6 +265,28 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway)))));
         Assert.IsType<ReservationQueryReply.DependencyUnavailable>(
             await unavailable.QueryAsync(old, default));
+
+        // A malformed 200 body is a contract/dependency failure, never a
+        // conclusive denial that would permanently reject the command.
+        var malformed = new HttpDriverReservationAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("not-json", Encoding.UTF8, "application/json")
+            }))));
+        Assert.IsType<ReservationQueryReply.DependencyUnavailable>(
+            await malformed.QueryAsync(old, default));
+
+        var transport = new HttpDriverReservationAuthority(new StubFactory(new StubHandler(_ =>
+            throw new HttpRequestException("driver down"))));
+        Assert.IsType<ReservationQueryReply.DependencyUnavailable>(
+            await transport.QueryAsync(old, default));
+
+        // Claimed permission that does not echo this exact request is an
+        // anomaly, not a business denial.
+        var inconsistent = new HttpTripReplacementAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(Json(new { permitted = true, permission = (object?)null, reason = (string?)null })))));
+        Assert.Equal(ReplacementAuthorityState.Unavailable,
+            (await inconsistent.CheckAsync(request, default)).State);
     }
 
     private static HttpResponseMessage Json(object value) => new(HttpStatusCode.OK)
