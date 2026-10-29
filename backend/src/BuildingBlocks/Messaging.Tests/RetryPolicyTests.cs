@@ -111,15 +111,16 @@ public sealed class RetryPolicyTests
         await using var router = await FailureRouter.CreateAsync(connection);
         var diagnosticId = Guid.NewGuid().ToString("D");
         var now = DateTimeOffset.UtcNow;
-        var reason = new string('r', 64) + "\U0001F600tail";
+        var reason = new string('r', 63) + "\U0001F600tail";
         await router.TransferAsync("payment.commands.v1", new byte[] { 1 },
             new BasicProperties { MessageId = transportId },
             new(diagnosticId, "Malformed", 1, "flow", 1, FailureClass.PermanentSchema, now, now, reason));
         var parked = await GetAsync(channel, "payment.commands.v1.dead");
         Assert.Equal(transportId, parked.BasicProperties.MessageId);
         Assert.Equal(diagnosticId, System.Text.Encoding.UTF8.GetString((byte[])parked.BasicProperties.Headers!["rh-message-id"]!));
-        // Bounded at 64 chars and never split a surrogate pair.
-        Assert.Equal(new string('r', 64),
+        // Bounded at 64 chars; the emoji starting at index 63 would be split,
+        // so the whole surrogate pair is dropped.
+        Assert.Equal(new string('r', 63),
             System.Text.Encoding.UTF8.GetString((byte[])parked.BasicProperties.Headers!["rh-failure-reason"]!));
         await channel.BasicAckAsync(parked.DeliveryTag, false);
 

@@ -101,4 +101,12 @@ public sealed class DriverReplacementEvidenceTests
         Assert.Equal("Unavailable", evidence.Kind);
         Assert.Equal("driver-evidence-timeout", evidence.Reason);
     }
+
+    [Fact]
+    public async Task Caller_cancellation_is_not_masked_as_unavailable()
+    {
+        var cancelled = new CancellationToken(canceled: true);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Evidence((_, _) => Task.FromResult(Json("{}"))).QueryAsync(Identity, cancelled));
+    }
 }

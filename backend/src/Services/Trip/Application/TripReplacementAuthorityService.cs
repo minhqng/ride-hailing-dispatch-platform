@@ -119,14 +119,33 @@ public sealed class TripReplacementAuthorityService(DbContextOptions<TripDbConte
         if (release?.ConfirmedAt is null) return Denied("release-not-confirmed");
 
         var evidence = await driver.QueryAsync(old, ct);
-        if (string.Equals(evidence.Kind, "Unavailable", StringComparison.Ordinal) ||
-            string.Equals(evidence.Kind, "DependencyUnavailable", StringComparison.Ordinal))
-            return new(false, null, evidence.Reason ?? "driver-release-unavailable", Retryable: true);
-        if (!string.Equals(evidence.Kind, "HistoricallyReleased", StringComparison.Ordinal) ||
-            !string.Equals(evidence.DriverId, old.DriverId, StringComparison.Ordinal) ||
-            evidence.TripId != old.TripId || evidence.ReservationId != old.ReservationId ||
-            evidence.ReleasedAt is not { } releasedAt || releasedAt == default)
+        switch (evidence.Kind)
+        {
+            case "Unavailable":
+            case "DependencyUnavailable":
+                return new(false, null, evidence.Reason ?? "driver-release-unavailable", Retryable: true);
+            case "HistoricallyReleased":
+                break;
+            case "CurrentlyOwned":
+            case "CurrentlyOwnedByOther":
+            case "NotObserved":
+            case "HistoricallyCompleted":
+            case "ContradictoryIdentity":
+            case "ValidationFailure":
+                return Denied(evidence.Reason ?? "driver-release-not-exact");
+            // An unknown/renamed kind is contract drift, not evidence of a
+            // denial; retry so a rolling deployment can recover.
+            default:
+                return new(false, null, "driver-evidence-unknown-shape", Retryable: true);
+        }
+
+        if (!string.Equals(evidence.DriverId, old.DriverId, StringComparison.Ordinal) ||
+            evidence.TripId != old.TripId || evidence.ReservationId != old.ReservationId)
             return Denied(evidence.Reason ?? "driver-release-not-exact");
+        // Coherent but incomplete evidence is a contract violation, never a
+        // conclusive denial.
+        if (evidence.ReleasedAt is not { } releasedAt || releasedAt == default)
+            return new(false, null, "driver-evidence-missing-release", Retryable: true);
 
         // Driver's timestamptz is exact to the instant; normalize any explicit
         // offset to UTC instead of relabeling an ambiguous local value.
