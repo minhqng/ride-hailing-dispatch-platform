@@ -86,7 +86,8 @@ public sealed class TripReplacementAuthorityHttpTests(TripCleanupE2EFixture e2e)
         Assert.Equal(driverId, evidence.DriverId);
         Assert.Equal(tripId, evidence.TripId);
         Assert.Equal(reservationId, evidence.ReservationId);
-        Assert.Equal(DateTime.SpecifyKind(expected.ReleasedAt!.Value, DateTimeKind.Utc), evidence.ReleasedAt);
+        Assert.Equal(DateTime.SpecifyKind(expected.ReleasedAt!.Value, DateTimeKind.Utc),
+            evidence.ReleasedAt!.Value.UtcDateTime);
 
         // Another Driver identity for the same reservation is contradictory,
         // never silently reinterpreted as the released owner.

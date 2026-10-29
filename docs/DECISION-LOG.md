@@ -448,8 +448,9 @@ this decision.
    `matching.commands.v1.rejected`; transient dependency failures, including
    Trip/Driver timeout, 5xx or auth misconfiguration, retry under the existing
    bounded policy before dead-lettering. Trip answers a retryable dependency
-   failure as `503` with `retryable: true`; every non-2xx except `400` is
-   classified `Unavailable`, never as denial. Zero locally observed superseded
+   failure as `503` with `retryable: true`; every non-2xx except `400`, and any
+   success body that violates the wire contract, is classified `Unavailable`,
+   never as denial. Zero locally observed superseded
    attempts also retries and then lands in `.dead`; more than one is a domain
    conflict. The same message identity replays one durable receipt and never a
    second round. A malformed Trip request is `400` and a permanent schema
