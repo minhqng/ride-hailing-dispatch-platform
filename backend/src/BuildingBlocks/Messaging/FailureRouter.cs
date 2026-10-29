@@ -55,6 +55,9 @@ public sealed class FailureRouter : IAsyncDisposable
             ["rh-schema-version"] = failure.SchemaVersion,
             ["rh-message-id"] = failure.MessageId
         };
+        if (!string.IsNullOrWhiteSpace(failure.Reason))
+            headers["rh-failure-reason"] = failure.Reason.Length > 64
+                ? failure.Reason[..64] : failure.Reason;
         foreach (var name in new[] { TraceContextHeaders.TraceParent, TraceContextHeaders.TraceState })
             if (properties.Headers?.TryGetValue(name, out var value) == true) headers[name] = value;
         var outgoing = new BasicProperties { Persistent = true, ContentType = "application/json",

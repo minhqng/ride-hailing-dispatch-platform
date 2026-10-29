@@ -13,7 +13,8 @@ public sealed record TripReplacementRequest(TripReplacementAttempt SupersededAtt
     int NewMatchingRound, Guid SourceOperationId, long TripAuthorityVersion);
 public sealed record TripReplacementCleanup(TripReplacementAttempt Identity, DateTime ReleasedAt);
 public sealed record TripReplacementPermission(TripReplacementRequest Request, TripReplacementCleanup Cleanup);
-public sealed record TripReplacementDecision(bool Permitted, TripReplacementPermission? Permission, string? Reason);
+public sealed record TripReplacementDecision(bool Permitted, TripReplacementPermission? Permission,
+    string? Reason, bool Retryable = false);
 
 public sealed record DriverReplacementEvidence(string Kind, string? DriverId, Guid? TripId,
     Guid? ReservationId, DateTime? ReleasedAt, string? Reason);
@@ -38,16 +39,25 @@ public sealed class HttpDriverReplacementEvidence(IHttpClientFactory clients, IC
     public async Task<DriverReplacementEvidence> QueryAsync(TripReplacementAttempt identity, CancellationToken ct)
     {
         if (!Configured) return new("Unavailable", null, null, null, null, "driver-evidence-not-configured");
-        using var response = await clients.CreateClient("DriverReplacementEvidence").GetAsync(
-            $"/internal/driver/reservations/{identity.ReservationId:D}" +
-            $"?driverId={Uri.EscapeDataString(identity.DriverId)}&tripId={identity.TripId:D}", ct);
-        if (!response.IsSuccessStatusCode)
-            return new("Unavailable", null, null, null, null, $"driver-evidence-http-{(int)response.StatusCode}");
-        var reply = await response.Content.ReadFromJsonAsync<DriverReservationEvidenceReply>(
-            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web), ct);
-        return reply is null
-            ? new("Unavailable", null, null, null, null, "driver-evidence-empty")
-            : new(reply.Kind, reply.DriverId, reply.TripId, reply.ReservationId, reply.ReleasedAt, reply.Reason);
+        try
+        {
+            using var response = await clients.CreateClient("DriverReplacementEvidence").GetAsync(
+                $"/internal/driver/reservations/{identity.ReservationId:D}" +
+                $"?driverId={Uri.EscapeDataString(identity.DriverId)}&tripId={identity.TripId:D}", ct);
+            if (!response.IsSuccessStatusCode)
+                return new("Unavailable", null, null, null, null, $"driver-evidence-http-{(int)response.StatusCode}");
+            var reply = await response.Content.ReadFromJsonAsync<DriverReservationEvidenceReply>(
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web), ct);
+            return reply is null
+                ? new("Unavailable", null, null, null, null, "driver-evidence-empty")
+                : new(reply.Kind, reply.DriverId, reply.TripId, reply.ReservationId, reply.ReleasedAt, reply.Reason);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        { return new("Unavailable", null, null, null, null, "driver-evidence-timeout"); }
+        catch (HttpRequestException)
+        { return new("Unavailable", null, null, null, null, "driver-evidence-transport"); }
+        catch (System.Text.Json.JsonException)
+        { return new("Unavailable", null, null, null, null, "driver-evidence-malformed"); }
     }
 
     private sealed record DriverReservationEvidenceReply(string Kind, string? DriverId = null,
@@ -103,14 +113,16 @@ public sealed class TripReplacementAuthorityService(DbContextOptions<TripDbConte
         if (release?.ConfirmedAt is null) return Denied("release-not-confirmed");
 
         var evidence = await driver.QueryAsync(old, ct);
+        if (string.Equals(evidence.Kind, "Unavailable", StringComparison.Ordinal) ||
+            string.Equals(evidence.Kind, "DependencyUnavailable", StringComparison.Ordinal))
+            return new(false, null, evidence.Reason ?? "driver-release-unavailable", Retryable: true);
         if (!string.Equals(evidence.Kind, "HistoricallyReleased", StringComparison.Ordinal) ||
             !string.Equals(evidence.DriverId, old.DriverId, StringComparison.Ordinal) ||
             evidence.TripId != old.TripId || evidence.ReservationId != old.ReservationId ||
-            evidence.ReleasedAt is not { } releasedAt ||
-            releasedAt == default || releasedAt.Kind != DateTimeKind.Utc)
+            evidence.ReleasedAt is not { } releasedAt || releasedAt == default)
             return Denied(evidence.Reason ?? "driver-release-not-exact");
 
-        return new(true, new(request, new(old, releasedAt)), null);
+        return new(true, new(request, new(old, DateTime.SpecifyKind(releasedAt, DateTimeKind.Utc))), null);
     }
 
     private static TripReplacementDecision Denied(string reason) => new(false, null, reason);

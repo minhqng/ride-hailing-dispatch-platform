@@ -51,9 +51,9 @@ public sealed class MatchingReplacementHandler(DbContextOptions<MatchingDbContex
         if (outcome.AckEligible) return;
         throw outcome.Kind switch
         {
-            IntakeKind.Invalid => new MessageHandlingException(FailureClass.PermanentSchema),
-            IntakeKind.Conflict => new MessageHandlingException(FailureClass.DomainConflict),
-            _ => new MessageHandlingException(FailureClass.TransientDependency),
+            IntakeKind.Invalid => new MessageHandlingException(FailureClass.PermanentSchema, outcome.Reason),
+            IntakeKind.Conflict => new MessageHandlingException(FailureClass.DomainConflict, outcome.Reason),
+            _ => new MessageHandlingException(FailureClass.TransientDependency, outcome.Reason),
         };
     }
 }

@@ -25,13 +25,14 @@ public sealed class HttpTripReplacementAuthority(IHttpClientFactory clients) : I
         try
         {
             var reply = await response.Content.ReadFromJsonAsync<TripReplacementAuthorityReply>(Json, ct);
+            if (reply is null) return ReplacementAuthorityCheck.Unavailable;
             return reply is { Permitted: true, Permission: not null } && reply.Permission.Request == request
                 ? ReplacementAuthorityCheck.Grant(reply.Permission)
                 : ReplacementAuthorityCheck.Denied;
         }
         catch (JsonException)
         {
-            return ReplacementAuthorityCheck.Denied;
+            return ReplacementAuthorityCheck.Unavailable;
         }
     }
 

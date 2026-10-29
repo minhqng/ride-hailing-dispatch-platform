@@ -196,6 +196,24 @@ public sealed class TripReplacementAuthorityHttpTests(TripCleanupE2EFixture e2e)
     }
 
     [Fact]
+    public void Enabling_replacement_transport_with_a_non_https_authority_fails_startup()
+    {
+        using var factory = new TripApiFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.UseSetting("ConnectionStrings:TripDatabase", e2e.TripConnectionString);
+            builder.UseSetting("ReplacementTransport:Enabled", "true");
+            builder.UseSetting("ServiceIdentity:MatchingServiceSubject", MatchingServiceSubject);
+            builder.UseSetting("DriverReplacementEvidence:BaseUrl", "http://driver-evidence.test/");
+            builder.UseSetting("DriverReplacementEvidence:BearerToken",
+                BearerCleanupExecutorOptions.TestTripServiceBearerToken);
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+        Assert.Contains("HTTPS", error.Message);
+    }
+
+    [Fact]
     public async Task Replacement_authority_endpoint_is_not_mapped_by_default()
     {
         using var host = new TripApiFactory().CreateHostWithDatabase(e2e.TripConnectionString);

@@ -115,10 +115,7 @@ if (replacementEnabled)
     if (string.IsNullOrWhiteSpace(tripConnection))
         throw new InvalidOperationException(
             "ReplacementTransport:Enabled requires ConnectionStrings:TripDatabase.");
-    if (string.IsNullOrWhiteSpace(builder.Configuration["DriverReplacementEvidence:BaseUrl"]) ||
-        string.IsNullOrWhiteSpace(builder.Configuration["DriverReplacementEvidence:BearerToken"]))
-        throw new InvalidOperationException(
-            "ReplacementTransport:Enabled requires DriverReplacementEvidence:BaseUrl and DriverReplacementEvidence:BearerToken.");
+    AuthorityHttpClient.Validate(builder.Configuration, builder.Environment, "DriverReplacementEvidence");
     if (string.IsNullOrWhiteSpace(builder.Configuration["ServiceIdentity:MatchingServiceSubject"]))
         throw new InvalidOperationException(
             "ReplacementTransport:Enabled requires ServiceIdentity:MatchingServiceSubject.");
