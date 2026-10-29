@@ -445,9 +445,23 @@ this decision.
    configuration fails startup, not at first message.
 
 7. **Failure semantics.** A denied command is transferred durably to
-   `matching.commands.v1.rejected`; transient dependency failures retry under
-   the existing bounded policy; the same message identity replays one durable
-   receipt and never a second round.
+   `matching.commands.v1.rejected`; transient dependency failures, including
+   Trip/Driver timeout, 5xx or auth misconfiguration, retry under the existing
+   bounded policy before dead-lettering. Zero locally observed superseded
+   attempts also retries and then lands in `.dead`; more than one is a domain
+   conflict. The same message identity replays one durable receipt and never a
+   second round. A malformed Trip request is `400` and a permanent schema
+   failure, not a normal denial.
+
+### Deliberate residual
+
+Trip stages the admission and its deterministic outbox command while the
+transport switches are off, because the rescue conclusion must remain durable
+even if Matching is temporarily disabled. Nothing consumes or publishes while
+`Messaging` is off; when Messaging is on but Matching is off, commands remain in
+the durable queue until the consumer is enabled. Operators enabling rescue
+traffic should enable the Matching consumer first and monitor
+`matching.commands.v1` depth.
 
 ### Rollback
 

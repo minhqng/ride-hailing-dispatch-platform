@@ -47,11 +47,11 @@ public sealed class ReplacementConsumerBrokerTests(RelayBrokerFixture fixture)
     private sealed class StubAuthority(ClaimedAttempt old, DateTime releasedAt) : ITripReplacementAuthority
     {
         public bool Deny { get; set; }
-        public Task<ReplacementRoundPermission?> CheckAsync(ReplacementRoundRequest request, CancellationToken ct) =>
+        public Task<ReplacementAuthorityCheck> CheckAsync(ReplacementRoundRequest request, CancellationToken ct) =>
             Task.FromResult(Deny || request.SupersededAttempt != old
-                ? null
-                : new ReplacementRoundPermission(request,
-                    new ExactReleaseObservation(request.SupersededAttempt, releasedAt)));
+                ? ReplacementAuthorityCheck.Denied
+                : ReplacementAuthorityCheck.Grant(new ReplacementRoundPermission(request,
+                    new ExactReleaseObservation(request.SupersededAttempt, releasedAt))));
     }
 
     private sealed class StubDriver(ClaimedAttempt old, DateTime releasedAt) : IDriverReservationAuthority

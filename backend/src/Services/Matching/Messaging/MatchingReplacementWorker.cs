@@ -33,8 +33,10 @@ public sealed class MatchingReplacementHandler(DbContextOptions<MatchingDbContex
             .ToListAsync(ct);
         if (attempts.Count != 1)
         {
-            // Zero can be a race with the reservation commit; more than one is a
-            // contradictory lineage and must never be guessed.
+            // Zero can be a race with the reservation commit. It retries under
+            // the bounded policy and then dead-letters visibly. More than one
+            // is a contradictory lineage; the unique round-claim index makes
+            // that unreachable today, so this stays defense-in-depth.
             throw new MessageHandlingException(attempts.Count == 0
                 ? FailureClass.TransientDependency : FailureClass.DomainConflict);
         }
@@ -85,11 +87,12 @@ public sealed class MatchingReplacementWorker(IConfiguration configuration, IHos
                     await RabbitTopologyV1.DeclareAsync(channel, run.Token);
                 using var scope = scopes.CreateScope();
                 var handler = scope.ServiceProvider.GetRequiredService<MatchingReplacementHandler>();
-                health.MarkConnected();
                 try
                 {
+                    // Readiness flips only once the broker has confirmed the
+                    // subscription; an open TCP connection alone is not proof.
                     await ManualAckConsumer.RunAsync<RideRequested>(connection, Queue,
-                        handler.HandleAsync, run.Token);
+                        handler.HandleAsync, run.Token, onSubscribed: health.MarkConnected);
                 }
                 finally { health.MarkDisconnected(); }
                 throw new IOException("Matching replacement consumer stopped unexpectedly.");

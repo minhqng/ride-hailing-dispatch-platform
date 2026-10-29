@@ -165,10 +165,43 @@ public sealed class TripReplacementAuthorityHttpTests(TripCleanupE2EFixture e2e)
         using (var wrongSubject = await client.SendAsync(Message(request, "another-service", "MatchingService")))
             Assert.Equal(HttpStatusCode.Forbidden, wrongSubject.StatusCode);
 
+        using (var rider = await client.SendAsync(Message(request, "rider-1", "Rider")))
+            Assert.Equal(HttpStatusCode.Forbidden, rider.StatusCode);
+
+        using (var driver = await client.SendAsync(Message(request, "driver-1", "Driver")))
+            Assert.Equal(HttpStatusCode.Forbidden, driver.StatusCode);
+
         using var authorized = await client.SendAsync(Message(request, MatchingServiceSubject, "MatchingService"));
         Assert.Equal(HttpStatusCode.OK, authorized.StatusCode);
         var decision = await authorized.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
         Assert.False(decision.GetProperty("permitted").GetBoolean());
         Assert.Equal("replacement-not-admitted", decision.GetProperty("reason").GetString());
+
+        using var malformed = await client.SendAsync(Message(new { }, MatchingServiceSubject, "MatchingService"));
+        Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+    }
+
+    [Fact]
+    public void Enabling_replacement_transport_without_required_config_fails_startup()
+    {
+        using var factory = new TripApiFactory().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("ConnectionStrings:TripDatabase", e2e.TripConnectionString);
+            builder.UseSetting("ReplacementTransport:Enabled", "true");
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+        Assert.Contains("DriverReplacementEvidence", error.Message);
+    }
+
+    [Fact]
+    public async Task Replacement_authority_endpoint_is_not_mapped_by_default()
+    {
+        using var host = new TripApiFactory().CreateHostWithDatabase(e2e.TripConnectionString);
+        using var client = host.CreateClient();
+        using var response = await client.PostAsJsonAsync(
+            "/internal/trip/replacement-authority/check", new { });
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }

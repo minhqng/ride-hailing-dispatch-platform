@@ -7,20 +7,32 @@ namespace Matching.Infrastructure;
 
 /// <summary>
 /// Authenticated Trip authority adapter for the W11 replacement precheck.
-/// A non-permitted/unavailable answer is denial, never inferred permission.
+/// Denial is explicit; transport/dependency failures are Unavailable so the
+/// consumer retries instead of permanently rejecting the command.
 /// </summary>
 public sealed class HttpTripReplacementAuthority(IHttpClientFactory clients) : ITripReplacementAuthority
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<ReplacementRoundPermission?> CheckAsync(ReplacementRoundRequest request, CancellationToken ct)
+    public async Task<ReplacementAuthorityCheck> CheckAsync(ReplacementRoundRequest request, CancellationToken ct)
     {
         using var response = await clients.CreateClient("TripReplacementAuthority")
             .PostAsJsonAsync("/internal/trip/replacement-authority/check", request, Json, ct);
-        if (!response.IsSuccessStatusCode) return null;
-        var reply = await response.Content.ReadFromJsonAsync<TripReplacementAuthorityReply>(Json, ct);
-        return reply is { Permitted: true, Permission: not null } && reply.Permission.Request == request
-            ? reply.Permission : null;
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+            return ReplacementAuthorityCheck.Denied;
+        if (!response.IsSuccessStatusCode)
+            return ReplacementAuthorityCheck.Unavailable;
+        try
+        {
+            var reply = await response.Content.ReadFromJsonAsync<TripReplacementAuthorityReply>(Json, ct);
+            return reply is { Permitted: true, Permission: not null } && reply.Permission.Request == request
+                ? ReplacementAuthorityCheck.Grant(reply.Permission)
+                : ReplacementAuthorityCheck.Denied;
+        }
+        catch (JsonException)
+        {
+            return ReplacementAuthorityCheck.Denied;
+        }
     }
 
     private sealed record TripReplacementAuthorityReply(bool Permitted,

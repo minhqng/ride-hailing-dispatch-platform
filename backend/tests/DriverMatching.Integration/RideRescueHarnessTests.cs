@@ -384,14 +384,16 @@ public sealed class RideRescueHarnessTests(ReservationReconciliationFixture fixt
         public bool SynchronizePermissions { get; init; }
         private int arrived;
         private readonly TaskCompletionSource both = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public async Task<ReplacementRoundPermission?> CheckAsync(ReplacementRoundRequest request, CancellationToken ct)
+        public async Task<ReplacementAuthorityCheck> CheckAsync(ReplacementRoundRequest request, CancellationToken ct)
         {
             if (SynchronizePermissions)
             {
                 if (Interlocked.Increment(ref arrived) == 2) both.TrySetResult();
                 await both.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
             }
-            return Grant?.Request == request ? Grant : null;
+            return Grant?.Request == request
+                ? ReplacementAuthorityCheck.Grant(Grant)
+                : ReplacementAuthorityCheck.Denied;
         }
         public Task<CandidateStartVerdict> CheckAsync(Guid tripId, int matchingRound, CancellationToken ct)
         {

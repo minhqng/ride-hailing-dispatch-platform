@@ -20,7 +20,6 @@ builder.Services.AddConfiguredRideBearer(builder.Configuration);
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole))
     .AddPolicy("TripService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "TripService"))
-    .AddPolicy("MatchingService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "MatchingService"))
     .AddPolicy("ReservationEvidenceReader", policy => policy.RequireAuthenticatedUser()
         .RequireAssertion(c => RuntimeAuthentication.IsService(c.User, builder.Configuration, "TripService") ||
             RuntimeAuthentication.IsService(c.User, builder.Configuration, "MatchingService")));
