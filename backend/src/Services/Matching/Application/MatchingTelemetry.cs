@@ -28,7 +28,8 @@ public static class MatchingTelemetry
             "Eligible ranked candidates admitted by one stage opening.");
 
     /// <summary>
-    /// Driver reserve command executions. This counts HTTP command attempts
+    /// Driver reserve adapter executions, including calls rejected locally by
+    /// the circuit breaker. This counts command execution attempts
     /// (including the single same-identity retry owned by reconciliation), not
     /// distinct business operations; the durable attempt ledger is the
     /// distinct-operation count.

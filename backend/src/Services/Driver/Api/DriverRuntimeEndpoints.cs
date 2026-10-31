@@ -1,3 +1,4 @@
+using RideHailing.Observability;
 using System.Globalization;
 using Driver.Application;
 using Driver.Infrastructure.Persistence;
@@ -70,7 +71,7 @@ public static class DriverRuntimeEndpoints
 
     private static async Task<IResult> AcceptAsync(Guid tripId, AcceptanceBody body, HttpContext http, IServiceProvider services, CancellationToken ct)
     {
-        using var activity = DriverTelemetry.Source.StartActivity("driver.accept");
+        using var activity = SafeTelemetry.Start(() => DriverTelemetry.Source.StartActivity("driver.accept"));
         activity?.SetTag("tripId", tripId);
         activity?.SetTag("reservationId", body.ReservationId);
         activity?.SetTag("matchingRound", body.MatchingRound);
@@ -103,7 +104,7 @@ public static class DriverRuntimeEndpoints
 
     private static async Task<IResult> LifecycleAsync(DriverRuntimeCommand c, IServiceProvider services, bool start, CancellationToken ct)
     {
-        using var activity = DriverTelemetry.Source.StartActivity("driver.lifecycle." + (start ? "start" : "complete"));
+        using var activity = SafeTelemetry.Start(() => DriverTelemetry.Source.StartActivity("driver.lifecycle." + (start ? "start" : "complete")));
         activity?.SetTag("driverId", c.DriverId);
         activity?.SetTag("tripId", c.TripId);
         activity?.SetTag("reservationId", c.ReservationId);

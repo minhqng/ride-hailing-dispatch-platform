@@ -75,8 +75,58 @@ public sealed class MatchingTelemetryTests(MatchingPostgresFixture pg, MatchingR
     }
 
     [Fact]
+    public async Task Throwing_observers_cannot_interrupt_stage_attempt_reconciliation_or_finalization()
+    {
+        var trip = await AcceptedAsync();
+        await SeedDriverAsync("throwing-matching", 100);
+        var observations = new List<string>();
+        using var listener = new System.Diagnostics.Metrics.MeterListener();
+        listener.InstrumentPublished = (instrument, owner) =>
+        {
+            if (instrument.Meter.Name == MatchingTelemetry.Name) owner.EnableMeasurementEvents(instrument);
+        };
+        void Fail(string instrument) { observations.Add(instrument); throw new InvalidOperationException("synchronous-test-observer"); }
+        listener.SetMeasurementEventCallback<long>((i, v, t, s) => Fail(i.Name));
+        listener.SetMeasurementEventCallback<int>((i, v, t, s) => Fail(i.Name));
+        listener.SetMeasurementEventCallback<double>((i, v, t, s) => Fail(i.Name));
+        listener.Start();
+        var authority = new ScriptedAuthority();
+        var first = await Runner(authority).RunOnceAsync(trip, 0);
+        Assert.Equal(MatchingPassKind.Waiting, first.Kind);
+        var diagnostic = await new MatchingRecoveryDiagnostics(Options).InspectDetailedAsync(trip, 0);
+        Assert.True(diagnostic!.UnknownOutcome);
+        Assert.Equal("required", Assert.Single(diagnostic.Attempts).Reconciliation);
+        var unknown = Assert.Single((await Workflow().InspectAsync(trip, 0))!.Attempts);
+        Assert.Equal(MatchingAttemptStatuses.Unknown, unknown.Status);
+        authority.Query = id => new ReservationQueryReply.CurrentlyOwned(id.DriverId, id.TripId, id.ReservationId, id.ObservedDriverVersion + 1);
+        Assert.Equal(MatchingPassKind.Progressed, (await Runner(authority).RunOnceAsync(trip, 0)).Kind);
+        var final = (await Workflow().InspectAsync(trip, 0))!;
+        Assert.Equal("RESERVED", final.RoundStatus);
+        Assert.Equal(unknown.ReservationId, Assert.Single(final.Attempts).ReservationId);
+        Assert.Equal(MatchingAttemptStatuses.Reserved, final.Attempts[0].Status);
+        Assert.Single(authority.Reserves);
+        Assert.Single(authority.Queries);
+        Assert.Contains("matching_candidate_count", observations);
+        Assert.Contains("matching_attempt_total", observations);
+        Assert.Contains("reserve_reconcile_total", observations);
+        Assert.Equal(1, observations.Count(n => n == "matching_attempt_total"));
+        var conclusive = await new MatchingRecoveryDiagnostics(Options).InspectDetailedAsync(trip, 0);
+        Assert.False(conclusive!.UnknownOutcome);
+        Assert.Equal("conclusive-success", Assert.Single(conclusive.Attempts).Reconciliation);
+        Assert.Null(await new MatchingRecoveryDiagnostics(Options).InspectDetailedAsync(Guid.NewGuid(), 0));
+    }
+
+    [Fact]
     public async Task Reserve_attempt_records_candidate_duration_and_geo_metrics_without_identity_labels()
     {
+        var spans = new List<System.Diagnostics.Activity>();
+        using var activities = new System.Diagnostics.ActivityListener
+        {
+            ShouldListenTo = source => source.Name == MatchingTelemetry.Name,
+            Sample = (ref System.Diagnostics.ActivityCreationOptions<System.Diagnostics.ActivityContext> _) => System.Diagnostics.ActivitySamplingResult.AllData,
+            ActivityStopped = spans.Add
+        };
+        System.Diagnostics.ActivitySource.AddActivityListener(activities);
         using var probe = new MetricProbe(MatchingTelemetry.Name);
         var trip = await AcceptedAsync();
         await SeedDriverAsync("telemetry-near", 100);
@@ -108,6 +158,11 @@ public sealed class MatchingTelemetryTests(MatchingPostgresFixture pg, MatchingR
 
         var state = (await Workflow().InspectAsync(trip, 0))!;
         Assert.Equal("RESERVED", state.RoundStatus);
+        var candidateEvent = Assert.Single(spans.SelectMany(s => s.Events), e => e.Name == "matching.candidate");
+        Assert.Equal("S0", candidateEvent.Tags.Single(t => t.Key == "stage").Value);
+        Assert.IsType<double>(candidateEvent.Tags.Single(t => t.Key == "candidateDistance").Value);
+        Assert.Equal(10d, candidateEvent.Tags.Single(t => t.Key == "candidateAge").Value);
+        Assert.Equal("S0", Assert.Single(spans, s => s.OperationName == "matching.attempt").GetTagItem("stage"));
     }
 
     [Fact]

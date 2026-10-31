@@ -1,3 +1,4 @@
+using RideHailing.Observability;
 using System.Data;
 using System.Diagnostics;
 using System.Text.Json;
@@ -75,7 +76,7 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
 
     public async Task<StageOutcome> OpenStageAsync(Guid tripId, int round, int stageNo, CancellationToken ct = default)
     {
-        using var activity = MatchingTelemetry.Source.StartActivity("matching.stage.open");
+        using var activity = SafeTelemetry.Start(() => MatchingTelemetry.Source.StartActivity("matching.stage.open"));
         activity?.SetTag("tripId", tripId);
         activity?.SetTag("matchingRound", round);
         activity?.SetTag("stage", $"S{stageNo}");
@@ -84,9 +85,9 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
             var outcome = await OpenStageCoreAsync(tripId, round, stageNo, ct);
             activity?.SetTag("stageOutcome", outcome.Kind);
             activity?.SetTag("resultingStage", outcome.State?.StageNo);
-            logger?.LogInformation(
+            SafeTelemetry.Try(() => logger?.LogInformation(
                 "matching.stage.open {StageOutcome} tripId={TripId} matchingRound={MatchingRound} stage={Stage} candidateCount={CandidateCount}",
-                outcome.Kind, tripId, round, stageNo, outcome.State?.Stages.LastOrDefault(s => s.StageNo == stageNo)?.CandidateCount);
+                outcome.Kind, tripId, round, stageNo, outcome.State?.Stages.LastOrDefault(s => s.StageNo == stageNo)?.CandidateCount));
             return outcome;
         }
         catch
@@ -169,21 +170,29 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
         }
         // Recorded only after the stage transaction committed: a fenced or
         // failed opening never fabricates candidate counts.
-        Activity.Current?.SetTag("candidateCount", snapshot.Candidates.Count);
-        Activity.Current?.SetTag("discoveredCount", complete.Candidates.Count);
-        Activity.Current?.SetTag("previouslyAttempted", excluded.Count);
-        Activity.Current?.SetTag("staleExcluded", computation.Counters.StaleExcluded);
-        MatchingTelemetry.CandidateCount.Record(snapshot.Candidates.Count,
-            new KeyValuePair<string, object?>("stage", $"S{stageNo}"));
+        foreach (var candidate in snapshot.Candidates)
+            SafeTelemetry.Try(() => Activity.Current?.AddEvent(new ActivityEvent("matching.candidate",
+                tags: new ActivityTagsCollection
+                {
+                    { "stage", $"S{stageNo}" }, { "candidateRank", candidate.Ordinal },
+                    { "candidateDistance", candidate.DistanceMeters },
+                    { "candidateAge", (snapshot.EvaluatedAtUtc - candidate.LocationCapturedAtUtc).TotalSeconds }
+                })));
+        SafeTelemetry.Try(() => Activity.Current?.SetTag("candidateCount", snapshot.Candidates.Count));
+        SafeTelemetry.Try(() => Activity.Current?.SetTag("discoveredCount", complete.Candidates.Count));
+        SafeTelemetry.Try(() => Activity.Current?.SetTag("previouslyAttempted", excluded.Count));
+        SafeTelemetry.Try(() => Activity.Current?.SetTag("staleExcluded", computation.Counters.StaleExcluded));
+        SafeTelemetry.Try(() => MatchingTelemetry.CandidateCount.Record(snapshot.Candidates.Count,
+            new KeyValuePair<string, object?>("stage", $"S{stageNo}")));
         if (computation.Counters.StaleExcluded > 0)
-            MatchingTelemetry.StaleCandidates.Add(computation.Counters.StaleExcluded,
-                new KeyValuePair<string, object?>("stage", $"S{stageNo}"));
+            SafeTelemetry.Try(() => MatchingTelemetry.StaleCandidates.Add(computation.Counters.StaleExcluded,
+                new KeyValuePair<string, object?>("stage", $"S{stageNo}")));
         return new("OPENED", await InspectAsync(tripId, round, ct));
     }
 
     public async Task<StageOutcome> CompleteNoDriverAsync(Guid tripId, int round, long expectedRevision, CancellationToken ct = default)
     {
-        using var activity = MatchingTelemetry.Source.StartActivity("matching.no_driver");
+        using var activity = SafeTelemetry.Start(() => MatchingTelemetry.Source.StartActivity("matching.no_driver"));
         activity?.SetTag("tripId", tripId);
         activity?.SetTag("matchingRound", round);
         activity?.SetTag("stage", "S2");
@@ -191,9 +200,9 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
         {
             var outcome = await CompleteNoDriverCoreAsync(tripId, round, expectedRevision, ct);
             activity?.SetTag("noDriverResult", outcome.Kind);
-            logger?.LogInformation(
+            SafeTelemetry.Try(() => logger?.LogInformation(
                 "matching.no_driver {NoDriverResult} tripId={TripId} matchingRound={MatchingRound}",
-                outcome.Kind, tripId, round);
+                outcome.Kind, tripId, round));
             return outcome;
         }
         catch
@@ -241,7 +250,7 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
-        MatchingTelemetry.NoDriver.Add(1, new KeyValuePair<string, object?>("stage", "S2"));
+        SafeTelemetry.Try(() => MatchingTelemetry.NoDriver.Add(1, new KeyValuePair<string, object?>("stage", "S2")));
         return new("NO_DRIVER", await InspectAsync(tripId, round, ct));
     }
 

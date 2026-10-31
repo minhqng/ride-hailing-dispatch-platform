@@ -1,3 +1,4 @@
+using RideHailing.Observability;
 using System.Data;
 using Driver.Domain;
 using Driver.Infrastructure.Persistence;
@@ -44,7 +45,7 @@ public sealed class QueryReservationOutcomeService
         QueryReservationOutcomeRequest request,
         CancellationToken ct = default)
     {
-        using var activity = DriverTelemetry.Source.StartActivity("driver.reservation.query");
+        using var activity = SafeTelemetry.Start(() => DriverTelemetry.Source.StartActivity("driver.reservation.query"));
         if (request is not null)
         {
             activity?.SetTag("driverId", request.DriverId);
@@ -53,12 +54,15 @@ public sealed class QueryReservationOutcomeService
         }
         try
         {
-            var outcome = await QueryCoreAsync(request, ct).ConfigureAwait(false);
-            var result = DriverTelemetry.ObserveQuery(outcome);
-            activity?.SetTag("queryResult", result);
-            _logger?.LogInformation(
-                "driver.reservation.query {QueryResult} driverId={DriverId} tripId={TripId} reservationId={ReservationId}",
-                result, request.DriverId, request.TripId, request.ReservationId);
+            var outcome = await QueryCoreAsync(request!, ct).ConfigureAwait(false);
+            SafeTelemetry.Try(() =>
+            {
+                var result = DriverTelemetry.ObserveQuery(outcome);
+                activity?.SetTag("queryResult", result);
+                SafeTelemetry.Try(() => _logger?.LogInformation(
+                    "driver.reservation.query {QueryResult} driverId={DriverId} tripId={TripId} reservationId={ReservationId}",
+                    result, request?.DriverId, request?.TripId, request?.ReservationId));
+            });
             return outcome;
         }
         catch (OperationCanceledException)

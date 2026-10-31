@@ -1,3 +1,4 @@
+using RideHailing.Observability;
 using System.Data;
 using Driver.Domain;
 using Driver.Infrastructure.Persistence;
@@ -44,7 +45,7 @@ public sealed class ReserveDriverService
         ReserveDriverRequest request,
         CancellationToken ct = default)
     {
-        using var activity = DriverTelemetry.Source.StartActivity("driver.reserve");
+        using var activity = SafeTelemetry.Start(() => DriverTelemetry.Source.StartActivity("driver.reserve"));
         if (request is not null)
         {
             activity?.SetTag("driverId", request.DriverId);
@@ -54,14 +55,17 @@ public sealed class ReserveDriverService
         }
         try
         {
-            var outcome = await ReserveCoreAsync(request, ct).ConfigureAwait(false);
-            var observation = DriverTelemetry.Observe(outcome);
-            DriverTelemetry.RecordReserve(observation, activity);
-            _logger?.LogInformation(
-                "driver.reserve {ReserveResult} driverId={DriverId} tripId={TripId} reservationId={ReservationId} " +
-                "expectedVersion={ExpectedVersion} resultingVersion={ResultingVersion}",
-                observation.Result, request.DriverId, request.TripId, request.ReservationId,
-                request.ExpectedVersion, observation.ResultingVersion);
+            var outcome = await ReserveCoreAsync(request!, ct).ConfigureAwait(false);
+            SafeTelemetry.Try(() =>
+            {
+                var observation = DriverTelemetry.Observe(outcome);
+                SafeTelemetry.Try(() => DriverTelemetry.RecordReserve(observation, activity));
+                SafeTelemetry.Try(() => _logger?.LogInformation(
+                    "driver.reserve {ReserveResult} driverId={DriverId} tripId={TripId} reservationId={ReservationId} " +
+                    "expectedVersion={ExpectedVersion} resultingVersion={ResultingVersion}",
+                    observation.Result, request?.DriverId, request?.TripId, request?.ReservationId,
+                    request?.ExpectedVersion, observation.ResultingVersion));
+            });
             return outcome;
         }
         catch (OperationCanceledException)
@@ -71,10 +75,10 @@ public sealed class ReserveDriverService
         catch
         {
             var unknown = new DriverTelemetry.ReserveObservation("fault", false, false, true, "fault");
-            DriverTelemetry.RecordReserve(unknown, activity);
-            _logger?.LogError(
+            SafeTelemetry.Try(() => DriverTelemetry.RecordReserve(unknown, activity));
+            SafeTelemetry.Try(() => _logger?.LogError(
                 "driver.reserve fault driverId={DriverId} tripId={TripId} reservationId={ReservationId}",
-                request?.DriverId, request?.TripId, request?.ReservationId);
+                request?.DriverId, request?.TripId, request?.ReservationId));
             throw;
         }
     }

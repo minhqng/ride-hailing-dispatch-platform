@@ -21,6 +21,82 @@ public sealed class DriverTelemetryTests(DriverPostgresFixture pg)
 {
     private static readonly string[] AllowedReserveTags = ["outcome", "reason"];
 
+    [Theory]
+    [InlineData("start")]
+    [InlineData("stop")]
+    [InlineData("log")]
+    public async Task Throwing_activity_or_logger_cannot_change_committed_outcome(string failure)
+    {
+        using var listener = new System.Diagnostics.ActivityListener
+        {
+            ShouldListenTo = source => source.Name == DriverTelemetry.Name,
+            Sample = (ref System.Diagnostics.ActivityCreationOptions<System.Diagnostics.ActivityContext> _) => System.Diagnostics.ActivitySamplingResult.AllData,
+            ActivityStarted = _ => { if (failure == "start") throw new InvalidOperationException("test-start-observer"); },
+            ActivityStopped = _ => { if (failure == "stop") throw new InvalidOperationException("test-stop-observer"); }
+        };
+        System.Diagnostics.ActivitySource.AddActivityListener(listener);
+        var options = pg.PgOptions();
+        var driver = Unique("activity-fault");
+        await DriverSeed.SeedAvailableAsync(options, driver, 3);
+        var reservation = Guid.NewGuid();
+        var trip = Guid.NewGuid();
+        var service = new ReserveDriverService(options, DriverBuilders.Clock(), DriverBuilders.DeferredProjection(),
+            failure == "log" ? new ThrowingLogger<ReserveDriverService>() : null);
+        Assert.IsType<ReserveDriverOutcome.Reserved>(await service.ReserveAsync(new(driver, trip, reservation, 3)));
+        Assert.Equal(reservation, (await DriverSeed.LoadAsync(options, driver))!.ReservationId);
+        await using var db = new DriverDbContext(options);
+        Assert.Equal(1, await db.ReservationHistory.CountAsync(h => h.DriverId == driver));
+        Assert.IsType<QueryReservationOutcome.CurrentlyOwned>(await new QueryReservationOutcomeService(options,
+            new ThrowingLogger<QueryReservationOutcomeService>()).QueryAsync(new(driver, trip, reservation)));
+        Assert.IsType<ReleaseDriverOutcome.Released>(await new ReleaseDriverService(options, DriverBuilders.Clock(),
+            DriverBuilders.DeferredProjection(), new ThrowingLogger<ReleaseDriverService>()).ReleaseAsync(new(driver, trip, reservation)));
+        Assert.Equal(DriverRowStatuses.Available, (await DriverSeed.LoadAsync(options, driver))!.Status);
+    }
+
+    private sealed class ThrowingLogger<T> : Microsoft.Extensions.Logging.ILogger<T>
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel level) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel level, Microsoft.Extensions.Logging.EventId id,
+            TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            throw new InvalidOperationException("test-log-observer");
+    }
+
+    [Fact]
+    public async Task Throwing_metric_listener_cannot_change_committed_reserve_or_release()
+    {
+        var options = pg.PgOptions();
+        var driver = Unique("throwing-observer");
+        await DriverSeed.SeedAvailableAsync(options, driver, 3);
+        var trip = Guid.NewGuid();
+        var reservation = Guid.NewGuid();
+        var observed = new List<string>();
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, owner) =>
+        {
+            if (instrument.Meter.Name == DriverTelemetry.Name) owner.EnableMeasurementEvents(instrument);
+        };
+        listener.SetMeasurementEventCallback<long>((instrument, value, tags, state) =>
+        {
+            observed.Add(instrument.Name);
+            throw new InvalidOperationException("synchronous-test-observer");
+        });
+        listener.Start();
+        Assert.IsType<ReserveDriverOutcome.Reserved>(await DriverBuilders.Service(options)
+            .ReserveAsync(DriverBuilders.Reserve(driver, trip, reservation, 3)));
+        var reserved = await DriverSeed.LoadAsync(options, driver);
+        Assert.Equal(reservation, reserved!.ReservationId);
+        await using (var db = new DriverDbContext(options))
+            Assert.Equal(1, await db.ReservationHistory.CountAsync(h => h.DriverId == driver));
+        Assert.IsType<ReleaseDriverOutcome.Released>(await DriverBuilders.ReleaseService(options)
+            .ReleaseAsync(new(driver, trip, reservation)));
+        var released = await DriverSeed.LoadAsync(options, driver);
+        Assert.Equal(DriverRowStatuses.Available, released!.Status);
+        Assert.Null(released.ReservationId);
+        Assert.Equal(new[] { "reserve_success_total", "release_success_total" }, observed);
+        await Assert.ThrowsAsync<ArgumentNullException>(() => DriverBuilders.Service(options).ReserveAsync(null!));
+    }
+
     [Fact]
     public async Task Confirmed_reservation_increments_success_only()
     {

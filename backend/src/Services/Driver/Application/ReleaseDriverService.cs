@@ -1,3 +1,4 @@
+using RideHailing.Observability;
 using System.Data;
 using Driver.Domain;
 using Driver.Infrastructure.Persistence;
@@ -68,7 +69,7 @@ public sealed class ReleaseDriverService
         ReleaseDriverRequest request,
         CancellationToken ct = default)
     {
-        using var activity = DriverTelemetry.Source.StartActivity("driver.release");
+        using var activity = SafeTelemetry.Start(() => DriverTelemetry.Source.StartActivity("driver.release"));
         if (request is not null)
         {
             activity?.SetTag("driverId", request.DriverId);
@@ -77,11 +78,11 @@ public sealed class ReleaseDriverService
         }
         try
         {
-            var outcome = await ReleaseCoreAsync(request, ct).ConfigureAwait(false);
-            DriverTelemetry.RecordRelease(activity, outcome);
-            _logger?.LogInformation(
+            var outcome = await ReleaseCoreAsync(request!, ct).ConfigureAwait(false);
+            SafeTelemetry.Try(() => DriverTelemetry.RecordRelease(activity, outcome));
+            SafeTelemetry.Try(() => _logger?.LogInformation(
                 "driver.release {ReleaseResult} driverId={DriverId} tripId={TripId} reservationId={ReservationId}",
-                DriverTelemetry.ObserveRelease(outcome), request.DriverId, request.TripId, request.ReservationId);
+                DriverTelemetry.ObserveRelease(outcome), request.DriverId, request.TripId, request.ReservationId));
             return outcome;
         }
         catch (OperationCanceledException)
@@ -91,10 +92,10 @@ public sealed class ReleaseDriverService
         catch
         {
             activity?.SetTag("releaseResult", "fault");
-            DriverTelemetry.ReleaseUnknown.Add(1, new KeyValuePair<string, object?>("reason", "fault"));
-            _logger?.LogError(
+            SafeTelemetry.Try(() => DriverTelemetry.ReleaseUnknown.Add(1, new KeyValuePair<string, object?>("reason", "fault")));
+            SafeTelemetry.Try(() => _logger?.LogError(
                 "driver.release fault driverId={DriverId} tripId={TripId} reservationId={ReservationId}",
-                request?.DriverId, request?.TripId, request?.ReservationId);
+                request?.DriverId, request?.TripId, request?.ReservationId));
             throw;
         }
     }

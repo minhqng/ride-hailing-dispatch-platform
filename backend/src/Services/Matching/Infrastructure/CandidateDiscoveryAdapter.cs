@@ -1,3 +1,4 @@
+using RideHailing.Observability;
 using System.Diagnostics;
 using System.Globalization;
 using Matching.Application;
@@ -106,7 +107,7 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
 
         RedisResult geo;
         var geoStartedAt = Stopwatch.GetTimestamp();
-        using var geoActivity = MatchingTelemetry.Source.StartActivity("redis.geosearch");
+        using var geoActivity = SafeTelemetry.Start(() => MatchingTelemetry.Source.StartActivity("redis.geosearch"));
         geoActivity?.SetTag("db.system", "redis");
         geoActivity?.SetTag("db.operation", "GEOSEARCH");
         geoActivity?.SetTag("radiusMeters", policy.RadiusMeters);
@@ -156,8 +157,8 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
         var geoDurationMs = Stopwatch.GetElapsedTime(geoStartedAt).TotalMilliseconds;
         geoActivity?.SetTag("queryDurationMs", geoDurationMs);
         geoActivity?.SetTag("queryOutcome", "ok");
-        MatchingTelemetry.RedisGeoQueryDuration.Record(geoDurationMs,
-            new KeyValuePair<string, object?>("outcome", "ok"));
+        SafeTelemetry.Try(() => MatchingTelemetry.RedisGeoQueryDuration.Record(geoDurationMs,
+            new KeyValuePair<string, object?>("outcome", "ok")));
 
         var members = ParseGeoMembers(geo, out int malformed);
         // Completion detection: fewer rows than requested proves radius exhaustion
@@ -224,8 +225,8 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
         activity?.SetTag("queryDurationMs", elapsedMs);
         activity?.SetTag("queryOutcome", outcome);
         activity?.SetStatus(ActivityStatusCode.Error, outcome);
-        MatchingTelemetry.RedisGeoQueryDuration.Record(elapsedMs,
-            new KeyValuePair<string, object?>("outcome", outcome));
+        SafeTelemetry.Try(() => MatchingTelemetry.RedisGeoQueryDuration.Record(elapsedMs,
+            new KeyValuePair<string, object?>("outcome", outcome)));
     }
 
     private static void ValidatePickup(double latitude, double longitude)

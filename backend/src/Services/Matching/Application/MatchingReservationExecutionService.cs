@@ -1,3 +1,4 @@
+using RideHailing.Observability;
 using System.Data;
 using System.Diagnostics;
 using Matching.Infrastructure.Persistence;
@@ -26,7 +27,7 @@ public sealed class MatchingReservationExecutionService(
 
     public async Task<AttemptExecutionOutcome> StartAsync(Guid tripId, int round, int ordinal, CancellationToken ct = default)
     {
-        using var activity = MatchingTelemetry.Source.StartActivity("matching.attempt");
+        using var activity = SafeTelemetry.Start(() => MatchingTelemetry.Source.StartActivity("matching.attempt"));
         activity?.SetTag("tripId", tripId);
         activity?.SetTag("matchingRound", round);
         activity?.SetTag("candidateRank", ordinal);
@@ -34,12 +35,12 @@ public sealed class MatchingReservationExecutionService(
         {
             var outcome = await WithLocalFailureSemanticsAsync(
                 () => StartCoreAsync(tripId, round, ordinal, ct), ct);
-            Observe(activity, outcome);
-            logger?.LogInformation(
+            SafeTelemetry.Try(() => Observe(activity, outcome));
+            SafeTelemetry.Try(() => logger?.LogInformation(
                 "matching.attempt {ReserveResult} tripId={TripId} matchingRound={MatchingRound} candidateRank={CandidateRank} " +
                 "driverId={DriverId} reservationId={ReservationId} unknownOutcome={UnknownOutcome}",
                 MatchingTelemetry.ExecutionToken(outcome.Kind), tripId, round, ordinal,
-                outcome.Identity?.DriverId, outcome.Identity?.ReservationId, outcome.Kind == AttemptExecutionKind.Unresolved);
+                outcome.Identity?.DriverId, outcome.Identity?.ReservationId, outcome.Kind is AttemptExecutionKind.Unresolved or AttemptExecutionKind.DependencyUnavailable));
             return outcome;
         }
         catch (OperationCanceledException)
@@ -118,7 +119,7 @@ public sealed class MatchingReservationExecutionService(
     public async Task<AttemptExecutionOutcome> ReconcileAsync(Guid tripId, int round, int ordinal,
         bool retryNotObserved = false, CancellationToken ct = default)
     {
-        using var activity = MatchingTelemetry.Source.StartActivity("matching.reconcile");
+        using var activity = SafeTelemetry.Start(() => MatchingTelemetry.Source.StartActivity("matching.reconcile"));
         activity?.SetTag("tripId", tripId);
         activity?.SetTag("matchingRound", round);
         activity?.SetTag("candidateRank", ordinal);
@@ -126,13 +127,13 @@ public sealed class MatchingReservationExecutionService(
         {
             var outcome = await WithLocalFailureSemanticsAsync(
                 () => ReconcileCoreAsync(tripId, round, ordinal, retryNotObserved, ct), ct);
-            Observe(activity, outcome);
-            activity?.SetTag("reconcileResult", MatchingTelemetry.ExecutionToken(outcome.Kind));
-            logger?.LogInformation(
+            SafeTelemetry.Try(() => Observe(activity, outcome));
+            SafeTelemetry.Try(() => activity?.SetTag("reconcileResult", MatchingTelemetry.ExecutionToken(outcome.Kind)));
+            SafeTelemetry.Try(() => logger?.LogInformation(
                 "matching.reconcile {ReconcileResult} tripId={TripId} matchingRound={MatchingRound} candidateRank={CandidateRank} " +
                 "driverId={DriverId} reservationId={ReservationId} unknownOutcome={UnknownOutcome}",
                 MatchingTelemetry.ExecutionToken(outcome.Kind), tripId, round, ordinal,
-                outcome.Identity?.DriverId, outcome.Identity?.ReservationId, outcome.Kind == AttemptExecutionKind.Unresolved);
+                outcome.Identity?.DriverId, outcome.Identity?.ReservationId, outcome.Kind is AttemptExecutionKind.Unresolved or AttemptExecutionKind.DependencyUnavailable));
             return outcome;
         }
         catch (OperationCanceledException)
@@ -168,7 +169,7 @@ public sealed class MatchingReservationExecutionService(
         // erase uncertainty; Driver's existing R must still be observed.
         // Counted only when an IN_FLIGHT/UNKNOWN attempt is actually reconciled;
         // a no-op inspection never increments this family.
-        MatchingTelemetry.Reconciliations.Add(1);
+        SafeTelemetry.Try(() => MatchingTelemetry.Reconciliations.Add(1));
         return await InteractAsync(snapshot, queryFirst: true, retryNotObserved, ct);
     }
 
@@ -198,6 +199,7 @@ public sealed class MatchingReservationExecutionService(
             a.TripId == id.TripId && a.MatchingRound == id.MatchingRound && a.Ordinal == id.Ordinal, ct);
         if (row is null) return null;
         if (!SameIdentity(row, id)) throw new InvalidOperationException("Durable attempt identity changed.");
+        SafeTelemetry.Try(() => Activity.Current?.SetTag("stage", $"S{row.StageNo}"));
         var round = await db.MatchingRounds.AsNoTracking().SingleAsync(r => r.TripId == id.TripId && r.MatchingRound == id.MatchingRound, ct);
         return new(id, row.Status, row.UpdatedAt, round.WorkflowRevision, round.CurrentStage, row.StageNo,
             round.CancellationSourceVersion, round.CancelRequested);
@@ -262,13 +264,16 @@ public sealed class MatchingReservationExecutionService(
             // attempt ledger remains the logical-operation count. A canceled or
             // unconfirmed command is still an execution and is classified
             // unknown; only conclusive evidence may label it reserved/rejected.
-            var outcome = evidence is null || evidence.Kind == AttemptExecutionKind.DependencyUnavailable
-                ? "unknown"
-                : MatchingTelemetry.ExecutionToken(evidence.Kind);
-            for (var call = 0; call < reserveCalls; call++)
-                MatchingTelemetry.Attempts.Add(1,
-                    new KeyValuePair<string, object?>("phase", queryFirst ? "reconcile" : "start"),
-                    new KeyValuePair<string, object?>("outcome", outcome));
+            SafeTelemetry.Try(() =>
+            {
+                var outcome = evidence is null || evidence.Kind == AttemptExecutionKind.DependencyUnavailable
+                    ? "unknown"
+                    : MatchingTelemetry.ExecutionToken(evidence.Kind);
+                for (var call = 0; call < reserveCalls; call++)
+                    SafeTelemetry.Try(() => MatchingTelemetry.Attempts.Add(1,
+                        new KeyValuePair<string, object?>("phase", queryFirst ? "reconcile" : "start"),
+                        new KeyValuePair<string, object?>("outcome", outcome)));
+            });
         }
         // Positive evidence remains attached to this exact old identity for cleanup.
         // It never changes a replacement round or establishes current Trip authority.

@@ -1,3 +1,4 @@
+using RideHailing.Observability;
 using System.Diagnostics;
 using Matching.Infrastructure.Persistence;
 
@@ -20,7 +21,7 @@ public sealed class MatchingWorkflowRunner(
 {
     public async Task<MatchingPassOutcome> RunOnceAsync(Guid tripId, int round, CancellationToken ct = default)
     {
-        using var activity = MatchingTelemetry.Source.StartActivity("matching.pass");
+        using var activity = SafeTelemetry.Start(() => MatchingTelemetry.Source.StartActivity("matching.pass"));
         activity?.SetTag("tripId", tripId);
         activity?.SetTag("matchingRound", round);
         var startedAt = Stopwatch.GetTimestamp();
@@ -31,22 +32,25 @@ public sealed class MatchingWorkflowRunner(
         catch
         {
             var elapsed = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
-            MatchingTelemetry.MatchingDuration.Record(elapsed,
-                new KeyValuePair<string, object?>("outcome", "faulted"));
+            SafeTelemetry.Try(() => MatchingTelemetry.MatchingDuration.Record(elapsed,
+                new KeyValuePair<string, object?>("outcome", "faulted")));
             activity?.SetTag("stage", "faulted");
             activity?.SetStatus(ActivityStatusCode.Error, "pass-faulted");
             throw;
         }
         var duration = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
-        var kind = MatchingTelemetry.PassToken(outcome.Kind);
-        MatchingTelemetry.MatchingDuration.Record(duration, new KeyValuePair<string, object?>("outcome", kind));
-        activity?.SetTag("stage", kind);
-        activity?.SetTag("passReason", outcome.Reason);
-        activity?.SetTag("starts", outcome.Starts);
-        activity?.SetTag("matchingDurationMs", duration);
-        logger?.LogInformation(
-            "matching.pass {PassOutcome} tripId={TripId} matchingRound={MatchingRound} reason={Reason} starts={Starts} durationMs={DurationMs:F1}",
-            kind, tripId, round, outcome.Reason, outcome.Starts, duration);
+        SafeTelemetry.Try(() =>
+        {
+            var kind = MatchingTelemetry.PassToken(outcome.Kind);
+            SafeTelemetry.Try(() => MatchingTelemetry.MatchingDuration.Record(duration, new KeyValuePair<string, object?>("outcome", kind)));
+            activity?.SetTag("stage", kind);
+            activity?.SetTag("passReason", outcome.Reason);
+            activity?.SetTag("starts", outcome.Starts);
+            activity?.SetTag("matchingDurationMs", duration);
+            SafeTelemetry.Try(() => logger?.LogInformation(
+                "matching.pass {PassOutcome} tripId={TripId} matchingRound={MatchingRound} reason={Reason} starts={Starts} durationMs={DurationMs:F1}",
+                kind, tripId, round, outcome.Reason, outcome.Starts, duration));
+        });
         return outcome;
     }
 
