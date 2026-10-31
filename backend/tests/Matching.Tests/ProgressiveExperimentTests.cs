@@ -32,6 +32,8 @@ public sealed class ProgressiveExperimentTests
     private static readonly int[] Seeds = [20261031];
     private static readonly DateTime EvaluatedAt = new(2026, 10, 31, 12, 0, 0, DateTimeKind.Utc);
     private static readonly ProgressiveMatchingPolicy Progressive = ProgressiveMatchingPolicy.Default;
+    private static readonly int MaxAttemptsPerTrip =
+        Progressive.S0.CandidateBudget + Progressive.S1.CandidateBudget + Progressive.S2.CandidateBudget;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     [Fact]
@@ -84,8 +86,8 @@ public sealed class ProgressiveExperimentTests
                 var nearest = Run("nearest-only", dataset, trips, seed + repetition, violations);
                 var progressive = Run("progressive-s0-s1-s2", dataset, trips, seed + repetition, violations);
                 AssertSameUniverse(dataset, nearest, progressive, violations, repetition);
-                allRows.Add(new ComparisonRow(dataset.Size, "nearest-only", nearest));
-                allRows.Add(new ComparisonRow(dataset.Size, "progressive-s0-s1-s2", progressive));
+                allRows.Add(new ComparisonRow(dataset.Size, "nearest-only", repetition, nearest));
+                allRows.Add(new ComparisonRow(dataset.Size, "progressive-s0-s1-s2", repetition, progressive));
                 if (rawDir is not null)
                 {
                     await File.WriteAllTextAsync(Path.Combine(rawDir, $"dataset-{dataset.Size:D3}-nearest-run{repetition}.json"),
@@ -98,24 +100,26 @@ public sealed class ProgressiveExperimentTests
             }
         }
 
-        foreach (var group in allRows.GroupBy(r => (r.DatasetSize, r.Policy)))
-        {
-            var distinct = group.Select(r => JsonSerializer.Serialize(r.Result)).Distinct(StringComparer.Ordinal).Count();
-            if (distinct != 1)
-                violations.Add($"{group.Key.DatasetSize}/{group.Key.Policy}: {distinct} differing results across deterministic repetitions.");
-        }
-
         if (string.IsNullOrWhiteSpace(evidenceDir))
             return;
-        await File.WriteAllTextAsync(Path.Combine(evidenceDir, "progressive-vs-nearest", "comparison.csv"),
-            "dataset_size,policy,repetitions,successes,no_driver,success_rate,avg_attempts,p50_attempts,p95_attempts," +
+        var outputDir = Path.Combine(evidenceDir, "progressive-vs-nearest");
+        await File.WriteAllTextAsync(Path.Combine(outputDir, "comparison.csv"),
+            "dataset_size,policy,repetition,successes,no_driver,success_rate,avg_attempts,p50_attempts,p95_attempts," +
             "avg_final_distance_m,p50_final_distance_m,p95_final_distance_m,stale_excluded," +
             "avg_policy_compute_ms,p95_policy_compute_ms,stage_s0,stage_s1,stage_s2," +
-            "eligible_drivers,distinct_assigned_drivers,utilization,max_assignments_per_driver,identical_repetitions\n" +
+            "eligible_drivers,distinct_assigned_drivers,utilization,max_assignments_per_driver\n" +
+            string.Join("\n", allRows
+                .OrderBy(r => r.DatasetSize).ThenBy(r => r.Policy).ThenBy(r => r.Period)
+                .Select(r => r.ToCsv())) + "\n");
+        await File.WriteAllTextAsync(Path.Combine(outputDir, "comparison-summary.csv"),
+            "dataset_size,policy,runs,success_rate_mean,success_rate_min,success_rate_max," +
+            "avg_attempts_mean,avg_attempts_min,avg_attempts_max,avg_final_distance_m_mean," +
+            "p95_final_distance_m_mean,avg_policy_compute_ms_mean,p95_policy_compute_ms_mean," +
+            "stage_s0_mean,stage_s1_mean,stage_s2_mean,no_driver_mean,utilization_mean\n" +
             string.Join("\n", allRows
                 .GroupBy(r => (r.DatasetSize, r.Policy))
                 .OrderBy(g => g.Key.DatasetSize).ThenBy(g => g.Key.Policy)
-                .Select(g => g.First().ToCsv(g.Count()))) + "\n");
+                .Select(ComparisonRow.ToSummaryCsv)) + "\n");
 
         Assert.Empty(violations);
     }
@@ -149,6 +153,11 @@ public sealed class ProgressiveExperimentTests
                 staleExcluded += stale;
                 foreach (var candidate in candidates)
                 {
+                    // Same maximum number of authority attempts as the
+                    // production progressive policy (5+10+20), so the
+                    // comparison isolates ordering/radius rather than giving
+                    // the baseline an unbounded attempt budget.
+                    if (attempts >= MaxAttemptsPerTrip) break;
                     attempts++;
                     if (authority.Attempt(trip.TripId, candidate.DriverId) == AuthorityOutcome.Reserved)
                     {
@@ -329,15 +338,15 @@ public sealed class ProgressiveExperimentTests
         int EligibleDrivers, int DistinctAssignedDrivers, double Utilization, int MaxAssignmentsPerDriver,
         int InvariantViolations);
 
-    private sealed record ComparisonRow(int DatasetSize, string Policy, SimulationResult Result)
+    private sealed record ComparisonRow(int DatasetSize, string Policy, int Period, SimulationResult Result)
     {
-        public string ToCsv(int repetitions)
+        public string ToCsv()
         {
             var r = Result;
             return string.Join(",",
                 r.DatasetSize,
                 r.Policy,
-                repetitions,
+                Period,
                 r.Successes,
                 r.NoDriver,
                 r.SuccessRate.ToString("F4", CultureInfo.InvariantCulture),
@@ -353,8 +362,30 @@ public sealed class ProgressiveExperimentTests
                 r.StageS0, r.StageS1, r.StageS2,
                 r.EligibleDrivers, r.DistinctAssignedDrivers,
                 r.Utilization.ToString("F4", CultureInfo.InvariantCulture),
-                r.MaxAssignmentsPerDriver,
-                "yes");
+                r.MaxAssignmentsPerDriver);
+        }
+
+        public static string ToSummaryCsv(IGrouping<(int DatasetSize, string Policy), ComparisonRow> group)
+        {
+            var results = group.Select(r => r.Result).ToList();
+            static string Mean(List<SimulationResult> r, Func<SimulationResult, double> f) =>
+                r.Average(f).ToString("F4", CultureInfo.InvariantCulture);
+            static string Min(List<SimulationResult> r, Func<SimulationResult, double> f) =>
+                r.Min(f).ToString("F4", CultureInfo.InvariantCulture);
+            static string Max(List<SimulationResult> r, Func<SimulationResult, double> f) =>
+                r.Max(f).ToString("F4", CultureInfo.InvariantCulture);
+            return string.Join(",",
+                group.Key.DatasetSize,
+                group.Key.Policy,
+                results.Count,
+                Mean(results, r => r.SuccessRate), Min(results, r => r.SuccessRate), Max(results, r => r.SuccessRate),
+                Mean(results, r => r.AvgAttempts), Min(results, r => r.AvgAttempts), Max(results, r => r.AvgAttempts),
+                Mean(results, r => r.AvgFinalDistanceM),
+                Mean(results, r => r.P95FinalDistanceM),
+                Mean(results, r => r.AvgPolicyComputeMs),
+                Mean(results, r => r.P95PolicyComputeMs),
+                Mean(results, r => r.StageS0), Mean(results, r => r.StageS1), Mean(results, r => r.StageS2),
+                Mean(results, r => r.NoDriver), Mean(results, r => r.Utilization));
         }
     }
 
