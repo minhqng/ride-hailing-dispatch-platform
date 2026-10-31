@@ -85,9 +85,12 @@ public sealed class ProgressiveExperimentTests
             {
                 var nearest = Run("nearest-only", dataset, trips, seed + repetition, violations);
                 var progressive = Run("progressive-s0-s1-s2", dataset, trips, seed + repetition, violations);
+                var uncapped = Run("nearest-only-uncapped", dataset, trips, seed + repetition, violations);
                 AssertSameUniverse(dataset, nearest, progressive, violations, repetition);
+                AssertUniverseShape(dataset, uncapped, violations, repetition, "nearest-only-uncapped");
                 allRows.Add(new ComparisonRow(dataset.Size, "nearest-only", repetition, nearest));
                 allRows.Add(new ComparisonRow(dataset.Size, "progressive-s0-s1-s2", repetition, progressive));
+                allRows.Add(new ComparisonRow(dataset.Size, "nearest-only-uncapped", repetition, uncapped));
                 if (rawDir is not null)
                 {
                     await File.WriteAllTextAsync(Path.Combine(rawDir, $"dataset-{dataset.Size:D3}-nearest-run{repetition}.json"),
@@ -144,8 +147,9 @@ public sealed class ProgressiveExperimentTests
             double assignedDistance = 0;
             var assignedStage = -1;
             var attempts = 0;
-            if (policy == "nearest-only")
+            if (policy.StartsWith("nearest-only", StringComparison.Ordinal))
             {
+                var capped = policy == "nearest-only";
                 var policyStopwatch = Stopwatch.StartNew();
                 var candidates = NearestCandidates(dataset, trip, out var stale);
                 policyStopwatch.Stop();
@@ -153,11 +157,11 @@ public sealed class ProgressiveExperimentTests
                 staleExcluded += stale;
                 foreach (var candidate in candidates)
                 {
-                    // Same maximum number of authority attempts as the
-                    // production progressive policy (5+10+20), so the
-                    // comparison isolates ordering/radius rather than giving
-                    // the baseline an unbounded attempt budget.
-                    if (attempts >= MaxAttemptsPerTrip) break;
+                    // The primary baseline has the same maximum number of
+                    // authority attempts as the production progressive policy
+                    // (5+10+20); the uncapped series is a labeled sensitivity
+                    // check, not the primary comparison.
+                    if (capped && attempts >= MaxAttemptsPerTrip) break;
                     attempts++;
                     if (authority.Attempt(trip.TripId, candidate.DriverId) == AuthorityOutcome.Reserved)
                     {
@@ -281,6 +285,17 @@ public sealed class ProgressiveExperimentTests
         var computation = MatchingComputation.Compute(raw, corruptExcluded: 0, policy, EvaluatedAt);
         stale = computation.Counters.StaleExcluded;
         return computation.Ranked.Select(r => (r.Candidate.DriverId, r.Candidate.DistanceMeters)).ToList();
+    }
+
+    private static void AssertUniverseShape(Dataset dataset, SimulationResult result, List<string> violations,
+        int repetition, string label)
+    {
+        if (result.DatasetHash != dataset.Hash || result.Trips != TripCount)
+            violations.Add($"repetition {repetition}: {label} did not use the frozen dataset/trip universe.");
+        if (result.MaxAssignmentsPerDriver > 1)
+            violations.Add($"repetition {repetition}: {label} assigned a Driver more than once.");
+        if (result.Successes + result.NoDriver != TripCount)
+            violations.Add($"repetition {repetition}: {label} outcome accounting is inconsistent.");
     }
 
     private static void AssertSameUniverse(Dataset dataset, SimulationResult nearest, SimulationResult progressive,
