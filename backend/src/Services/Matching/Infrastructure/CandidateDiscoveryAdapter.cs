@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using Matching.Application;
 using Matching.Domain;
 using StackExchange.Redis;
 
@@ -104,6 +105,12 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
         var stopwatch = Stopwatch.StartNew();
 
         RedisResult geo;
+        var geoStartedAt = Stopwatch.GetTimestamp();
+        using var geoActivity = MatchingTelemetry.Source.StartActivity("redis.geosearch");
+        geoActivity?.SetTag("db.system", "redis");
+        geoActivity?.SetTag("db.operation", "GEOSEARCH");
+        geoActivity?.SetTag("radiusMeters", policy.RadiusMeters);
+        geoActivity?.SetTag("scanLimit", policy.MaxDiscoveryScan);
         try
         {
             ct.ThrowIfCancellationRequested();
@@ -132,17 +139,25 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
         }
         catch (TimeoutException ex)
         {
+            RecordGeoQuery(geoStartedAt, geoActivity, "unavailable");
             return new DiscoveryOutcome.DependencyUnavailable(ClassifyDependencyFailure(ex));
         }
         catch (RedisException ex)
         {
+            RecordGeoQuery(geoStartedAt, geoActivity, "unavailable");
             return new DiscoveryOutcome.DependencyUnavailable(ClassifyDependencyFailure(ex));
         }
         catch (ObjectDisposedException ex)
         {
             // Multiplexer disposed during shutdown: dependency gone, not a business result.
+            RecordGeoQuery(geoStartedAt, geoActivity, "unavailable");
             return new DiscoveryOutcome.DependencyUnavailable(ClassifyDependencyFailure(ex));
         }
+        var geoDurationMs = Stopwatch.GetElapsedTime(geoStartedAt).TotalMilliseconds;
+        geoActivity?.SetTag("queryDurationMs", geoDurationMs);
+        geoActivity?.SetTag("queryOutcome", "ok");
+        MatchingTelemetry.RedisGeoQueryDuration.Record(geoDurationMs,
+            new KeyValuePair<string, object?>("outcome", "ok"));
 
         var members = ParseGeoMembers(geo, out int malformed);
         // Completion detection: fewer rows than requested proves radius exhaustion
@@ -201,6 +216,16 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
         if (scanComplete)
             return new DiscoveryOutcome.Discovered(candidates, corrupt, stopwatch.Elapsed);
         return new DiscoveryOutcome.Incomplete(candidates, corrupt, stopwatch.Elapsed, scannedMembers);
+    }
+
+    private static void RecordGeoQuery(long startedAt, Activity? activity, string outcome)
+    {
+        var elapsedMs = Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
+        activity?.SetTag("queryDurationMs", elapsedMs);
+        activity?.SetTag("queryOutcome", outcome);
+        activity?.SetStatus(ActivityStatusCode.Error, outcome);
+        MatchingTelemetry.RedisGeoQueryDuration.Record(elapsedMs,
+            new KeyValuePair<string, object?>("outcome", outcome));
     }
 
     private static void ValidatePickup(double latitude, double longitude)

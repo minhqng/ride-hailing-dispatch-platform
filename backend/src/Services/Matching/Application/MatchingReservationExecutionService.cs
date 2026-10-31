@@ -1,4 +1,5 @@
 using System.Data;
+using System.Diagnostics;
 using Matching.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +13,8 @@ public sealed class MatchingReservationExecutionService(
     MatchingAttemptClaimService claims,
     IDriverReservationAuthority authority,
     ICandidateStartGate gate,
-    TimeProvider clock)
+    TimeProvider clock,
+    ILogger<MatchingReservationExecutionService>? logger = null)
 {
     private static readonly TimeSpan AuthorityBudget = TimeSpan.FromSeconds(5);
     private readonly MatchingFaultpoints? faultpoints;
@@ -22,8 +24,44 @@ public sealed class MatchingReservationExecutionService(
         TimeProvider clock, MatchingFaultpoints faultpoints) : this(options, claims, authority, gate, clock)
     { this.faultpoints = faultpoints; }
 
-    public Task<AttemptExecutionOutcome> StartAsync(Guid tripId, int round, int ordinal, CancellationToken ct = default) =>
-        WithLocalFailureSemanticsAsync(() => StartCoreAsync(tripId, round, ordinal, ct), ct);
+    public async Task<AttemptExecutionOutcome> StartAsync(Guid tripId, int round, int ordinal, CancellationToken ct = default)
+    {
+        using var activity = MatchingTelemetry.Source.StartActivity("matching.attempt");
+        activity?.SetTag("tripId", tripId);
+        activity?.SetTag("matchingRound", round);
+        activity?.SetTag("candidateRank", ordinal);
+        try
+        {
+            var outcome = await WithLocalFailureSemanticsAsync(
+                () => StartCoreAsync(tripId, round, ordinal, ct), ct);
+            Observe(activity, outcome);
+            logger?.LogInformation(
+                "matching.attempt {ReserveResult} tripId={TripId} matchingRound={MatchingRound} candidateRank={CandidateRank} " +
+                "driverId={DriverId} reservationId={ReservationId} unknownOutcome={UnknownOutcome}",
+                MatchingTelemetry.ExecutionToken(outcome.Kind), tripId, round, ordinal,
+                outcome.Identity?.DriverId, outcome.Identity?.ReservationId, outcome.Kind == AttemptExecutionKind.Unresolved);
+            return outcome;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            activity?.SetTag("reserveResult", "fault");
+            activity?.SetTag("unknownOutcome", true);
+            throw;
+        }
+    }
+
+    private static void Observe(Activity? activity, AttemptExecutionOutcome outcome)
+    {
+        activity?.SetTag("reserveResult", MatchingTelemetry.ExecutionToken(outcome.Kind));
+        activity?.SetTag("unknownOutcome", outcome.Kind is AttemptExecutionKind.Unresolved or AttemptExecutionKind.DependencyUnavailable);
+        activity?.SetTag("durableStatus", outcome.DurableStatus);
+        activity?.SetTag("driverId", outcome.Identity?.DriverId);
+        activity?.SetTag("reservationId", outcome.Identity?.ReservationId);
+    }
 
     private async Task<AttemptExecutionOutcome> StartCoreAsync(Guid tripId, int round, int ordinal, CancellationToken ct)
     {
@@ -77,9 +115,36 @@ public sealed class MatchingReservationExecutionService(
         return await InteractAsync(snapshot, queryFirst: false, retryNotObserved: false, ct);
     }
 
-    public Task<AttemptExecutionOutcome> ReconcileAsync(Guid tripId, int round, int ordinal,
-        bool retryNotObserved = false, CancellationToken ct = default) =>
-        WithLocalFailureSemanticsAsync(() => ReconcileCoreAsync(tripId, round, ordinal, retryNotObserved, ct), ct);
+    public async Task<AttemptExecutionOutcome> ReconcileAsync(Guid tripId, int round, int ordinal,
+        bool retryNotObserved = false, CancellationToken ct = default)
+    {
+        using var activity = MatchingTelemetry.Source.StartActivity("matching.reconcile");
+        activity?.SetTag("tripId", tripId);
+        activity?.SetTag("matchingRound", round);
+        activity?.SetTag("candidateRank", ordinal);
+        try
+        {
+            var outcome = await WithLocalFailureSemanticsAsync(
+                () => ReconcileCoreAsync(tripId, round, ordinal, retryNotObserved, ct), ct);
+            Observe(activity, outcome);
+            activity?.SetTag("reconcileResult", MatchingTelemetry.ExecutionToken(outcome.Kind));
+            logger?.LogInformation(
+                "matching.reconcile {ReconcileResult} tripId={TripId} matchingRound={MatchingRound} candidateRank={CandidateRank} " +
+                "driverId={DriverId} reservationId={ReservationId} unknownOutcome={UnknownOutcome}",
+                MatchingTelemetry.ExecutionToken(outcome.Kind), tripId, round, ordinal,
+                outcome.Identity?.DriverId, outcome.Identity?.ReservationId, outcome.Kind == AttemptExecutionKind.Unresolved);
+            return outcome;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            activity?.SetTag("reconcileResult", "fault");
+            throw;
+        }
+    }
 
     private async Task<AttemptExecutionOutcome> ReconcileCoreAsync(Guid tripId, int round, int ordinal,
         bool retryNotObserved, CancellationToken ct)
@@ -101,6 +166,9 @@ public sealed class MatchingReservationExecutionService(
             return new(AttemptExecutionKind.LocalState, "no-reconciliation-required", id, snapshot.Status);
         // Reconciliation does not check candidate permission. Cancellation cannot
         // erase uncertainty; Driver's existing R must still be observed.
+        // Counted only when an IN_FLIGHT/UNKNOWN attempt is actually reconciled;
+        // a no-op inspection never increments this family.
+        MatchingTelemetry.Reconciliations.Add(1);
         return await InteractAsync(snapshot, queryFirst: true, retryNotObserved, ct);
     }
 
@@ -137,7 +205,8 @@ public sealed class MatchingReservationExecutionService(
 
     private async Task<AttemptExecutionOutcome> InteractAsync(Snapshot snapshot, bool queryFirst, bool retryNotObserved, CancellationToken ct)
     {
-        ReservationEvidence evidence;
+        ReservationEvidence? evidence = null;
+        var reserveCalls = 0;
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         budget.CancelAfter(AuthorityBudget);
         try
@@ -155,12 +224,14 @@ public sealed class MatchingReservationExecutionService(
                     if (denied is not null) return denied;
                     // Existing operation only, exactly one reserve per invocation.
                     // Negative retry replies never erase a possibly committed R.
+                    reserveCalls++;
                     var retry = await authority.ReserveAsync(snapshot.Identity, budget.Token).WaitAsync(budget.Token);
                     evidence = ReservationEvidence.Reserve(snapshot.Identity, retry);
                 }
             }
             else
             {
+                reserveCalls++;
                 var reply = await authority.ReserveAsync(snapshot.Identity, budget.Token).WaitAsync(budget.Token);
                 evidence = ReservationEvidence.Reserve(snapshot.Identity, reply);
             }
@@ -185,10 +256,25 @@ public sealed class MatchingReservationExecutionService(
         {
             evidence = new(null, AttemptExecutionKind.DependencyUnavailable, "degraded:driver-transport-unavailable");
         }
+        finally
+        {
+            // Execution attempts, not distinct business operations: the durable
+            // attempt ledger remains the logical-operation count. A canceled or
+            // unconfirmed command is still an execution and is classified
+            // unknown; only conclusive evidence may label it reserved/rejected.
+            var outcome = evidence is null || evidence.Kind == AttemptExecutionKind.DependencyUnavailable
+                ? "unknown"
+                : MatchingTelemetry.ExecutionToken(evidence.Kind);
+            for (var call = 0; call < reserveCalls; call++)
+                MatchingTelemetry.Attempts.Add(1,
+                    new KeyValuePair<string, object?>("phase", queryFirst ? "reconcile" : "start"),
+                    new KeyValuePair<string, object?>("outcome", outcome));
+        }
         // Positive evidence remains attached to this exact old identity for cleanup.
         // It never changes a replacement round or establishes current Trip authority.
-        var result = await FinalizeAsync(snapshot, evidence, ct);
-        if (evidence.Kind == AttemptExecutionKind.Unresolved && evidence.Reason.Contains("timeout", StringComparison.Ordinal) &&
+        var resolved = evidence ?? ReservationEvidence.Unresolved("unclassified:remote-effect-unknown");
+        var result = await FinalizeAsync(snapshot, resolved, ct);
+        if (resolved.Kind == AttemptExecutionKind.Unresolved && resolved.Reason.Contains("timeout", StringComparison.Ordinal) &&
             faultpoints?.AfterReserveTimeoutBeforeReconcile is { } afterTimeout)
             await afterTimeout(snapshot.Identity, ct);
         return result;
