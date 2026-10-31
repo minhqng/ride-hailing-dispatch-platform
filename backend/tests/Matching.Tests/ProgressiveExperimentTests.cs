@@ -36,6 +36,66 @@ public sealed class ProgressiveExperimentTests
         Progressive.S0.CandidateBudget + Progressive.S1.CandidateBudget + Progressive.S2.CandidateBudget;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
+    [Theory]
+    [InlineData(null, "duplicate")]
+    [InlineData("", "attempts")]
+    [InlineData("configured", "stale")]
+    [InlineData("blocked", "accounting")]
+    [InlineData(null, "ineligible")]
+    public async Task Invalid_simulated_outcome_fails_before_optional_export(string? export, string defect)
+    {
+        var dataset = Dataset.Build(50, Seeds[0]);
+        var trips = BuildTrips();
+        var violations = new List<string>();
+        var result = Run("nearest-only", dataset, trips, Seeds[0] + 1, violations);
+        AssertUniverseShape(dataset, result, violations, 1, "nearest-only");
+        Assert.Empty(violations);
+        switch (defect)
+        {
+            case "duplicate": result = result with { MaxAssignmentsPerDriver = 2 }; break;
+            case "attempts": result = result with { TotalAttempts = -1 }; break;
+            case "accounting": result = result with { NoDriver = result.NoDriver + 1 }; break;
+            case "stale":
+                var stale = dataset.Drivers.First() with { DerivedStatus = "AVAILABLE", LocationCapturedAtUtc = EvaluatedAt.AddHours(-1) };
+                ValidateAssignment(dataset with { Drivers = [stale] }, trips[0], stale.Id, 1, 1, "nearest-only", violations);
+                break;
+            case "ineligible":
+                var offline = dataset.Drivers.First() with { DerivedStatus = "OFFLINE" };
+                ValidateAssignment(dataset with { Drivers = [offline] }, trips[0], offline.Id, 1, 1, "nearest-only", violations);
+                break;
+        }
+        AssertUniverseShape(dataset, result, violations, 1, "nearest-only");
+        var exported = false;
+        await Assert.ThrowsAsync<Xunit.Sdk.EmptyException>(() => AssertInvariantsAndExportAsync(violations, export,
+            () => { exported = true; return Task.CompletedTask; }));
+        Assert.False(exported);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("valid")]
+    [InlineData("blocked")]
+    public async Task Export_configuration_only_controls_artifact_IO(string? configuration)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "progressive-export-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var target = configuration is null or "" ? configuration : Path.Combine(root, configuration);
+            if (configuration == "blocked") await File.WriteAllTextAsync(target!, "directory is occupied by a file");
+            var called = false;
+            Task Export() { called = true; Directory.CreateDirectory(target!); return File.WriteAllTextAsync(Path.Combine(target!, "proof.json"), "{}"); }
+            if (configuration == "blocked")
+                await Assert.ThrowsAsync<IOException>(() => AssertInvariantsAndExportAsync([], target, Export));
+            else
+                await AssertInvariantsAndExportAsync([], target, Export);
+            Assert.Equal(!string.IsNullOrWhiteSpace(configuration), called);
+            if (configuration == "valid") Assert.True(File.Exists(Path.Combine(target!, "proof.json")));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     [Fact]
     [Trait("Category", "Performance")]
     public async Task M01_M05_FrozenDatasets_NearestOnly_Versus_Progressive()
@@ -45,8 +105,7 @@ public sealed class ProgressiveExperimentTests
             : Path.Combine(evidenceDir, "progressive-vs-nearest", "fixtures");
         var rawDir = string.IsNullOrWhiteSpace(evidenceDir) ? null
             : Path.Combine(evidenceDir, "progressive-vs-nearest", "raw-results");
-        if (fixtureDir is not null) Directory.CreateDirectory(fixtureDir);
-        if (rawDir is not null) Directory.CreateDirectory(rawDir);
+        var artifacts = new List<(string Path, string Json)>();
 
         var trips = BuildTrips();
         var allRows = new List<ComparisonRow>();
@@ -60,7 +119,7 @@ public sealed class ProgressiveExperimentTests
             evidenceLevel = "deterministic-simulation",
             progressivePolicy = Progressive,
             baselinePolicy = "nearest-only over the S2 radius (distance ascending, no stages)",
-            authorityModel = "15% busy/conflict, 10% authority rejection, 75% success; hash(seed,trip,driver)",
+            authorityModel = "SHA256 first byte % 100: 45/256 conflict, 30/256 rejection, 181/256 success before consumption",
             tripCount = TripCount,
             repetitions = Repetitions
         };
@@ -70,7 +129,7 @@ public sealed class ProgressiveExperimentTests
         {
             var dataset = Dataset.Build(size, seed);
             if (fixtureDir is not null)
-                await File.WriteAllTextAsync(Path.Combine(fixtureDir, $"dataset-{size:D3}.json"),
+                artifacts.Add((Path.Combine(fixtureDir, $"dataset-{size:D3}.json"),
                     JsonSerializer.Serialize(new
                     {
                         dataset.Seed,
@@ -79,7 +138,7 @@ public sealed class ProgressiveExperimentTests
                         evaluatedAtUtc = EvaluatedAt,
                         driverCount = dataset.Drivers.Count,
                         drivers = dataset.Drivers
-                    }, Json));
+                    }, Json)));
 
             for (var repetition = 1; repetition <= Repetitions; repetition++)
             {
@@ -88,43 +147,55 @@ public sealed class ProgressiveExperimentTests
                 var uncapped = Run("nearest-only-uncapped", dataset, trips, seed + repetition, violations);
                 AssertSameUniverse(dataset, nearest, progressive, violations, repetition);
                 AssertUniverseShape(dataset, uncapped, violations, repetition, "nearest-only-uncapped");
+                AssertUniverseShape(dataset, nearest, violations, repetition, "nearest-only");
+                AssertUniverseShape(dataset, progressive, violations, repetition, "progressive-s0-s1-s2");
                 allRows.Add(new ComparisonRow(dataset.Size, "nearest-only", repetition, nearest));
                 allRows.Add(new ComparisonRow(dataset.Size, "progressive-s0-s1-s2", repetition, progressive));
                 allRows.Add(new ComparisonRow(dataset.Size, "nearest-only-uncapped", repetition, uncapped));
                 if (rawDir is not null)
                 {
-                    await File.WriteAllTextAsync(Path.Combine(rawDir, $"dataset-{dataset.Size:D3}-nearest-run{repetition}.json"),
+                    artifacts.Add((Path.Combine(rawDir, $"dataset-{dataset.Size:D3}-nearest-run{repetition}.json"),
                         JsonSerializer.Serialize(new { metadata, datasetSize = dataset.Size, datasetHash = dataset.Hash,
-                            repetition, policy = "nearest-only", result = nearest }, Json));
-                    await File.WriteAllTextAsync(Path.Combine(rawDir, $"dataset-{dataset.Size:D3}-progressive-run{repetition}.json"),
+                            repetition, policy = "nearest-only", result = nearest }, Json)));
+                    artifacts.Add((Path.Combine(rawDir, $"dataset-{dataset.Size:D3}-progressive-run{repetition}.json"),
                         JsonSerializer.Serialize(new { metadata, datasetSize = dataset.Size, datasetHash = dataset.Hash,
-                            repetition, policy = "progressive-s0-s1-s2", result = progressive }, Json));
+                            repetition, policy = "progressive-s0-s1-s2", result = progressive }, Json)));
                 }
             }
         }
 
-        if (string.IsNullOrWhiteSpace(evidenceDir))
-            return;
-        var outputDir = Path.Combine(evidenceDir, "progressive-vs-nearest");
-        await File.WriteAllTextAsync(Path.Combine(outputDir, "comparison.csv"),
-            "dataset_size,policy,repetition,successes,no_driver,success_rate,avg_attempts,p50_attempts,p95_attempts," +
-            "avg_final_distance_m,p50_final_distance_m,p95_final_distance_m,stale_excluded," +
-            "avg_policy_compute_ms,p95_policy_compute_ms,stage_s0,stage_s1,stage_s2," +
-            "eligible_drivers,distinct_assigned_drivers,utilization,max_assignments_per_driver\n" +
-            string.Join("\n", allRows
-                .OrderBy(r => r.DatasetSize).ThenBy(r => r.Policy).ThenBy(r => r.Period)
-                .Select(r => r.ToCsv())) + "\n");
-        await File.WriteAllTextAsync(Path.Combine(outputDir, "comparison-summary.csv"),
-            "dataset_size,policy,runs,success_rate_mean,success_rate_min,success_rate_max," +
-            "avg_attempts_mean,avg_attempts_min,avg_attempts_max,avg_final_distance_m_mean," +
-            "p95_final_distance_m_mean,avg_policy_compute_ms_mean,p95_policy_compute_ms_mean," +
-            "stage_s0_mean,stage_s1_mean,stage_s2_mean,no_driver_mean,utilization_mean\n" +
-            string.Join("\n", allRows
-                .GroupBy(r => (r.DatasetSize, r.Policy))
-                .OrderBy(g => g.Key.DatasetSize).ThenBy(g => g.Key.Policy)
-                .Select(ComparisonRow.ToSummaryCsv)) + "\n");
+        await AssertInvariantsAndExportAsync(violations, evidenceDir, async () =>
+        {
+            Directory.CreateDirectory(fixtureDir!);
+            Directory.CreateDirectory(rawDir!);
+            foreach (var artifact in artifacts) await File.WriteAllTextAsync(artifact.Path, artifact.Json);
+            var outputDir = Path.Combine(evidenceDir!, "progressive-vs-nearest");
+            await File.WriteAllTextAsync(Path.Combine(outputDir, "comparison.csv"),
+                "dataset_size,policy,repetition,successes,no_driver,success_rate,avg_attempts,p50_attempts,p95_attempts," +
+                "avg_final_distance_m,p50_final_distance_m,p95_final_distance_m,stale_excluded," +
+                "avg_policy_compute_ms,p95_policy_compute_ms,stage_s0,stage_s1,stage_s2," +
+                "eligible_drivers,distinct_assigned_drivers,utilization,max_assignments_per_driver\n" +
+                string.Join("\n", allRows
+                    .OrderBy(r => r.DatasetSize).ThenBy(r => r.Policy).ThenBy(r => r.Period)
+                    .Select(r => r.ToCsv())) + "\n");
+            await File.WriteAllTextAsync(Path.Combine(outputDir, "comparison-summary.csv"),
+                "dataset_size,policy,runs,success_rate_mean,success_rate_min,success_rate_max," +
+                "avg_attempts_mean,avg_attempts_min,avg_attempts_max,avg_final_distance_m_mean," +
+                "p95_final_distance_m_mean,avg_policy_compute_ms_mean,p95_policy_compute_ms_mean," +
+                "stage_s0_mean,stage_s1_mean,stage_s2_mean,no_driver_mean,utilization_mean\n" +
+                string.Join("\n", allRows
+                    .GroupBy(r => (r.DatasetSize, r.Policy))
+                    .OrderBy(g => g.Key.DatasetSize).ThenBy(g => g.Key.Policy)
+                    .Select(ComparisonRow.ToSummaryCsv)) + "\n");
+        });
 
+    }
+
+    private static async Task AssertInvariantsAndExportAsync(IReadOnlyCollection<string> violations,
+        string? evidenceDir, Func<Task> export)
+    {
         Assert.Empty(violations);
+        if (!string.IsNullOrWhiteSpace(evidenceDir)) await export();
     }
 
     private static SimulationResult Run(string policy, Dataset dataset, IReadOnlyList<Trip> trips, int authoritySeed,
@@ -199,12 +270,15 @@ public sealed class ProgressiveExperimentTests
                 computeMs.Add(policyComputeMs);
             }
 
+            if (attempts < 0 || (policy != "nearest-only-uncapped" && attempts > MaxAttemptsPerTrip))
+                violations.Add($"{policy}: per-trip attempt budget exceeded.");
             attemptsPerTrip.Add(attempts);
             if (assignedDriver is null)
             {
                 noDriver++;
                 continue;
             }
+            ValidateAssignment(dataset, trip, assignedDriver, assignedDistance, attempts, policy, violations);
             successes++;
             if (!assignedDrivers.Add(assignedDriver))
                 violations.Add($"{policy}: driver {assignedDriver} assigned to more than one Trip.");
@@ -287,6 +361,18 @@ public sealed class ProgressiveExperimentTests
         return computation.Ranked.Select(r => (r.Candidate.DriverId, r.Candidate.DistanceMeters)).ToList();
     }
 
+    private static void ValidateAssignment(Dataset dataset, Trip trip, string driverId,
+        double distance, int attempts, string policy, List<string> violations)
+    {
+        var driver = dataset.Drivers.SingleOrDefault(d => d.Id == driverId);
+        if (driver is null || CandidateEligibility.Evaluate(driver.ToRaw(distance), Progressive.S2, EvaluatedAt)
+            is not EligibilityOutcome.Eligible)
+            violations.Add($"{policy}: assigned Driver is stale, ineligible or outside the fixture.");
+        if (!double.IsFinite(distance) || distance < 0 || attempts < 1 ||
+            (policy != "nearest-only-uncapped" && attempts > MaxAttemptsPerTrip))
+            violations.Add($"{policy}: invalid assigned distance or attempt budget.");
+    }
+
     private static void AssertUniverseShape(Dataset dataset, SimulationResult result, List<string> violations,
         int repetition, string label)
     {
@@ -294,6 +380,10 @@ public sealed class ProgressiveExperimentTests
             violations.Add($"repetition {repetition}: {label} did not use the frozen dataset/trip universe.");
         if (result.MaxAssignmentsPerDriver > 1)
             violations.Add($"repetition {repetition}: {label} assigned a Driver more than once.");
+        if (result.TotalAttempts < result.Successes || result.TotalAttempts < 0 ||
+            Math.Abs(result.AvgAttempts * result.Trips - result.TotalAttempts) > 0.000001 ||
+            (label != "nearest-only-uncapped" && result.P95Attempts > MaxAttemptsPerTrip))
+            violations.Add($"repetition {repetition}: {label} attempt accounting is inconsistent.");
         if (result.Successes + result.NoDriver != TripCount)
             violations.Add($"repetition {repetition}: {label} outcome accounting is inconsistent.");
     }
