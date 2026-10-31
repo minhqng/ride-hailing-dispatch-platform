@@ -1,0 +1,80 @@
+using System.Net;
+using System.Net.Http.Json;
+using Matching.Application;
+using Matching.Infrastructure;
+
+namespace Matching.Tests;
+
+public sealed class DriverAuthorityCompletionTests
+{
+    [Theory]
+    [InlineData("success")]
+    [InlineData("failure")]
+    [InlineData("cancel")]
+    public async Task Stale_http_completion_cannot_change_newer_cooldown_or_probe(string completion)
+    {
+        var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
+        var breaker = new DriverAuthorityCircuitBreaker(clock, 1);
+        var responses = Enumerable.Range(0, 4).Select(_ => new TaskCompletionSource<HttpResponseMessage>(
+            TaskCreationOptions.RunContinuationsAsynchronously)).ToArray();
+        var calls = 0;
+        var factory = new Factory(new Handler(_ => responses[Interlocked.Increment(ref calls) - 1].Task));
+        var authority = new HttpDriverReservationAuthority(factory, breaker: breaker);
+        var id = new ClaimedAttempt(Guid.NewGuid(), 0, 0, "generation", Guid.NewGuid(), 0);
+        using var cancel = new CancellationTokenSource();
+        var old = authority.ReserveAsync(id, cancel.Token);
+        var newer = authority.ReserveAsync(id, default);
+        responses[1].SetResult(new(HttpStatusCode.ServiceUnavailable));
+        await newer;
+        Assert.True(breaker.IsOpen);
+
+        if (completion == "success")
+        {
+            responses[0].SetResult(Success(id));
+            await old;
+            Assert.True(breaker.IsOpen);
+            Assert.IsType<ReservationReserveReply.DependencyUnavailable>(await authority.ReserveAsync(id, default));
+            Assert.Equal(2, calls);
+        }
+        clock.Advance(TimeSpan.FromSeconds(10));
+        var probe = authority.ReserveAsync(id, default);
+        Assert.IsType<ReservationReserveReply.DependencyUnavailable>(await authority.ReserveAsync(id, default));
+        Assert.Equal(3, calls);
+        if (completion == "failure")
+        {
+            responses[0].SetResult(new(HttpStatusCode.ServiceUnavailable));
+            await old;
+        }
+        else if (completion == "cancel")
+        {
+            cancel.Cancel();
+            responses[0].SetCanceled(cancel.Token);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => old);
+        }
+        // Still only one half-open owner after any stale completion.
+        var blocked = authority.ReserveAsync(id, default);
+        Assert.Equal(3, calls);
+        Assert.IsType<ReservationReserveReply.DependencyUnavailable>(await blocked);
+        responses[2].SetResult(Success(id));
+        Assert.IsType<ReservationReserveReply.Reserved>(await probe);
+        Assert.False(breaker.IsOpen);
+        var current = authority.ReserveAsync(id, default);
+        Assert.Equal(4, calls);
+        responses[3].SetResult(new(HttpStatusCode.ServiceUnavailable));
+        await current;
+        Assert.True(breaker.IsOpen);
+    }
+
+    private static HttpResponseMessage Success(ClaimedAttempt id) => new(HttpStatusCode.OK)
+    {
+        Content = JsonContent.Create(new { outcome = "Reserved", id.DriverId, id.TripId, id.ReservationId, version = 1 })
+    };
+    private sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => respond(request);
+    }
+    private sealed class Factory(HttpMessageHandler handler) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(handler, false) { BaseAddress = new("http://driver.test") };
+    }
+}

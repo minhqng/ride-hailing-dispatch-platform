@@ -61,26 +61,26 @@ public sealed class DriverAuthorityCircuitBreakerTests
         var breaker = new DriverAuthorityCircuitBreaker(clock, failureThreshold: 2,
             openDuration: TimeSpan.FromSeconds(10));
 
-        Assert.True(breaker.TryEnter(out var firstReason));
+        Assert.True(breaker.TryEnter(out var first, out var firstReason));
         Assert.Equal("closed", firstReason);
-        breaker.RecordFailure();
-        Assert.True(breaker.TryEnter(out var secondReason));
+        first!.Failure();
+        Assert.True(breaker.TryEnter(out var second, out var secondReason));
         Assert.Equal("closed", secondReason);
-        breaker.RecordFailure();
+        second!.Failure();
 
         Assert.True(breaker.IsOpen);
-        Assert.False(breaker.TryEnter(out var openReason));
+        Assert.False(breaker.TryEnter(out _, out var openReason));
         Assert.Equal("circuit-open", openReason);
 
         clock.Advance(TimeSpan.FromSeconds(10));
-        Assert.True(breaker.TryEnter(out var probeReason));
+        Assert.True(breaker.TryEnter(out var probe, out var probeReason));
         Assert.Equal("half-open-probe", probeReason);
-        Assert.False(breaker.TryEnter(out var busyReason));
+        Assert.False(breaker.TryEnter(out _, out var busyReason));
         Assert.Equal("circuit-half-open-busy", busyReason);
 
-        breaker.RecordSuccess();
+        probe!.Success();
         Assert.False(breaker.IsOpen);
-        Assert.True(breaker.TryEnter(out _));
+        Assert.True(breaker.TryEnter(out _, out _));
     }
 
     [Fact]

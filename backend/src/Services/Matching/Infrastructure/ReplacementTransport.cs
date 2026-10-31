@@ -56,18 +56,18 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
     MatchingAuthorityHealth? health = null,
     DriverAuthorityCircuitBreaker? breaker = null) : IDriverReservationAuthority
 {
-    private void Complete(bool healthy, bool canceled)
+    private void Complete(DriverAuthorityCircuitBreaker.Admission? admission, bool healthy, bool canceled)
     {
-        if (canceled) { breaker?.RecordCanceled(); return; }
+        if (canceled) { admission?.Dispose(); return; }
         if (healthy)
         {
             health?.MarkDriverReachable();
-            breaker?.RecordSuccess();
+            admission?.Success();
         }
         else
         {
             health?.MarkDriverUnreachable("driver-authority-invalid-or-unavailable");
-            breaker?.RecordFailure();
+            admission?.Failure();
         }
     }
 
@@ -77,7 +77,8 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
 
     public async Task<ReservationQueryReply> QueryAsync(ClaimedAttempt identity, CancellationToken ct)
     {
-        if (breaker is not null && !breaker.TryEnter(out var queryGate))
+        DriverAuthorityCircuitBreaker.Admission? admission = null;
+        if (breaker is not null && !breaker.TryEnter(out admission, out var queryGate))
             return new ReservationQueryReply.DependencyUnavailable(FastFailReason(queryGate));
         var healthy = false;
         var canceled = false;
@@ -132,12 +133,13 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
         { return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-malformed"); }
         catch (NotSupportedException)
         { return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-malformed"); }
-        finally { Complete(healthy, canceled); }
+        finally { Complete(admission, healthy, canceled); }
     }
 
     public async Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken ct)
     {
-        if (breaker is not null && !breaker.TryEnter(out var reserveGate))
+        DriverAuthorityCircuitBreaker.Admission? admission = null;
+        if (breaker is not null && !breaker.TryEnter(out admission, out var reserveGate))
             return new ReservationReserveReply.DependencyUnavailable(FastFailReason(reserveGate));
         var healthy = false;
         var canceled = false;
@@ -205,7 +207,7 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
         { return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-malformed"); }
         catch (NotSupportedException)
         { return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-malformed"); }
-        finally { Complete(healthy, canceled); }
+        finally { Complete(admission, healthy, canceled); }
     }
 
     private sealed record DriverEvidenceReply(string Kind, string? DriverId, Guid? TripId,
