@@ -654,15 +654,12 @@ def main() -> None:
             else (published - routed_at_attach) / drain_seconds,
         "retrospectiveAccounting": {
             "interpretation": "Accounting identity using the observed drain time, not an independent prediction",
-            "lambda": 50,
-            "outage": 10,
-            "BApprox": 500,
             "observedB": observed_backlog,
-            "hypotheticalConstantArrivalSeconds": None if service_rate is None or service_rate <= 50
-                else observed_backlog / (service_rate - 50),
-            "accountingIdentitySeconds": None if service_rate is None
-                else observed_backlog / max(0.001, service_rate - (published - routed_at_attach) / drain_seconds),
+            "accountingIdentitySeconds": None if service_rate is None or
+                service_rate <= (published - routed_at_attach) / drain_seconds
+                else observed_backlog / (service_rate - (published - routed_at_attach) / drain_seconds),
             "observedDrainSeconds": drain_seconds,
+            "independentPrediction": "NOT_MEASURED",
         },
         "duplicateBusinessEffects": counts["inputs"] - published,
         "roundsMatchInputs": counts["rounds"] == counts["inputs"],
