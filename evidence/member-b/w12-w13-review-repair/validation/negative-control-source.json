@@ -1,0 +1,8 @@
+{
+  "path": "C:\\Users\\admin\\AppData\\Local\\Temp\\rh-b-repair-r3-control-ss5d61n4",
+  "source": "1bf85164c19ea93419a030ab119572786069d217",
+  "copied_tests": [
+    "MatchingTelemetryTests.cs",
+    "DriverTelemetryTests.cs"
+  ]
+}
