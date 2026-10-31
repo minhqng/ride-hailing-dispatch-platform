@@ -82,7 +82,7 @@ public sealed class ReleaseDriverService
             SafeTelemetry.Try(() => DriverTelemetry.RecordRelease(activity, outcome));
             SafeTelemetry.Try(() => _logger?.LogInformation(
                 "driver.release {ReleaseResult} driverId={DriverId} tripId={TripId} reservationId={ReservationId}",
-                DriverTelemetry.ObserveRelease(outcome), request.DriverId, request.TripId, request.ReservationId));
+                DriverTelemetry.ObserveRelease(outcome), request?.DriverId, request?.TripId, request?.ReservationId));
             return outcome;
         }
         catch (OperationCanceledException)
