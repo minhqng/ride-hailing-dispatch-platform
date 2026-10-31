@@ -1,0 +1,70 @@
+  Determining projects to restore...
+  Restored /src/backend/src/BuildingBlocks/Security/Security.csproj (in 801 ms).
+  Restored /src/backend/src/BuildingBlocks/Messaging/Messaging.csproj (in 801 ms).
+  Restored /src/backend/src/Services/Matching/Matching.csproj (in 830 ms).
+  Restored /src/backend/tests/Driver.Tests/Driver.Tests.csproj (in 817 ms).
+  Restored /src/backend/src/Services/Driver/Driver.csproj (in 830 ms).
+  Security -> /src/backend/src/BuildingBlocks/Security/bin/Release/net10.0/Security.dll
+  Messaging -> /src/backend/src/BuildingBlocks/Messaging/bin/Release/net10.0/Messaging.dll
+/src/backend/src/Services/Driver/Application/ReserveDriverService.cs(57,50): warning CS8604: Possible null reference argument for parameter 'request' in 'Task<ReserveDriverOutcome> ReserveDriverService.ReserveCoreAsync(ReserveDriverRequest request, CancellationToken ct)'. [/src/backend/src/Services/Driver/Driver.csproj]
+/src/backend/src/Services/Driver/Application/ReleaseDriverService.cs(80,50): warning CS8604: Possible null reference argument for parameter 'request' in 'Task<ReleaseDriverOutcome> ReleaseDriverService.ReleaseCoreAsync(ReleaseDriverRequest request, CancellationToken ct)'. [/src/backend/src/Services/Driver/Driver.csproj]
+/src/backend/src/Services/Driver/Application/QueryReservationOutcomeService.cs(56,48): warning CS8604: Possible null reference argument for parameter 'request' in 'Task<QueryReservationOutcome> QueryReservationOutcomeService.QueryCoreAsync(QueryReservationOutcomeRequest request, CancellationToken ct)'. [/src/backend/src/Services/Driver/Driver.csproj]
+  Driver -> /src/backend/src/Services/Driver/bin/Release/net10.0/Driver.dll
+  Matching -> /src/backend/src/Services/Matching/bin/Release/net10.0/Matching.dll
+/src/backend/tests/Driver.Tests/DriverTripLifecycleTests.cs(821,9): warning xUnit2013: Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013) [/src/backend/tests/Driver.Tests/Driver.Tests.csproj]
+  Driver.Tests -> /src/backend/tests/Driver.Tests/bin/Release/net10.0/Driver.Tests.dll
+Test run for /src/backend/tests/Driver.Tests/bin/Release/net10.0/Driver.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:05.25]     Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(failure: "stop") [FAIL]
+[xUnit.net 00:00:05.27]     Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(failure: "start") [FAIL]
+[xUnit.net 00:00:05.30]     Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(failure: "log") [FAIL]
+[xUnit.net 00:00:05.32]     Driver.Tests.DriverTelemetryTests.Throwing_metric_listener_cannot_change_committed_reserve_or_release [FAIL]
+  Failed Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(failure: "stop") [471 ms]
+  Error Message:
+   System.InvalidOperationException : test-stop-observer
+  Stack Trace:
+     at Driver.Tests.DriverTelemetryTests.<>c__DisplayClass3_0.<Throwing_activity_or_logger_cannot_change_committed_outcome>b__3(Activity _) in /src/backend/tests/Driver.Tests/DriverTelemetryTests.cs:line 35
+   at System.Diagnostics.SynchronizedList`1.EnumWithAction(Action`2 action, Object arg)
+   at System.Diagnostics.Activity.Stop()
+   at System.Diagnostics.Activity.Dispose()
+   at Driver.Application.ReserveDriverService.ReserveAsync(ReserveDriverRequest request, CancellationToken ct) in /src/backend/src/Services/Driver/Application/ReserveDriverService.cs:line 78
+   at Driver.Application.ReserveDriverService.ReserveAsync(ReserveDriverRequest request, CancellationToken ct)
+   at Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(String failure) in /src/backend/tests/Driver.Tests/DriverTelemetryTests.cs:line 45
+--- End of stack trace from previous location ---
+  Failed Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(failure: "start") [7 ms]
+  Error Message:
+   System.InvalidOperationException : test-start-observer
+  Stack Trace:
+     at Driver.Tests.DriverTelemetryTests.<>c__DisplayClass3_0.<Throwing_activity_or_logger_cannot_change_committed_outcome>b__2(Activity _) in /src/backend/tests/Driver.Tests/DriverTelemetryTests.cs:line 34
+   at System.Diagnostics.SynchronizedList`1.EnumWithAction(Action`2 action, Object arg)
+   at System.Diagnostics.Activity.Start()
+   at System.Diagnostics.Activity.Create(ActivitySource source, String name, ActivityKind kind, String parentId, ActivityContext parentContext, IEnumerable`1 tags, IEnumerable`1 links, DateTimeOffset startTime, ActivityTagsCollection samplerTags, ActivitySamplingResult request, Boolean startIt, ActivityIdFormat idFormat, String traceState)
+   at System.Diagnostics.ActivitySource.CreateActivity(String name, ActivityKind kind, ActivityContext context, String parentId, IEnumerable`1 tags, IEnumerable`1 links, DateTimeOffset startTime, Boolean startIt, ActivityIdFormat idFormat)
+   at System.Diagnostics.ActivitySource.StartActivity(String name, ActivityKind kind)
+   at Driver.Application.ReserveDriverService.ReserveAsync(ReserveDriverRequest request, CancellationToken ct) in /src/backend/src/Services/Driver/Application/ReserveDriverService.cs:line 47
+   at Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(String failure) in /src/backend/tests/Driver.Tests/DriverTelemetryTests.cs:line 45
+--- End of stack trace from previous location ---
+  Failed Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(failure: "log") [32 ms]
+  Error Message:
+   System.InvalidOperationException : test-log-observer
+  Stack Trace:
+     at Driver.Tests.DriverTelemetryTests.ThrowingLogger`1.Log[TState](LogLevel level, EventId id, TState state, Exception exception, Func`3 formatter) in /src/backend/tests/Driver.Tests/DriverTelemetryTests.cs:line 62
+   at Microsoft.Extensions.Logging.LoggerExtensions.Log(ILogger logger, LogLevel logLevel, EventId eventId, Exception exception, String message, Object[] args)
+   at Microsoft.Extensions.Logging.LoggerExtensions.LogError(ILogger logger, String message, Object[] args)
+   at Driver.Application.ReserveDriverService.ReserveAsync(ReserveDriverRequest request, CancellationToken ct) in /src/backend/src/Services/Driver/Application/ReserveDriverService.cs:line 75
+   at Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(String failure) in /src/backend/tests/Driver.Tests/DriverTelemetryTests.cs:line 45
+--- End of stack trace from previous location ---
+  Failed Driver.Tests.DriverTelemetryTests.Throwing_metric_listener_cannot_change_committed_reserve_or_release [26 ms]
+  Error Message:
+   System.InvalidOperationException : synchronous-test-observer
+  Stack Trace:
+     at Driver.Tests.DriverTelemetryTests.<>c__DisplayClass5_0.<Throwing_metric_listener_cannot_change_committed_reserve_or_release>b__1(Instrument instrument, Int64 value, ReadOnlySpan`1 tags, Object state) in /src/backend/tests/Driver.Tests/DriverTelemetryTests.cs:line 82
+   at System.Diagnostics.Metrics.Instrument`1.RecordMeasurement(T measurement, ReadOnlySpan`1 tags)
+   at System.Diagnostics.Metrics.Instrument`1.RecordMeasurement(T measurement, KeyValuePair`2 tag)
+   at System.Diagnostics.Metrics.Counter`1.Add(T delta, KeyValuePair`2 tag)
+   at Driver.Application.DriverTelemetry.RecordReserve(ReserveObservation observation, Activity activity) in /src/backend/src/Services/Driver/Application/DriverTelemetry.cs:line 80
+   at Driver.Application.ReserveDriverService.ReserveAsync(ReserveDriverRequest request, CancellationToken ct) in /src/backend/src/Services/Driver/Application/ReserveDriverService.cs:line 74
+   at Driver.Tests.DriverTelemetryTests.Throwing_metric_listener_cannot_change_committed_reserve_or_release() in /src/backend/tests/Driver.Tests/DriverTelemetryTests.cs:line 85
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     4, Passed:     0, Skipped:     0, Total:     4, Duration: 560 ms - Driver.Tests.dll (net10.0)
