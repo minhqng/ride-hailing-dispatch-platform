@@ -15,6 +15,45 @@ public sealed class DriverAuthorityCircuitBreakerTests
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    [Theory]
+    [InlineData(false, "{broken")]
+    [InlineData(false, "")]
+    [InlineData(false, "{}")]
+    [InlineData(false, "{\"outcome\":\"Reserved\"}")]
+    [InlineData(true, "{broken")]
+    [InlineData(true, "")]
+    [InlineData(true, "[]")]
+    [InlineData(true, "{\"kind\":\"CurrentlyOwned\"}")]
+    public async Task Invalid_protocol_accumulates_failures_and_reopens_failed_probe(bool query, string body)
+    {
+        var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
+        var breaker = new DriverAuthorityCircuitBreaker(clock);
+        var calls = 0;
+        var identities = new List<string>();
+        var authority = new HttpDriverReservationAuthority(new StubFactory(new StubHandler(async request =>
+        {
+            calls++;
+            identities.Add(query ? request.RequestUri!.ToString() : await request.Content!.ReadAsStringAsync());
+            return new(HttpStatusCode.OK) { Content = new StringContent(body) };
+        })), breaker: breaker);
+        var identity = new ClaimedAttempt(Guid.NewGuid(), 0, 0, "protocol", Guid.NewGuid(), 3);
+        async Task Invoke()
+        {
+            if (query) Assert.IsType<ReservationQueryReply.DependencyUnavailable>(await authority.QueryAsync(identity, default));
+            else Assert.IsType<ReservationReserveReply.DependencyUnavailable>(await authority.ReserveAsync(identity, default));
+        }
+        for (var i = 0; i < 7; i++) await Invoke();
+        Assert.True(breaker.IsOpen);
+        Assert.Equal(5, calls);
+        clock.Advance(TimeSpan.FromSeconds(10));
+        await Invoke();
+        Assert.True(breaker.IsOpen);
+        await Invoke();
+        Assert.Equal(6, calls);
+        Assert.Single(identities.Distinct());
+        Assert.Contains(identity.ReservationId.ToString("D"), identities[0]);
+    }
+
     [Fact]
     public void Opens_after_threshold_and_allows_exactly_one_half_open_probe()
     {
