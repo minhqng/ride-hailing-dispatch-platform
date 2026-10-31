@@ -1,0 +1,41 @@
+Calculating task graph as no cached configuration is available for tasks: :domain:test :data:testDebugUnitTest
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :data:preBuild UP-TO-DATE
+> Task :data:preDebugBuild UP-TO-DATE
+> Task :data:preDebugUnitTestBuild UP-TO-DATE
+> Task :domain:processResources NO-SOURCE
+> Task :domain:processTestResources NO-SOURCE
+> Task :data:generateDebugResources
+> Task :data:processDebugNavigationResources
+> Task :data:javaPreCompileDebugUnitTest
+> Task :data:javaPreCompileDebug
+> Task :data:packageDebugResources
+> Task :data:parseDebugLocalResources
+> Task :data:generateDebugRFile
+> Task :data:generateDebugUnitTestStubRFile
+> Task :domain:compileKotlin
+> Task :domain:compileJava NO-SOURCE
+> Task :domain:classes UP-TO-DATE
+> Task :domain:jar
+> Task :domain:compileTestKotlin
+> Task :domain:compileTestJava NO-SOURCE
+> Task :domain:testClasses UP-TO-DATE
+> Task :domain:test
+> Task :data:compileDebugKotlin
+> Task :data:compileDebugJavaWithJavac NO-SOURCE
+> Task :data:processDebugJavaRes
+> Task :data:bundleLibRuntimeToJarDebug
+> Task :data:bundleLibCompileToJarDebug
+
+> Task :data:compileDebugUnitTestKotlin
+w: file:///D:/ride-hailing-b-w13-performance/android/data/src/test/java/dev/ridehailing/mobile/data/trip/FixtureTripRepositoryLifecycleTest.kt:163:68 'fun create(contentType: MediaType?, content: String): ResponseBody' is deprecated. Moved to extension function. Put the 'content' argument first to fix Java.
+
+> Task :data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :data:processDebugUnitTestJavaRes
+> Task :data:testDebugUnitTest
+
+[Incubating] Problems report is available at: file:///D:/ride-hailing-b-w13-performance/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 44s
+19 actionable tasks: 19 executed
+Configuration cache entry stored.

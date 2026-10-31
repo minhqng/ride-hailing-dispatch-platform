@@ -8,7 +8,7 @@ export MSYS_NO_PATHCONV=1
 
 K6_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -W)"
 SCRIPTS="$K6_DIR/scripts"
-RESULTS="$K6_DIR/results"
+RESULTS="${RESULTS_DIR:-$K6_DIR/raw-results}"
 IMAGE="${IMAGE:-b-w13-driver:3f39fac}"
 NET="${NET:-b-w13-perf}"
 PG="${PG:-b-w13-perf-pg}"
@@ -26,6 +26,7 @@ WARMUP_DURATION="${WARMUP_DURATION:-10s}"
 KEEP="${KEEP:-0}"
 
 mkdir -p "$RESULTS"
+if command -v cygpath >/dev/null 2>&1; then RESULTS_WIN="$(cygpath -m "$RESULTS")"; else RESULTS_WIN="$RESULTS"; fi
 SAMPLER=""
 
 cleanup() {
@@ -106,8 +107,8 @@ measure_invariants() {
   active_history=$(psql_value "SELECT count(*) FROM driver_reservation_history WHERE driver_id LIKE '${prefix}-%' AND released_at IS NULL AND completed_at IS NULL")
   duplicates=$(psql_value "SELECT count(*) FROM (SELECT reserved_trip_id FROM drivers WHERE driver_id LIKE '${prefix}-%' AND status='RESERVED' GROUP BY reserved_trip_id HAVING count(*)>1) x")
   decisions=$(psql_value "SELECT count(*) FROM driver_reservation_decisions WHERE driver_id LIKE '${prefix}-%'")
-  reserved_k6=$(python -c "import json;d=json.load(open(r'$RESULTS/summary-$tag.json'));print(int(d['metrics'].get('reserved_success',{}).get('count',0)))" 2>/dev/null || echo 0)
-  iterations=$(python -c "import json;d=json.load(open(r'$RESULTS/summary-$tag.json'));print(int(d['metrics'].get('iterations',{}).get('count',0)))" 2>/dev/null || echo 0)
+  reserved_k6=$(python -c "import json;d=json.load(open(r'$RESULTS_WIN/summary-$tag.json'));print(int(d['metrics'].get('reserved_success',{}).get('count',0)))" 2>/dev/null || echo 0)
+  iterations=$(python -c "import json;d=json.load(open(r'$RESULTS_WIN/summary-$tag.json'));print(int(d['metrics'].get('iterations',{}).get('count',0)))" 2>/dev/null || echo 0)
   cat > "$RESULTS/invariants-$tag.txt" <<EOF
 tag=$tag
 prefix=$prefix
@@ -231,7 +232,7 @@ for rate in [int(x) for x in "$RATES".split()]:
 print(json.dumps(summary, indent=2))
 PY
 
-p95_50=$(python -c "import json;d=json.load(open(r'$RESULTS/summary-r50.json'));print(int(d['metrics']['http_req_duration']['p(95)']+0.999))" 2>/dev/null || echo 0)
+p95_50=$(python -c "import json;d=json.load(open(r'$RESULTS_WIN/summary-r50.json'));print(int(d['metrics']['http_req_duration']['p(95)']+0.999))" 2>/dev/null || echo 0)
 threshold=$((p95_50 * 3 / 2))
 cat > "$RESULTS/thresholds.json" <<EOF
 {

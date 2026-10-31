@@ -25,8 +25,9 @@ import urllib.request
 import uuid
 
 EV_ROOT = pathlib.Path(__file__).resolve().parents[2]
-SCALE_DIR = EV_ROOT / "consumer-scaling" / "raw-results"
-BACKLOG_DIR = EV_ROOT / "backlog-recovery" / "raw-results"
+RUN_ID = os.environ.get("RUN_ID", "run1")
+SCALE_DIR = EV_ROOT / "consumer-scaling" / "raw-results" / RUN_ID
+BACKLOG_DIR = EV_ROOT / "backlog-recovery" / "raw-results" / RUN_ID
 SCALE_DIR.mkdir(parents=True, exist_ok=True)
 BACKLOG_DIR.mkdir(parents=True, exist_ok=True)
 

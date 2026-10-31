@@ -1,0 +1,233 @@
+{
+  "experiment": "E03-consumer-scaling",
+  "evidenceLevel": "real-service-and-real-database",
+  "consumerRole": "production Matching ordinary intake (B-owned)",
+  "consumers": 1,
+  "backlogMessages": 2000,
+  "publish": {
+    "requested": 2000,
+    "routed": 2000,
+    "elapsed_seconds": 3.51844729995355
+  },
+  "backlogObserved": {
+    "messages": 2000,
+    "ready": 2000,
+    "unacked": 0,
+    "consumers": 0,
+    "redeliver_get": 0,
+    "publish": 2000
+  },
+  "drainSeconds": 19.63659450004343,
+  "containerStartToDrainSeconds": 25.199133999994956,
+  "inputsAtConsumerAttach": 310,
+  "consumedAfterAttach": 1690,
+  "throughputPerSecond": 79.36780684607655,
+  "observedConsumptionRate": 85.51976957318671,
+  "counts": {
+    "inputs": 2000,
+    "rounds": 2000,
+    "receipts": 2000,
+    "cancellations": 0
+  },
+  "expectedInputs": 2000,
+  "duplicateBusinessEffects": 0,
+  "roundsMatchInputs": true,
+  "receipts": 2000,
+  "redeliverGetDelta": 0,
+  "queueAtEnd": {
+    "messages": 0,
+    "ready": 0,
+    "unacked": 0,
+    "consumers": 1,
+    "redeliver_get": 0,
+    "publish": 2000
+  },
+  "samples": [
+    {
+      "t": 0.542,
+      "ready": 1866,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 367
+    },
+    {
+      "t": 1.349,
+      "ready": 1866,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 444
+    },
+    {
+      "t": 2.151,
+      "ready": 1866,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 528
+    },
+    {
+      "t": 2.968,
+      "ready": 1866,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 610
+    },
+    {
+      "t": 3.815,
+      "ready": 1866,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 701
+    },
+    {
+      "t": 4.641,
+      "ready": 1866,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 796
+    },
+    {
+      "t": 5.568,
+      "ready": 1353,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 899
+    },
+    {
+      "t": 6.392,
+      "ready": 1353,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1005
+    },
+    {
+      "t": 7.224,
+      "ready": 1353,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1116
+    },
+    {
+      "t": 8.041,
+      "ready": 1353,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1229
+    },
+    {
+      "t": 8.839,
+      "ready": 1353,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1338
+    },
+    {
+      "t": 9.667,
+      "ready": 1353,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1452
+    },
+    {
+      "t": 10.449,
+      "ready": 739,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1572
+    },
+    {
+      "t": 11.224,
+      "ready": 739,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1682
+    },
+    {
+      "t": 12.026,
+      "ready": 739,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1796
+    },
+    {
+      "t": 12.827,
+      "ready": 739,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1911
+    },
+    {
+      "t": 13.665,
+      "ready": 739,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 2000
+    },
+    {
+      "t": 14.402,
+      "ready": 739,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 2000
+    },
+    {
+      "t": 15.177,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 2000
+    },
+    {
+      "t": 15.93,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 2000
+    },
+    {
+      "t": 16.663,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 2000
+    },
+    {
+      "t": 17.408,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 2000
+    },
+    {
+      "t": 18.136,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 2000
+    },
+    {
+      "t": 18.897,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 2000
+    },
+    {
+      "t": 19.637,
+      "ready": 0,
+      "unacked": 0,
+      "consumers": 1,
+      "inputs": 2000
+    }
+  ],
+  "metadata": {
+    "commit": "3f39fac3143b1754b4a968ad184d98776a13622c",
+    "image": "b-w13-matching:3f39fac",
+    "runtime": "python 3.15.2",
+    "os": "nt",
+    "processor_count": 12,
+    "postgres": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "rabbitmq": "4.3.6",
+    "redis": "Redis server v=8.10.2 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=7e3bb15252fca6f9"
+  },
+  "startedAtUtc": "2026-10-31T09:25:06.394319+00:00"
+}

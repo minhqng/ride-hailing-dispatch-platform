@@ -1,0 +1,64 @@
+{
+  "rates": [
+    {
+      "offered_rate": 10,
+      "achieved_http_rate": 10.029839041721523,
+      "iterations": 301,
+      "dropped_iterations": null,
+      "http_req_failed_rate": null,
+      "reserved_success": 301,
+      "business_conflicts": null,
+      "validation_failures": null,
+      "p50_ms": 8.686755,
+      "p95_ms": 10.105028,
+      "p99_ms": 12.85408,
+      "max_ms": 17.124422
+    },
+    {
+      "offered_rate": 25,
+      "achieved_http_rate": 25.000498532441185,
+      "iterations": 750,
+      "dropped_iterations": null,
+      "http_req_failed_rate": null,
+      "reserved_success": 750,
+      "business_conflicts": null,
+      "validation_failures": null,
+      "p50_ms": 7.9282525,
+      "p95_ms": 8.81250985,
+      "p99_ms": 10.16981906,
+      "max_ms": 57.525497
+    },
+    {
+      "offered_rate": 50,
+      "achieved_http_rate": 50.0006130591834,
+      "iterations": 1500,
+      "dropped_iterations": null,
+      "http_req_failed_rate": null,
+      "reserved_success": 1500,
+      "business_conflicts": null,
+      "validation_failures": null,
+      "p50_ms": 7.8553415,
+      "p95_ms": 9.05990825,
+      "p99_ms": 10.18653256,
+      "max_ms": 50.605948
+    },
+    {
+      "offered_rate": 100,
+      "achieved_http_rate": 100.00748981118062,
+      "iterations": 3001,
+      "dropped_iterations": null,
+      "http_req_failed_rate": null,
+      "reserved_success": 3001,
+      "business_conflicts": null,
+      "validation_failures": null,
+      "p50_ms": 7.695634,
+      "p95_ms": 8.859276,
+      "p99_ms": 10.936533,
+      "max_ms": 86.528142
+    }
+  ],
+  "image": "b-w13-driver:3f39fac",
+  "duration": "30s",
+  "driverCountPerRate": 5000,
+  "openModel": "constant-arrival-rate"
+}

@@ -1,0 +1,6 @@
+{
+  "note": "Thresholds are derived after the baseline, not invented before it.",
+  "baseline_50_rps_p95_ms": 10,
+  "confirmation_50_rps_p95_threshold_ms": 15,
+  "correctness_threshold": "checks rate > 0.99 and zero invariant violations after load"
+}
