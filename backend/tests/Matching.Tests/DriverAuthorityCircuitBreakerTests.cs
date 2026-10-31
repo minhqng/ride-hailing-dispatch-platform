@@ -24,6 +24,9 @@ public sealed class DriverAuthorityCircuitBreakerTests
     [InlineData(true, "")]
     [InlineData(true, "[]")]
     [InlineData(true, "{\"kind\":\"CurrentlyOwned\"}")]
+    [InlineData(true, "{\"kind\":\"ValidationFailure\"}")]
+    [InlineData(true, "{\"kind\":\"ContradictoryIdentity\"}")]
+    [InlineData(true, "{\"kind\":\"CurrentlyOwnedByOther\",\"driverId\":\"protocol\",\"status\":\"RESERVED\"}")]
     public async Task Invalid_protocol_accumulates_failures_and_reopens_failed_probe(bool query, string body)
     {
         var clock = new ManualTimeProvider(DateTimeOffset.UnixEpoch);
@@ -130,6 +133,25 @@ public sealed class DriverAuthorityCircuitBreakerTests
         Assert.IsType<ReservationReserveReply.NotAvailable>(second);
         Assert.Equal(2, calls);
         Assert.False(breaker.IsOpen);
+    }
+
+    [Fact]
+    public async Task Valid_business_denial_resets_accumulated_failures()
+    {
+        var breaker = new DriverAuthorityCircuitBreaker(failureThreshold: 2);
+        var replies = new Queue<HttpResponseMessage>([
+            new(HttpStatusCode.ServiceUnavailable),
+            new(HttpStatusCode.OK) { Content = JsonContent.Create(new { outcome = "VersionConflict", version = 5 }) },
+            new(HttpStatusCode.ServiceUnavailable), new(HttpStatusCode.ServiceUnavailable)]);
+        var authority = new HttpDriverReservationAuthority(new StubFactory(new StubHandler(_ =>
+            Task.FromResult(replies.Dequeue()))), breaker: breaker);
+        var id = new ClaimedAttempt(Guid.NewGuid(), 0, 0, "denial-reset", Guid.NewGuid(), 0);
+        await authority.ReserveAsync(id, default);
+        Assert.IsType<ReservationReserveReply.VersionConflict>(await authority.ReserveAsync(id, default));
+        await authority.ReserveAsync(id, default);
+        Assert.False(breaker.IsOpen);
+        await authority.ReserveAsync(id, default);
+        Assert.True(breaker.IsOpen);
     }
 
     private sealed class StubHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> respond) : HttpMessageHandler

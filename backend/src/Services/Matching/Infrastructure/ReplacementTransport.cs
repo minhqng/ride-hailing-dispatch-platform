@@ -101,20 +101,22 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
                         reply.Reason ?? "rejected"),
                 "CurrentlyOwned" when !string.IsNullOrWhiteSpace(reply.DriverId) && reply.DriverId is { } d && reply.TripId is { } t && t != Guid.Empty && reply.ReservationId != Guid.Empty && reply.Version is >= 0 =>
                     new ReservationQueryReply.CurrentlyOwned(d, t, reply.ReservationId, reply.Version!.Value),
-                "HistoricallyReleased" when reply.DriverId is { } d && reply.TripId is { } t &&
-                    reply.ReleasedAt is { } releasedAt && reply.ReservationId != Guid.Empty && t != Guid.Empty =>
+                "HistoricallyReleased" when !string.IsNullOrWhiteSpace(reply.DriverId) && reply.DriverId is { } d && reply.TripId is { } t &&
+                    reply.ReleasedAt is { } releasedAt && releasedAt != default && reply.ReservationId != Guid.Empty && t != Guid.Empty =>
                     new ReservationQueryReply.HistoricallyReleased(d, t, reply.ReservationId, releasedAt.UtcDateTime),
-                "HistoricallyCompleted" when reply.DriverId is { } d && reply.TripId is { } t &&
-                    reply.CompletedAt is { } completedAt && reply.ReservationId != Guid.Empty && t != Guid.Empty =>
+                "HistoricallyCompleted" when !string.IsNullOrWhiteSpace(reply.DriverId) && reply.DriverId is { } d && reply.TripId is { } t &&
+                    reply.CompletedAt is { } completedAt && completedAt != default && reply.ReservationId != Guid.Empty && t != Guid.Empty =>
                     new ReservationQueryReply.HistoricallyCompleted(d, t, reply.ReservationId, completedAt.UtcDateTime),
-                "CurrentlyOwnedByOther" when !string.IsNullOrWhiteSpace(reply.DriverId) && reply.DriverId is { } d && !string.IsNullOrWhiteSpace(reply.Status) =>
+                "CurrentlyOwnedByOther" when !string.IsNullOrWhiteSpace(reply.DriverId) && reply.DriverId is { } d &&
+                    reply.Status is "RESERVED" or "ON_TRIP" && reply.CurrentReservationId is { } r && r != Guid.Empty &&
+                    reply.CurrentTripId is { } currentTrip && currentTrip != Guid.Empty =>
                     new ReservationQueryReply.CurrentlyOwnedByOther(d, reply.Status ?? "UNKNOWN",
                         reply.CurrentReservationId, reply.CurrentTripId),
                 "NotObserved" when !string.IsNullOrWhiteSpace(reply.DriverId) && reply.DriverId is { } d && reply.TripId is { } t && t != Guid.Empty && reply.ReservationId != Guid.Empty =>
                     new ReservationQueryReply.NotObserved(d, t, reply.ReservationId),
-                "ContradictoryIdentity" => new ReservationQueryReply.ContradictoryIdentity(
+                "ContradictoryIdentity" when !string.IsNullOrWhiteSpace(reply.Reason) => new ReservationQueryReply.ContradictoryIdentity(
                     reply.Reason ?? "contradictory-identity"),
-                "ValidationFailure" => new ReservationQueryReply.ValidationFailure(
+                "ValidationFailure" when !string.IsNullOrWhiteSpace(reply.Reason) => new ReservationQueryReply.ValidationFailure(
                     reply.Reason ?? "validation-failure"),
                 "DependencyUnavailable" => new ReservationQueryReply.DependencyUnavailable(
                     reply.Reason ?? "degraded:driver-db-unavailable"),
@@ -178,7 +180,7 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
                         identity.ReservationId, identity.ObservedDriverVersion, reply.Reason!),
                 "DifferentReservationConflict" when !string.IsNullOrWhiteSpace(reply.Reason) =>
                     new ReservationReserveReply.DifferentReservationConflict(reply.Reason!),
-                "VersionConflict" when reply.Version is not null =>
+                "VersionConflict" when reply.Version is >= 0 =>
                     new ReservationReserveReply.VersionConflict(reply.Version.Value),
                 "NotAvailable" when !string.IsNullOrWhiteSpace(reply.Reason) =>
                     new ReservationReserveReply.NotAvailable(reply.Reason!),
