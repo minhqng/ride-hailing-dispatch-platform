@@ -53,27 +53,39 @@ public sealed class HttpTripReplacementAuthority(IHttpClientFactory clients) : I
 /// for ordinary matching. Driver remains the only writer of reservation state.
 /// </summary>
 public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
-    MatchingAuthorityHealth? health = null) : IDriverReservationAuthority
+    MatchingAuthorityHealth? health = null,
+    DriverAuthorityCircuitBreaker? breaker = null) : IDriverReservationAuthority
 {
-    private static void Observe(MatchingAuthorityHealth? health, HttpResponseMessage response)
+    private static void Observe(MatchingAuthorityHealth? health, DriverAuthorityCircuitBreaker? breaker,
+        HttpResponseMessage response)
     {
         var code = (int)response.StatusCode;
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden || code >= 500)
+        {
             health?.MarkDriverUnreachable($"driver-authority-http-{code}");
+            breaker?.RecordFailure();
+        }
         else
+        {
             health?.MarkDriverReachable();
+            breaker?.RecordSuccess();
+        }
     }
+
+    private static string FastFailReason(string gate) => "degraded:driver-authority-" + gate;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task<ReservationQueryReply> QueryAsync(ClaimedAttempt identity, CancellationToken ct)
     {
+        if (breaker is not null && !breaker.TryEnter(out var queryGate))
+            return new ReservationQueryReply.DependencyUnavailable(FastFailReason(queryGate));
         try
         {
             using var response = await clients.CreateClient("DriverReservationAuthority").GetAsync(
                 $"/internal/driver/reservations/{identity.ReservationId:D}" +
                 $"?driverId={Uri.EscapeDataString(identity.DriverId)}&tripId={identity.TripId:D}", ct);
-            Observe(health, response);
+            Observe(health, breaker, response);
             if (response.StatusCode == HttpStatusCode.BadRequest)
                 return new ReservationQueryReply.ValidationFailure("driver-evidence-validation-failure");
             if (!response.IsSuccessStatusCode)
@@ -108,18 +120,22 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
                 _ => new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-unknown-shape"),
             };
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        { breaker?.RecordCanceled(); throw; }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        { health?.MarkDriverUnreachable("driver-authority-timeout"); return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-timeout"); }
+        { health?.MarkDriverUnreachable("driver-authority-timeout"); breaker?.RecordFailure(); return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-timeout"); }
         catch (HttpRequestException)
-        { health?.MarkDriverUnreachable("driver-authority-transport"); return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-transport"); }
+        { health?.MarkDriverUnreachable("driver-authority-transport"); breaker?.RecordFailure(); return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-transport"); }
         catch (JsonException)
-        { health?.MarkDriverUnreachable("driver-authority-malformed"); return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-malformed"); }
+        { health?.MarkDriverUnreachable("driver-authority-malformed"); breaker?.RecordFailure(); return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-malformed"); }
         catch (NotSupportedException)
-        { health?.MarkDriverUnreachable("driver-authority-malformed"); return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-malformed"); }
+        { health?.MarkDriverUnreachable("driver-authority-malformed"); breaker?.RecordFailure(); return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-malformed"); }
     }
 
     public async Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken ct)
     {
+        if (breaker is not null && !breaker.TryEnter(out var reserveGate))
+            return new ReservationReserveReply.DependencyUnavailable(FastFailReason(reserveGate));
         try
         {
             // The reservation attempt is the logical operation identity. The
@@ -129,7 +145,7 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
                 identity.ObservedDriverVersion, identity.TripId.ToString("D"));
             using var response = await clients.CreateClient("DriverReservationAuthority")
                 .PostAsJsonAsync("/internal/driver/reservations/reserve", command, Json, ct);
-            Observe(health, response);
+            Observe(health, breaker, response);
             if (response.StatusCode == HttpStatusCode.BadRequest)
                 return new ReservationReserveReply.ValidationFailure("driver-reserve-validation-failure");
             if (response.StatusCode == HttpStatusCode.NotFound)
@@ -170,14 +186,16 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
                 _ => new ReservationReserveReply.ContradictoryIdentity("driver-reserve-reply-binding-mismatch")
             };
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        { breaker?.RecordCanceled(); throw; }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        { health?.MarkDriverUnreachable("driver-authority-timeout"); return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-timeout"); }
+        { health?.MarkDriverUnreachable("driver-authority-timeout"); breaker?.RecordFailure(); return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-timeout"); }
         catch (HttpRequestException)
-        { health?.MarkDriverUnreachable("driver-authority-transport"); return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-transport"); }
+        { health?.MarkDriverUnreachable("driver-authority-transport"); breaker?.RecordFailure(); return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-transport"); }
         catch (JsonException)
-        { health?.MarkDriverUnreachable("driver-authority-malformed"); return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-malformed"); }
+        { health?.MarkDriverUnreachable("driver-authority-malformed"); breaker?.RecordFailure(); return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-malformed"); }
         catch (NotSupportedException)
-        { health?.MarkDriverUnreachable("driver-authority-malformed"); return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-malformed"); }
+        { health?.MarkDriverUnreachable("driver-authority-malformed"); breaker?.RecordFailure(); return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-malformed"); }
     }
 
     private sealed record DriverEvidenceReply(string Kind, string? DriverId, Guid? TripId,
