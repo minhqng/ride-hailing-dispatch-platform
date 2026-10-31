@@ -8,10 +8,31 @@ using Driver.Infrastructure;
 using Driver.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using StackExchange.Redis;
 using RideHailing.Security;
 
 var builder = WebApplication.CreateBuilder(args);
+// B-W12-01: Driver authority spans/metrics. The Messaging source carries
+// correlation across durable Outbox transitions; HTTP instrumentation keeps
+// W3C trace context across the authenticated Driver boundary.
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService("ride-hailing-driver"))
+    .WithTracing(tracing =>
+    {
+        tracing.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation()
+            .AddSource(DriverTelemetry.Name, "RideHailing.Messaging");
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+            tracing.AddOtlpExporter();
+    })
+    .WithMetrics(metrics =>
+    {
+        metrics.AddMeter(DriverTelemetry.Name, "RideHailing.Messaging");
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+            metrics.AddOtlpExporter();
+    });
 builder.Services.AddSingleton(new DriverDbOptions());
 // Endpoints require the authenticated Driver role. Production supplies no
 // fake issuer, hard-coded user, or magic development header; test hosts add

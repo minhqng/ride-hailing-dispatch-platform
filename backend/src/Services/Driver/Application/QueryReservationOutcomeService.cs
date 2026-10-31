@@ -31,15 +31,50 @@ namespace Driver.Application;
 public sealed class QueryReservationOutcomeService
 {
     private readonly DbContextOptions<DriverDbContext> _dbOptions;
+    private readonly ILogger<QueryReservationOutcomeService>? _logger;
 
-    public QueryReservationOutcomeService(DbContextOptions<DriverDbContext> dbOptions)
+    public QueryReservationOutcomeService(DbContextOptions<DriverDbContext> dbOptions,
+        ILogger<QueryReservationOutcomeService>? logger = null)
     {
         _dbOptions = dbOptions ?? throw new ArgumentNullException(nameof(dbOptions));
+        _logger = logger;
     }
 
     public async Task<QueryReservationOutcome> QueryAsync(
         QueryReservationOutcomeRequest request,
         CancellationToken ct = default)
+    {
+        using var activity = DriverTelemetry.Source.StartActivity("driver.reservation.query");
+        if (request is not null)
+        {
+            activity?.SetTag("driverId", request.DriverId);
+            activity?.SetTag("tripId", request.TripId);
+            activity?.SetTag("reservationId", request.ReservationId);
+        }
+        try
+        {
+            var outcome = await QueryCoreAsync(request, ct).ConfigureAwait(false);
+            var result = DriverTelemetry.ObserveQuery(outcome);
+            activity?.SetTag("queryResult", result);
+            _logger?.LogInformation(
+                "driver.reservation.query {QueryResult} driverId={DriverId} tripId={TripId} reservationId={ReservationId}",
+                result, request.DriverId, request.TripId, request.ReservationId);
+            return outcome;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            activity?.SetTag("queryResult", "fault");
+            throw;
+        }
+    }
+
+    private async Task<QueryReservationOutcome> QueryCoreAsync(
+        QueryReservationOutcomeRequest request,
+        CancellationToken ct)
     {
         if (request is null) throw new ArgumentNullException(nameof(request));
         if (string.IsNullOrWhiteSpace(request.DriverId))

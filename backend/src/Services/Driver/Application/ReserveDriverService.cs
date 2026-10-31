@@ -26,20 +26,62 @@ public sealed class ReserveDriverService
     private readonly DbContextOptions<DriverDbContext> _dbOptions;
     private readonly TimeProvider _clock;
     private readonly IDriverReservationProjection _projection;
+    private readonly ILogger<ReserveDriverService>? _logger;
 
     public ReserveDriverService(
         DbContextOptions<DriverDbContext> dbOptions,
         TimeProvider clock,
-        IDriverReservationProjection projection)
+        IDriverReservationProjection projection,
+        ILogger<ReserveDriverService>? logger = null)
     {
         _dbOptions = dbOptions ?? throw new ArgumentNullException(nameof(dbOptions));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _projection = projection ?? throw new ArgumentNullException(nameof(projection));
+        _logger = logger;
     }
 
     public async Task<ReserveDriverOutcome> ReserveAsync(
         ReserveDriverRequest request,
         CancellationToken ct = default)
+    {
+        using var activity = DriverTelemetry.Source.StartActivity("driver.reserve");
+        if (request is not null)
+        {
+            activity?.SetTag("driverId", request.DriverId);
+            activity?.SetTag("tripId", request.TripId);
+            activity?.SetTag("reservationId", request.ReservationId);
+            activity?.SetTag("expectedVersion", request.ExpectedVersion);
+        }
+        try
+        {
+            var outcome = await ReserveCoreAsync(request, ct).ConfigureAwait(false);
+            var observation = DriverTelemetry.Observe(outcome);
+            DriverTelemetry.RecordReserve(observation, activity);
+            _logger?.LogInformation(
+                "driver.reserve {ReserveResult} driverId={DriverId} tripId={TripId} reservationId={ReservationId} " +
+                "expectedVersion={ExpectedVersion} resultingVersion={ResultingVersion}",
+                observation.Result, request.DriverId, request.TripId, request.ReservationId,
+                request.ExpectedVersion, observation.ResultingVersion);
+            return outcome;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            var unknown = new DriverTelemetry.ReserveObservation("fault", false, false, true, "fault");
+            DriverTelemetry.RecordReserve(unknown, activity);
+            _logger?.LogError(
+                "driver.reserve fault driverId={DriverId} tripId={TripId} reservationId={ReservationId}",
+                request?.DriverId, request?.TripId, request?.ReservationId);
+            throw;
+        }
+    }
+
+    private async Task<ReserveDriverOutcome> ReserveCoreAsync(
+        ReserveDriverRequest request,
+        CancellationToken ct)
     {
         if (request is null) throw new ArgumentNullException(nameof(request));
         if (string.IsNullOrWhiteSpace(request.DriverId))
