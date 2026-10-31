@@ -1,0 +1,23 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Messaging -> /src/backend/src/BuildingBlocks/Messaging/bin/Release/net10.0/Messaging.dll
+  Security -> /src/backend/src/BuildingBlocks/Security/bin/Release/net10.0/Security.dll
+  Matching -> /src/backend/src/Services/Matching/bin/Release/net10.0/Matching.dll
+  Matching.Tests -> /src/backend/tests/Matching.Tests/bin/Release/net10.0/Matching.Tests.dll
+Test run for /src/backend/tests/Matching.Tests/bin/Release/net10.0/Matching.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:01.47]     Matching.Tests.ProgressiveExperimentTests.M01_M05_FrozenDatasets_NearestOnly_Versus_Progressive [FAIL]
+  Failed Matching.Tests.ProgressiveExperimentTests.M01_M05_FrozenDatasets_NearestOnly_Versus_Progressive [1 s]
+  Error Message:
+   System.IO.FileNotFoundException : Could not find file '/proc/b-repair-readonly'.
+  Stack Trace:
+     at System.IO.FileSystem.CreateParentsAndDirectory(String fullPath, UnixFileMode unixCreateMode)
+   at System.IO.FileSystem.CreateDirectory(String fullPath, UnixFileMode unixCreateMode)
+   at System.IO.Directory.CreateDirectory(String path)
+   at Matching.Tests.ProgressiveExperimentTests.<>c__DisplayClass12_0.<<M01_M05_FrozenDatasets_NearestOnly_Versus_Progressive>b__0>d.MoveNext() in /src/backend/tests/Matching.Tests/ProgressiveExperimentTests.cs:line 169
+--- End of stack trace from previous location ---
+   at Matching.Tests.ProgressiveExperimentTests.AssertInvariantsAndExportAsync(IReadOnlyCollection`1 violations, String evidenceDir, Func`1 export) in /src/backend/tests/Matching.Tests/ProgressiveExperimentTests.cs:line 198
+   at Matching.Tests.ProgressiveExperimentTests.M01_M05_FrozenDatasets_NearestOnly_Versus_Progressive() in /src/backend/tests/Matching.Tests/ProgressiveExperimentTests.cs:line 167
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 1 s - Matching.Tests.dll (net10.0)

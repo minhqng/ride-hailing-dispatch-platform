@@ -1,0 +1,5 @@
+{
+  "status": "INVARIANT_FAILURE",
+  "type": "InvariantFailure",
+  "message": "Expected 2000 durable inputs; Expected 2000 durable rounds; Expected 2000 durable receipts; Consumer drain timed out; Final queue messages is nonzero; Final queue ready is nonzero; Final queue unacked is nonzero; Durable input effect count differs from declared workload"
+}

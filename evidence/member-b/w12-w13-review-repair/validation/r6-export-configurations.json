@@ -1,0 +1,20 @@
+[
+  {
+    "configuration": "absent",
+    "expectedExit": 0,
+    "actualExit": 0,
+    "pass": true
+  },
+  {
+    "configuration": "empty",
+    "expectedExit": 0,
+    "actualExit": 0,
+    "pass": true
+  },
+  {
+    "configuration": "unwritable",
+    "expectedExit": 1,
+    "actualExit": 1,
+    "pass": true
+  }
+]

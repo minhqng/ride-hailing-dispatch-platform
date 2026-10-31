@@ -17,6 +17,8 @@ No remote writes, production activation, new retry authority, database schema ch
 - R1: classify the complete Driver reply before recording health; preserve uncertainty and original reservation identity.
 - R2: generation-bound admission leases fence stale completions and own the single recovery probe.
 - R3: isolate instrumentation callbacks from business outcomes and durable finalization.
-- R4–R8: pending W12 gate; do not use historical zero redelivery, drain prediction, export-dependent assertions, runner exit success or mislabeled distance tables as proof.
+- R4-R8: completed in the [versioned W13 revision](w13/README.md): measured broker counters, truthful drain accounting, unconditional simulation assertions, executable failure gates and regenerated statistics. Historical artifacts remain archived evidence.
 
-The final report and manifest must distinguish executed checks from pending work. This README is an execution record, not a substitute for the canonical contracts.
+Accepted final source is `5a10d8f04207ddb6dcc0d3d9e417220b8cf87df7`. Final local validation passes 1,530 backend tests and 251 Android JVM tests with zero failures/skips; final-source real campaigns and deliberate failure controls are retained separately. A late timeout-provenance follow-up was appended without rewriting earlier checkpoints.
+
+Read the [mandatory final report](final-report.md), [per-finding audit](findings-r1-r8.md), [original byte lineage](lineage/README.md), and `evidence-manifest.json`. This revision is ready for a fresh independent review, with cross-team/production acceptance boundaries unchanged. It is an execution record, not a substitute for canonical contracts.

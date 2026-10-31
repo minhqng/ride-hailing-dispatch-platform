@@ -1,0 +1,113 @@
+{
+  "sourceCommit": "5a10d8f04207ddb6dcc0d3d9e417220b8cf87df7",
+  "consumer_campaign": [
+    {
+      "consumers": 1,
+      "historical_mean_total_start_messages_per_second": 79.10342861435497,
+      "final_total_start_messages_per_second": 96.5251785158078,
+      "final_drain_seconds": 15.192385699949227,
+      "inputs": 2000,
+      "rounds": 2000,
+      "receipts": 2000,
+      "redelivery_delta": 0,
+      "queue_ready": 0,
+      "queue_unacked": 0
+    },
+    {
+      "consumers": 2,
+      "historical_mean_total_start_messages_per_second": 125.86696959636487,
+      "final_total_start_messages_per_second": 130.58093020495585,
+      "final_drain_seconds": 9.779695200035349,
+      "inputs": 2000,
+      "rounds": 2000,
+      "receipts": 2000,
+      "redelivery_delta": 0,
+      "queue_ready": 0,
+      "queue_unacked": 0
+    },
+    {
+      "consumers": 4,
+      "historical_mean_total_start_messages_per_second": 125.38253374738103,
+      "final_total_start_messages_per_second": 126.93890207862938,
+      "final_drain_seconds": 9.976444999920204,
+      "inputs": 2000,
+      "rounds": 2000,
+      "receipts": 2000,
+      "redelivery_delta": 0,
+      "queue_ready": 0,
+      "queue_unacked": 0
+    }
+  ],
+  "backlog": {
+    "observed_count_derived_B": 585,
+    "management_messages_at_attach": 591,
+    "observed_drain_seconds": 10.207143599982373,
+    "counts": {
+      "inputs": 1000,
+      "rounds": 1000,
+      "receipts": 1000,
+      "cancellations": 0
+    },
+    "redelivery": {
+      "scope": "queue-cumulative-counter",
+      "baseline": 0,
+      "end": 0,
+      "delta": 0,
+      "field": "message_stats.redeliver"
+    },
+    "independent_prediction": "NOT_MEASURED"
+  },
+  "redelivery_positive_control": {
+    "delta": 1,
+    "second_delivered_flag": true,
+    "queue_deleted": true,
+    "legacy_lookup": 0
+  },
+  "business_dedup": {
+    "counts": {
+      "inputs": 1,
+      "rounds": 1,
+      "receipts": 1,
+      "cancellations": 0
+    },
+    "redelivery_delta": 1,
+    "status": "PASS"
+  },
+  "k6": [
+    {
+      "tag": "r50",
+      "offered_rate": 50,
+      "achieved_rate": 50.051019076716244,
+      "iterations": 501,
+      "reserved_success": 501,
+      "http_failure_rate": 0,
+      "dropped_iterations": 0,
+      "p95_ms": 10.52363,
+      "database": {
+        "reserved": 501,
+        "history": 501,
+        "active_history": 501,
+        "duplicates": 0,
+        "decisions": 0
+      }
+    },
+    {
+      "tag": "confirmation",
+      "offered_rate": 50,
+      "achieved_rate": 50.00285890845781,
+      "iterations": 500,
+      "reserved_success": 500,
+      "http_failure_rate": 0,
+      "dropped_iterations": 0,
+      "p95_ms": 8.7355879,
+      "database": {
+        "reserved": 500,
+        "history": 500,
+        "active_history": 500,
+        "duplicates": 0,
+        "decisions": 0
+      }
+    }
+  ],
+  "limits": "One final-source campaign; historical three-run means shown for context only. No production SLO or statistical improvement claim."
+}

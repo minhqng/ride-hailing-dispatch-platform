@@ -1,0 +1,4 @@
+E03 consumers=1 drain=15.046526700025424 inputs=2000
+E03 consumers=2 drain=9.569472900009714 inputs=2000
+E03 consumers=4 drain=9.598776099970564 inputs=2000
+E04 backlog=584 drain=9.977969600004144 inputs=1000

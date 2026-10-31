@@ -1,0 +1,133 @@
+{
+  "status": "PASS",
+  "cases": [
+    {
+      "name": "positive-k6",
+      "expectedExit": 0,
+      "actualExit": 0,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "positive-consumer",
+      "expectedExit": 0,
+      "actualExit": 0,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "k6-nonzero-exit",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "latency-threshold",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "http-error-rate",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "dropped-iterations",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "incorrect-database-count",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "duplicate-active-reservation",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "offered-workload-mismatch",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "unknown-response",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "consumer-drain-timeout",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "missing-receipt",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "nonempty-final-queue",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "nonempty-unacked",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "missing-required-statistic",
+      "expectedExit": 2,
+      "actualExit": 2,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "consumer-duplicate-effect",
+      "expectedExit": 3,
+      "actualExit": 3,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "corrupt-result-file",
+      "expectedExit": 2,
+      "actualExit": 2,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    },
+    {
+      "name": "statistics-mean-as-median",
+      "expectedExit": 1,
+      "actualExit": 1,
+      "pass": true,
+      "evidenceLevel": "UNIT/COMPONENT"
+    }
+  ],
+  "gateSha256": "bd673fad14be2a013c7bc17f84e243d5470a01fb093caee58ac2d41afac2474e",
+  "source": "copies of real repair-run2 k6 and repair-run1 consumer records"
+}

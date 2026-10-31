@@ -1,0 +1,81 @@
+
+D:\ride-hailing-b-w12-w13-repair\android>if "Windows_NT" == "Windows_NT" setlocal
+
+D:\ride-hailing-b-w12-w13-repair\android>set DIRNAME=D:\ride-hailing-b-w12-w13-repair\android\ 
+
+D:\ride-hailing-b-w12-w13-repair\android>if "D:\ride-hailing-b-w12-w13-repair\android\" == "" set DIRNAME=. 
+
+D:\ride-hailing-b-w12-w13-repair\android>set APP_BASE_NAME=gradlew 
+
+D:\ride-hailing-b-w12-w13-repair\android>set APP_HOME=D:\ride-hailing-b-w12-w13-repair\android\ 
+
+D:\ride-hailing-b-w12-w13-repair\android>set DEFAULT_JVM_OPTS= 
+
+D:\ride-hailing-b-w12-w13-repair\android>if defined JAVA_HOME goto findJavaFromJavaHome 
+
+D:\ride-hailing-b-w12-w13-repair\android>set JAVA_HOME=C:\Program Files\Amazon Corretto\jdk21.0.12_9 
+
+D:\ride-hailing-b-w12-w13-repair\android>set JAVA_EXE=C:\Program Files\Amazon Corretto\jdk21.0.12_9/bin/java.exe 
+
+D:\ride-hailing-b-w12-w13-repair\android>if exist "C:\Program Files\Amazon Corretto\jdk21.0.12_9/bin/java.exe" goto init 
+
+D:\ride-hailing-b-w12-w13-repair\android>if not "Windows_NT" == "Windows_NT" goto win9xME_args 
+
+D:\ride-hailing-b-w12-w13-repair\android>set CMD_LINE_ARGS= 
+
+D:\ride-hailing-b-w12-w13-repair\android>set _SKIP=2 
+
+D:\ride-hailing-b-w12-w13-repair\android>if "x:domain:test" == "x" goto execute 
+
+D:\ride-hailing-b-w12-w13-repair\android>set CMD_LINE_ARGS=:domain:test :data:testDebugUnitTest --no-daemon --max-workers=1 --no-build-cache --rerun-tasks -Pkotlin.compiler.execution.strategy=in-process 
+
+D:\ride-hailing-b-w12-w13-repair\android>set CLASSPATH=D:\ride-hailing-b-w12-w13-repair\android\\gradle\wrapper\gradle-wrapper.jar 
+
+D:\ride-hailing-b-w12-w13-repair\android>"C:\Program Files\Amazon Corretto\jdk21.0.12_9/bin/java.exe"    "-Dorg.gradle.appname=gradlew" -classpath "D:\ride-hailing-b-w12-w13-repair\android\\gradle\wrapper\gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain :domain:test :data:testDebugUnitTest --no-daemon --max-workers=1 --no-build-cache --rerun-tasks -Pkotlin.compiler.execution.strategy=in-process 
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: :domain:test :data:testDebugUnitTest
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :domain:compileKotlin
+> Task :domain:compileJava NO-SOURCE
+> Task :domain:processResources NO-SOURCE
+> Task :domain:classes UP-TO-DATE
+> Task :domain:jar
+> Task :domain:compileTestKotlin
+> Task :domain:compileTestJava NO-SOURCE
+> Task :domain:processTestResources NO-SOURCE
+> Task :domain:testClasses UP-TO-DATE
+> Task :domain:test
+> Task :data:preBuild UP-TO-DATE
+> Task :data:preDebugBuild UP-TO-DATE
+> Task :data:generateDebugResources
+> Task :data:packageDebugResources
+> Task :data:processDebugNavigationResources
+> Task :data:parseDebugLocalResources
+> Task :data:generateDebugRFile
+> Task :data:compileDebugKotlin
+> Task :data:javaPreCompileDebug
+> Task :data:compileDebugJavaWithJavac NO-SOURCE
+> Task :data:bundleLibRuntimeToJarDebug
+> Task :data:bundleLibCompileToJarDebug
+> Task :data:preDebugUnitTestBuild UP-TO-DATE
+> Task :data:generateDebugUnitTestStubRFile
+
+> Task :data:compileDebugUnitTestKotlin
+w: file:///D:/ride-hailing-b-w12-w13-repair/android/data/src/test/java/dev/ridehailing/mobile/data/trip/FixtureTripRepositoryLifecycleTest.kt:163:68 'fun create(contentType: MediaType?, content: String): ResponseBody' is deprecated. Moved to extension function. Put the 'content' argument first to fix Java.
+
+> Task :data:javaPreCompileDebugUnitTest
+> Task :data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :data:processDebugJavaRes
+> Task :data:processDebugUnitTestJavaRes
+> Task :data:testDebugUnitTest
+
+[Incubating] Problems report is available at: file:///D:/ride-hailing-b-w12-w13-repair/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 53s
+19 actionable tasks: 19 executed
+Configuration cache entry stored.
+
+D:\ride-hailing-b-w12-w13-repair\android>if "0" == "0" goto mainEnd 
+
+D:\ride-hailing-b-w12-w13-repair\android>if "Windows_NT" == "Windows_NT" endlocal

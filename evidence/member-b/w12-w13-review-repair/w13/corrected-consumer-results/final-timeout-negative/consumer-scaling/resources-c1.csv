@@ -1,0 +1,4 @@
+timestamp_utc,container,cpu_percent,memory
+2026-10-31T12:22:35.587182+00:00,b-repair-cons-m1,162.50%,110MiB / 7.358GiB
+2026-10-31T12:22:35.587182+00:00,b-repair-cons-pg,54.41%,48.92MiB / 7.358GiB
+2026-10-31T12:22:35.587182+00:00,b-repair-cons-rabbit,9.70%,148.4MiB / 7.358GiB

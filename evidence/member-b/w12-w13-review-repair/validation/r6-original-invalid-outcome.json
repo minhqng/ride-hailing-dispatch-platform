@@ -1,0 +1,8 @@
+{
+  "source": "1bf8516",
+  "exportEnvironment": "ABSENT",
+  "injectedInvalidOutcome": "nearest.MaxAssignmentsPerDriver=2",
+  "actualExit": 0,
+  "expectedWithCorrectAssertions": "nonzero",
+  "originalBugReproduced": true
+}

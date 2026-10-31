@@ -1,0 +1,127 @@
+{
+  "status": "PASS",
+  "sourceCommit": "5a10d8f04207ddb6dcc0d3d9e417220b8cf87df7",
+  "fixtures": [
+    {
+      "fixture": "dataset-050.json",
+      "sha256": "9a8e449c62b822fcbc2eda3c84c2b462dec170e21b6b3a9e002038e501bb8aed",
+      "byteIdentical": true
+    },
+    {
+      "fixture": "dataset-100.json",
+      "sha256": "9bba1f6082d0c6f228b678f8f9cf1c849d3acd2451c1f3cb0016c34e0f4fde44",
+      "byteIdentical": true
+    },
+    {
+      "fixture": "dataset-300.json",
+      "sha256": "c712fb475306039c501b54cca3590ac0a6bd9899dc38e09013bf523a279712c2",
+      "byteIdentical": true
+    },
+    {
+      "fixture": "dataset-500.json",
+      "sha256": "2a2b6f278558804465c15ba173cf09bc13557fd2fac924f423e8cbbee53a2f13",
+      "byteIdentical": true
+    }
+  ],
+  "rawAggregateComparisons": [
+    {
+      "file": "dataset-050-nearest-run1.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-050-nearest-run2.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-050-nearest-run3.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-050-progressive-run1.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-050-progressive-run2.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-050-progressive-run3.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-100-nearest-run1.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-100-nearest-run2.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-100-nearest-run3.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-100-progressive-run1.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-100-progressive-run2.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-100-progressive-run3.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-300-nearest-run1.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-300-nearest-run2.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-300-nearest-run3.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-300-progressive-run1.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-300-progressive-run2.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-300-progressive-run3.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-500-nearest-run1.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-500-nearest-run2.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-500-nearest-run3.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-500-progressive-run1.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-500-progressive-run2.json",
+      "nonTimingMismatches": []
+    },
+    {
+      "file": "dataset-500-progressive-run3.json",
+      "nonTimingMismatches": []
+    }
+  ],
+  "assignmentTimeQuantiles": "NOT_MEASURED",
+  "comparisonCsvRows": 36,
+  "comparisonCsvNonTimingMismatches": []
+}

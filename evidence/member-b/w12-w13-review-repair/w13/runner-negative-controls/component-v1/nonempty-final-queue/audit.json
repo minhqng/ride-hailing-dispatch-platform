@@ -1,0 +1,9 @@
+{
+  "status": "INVARIANT_FAILURE",
+  "errors": [
+    "Final queue messages is nonzero",
+    "Final queue ready is nonzero"
+  ],
+  "input": "D:\\ride-hailing-b-w12-w13-repair\\evidence\\member-b\\w12-w13-review-repair\\w13\\runner-negative-controls\\component-v1\\nonempty-final-queue\\result.json",
+  "exit": 3
+}
