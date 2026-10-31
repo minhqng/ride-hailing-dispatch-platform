@@ -11,6 +11,22 @@ namespace Matching.Tests;
 
 public sealed class DriverAuthorityCompletionTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Dependency_budget_cancellation_counts_failure_while_caller_is_active(bool query)
+    {
+        var breaker = new DriverAuthorityCircuitBreaker(failureThreshold: 1);
+        IDriverReservationAuthority authority = new HttpDriverReservationAuthority(new Factory(new CanceledHandler()), breaker: breaker);
+        using var dependencyBudget = new CancellationTokenSource();
+        dependencyBudget.Cancel();
+        var id = new ClaimedAttempt(Guid.NewGuid(), 0, 0, "owned-budget", Guid.NewGuid(), 0);
+        if (query)
+            Assert.IsType<ReservationQueryReply.DependencyUnavailable>(await authority.QueryAsync(id, dependencyBudget.Token, CancellationToken.None));
+        else
+            Assert.IsType<ReservationReserveReply.DependencyUnavailable>(await authority.ReserveAsync(id, dependencyBudget.Token, CancellationToken.None));
+        Assert.True(breaker.IsOpen);
+    }
     [Fact]
     public async Task Caller_shutdown_cancellation_releases_current_probe_without_recording_failure()
     {
@@ -23,7 +39,8 @@ public sealed class DriverAuthorityCompletionTests
         using var shutdown = new CancellationTokenSource();
         shutdown.Cancel();
         var id = new ClaimedAttempt(Guid.NewGuid(), 0, 0, "shutdown", Guid.NewGuid(), 0);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => authority.ReserveAsync(id, shutdown.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            authority.ReserveAsync(id, shutdown.Token, shutdown.Token));
         Assert.False(breaker.IsOpen);
         Assert.True(breaker.TryEnter(out var nextProbe, out var reason));
         Assert.Equal("half-open-probe", reason);

@@ -75,7 +75,10 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<ReservationQueryReply> QueryAsync(ClaimedAttempt identity, CancellationToken ct)
+    public Task<ReservationQueryReply> QueryAsync(ClaimedAttempt identity, CancellationToken ct) =>
+        QueryAsync(identity, ct, ct);
+
+    public async Task<ReservationQueryReply> QueryAsync(ClaimedAttempt identity, CancellationToken ct, CancellationToken caller)
     {
         DriverAuthorityCircuitBreaker.Admission? admission = null;
         if (breaker is not null && !breaker.TryEnter(out admission, out var queryGate))
@@ -125,9 +128,9 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
             healthy = result is not ReservationQueryReply.DependencyUnavailable;
             return result;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (caller.IsCancellationRequested)
         { canceled = true; throw; }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (!caller.IsCancellationRequested)
         { return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-timeout"); }
         catch (HttpRequestException)
         { return new ReservationQueryReply.DependencyUnavailable("degraded:driver-evidence-transport"); }
@@ -138,7 +141,10 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
         finally { Complete(admission, healthy, canceled); }
     }
 
-    public async Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken ct)
+    public Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken ct) =>
+        ReserveAsync(identity, ct, ct);
+
+    public async Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken ct, CancellationToken caller)
     {
         DriverAuthorityCircuitBreaker.Admission? admission = null;
         if (breaker is not null && !breaker.TryEnter(out admission, out var reserveGate))
@@ -199,9 +205,9 @@ public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
             healthy = result is not (ReservationReserveReply.DependencyUnavailable or ReservationReserveReply.ContradictoryIdentity);
             return result;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (caller.IsCancellationRequested)
         { canceled = true; throw; }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (!caller.IsCancellationRequested)
         { return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-timeout"); }
         catch (HttpRequestException)
         { return new ReservationReserveReply.DependencyUnavailable("degraded:driver-reserve-transport"); }

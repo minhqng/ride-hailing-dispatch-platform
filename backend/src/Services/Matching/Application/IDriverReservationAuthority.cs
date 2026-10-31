@@ -6,6 +6,13 @@ public interface IDriverReservationAuthority
 {
     Task<ReservationQueryReply> QueryAsync(ClaimedAttempt identity, CancellationToken ct);
     Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken ct);
+
+    // The operation token may represent a dependency-owned budget. Preserve
+    // caller/shutdown provenance separately without changing existing adapters.
+    Task<ReservationQueryReply> QueryAsync(ClaimedAttempt identity, CancellationToken operation,
+        CancellationToken caller) => QueryAsync(identity, operation);
+    Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt identity, CancellationToken operation,
+        CancellationToken caller) => ReserveAsync(identity, operation);
 }
 
 public abstract record ReservationQueryReply

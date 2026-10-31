@@ -13,6 +13,9 @@ reset policy. Five consecutive failures open the circuit for ten seconds;
 only one current generation-bound lease owns a half-open probe. Old success,
 failure or cancellation cannot alter a newer generation. There is no added
 HTTP retry or hedging layer; uncertainty still reconciles the original identity.
+The application dependency-budget token travels separately from caller/shutdown
+cancellation. A budget timeout counts as a dependency failure; caller cancellation
+releases only its owned admission without judging dependency health.
 
 [Safe telemetry](../../DriverMatchingRelay/SafeTelemetry.cs) isolates callbacks
 from durable stage/attempt finalization and business outcomes. Diagnostic ledger

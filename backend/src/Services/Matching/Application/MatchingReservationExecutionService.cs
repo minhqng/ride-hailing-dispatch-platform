@@ -215,7 +215,7 @@ public sealed class MatchingReservationExecutionService(
         {
             if (queryFirst)
             {
-                var reply = await authority.QueryAsync(snapshot.Identity, budget.Token).WaitAsync(budget.Token);
+                var reply = await authority.QueryAsync(snapshot.Identity, budget.Token, ct).WaitAsync(budget.Token);
                 evidence = ReservationEvidence.Query(snapshot.Identity, reply);
                 if (retryNotObserved && reply is ReservationQueryReply.NotObserved && evidence.Kind == AttemptExecutionKind.Unresolved &&
                     !snapshot.CancelRequested &&
@@ -227,14 +227,14 @@ public sealed class MatchingReservationExecutionService(
                     // Existing operation only, exactly one reserve per invocation.
                     // Negative retry replies never erase a possibly committed R.
                     reserveCalls++;
-                    var retry = await authority.ReserveAsync(snapshot.Identity, budget.Token).WaitAsync(budget.Token);
+                    var retry = await authority.ReserveAsync(snapshot.Identity, budget.Token, ct).WaitAsync(budget.Token);
                     evidence = ReservationEvidence.Reserve(snapshot.Identity, retry);
                 }
             }
             else
             {
                 reserveCalls++;
-                var reply = await authority.ReserveAsync(snapshot.Identity, budget.Token).WaitAsync(budget.Token);
+                var reply = await authority.ReserveAsync(snapshot.Identity, budget.Token, ct).WaitAsync(budget.Token);
                 evidence = ReservationEvidence.Reserve(snapshot.Identity, reply);
             }
         }
