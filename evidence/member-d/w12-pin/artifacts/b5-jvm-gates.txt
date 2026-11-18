@@ -1,0 +1,383 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/<USER_HOME>/.gradle/wrapper/dists/gradle-9.6.0-bin/42k10rwplmzkhuboz9kdazi7s/gradle-9.6.0/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Calculating task graph as no cached configuration is available for tasks: :domain:test :app:testDebugUnitTest :data:testDebugUnitTest :presentation:testDebugUnitTest lint :app:assembleDebug :app:assembleRelease :presentation:assembleDebugAndroidTest
+> Task :presentation:preBuild UP-TO-DATE
+> Task :presentation:generateDebugAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :data:preBuild UP-TO-DATE
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :data:generateDebugAssets UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :domain:processTestResources NO-SOURCE
+> Task :domain:processResources NO-SOURCE
+> Task :presentation:preDebugBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :data:preDebugBuild UP-TO-DATE
+> Task :presentation:mapDebugSourceSetPaths
+> Task :presentation:prepareLintJarForPublish
+> Task :data:prepareLintJarForPublish
+> Task :presentation:generateDebugResources UP-TO-DATE
+> Task :presentation:processDebugNavigationResources UP-TO-DATE
+> Task :presentation:javaPreCompileDebug UP-TO-DATE
+> Task :data:writeDebugAarMetadata
+> Task :presentation:writeDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :domain:compileKotlin UP-TO-DATE
+> Task :data:mapDebugSourceSetPaths
+> Task :domain:compileJava NO-SOURCE
+> Task :app:generateDebugResources
+> Task :presentation:extractDeepLinksDebug
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :presentation:packageDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests
+> Task :domain:classes UP-TO-DATE
+> Task :data:generateDebugResources FROM-CACHE
+> Task :data:javaPreCompileDebug FROM-CACHE
+> Task :data:processDebugNavigationResources FROM-CACHE
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :presentation:preDebugUnitTestBuild UP-TO-DATE
+> Task :data:preDebugUnitTestBuild UP-TO-DATE
+> Task :presentation:parseDebugLocalResources UP-TO-DATE
+> Task :data:extractDeepLinksDebug
+> Task :app:extractDeepLinksDebug
+> Task :domain:jar UP-TO-DATE
+> Task :presentation:prepareDebugArtProfile
+> Task :presentation:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :presentation:generateDebugRFile UP-TO-DATE
+> Task :presentation:extractDeepLinksForAarDebug
+> Task :data:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :presentation:compileDebugLibraryResources
+> Task :data:extractDeepLinksForAarDebug
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :presentation:mergeDebugAssets
+> Task :data:prepareDebugArtProfile
+> Task :presentation:writeDebugLintModelMetadata
+> Task :data:writeDebugLintModelMetadata
+> Task :data:packageDebugResources
+> Task :app:extractProguardFiles
+> Task :data:extractProguardFiles
+> Task :presentation:extractProguardFiles
+> Task :data:preDebugAndroidTestBuild UP-TO-DATE
+> Task :presentation:preDebugAndroidTestBuild UP-TO-DATE
+> Task :data:parseDebugLocalResources FROM-CACHE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :data:mergeDebugAssets
+> Task :data:compileDebugLibraryResources FROM-CACHE
+> Task :data:generateDebugRFile
+> Task :presentation:compileDebugKotlin UP-TO-DATE
+> Task :presentation:compileDebugJavaWithJavac NO-SOURCE
+> Task :presentation:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:packageDebugResources
+> Task :presentation:processDebugJavaRes
+> Task :data:checkDebugAarMetadata
+> Task :presentation:mergeDebugGeneratedProguardFiles
+> Task :presentation:mergeDebugConsumerProguardFiles
+> Task :data:processDebugManifest
+> Task :presentation:processDebugManifest
+> Task :presentation:bundleLibRuntimeToJarDebug
+> Task :presentation:createFullJarDebug
+> Task :presentation:checkDebugAarMetadata
+> Task :app:processDebugNavigationResources
+> Task :app:checkDebugAarMetadata
+> Task :data:generateDebugUnitTestStubRFile
+> Task :app:mergeDebugAssets
+> Task :app:compileDebugNavigationResources
+> Task :app:compressDebugAssets
+> Task :app:desugarDebugFileDependencies
+> Task :app:parseDebugLocalResources
+> Task :presentation:mergeDebugJavaResource
+> Task :app:generateDebugRFile
+> Task :presentation:generateDebugUnitTestStubRFile
+> Task :app:mergeDebugJniLibFolders
+> Task :data:mergeDebugJniLibFolders
+> Task :data:mergeDebugNativeLibs NO-SOURCE
+> Task :presentation:mergeDebugJniLibFolders
+> Task :presentation:mergeDebugNativeLibs NO-SOURCE
+> Task :data:copyDebugJniLibsProjectOnly
+> Task :presentation:copyDebugJniLibsProjectOnly
+> Task :app:checkDebugDuplicateClasses
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :data:preReleaseBuild UP-TO-DATE
+> Task :data:mergeReleaseJniLibFolders
+> Task :data:mergeReleaseNativeLibs NO-SOURCE
+> Task :data:copyReleaseJniLibsProjectOnly
+> Task :presentation:preReleaseBuild UP-TO-DATE
+> Task :app:mergeDebugNativeLibs
+> Task :presentation:mergeReleaseJniLibFolders
+> Task :presentation:mergeReleaseNativeLibs NO-SOURCE
+> Task :presentation:copyReleaseJniLibsProjectOnly
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :presentation:generateReleaseResources FROM-CACHE
+> Task :app:mergeReleaseNativeLibs
+> Task :app:processDebugMainManifest
+> Task :presentation:packageReleaseResources
+> Task :presentation:processReleaseNavigationResources FROM-CACHE
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :presentation:parseReleaseLocalResources FROM-CACHE
+> Task :presentation:generateReleaseRFile FROM-CACHE
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :presentation:javaPreCompileRelease FROM-CACHE
+> Task :data:generateReleaseResources FROM-CACHE
+> Task :data:packageReleaseResources
+> Task :data:processReleaseNavigationResources FROM-CACHE
+> Task :data:parseReleaseLocalResources FROM-CACHE
+> Task :data:generateReleaseRFile FROM-CACHE
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :data:javaPreCompileRelease FROM-CACHE
+> Task :data:extractDebugAnnotations
+> Task :app:generateReleaseResources
+> Task :presentation:extractDebugAnnotations
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:processReleaseNavigationResources
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :app:packageReleaseResources
+> Task :data:prepareReleaseArtProfile
+> Task :presentation:prepareReleaseArtProfile
+> Task :app:parseReleaseLocalResources
+> Task :app:generateReleaseRFile
+> Task :data:writeReleaseAarMetadata
+> Task :presentation:writeReleaseAarMetadata
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:compileReleaseNavigationResources FROM-CACHE
+> Task :app:mergeReleaseArtProfile
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :presentation:generateDebugLintModel
+> Task :presentation:generateDebugLintReportModel
+> Task :presentation:syncDebugLibJars
+> Task :presentation:extractDeepLinksRelease FROM-CACHE
+> Task :data:extractDeepLinksRelease FROM-CACHE
+> Task :data:mapReleaseSourceSetPaths
+> Task :data:processReleaseManifest FROM-CACHE
+> Task :presentation:bundleDebugLocalLintAar
+> Task :presentation:mapReleaseSourceSetPaths
+> Task :data:compileReleaseLibraryResources
+> Task :presentation:processReleaseManifest
+> Task :presentation:compileReleaseLibraryResources FROM-CACHE
+> Task :presentation:generateDebugUnitTestLintModel
+> Task :presentation:bundleLibRuntimeToDirDebug
+> Task :domain:compileTestKotlin
+> Task :domain:compileTestJava NO-SOURCE
+> Task :domain:testClasses UP-TO-DATE
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :presentation:generateDebugAndroidTestLintModel
+> Task :app:processReleaseManifestForPackage
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :data:generateReleaseAssets UP-TO-DATE
+> Task :data:mergeReleaseAssets
+> Task :app:mergeDebugResources
+> Task :app:generateDebugGlobalSynthetics
+> Task :app:mergeReleaseStartupProfile
+> Task :data:compileDebugKotlin
+> Task :presentation:generateReleaseAssets UP-TO-DATE
+> Task :presentation:mergeReleaseAssets
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :presentation:checkReleaseAarMetadata
+> Task :presentation:extractDeepLinksForAarRelease FROM-CACHE
+> Task :presentation:lintAnalyzeDebug
+> Task :presentation:extractReleaseAnnotations
+> Task :data:checkReleaseAarMetadata
+> Task :data:extractDeepLinksForAarRelease FROM-CACHE
+> Task :app:extractReleaseVersionControlInfo
+> Task :data:writeReleaseLintModelMetadata
+> Task :data:extractReleaseAnnotations FROM-CACHE
+> Task :presentation:writeReleaseLintModelMetadata
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :presentation:compileDebugUnitTestKotlin
+> Task :presentation:generateDebugAndroidTestResources UP-TO-DATE
+> Task :presentation:packageDebugAndroidTestResources UP-TO-DATE
+> Task :presentation:processDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :presentation:parseDebugAndroidTestLocalResources UP-TO-DATE
+> Task :presentation:generateDebugAndroidTestRFile UP-TO-DATE
+> Task :app:mergeExtDexDebug
+> Task :presentation:compileDebugAndroidTestKotlin UP-TO-DATE
+> Task :presentation:javaPreCompileDebugAndroidTest FROM-CACHE
+> Task :presentation:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :presentation:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :presentation:mergeDebugAndroidTestAssets
+> Task :presentation:compressDebugAndroidTestAssets FROM-CACHE
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :presentation:compileReleaseKotlin
+> Task :presentation:processDebugAndroidTestJavaRes
+> Task :data:compileReleaseKotlin
+> Task :app:mergeReleaseResources
+> Task :presentation:generateDebugAndroidTestGlobalSynthetics
+> Task :presentation:desugarDebugAndroidTestFileDependencies FROM-CACHE
+> Task :presentation:lintAnalyzeDebugAndroidTest
+> Task :presentation:lintAnalyzeDebugUnitTest
+> Task :domain:test
+> Task :presentation:checkDebugAndroidTestDuplicateClasses
+> Task :presentation:checkDebugAndroidTestAarMetadata
+> Task :presentation:mapDebugAndroidTestSourceSetPaths
+> Task :presentation:compileDebugAndroidTestNavigationResources FROM-CACHE
+> Task :app:processDebugResources
+> Task :app:processReleaseResources
+> Task :presentation:mergeDebugAndroidTestJniLibFolders
+> Task :presentation:mergeDebugAndroidTestNativeLibs
+> Task :presentation:mergeDebugAndroidTestJavaResource
+
+> Task :presentation:stripDebugAndroidTestDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+
+> Task :presentation:validateSigningDebugAndroidTest
+> Task :presentation:writeDebugAndroidTestSigningConfigVersions
+> Task :presentation:mergeDebugAndroidTestManifest
+> Task :presentation:processDebugAndroidTestManifest
+> Task :presentation:mergeExtDexDebugAndroidTest
+> Task :presentation:mergeDebugAndroidTestResources
+> Task :presentation:processDebugAndroidTestResources
+> Task :presentation:dexBuilderDebugAndroidTest
+> Task :data:compileDebugJavaWithJavac NO-SOURCE
+> Task :presentation:mergeProjectDexDebugAndroidTest
+> Task :data:mergeDebugGeneratedProguardFiles
+> Task :data:compileReleaseJavaWithJavac NO-SOURCE
+> Task :data:mergeDebugConsumerProguardFiles
+> Task :data:mergeReleaseGeneratedProguardFiles
+> Task :data:exportReleaseConsumerProguardFiles
+> Task :data:processDebugJavaRes
+> Task :presentation:mergeLibDexDebugAndroidTest
+> Task :data:mergeDebugJavaResource
+> Task :data:generateDebugLintReportModel
+> Task :data:bundleLibCompileToJarRelease
+> Task :data:bundleLibRuntimeToJarRelease
+> Task :data:processReleaseJavaRes
+> Task :data:bundleLibCompileToJarDebug
+> Task :data:generateReleaseLintModel
+> Task :data:generateDebugLintModel
+> Task :data:mergeReleaseConsumerProguardFiles
+> Task :data:mergeReleaseJavaResource
+> Task :data:bundleLibRuntimeToJarDebug
+> Task :data:createFullJarRelease
+> Task :data:generateReleaseLintVitalModel
+> Task :data:createFullJarDebug
+> Task :data:syncDebugLibJars
+> Task :data:bundleDebugLocalLintAar
+> Task :data:syncReleaseLibJars
+> Task :data:generateDebugUnitTestLintModel
+> Task :data:bundleReleaseLocalLintAar
+> Task :data:generateDebugAndroidTestLintModel
+> Task :data:bundleLibRuntimeToDirDebug
+> Task :presentation:packageDebugAndroidTest
+> Task :presentation:assembleDebugAndroidTest
+> Task :presentation:createDebugAndroidTestApkListingFileRedirect
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:generateDebugLintReportModel
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:generateDebugUnitTestLintModel
+
+> Task :presentation:compileReleaseKotlin
+w: file:///<WORKTREE>/android/presentation/src/main/java/dev/ridehailing/mobile/presentation/driver/home/DriverHomeViewModel.kt:574:43 Condition is always 'true'.
+w: file:///<WORKTREE>/android/presentation/src/main/java/dev/ridehailing/mobile/presentation/rider/activetrip/RiderActiveTripViewModel.kt:112:82 Unnecessary non-null assertion (!!) on a non-null receiver of type 'RiderActiveTripUiState.Canonical'.
+
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeLibDexDebug
+> Task :presentation:compileReleaseJavaWithJavac NO-SOURCE
+> Task :presentation:mergeReleaseGeneratedProguardFiles
+> Task :presentation:exportReleaseConsumerProguardFiles
+> Task :presentation:mergeReleaseConsumerProguardFiles
+> Task :presentation:generateReleaseLintModel
+> Task :presentation:generateReleaseLintVitalModel
+> Task :presentation:processReleaseJavaRes
+> Task :presentation:mergeReleaseJavaResource
+> Task :presentation:bundleLibRuntimeToJarRelease
+> Task :presentation:bundleLibCompileToJarRelease
+> Task :presentation:createFullJarRelease
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :presentation:syncReleaseLibJars
+> Task :presentation:bundleReleaseLocalLintAar
+> Task :app:mergeDebugJavaResource
+> Task :data:compileDebugUnitTestKotlin
+> Task :app:packageDebug
+> Task :app:assembleDebug
+> Task :app:createDebugApkListingFileRedirect
+
+> Task :data:compileDebugUnitTestKotlin
+w: file:///<WORKTREE>/android/data/src/test/java/dev/ridehailing/mobile/data/trip/FixtureTripRepositoryLifecycleTest.kt:163:68 'fun create(contentType: MediaType?, content: String): ResponseBody' is deprecated. Moved to extension function. Put the 'content' argument first to fix Java.
+
+> Task :presentation:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :presentation:processDebugUnitTestJavaRes
+> Task :data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :data:processDebugUnitTestJavaRes
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:mergeReleaseJavaResource
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:produceReleaseComposeMapping
+> Task :app:reportReleaseComposeMappingErrors
+> Task :app:testDebugUnitTest
+> Task :presentation:testDebugUnitTest
+> Task :data:testDebugUnitTest
+> Task :app:minifyReleaseWithR8
+> Task :data:lintAnalyzeDebug
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :data:lintAnalyzeDebugAndroidTest
+> Task :data:lintVitalAnalyzeRelease
+> Task :data:lintAnalyzeDebugUnitTest
+> Task :data:lintReportDebug
+> Task :data:lintDebug
+> Task :data:lint
+> Task :presentation:lintVitalAnalyzeRelease
+
+> Task :presentation:lintReportDebug
+Wrote HTML report to file:///<WORKTREE>/android/presentation/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///<WORKTREE>/android/presentation/build/reports/lint-results-debug.sarif
+
+> Task :presentation:lintDebug
+> Task :presentation:lint
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:mergeReleaseComposeMapping
+> Task :app:compileReleaseArtProfile
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease SKIPPED
+> Task :app:lintVitalRelease SKIPPED
+> Task :app:packageRelease
+> Task :app:assembleRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:lintAnalyzeDebug
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///<WORKTREE>/android/app/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///<WORKTREE>/android/app/build/reports/lint-results-debug.sarif
+
+> Task :app:lintDebug
+> Task :app:lint
+
+[Incubating] Problems report is available at: file:///<WORKTREE>/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 7m 1s
+291 actionable tasks: 242 executed, 33 from cache, 16 up-to-date
+Configuration cache entry stored.
+EXIT=0
