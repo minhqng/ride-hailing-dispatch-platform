@@ -8,5 +8,8 @@
             android:name="dev.ridehailing.mobile.presentation.rider.home.RiderHomeInPlaceResizeTestActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|navigation" />
+        <activity
+            android:name="dev.ridehailing.mobile.presentation.driver.trip.PickupPinRecreationTestActivity"
+            android:exported="false" />
     </application>
 </manifest>
