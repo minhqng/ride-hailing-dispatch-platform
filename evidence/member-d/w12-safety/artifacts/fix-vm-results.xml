@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" tests="39" skipped="0" failures="0" errors="0" timestamp="2026-11-18T08:04:23.783Z" hostname="REDACTED" time="2.008">
+  <properties/>
+  <testcase name="startRide successfully advances to InProgress and updates driver state (D-W10-03, D-W10-05)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.234"/>
+  <testcase name="session invalidation suppresses a late Trip response and all further commands" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.144"/>
+  <testcase name="completed trip is never rolled back on payment capture delay or review (RHI-023, D-W10-08)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.014"/>
+  <testcase name="initial load maps READY_TO_START to ReadyToStart state (D-W10-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.012"/>
+  <testcase name="completeRide transitions InProgress to Completed with payment receipt (D-W10-06, D-W10-08)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.033"/>
+  <testcase name="superseded driver cannot start ride and has mutation controls removed (D-W11-04, D-W11-08)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.008"/>
+  <testcase name="session invalidation suppresses a late offline navigation callback" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.089"/>
+  <testcase name="ConfirmUnableToPickup executes rescue mutation and transitions to Superseded (D-W11-03, D-W11-04)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.165"/>
+  <testcase name="canReportUnableToPickup is true in pre-start states DRIVER_ACCEPTED and READY_TO_START (D-W11-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.013"/>
+  <testcase name="tracking policy maintains tracking during ON_TRIP and stops on OFFLINE (D-W10-09, D-W10-10)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.014"/>
+  <testcase name="verified pickup state is invalidated when the same Driver receives a different reservation (D-W12-07, RHI-029)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.011"/>
+  <testcase name="ConfirmUnableToPickup immediately invalidates local pickup verification (D-W11-06)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.013"/>
+  <testcase name="Rescue unknown outcome maps to UnknownOutcome and ReconcileUnknown refetches canonical state (D-W11-07)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.078"/>
+  <testcase name="offlineFailureKeepsTheDriverOnTheTripScreen" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.053"/>
+  <testcase name="pickup verification contract blocks start until verified (D-W10-02)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.009"/>
+  <testcase name="Rescue conflict maps to Conflict state (D-W11-08)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.027"/>
+  <testcase name="completed trip without payment result reports unavailable" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.039"/>
+  <testcase name="verified pickup state is cleared when another Driver takes over the assignment (D-W12-07, RHI-029)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.006"/>
+  <testcase name="verified pickup state is invalidated when a newer matching round supersedes the challenge (D-W12-06, D-W12-07, RHI-030)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.042"/>
+  <testcase name="completeRide generates zero calls when assignedDriverId or reservationId is mismatched or null (HIGH-02)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.047"/>
+  <testcase name="rescue becomes available from the authenticated Driver authority when navigation omits identity (D-W11-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.021"/>
+  <testcase name="rescue uses authenticated authority when navigation supplies a driver but omits the reservation" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.003"/>
+  <testcase name="start network timeout reconciles canonical state without blind retry (D-W10-04)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.132"/>
+  <testcase name="canReportUnableToPickup is false in IN_PROGRESS, COMPLETED, or when identity mismatched (D-W11-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.034"/>
+  <testcase name="complete duplicate replay returns canonical Completed idempotently (D-W10-07)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.027"/>
+  <testcase name="start duplicate replay returns canonical InProgress idempotently (D-W10-04)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.088"/>
+  <testcase name="unverified or failed pickup challenge strictly fails closed in startRide" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.135"/>
+  <testcase name="canReportUnableToPickup fails closed when canonical assignedDriverId or reservationId is null (HIGH-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.04"/>
+  <testcase name="completed Trip renders the server Payment review projection" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.007"/>
+  <testcase name="ConfirmUnableToPickup without prior Request is a no-op and generates zero rescue calls (MEDIUM-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.004"/>
+  <testcase name="session invalidation prevents a late identity lookup from loading another Trip" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.212"/>
+  <testcase name="ConfirmUnableToPickup enforces anti-double-tap fencing (D-W11-02)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.014"/>
+  <testcase name="AcknowledgeSuperseded stops tracking and invokes completion callback (D-W11-04)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.034"/>
+  <testcase name="inProgress uiState dynamically reflects tracking coordinator state" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.014"/>
+  <testcase name="offlineReconciliationQueriesDriverAuthority" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.033"/>
+  <testcase name="refresh with unchanged assignment context retains verified pickup state (D-W12-06)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.015"/>
+  <testcase name="ConfirmUnableToPickup after Dismiss is a no-op and generates zero rescue calls (MEDIUM-02)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.014"/>
+  <testcase name="RequestUnableToPickup opens confirmation and Dismiss closes it without mutation (D-W11-02)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.022"/>
+  <testcase name="failed refresh retains last confirmed Trip without inventing progress" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.043"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
