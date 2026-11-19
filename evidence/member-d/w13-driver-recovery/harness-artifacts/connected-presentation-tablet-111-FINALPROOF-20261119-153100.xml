@@ -1,0 +1,189 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="111" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-19T08:32:24" hostname="localhost">
+  <testsuite name="dev.ridehailing.mobile.presentation.auth.LoginScreenTest" tests="4" failures="0" errors="0" skipped="0" time="7.271" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="loginScreen_withInput_enablesSubmitButton" classname="dev.ridehailing.mobile.presentation.auth.LoginScreenTest" time="2.580" />
+    <testcase name="loginScreen_errorState_showsErrorMessageAndRetryAction" classname="dev.ridehailing.mobile.presentation.auth.LoginScreenTest" time="1.373" />
+    <testcase name="loginScreen_loadingState_showsProgressIndicator" classname="dev.ridehailing.mobile.presentation.auth.LoginScreenTest" time="1.333" />
+    <testcase name="loginScreen_initialState_displaysHeaderAndDisabledButton" classname="dev.ridehailing.mobile.presentation.auth.LoginScreenTest" time="1.985" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest" tests="3" failures="0" errors="0" skipped="0" time="3.906" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="conflictStateView_displaysConflictAndInvokesRefresh" classname="dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest" time="1.522" />
+    <testcase name="checkingStatusIndicator_displaysCheckingMessage" classname="dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest" time="1.105" />
+    <testcase name="offlineBanner_displaysOfflineMessage" classname="dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest" time="1.279" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.driver.home.DriverHomeMutationOutcomeScreenTest" tests="6" failures="0" errors="0" skipped="0" time="10.173" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="staleStatus_isTextVisible_andGoOfflineStaysDisabled" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeMutationOutcomeScreenTest" time="1.436" />
+    <testcase name="checkingStatus_isTextVisible_andGoOnlineStaysDisabled" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeMutationOutcomeScreenTest" time="1.525" />
+    <testcase name="unconfirmedStatus_showsLastKnown_andGoOnlineStaysDisabled" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeMutationOutcomeScreenTest" time="1.545" />
+    <testcase name="coldStart_doesNotClaimDisconnectionBeforeFirstRead" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeMutationOutcomeScreenTest" time="1.954" />
+    <testcase name="sessionRejection_isActionable_andSignOutRemainsReachable" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeMutationOutcomeScreenTest" time="2.099" />
+    <testcase name="permissionRejection_isActionable_andSignOutRemainsReachable" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeMutationOutcomeScreenTest" time="1.614" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" tests="8" failures="0" errors="0" skipped="0" time="11.411" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="signOutRemainsReachableDuringRecovery" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.480" />
+    <testcase name="notDetermined_defaultWiringEmitsRequestPermission" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.439" />
+    <testcase name="blockedGoOnline_showsHonestReason" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.254" />
+    <testcase name="permanentlyDenied_rendersSettingsEntryPoint" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.959" />
+    <testcase name="notDetermined_rendersGrantAndRoutesTapToGrantCallback" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.512" />
+    <testcase name="disabledServices_rendersLocationSettingsEntryPoint" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.422" />
+    <testcase name="granted_hidesGrantButton" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.107" />
+    <testcase name="eligibleGoOnline_enablesButton" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.238" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.driver.home.DriverTrackingRecoveryScreenTest" tests="2" failures="0" errors="0" skipped="0" time="2.935" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="recoveryRequiredReasonIsVisibleAndRecoveryActionIsDispatched" classname="dev.ridehailing.mobile.presentation.driver.home.DriverTrackingRecoveryScreenTest" time="1.538" />
+    <testcase name="recoveryActionStaysFencedWhileAMutationIsInFlight" classname="dev.ridehailing.mobile.presentation.driver.home.DriverTrackingRecoveryScreenTest" time="1.397" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" tests="10" failures="0" errors="0" skipped="0" time="15.068" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="inProgress_whenTrackingStopped_showsWarningNotice" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" time="1.192" />
+    <testcase name="readyToStart_showsStartButtonAndTripDetails" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" time="1.475" />
+    <testcase name="inProgress_showsCompleteButtonAndTrackingIndicator" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" time="1.484" />
+    <testcase name="superseded_by_replacement_does_not_claim_recovery" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" time="1.767" />
+    <testcase name="inProgress_doesNotShowUnableToPickupButton" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" time="1.764" />
+    <testcase name="completed_showsTerminalSummaryAndReceiptNotice" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" time="1.431" />
+    <testcase name="unknownOutcome_showsReconciliationNotice" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" time="1.434" />
+    <testcase name="superseded_showsReleasedStatusAndNoMutationControls" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" time="1.458" />
+    <testcase name="readyToStart_showsUnableButtonAndTriggersAction" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" time="1.457" />
+    <testcase name="readyToStart_withConfirmationDialog_showsDialogAndActions" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreenTest" time="1.606" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryRecreationTest" tests="1" failures="0" errors="0" skipped="0" time="3.406" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="enteredPinIsDiscardedOnActivityRecreation" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryRecreationTest" time="3.406" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" tests="18" failures="0" errors="0" skipped="0" time="38.092" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="errorMessage_isPresentedWithoutLocalVerdict" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="1.284" />
+    <testcase name="displayedText_isMasked_doesNotExposePin" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="1.870" />
+    <testcase name="completeInput_enablesSubmit_emitsPinOnce_noVerifiedStateRendered" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.493" />
+    <testcase name="initialState_emptyInput_submitAndClearDisabled" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="1.297" />
+    <testcase name="disabledHost_disablesInputAndActions" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="1.277" />
+    <testcase name="resetKeyChange_discardsPin" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.455" />
+    <testcase name="touchTargets_clearAndSubmit_atLeast48dp" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="1.375" />
+    <testcase name="unrelatedRecomposition_preservesEnteredPin" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.226" />
+    <testcase name="accessibility_labelAndInstructionsPresent" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="1.825" />
+    <testcase name="submitEvent_cannotFabricateVerificationOrEnableStartTrip" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.360" />
+    <testcase name="input_filtersNonDigitCharacters" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.349" />
+    <testcase name="input_cappedAtExpectedLength" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.503" />
+    <testcase name="imeActionDone_submitsOnlyWhenComplete" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.600" />
+    <testcase name="keyboardVisible_submitCanBeScrolledAboveIme" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.550" />
+    <testcase name="keyboardVisible_submitStaysReachableInShortScrollableHost" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.525" />
+    <testcase name="incompleteInput_submitDisabled" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="1.919" />
+    <testcase name="expectedLength_isParameterized_notHardcoded" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.418" />
+    <testcase name="clear_resetsInputAndDisablesActions" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.766" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" tests="24" failures="0" errors="0" skipped="0" time="62.433" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="driverHomeControlsFitMeasuredSystemSafeBounds" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.203" />
+    <testcase name="systemBackPopsOfferWithoutRejectingIt" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="1.770" />
+    <testcase name="riderCancellationInFlightSurvivesResizeWithoutDuplicateCommand" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="3.567" />
+    <testcase name="supersededGestureAcknowledgementOnlyStopsLocalTrackingAndPops" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.616" />
+    <testcase name="riderHomeControlsFitMeasuredSystemSafeBounds" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="1.981" />
+    <testcase name="pinSubmitRemainsAboveRealImeAndBackOnlyHidesKeyboard" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.794" />
+    <testcase name="riderConfirmationBackNeverCancelsAndExplicitConfirmDispatchesOnce" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="3.600" />
+    <testcase name="riderHomeInPlaceResizePreservesIdentityAndCommands" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.261" />
+    <testcase name="driverTripControlsFitMeasuredSystemSafeBounds" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.340" />
+    <testcase name="riderTripRecreationAfterResizePreservesIdentityAndCommands" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.097" />
+    <testcase name="riderTripControlsFitMeasuredSystemSafeBounds" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.236" />
+    <testcase name="gestureBackDuringDriverLoadingDoesNotDispatchBusinessCommand" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.759" />
+    <testcase name="riderTripInPlaceResizePreservesIdentityAndCommands" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.420" />
+    <testcase name="driverHomeRecreationAfterResizePreservesIdentityAndCommands" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.553" />
+    <testcase name="driverCompletionInFlightSurvivesResizeWithoutDuplicateCommand" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.571" />
+    <testcase name="explicitCompleteThenGestureBackDoesNotRepeatComplete" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.419" />
+    <testcase name="explicitStartThenGestureBackDoesNotRepeatStart" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.835" />
+    <testcase name="driverGestureBackPopsActiveTripWithoutMutation" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.174" />
+    <testcase name="driverDialogGestureDismissesWithoutConfirmingBusinessAction" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="4.099" />
+    <testcase name="driverHomeInPlaceResizePreservesIdentityAndCommands" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.439" />
+    <testcase name="riderGestureBackPopsActiveTripWithoutCancellation" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.203" />
+    <testcase name="riderHomeRecreationAfterResizePreservesIdentityAndCommands" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.671" />
+    <testcase name="driverTripInPlaceResizePreservesIdentityAndCommands" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="2.776" />
+    <testcase name="driverTripRecreationAfterResizePreservesIdentityAndCommands" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="3.049" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" tests="12" failures="0" errors="0" skipped="0" time="17.216" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="refresh_invokesRefreshEvent" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.552" />
+    <testcase name="progressiveSearch_rendersServerStageAndUnknownOutcome" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.369" />
+    <testcase name="cancelConfirmation_dispatchesOnlyExplicitConfirmation" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.425" />
+    <testcase name="acceptedAndReady_renderDistinctStatuses" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.341" />
+    <testcase name="networkUnavailable_preservesLastKnownWithRetry" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.506" />
+    <testcase name="matching_rendersMatchingStatus" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.344" />
+    <testcase name="loadingAndError_areDistinguishable" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.239" />
+    <testcase name="cancellingAndConflict_doNotPretendCancellationSucceeded" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.286" />
+    <testcase name="terminal_statesAreDistinguishable" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.913" />
+    <testcase name="recovering_rendersReplacementStatusWithSameFareNote" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.279" />
+    <testcase name="assigned_rendersAssignedStatusWithDriverReference" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.294" />
+    <testcase name="driverIdentity_shownOnlyWhenActuallyPresent" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreenTest" time="1.668" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreenTest" tests="8" failures="0" errors="0" skipped="0" time="30.448" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="failed_rendersTerminalMessageWithEditAction" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreenTest" time="1.396" />
+    <testcase name="networkUnavailable_rendersOfflineBannerWithSameKeyRetry" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreenTest" time="1.393" />
+    <testcase name="submitting_rendersSubmittingStatus" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreenTest" time="0.995" />
+    <testcase name="created_rendersCanonicalTripSnapshot" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreenTest" time="4.644" />
+    <testcase name="checkingExistingTrip_rendersReconciliationStatus" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreenTest" time="5.489" />
+    <testcase name="editing_routesFieldInputIntoActions" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreenTest" time="5.009" />
+    <testcase name="editing_rendersCoordinateInputsAndDisabledSubmit" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreenTest" time="4.381" />
+    <testcase name="validationError_rendersMessageWithEditAction" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreenTest" time="7.141" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreenTest" tests="7" failures="0" errors="0" skipped="0" time="31.357" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="content_rendersCanonicalTripFactsWithoutClaimingPaymentSuccess" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreenTest" time="6.028" />
+    <testcase name="content_nonTerminalTripShowsPendingPaymentWithoutCompletionClaim" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreenTest" time="4.038" />
+    <testcase name="content_unauthorizedTripDoesNotClaimPaymentAuthorization" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreenTest" time="4.266" />
+    <testcase name="empty_showsServerConfirmedAbsence" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreenTest" time="4.196" />
+    <testcase name="error_showsHonestMessageAndRetries" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreenTest" time="2.886" />
+    <testcase name="loading_showsProgressMessage" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreenTest" time="5.187" />
+    <testcase name="content_refreshActionDispatched" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreenTest" time="4.756" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.rider.home.RiderHomeActivityRecreationTest" tests="4" failures="0" errors="0" skipped="0" time="20.727" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="confirmedTripAndNavigationSurviveActivityRecreation" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeActivityRecreationTest" time="5.659" />
+    <testcase name="failedReadKeepsMarkerUnconfirmedAcrossActivityRecreation" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeActivityRecreationTest" time="4.623" />
+    <testcase name="originalPendingReadDeliversToRecreatedActivity" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeActivityRecreationTest" time="4.204" />
+    <testcase name="recoveringTripSurvivesActivityRecreationWithSameTripIdAndNoSecondBooking" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeActivityRecreationTest" time="6.241" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.rider.home.RiderHomeLogoutEntryTest" tests="2" failures="0" errors="0" skipped="0" time="11.700" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="contentExposesSignOutEntryAndDispatchesEndSession" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeLogoutEntryTest" time="4.899" />
+    <testcase name="incompleteSignOutMessageIsVisibleAndRetryable" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeLogoutEntryTest" time="6.801" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.presentation.rider.home.RiderHomeWindowResizeTest" tests="2" failures="0" errors="0" skipped="0" time="15.163" timestamp="2026-11-19T08:32:24" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="defaultResizeRecreatesActivityAndKeepsCanonicalRecoveryState" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeWindowResizeTest" time="7.220" />
+    <testcase name="inPlaceResizeKeepsActivityViewModelAndCanonicalState" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeWindowResizeTest" time="7.943" />
+  </testsuite>
+</testsuites>
