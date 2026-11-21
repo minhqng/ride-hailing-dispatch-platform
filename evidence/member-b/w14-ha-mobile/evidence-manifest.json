@@ -1,0 +1,151 @@
+{
+  "checkpoint": "B_W14_SOURCE_AND_EVIDENCE_CHECKPOINT",
+  "baseline_remote_main": {
+    "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+    "tree": "9f22c1a44f93c88e1dfc4bd755be74ee2a53188d"
+  },
+  "dependency_pr": {
+    "number": 101,
+    "state": "OPEN",
+    "draft": false,
+    "merged": false,
+    "head": "8d4f596e8882d30ab74872b694b61b79e4b31803",
+    "tree": "2a7c3eb9ef873200e43d1c0984d5c33a2b81d741",
+    "commits": 26,
+    "changed_files": 900,
+    "case": "A - stacked on unmerged reviewed dependency"
+  },
+  "branch": "feature/B-W14-broker-ha-mobile-hardening",
+  "worktree": "D:/ride-hailing-b-w14",
+  "source_commits": [
+    {
+      "commit": "a18c38708c87f8c77f89d15413e0f9f9ad1c8519",
+      "subject": "test(matching): prove broker-failure reservation identity"
+    },
+    {
+      "commit": "1ad4491ad2ccb988e9b51293de8e035d3b80ed71",
+      "subject": "test(perf): add bounded W14 broker-failure harness"
+    }
+  ],
+  "checkpoint_commit": "recorded in the delivery report (this manifest is committed last)",
+  "results": {
+    "targeted_identity_tests": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "android_jvm_tests": {
+      "domain": 61,
+      "data": 190,
+      "presentation": 392,
+      "passed": 643,
+      "failed": 0,
+      "skipped": 0
+    },
+    "broker_restart": {
+      "published": 400,
+      "inputs": 400,
+      "rounds": 400,
+      "receipts": 400,
+      "duplicate_effects": 0,
+      "violations": []
+    },
+    "consumer_absence": {
+      "published": 1000,
+      "inputs": 1000,
+      "rounds": 1000,
+      "receipts": 1000,
+      "drain_seconds": 15.183,
+      "duplicate_effects": 0,
+      "violations": []
+    },
+    "real_3node_quorum": "BLOCKED_BY_C_TOPOLOGY",
+    "device_tests": "NOT_RUN"
+  },
+  "infrastructure": [
+    "PostgreSQL 18.6",
+    "Redis 8.10.2",
+    "RabbitMQ 4.3.6-management",
+    "Docker Desktop 29.8.2",
+    ".NET SDK 10.0.403",
+    "JDK 21.0.12 Corretto"
+  ],
+  "remote_ci": "WAIVED_DUE_TO_BILLING",
+  "artifacts": [
+    {
+      "path": "backlog-recovery.md",
+      "bytes": 4771,
+      "sha256": "78ce44655410d6a8274add735f902c72e70798d2e29ea276e5397979674535b3"
+    },
+    {
+      "path": "cluster-topology.md",
+      "bytes": 7564,
+      "sha256": "c097a8cbbd80469b7c192bf54ac4cbf44cf429d15a1260e22aafb6466f3e2ba4"
+    },
+    {
+      "path": "limitations.md",
+      "bytes": 2700,
+      "sha256": "86b16e97eaeb2dda826b5fa053d08e66e193286dfccc399991f7c6d5ba1a29b9"
+    },
+    {
+      "path": "mobile-contract-review.md",
+      "bytes": 7033,
+      "sha256": "376910e0d0564e7fdb079d5434c5cbe37bfd72c24cd7a494e0653dd09458ea67"
+    },
+    {
+      "path": "node-loss-experiment.md",
+      "bytes": 3824,
+      "sha256": "420a961147b5ff25703bc65a12d5a2a013f91143e1b17faad1b50abcb10076c1"
+    },
+    {
+      "path": "raw-results/run1/android-jvm-results.zip",
+      "bytes": 66776,
+      "sha256": "1d39270927eef163c10fe0dddae179e33445bc12b09b8380f53674d8163926a9"
+    },
+    {
+      "path": "raw-results/run1/broker-restart.json",
+      "bytes": 3006,
+      "sha256": "57eabd86de7944e4fe33b26604ef91dfe118cc7c9ffef573e571d84f83f0329c"
+    },
+    {
+      "path": "raw-results/run1/consumer-absence.json",
+      "bytes": 3226,
+      "sha256": "05a071bc9508edc83689259c1c01ebba1d63e262d255773778b9727e4a0037a0"
+    },
+    {
+      "path": "raw-results/run1/identity-and-reconciliation.log",
+      "bytes": 105550,
+      "sha256": "a8436d7723d2e98c23e63ac1ff250b36f47ba71eaf2f02535eecb1e94e752fb4"
+    },
+    {
+      "path": "raw-results/run1/w14-identity.trx",
+      "bytes": 118643,
+      "sha256": "a8926b2ccd9811a873c5c13d8302767ae287ba6500f666a38d036c7e5c0bfeb9"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4389,
+      "sha256": "168ede55c4427b4173cab7f37d152925eaeffd8f2b465194aade6c438c86d79b"
+    },
+    {
+      "path": "reconnect-redelivery.md",
+      "bytes": 4917,
+      "sha256": "a4bd8927b32d65393e75a9b623f67b773b7737b85b943f14dd23955b3e0ccc35"
+    },
+    {
+      "path": "regression-summary.md",
+      "bytes": 3396,
+      "sha256": "1a77e58b9de6f2770b735be12caa1d11896adb23c941cb245205157d39e57dd1"
+    },
+    {
+      "path": "reservation-identity-audit.md",
+      "bytes": 4894,
+      "sha256": "ea8e3acfad84438beda5f756e629d7ecde36048689fbebbe17f1d9bc2b999deb"
+    },
+    {
+      "path": "task-matrix.md",
+      "bytes": 3565,
+      "sha256": "fcc852c1f78268730e3d5f2e27d42055643d2d8ced6c2daae2ef28c7004b8e2a"
+    }
+  ]
+}
