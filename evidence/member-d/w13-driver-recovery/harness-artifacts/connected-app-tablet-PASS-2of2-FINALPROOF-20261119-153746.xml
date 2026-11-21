@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="2" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-19T08:37:42" hostname="localhost">
+  <testsuite name="dev.ridehailing.mobile.TrackingWindowResizeTest" tests="2" failures="0" errors="0" skipped="0" time="18.895" timestamp="2026-11-19T08:37:42" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="recreationAfterResizeKeepsSingleForegroundServiceStart" classname="dev.ridehailing.mobile.TrackingWindowResizeTest" time="11.236" />
+    <testcase name="realInPlaceResizeKeepsSingleForegroundServiceStart" classname="dev.ridehailing.mobile.TrackingWindowResizeTest" time="7.659" />
+  </testsuite>
+</testsuites>

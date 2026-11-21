@@ -2,11 +2,27 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
+            android:name="dev.ridehailing.mobile.presentation.platform.PlatformPinInsetsTestActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="dev.ridehailing.mobile.presentation.platform.PlatformNavigationTestActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="dev.ridehailing.mobile.presentation.platform.PlatformInPlaceResizeTestActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|navigation" />
+        <activity
             android:name="dev.ridehailing.mobile.presentation.rider.home.RiderHomeLifecycleTestActivity"
             android:exported="false" />
         <activity
             android:name="dev.ridehailing.mobile.presentation.rider.home.RiderHomeInPlaceResizeTestActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|navigation" />
+        <activity
+            android:name="dev.ridehailing.mobile.presentation.driver.trip.PickupPinRecreationTestActivity"
+            android:exported="false" />
     </application>
 </manifest>

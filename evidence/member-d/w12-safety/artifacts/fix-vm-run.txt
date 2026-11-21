@@ -1,0 +1,36 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/<USER_HOME>/.gradle/wrapper/dists/gradle-9.6.0-bin/42k10rwplmzkhuboz9kdazi7s/gradle-9.6.0/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Reusing configuration cache.
+> Task :presentation:preBuild UP-TO-DATE
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :presentation:preDebugBuild UP-TO-DATE
+> Task :domain:processResources NO-SOURCE
+> Task :presentation:generateDebugResources UP-TO-DATE
+> Task :presentation:preDebugUnitTestBuild UP-TO-DATE
+> Task :presentation:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :presentation:javaPreCompileDebug UP-TO-DATE
+> Task :presentation:packageDebugResources UP-TO-DATE
+> Task :presentation:processDebugNavigationResources UP-TO-DATE
+> Task :domain:compileKotlin UP-TO-DATE
+> Task :presentation:parseDebugLocalResources UP-TO-DATE
+> Task :domain:compileJava NO-SOURCE
+> Task :domain:classes UP-TO-DATE
+> Task :presentation:generateDebugRFile UP-TO-DATE
+> Task :domain:jar UP-TO-DATE
+> Task :presentation:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :presentation:compileDebugKotlin
+> Task :presentation:compileDebugJavaWithJavac NO-SOURCE
+> Task :presentation:processDebugJavaRes UP-TO-DATE
+> Task :presentation:bundleLibRuntimeToJarDebug
+> Task :presentation:bundleLibCompileToJarDebug
+> Task :presentation:compileDebugUnitTestKotlin
+> Task :presentation:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :presentation:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :presentation:testDebugUnitTest
+
+BUILD SUCCESSFUL in 5s
+17 actionable tasks: 5 executed, 12 up-to-date
+Configuration cache entry reused.

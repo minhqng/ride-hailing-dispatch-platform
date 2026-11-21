@@ -1,0 +1,52 @@
+D-W12-09 — Android-side privacy verification (local scope)
+===========================================================
+
+Source scan
+-----------
+Scope: presentation driver/trip main + debug source, PIN component, navigation,
+app navigation host.
+Method: grep for Log./println/Timber/analytics/SharedPreferences/putString/
+SavedStateHandle/rememberSaveable on the PIN surface; grep for PIN references in
+driver screens and navigation arguments.
+Result: no logging, persistence, analytics or exception-message path carries the
+PIN. The only PIN surface is the isolated PickupPinEntry component (remember-only
+state + submit-event payload). "pin" matches elsewhere are false positives
+("Stopping", "overlapping"). Verified domain state holds challengeId + verifiedAt,
+never the PIN. No PIN in navigation arguments.
+
+Runtime Logcat scan
+-------------------
+Device: Pixel_8 AVD (emulator-5554), Android 16 / API 36, density 420.
+Capture: `adb logcat -c` before the full connected suite, `adb logcat -d` after
+(85 instrumented tests, including all 18 PickupPinEntryTest cases that enter
+deterministic test PINs and the new recreation test).
+Buffer: 30,470 lines.
+Method (original): `grep -c -E "\b123456\b|\b9876\b"` (word-boundary match).
+Result: 0 occurrences.
+
+Improved scan (2026-11-18, evidence-integrity repair): exact plain-substring
+search on the same original 30,470-line buffer, no word boundaries:
+  grep -c "123456"  -> 0
+  grep -c "987654"  -> 0
+  grep -c "9876"    -> 2
+The two "9876" hits (lines 18231, 18262) are inside the ImeTracker session
+identifier `86987613` (coincidental digit sequence in an IME session hash),
+not PIN text:
+  I ImeTracker: dev.ridehailing.mobile.presentation.test:86987613: onRequestHide ...
+  I ImeTracker: dev.ridehailing.mobile.presentation.test:86987613: onCancelled ...
+Result: no plaintext fixture PIN ("123456", "987654", "9876") appears anywhere
+in the runtime log buffer, including as a substring of longer tokens.
+Scope note: partial-entry fixtures ("123", "456", "1234") are too short to scan
+meaningfully (they match timestamps/PIDs); the scan covers the complete PIN
+fixture values submitted during the suite.
+Semantics: field exposes only masked text (device-observed in
+displayedText_isMasked_doesNotExposePin, Compose 1.12 EditableText also masked).
+
+Limitations (honest scope)
+--------------------------
+- Backend/FCM privacy paths cannot execute: VerifyPickupPin endpoint absent,
+  mobile auth fail-closed. WAITING_TEAM_DEPENDENCY — Member C service code is
+  untouched; coordinate via handoff report only.
+- Test PIN values are deterministic fixtures, not production secrets.
+- The full 30k-line Logcat buffer is kept outside the repository (session tmp);
+  this artifact records the method and result. No PIN material is stored here.

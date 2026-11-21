@@ -17,6 +17,11 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    testOptions {
+        // Library test APKs must exercise the same API 36 behavior as the app.
+        targetSdk = 36
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -56,12 +61,21 @@ dependencies {
     // state inspection in DriverHomeScreen (both already in the catalog).
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    // W14 map slice (owner-authorized local addition): MapLibre Compose for the
+    // map-first Rider Booking experience with OpenFreeMap vector tiles.
+    // UI-module only (never :domain); renderer runtime is OpenGL for emulator
+    // compatibility and stays runtime-only.
+    implementation(libs.maplibre.compose)
+    runtimeOnly(libs.maplibre.compose.runtime.opengl.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(composeBom)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    // W14 D-W14-01: ATF-powered automated accessibility checks for Compose
+    // (BOM-managed, androidTest-only; never on the production runtime classpath).
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4.accessibility)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
 

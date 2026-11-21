@@ -1132,5 +1132,115 @@ class DriverTripViewModelTest {
         assertEquals(0, driverRepo.goOfflineCalls)
         assertEquals(DriverStatus.RESERVED, driverRepo.state.status)
     }
+
+    @Test
+    fun `verified pickup state is invalidated when the same Driver receives a different reservation (D-W12-07, RHI-029)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-round1", "2026-10-25T10:00:00Z"))
+        assertTrue(viewModel.canStartTrip)
+
+        // Same Driver, same Trip, but the canonical assignment now carries a
+        // different reservation: the old challenge is bound to the old
+        // reservation and must not survive (RHI-029).
+        tripRepo.snapshot = sampleTrip("READY_TO_START", 11L, true, reservationId = "res-202")
+        viewModel.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as DriverTripUiState.ReadyToStart
+        assertEquals(PickupVerificationState.Unverified, state.pickupVerificationState)
+        assertFalse(viewModel.canStartTrip)
+        viewModel.startRide()
+        advanceUntilIdle()
+        assertEquals(0, tripRepo.startCalls)
+    }
+
+    @Test
+    fun `verified pickup state is invalidated when a newer matching round supersedes the challenge (D-W12-06, D-W12-07, RHI-030)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-round1", "2026-10-25T10:00:00Z"))
+        assertTrue(viewModel.canStartTrip)
+
+        // Same Driver, same reservation, newer matching round: a replayed or
+        // superseded challenge cannot authorize StartTrip (RHI-030).
+        tripRepo.snapshot = sampleTrip("READY_TO_START", 11L, true).copy(matchingRound = 2)
+        viewModel.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.canStartTrip)
+        val state = viewModel.uiState.value as DriverTripUiState.ReadyToStart
+        assertEquals(PickupVerificationState.Unverified, state.pickupVerificationState)
+        viewModel.startRide()
+        viewModel.startRide()
+        advanceUntilIdle()
+        assertEquals(0, tripRepo.startCalls)
+    }
+
+    @Test
+    fun `refresh with unchanged assignment context retains verified pickup state (D-W12-06)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-round1", "2026-10-25T10:00:00Z"))
+        assertTrue(viewModel.canStartTrip)
+
+        tripRepo.snapshot = sampleTrip("READY_TO_START", 11L, true)
+        viewModel.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as DriverTripUiState.ReadyToStart
+        assertTrue(state.pickupVerificationState.isVerified)
+        assertTrue(viewModel.canStartTrip)
+    }
+
+    @Test
+    fun `verified pickup state is cleared when another Driver takes over the assignment (D-W12-07, RHI-029)`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-round1", "2026-10-25T10:00:00Z"))
+        assertTrue(viewModel.canStartTrip)
+
+        tripRepo.snapshot = sampleTrip("READY_TO_START", 11L, true, driverId = "driver-999")
+        viewModel.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Superseded)
+        assertFalse(viewModel.canStartTrip)
+        viewModel.startRide()
+        advanceUntilIdle()
+        assertEquals(0, tripRepo.startCalls)
+    }
 }
 
