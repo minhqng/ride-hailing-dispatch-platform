@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +39,16 @@ fun DriverOfferScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    DriverOfferScreenContent(uiState, viewModel::refresh, viewModel::retry, modifier)
+}
+
+@Composable
+internal fun DriverOfferScreenContent(
+    uiState: DriverOfferUiState,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (val state = uiState) {
             is DriverOfferUiState.Loading -> {
@@ -47,7 +59,8 @@ fun DriverOfferScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
-                        .padding(Spacing.large),
+                        .padding(Spacing.large)
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -69,7 +82,7 @@ fun DriverOfferScreen(
                     }
                     PrimaryButton(
                         text = "Refresh",
-                        onClick = viewModel::refresh,
+                        onClick = onRefresh,
                         modifier = Modifier
                             .fillMaxWidth(0.6f)
                             .padding(top = Spacing.large)
@@ -81,7 +94,7 @@ fun DriverOfferScreen(
                     title = "No current offer",
                     message = "Dispatch has no active offer for this driver.",
                     actionText = "Refresh",
-                    onActionClick = viewModel::refresh
+                    onActionClick = onRefresh
                 )
             }
             is DriverOfferUiState.Refreshing -> {
@@ -90,7 +103,7 @@ fun DriverOfferScreen(
             is DriverOfferUiState.Error -> {
                 ErrorState(
                     message = state.message,
-                    onRetryClick = viewModel::retry
+                    onRetryClick = onRetry
                 )
             }
             is DriverOfferUiState.Accepting,
@@ -99,7 +112,7 @@ fun DriverOfferScreen(
                 // Query slice never emits lifecycle states; fail closed if observed.
                 ErrorState(
                     message = "Offer state unavailable. Refresh to reload.",
-                    onRetryClick = viewModel::refresh
+                    onRetryClick = onRefresh
                 )
             }
         }
