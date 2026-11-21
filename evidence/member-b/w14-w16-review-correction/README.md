@@ -1,7 +1,8 @@
 # B W14–W16 post-review evidence correction
 
 Status: `B_W14_W16_EVIDENCE_REPAIRED_READY_FOR_FRESH_VERIFICATION` candidate.
-Scope: F-01, F-02, F-03, F-04, F-05 from the independent B W14–W16 review.
+Scope: F-01, F-02, F-03, F-04, F-05 and F-04-R1 from the independent B
+W14–W16 reviews.
 Mode: local documentation/evidence correction only.
 
 ## 1. What this package is
@@ -47,8 +48,18 @@ W14–W16 commits and the 26 reviewed W12/W13 commits are unchanged.
 
 The original W14, W15 and W16 manifests remain bound to their original
 checkpoints. They are historical records and do not verify the corrected report
-bytes. The correction manifest in this directory is canonical for the corrected
-checkpoint and records both the original and corrected hashes.
+bytes. The correction manifest in this directory is canonical for the `bc80c8c`
+correction checkpoint and records both the original and corrected hashes for
+that checkpoint.
+
+F-04-R1 changes two documents that the `bc80c8c` manifest indexed. That
+manifest remains historical evidence of the `bc80c8c` checkpoint; it is not
+claimed to verify the corrected bytes. `f04-r1-addendum.json` records the
+original Git blob/SHA-256, the corrected SHA-256, the source hashes and the
+comparison bounds for the corrected checkpoint. The other 27 artifacts remain
+unchanged and still verify against `bc80c8c`. Copies of the two corrected
+documents inside `backup-corrected.zip` are superseded for those paths; the
+repository bytes and the addendum are authoritative.
 
 Do not silently update an original manifest to match a corrected report. Do not
 claim that an original manifest verifies revised bytes.
@@ -63,10 +74,11 @@ claim that an original manifest verifies revised bytes.
 | `recalculate_consumer_absence.py` | Small read-only checker for the F-01 values |
 | `broker-restart-measurement-errata.md` | F-02 measurement-boundary errata |
 | `fixture-hash-provenance.md` | F-03 LF/CRLF fixture-hash explanation |
-| `sensitivity-precision-audit.md` | F-04 exact-vs-rounded comparison |
+| `sensitivity-precision-audit.md` | F-04/F-04-R1 precision and source audit |
 | `backup-scope-correction.md` | F-05 measured backup scope and archive policy |
 | `supplement-README.md` | Overlay-supplement README included in `backup-corrected.zip` |
-| `evidence-manifest.json` | Canonical manifest for the corrected checkpoint |
+| `f04-r1-addendum.json` | F-04-R1 original/corrected hashes, source hashes, comparison bounds and manifest scope |
+| `evidence-manifest.json` | Manifest for the `bc80c8c` correction checkpoint; historical for the F-04-R1 paths |
 
 Corrected authored reports:
 
@@ -101,10 +113,14 @@ service capacity and recovery prediction are `NOT_MEASURED`. F-02 labels the
 0.737 s broker-restart drain as a first-zero poll, the 14.429 s outage as
 post-stop-to-API-ready excluding the 1.707 s stop command, and the raw
 `redeliverGetDelta=0` as reset-invalid. F-03 identifies the W13/W16 embedded-hash
-difference as LF-vs-CRLF canonicalization, not a driver-data change. F-04 records
-8 exact primary comparison rows and 4 uncapped rows within historical rounded
-precision. F-05 replaces the unsupported 90 MB claim with measured worktree and
-archive sizes.
+difference as LF-vs-CRLF canonicalization, not a driver-data change. F-04
+records that the 8 primary rows are equal at the published 4-decimal
+precision, that the 4 uncapped non-timing rows reproduce the original W13
+summary at that same published precision, and that the rounded-derived W13
+reconstruction has small quantified differences consistent with the actual
+per-run precision (attempts 2 decimals, distance 1 decimal, success
+4 decimals). F-05 replaces the unsupported 90 MB claim with measured worktree
+and archive sizes.
 
 ## 6. Verification
 
@@ -113,18 +129,23 @@ python evidence/member-b/w14-w16-review-correction/recalculate_consumer_absence.
 python - <<'PY'
 import json, hashlib, pathlib
 root = pathlib.Path('evidence/member-b')
-m = json.loads((root/'w14-w16-review-correction/evidence-manifest.json').read_text())
-for a in m['artifacts']:
-    b = (root/a['path']).read_bytes()
-    assert len(b) == a['bytes'] and hashlib.sha256(b).hexdigest() == a['sha256'], a['path']
-print('correction manifest OK', len(m['artifacts']))
+ledger = json.loads((root/'w14-w16-review-correction/f04-r1-addendum.json').read_text())
+for item in ledger['corrected_files']:
+    b = (root/item['path']).read_bytes()
+    assert len(b) == item['corrected_bytes'], item['path']
+    assert hashlib.sha256(b).hexdigest() == item['corrected_sha256'], item['path']
+    print('F-04-R1 OK', item['path'], hashlib.sha256(b).hexdigest())
 PY
 ```
 
-The original W14/W15/W16 manifests still verify the original checkpoint only.
-The corrected archive `../w16-final/backup/backup-corrected.zip` is separate from
-the preserved original `backup.zip`; its hash is recorded in the correction
-manifest. It is portable, not a full offline historical archive.
+The `bc80c8c` correction manifest remains historical evidence for that
+checkpoint; it does not verify the two F-04-R1 corrected files. All other 27
+artifacts from that manifest remain unchanged and still verify. The original
+W14/W15/W16 manifests still verify the original checkpoint only. The corrected
+archive `../w16-final/backup/backup-corrected.zip` is separate from the
+preserved original `backup.zip`; its hash is recorded in the `bc80c8c`
+correction manifest. Its copies of the two F-04-R1 documents are superseded for
+those paths. It is portable, not a full offline historical archive.
 
 ## 7. Bounded conclusions
 
@@ -134,3 +155,21 @@ manifest. It is portable, not a full offline historical archive.
 - No three-node quorum, physical-device, human or team-release claim is made.
 - C 3-node quorum, A/D reviews, team release commit/tag, human drill and
   physical E2E remain external and pending.
+
+## 8. F-04-R1 precision/source addendum
+
+F-04-R1 corrects [sensitivity-precision-audit.md](sensitivity-precision-audit.md)
+and this README; the changes are documentation only.
+
+- Historical per-run precision: success 4 decimals; attempts 2 decimals;
+  mean final distance 1 decimal (0.1 m; mean rounding bound 0.05 m).
+- The original W13 `comparison-summary.csv` uncapped non-timing means are
+  reproduced by W16 at the published 4-decimal precision for all four sizes.
+- The rounded-derived `corrected-uncapped-statistics.csv` differs by at most
+  0.0033 attempts, 0.0353 m mean distance and 0.0000333 success, within the
+  actual per-run bounds.
+- `f04-r1-addendum.json` records the original/corrected hashes and source
+  hashes. The `bc80c8c` correction manifest remains bound to `bc80c8c`; the
+  original W14/W15/W16 manifests remain bound to their original checkpoints.
+- The copies of these two files inside `backup-corrected.zip` are superseded;
+  the archive itself and its SHA-256 are preserved.
