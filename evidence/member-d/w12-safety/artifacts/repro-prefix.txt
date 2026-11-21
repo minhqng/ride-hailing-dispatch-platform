@@ -1,0 +1,54 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/<USER_HOME>/.gradle/wrapper/dists/gradle-9.6.0-bin/42k10rwplmzkhuboz9kdazi7s/gradle-9.6.0/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Reusing configuration cache.
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :presentation:preBuild UP-TO-DATE
+> Task :presentation:preDebugBuild UP-TO-DATE
+> Task :presentation:generateDebugResources UP-TO-DATE
+> Task :domain:processResources NO-SOURCE
+> Task :presentation:processDebugNavigationResources UP-TO-DATE
+> Task :presentation:preDebugUnitTestBuild UP-TO-DATE
+> Task :presentation:javaPreCompileDebug UP-TO-DATE
+> Task :presentation:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :presentation:packageDebugResources UP-TO-DATE
+> Task :domain:compileKotlin UP-TO-DATE
+> Task :presentation:parseDebugLocalResources UP-TO-DATE
+> Task :domain:compileJava NO-SOURCE
+> Task :domain:classes UP-TO-DATE
+> Task :presentation:generateDebugRFile UP-TO-DATE
+> Task :domain:jar UP-TO-DATE
+> Task :presentation:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :presentation:compileDebugKotlin UP-TO-DATE
+> Task :presentation:compileDebugJavaWithJavac NO-SOURCE
+> Task :presentation:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :presentation:processDebugJavaRes UP-TO-DATE
+> Task :presentation:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :presentation:compileDebugUnitTestKotlin
+> Task :presentation:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :presentation:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :presentation:testDebugUnitTest FAILED
+
+DriverTripViewModelTest > verified pickup state is invalidated when the same Driver receives a different reservation (D-W12-07, RHI-029) FAILED
+    java.lang.AssertionError at DriverTripViewModelTest.kt:1137
+
+DriverTripViewModelTest > verified pickup state is invalidated when a newer matching round supersedes the challenge (D-W12-06, D-W12-07, RHI-030) FAILED
+    java.lang.AssertionError at DriverTripViewModelTest.kt:1167
+
+38 tests completed, 2 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':presentation:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///<WORKTREE>/android/presentation/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 3s
+17 actionable tasks: 2 executed, 15 up-to-date
+Configuration cache entry reused.

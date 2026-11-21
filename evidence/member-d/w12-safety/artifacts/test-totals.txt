@@ -1,0 +1,102 @@
+Per-class test totals regenerated from original Gradle JUnit XML result files.
+Class names taken from parsed <testsuite name> attributes (NOT from filenames).
+Counts taken from parsed tests/failures/errors attributes.
+Regenerated 2026-11-18 (evidence-integrity repair, MEDIUM-02): the previous
+derivation used TEST-*.xml filenames; one Gradle-written filename contains a
+corrupted token (TEST-dev.rideha-VT79NN9Q46DOC...NotificationProposedPayloadCompatibilityTest.xml)
+while its internal testsuite name/classname attributes are correct. All other
+per-class counts are unchanged; aggregate confirmed 675 tests, 0 failures, 0 errors.
+
+== domain ==
+dev.ridehailing.mobile.domain.auth.SessionStateTest tests=2 failures=0 errors=0
+dev.ridehailing.mobile.domain.driver.DriverPlatformStateTest tests=3 failures=0 errors=0
+dev.ridehailing.mobile.domain.driver.DriverStateTest tests=5 failures=0 errors=0
+dev.ridehailing.mobile.domain.driver.offer.DriverOfferRefTest tests=3 failures=0 errors=0
+dev.ridehailing.mobile.domain.error.AppErrorTest tests=7 failures=0 errors=0
+dev.ridehailing.mobile.domain.foundation.FoundationTest tests=1 failures=0 errors=0
+dev.ridehailing.mobile.domain.location.LocationSampleTest tests=7 failures=0 errors=0
+dev.ridehailing.mobile.domain.location.LocationUploadStateTest tests=2 failures=0 errors=0
+dev.ridehailing.mobile.domain.map.GeoPointTest tests=4 failures=0 errors=0
+dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest tests=15 failures=0 errors=0
+dev.ridehailing.mobile.domain.trip.TripLifecycleDomainTest tests=4 failures=0 errors=0
+dev.ridehailing.mobile.domain.trip.TripStartGuardTest tests=8 failures=0 errors=0
+MODULE TOTAL: tests=61 failures+errors=0
+
+== app ==
+dev.ridehailing.mobile.AppContainerWiringTest tests=16 failures=0 errors=0
+dev.ridehailing.mobile.navigation.ForegroundTrackingActionTest tests=3 failures=0 errors=0
+dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest tests=9 failures=0 errors=0
+MODULE TOTAL: tests=28 failures+errors=0
+
+== data ==
+dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest tests=7 failures=0 errors=0
+dev.ridehailing.mobile.data.auth.DefaultSessionProviderTest tests=1 failures=0 errors=0
+dev.ridehailing.mobile.data.driver.FixtureDriverRepositoryTest tests=5 failures=0 errors=0
+dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepositoryTest tests=4 failures=0 errors=0
+dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepositoryTest tests=2 failures=0 errors=0
+dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest tests=19 failures=0 errors=0
+dev.ridehailing.mobile.data.driver.RealDriverRepositoryTest tests=6 failures=0 errors=0
+dev.ridehailing.mobile.data.driver.UnavailableDriverRepositoryTest tests=3 failures=0 errors=0
+dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest tests=14 failures=0 errors=0
+dev.ridehailing.mobile.data.location.AndroidLocationServicesCheckerTest tests=1 failures=0 errors=0
+dev.ridehailing.mobile.data.location.AndroidLocationSourceTest tests=11 failures=0 errors=0
+dev.ridehailing.mobile.data.location.BoundedLocationBufferTest tests=8 failures=0 errors=0
+dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest tests=23 failures=0 errors=0
+dev.ridehailing.mobile.data.location.FixtureDriverLocationUploaderTest tests=2 failures=0 errors=0
+dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest tests=10 failures=0 errors=0
+dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploaderTest tests=2 failures=0 errors=0
+dev.ridehailing.mobile.data.remote.client.HttpConfigurationTest tests=3 failures=0 errors=0
+dev.ridehailing.mobile.data.remote.interceptor.CorrelationInterceptorTest tests=2 failures=0 errors=0
+dev.ridehailing.mobile.data.remote.interceptor.CredentialInterceptorTest tests=2 failures=0 errors=0
+dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest tests=11 failures=0 errors=0
+dev.ridehailing.mobile.data.remote.mapper.TripSnapshotDtoMappingTest tests=5 failures=0 errors=0
+dev.ridehailing.mobile.data.trip.CrossTeamContractSmokeTest tests=6 failures=0 errors=0
+dev.ridehailing.mobile.data.trip.FixtureTripRepositoryCreateRideTest tests=1 failures=0 errors=0
+dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest tests=10 failures=0 errors=0
+dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest tests=17 failures=0 errors=0
+dev.ridehailing.mobile.data.trip.RealTripRepositoryTest tests=8 failures=0 errors=0
+dev.ridehailing.mobile.data.trip.RealTripRepositoryTripReadTest tests=4 failures=0 errors=0
+dev.ridehailing.mobile.data.trip.W05ContractSmokeTest tests=3 failures=0 errors=0
+MODULE TOTAL: tests=190 failures+errors=0
+
+== presentation ==
+dev.ridehailing.mobile.presentation.platform.notification.NotificationProposedPayloadCompatibilityTest tests=4 failures=0 errors=0
+dev.ridehailing.mobile.presentation.auth.AuthViewModelTest tests=6 failures=0 errors=0
+dev.ridehailing.mobile.presentation.designsystem.tokens.SpacingTest tests=1 failures=0 errors=0
+dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest tests=33 failures=0 errors=0
+dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest tests=66 failures=0 errors=0
+dev.ridehailing.mobile.presentation.driver.DriverTrackingActivityRecreationTest tests=5 failures=0 errors=0
+dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest tests=7 failures=0 errors=0
+dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest tests=10 failures=0 errors=0
+dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest tests=13 failures=0 errors=0
+dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelFactoryTest tests=2 failures=0 errors=0
+dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest tests=12 failures=0 errors=0
+dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest tests=39 failures=0 errors=0
+dev.ridehailing.mobile.presentation.integration.RiderDriverViewModelLifecycleConvergenceTest tests=2 failures=0 errors=0
+dev.ridehailing.mobile.presentation.navigation.DriverOfferNavigationWiringTest tests=1 failures=0 errors=0
+dev.ridehailing.mobile.presentation.navigation.NavDestinationsTest tests=1 failures=0 errors=0
+dev.ridehailing.mobile.presentation.navigation.NavRoutesTest tests=3 failures=0 errors=0
+dev.ridehailing.mobile.presentation.navigation.RootDestinationResolverTest tests=3 failures=0 errors=0
+dev.ridehailing.mobile.presentation.platform.notification.NotificationAbsenceRecoveryTest tests=1 failures=0 errors=0
+dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest tests=25 failures=0 errors=0
+dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest tests=11 failures=0 errors=0
+dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest tests=8 failures=0 errors=0
+dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingBridgeTest tests=6 failures=0 errors=0
+dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest tests=7 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest tests=18 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest tests=7 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest tests=16 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelFactoryTest tests=3 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest tests=15 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.booking.RiderDriverIntegrationGlueTest tests=1 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryMapperTest tests=5 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest tests=13 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.home.RiderHomeFactoryTest tests=5 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.RiderHomeLogoutTest tests=5 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest tests=10 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest tests=7 failures=0 errors=0
+dev.ridehailing.mobile.presentation.rider.RiderHomeViewModelTest tests=4 failures=0 errors=0
+dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest tests=21 failures=0 errors=0
+MODULE TOTAL: tests=396 failures+errors=0
+
+GRAND TOTAL: tests=675 failures=0 errors=0

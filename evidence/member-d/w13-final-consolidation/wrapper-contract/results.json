@@ -1,0 +1,407 @@
+﻿[
+    {
+        "Name":  "SMOKE",
+        "Expected":  "devices/start/state/logcat/pidof coherent",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  0,
+        "Seconds":  2.15,
+        "Detail":  ""
+    },
+    {
+        "Name":  "PID_FOUND",
+        "Expected":  "PID_FOUND / RUNNING",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.92,
+        "Detail":  ""
+    },
+    {
+        "Name":  "PID_NOT_FOUND",
+        "Expected":  "PID_NOT_FOUND / NOT_RUNNING; healthy transport",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  1.28,
+        "Detail":  ""
+    },
+    {
+        "Name":  "ADB_OFFLINE",
+        "Expected":  "ADB_ERROR",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.6,
+        "Detail":  ""
+    },
+    {
+        "Name":  "UNEXPECTED_EXIT",
+        "Expected":  "ADB_ERROR; pidof exit 42",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.93,
+        "Detail":  ""
+    },
+    {
+        "Name":  "MALFORMED_PID",
+        "Expected":  "MALFORMED_OUTPUT",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.92,
+        "Detail":  ""
+    },
+    {
+        "Name":  "EMPTY_EXIT_ZERO",
+        "Expected":  "MALFORMED_OUTPUT",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.89,
+        "Detail":  ""
+    },
+    {
+        "Name":  "PID_STDERR",
+        "Expected":  "ADB_ERROR despite exit 0 / numeric stdout",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.95,
+        "Detail":  ""
+    },
+    {
+        "Name":  "COMMAND_TIMEOUT",
+        "Expected":  "TIMED_OUT, unusable exit, terminated",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  1,
+        "Seconds":  1.46,
+        "Detail":  ""
+    },
+    {
+        "Name":  "PID_TIMEOUT",
+        "Expected":  "COMMAND_TIMEOUT; never process absence",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  1.85,
+        "Detail":  ""
+    },
+    {
+        "Name":  "INHERITED_PIPE",
+        "Expected":  "completed child; incomplete stdout/stderr; unusable result",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  0,
+        "Seconds":  0.7,
+        "Detail":  ""
+    },
+    {
+        "Name":  "LOGCAT_DELAYED",
+        "Expected":  "only third valid read satisfies launch=1",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  2.65,
+        "Detail":  ""
+    },
+    {
+        "Name":  "LOGCAT_EMPTY",
+        "Expected":  "poll deadline; no false launch",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  2.57,
+        "Detail":  ""
+    },
+    {
+        "Name":  "LOGCAT_TIMEOUT",
+        "Expected":  "COMMAND_TIMEOUT",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  1.46,
+        "Detail":  ""
+    },
+    {
+        "Name":  "ARGUMENT_SPACE",
+        "Expected":  "pull local path with spaces remains one argv element",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.84,
+        "Detail":  ""
+    },
+    {
+        "Name":  "INSTALL_SERIAL",
+        "Expected":  "install scoped to selected serial; APK path one argument",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.63,
+        "Detail":  ""
+    },
+    {
+        "Name":  "HAPPY",
+        "Expected":  "harness exit 0, process restart and cleanup PASS",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  0,
+        "Seconds":  34.79,
+        "Detail":  ""
+    },
+    {
+        "Name":  "MULTI_AMBIGUOUS",
+        "Expected":  "harness exit 1, no device-side call",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  1,
+        "Seconds":  1.08,
+        "Detail":  ""
+    },
+    {
+        "Name":  "MULTI_SELECTED",
+        "Expected":  "harness exit 0, every operation on selected serial",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  0,
+        "Seconds":  40.25,
+        "Detail":  ""
+    },
+    {
+        "Name":  "RESTORE_ZERO",
+        "Expected":  "harness exit 0; exact original 0 read back",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  0,
+        "Seconds":  38.57,
+        "Detail":  ""
+    },
+    {
+        "Name":  "RESTORE_ONE",
+        "Expected":  "harness exit 0; existing 1 never mutated",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  0,
+        "Seconds":  36.14,
+        "Detail":  ""
+    },
+    {
+        "Name":  "CLEANUP_FAILURE",
+        "Expected":  "harness exit 2; explicit cleanup FAIL",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  2,
+        "Seconds":  42.64,
+        "Detail":  ""
+    },
+    {
+        "Name":  "RESTORE_FAILURE",
+        "Expected":  "harness exit 2; restore command fails",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  2,
+        "Seconds":  37.78,
+        "Detail":  ""
+    },
+    {
+        "Name":  "RESTORE_MISMATCH",
+        "Expected":  "harness exit 2; successful command, wrong readback",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  2,
+        "Seconds":  37.58,
+        "Detail":  ""
+    },
+    {
+        "Name":  "SETUP_WRITE_ERROR",
+        "Expected":  "harness exit 1; restoration runs after uncertain setup write",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  1,
+        "Seconds":  4.31,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_ABSENT_BODY",
+        "Expected":  "valid empty-services body verifies absence",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.06,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_PRESENT_BODY",
+        "Expected":  "target location ServiceRecord is FGS_PRESENT",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.04,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_UNRELATED_PROCESSRECORD",
+        "Expected":  "unrelated ProcessRecord line never proves a location FGS",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.04,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_DUMPSYS_OFFLINE",
+        "Expected":  "offline transport on dumpsys is ADB_ERROR, never absence",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.46,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_DUMPSYS_EXIT_NONZERO",
+        "Expected":  "nonzero dumpsys exit is ADB_ERROR with the code visible",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.42,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_DUMPSYS_TIMEOUT",
+        "Expected":  "wedged dumpsys is COMMAND_TIMEOUT, never absence",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  1.69,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_DUMPSYS_INCOMPLETE",
+        "Expected":  "inherited pipe holding the stream is INCOMPLETE_OUTPUT",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.65,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_DUMPSYS_MALFORMED_EMPTY",
+        "Expected":  "exit 0 with empty body is MALFORMED_OUTPUT, never absence",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.6,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_DUMPSYS_MALFORMED_PAYLOAD",
+        "Expected":  "exit 0 without the services header is MALFORMED_OUTPUT",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.5,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_DUMPSYS_HEADERONLY_TRUNCATED",
+        "Expected":  "header-only body after truncation is MALFORMED_OUTPUT, never absence",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.54,
+        "Detail":  ""
+    },
+    {
+        "Name":  "DRIVER_FGS_MULTI_SELECTED",
+        "Expected":  "full driver harness incl. dumpsys scoped to the selected serial",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  0,
+        "Seconds":  41.81,
+        "Detail":  ""
+    },
+    {
+        "Name":  "DRIVER_FGS_PRESENT_FAILS",
+        "Expected":  "observed location FGS fails the driver gate, cleanup still runs",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  1,
+        "Seconds":  39.27,
+        "Detail":  ""
+    },
+    {
+        "Name":  "DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS",
+        "Expected":  "wedged dumpsys fails the driver gate as COMMAND_TIMEOUT",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  1,
+        "Seconds":  58.65,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_FOREGROUND_FACTS_PRESENT",
+        "Expected":  "target ServiceRecord block confirms foreground + location type",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.07,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_FOREGROUND_FACTS_NON_FOREGROUND",
+        "Expected":  "ServiceRecord without isForeground=true never confirms legality",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.07,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_FOREGROUND_FACTS_WRONG_TYPE",
+        "Expected":  "non-location FGS type never confirms legality",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.07,
+        "Detail":  ""
+    },
+    {
+        "Name":  "FGS_FOREGROUND_FACTS_HEADERLESS",
+        "Expected":  "headerless payload never confirms legality",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  null,
+        "Seconds":  0.05,
+        "Detail":  ""
+    },
+    {
+        "Name":  "DRIVER_ACTIVE_FGS_MULTI_SELECTED",
+        "Expected":  "active-FGS harness: pre-kill presence, post-kill absence, selected serial",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  0,
+        "Seconds":  52.34,
+        "Detail":  ""
+    },
+    {
+        "Name":  "DRIVER_ACTIVE_FGS_NO_PREKILL_FGS",
+        "Expected":  "harness fails honestly when no FGS is observed before the kill",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  1,
+        "Seconds":  42.34,
+        "Detail":  ""
+    },
+    {
+        "Name":  "DRIVER_ACTIVE_FGS_GHOST_POSTKILL",
+        "Expected":  "post-kill ghost FGS fails the gate as FGS_PRESENT",
+        "Result":  "PASS",
+        "TestExit":  0,
+        "ObservedCommandExit":  1,
+        "Seconds":  67.59,
+        "Detail":  ""
+    }
+]

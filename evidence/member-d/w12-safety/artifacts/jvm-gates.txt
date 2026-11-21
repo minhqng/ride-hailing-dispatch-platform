@@ -1,0 +1,389 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/<USER_HOME>/.gradle/wrapper/dists/gradle-9.6.0-bin/42k10rwplmzkhuboz9kdazi7s/gradle-9.6.0/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Calculating task graph as no cached configuration is available for tasks: :domain:test :app:testDebugUnitTest :data:testDebugUnitTest :presentation:testDebugUnitTest lint :app:assembleDebug :app:assembleRelease :presentation:assembleDebugAndroidTest
+> Task :presentation:preBuild UP-TO-DATE
+> Task :presentation:generateDebugAssets UP-TO-DATE
+> Task :presentation:preDebugBuild UP-TO-DATE
+> Task :data:preBuild UP-TO-DATE
+> Task :data:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :data:generateDebugAssets UP-TO-DATE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :presentation:preDebugUnitTestBuild UP-TO-DATE
+> Task :presentation:generateReleaseAssets UP-TO-DATE
+> Task :presentation:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :data:generateReleaseAssets UP-TO-DATE
+> Task :presentation:generateDebugResources UP-TO-DATE
+> Task :presentation:javaPreCompileDebug UP-TO-DATE
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :presentation:processDebugNavigationResources UP-TO-DATE
+> Task :presentation:packageDebugResources UP-TO-DATE
+> Task :domain:processResources NO-SOURCE
+> Task :domain:processTestResources NO-SOURCE
+> Task :presentation:parseDebugLocalResources UP-TO-DATE
+> Task :domain:compileKotlin UP-TO-DATE
+> Task :presentation:prepareLintJarForPublish
+> Task :presentation:generateDebugRFile UP-TO-DATE
+> Task :data:prepareLintJarForPublish
+> Task :data:processDebugNavigationResources FROM-CACHE
+> Task :presentation:writeDebugAarMetadata
+> Task :data:writeDebugAarMetadata
+> Task :domain:compileJava NO-SOURCE
+> Task :domain:classes UP-TO-DATE
+> Task :data:javaPreCompileDebug FROM-CACHE
+> Task :app:generateDebugResources FROM-CACHE
+> Task :app:extractDeepLinksDebug FROM-CACHE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :data:preDebugUnitTestBuild UP-TO-DATE
+> Task :domain:jar UP-TO-DATE
+> Task :data:extractDeepLinksDebug FROM-CACHE
+> Task :app:mapDebugSourceSetPaths
+> Task :presentation:generateDebugUnitTestStubRFile UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests
+> Task :presentation:mapDebugSourceSetPaths
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :data:mapDebugSourceSetPaths
+> Task :data:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :presentation:extractDeepLinksDebug FROM-CACHE
+> Task :data:generateDebugResources FROM-CACHE
+> Task :presentation:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :presentation:prepareDebugArtProfile
+> Task :presentation:mergeDebugAssets
+> Task :presentation:extractDeepLinksForAarDebug FROM-CACHE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :presentation:compileDebugLibraryResources FROM-CACHE
+> Task :data:extractDeepLinksForAarDebug FROM-CACHE
+> Task :presentation:writeDebugLintModelMetadata
+> Task :data:prepareDebugArtProfile
+> Task :data:writeDebugLintModelMetadata
+> Task :data:preDebugAndroidTestBuild UP-TO-DATE
+> Task :presentation:preDebugAndroidTestBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :data:processDebugManifest FROM-CACHE
+> Task :data:extractProguardFiles
+> Task :presentation:extractProguardFiles
+> Task :data:mergeDebugAssets
+> Task :app:extractProguardFiles
+> Task :app:generateDebugGlobalSynthetics FROM-CACHE
+> Task :data:packageDebugResources FROM-CACHE
+> Task :app:desugarDebugFileDependencies FROM-CACHE
+> Task :app:mergeDebugJniLibFolders
+> Task :app:packageDebugResources FROM-CACHE
+> Task :data:checkDebugAarMetadata
+> Task :presentation:mergeDebugJniLibFolders
+> Task :presentation:mergeDebugNativeLibs NO-SOURCE
+> Task :data:mergeDebugJniLibFolders
+> Task :presentation:copyDebugJniLibsProjectOnly
+> Task :data:mergeDebugNativeLibs NO-SOURCE
+> Task :data:copyDebugJniLibsProjectOnly
+> Task :app:validateSigningDebug
+> Task :presentation:checkDebugAarMetadata
+> Task :app:writeDebugAppMetadata
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:checkDebugAarMetadata
+> Task :data:preReleaseBuild UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions
+> Task :presentation:preReleaseBuild UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:mergeReleaseJniLibFolders
+> Task :data:mergeReleaseJniLibFolders
+> Task :data:mergeReleaseNativeLibs NO-SOURCE
+> Task :data:copyReleaseJniLibsProjectOnly
+> Task :presentation:mergeReleaseJniLibFolders
+> Task :presentation:mergeReleaseNativeLibs NO-SOURCE
+> Task :presentation:copyReleaseJniLibsProjectOnly
+> Task :domain:compileTestKotlin FROM-CACHE
+> Task :presentation:processDebugManifest
+> Task :presentation:processReleaseNavigationResources FROM-CACHE
+> Task :presentation:generateReleaseResources FROM-CACHE
+> Task :domain:compileTestJava NO-SOURCE
+> Task :app:processDebugNavigationResources FROM-CACHE
+> Task :domain:testClasses UP-TO-DATE
+> Task :data:compileDebugLibraryResources FROM-CACHE
+> Task :app:compressDebugAssets FROM-CACHE
+> Task :presentation:javaPreCompileRelease FROM-CACHE
+> Task :data:parseDebugLocalResources FROM-CACHE
+> Task :data:processReleaseNavigationResources FROM-CACHE
+> Task :data:generateReleaseResources FROM-CACHE
+> Task :app:parseDebugLocalResources FROM-CACHE
+> Task :app:compileDebugNavigationResources FROM-CACHE
+> Task :app:generateReleaseResources FROM-CACHE
+> Task :data:javaPreCompileRelease FROM-CACHE
+> Task :presentation:packageReleaseResources FROM-CACHE
+> Task :app:processReleaseNavigationResources FROM-CACHE
+> Task :presentation:parseReleaseLocalResources FROM-CACHE
+> Task :app:generateDebugRFile FROM-CACHE
+> Task :data:prepareReleaseArtProfile
+> Task :data:packageReleaseResources FROM-CACHE
+> Task :data:generateDebugRFile FROM-CACHE
+> Task :presentation:prepareReleaseArtProfile
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :domain:test FROM-CACHE
+> Task :data:parseReleaseLocalResources FROM-CACHE
+> Task :app:packageReleaseResources FROM-CACHE
+> Task :presentation:generateReleaseRFile FROM-CACHE
+> Task :app:parseReleaseLocalResources FROM-CACHE
+> Task :data:generateDebugUnitTestStubRFile FROM-CACHE
+> Task :data:writeReleaseAarMetadata
+> Task :data:generateReleaseRFile FROM-CACHE
+> Task :app:checkReleaseDuplicateClasses
+> Task :presentation:writeReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:mergeDebugNativeLibs
+> Task :app:checkDebugDuplicateClasses
+> Task :app:compileReleaseNavigationResources FROM-CACHE
+> Task :app:mergeReleaseNativeLibs
+> Task :app:generateReleaseRFile FROM-CACHE
+> Task :app:checkReleaseAarMetadata
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :presentation:extractDeepLinksRelease FROM-CACHE
+> Task :data:extractDeepLinksRelease FROM-CACHE
+> Task :app:stripDebugDebugSymbols
+> Task :data:mapReleaseSourceSetPaths
+> Task :presentation:mapReleaseSourceSetPaths
+> Task :data:processReleaseManifest FROM-CACHE
+> Task :app:mergeReleaseStartupProfile
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :presentation:compileReleaseLibraryResources FROM-CACHE
+> Task :data:compileReleaseLibraryResources FROM-CACHE
+> Task :app:extractReleaseVersionControlInfo
+> Task :presentation:processReleaseManifest FROM-CACHE
+> Task :app:extractReleaseNativeSymbolTables FROM-CACHE
+> Task :data:mergeReleaseAssets
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :presentation:mergeReleaseAssets
+> Task :presentation:extractDeepLinksForAarRelease FROM-CACHE
+> Task :app:mergeReleaseAssets
+> Task :app:mergeReleaseArtProfile
+> Task :data:extractDeepLinksForAarRelease FROM-CACHE
+> Task :data:checkReleaseAarMetadata
+> Task :presentation:checkReleaseAarMetadata
+> Task :app:compressReleaseAssets FROM-CACHE
+> Task :presentation:writeReleaseLintModelMetadata
+> Task :data:writeReleaseLintModelMetadata
+> Task :app:writeReleaseAppMetadata
+> Task :app:processReleaseMainManifest FROM-CACHE
+> Task :app:writeReleaseSigningConfigVersions
+> Task :presentation:processDebugAndroidTestNavigationResources FROM-CACHE
+> Task :presentation:javaPreCompileDebugAndroidTest FROM-CACHE
+> Task :presentation:generateDebugAndroidTestResources FROM-CACHE
+> Task :app:processReleaseManifest FROM-CACHE
+> Task :app:processReleaseManifestForPackage FROM-CACHE
+> Task :presentation:packageDebugAndroidTestResources FROM-CACHE
+> Task :presentation:parseDebugAndroidTestLocalResources FROM-CACHE
+> Task :presentation:generateDebugAndroidTestGlobalSynthetics FROM-CACHE
+> Task :presentation:generateDebugAndroidTestRFile FROM-CACHE
+> Task :presentation:mergeDebugAndroidTestAssets
+> Task :presentation:compressDebugAndroidTestAssets FROM-CACHE
+> Task :presentation:desugarDebugAndroidTestFileDependencies FROM-CACHE
+> Task :presentation:mapDebugAndroidTestSourceSetPaths
+> Task :app:collectReleaseDependencies
+> Task :presentation:compileDebugAndroidTestNavigationResources FROM-CACHE
+> Task :presentation:checkDebugAndroidTestAarMetadata
+> Task :presentation:checkDebugAndroidTestDuplicateClasses
+> Task :app:sdkReleaseDependencyData
+> Task :presentation:mergeDebugAndroidTestJniLibFolders
+> Task :app:mergeDebugResources FROM-CACHE
+> Task :presentation:validateSigningDebugAndroidTest
+> Task :presentation:writeDebugAndroidTestSigningConfigVersions
+> Task :presentation:mergeDebugAndroidTestNativeLibs
+
+> Task :presentation:stripDebugAndroidTestDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+
+> Task :presentation:mergeDebugAndroidTestManifest
+> Task :presentation:processDebugAndroidTestManifest
+> Task :data:compileReleaseKotlin FROM-CACHE
+> Task :data:compileReleaseJavaWithJavac NO-SOURCE
+> Task :data:mergeReleaseGeneratedProguardFiles
+> Task :data:compileDebugKotlin FROM-CACHE
+> Task :data:compileDebugJavaWithJavac NO-SOURCE
+> Task :data:exportReleaseConsumerProguardFiles
+> Task :data:bundleLibRuntimeToJarRelease
+> Task :data:bundleLibCompileToJarRelease
+> Task :data:mergeDebugGeneratedProguardFiles
+> Task :data:processReleaseJavaRes
+> Task :data:mergeDebugConsumerProguardFiles
+> Task :data:bundleLibCompileToJarDebug
+> Task :data:bundleLibRuntimeToJarDebug
+> Task :data:processDebugJavaRes
+> Task :data:mergeDebugJavaResource
+> Task :data:createFullJarDebug
+> Task :presentation:mergeDebugAndroidTestResources FROM-CACHE
+> Task :data:createFullJarRelease
+> Task :app:mergeReleaseResources FROM-CACHE
+> Task :app:processDebugMainManifest
+> Task :app:mergeExtDexDebug FROM-CACHE
+> Task :data:mergeReleaseConsumerProguardFiles
+> Task :data:extractDebugAnnotations FROM-CACHE
+> Task :data:mergeReleaseJavaResource
+> Task :app:processReleaseResources FROM-CACHE
+> Task :data:compileDebugUnitTestKotlin FROM-CACHE
+> Task :data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :data:processDebugUnitTestJavaRes
+> Task :data:bundleLibRuntimeToDirDebug
+> Task :presentation:mergeExtDexDebugAndroidTest FROM-CACHE
+> Task :app:processDebugManifest
+> Task :data:syncDebugLibJars FROM-CACHE
+> Task :presentation:extractReleaseAnnotations
+> Task :presentation:extractDebugAnnotations
+> Task :data:extractReleaseAnnotations FROM-CACHE
+> Task :presentation:compileDebugKotlin
+> Task :presentation:compileDebugJavaWithJavac NO-SOURCE
+> Task :presentation:processDebugJavaRes UP-TO-DATE
+> Task :data:bundleDebugLocalLintAar
+> Task :presentation:mergeDebugGeneratedProguardFiles
+> Task :presentation:mergeDebugConsumerProguardFiles
+> Task :data:syncReleaseLibJars FROM-CACHE
+> Task :presentation:mergeDebugJavaResource
+> Task :presentation:bundleLibCompileToJarDebug
+> Task :presentation:bundleLibRuntimeToJarDebug
+> Task :data:testDebugUnitTest FROM-CACHE
+> Task :presentation:createFullJarDebug
+> Task :app:processDebugManifestForPackage
+> Task :presentation:processDebugAndroidTestResources
+> Task :app:processDebugResources
+> Task :presentation:syncDebugLibJars
+> Task :presentation:bundleDebugLocalLintAar
+> Task :presentation:compileDebugUnitTestKotlin
+> Task :presentation:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :presentation:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :data:generateDebugLintModel
+> Task :data:lintAnalyzeDebug FROM-CACHE
+> Task :data:lintAnalyzeDebugAndroidTest FROM-CACHE
+> Task :data:lintAnalyzeDebugUnitTest FROM-CACHE
+> Task :presentation:generateDebugUnitTestLintModel
+> Task :data:bundleReleaseLocalLintAar
+> Task :data:generateReleaseLintModel
+> Task :data:lintVitalAnalyzeRelease FROM-CACHE
+> Task :data:generateDebugLintReportModel
+> Task :data:generateReleaseLintVitalModel
+> Task :presentation:bundleLibRuntimeToDirDebug
+> Task :presentation:generateDebugLintModel
+> Task :data:generateDebugUnitTestLintModel
+> Task :data:generateDebugAndroidTestLintModel
+> Task :presentation:generateDebugLintReportModel
+> Task :presentation:generateDebugAndroidTestLintModel
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:generateDebugLintReportModel
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:dexBuilderDebug FROM-CACHE
+> Task :app:mergeProjectDexDebug FROM-CACHE
+
+> Task :presentation:compileDebugAndroidTestKotlin
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/auth/LoginScreenTest.kt:22:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/designsystem/ResilienceComponentsTest.kt:20:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/home/DriverHomeMutationOutcomeScreenTest.kt:31:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/home/DriverHomePermissionScreenTest.kt:31:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/trip/DriverTripScreenTest.kt:23:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/trip/PickupPinEntryRecreationTest.kt:30:19 'fun createEmptyComposeRule(effectContext: CoroutineContext = ...): ComposeTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createEmptyComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/trip/PickupPinEntryTest.kt:58:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/activetrip/RiderActiveTripScreenTest.kt:24:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/booking/RiderBookingScreenTest.kt:20:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/history/RiderTripHistoryScreenTest.kt:20:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/home/RiderHomeActivityRecreationTest.kt:35:19 'fun createEmptyComposeRule(effectContext: CoroutineContext = ...): ComposeTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createEmptyComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/home/RiderHomeLogoutEntryTest.kt:21:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/home/RiderHomeWindowResizeTest.kt:56:19 'fun createEmptyComposeRule(effectContext: CoroutineContext = ...): ComposeTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createEmptyComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+> Task :presentation:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :presentation:processDebugAndroidTestJavaRes
+> Task :app:mergeDebugJavaResource
+> Task :presentation:dexBuilderDebugAndroidTest
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :presentation:mergeProjectDexDebugAndroidTest
+> Task :presentation:mergeDebugAndroidTestJavaResource
+
+> Task :presentation:compileReleaseKotlin
+w: file:///<WORKTREE>/android/presentation/src/main/java/dev/ridehailing/mobile/presentation/driver/home/DriverHomeViewModel.kt:574:43 Condition is always 'true'.
+w: file:///<WORKTREE>/android/presentation/src/main/java/dev/ridehailing/mobile/presentation/rider/activetrip/RiderActiveTripViewModel.kt:112:82 Unnecessary non-null assertion (!!) on a non-null receiver of type 'RiderActiveTripUiState.Canonical'.
+
+> Task :presentation:mergeLibDexDebugAndroidTest
+> Task :app:mergeLibDexDebug
+> Task :presentation:compileReleaseJavaWithJavac NO-SOURCE
+> Task :presentation:mergeReleaseGeneratedProguardFiles
+> Task :presentation:exportReleaseConsumerProguardFiles
+> Task :presentation:mergeReleaseConsumerProguardFiles
+> Task :presentation:generateReleaseLintVitalModel
+> Task :presentation:generateReleaseLintModel
+> Task :presentation:processReleaseJavaRes
+> Task :presentation:mergeReleaseJavaResource
+> Task :presentation:bundleLibRuntimeToJarRelease
+> Task :presentation:bundleLibCompileToJarRelease
+> Task :presentation:createFullJarRelease
+> Task :presentation:packageDebugAndroidTest
+> Task :presentation:assembleDebugAndroidTest
+> Task :app:packageDebug
+> Task :app:assembleDebug
+> Task :presentation:createDebugAndroidTestApkListingFileRedirect
+> Task :app:createDebugApkListingFileRedirect
+> Task :presentation:syncReleaseLibJars
+> Task :presentation:bundleReleaseLocalLintAar
+> Task :presentation:lintAnalyzeDebug
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:generateReleaseLintVitalReportModel
+> Task :presentation:lintAnalyzeDebugAndroidTest
+> Task :presentation:testDebugUnitTest
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :app:expandReleaseArtProfileWildcards
+> Task :presentation:lintAnalyzeDebugUnitTest
+> Task :app:mergeReleaseJavaResource
+> Task :app:produceReleaseComposeMapping
+> Task :app:reportReleaseComposeMappingErrors
+> Task :app:testDebugUnitTest
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :data:lintReportDebug
+> Task :data:lintDebug
+> Task :data:lint
+> Task :presentation:lintVitalAnalyzeRelease
+> Task :app:minifyReleaseWithR8
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease SKIPPED
+> Task :app:lintVitalRelease SKIPPED
+
+> Task :presentation:lintReportDebug
+Wrote HTML report to file:///<WORKTREE>/android/presentation/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///<WORKTREE>/android/presentation/build/reports/lint-results-debug.sarif
+
+> Task :presentation:lintDebug
+> Task :presentation:lint
+> Task :app:lintAnalyzeDebug
+> Task :app:convertShrunkResourcesToBinaryRelease FROM-CACHE
+> Task :app:optimizeReleaseResources FROM-CACHE
+> Task :app:mergeReleaseComposeMapping
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:assembleRelease
+> Task :app:createReleaseApkListingFileRedirect
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///<WORKTREE>/android/app/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///<WORKTREE>/android/app/build/reports/lint-results-debug.sarif
+
+> Task :app:lintDebug
+> Task :app:lint
+
+[Incubating] Problems report is available at: file:///<WORKTREE>/android/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 2m 47s
+291 actionable tasks: 185 executed, 94 from cache, 12 up-to-date
+Configuration cache entry stored.

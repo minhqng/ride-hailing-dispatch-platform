@@ -55,6 +55,7 @@ class DriverTripViewModel(
     val uiState: StateFlow<DriverTripUiState> = _uiState.asStateFlow()
 
     private var currentPickupVerification: PickupVerificationState = PickupVerificationState.Unverified
+    private var verifiedAssignmentContext: VerifiedAssignmentContext? = null
     private var lastKnownSnapshot: TripSnapshot? = null
     private var isMutating: Boolean = false
     @Volatile private var sessionInvalidated = false
@@ -376,6 +377,11 @@ class DriverTripViewModel(
     @VisibleForTesting(otherwise = VisibleForTesting.NONE)
     fun setPickupVerificationForTesting(state: PickupVerificationState) {
         currentPickupVerification = state
+        verifiedAssignmentContext = if (state is PickupVerificationState.Verified) {
+            lastKnownSnapshot?.let { VerifiedAssignmentContext(it.reservationId, it.matchingRound) }
+        } else {
+            null
+        }
         val snapshot = lastKnownSnapshot
         if (snapshot != null) {
             mapSnapshotToUiState(snapshot)
@@ -436,6 +442,18 @@ class DriverTripViewModel(
     }
 
     private fun mapSnapshotToUiState(snapshot: TripSnapshot) {
+        // A verified challenge is bound to the assignment it verified; a new
+        // reservation or matching round supersedes it (RHI-029, RHI-030).
+        if (currentPickupVerification.isVerified) {
+            val context = verifiedAssignmentContext
+            if (context == null ||
+                context.reservationId != snapshot.reservationId ||
+                context.matchingRound != snapshot.matchingRound
+            ) {
+                currentPickupVerification = PickupVerificationState.Unverified
+                verifiedAssignmentContext = null
+            }
+        }
         val info = DriverTripUiState.ActiveDriverTripInfo.fromDomain(snapshot)
         when (snapshot.state) {
             "DRIVER_ACCEPTED" -> {
@@ -538,6 +556,11 @@ class DriverTripViewModel(
             trackingCoordinator?.stopTracking()
         }
     }
+
+    private data class VerifiedAssignmentContext(
+        val reservationId: String?,
+        val matchingRound: Int
+    )
 
     companion object {
         fun provideFactory(

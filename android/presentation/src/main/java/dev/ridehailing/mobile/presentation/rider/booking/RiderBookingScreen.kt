@@ -10,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +28,7 @@ import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
+import dev.ridehailing.mobile.presentation.map.RideMapReadiness
 
 /**
  * Rider Booking screen for the A-W04 CreateRide vertical (docs/05A §8.3 A-W04-M02).
@@ -65,23 +65,31 @@ fun RiderBookingScreen(
     )
 }
 
+/**
+ * Rider Booking screen for the A-W04 CreateRide vertical (docs/05A §8.3, A-W05).
+ * W14 map slice: the Editing state is the owner-approved Calm Mobility
+ * map-first booking form (real OpenFreeMap map), keeping the manual coordinate
+ * fallback and every canonical CreateRide state below untouched.
+ */
 @Composable
 fun RiderBookingScreenContent(
     uiState: RiderBookingUiState,
     onAction: (RiderBookingUiAction) -> Unit,
     onNavigateToTrip: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    mapReadinessOverride: RideMapReadiness? = null
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (uiState) {
             is RiderBookingUiState.Editing -> {
-                BookingForm(
+                MapFirstBookingForm(
                     input = uiState.input,
                     canSubmit = uiState.canSubmit,
                     onAction = onAction,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(contentPadding)
+                        .padding(contentPadding),
+                    mapReadinessOverride = mapReadinessOverride
                 )
             }
             is RiderBookingUiState.Submitting -> {
@@ -209,80 +217,6 @@ fun RiderBookingScreenContent(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun BookingForm(
-    input: RiderBookingInput,
-    canSubmit: Boolean,
-    onAction: (RiderBookingUiAction) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .padding(Spacing.large)
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top
-    ) {
-        BookingHeader()
-
-        StatusChip(
-            label = "Rider Booking",
-            style = StatusStyle.NEUTRAL,
-            modifier = Modifier.padding(bottom = Spacing.large)
-        )
-
-        OutlinedTextField(
-            value = input.pickupLatitude,
-            onValueChange = { onAction(RiderBookingUiAction.PickupLatitudeChanged(it)) },
-            label = { Text("Pickup Latitude") },
-            placeholder = { Text("10.772") },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = Spacing.medium)
-        )
-        OutlinedTextField(
-            value = input.pickupLongitude,
-            onValueChange = { onAction(RiderBookingUiAction.PickupLongitudeChanged(it)) },
-            label = { Text("Pickup Longitude") },
-            placeholder = { Text("106.698") },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = Spacing.medium)
-        )
-        OutlinedTextField(
-            value = input.dropoffLatitude,
-            onValueChange = { onAction(RiderBookingUiAction.DropoffLatitudeChanged(it)) },
-            label = { Text("Dropoff Latitude") },
-            placeholder = { Text("10.818") },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = Spacing.medium)
-        )
-        OutlinedTextField(
-            value = input.dropoffLongitude,
-            onValueChange = { onAction(RiderBookingUiAction.DropoffLongitudeChanged(it)) },
-            label = { Text("Dropoff Longitude") },
-            placeholder = { Text("106.652") },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = Spacing.medium)
-        )
-
-        PrimaryButton(
-            text = "Request Ride",
-            onClick = { onAction(RiderBookingUiAction.SubmitRide) },
-            enabled = canSubmit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = Spacing.small)
-        )
     }
 }
 

@@ -1,0 +1,82 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/<USER_HOME>/.gradle/wrapper/dists/gradle-9.6.0-bin/42k10rwplmzkhuboz9kdazi7s/gradle-9.6.0/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Calculating task graph as no cached configuration is available for tasks: :presentation:connectedDebugAndroidTest
+> Task :presentation:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :presentation:preBuild UP-TO-DATE
+> Task :presentation:generateDebugAssets UP-TO-DATE
+> Task :presentation:preDebugAndroidTestBuild UP-TO-DATE
+> Task :presentation:preDebugBuild UP-TO-DATE
+> Task :domain:processResources NO-SOURCE
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :presentation:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :presentation:mapDebugAndroidTestSourceSetPaths UP-TO-DATE
+> Task :presentation:writeDebugAarMetadata UP-TO-DATE
+> Task :presentation:extractDeepLinksDebug UP-TO-DATE
+> Task :presentation:processDebugNavigationResources UP-TO-DATE
+> Task :presentation:generateDebugResources UP-TO-DATE
+> Task :presentation:mapDebugSourceSetPaths UP-TO-DATE
+> Task :presentation:processDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :presentation:javaPreCompileDebugAndroidTest UP-TO-DATE
+> Task :presentation:mergeDebugJniLibFolders UP-TO-DATE
+> Task :presentation:validateSigningDebugAndroidTest UP-TO-DATE
+> Task :presentation:generateDebugAndroidTestGlobalSynthetics UP-TO-DATE
+> Task :presentation:generateDebugAndroidTestResources UP-TO-DATE
+> Task :presentation:compileDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :presentation:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+> Task :presentation:javaPreCompileDebug UP-TO-DATE
+> Task :presentation:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
+> Task :presentation:processDebugManifest UP-TO-DATE
+> Task :presentation:mergeDebugNativeLibs NO-SOURCE
+> Task :presentation:packageDebugAndroidTestResources UP-TO-DATE
+> Task :presentation:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :presentation:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+> Task :presentation:mergeDebugAssets UP-TO-DATE
+> Task :presentation:packageDebugResources UP-TO-DATE
+> Task :presentation:mergeDebugAndroidTestManifest UP-TO-DATE
+> Task :presentation:parseDebugLocalResources UP-TO-DATE
+> Task :presentation:parseDebugAndroidTestLocalResources UP-TO-DATE
+> Task :presentation:checkDebugAndroidTestAarMetadata UP-TO-DATE
+> Task :presentation:compileDebugLibraryResources UP-TO-DATE
+> Task :presentation:processDebugAndroidTestManifest UP-TO-DATE
+> Task :presentation:mergeDebugAndroidTestResources UP-TO-DATE
+> Task :domain:compileKotlin UP-TO-DATE
+> Task :domain:compileJava NO-SOURCE
+> Task :domain:classes UP-TO-DATE
+> Task :presentation:mergeDebugAndroidTestAssets UP-TO-DATE
+> Task :presentation:generateDebugAndroidTestRFile UP-TO-DATE
+> Task :presentation:mergeExtDexDebugAndroidTest UP-TO-DATE
+> Task :presentation:generateDebugRFile UP-TO-DATE
+> Task :presentation:compressDebugAndroidTestAssets UP-TO-DATE
+> Task :domain:jar UP-TO-DATE
+> Task :presentation:mergeDebugAndroidTestNativeLibs UP-TO-DATE
+> Task :presentation:stripDebugAndroidTestDebugSymbols UP-TO-DATE
+> Task :presentation:processDebugAndroidTestResources UP-TO-DATE
+> Task :presentation:compileDebugKotlin UP-TO-DATE
+> Task :presentation:compileDebugJavaWithJavac NO-SOURCE
+> Task :presentation:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :presentation:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :presentation:mergeLibDexDebugAndroidTest UP-TO-DATE
+> Task :presentation:processDebugJavaRes UP-TO-DATE
+> Task :presentation:compileDebugAndroidTestKotlin UP-TO-DATE
+> Task :presentation:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :presentation:processDebugAndroidTestJavaRes UP-TO-DATE
+> Task :presentation:dexBuilderDebugAndroidTest UP-TO-DATE
+> Task :presentation:mergeProjectDexDebugAndroidTest UP-TO-DATE
+> Task :presentation:mergeDebugAndroidTestJavaResource UP-TO-DATE
+> Task :presentation:packageDebugAndroidTest UP-TO-DATE
+> Task :presentation:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+
+> Task :presentation:connectedDebugAndroidTest
+Running tests on devices: Pixel_8(AVD) - 16
+
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by com.google.protobuf.UnsafeUtil$MemoryAccessor (file:/<USER_HOME>/.gradle/caches/modules-2/files-2.1/com.google.protobuf/protobuf-java/3.25.5/5ae5c9ec39930ae9b5a61b32b93288818ec05ec1/protobuf-java-3.25.5.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.protobuf.UnsafeUtil$MemoryAccessor
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+
+BUILD SUCCESSFUL in 2m 14s
+53 actionable tasks: 1 executed, 52 up-to-date
+Configuration cache entry stored.

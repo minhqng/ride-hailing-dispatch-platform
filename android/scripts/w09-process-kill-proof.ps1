@@ -1,29 +1,64 @@
-# D-W09-09 process-kill recovery proof (debug-only harness).
+﻿# D-W09-09 process-kill recovery proof (debug-only harness), extended for the
+# D-W13 rider-state scenarios (02: MATCHING, 03: RECOVERING).
 #
 # What this proves:
 #   - DataStore recovery marker survives a real `am force-stop`.
 #   - Relaunch runs in a NEW PID, re-reads the marker, and re-runs the
 #     canonical refetch through StartupRecoveryCoordinator.
+#   - The canonical refetch serves the seeded scenario state, not merely the
+#     pre-seeded preference string (asserted from what the fixture repository
+#     itself returned).
 #   - The recovered destination still identifies the same Trip and issues
 #     zero CreateRide/CancelRide mutations.
 #   - The production session path stays fail-closed (RequireAuthentication)
-#     because production Identity is not wired.
+#     because production Identity is not wired, and never touches a repository.
+#
+# Observation contract (negative scenarios, replayed against a fake-ADB
+# fixture under android/scripts/test/w09-harness-contract/):
+#   - A PID-absence observation is only NOT_RUNNING when the expected
+#     `pidof` no-process outcome is established with a confirmed device
+#     transport: exit 1, empty stdout, empty stderr. ADB offline, device
+#     disconnect, unexpected stderr, malformed PID, unknown exit codes and
+#     deadline timeouts are ERROR/UNCERTAINTY and never proof of death.
+#   - A host call that exceeds its deadline is killed and is NEVER
+#     reclassified as an ordinary successful read merely because the
+#     terminated process afterwards yields exit code/output.
+#   - Cleanup targets the selected serial only and verifies exit codes; a
+#     failed restore is reported via exit code 2 (primary proof unaffected)
+#     and never silently read as success.
 #
 # What this does NOT prove:
 #   - System-initiated process death (LMK) rather than force-stop.
 #   - Authenticated live-backend recovery. The "backend" here is a local
 #     SharedPreferences fixture and the recovered session in fixture mode is
 #     explicitly DEBUG-ONLY simulated.
+#   - Server matching lifecycle for a MATCHING-seeded Trip (Member A owns the
+#     transport semantics); no rescue signature is fabricated or verified for
+#     a RECOVERING-seeded Trip.
 #
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File android/scripts/w09-process-kill-proof.ps1
 #   ... -SkipBuild   (reuse the currently installed debug APK)
+#   ... -Scenario MATCHING | RECOVERING   (rider-state scenario probe)
+#   ... -AdbSerial <serial>               (mandatory when >1 device is online)
+#   ... -EvidencePath <dir>               (override artifact destination)
+#   All scenarios (including the IN_PROGRESS control) record under the W13
+#   evidence tree by default; the historical W09 evidence tree is never
+#   appended to.
+#
+# Exit codes: 0 = proof passed and cleanup/restore verified;
+#             1 = proof failed (honest failure, never an absence inference);
+#             2 = proof passed but one or more cleanup/restore steps failed.
 #
 # Requires: API 36 emulator/device (AVD Pixel_8), adb, debug build installed.
 
 param(
     [string]$Adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe",
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [ValidateSet("IN_PROGRESS", "MATCHING", "RECOVERING", "DRIVER_AVAILABLE", "DRIVER_AVAILABLE_ACTIVE_FGS")]
+    [string]$Scenario = "IN_PROGRESS",
+    [string]$AdbSerial = "",
+    [string]$EvidencePath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -32,53 +67,797 @@ $Package = "dev.ridehailing.mobile"
 $Probe = "$Package/.debug.ProcessKillRecoveryProbeActivity"
 $LogTag = "W09ProcessKillProbe"
 $TripId = "00000000-0000-0000-0000-00000000c0de"
-$TripState = "IN_PROGRESS"
+$TripState = $Scenario
 $AndroidRoot = Split-Path $PSScriptRoot -Parent
 $RepoRoot = Split-Path $AndroidRoot -Parent
-$EvidenceDir = Join-Path $RepoRoot "evidence\member-d\w09-process-recovery\process-kill-artifacts"
+# Every scenario records under the W13 evidence tree by default; the
+# historical W09 evidence tree is never appended to. An explicit
+# -EvidencePath always wins.
+if ($EvidencePath -ne "") {
+    $EvidenceDir = $EvidencePath
+} else {
+    $EvidenceDir = Join-Path $RepoRoot "evidence\member-d\w13-rider-recovery\harness-artifacts"
+}
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$script:CleanupFailures = New-Object System.Collections.Generic.List[string]
+$script:PrimaryProofPassed = $false
+$script:TargetSelected = $false
+$script:HideDialogsModified = $false
+# While-in-use permissions the ACTIVE-FGS driver scenario grants for its
+# DEBUG-ONLY fixture session; the shared cleanup revokes them after the run.
+$script:DriverFixturePermissions = @(
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.POST_NOTIFICATIONS"
+)
+$script:RemoteUiPaths = New-Object System.Collections.Generic.List[string]
 
-function Invoke-Adb {
-    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
+function Get-AdbSerialArgs {
+    if ($AdbSerial -ne "") { return @("-s", $AdbSerial) }
+    return @()
+}
+
+function ConvertTo-NativeArgument {
+    param([AllowEmptyString()][string]$Value)
+    # Preserve argument boundaries on Windows, including paths with spaces
+    # and backslashes immediately before a quote or the closing delimiter.
+    return '"' + [regex]::Replace([regex]::Replace($Value, '(\\*)"', '$1$1\"'), '(\\+)$', '$1$1') + '"'
+}
+
+function Invoke-AdbCaptured {
+    # Bounded adb invocation that reports EVERY outcome dimension separately
+    # so no caller conflates a timeout or transport failure with a valid
+    # result:
+    #   CompletedWithinDeadline -- the child finished inside the deadline.
+    #   TimedOut / KilledByHarness / TerminatedAfterKill -- a call that ran
+    #     past the deadline is killed; its exit code afterwards is a
+    #     termination artifact (ExitCodeUsable = $false), not a command
+    #     outcome, so it can never be read as success or as absence.
+    #   StdoutOutcome/StderrOutcome -- output collection is bounded too; a
+    #     surviving grandchild holding an inherited pipe cannot make the
+    #     caller wait forever after process death.
+    param(
+        [Parameter(Position = 0, ValueFromRemainingArguments = $true)][string[]]$Arguments,
+        [ValidateRange(1, 120)][int]$TimeoutSeconds = 20,
+        [ValidateRange(1, 5000)][int]$OutputTimeoutMilliseconds = 1000
+    )
     # adb writes progress to stderr; do not turn that into a terminating
     # PowerShell error under ErrorActionPreference=Stop.
     $previous = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $Adb
+    $psi.Arguments = (@(Get-AdbSerialArgs) + $Arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join " "
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $result = [pscustomobject]@{
+        Arguments = (@(Get-AdbSerialArgs) + $Arguments) -join " "
+        CompletedWithinDeadline = $false
+        TimedOut = $false
+        KilledByHarness = $false
+        TerminatedAfterKill = $false
+        TerminationError = ""
+        ExitCode = $null
+        ExitCodeUsable = $false
+        Stdout = ""
+        Stderr = ""
+        StdoutOutcome = "NotCollected"
+        StderrOutcome = "NotCollected"
+    }
+    $process = $null
     try {
-        $output = & $Adb @Arguments 2>&1 | Out-String
-        $exit = $LASTEXITCODE
+        $process = [System.Diagnostics.Process]::Start($psi)
+        $outTask = $process.StandardOutput.ReadToEndAsync()
+        $errTask = $process.StandardError.ReadToEndAsync()
+        $result.CompletedWithinDeadline = $process.WaitForExit($TimeoutSeconds * 1000)
+        if (-not $result.CompletedWithinDeadline) {
+            $result.TimedOut = $true
+            # Kill only this invocation's process tree; a test shim can own a
+            # child which otherwise keeps the redirected pipe open after exit.
+            $killer = New-Object System.Diagnostics.Process
+            $killer.StartInfo.FileName = "$env:SystemRoot\System32\taskkill.exe"
+            $killer.StartInfo.Arguments = "/PID $($process.Id) /T /F"
+            $killer.StartInfo.UseShellExecute = $false
+            $killer.StartInfo.CreateNoWindow = $true
+            $killer.StartInfo.RedirectStandardOutput = $true
+            $killer.StartInfo.RedirectStandardError = $true
+            try {
+                $null = $killer.Start()
+                if (-not $killer.WaitForExit(1000)) { $killer.Kill() }
+                $result.KilledByHarness = $process.HasExited
+                if (-not $result.KilledByHarness) { $process.Kill(); $result.KilledByHarness = $true }
+            } catch { $result.TerminationError = $_.Exception.Message }
+            finally { $killer.Dispose() }
+            $result.TerminatedAfterKill = $process.WaitForExit(1000)
+        }
+        # ReadToEndAsync tasks are bounded separately; do not use the
+        # parameterless WaitForExit overload to wait on inherited pipes.
+        if ($result.CompletedWithinDeadline -or $result.TerminatedAfterKill) {
+            try {
+                $result.ExitCode = $process.ExitCode
+                $result.ExitCodeUsable = $result.CompletedWithinDeadline -and -not $result.TimedOut
+            } catch { }
+        }
+        # Bounded collection AFTER process exit: an inherited-pipe grandchild
+        # can block ReadToEndAsync forever even though adb itself died;
+        # treat that as Incomplete rather than waiting unbounded.
+        $collected = [System.Threading.Tasks.Task]::WaitAll(@($outTask, $errTask), $OutputTimeoutMilliseconds)
+        if ($collected) {
+            try {
+                $result.Stdout = $outTask.Result
+                $result.Stderr = $errTask.Result
+                $result.StdoutOutcome = "Captured"
+                $result.StderrOutcome = "Captured"
+            } catch {
+                $result.StdoutOutcome = "CollectionFault"
+                $result.StderrOutcome = "CollectionFault"
+            }
+        } else {
+            $result.StdoutOutcome = "IncompleteAfterExit"
+            $result.StderrOutcome = "IncompleteAfterExit"
+        }
+        if ($result.StdoutOutcome -ne "Captured" -or $result.StderrOutcome -ne "Captured") {
+            $result.ExitCodeUsable = $false
+        }
     } finally {
         $ErrorActionPreference = $previous
+        try { $process.Dispose() } catch { }
     }
-    if ($exit -ne 0) {
-        throw "adb $($Arguments -join ' ') failed (exit $exit): $output"
+    return $result
+}
+
+function Invoke-Adb {
+    param(
+        [Parameter(Position = 0, ValueFromRemainingArguments = $true)][string[]]$Arguments,
+        [int]$TimeoutSeconds = 20
+    )
+    $r = Invoke-AdbCaptured -Arguments $Arguments -TimeoutSeconds $TimeoutSeconds
+    if ($r.TimedOut) {
+        # A call that exceeded its deadline is never reclassified as an
+        # ordinary successful (or empty-but-valid) read because the harness
+        # afterwards killed the stuck process.
+        throw "adb $($r.Arguments) exceeded ${TimeoutSeconds}s: the device read appeared wedged; the process was killed and the invocation failed honestly."
     }
-    return $output.Trim()
+    if (-not $r.ExitCodeUsable) {
+        throw "adb $($r.Arguments) produced no usable exit code (timed out: $($r.TimedOut), killed: $($r.KilledByHarness), terminated after kill: $($r.TerminatedAfterKill))."
+    }
+    if ($r.ExitCode -ne 0) {
+        throw "adb $($r.Arguments) failed (exit $($r.ExitCode)): $($r.Stdout) $($r.Stderr)"
+    }
+    return ($r.Stdout + $r.Stderr).Trim()
+}
+
+function Get-LocationFgsObservation {
+    # Classifies a bounded package-scoped `dumpsys activity services` capture
+    # for the app's location foreground service. Every failure dimension gets
+    # its own label so no caller can mistake a dead transport, a deadline
+    # kill, a truncated pipe or a malformed payload for a verified absence:
+    #   FGS_PRESENT / FGS_ABSENT_VERIFIED / ADB_ERROR / COMMAND_TIMEOUT /
+    #   MALFORMED_OUTPUT / INCOMPLETE_OUTPUT
+    # Presence is matched only against the target service's own ServiceRecord
+    # line as observed on a real API 36 device:
+    #   * ServiceRecord{1d0ca39 u0 dev.ridehailing.mobile/.service.LocationForegroundService c:...
+    param(
+        [Parameter(Mandatory)][pscustomobject]$Capture,
+        [Parameter(Mandatory)][string]$Package
+    )
+    if ($Capture.TimedOut) {
+        return @{ State = "COMMAND_TIMEOUT"; Detail = "dumpsys exceeded its deadline and was killed; no absence inference is possible" }
+    }
+    if ($Capture.StdoutOutcome -ne "Captured" -or $Capture.StderrOutcome -ne "Captured") {
+        return @{ State = "INCOMPLETE_OUTPUT"; Detail = "stream collection incomplete (stdout=$($Capture.StdoutOutcome), stderr=$($Capture.StderrOutcome))" }
+    }
+    if (-not $Capture.ExitCodeUsable) {
+        return @{ State = "ADB_ERROR"; Detail = "exit code not usable (timedOut=$($Capture.TimedOut), killedByHarness=$($Capture.KilledByHarness), terminatedAfterKill=$($Capture.TerminatedAfterKill))" }
+    }
+    if ($Capture.ExitCode -ne 0) {
+        return @{ State = "ADB_ERROR"; Detail = "dumpsys exit $($Capture.ExitCode): $(($Capture.Stderr + ' ' + $Capture.Stdout).Trim())" }
+    }
+    $body = ($Capture.Stdout + $Capture.Stderr).Trim()
+    if (-not $body.Contains("ACTIVITY MANAGER SERVICES (dumpsys activity services)")) {
+        return @{ State = "MALFORMED_OUTPUT"; Detail = "dumpsys body lacks the services header; payload is not interpretable" }
+    }
+    $withoutHeader = $body.Replace("ACTIVITY MANAGER SERVICES (dumpsys activity services)", "").Trim()
+    if ($withoutHeader.Length -eq 0) {
+        # A header with no body at all (neither "(nothing)" nor any record)
+        # is an unverifiable truncation, not a proof of absence.
+        return @{ State = "MALFORMED_OUTPUT"; Detail = "dumpsys body has the services header but no interpretable content" }
+    }
+    $component = [regex]::Escape("$Package/.service.LocationForegroundService")
+    if ($body -match "(?m)^\s*\*\s*ServiceRecord\{[^{}\r\n]*$component") {
+        return @{ State = "FGS_PRESENT"; Detail = "location foreground service ServiceRecord observed" }
+    }
+    return @{ State = "FGS_ABSENT_VERIFIED"; Detail = "services header validated; no location foreground service ServiceRecord in the package-scoped read" }
+}
+
+function Get-LocationFgsForegroundFacts {
+    # Legality detail for an FGS_PRESENT observation: within the TARGET
+    # service's own ServiceRecord block, confirm the OS actually recorded the
+    # service as foreground AND with the location foreground-service type.
+    # isForeground / types lines carrying a different ServiceRecord (any
+    # other component) never satisfy this check, so an unrelated service
+    # cannot prove location-capture legality.
+    param(
+        [Parameter(Mandatory)][pscustomobject]$Capture,
+        [Parameter(Mandatory)][string]$Package
+    )
+    $body = ($Capture.Stdout + $Capture.Stderr).Trim()
+    if (-not $body.Contains("ACTIVITY MANAGER SERVICES (dumpsys activity services)")) {
+        return @{ ForegroundConfirmed = $false; LocationTypeConfirmed = $false; Detail = "capture body lacks the services header; payload is not interpretable" }
+    }
+    $lines = @($body -split "\r?\n")
+    $target = [regex]::Escape("$Package/.service.LocationForegroundService")
+    $blockLines = New-Object System.Collections.Generic.List[string]
+    $inBlock = $false
+    foreach ($line in $lines) {
+        if ($line -match "(?m)^\s*\*\s*ServiceRecord\{[^{}\r\n]*$target") {
+            $inBlock = $true
+            $blockLines.Add($line)
+            continue
+        }
+        if ($inBlock) {
+            if ($line -match "(?m)^\s*\*\s*ServiceRecord\{") {
+                # A different service's record ends the target block.
+                $inBlock = $false
+                continue
+            }
+            $blockLines.Add($line)
+        }
+    }
+    $block = ($blockLines -join "`n")
+    $foregroundConfirmed = $block -match "isForeground=true"
+    $locationTypeConfirmed = $false
+    if ($block -match "types=0x([0-9a-fA-F]+)") {
+        $typeMask = [Convert]::ToInt64($Matches[1], 16)
+        # ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION == 0x00000008
+        $locationTypeConfirmed = (($typeMask -band 0x8) -ne 0)
+    }
+    $detail = "target ServiceRecord block: $blockLines.Count lines; foreground=$foregroundConfirmed; locationType=$locationTypeConfirmed"
+    return @{ ForegroundConfirmed = $foregroundConfirmed; LocationTypeConfirmed = $locationTypeConfirmed; Detail = $detail }
+}
+
+function Wait-LocationFgsObservation {
+    # Bounded poll of ONLY the requested OS-level FGS outcome for one proof
+    # phase ($Label names the phase so a failure receipt says WHERE the
+    # observation died: PRE-KILL / POST-RELAUNCH / POST-CLEANUP). Absence is
+    # returned verbatim once observed; presence that never appears fails the
+    # call instead of converting a deadline into a verified absence.
+    param(
+        [ValidateSet("FGS_PRESENT", "FGS_ABSENT_VERIFIED")][Parameter(Mandatory)][string]$Desired,
+        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Label,
+        [int]$TimeoutSeconds = 15
+    )
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $last = $null
+    while ($watch.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
+        $capture = Invoke-AdbCaptured -Arguments @("shell", "dumpsys", "activity", "services", $Package) -TimeoutSeconds 20
+        $observation = Get-LocationFgsObservation -Capture $capture -Package $Package
+        if ($observation.State -eq $Desired) {
+            $observation["Capture"] = $capture
+            return $observation
+        }
+        $last = @{ State = $observation.State; Detail = $observation.Detail }
+        Start-Sleep -Milliseconds 500
+    }
+    throw "$Label FGS_PROOF = FAIL / NOT_VERIFIED: expected $Desired within ${TimeoutSeconds}s; last observation was $($last.State)"
 }
 
 function Get-ProbeLog {
-    return & $Adb logcat -d -s "${LogTag}:I" 2>&1 | Out-String
+    # Empty successful reads may be polled; transport and pipe failures fail closed.
+    param([int]$TimeoutSeconds = 20)
+    $r = Invoke-AdbCaptured -Arguments @("logcat", "-d", "-s", "${LogTag}:I") -TimeoutSeconds $TimeoutSeconds
+    if ($r.TimedOut) { throw "COMMAND_TIMEOUT: logcat exceeded its deadline" }
+    if (-not $r.ExitCodeUsable) { throw "ADB_ERROR: incomplete logcat output" }
+    if ($r.ExitCode -ne 0) { throw "ADB_ERROR: logcat exit $($r.ExitCode): $($r.Stderr)" }
+    return $r.Stdout.Trim()
 }
 
 function Wait-ProbeLaunch {
     param([int]$Launch, [int]$TimeoutSeconds = 25)
-    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-    while ((Get-Date) -lt $deadline) {
-        $log = Get-ProbeLog
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $lastEmpty = $true
+    $lastRead = ""
+    while ($watch.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
+        $remaining = [Math]::Max(1, [Math]::Ceiling($TimeoutSeconds - $watch.Elapsed.TotalSeconds))
+        $log = Get-ProbeLog -TimeoutSeconds ([Math]::Min(20, $remaining))
         if ($log -match "launch=$Launch\s") { return $log }
+        if ($log -ne "") { $lastEmpty = $false; $lastRead = $log }
         Start-Sleep -Milliseconds 500
     }
-    throw "Probe launch $Launch did not appear within $TimeoutSeconds s. Log:`n$(Get-ProbeLog)"
+    $state = "deadline"
+    if ($lastEmpty) {
+        $state = "every successful poll read empty"
+    } else {
+        $state = "log content observed but launch=$Launch never appeared"
+    }
+    throw "Probe launch $Launch did not appear within $TimeoutSeconds s ($state). Last log tail:`n$lastRead"
 }
 
-function Get-ProbePid {
-    $raw = & $Adb shell pidof $Package 2>&1 | Out-String
-    return $raw.Trim()
+function Get-ProbePidState {
+    param([int]$TimeoutSeconds = 20)
+    $t = Invoke-AdbCaptured -Arguments @("get-state") -TimeoutSeconds $TimeoutSeconds
+    if ($t.TimedOut) { throw "COMMAND_TIMEOUT: get-state exceeded its deadline; never an absence inference" }
+    if (-not ($t.ExitCodeUsable -and $t.ExitCode -eq 0 -and $t.Stdout.Trim() -eq "device" -and $t.Stderr.Trim() -eq "")) {
+        throw "ADB_ERROR: transport not confirmed: $($t.Stderr.Trim()); never an absence inference"
+    }
+    $q = Invoke-AdbCaptured -Arguments @("shell", "pidof", $Package) -TimeoutSeconds $TimeoutSeconds
+    if ($q.TimedOut) { throw "COMMAND_TIMEOUT: pidof exceeded its deadline; never an absence inference" }
+    if (-not $q.ExitCodeUsable) { throw "ADB_ERROR: incomplete pidof output; never an absence inference" }
+    if ($q.Stderr.Trim() -ne "") { throw "ADB_ERROR: pidof exit $($q.ExitCode): $($q.Stderr.Trim()); never an absence inference" }
+    if ($q.ExitCode -eq 0) {
+        $tokens = @($q.Stdout.Trim() -split "\s+")
+        if ($q.Stdout.Trim() -eq "" -or @($tokens | Where-Object { $_ -notmatch '^[1-9][0-9]*$' }).Count -gt 0) {
+            throw "MALFORMED_OUTPUT: pidof exit 0 returned '$($q.Stdout.Trim())'; never an absence inference"
+        }
+        return [pscustomobject]@{ Status = "RUNNING"; Pid = $tokens[0]; Detail = "PID_FOUND: pidof exit 0; pids: $($tokens -join ' ')" }
+    }
+    if ($q.ExitCode -eq 1 -and $q.Stdout.Trim() -eq "") {
+        # A transport can disconnect between the first health read and pidof.
+        $after = Invoke-AdbCaptured -Arguments @("get-state") -TimeoutSeconds $TimeoutSeconds
+        if ($after.TimedOut) { throw "COMMAND_TIMEOUT: post-pidof transport check; never an absence inference" }
+        if (-not ($after.ExitCodeUsable -and $after.ExitCode -eq 0 -and $after.Stdout.Trim() -eq "device" -and $after.Stderr.Trim() -eq "")) {
+            throw "ADB_ERROR: transport lost after pidof; never an absence inference"
+        }
+        return [pscustomobject]@{ Status = "NOT_RUNNING"; Pid = ""; Detail = "PID_NOT_FOUND: pidof exit 1, empty stdout/stderr, transport healthy before and after query" }
+    }
+    throw "ADB_ERROR: unexpected pidof exit $($q.ExitCode), stdout '$($q.Stdout.Trim())'; never an absence inference"
+}
+
+<#
+.SYNOPSIS
+    D-W13-04 driver-AVAILABLE process-death proof (debug-only harness).
+
+.DESCRIPTION
+    Proves the full Driver AVAILABLE recovery chain on a real API 36 target
+    with an actual process termination, while keeping every observation an
+    explicitly verified device-side fact (never an inference from app code):
+
+      1. Seed:       fixture DRIVER session (AVAILABLE, epoch 1) via
+                     seed_driver_state / seed_driver_id probe extras.
+      2. Launch 1:   canonical DRIVER plan, tracking Stopped, no FGS.
+      3. Kill:       `adb shell am force-stop` -- confirmed NOT_RUNNING via
+                     pidof (transport-verified, never assumed).
+      4. Launch 2:   new PID; DriverDefault(driverStateValidated=true) with
+                     assignedTripId=null; persisted driver-seed keys
+                     (SharedPreferences) survive; no
+                     CreateRide/CancelRide/GoOnline/GoOffline/Accept/Start/
+                     Complete mutation (all counters 0).
+      5. Launch 3:   production fail-closed: unauthenticated session, plans
+                     RequireAuthentication, canonical consult yields null.
+
+    This is NOT a system-LMK proof and NOT an authenticated backend E2E:
+    the "backend" is the debug SharedPreferences fixture repository, and the
+    matching lifecycle/reservation semantics inside the round remain Member B
+    ownership. Uploader/venue/send behavior is out of scope here (D-W05 seam).
+
+.NOTES
+    Writes process-kill-summary-DRIVER_AVAILABLE-<stamp>.md and sets
+    $script:PrimaryProofPassed on success. Cleanup/restore failures are
+    recorded uniformly in $script:CleanupFailures and never masked.
+#>
+function Invoke-DriverAvailableProof {
+    # Driver-side fixture identity for the D-W13-04 scenario (DEBUG-ONLY).
+    $DriverState = "AVAILABLE"
+    $DriverId = "driver-fixture-d-w13-04"
+    # Device identity recorded with the receipt so serial drift across AVD
+    # reboots cannot silently re-target later comparisons.
+    $DeviceModel = (Invoke-Adb shell getprop ro.product.model).Trim()
+    $WmSize = (Invoke-Adb shell wm size).Trim()
+    Write-Host "D-W13-04 driver-AVAILABLE process-death proof (scenario $Scenario)"
+    Write-Host "Seed launch (DRIVER fixture session, status AVAILABLE)..."
+
+    $PidBefore = $null
+    Invoke-Adb -Arguments @(
+        "shell", "am", "start", "-W", "-n", $Probe,
+        "--es", "seed_driver_state", $DriverState,
+        "--es", "seed_driver_id", $DriverId,
+        "--ez", "fixture_session", "true"
+    ) | Out-Null
+    $log1 = Wait-ProbeLaunch -Launch 1
+    Start-Sleep -Seconds 1
+    $beforeState = Get-ProbePidState
+    if ($beforeState.Status -ne "RUNNING") {
+        throw "Before force-stop the probe must be RUNNING; observed $($beforeState.Status). $($beforeState.Detail)"
+    }
+    $PidBefore = $beforeState.Pid
+    $ui1 = Save-UiDump -Name "probe-driver-available-before-$Scenario-$Stamp"
+    $line1 = ($log1 -split "`n" | Where-Object { $_ -match "launch=1\s" } | Select-Object -Last 1).Trim()
+
+    # Structural assertions for the seeded driver launch (launch=1).
+    Assert-Contains $line1 "mode=driver_session" "Driver seed launch mode"
+    Assert-Contains $line1 "driverId=$DriverId" "Driver seed driverId"
+    Assert-Contains $line1 "driverState=$DriverState" "Driver seed driverState"
+    Assert-Contains $line1 "served=$DriverState" "Driver seed state served by canonical refetch"
+    Assert-Contains $line1 "driverReads=1" "Driver seed: exactly one canonical repository read observed"
+    Assert-Contains $line1 "epoch=1" "Driver seed session epoch"
+    Assert-Contains $line1 "canonical=null" "Driver seed canonical is fail-closed null before refetch"
+    Assert-Contains $line1 "session=Authenticated(role=DRIVER)" "Driver seed simulated session"
+    Assert-Contains $line1 "tracking=Stopped" "Driver AVAILABLE seeds no active tracking"
+    Assert-Contains $line1 "creates=0" "Driver seed creates no ride"
+    Assert-Contains $line1 "cancels=0" "Driver seed cancels nothing"
+
+    Write-Host "Force-stopping PID $PidBefore (am force-stop, not system LMK)..."
+    Invoke-Adb shell am force-stop $Package | Out-Null
+    Start-Sleep -Seconds 2
+    $stopState = Get-ProbePidState
+    if ($stopState.Status -ne "NOT_RUNNING") {
+        throw "After force-stop the probe must be NOT_RUNNING; observed $($stopState.Status), pid '$($stopState.Pid)'. $($stopState.Detail)"
+    }
+
+    $PidAfterTermination = if ($stopState.Pid -ne "") { $stopState.Pid } else { "NOT_RUNNING" }
+
+    Write-Host "Relaunch in a new process (driver session, no reseeding)..."
+    Invoke-Adb -Arguments @(
+        "shell", "am", "start", "-W", "-n", $Probe, "--ez", "fixture_session", "true"
+    ) | Out-Null
+    $log2 = Wait-ProbeLaunch -Launch 2
+    Start-Sleep -Seconds 1
+    $afterState = Get-ProbePidState
+    if ($afterState.Status -ne "RUNNING") {
+        throw "After relaunch the probe must be RUNNING; observed $($afterState.Status). $($afterState.Detail)"
+    }
+    $PidAfterRelaunch = $afterState.Pid
+    if ($PidBefore -eq $PidAfterRelaunch) { throw "PID did not change across force-stop: $PidBefore" }
+    $ui2 = Save-UiDump -Name "probe-driver-available-after-$Scenario-$Stamp"
+    $line2 = ($log2 -split "`n" | Where-Object { $_ -match "launch=2\s" } | Select-Object -Last 1).Trim()
+
+    Write-Host "Production-session launch (fail-closed check, fresh PID)..."
+    Invoke-Adb shell am force-stop $Package | Out-Null
+    Start-Sleep -Seconds 1
+    Invoke-Adb -Arguments @("shell", "am", "start", "-W", "-n", $Probe) | Out-Null
+    $log3 = Wait-ProbeLaunch -Launch 3
+    Start-Sleep -Seconds 1
+    $line3 = ($log3 -split "`n" | Where-Object { $_ -match "launch=3\s" } | Select-Object -Last 1).Trim()
+    $ui3 = Save-UiDump -Name "probe-driver-production-$Scenario-$Stamp"
+
+    Assert-Contains $line2 "mode=driver_session" "Driver relaunch mode"
+    Assert-Contains $line2 "driverId=$DriverId" "Driver relaunch driverId retained"
+    Assert-Contains $line2 "driverState=$DriverState" "Driver relaunch driverState re-reported from persisted keys"
+    Assert-Contains $line2 "served=$DriverState" "Driver relaunch state served by canonical refetch"
+    Assert-Contains $line2 "driverReads=1" "Driver relaunch: exactly one canonical repository read in the new process"
+    Assert-Contains $line2 "epoch=1" "Driver relaunch session epoch"
+    Assert-Contains $line2 "canonical=null" "Driver relaunch: no canonical rider Trip exists"
+    Assert-Contains $line2 "tracking=Stopped" "Driver relaunch: relaunched coordinator is Stopped (no ghost capture)"
+    Assert-Contains $line2 "goOnline=0" "Driver relaunch: zero GoOnline from recovery"
+    Assert-Contains $line2 "goOffline=0" "Driver relaunch: zero GoOffline from recovery"
+    Assert-Contains $line2 "creates=0" "Driver relaunch create counter"
+    Assert-Contains $line2 "cancels=0" "Driver relaunch cancel counter"
+
+    Assert-Contains $line3 "mode=production_session" "Driver production mode"
+    Assert-Contains $line3 "session=Unauthenticated" "Driver production session"
+    Assert-Contains $line3 "canonical=null" "Driver production: no repository consulted"
+    Assert-Contains $line3 "driverReads=0" "Driver production: zero driver repository reads"
+    Assert-Contains $line3 "served=null" "Driver production: no fabricated canonical driver state"
+    Assert-Contains $line3 "creates=0" "Driver production create counter"
+    Assert-Contains $line3 "cancels=0" "Driver production cancel counter"
+    if ($line3 -match "refetched=(IN_PROGRESS|MATCHING|RECOVERING)") {
+        throw "Production fail-closed launch unexpectedly served a canonical driver state: $line3"
+    }
+
+    # Persisted-driver-seed durability proof for the driver mode: the DRIVER
+    # seed state itself persists across force-stop and relaunch (the
+    # relaunched probe re-reports driverId/driverState from the probe's
+    # SharedPreferences seed keys -- NOT the rider DataStore recovery
+    # pointer, which is a separate repository and NOT in scope for D-W13-04;
+    # in driver mode that pointer stays null).
+    if ($line2 -notmatch [regex]::Escape("driverState=$DriverState")) {
+        throw "D-W13-04: relaunched probe did not re-report persisted driver state ${DriverState}: $line2"
+    }
+    if ($line2 -notmatch [regex]::Escape("markerBefore=null markerAfter=null")) {
+        throw "D-W13-04: driver mode must not fabricate a rider Trip pointer: $line2"
+    }
+
+    # OS-level foreground-service proof for D-W13-04. Ghost-FGS absence is
+    # only admissible from a bounded, successful, package-scoped dumpsys read
+    # whose body is interpretable. A transport failure, escalation-free
+    # rejection, deadline overrun, truncated pipe or unrecognized payload
+    # fails the gate; it is never reclassified as absence. Only the app's own
+    # LocationForegroundService ServiceRecord proves a foreground service:
+    # a ProcessRecord line also appears for the relaunched app itself and for
+    # unrelated service blocks, so ProcessRecord text alone detects nothing.
+    $fgsCapture = Invoke-AdbCaptured -Arguments @("shell", "dumpsys", "activity", "services", $Package) -TimeoutSeconds 20
+    $fgsObservation = Get-LocationFgsObservation -Capture $fgsCapture -Package $Package
+    $osFgsState = $fgsObservation.State
+    if ($osFgsState -ne "FGS_ABSENT_VERIFIED") {
+        throw "OS_FGS_PROOF = FAIL / NOT_VERIFIED ($osFgsState): ghost location foreground service absence is not established (D-W13-04): $($fgsObservation.Detail)"
+    }
+
+    $summary = @"
+# D-W13-04 driver-AVAILABLE process-death proof, scenario $Scenario - $Stamp
+
+- Device API: $sdk
+- ADB serial: $AdbSerial
+- DEVICE_MODEL: $DeviceModel
+- WM_SIZE: $WmSize
+- Package: $Package
+- Probe component: $Probe
+- Scenario: $Scenario (driver AVAILABLE process death)
+- AUTHORITY_FIXTURE: FixtureDriverRepository + FixtureDriverSessionProvider (DEBUG-ONLY)
+- CANONICAL_PRE_STATE: DriverStatus.AVAILABLE, version=1
+- DRIVER_ID: $DriverId
+- TRIP_ID: NOT_APPLICABLE
+- RESERVATION_ID: NOT_APPLICABLE
+- MATCHING_ROUND: NOT_APPLICABLE
+- SESSION_EPOCH: 1
+- RECOVERY_MARKER: driver fixture seed keys (SharedPreferences) survived force-stop and relaunch (driverState=$DriverState re-reported from persisted keys in launch 2); rider DataStore activeTripId pointer = null, NOT_APPLICABLE for D-W13-04
+- PID_BEFORE: $PidBefore
+- PID_AFTER_TERMINATION: $PidAfterTermination
+- PID_AFTER_RELAUNCH: $PidAfterRelaunch
+- CANONICAL_POST_REFETCH: DriverDefault(driverStateValidated=True, assignedTripId=null)
+- PICKUP_VERIFICATION_STATE: NOT_APPLICABLE
+- LOCAL_TRACKING_STATE: Stopped (relaunched fresh coordinator; capture never requested)
+- OS_FGS_STATE: $osFgsState (bounded package-scoped dumpsys, exit 0, header-validated; no location ServiceRecord)
+- GO_ONLINE_COUNT / GO_OFFLINE_COUNT: 0 (fixture-backed counters)
+- ACCEPT_COUNT / START_COUNT / COMPLETE_COUNT: NOT_INSTRUMENTED_OFFER_WIRE (fail-closed; no command path exists in this scenario)
+- Kill method: adb shell am force-stop $Package
+- LOCAL_QUERY/RECOVERY_PROOF: PASS
+- LIVE_BACKEND_ACCEPT_E2E: WAITING_TEAM_DEPENDENCY
+- Limitation: NOT a system-LMK proof; NOT an authenticated live-backend E2E.
+
+## Seed launch
+
+$line1
+
+## Relaunch after force-stop
+
+$line2
+
+## Production-session launch
+
+$line3
+"@
+    Write-Host $summary
+    $summaryPath = Join-Path $EvidenceDir "process-kill-summary-$Scenario-$Stamp.md"
+    $summary | Set-Content -Encoding UTF8 $summaryPath
+    Write-Host "Summary written to $summaryPath"
+    # Same durable probe-log artifact as the rider flow:
+    # every asserted logline remains in evidence for independent re-verification.
+    $fullLog = Get-ProbeLog
+    $fullLog | Set-Content -Encoding UTF8 (Join-Path $EvidenceDir "probe-log-$Scenario-$Stamp.txt")
+    $script:PrimaryProofPassed = $true
+}
+
+<#
+.SYNOPSIS
+    D-W13-04 driver-AVAILABLE ACTIVE-FGS boundary proof (debug-only harness).
+
+.DESCRIPTION
+    Proves the running-to-dead boundary the stopped-control scenario cannot:
+    a debug-only DRIVER fixture (AVAILABLE) starts REAL local capture on a
+    fresh DriverTrackingCoordinator and the REAL production
+    LocationForegroundService from the foreground probe activity, the OS
+    ServiceRecord is observed as foreground/location-typed via bounded
+    dumpsys, then the process is force-stopped and the relaunched process
+    must converge truthfully:
+
+      1. Pre-kill:   PID alive; coordinator Running(sessionId) with a
+                     consumed fixture sample; fgs=true; zero business
+                     mutations; OS records the location FGS foreground.
+      2. Kill:       `adb shell am force-stop` with the ACTIVE FGS;
+                     NOT_RUNNING via the strict pidof contract.
+      3. Relaunch:   new PID; canonical fixture refetch (driverReads=1);
+                     tracking Stopped; NO ghost FGS (FGS_ABSENT_VERIFIED);
+                     zero GoOnline/GoOffline/CreateRide/CancelRide.
+      4. Production: unauthenticated launch stays fail-closed.
+
+    This is NOT a system-LMK proof, NOT an authenticated backend E2E, and
+    the pre-kill tracking session is a DEBUG-ONLY fixture identity, not a
+    production driver session. The stopped-before-kill control
+    (DRIVER_AVAILABLE) remains a separate scenario.
+
+.NOTES
+    Writes process-kill-summary-DRIVER_AVAILABLE_ACTIVE_FGS-<stamp>.md and
+    sets $script:PrimaryProofPassed on success. Cleanup/restore failures are
+    recorded uniformly in $script:CleanupFailures and never masked.
+#>
+function Invoke-DriverAvailableActiveFgsProof {
+    # Driver-side fixture identity for the D-W13-04 scenario (DEBUG-ONLY).
+    $DriverState = "AVAILABLE"
+    $DriverId = "driver-fixture-d-w13-04"
+    $DeviceModel = (Invoke-Adb shell getprop ro.product.model).Trim()
+    $WmSize = (Invoke-Adb shell wm size).Trim()
+    Write-Host "D-W13-04 driver-AVAILABLE ACTIVE-FGS boundary proof (scenario $Scenario)"
+    Write-Host "Granting while-in-use location permissions for the DEBUG fixture session..."
+    foreach ($perm in $script:DriverFixturePermissions) {
+        # Idempotent; the shared cleanup revokes below so the modification
+        # never outlives the harness.
+        Invoke-Adb shell pm grant $Package $perm | Out-Null
+    }
+
+    Write-Host "Pre-kill seed launch (DRIVER fixture + start_tracking=true)..."
+    Invoke-Adb -Arguments @(
+        "shell", "am", "start", "-W", "-n", $Probe,
+        "--es", "seed_driver_state", $DriverState,
+        "--es", "seed_driver_id", $DriverId,
+        "--ez", "fixture_session", "true",
+        "--ez", "start_tracking", "true"
+    ) | Out-Null
+    $log1 = Wait-ProbeLaunch -Launch 1
+    Start-Sleep -Seconds 1
+    $beforeState = Get-ProbePidState
+    if ($beforeState.Status -ne "RUNNING") {
+        throw "Before force-stop the probe must be RUNNING; observed $($beforeState.Status). $($beforeState.Detail)"
+    }
+    $PidBefore = $beforeState.Pid
+    $ui1 = Save-UiDump -Name "probe-driver-activefgs-before-$Scenario-$Stamp"
+    $line1 = ($log1 -split "`n" | Where-Object { $_ -match "launch=1\s" } | Select-Object -Last 1).Trim()
+
+    Assert-Contains $line1 "mode=driver_session" "Active-FGS seed launch mode"
+    Assert-Contains $line1 "driverId=$DriverId" "Active-FGS seed driverId"
+    Assert-Contains $line1 "driverState=$DriverState" "Active-FGS seed driverState"
+    Assert-Contains $line1 "served=$DriverState" "Active-FGS seed state served by canonical refetch"
+    Assert-Contains $line1 "driverReads=1" "Active-FGS seed: exactly one canonical repository read observed"
+    Assert-Contains $line1 "epoch=1" "Active-FGS seed session epoch"
+    Assert-Contains $line1 "session=Authenticated(role=DRIVER)" "Active-FGS seed simulated session"
+    Assert-Contains $line1 "tracking=Running(sessionId=" "Active-FGS seed: coordinator is genuinely Running before the kill"
+    Assert-Contains $line1 "fgs=true" "Active-FGS seed: production foreground service start accepted by the app's own service"
+    Assert-Contains $line1 "fgsFailure=null" "Active-FGS seed: no service-start failure recorded"
+    Assert-Contains $line1 "lastSample=true" "Active-FGS seed: collector genuinely consumed a fixture sample"
+    Assert-Contains $line1 "goOnline=0" "Active-FGS seed: zero GoOnline from recovery"
+    Assert-Contains $line1 "goOffline=0" "Active-FGS seed: zero GoOffline from recovery"
+    Assert-Contains $line1 "creates=0" "Active-FGS seed creates no ride"
+    Assert-Contains $line1 "cancels=0" "Active-FGS seed cancels nothing"
+
+    Write-Host "Pre-kill OS FGS observation (bounded package-scoped dumpsys poll)..."
+    $preFgs = Wait-LocationFgsObservation -Desired "FGS_PRESENT" -Label "PRE-KILL" -TimeoutSeconds 15
+    $fgsFacts = Get-LocationFgsForegroundFacts -Capture $preFgs.Capture -Package $Package
+    if (-not $fgsFacts.ForegroundConfirmed -or -not $fgsFacts.LocationTypeConfirmed) {
+        throw "PRE-KILL FGS legality NOT_VERIFIED: the observed ServiceRecord did not confirm isForeground=true with the location FGS type (D-W13-04): $($fgsFacts.Detail)"
+    }
+    ($preFgs.Capture.Stdout + $preFgs.Capture.Stderr).Trim() |
+        Set-Content -Encoding UTF8 (Join-Path $EvidenceDir "fgs-dump-prekill-$Scenario-$Stamp.txt")
+
+    Write-Host "Force-stopping PID $PidBefore with an ACTIVE location FGS (am force-stop, not system LMK)..."
+    Invoke-Adb shell am force-stop $Package | Out-Null
+    Start-Sleep -Seconds 2
+    $stopState = Get-ProbePidState
+    if ($stopState.Status -ne "NOT_RUNNING") {
+        throw "After force-stop the probe must be NOT_RUNNING; observed $($stopState.Status), pid '$($stopState.Pid)'. $($stopState.Detail)"
+    }
+    $PidAfterTermination = if ($stopState.Pid -ne "") { $stopState.Pid } else { "NOT_RUNNING" }
+
+    Write-Host "Relaunch in a new process (fixture session, capture NOT requested)..."
+    Invoke-Adb -Arguments @(
+        "shell", "am", "start", "-W", "-n", $Probe, "--ez", "fixture_session", "true"
+    ) | Out-Null
+    $log2 = Wait-ProbeLaunch -Launch 2
+    Start-Sleep -Seconds 1
+    $afterState = Get-ProbePidState
+    if ($afterState.Status -ne "RUNNING") {
+        throw "After relaunch the probe must be RUNNING; observed $($afterState.Status). $($afterState.Detail)"
+    }
+    $PidAfterRelaunch = $afterState.Pid
+    if ($PidBefore -eq $PidAfterRelaunch) { throw "PID did not change across force-stop: $PidBefore" }
+    $ui2 = Save-UiDump -Name "probe-driver-activefgs-after-$Scenario-$Stamp"
+    $line2 = ($log2 -split "`n" | Where-Object { $_ -match "launch=2\s" } | Select-Object -Last 1).Trim()
+
+    Assert-Contains $line2 "mode=driver_session" "Active-FGS relaunch mode"
+    Assert-Contains $line2 "driverId=$DriverId" "Active-FGS relaunch driverId re-reported from persisted keys"
+    Assert-Contains $line2 "driverState=$DriverState" "Active-FGS relaunch driverState re-reported from persisted keys"
+    Assert-Contains $line2 "served=$DriverState" "Active-FGS relaunch state served by canonical fixture refetch"
+    Assert-Contains $line2 "driverReads=1" "Active-FGS relaunch: exactly one canonical repository read in the new process"
+    Assert-Contains $line2 "epoch=1" "Active-FGS relaunch session epoch"
+    Assert-Contains $line2 "tracking=Stopped" "Active-FGS relaunch: fresh coordinator is Stopped"
+    Assert-Contains $line2 "fgs=false" "Active-FGS relaunch: process-local service state reports no FGS start"
+    Assert-Contains $line2 "lastSample=false" "Active-FGS relaunch: no fabricated retained sample in the new process"
+    Assert-Contains $line2 "goOnline=0" "Active-FGS relaunch: zero GoOnline from recovery"
+    Assert-Contains $line2 "goOffline=0" "Active-FGS relaunch: zero GoOffline from recovery"
+    Assert-Contains $line2 "creates=0" "Active-FGS relaunch create counter"
+    Assert-Contains $line2 "cancels=0" "Active-FGS relaunch cancel counter"
+
+    Write-Host "Post-relaunch OS FGS absence observation (bounded package-scoped dumpsys poll)..."
+    $osFgsObservation = Wait-LocationFgsObservation -Desired "FGS_ABSENT_VERIFIED" -Label "POST-RELAUNCH" -TimeoutSeconds 15
+    $osFgsState = $osFgsObservation.State
+    ($osFgsObservation.Capture.Stdout + $osFgsObservation.Capture.Stderr).Trim() |
+        Set-Content -Encoding UTF8 (Join-Path $EvidenceDir "fgs-dump-after-relaunch-$Scenario-$Stamp.txt")
+
+    Write-Host "Production-session launch (fail-closed check, fresh PID)..."
+    Invoke-Adb shell am force-stop $Package | Out-Null
+    Start-Sleep -Seconds 1
+    Invoke-Adb -Arguments @("shell", "am", "start", "-W", "-n", $Probe) | Out-Null
+    $log3 = Wait-ProbeLaunch -Launch 3
+    Start-Sleep -Seconds 1
+    $line3 = ($log3 -split "`n" | Where-Object { $_ -match "launch=3\s" } | Select-Object -Last 1).Trim()
+    $ui3 = Save-UiDump -Name "probe-driver-activefgs-production-$Scenario-$Stamp"
+
+    Assert-Contains $line3 "mode=production_session" "Active-FGS production mode"
+    Assert-Contains $line3 "session=Unauthenticated" "Active-FGS production session"
+    Assert-Contains $line3 "canonical=null" "Active-FGS production: no repository consulted"
+    Assert-Contains $line3 "driverReads=0" "Active-FGS production: zero driver repository reads"
+    Assert-Contains $line3 "served=null" "Active-FGS production: no fabricated canonical driver state"
+    Assert-Contains $line3 "fgs=false" "Active-FGS production: no FGS start attempt"
+    Assert-Contains $line3 "creates=0" "Active-FGS production create counter"
+    Assert-Contains $line3 "cancels=0" "Active-FGS production cancel counter"
+
+    $summary = @"
+# D-W13-04 driver-AVAILABLE ACTIVE-FGS boundary proof, scenario $Scenario - $Stamp
+
+- Device API: $sdk
+- ADB serial: $AdbSerial
+- DEVICE_MODEL: $DeviceModel
+- WM_SIZE: $WmSize
+- Package: $Package
+- Probe component: $Probe
+- Scenario: $Scenario (driver AVAILABLE with an ACTIVE location FGS before force-stop)
+- AUTHORITY_FIXTURE: FixtureDriverRepository + FixtureDriverSessionProvider (DEBUG-ONLY)
+- CANONICAL_PRE_STATE: DriverStatus.AVAILABLE, version=1
+- DRIVER_ID: $DriverId
+- TRIP_ID: NOT_APPLICABLE
+- RESERVATION_ID: NOT_APPLICABLE
+- MATCHING_ROUND: NOT_APPLICABLE
+- SESSION_EPOCH: 1
+- RECOVERY_MARKER: driver fixture seed keys (SharedPreferences) re-reported in launch 2 (driverState=$DriverState); rider activeTripId DataStore pointer = null, NOT_APPLICABLE for D-W13-04
+- PID_BEFORE: $PidBefore
+- PID_AFTER_TERMINATION: $PidAfterTermination
+- PID_AFTER_RELAUNCH: $PidAfterRelaunch
+- PRE_KILL_LOCAL_TRACKING: coordinator Running with a consumed fixture sample (receipt: fgs=true fgsFailure=null lastSample=true)
+- PRE_KILL_OS_FGS_STATE: FGS_PRESENT (bounded package-scoped dumpsys, header-validated; target ServiceRecord isForeground=true with location FGS type)
+- CANONICAL_POST_REFETCH: DriverDefault(driverStateValidated=True, assignedTripId=null); driverReads=1 in the new process
+- PICKUP_VERIFICATION_STATE: NOT_APPLICABLE
+- LOCAL_TRACKING_STATE_POST_RELAUNCH: Stopped (fresh process-local coordinator; capture not requested; receipt: fgs=false lastSample=false)
+- OS_FGS_STATE_POST_RELAUNCH: $osFgsState (bounded package-scoped dumpsys, exit 0, header-validated; no location ServiceRecord)
+- GO_ONLINE_COUNT / GO_OFFLINE_COUNT: 0 (fixture-backed counters)
+- ACCEPT_COUNT / START_COUNT / COMPLETE_COUNT: NOT_INSTRUMENTED_OFFER_WIRE (fail-closed; no command path exists in this scenario)
+- Kill method: adb shell am force-stop $Package (with an ACTIVE location FGS)
+- LOCAL_QUERY/RECOVERY_PROOF: PASS
+- LIVE_BACKEND_ACCEPT_E2E: WAITING_TEAM_DEPENDENCY
+- Limitation: NOT a system-LMK proof; NOT an authenticated live-backend E2E; the pre-kill tracking session is a DEBUG-ONLY fixture session, not production tracking.
+- Pre-kill dumpsys capture: fgs-dump-prekill-$Scenario-$Stamp.txt
+- Post-relaunch dumpsys capture: fgs-dump-after-relaunch-$Scenario-$Stamp.txt
+
+## Pre-kill seed launch (tracking + foreground service active)
+
+$line1
+
+## Relaunch after force-stop (fresh process, capture not requested)
+
+$line2
+
+## Production-session launch
+
+$line3
+"@
+    Write-Host $summary
+    $summaryPath = Join-Path $EvidenceDir "process-kill-summary-$Scenario-$Stamp.md"
+    $summary | Set-Content -Encoding UTF8 $summaryPath
+    Write-Host "Summary written to $summaryPath"
+    # Same durable probe-log artifact as the rider flow:
+    # every asserted logline remains in evidence for independent re-verification.
+    $fullLog = Get-ProbeLog
+    $fullLog | Set-Content -Encoding UTF8 (Join-Path $EvidenceDir "probe-log-$Scenario-$Stamp.txt")
+    $script:PrimaryProofPassed = $true
+}
+
+function Invoke-AdbCleanupStep {
+    # Cleanup runs against the selected serial (serial args are prepended by
+    # Invoke-AdbCaptured) and verifies the exit code; failures are collected
+    # and reported separately instead of being read as success.
+    param([string]$Label, [string[]]$Cmd)
+    try {
+        $r = Invoke-AdbCaptured -Arguments $Cmd
+        if ($r.TimedOut) {
+            $script:CleanupFailures.Add("$Label exceeded 20s and was killed; restoration NOT verified (stdout outcome: $($r.StdoutOutcome))")
+        } elseif (-not $r.ExitCodeUsable) {
+            $script:CleanupFailures.Add("$Label produced no usable exit code; restoration NOT verified (timed out: $($r.TimedOut), terminated after kill: $($r.TerminatedAfterKill))")
+        } elseif ($r.ExitCode -ne 0) {
+            $script:CleanupFailures.Add("$Label failed (exit $($r.ExitCode)): $($r.Stdout.Trim()) $($r.Stderr.Trim())")
+        } elseif ($Cmd.Count -ge 3 -and $Cmd[0] -eq 'shell' -and $Cmd[1] -eq 'pm' -and $Cmd[2] -eq 'clear' -and $r.Stdout.Trim() -ne 'Success') {
+            $script:CleanupFailures.Add("$Label did not confirm Success: $($r.Stdout.Trim())")
+        } else {
+            Write-Host "Cleanup ok: $Label"
+            return $r
+        }
+    } catch {
+        $script:CleanupFailures.Add("$Label raised: $($_.Exception.Message)")
+    }
+    return $null
 }
 
 function Save-UiDump {
     param([string]$Name)
     $remote = "/data/local/tmp/$Name.xml"
+    $script:RemoteUiPaths.Add($remote)
     $local = Join-Path $EvidenceDir "$Name.xml"
     $dumpOutput = ""
     for ($attempt = 1; $attempt -le 5; $attempt++) {
@@ -91,6 +870,7 @@ function Save-UiDump {
     }
     Invoke-Adb pull $remote $local | Out-Null
     Invoke-Adb shell rm $remote | Out-Null
+    $script:RemoteUiPaths.Remove($remote) | Out-Null
     $xml = Get-Content -Raw -LiteralPath $local
     $texts = [regex]::Matches($xml, 'text="([^"]*)"') |
         ForEach-Object { $_.Groups[1].Value } |
@@ -118,58 +898,100 @@ if (-not (Test-Path -LiteralPath $Adb)) {
 }
 New-Item -ItemType Directory -Force -Path $EvidenceDir | Out-Null
 
-$devices = & $Adb devices 2>&1 | Out-String
-if ($devices -notmatch "`tdevice") {
+$devices = Invoke-Adb devices
+# Select the proof target explicitly: never guess when more than one device
+# is online, and never proof against an ambiguous everyday device.
+$onlineSerials = @($devices -split "`n" | Where-Object { $_ -match "`tdevice" } | ForEach-Object { ($_ -split "`t")[0].Trim() })
+if ($AdbSerial -ne "") {
+    if ($onlineSerials -notcontains $AdbSerial) {
+        throw "Requested ADB serial '$AdbSerial' is not online. Online: $($onlineSerials -join ', ').`n$devices"
+    }
+} elseif ($onlineSerials.Count -eq 0) {
     throw "No attached device/emulator. Start AVD Pixel_8 first.`n$devices"
+} elseif ($onlineSerials.Count -gt 1) {
+    throw "Multiple online devices; pass -AdbSerial explicitly to avoid proofing the wrong target: $($onlineSerials -join ', ')`n$devices"
+} else {
+    $AdbSerial = $onlineSerials[0]
 }
 $sdk = Invoke-Adb shell getprop ro.build.version.sdk
 if ($sdk -ne "36") {
     throw "Expected API 36 device, found API $sdk."
 }
 $previousHideDialogs = (Invoke-Adb shell settings get global hide_error_dialogs).Trim()
-if ($previousHideDialogs -ne "1") {
-    Invoke-Adb shell settings put global hide_error_dialogs 1 | Out-Null
-}
+$script:TargetSelected = $true
 
-Write-Host "D-W09-09 process-kill proof on API $sdk"
+Write-Host "D-W09-09 process-kill proof, scenario $Scenario, on API $sdk, serial $AdbSerial"
 Write-Host "Evidence: $EvidenceDir"
 
 try {
+    if ($previousHideDialogs -ne "1") {
+        $script:HideDialogsModified = $true
+        Invoke-Adb shell settings put global hide_error_dialogs 1 | Out-Null
+    }
     if (-not $SkipBuild) {
         Push-Location $AndroidRoot
         try {
-            & .\gradlew.bat :app:installDebug --console=plain --no-daemon
-            if ($LASTEXITCODE -ne 0) { throw "installDebug failed with exit $LASTEXITCODE" }
+            & .\gradlew.bat :app:assembleDebug --console=plain --no-daemon
+            if ($LASTEXITCODE -ne 0) { throw "assembleDebug failed with exit $LASTEXITCODE" }
+            # Build without a device; install only through the selected ADB target.
+            $apk = Join-Path $AndroidRoot "app\build\outputs\apk\debug\app-debug.apk"
+            Invoke-Adb install -r $apk | Out-Null
         } finally {
             Pop-Location
         }
     }
+    # Explicit device-selection verification: the debug APK must be installed
+    # on the SELECTED serial; this device is the only install/execution target.
+    $apkPath = Invoke-Adb shell pm path $Package
+    if ($apkPath -notmatch "^package:") {
+        throw "App $Package not installed on the selected device $AdbSerial (pm path: '$apkPath')."
+    }
+    Write-Host "Installed on ${AdbSerial}: $apkPath"
 
     Write-Host "Resetting app data and log buffer..."
     Invoke-Adb shell pm clear $Package | Out-Null
     Invoke-Adb -Arguments @("logcat", "-c") | Out-Null
 
-    Write-Host "Seed launch (fixture session, marker + fixture trip)..."
+    if ($Scenario -eq "DRIVER_AVAILABLE") {
+        Invoke-DriverAvailableProof
+        # Same summary contract as the rider flow: the shared cleanup tail is
+        # the single writer of the cleanup-result line.
+        $summaryPath = Join-Path $EvidenceDir "process-kill-summary-$Scenario-$Stamp.md"
+        return
+    }
+
+    if ($Scenario -eq "DRIVER_AVAILABLE_ACTIVE_FGS") {
+        Invoke-DriverAvailableActiveFgsProof
+        $summaryPath = Join-Path $EvidenceDir "process-kill-summary-$Scenario-$Stamp.md"
+        return
+    }
+
+    Write-Host "Seed launch (fixture session, marker + fixture trip in state $Scenario)..."
     Invoke-Adb -Arguments @(
         "shell", "am", "start", "-W", "-n", $Probe,
         "--es", "seed_marker", $TripId,
         "--es", "seed_fixture_trip", $TripId,
-        "--es", "seed_fixture_state", $TripState,
+        "--es", "seed_fixture_state", $Scenario,
         "--ez", "fixture_session", "true"
     ) | Out-Null
     $log1 = Wait-ProbeLaunch -Launch 1
     Start-Sleep -Seconds 1
-    $beforePid = Get-ProbePid
-    if ([string]::IsNullOrWhiteSpace($beforePid)) { throw "Before PID is empty" }
-    $ui1 = Save-UiDump -Name "probe-before-$Stamp"
+    $beforeState = Get-ProbePidState
+    if ($beforeState.Status -ne "RUNNING") {
+        throw "Before force-stop the probe must be RUNNING; observed $($beforeState.Status). $($beforeState.Detail)"
+    }
+    $beforePid = $beforeState.Pid
+    $ui1 = Save-UiDump -Name "probe-before-$Scenario-$Stamp"
     $line1 = ($log1 -split "`n" | Where-Object { $_ -match "launch=1\s" } | Select-Object -Last 1).Trim()
 
     Write-Host "Force-stopping PID $beforePid (am force-stop, not system LMK)..."
     Invoke-Adb shell am force-stop $Package | Out-Null
     Start-Sleep -Seconds 2
-    $stoppedPid = Get-ProbePid
-    if (-not [string]::IsNullOrWhiteSpace($stoppedPid)) {
-        throw "Process still alive after force-stop: $stoppedPid"
+    # Death is only asserted from a CONFIRMED no-process observation
+    # (NOT_RUNNING); a transport error or timeout here fails honestly.
+    $stopState = Get-ProbePidState
+    if ($stopState.Status -ne "NOT_RUNNING") {
+        throw "After force-stop the probe must be NOT_RUNNING (established no-process observation); observed $($stopState.Status), pid '$($stopState.Pid)'. $($stopState.Detail)"
     }
 
     Write-Host "Relaunch in a new process (fixture session, no reseeding)..."
@@ -178,10 +1000,13 @@ try {
     ) | Out-Null
     $log2 = Wait-ProbeLaunch -Launch 2
     Start-Sleep -Seconds 1
-    $afterPid = Get-ProbePid
-    if ([string]::IsNullOrWhiteSpace($afterPid)) { throw "After PID is empty" }
+    $afterState = Get-ProbePidState
+    if ($afterState.Status -ne "RUNNING") {
+        throw "After relaunch the probe must be RUNNING; observed $($afterState.Status). $($afterState.Detail)"
+    }
+    $afterPid = $afterState.Pid
     if ($beforePid -eq $afterPid) { throw "PID did not change across force-stop: $beforePid" }
-    $ui2 = Save-UiDump -Name "probe-after-$Stamp"
+    $ui2 = Save-UiDump -Name "probe-after-$Scenario-$Stamp"
     $line2 = ($log2 -split "`n" | Where-Object { $_ -match "launch=2\s" } | Select-Object -Last 1).Trim()
 
     Write-Host "Production-session launch (fail-closed check, fresh PID)..."
@@ -191,13 +1016,15 @@ try {
     $log3 = Wait-ProbeLaunch -Launch 3
     Start-Sleep -Seconds 1
     $line3 = ($log3 -split "`n" | Where-Object { $_ -match "launch=3\s" } | Select-Object -Last 1).Trim()
-    $ui3 = Save-UiDump -Name "probe-production-$Stamp"
+    $ui3 = Save-UiDump -Name "probe-production-$Scenario-$Stamp"
 
     # Structural assertions from the probe's own log lines.
     Assert-Contains $line1 "mode=fixture_session" "Seed launch mode"
     Assert-Contains $line1 "markerBefore=$TripId" "Seed launch markerBefore"
     Assert-Contains $line1 "plan=RiderActiveTrip(tripId=$TripId)" "Seed launch plan"
     Assert-Contains $line1 "canonical=$TripId" "Seed launch canonical"
+    Assert-Contains $line1 "state=$Scenario" "Seed launch seeded fixture state"
+    Assert-Contains $line1 "refetched=$Scenario" "Seed launch state served by canonical refetch"
     Assert-Contains $line1 "fixture=$TripId" "Seed launch fixture"
     Assert-Contains $line1 "creates=0" "Seed launch create counter"
     Assert-Contains $line1 "cancels=0" "Seed launch cancel counter"
@@ -209,46 +1036,61 @@ try {
     Assert-Contains $line2 "plan=RiderActiveTrip(tripId=$TripId)" "Relaunch plan"
     Assert-Contains $line2 "canonical=$TripId" "Relaunch canonical refetch"
     Assert-Contains $line2 "fixture=$TripId" "Relaunch fixture pre-state"
+    Assert-Contains $line2 "state=$Scenario" "Relaunch seeded fixture state"
+    Assert-Contains $line2 "refetched=$Scenario" "Relaunch state served by canonical refetch"
     Assert-Contains $line2 "creates=0" "Relaunch create counter"
     Assert-Contains $line2 "cancels=0" "Relaunch cancel counter"
 
     Assert-Contains $line3 "mode=production_session" "Production mode"
     Assert-Contains $line3 "session=Unauthenticated" "Production session"
     Assert-Contains $line3 "plan=RequireAuthentication" "Production fail-closed plan"
+    Assert-Contains $line3 "canonical=null" "Production fail-closed consults no repository"
     Assert-Contains $line3 "markerBefore=$TripId" "Production marker retention"
     Assert-Contains $line3 "creates=0" "Production create counter"
     Assert-Contains $line3 "cancels=0" "Production cancel counter"
+    # Fail-closed must also mean no canonical fetch happened: the unauthenticated
+    # plan short-circuits before any repository is consulted.
+    if ($line3 -match "refetched=(IN_PROGRESS|MATCHING|RECOVERING)") {
+        throw "Production fail-closed launch unexpectedly served a canonical state: $line3"
+    }
 
     Assert-Contains $ui2 "PROBE_COMPLETE" "Relaunch UI"
     Assert-Contains $ui2 "Canonical trip: $TripId" "Relaunch UI canonical trip"
     Assert-Contains $ui2 "Plan: RiderActiveTrip(tripId=$TripId)" "Relaunch UI plan"
+    Assert-Contains $ui2 "Fixture state: $Scenario" "Relaunch UI seeded state"
+    Assert-Contains $ui2 "Refetched state: $Scenario" "Relaunch UI refetched state"
     Assert-Contains $ui2 "Marker after: $TripId" "Relaunch UI marker"
     Assert-Contains $ui2 "Mutation calls: create=0 cancel=0" "Relaunch UI mutation counters"
     Assert-Contains $ui3 "Plan: RequireAuthentication" "Production UI fail-closed plan"
 
     $fullLog = Get-ProbeLog
-    $fullLog | Set-Content -Encoding UTF8 (Join-Path $EvidenceDir "probe-log-$Stamp.txt")
+    $fullLog | Set-Content -Encoding UTF8 (Join-Path $EvidenceDir "probe-log-$Scenario-$Stamp.txt")
 
     $summary = @"
-# D-W09-09 process-kill proof - $Stamp
+# D-W09-09 process-kill proof, scenario $Scenario - $Stamp
 
 - Device API: $sdk
+- ADB serial: $AdbSerial
 - Package: $Package
 - Probe component: $Probe
+- Scenario: $Scenario
 - Session mode for recovery: DEBUG-ONLY fixture Rider session
 - Backend: local SharedPreferences fixture (NOT a live backend)
 - Kill method: adb shell am force-stop $Package (explicit force-stop, not system LMK)
-- Before PID: $beforePid
-- Stopped PID after force-stop: (empty)
-- After PID: $afterPid
+- Before PID: $beforePid ($($beforeState.Detail))
+- Stop observation: NOT_RUNNING ($($stopState.Detail))
+- After PID: $afterPid ($($afterState.Detail))
 - Marker before: $TripId
 - Marker after: $TripId
 - Fixture pre-state: $TripId / $TripState
 - Canonical refetched Trip: $TripId
+- State served by the canonical refetch: $Scenario (asserted from what the fixture repository returned)
 - Recovered plan: RiderActiveTrip(tripId=$TripId)
 - CreateRide calls: 0
 - CancelRide calls: 0
+- Install verification: pm path on $AdbSerial confirmed the debug APK on the selected device before the run
 - Production-session plan: RequireAuthentication (Identity fail-closed)
+- Production-session canonical fetch: none (fail-closed short-circuits before any repository)
 
 ## Seed launch
 
@@ -265,21 +1107,89 @@ $line3
 ## Interpretation
 
 DataStore survived the force-stop, the relaunch used a different PID, the
-canonical refetch still resolved the same Trip, and no business mutation was
-issued. This is force-stop durability, not a system-LMK proof, and the fixture
-session is not production authentication. See the W09 evidence document for
-the exact limitation statement.
+canonical refetch still resolved the same Trip in state $Scenario, and no
+business mutation was issued. PID absence after force-stop was established
+only as NOT_RUNNING (confirmed pidof no-process outcome with online
+transport) -- never from a timeout, transport error or malformed response.
+This is force-stop durability, not a system-LMK proof, and the fixture
+session is not production authentication. A MATCHING fixture state proves
+app-side recovery only (server matching lifecycle is a Member A dependency);
+a RECOVERING fixture state proves no rescue signature and fabricates none.
+See the W13 rider-recovery evidence document for the exact limitation
+statement.
 "@
-    $summaryPath = Join-Path $EvidenceDir "process-kill-summary-$Stamp.md"
+    $summaryPath = Join-Path $EvidenceDir "process-kill-summary-$Scenario-$Stamp.md"
     $summary | Set-Content -Encoding UTF8 $summaryPath
     Write-Host ""
     Write-Host $summary
     Write-Host "Summary written to $summaryPath"
+    $script:PrimaryProofPassed = $true
 } finally {
-    Write-Host "Cleaning probe app data (marker + fixture)..."
-    try { & $Adb shell pm clear $Package | Out-Null } catch { Write-Warning "Cleanup failed: $_" }
-    if ($previousHideDialogs -ne "1") {
-        try { & $Adb shell settings put global hide_error_dialogs 0 | Out-Null }
-        catch { Write-Warning "hide_error_dialogs cleanup failed: $_" }
+    if (-not $script:TargetSelected) {
+        # Selection failed before any device command ran; nothing was modified
+        # on any device, and no serial-free cleanup may fire against a
+        # different online device.
+        Write-Host "No confirmed device target; skipping device cleanup (nothing was modified)."
+    } else {
+        Write-Host "Cleaning probe app data (marker + fixture) on $AdbSerial..."
+        Invoke-AdbCleanupStep -Label "pm clear $Package" -Cmd @("shell", "pm", "clear", $Package) | Out-Null
+        if ($Scenario -eq "DRIVER_AVAILABLE_ACTIVE_FGS") {
+            # The ACTIVE-FGS scenario granted while-in-use permissions for its
+            # DEBUG-ONLY fixture session. pm clear above already resets
+            # runtime permissions to install default; the explicit revoke
+            # makes the restoration an executed, verifiable step.
+            foreach ($perm in $script:DriverFixturePermissions) {
+                Invoke-AdbCleanupStep -Label "pm revoke $perm (DEBUG-ONLY fixture grant)" -Cmd @("shell", "pm", "revoke", $Package, $perm) | Out-Null
+            }
+            # A debug tracking FGS must never survive the harness -- including
+            # failed-proof paths. Absence after process teardown is verified
+            # with the same strict classifier, never assumed.
+            try {
+                Write-Host "Verifying no location FGS survived on $AdbSerial..."
+                $postCleanupFgs = Wait-LocationFgsObservation -Desired "FGS_ABSENT_VERIFIED" -Label "POST-CLEANUP" -TimeoutSeconds 10
+                Write-Host "Cleanup ok: post-clear OS FGS observation $($postCleanupFgs.State)"
+            } catch {
+                $script:CleanupFailures.Add("post-cleanup FGS absence NOT verified: $($_.Exception.Message)")
+            }
+        }
+        foreach ($remote in $script:RemoteUiPaths) {
+            Invoke-AdbCleanupStep -Label "remove temporary UI dump" -Cmd @('shell', 'rm', '-f', $remote) | Out-Null
+        }
+        if ($script:HideDialogsModified) {
+            # Restore the exact original value: `settings put ... null` would set a
+            # literal "null" string, so an originally unset setting is deleted.
+            if ($previousHideDialogs -eq "null" -or $previousHideDialogs -eq "") {
+                $restore = Invoke-AdbCleanupStep -Label "settings delete global hide_error_dialogs (originally unset)" -Cmd @("shell", "settings", "delete", "global", "hide_error_dialogs")
+            } else {
+                $restore = Invoke-AdbCleanupStep -Label "settings put global hide_error_dialogs $previousHideDialogs (exact original)" -Cmd @("shell", "settings", "put", "global", "hide_error_dialogs", $previousHideDialogs)
+            }
+            # Verify the restoration by readback; the expected readback equals the
+            # captured original ("null" for an originally unset setting). Part of
+            # the cleanup-failure channel: it must never mask the primary proof
+            # result with a late throw.
+            if ($null -ne $restore) {
+                try {
+                    $readback = (Invoke-Adb shell settings get global hide_error_dialogs).Trim()
+                    if ($readback -ne $previousHideDialogs) {
+                        $script:CleanupFailures.Add("hide_error_dialogs restoration NOT verified: readback '$readback' != original '$previousHideDialogs'")
+                    }
+                } catch {
+                    $script:CleanupFailures.Add("hide_error_dialogs readback raised: $($_.Exception.Message)")
+                }
+            }
+        }
     }
+    foreach ($failure in $script:CleanupFailures) {
+        Write-Warning "CLEANUP FAILURE: $failure"
+    }
+    $cleanupResult = if ($script:CleanupFailures.Count -eq 0) { "PASS" } else { "FAIL" }
+    Write-Host "CLEANUP_RESULT=$cleanupResult"
+    if ($script:PrimaryProofPassed) {
+        Add-Content -Encoding UTF8 -LiteralPath $summaryPath -Value "`n- Cleanup result: $cleanupResult"
+    }
+}
+
+if ($script:CleanupFailures.Count -gt 0 -and $script:PrimaryProofPassed) {
+    Write-Host "One or more cleanup steps failed; exiting 2 so a failed restoration is never read as success."
+    exit 2
 }

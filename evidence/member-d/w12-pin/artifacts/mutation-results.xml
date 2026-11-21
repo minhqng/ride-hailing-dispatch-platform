@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-11-18T07:22:18" hostname="localhost">
+  <testsuite name="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" tests="1" failures="1" errors="0" skipped="0" time="2.717" timestamp="2026-11-18T07:22:18" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="keyboardVisible_submitCanBeScrolledAboveIme" classname="dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest" time="2.717">
+      <failure>java.lang.AssertionError: Submit action (bottom=2400.0) must be scrollable above the IME top (root=2400.0, ime=883); requires imePadding content reservation
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntryTest.keyboardVisible_submitCanBeScrolledAboveIme(PickupPinEntryTest.kt:386)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

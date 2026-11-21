@@ -42,6 +42,69 @@ class DriverTrackingCoordinatorTest {
     }
 
     @Test
+    fun `refuse startTracking while recovery required`() = runTest {
+        val fakeSource = FakeDriverLocationSource()
+        val coordinator = DriverTrackingCoordinator(fakeSource)
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+
+        coordinator.startTracking(testScope, sessionId = "recovery-lock")
+        testScheduler.advanceUntilIdle()
+        coordinator.markRecoveryRequired("location services disabled while running")
+        assertEquals(
+            "RecoveryRequired must lock capture until a confirmed recovery",
+            TrackingState.RecoveryRequired("location services disabled while running"),
+            coordinator.trackingState.value
+        )
+        // While the lock is held, tracking cannot be restarted from a stale
+        // state: startTracking refuses so no unauthorized capture begins.
+        val refused = coordinator.startTracking(testScope, sessionId = "recovery-lock")
+        assertFalse("startTracking must refuse while RecoveryRequired is set", refused)
+        assertTrue(coordinator.trackingState.value is TrackingState.RecoveryRequired)
+
+        // After a confirmed recovery the lock is released and tracking may run.
+        coordinator.clearRecoveryRequired()
+        assertEquals(TrackingState.Stopped, coordinator.trackingState.value)
+        val unlocked = coordinator.startTracking(testScope, sessionId = "after-recovery")
+        assertTrue(unlocked)
+        testScheduler.advanceUntilIdle()
+        assertTrue(coordinator.trackingState.value is TrackingState.Running)
+        assertEquals("after-recovery", (coordinator.trackingState.value as TrackingState.Running).sessionId)
+    }
+
+    @Test
+    fun `stopTracking releases running session and drops retained sample`() = runTest {
+        val fakeSource = FakeDriverLocationSource()
+        val coordinator = DriverTrackingCoordinator(fakeSource)
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+
+        val started = coordinator.startTracking(testScope, sessionId = "release-me")
+        assertTrue(started)
+        testScheduler.advanceUntilIdle()
+        fakeSource.sampleFlow.emit(validLocationSample())
+        testScheduler.advanceUntilIdle()
+        assertNotNull(coordinator.lastSample.value)
+
+        coordinator.stopTracking()
+        assertEquals(TrackingState.Stopped, coordinator.trackingState.value)
+        assertNotNull("lastSample is retained until clearRetainedState", coordinator.lastSample.value)
+
+        coordinator.clearRetainedState()
+        testScheduler.advanceUntilIdle()
+        assertNull("Retained sample must be dropped by clearRetainedState", coordinator.lastSample.value)
+    }
+
+    private fun validLocationSample(): LocationSample =
+        LocationSample(
+            messageId = "msg-negative-1",
+            deviceSessionId = "test-session-negative",
+            sequenceNo = 0L,
+            latitude = 10.762622,
+            longitude = 106.660172,
+            capturedAt = 1700000000000L,
+            accuracyMeters = 4.0f
+        )
+
+    @Test
     fun `initial tracking state is Stopped and lastSample is null`() {
         val fakeSource = FakeDriverLocationSource()
         val coordinator = DriverTrackingCoordinator(fakeSource)
