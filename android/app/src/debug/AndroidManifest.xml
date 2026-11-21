@@ -24,5 +24,13 @@
             android:exported="true"
             android:label="W09 Process-Kill Probe"
             android:theme="@style/Theme.RideHailing" />
+        <!-- W14 map slice: debug-only harness for the map-first Rider Booking
+             experience (real ViewModel + fixture repository, no backend). -->
+        <activity
+            android:name=".debug.RiderBookingMapHarnessActivity"
+            android:exported="true"
+            android:label="Rider Booking Map Harness"
+            android:theme="@style/Theme.RideHailing"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|navigation" />
     </application>
 </manifest>

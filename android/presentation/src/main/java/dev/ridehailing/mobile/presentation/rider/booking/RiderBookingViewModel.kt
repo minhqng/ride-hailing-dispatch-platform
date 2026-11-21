@@ -9,6 +9,8 @@ import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.CreateRideDecision
 import dev.ridehailing.mobile.domain.trip.CreateRideUseCase
 import dev.ridehailing.mobile.domain.trip.TripRepository
+import dev.ridehailing.mobile.presentation.map.MapCoordinates
+import dev.ridehailing.mobile.presentation.map.MapPointTarget
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -90,6 +92,8 @@ class RiderBookingViewModel(
                 updateInput { copy(dropoffLatitude = action.value) }
             is RiderBookingUiAction.DropoffLongitudeChanged ->
                 updateInput { copy(dropoffLongitude = action.value) }
+            is RiderBookingUiAction.MapPointSelected ->
+                updateInput { applyMapPoint(action.target, action.point) }
             is RiderBookingUiAction.SubmitRide -> submitRide()
             is RiderBookingUiAction.RetryPending -> retryPending()
             is RiderBookingUiAction.DismissError -> dismissError()
@@ -112,6 +116,31 @@ class RiderBookingViewModel(
             input = updated,
             canSubmit = createRideUseCase != null && updated.isComplete
         )
+    }
+
+    /**
+     * W14 map slice: maps one validated map selection onto the canonical
+     * coordinate strings. The formatted strings remain the single source of
+     * truth consumed by [parseCoordinates], so map selection and manual entry
+     * share one input path and can never diverge. Locale-independent format
+     * keeps lat/lon order unambiguous.
+     */
+    private fun RiderBookingInput.applyMapPoint(
+        target: MapPointTarget,
+        point: GeoPoint
+    ): RiderBookingInput {
+        val latitude = MapCoordinates.formatCoordinate(point.latitude)
+        val longitude = MapCoordinates.formatCoordinate(point.longitude)
+        return when (target) {
+            MapPointTarget.PICKUP -> copy(
+                pickupLatitude = latitude,
+                pickupLongitude = longitude
+            )
+            MapPointTarget.DROPOFF -> copy(
+                dropoffLatitude = latitude,
+                dropoffLongitude = longitude
+            )
+        }
     }
 
     private fun dismissError() {

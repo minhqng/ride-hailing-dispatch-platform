@@ -7,6 +7,8 @@ import androidx.compose.ui.test.performTextInput
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 
 /**
  * Instrumented Compose proofs for the A-W04 Rider booking states (A-W04-M02, §49).
@@ -21,30 +23,41 @@ class RiderBookingScreenTest {
 
     private fun setContent(
         uiState: RiderBookingUiState,
-        onAction: (RiderBookingUiAction) -> Unit = {}
+        onAction: (RiderBookingUiAction) -> Unit = {},
+        mapReadinessOverride: dev.ridehailing.mobile.presentation.map.RideMapReadiness? = null
     ) {
         composeTestRule.setContent {
             RideHailingTheme {
-                RiderBookingScreenContent(uiState = uiState, onAction = onAction)
+                RiderBookingScreenContent(
+                    uiState = uiState,
+                    onAction = onAction,
+                    mapReadinessOverride = mapReadinessOverride
+                )
             }
         }
     }
 
     @Test
-    fun editing_rendersCoordinateInputsAndDisabledSubmit() {
+    fun editing_rendersMapFirstFormAndDisabledSubmit() {
+        // W14 map slice: the Editing state is now the map-first form; the four
+        // coordinate fields live behind the explicit manual fallback.
         var submitted = false
         setContent(
             RiderBookingUiState.Editing(canSubmit = false),
-            onAction = { if (it is RiderBookingUiAction.SubmitRide) submitted = true }
+            onAction = { if (it is RiderBookingUiAction.SubmitRide) submitted = true },
+            mapReadinessOverride = dev.ridehailing.mobile.presentation.map.RideMapReadiness.UNAVAILABLE
         )
+
+        composeTestRule.onNodeWithText("Đi đâu hôm nay?").assertExists()
+        composeTestRule.onNodeWithText("Đặt xe").assertExists()
+        composeTestRule.onNodeWithText("Nhập tọa độ thủ công").performClick()
 
         composeTestRule.onNodeWithText("Pickup Latitude").assertExists()
         composeTestRule.onNodeWithText("Pickup Longitude").assertExists()
         composeTestRule.onNodeWithText("Dropoff Latitude").assertExists()
         composeTestRule.onNodeWithText("Dropoff Longitude").assertExists()
-        composeTestRule.onNodeWithText("Request Ride").assertExists()
-        composeTestRule.onNodeWithText("Request Ride").performClick()
-        assert(!submitted) { "Disabled submit must not emit SubmitRide." }
+        composeTestRule.onNodeWithText("Đặt xe").performClick()
+        assertFalse("Disabled submit must not emit SubmitRide.", submitted)
     }
 
     @Test
@@ -55,14 +68,17 @@ class RiderBookingScreenTest {
                 input = RiderBookingInput(),
                 canSubmit = true
             ),
-            onAction = { actions.add(it) }
+            onAction = { actions.add(it) },
+            mapReadinessOverride = dev.ridehailing.mobile.presentation.map.RideMapReadiness.UNAVAILABLE
         )
 
+        composeTestRule.onNodeWithText("Nhập tọa độ thủ công").performClick()
         composeTestRule.onNodeWithText("Pickup Latitude").performTextInput("10.772")
 
-        assert(actions.any { it is RiderBookingUiAction.PickupLatitudeChanged }) {
-            "Expected PickupLatitudeChanged, got $actions."
-        }
+        assertTrue(
+            "Expected PickupLatitudeChanged, got $actions.",
+            actions.any { it is RiderBookingUiAction.PickupLatitudeChanged },
+        )
     }
 
     @Test
@@ -92,7 +108,7 @@ class RiderBookingScreenTest {
 
         composeTestRule.onNodeWithText("Enter valid decimal coordinates.").assertExists()
         composeTestRule.onNodeWithText("Edit details").performClick()
-        assert(dismissed) { "Edit details must emit DismissError." }
+        assertTrue("Edit details must emit DismissError.", dismissed)
     }
 
     @Test
@@ -108,7 +124,7 @@ class RiderBookingScreenTest {
 
         composeTestRule.onNodeWithText("Network connection is unavailable.").assertExists()
         composeTestRule.onNodeWithText("Retry request").performClick()
-        assert(retried) { "Retry request must emit RetryPending." }
+        assertTrue("Retry request must emit RetryPending.", retried)
     }
 
     @Test
@@ -142,6 +158,6 @@ class RiderBookingScreenTest {
 
         composeTestRule.onNodeWithText("Ride request failed").assertExists()
         composeTestRule.onNodeWithText("Edit details").performClick()
-        assert(dismissed) { "Edit details must emit DismissError." }
+        assertTrue("Edit details must emit DismissError.", dismissed)
     }
 }
