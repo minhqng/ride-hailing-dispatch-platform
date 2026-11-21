@@ -39,8 +39,10 @@ empty (test/harness/evidence only). Release-specific reruns remain pending.
 - UNKNOWN rehearsals: 3 independent runs, 3/3 pass (commit → lost reply →
   UNKNOWN → next blocked → same R reconciles).
 - Stale release: pass (`stale-reservation`; newer binding untouched).
-- Progressive fixture: two runs byte-identical; non-timing metrics match W13
-  exactly; historical embedded-Hash label discrepancy recorded.
+- Progressive fixture: two current runs byte-identical; primary non-timing
+  metrics match W13 at published precision (8 rows exact; 4 uncapped rows within
+  rounded historical precision); the historical embedded-Hash label differs by
+  LF/CRLF canonicalization. See `../w14-w16-review-correction/README.md`.
 - Clean-clone regression (W15): 1532/1532 suite pass across environment split,
   643 Android JVM tests.
 - Backup package: hash-verified.

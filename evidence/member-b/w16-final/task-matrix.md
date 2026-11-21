@@ -12,7 +12,7 @@ local-checkpoint evidence.
 | B-W16-01 | CON-01 contention on release commit | **PENDING_RELEASE_COMMIT** (preliminary local PASS) | `release-regression.md`; rehearsal run1 E01 JSON |
 | B-W16-02 | UNKNOWN scenario on release commit | **PENDING_RELEASE_COMMIT** (preliminary local PASS) | rehearsal unknown run1 |
 | B-W16-03 | Stale release on release commit | **PENDING_RELEASE_COMMIT** (preliminary local PASS) | stale-release run |
-| B-W16-04 | Progressive deterministic fixture | **PENDING_RELEASE_COMMIT** (preliminary local PASS; fixture hashes match W13) | progressive run |
+| B-W16-04 | Progressive deterministic fixture | **PENDING_RELEASE_COMMIT** (preliminary local PASS; metric parity; historical label differs by EOL canonicalization) | progressive run; correction overlay |
 | B-W16-05 | Contention demo rehearsal ×3 | **PASS (automated, local checkpoint)**; human demo **NOT_RUN** | `rehearsal-results.md`; 3 independent E01 runs |
 | B-W16-06 | UNKNOWN demo rehearsal ×3 | **PASS (automated, local checkpoint)**; human demo **NOT_RUN** | 3 independent lost-response runs |
 | B-W16-07 | Mobile Progressive Matching explanation | **PASS (contract)** / visual **TEAM_DEPENDENCY** | `mobile-walkthrough.md` |

@@ -72,14 +72,18 @@ with `W13_EVIDENCE_DIR` pointed at `raw/progressive/`. The harness regenerates
 the four frozen dataset files and 24 result JSONs, asserts invariants before
 export, and compares equal-budget behavior.
 
-Fixture SHA-256 regenerated on the current tree:
+Fixture SHA-256 regenerated on the current tree (CRLF):
 `4fa5ab73…` (50), `10b1240d…` (100), `7ec0a18e…` (300), `f99679dc…` (500);
-two independent runs produced byte-identical fixtures. All non-timing metrics
-match the W13 corrected table exactly (0 mismatches across 12 dataset/policy
-rows). The historical W13 files carry a different embedded `Hash` label with
-otherwise byte-identical driver content; this is recorded as an evidence-label
-discrepancy, not claimed as byte-for-byte historical reproduction (see
-`rehearsal-results.md` §4).
+two independent W16 runs produced byte-identical fixtures. The 8 primary
+nearest/progressive non-timing rows are equal at published 4-decimal precision;
+the 4 uncapped sensitivity rows agree within the historical rounded reporting
+precision (attempts ≤0.0033; mean distance ≤0.0353 m) and are not numerically
+exact. Historical W13 fixtures are LF, so their file SHA-256 and embedded Hash
+differ exactly by LF/CRLF canonicalization; parsed driver content matches after
+EOL normalization and the original W13 frozen file remains valid. No raw
+byte-for-byte cross-version reproduction is claimed. See
+`../w14-w16-review-correction/fixture-hash-provenance.md` and
+`../w14-w16-review-correction/sensitivity-precision-audit.md`.
 
 Preliminary result: **PASS**; release rerun remains pending. Simulation does
 not prove real-world dispatch quality.

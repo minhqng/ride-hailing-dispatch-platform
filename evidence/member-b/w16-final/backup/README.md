@@ -1,8 +1,16 @@
 # W16 backup package
 
-Archive: `backup.zip` (1.77 MB, 265 entries). Created and validated
-2026-11-21 on the W16 local checkpoint. This is a portable, content-auditable
-backup, not a deployment artifact.
+Archive: `backup.zip` (1,770,419 bytes compressed; 13,164,273 bytes extracted;
+265 entries). Created and validated 2026-11-21 on the original W16 checkpoint.
+This is a portable, content-auditable backup, not a deployment artifact.
+
+The original archive is preserved as historical evidence. A separate
+`backup-corrected.zip` is a correction supplement, not a standalone full backup:
+it contains the corrected reports and correction package under
+`evidence/member-b/...` for overlay on the original. Its compressed size and
+SHA-256 are recorded in
+`../../w14-w16-review-correction/evidence-manifest.json`. The original archive
+is not silently replaced.
 
 ## Contents
 
@@ -13,9 +21,11 @@ backup, not a deployment artifact.
   test archive.
 - `w15/` — freeze reports, clean-clone logs/TRX/exit codes, Android JVM archive,
   and the W15 evidence manifest.
-- `historical/` — W12/W13/repair manifest pointers only (full 90 MB historical
-  raw evidence is intentionally not duplicated; it is referenced by these
-  manifests and remains in the repository history).
+- `historical/` — W12/W13/repair manifest pointers only. The portable archive
+  does not duplicate the historical raw evidence corpus; it is referenced by
+  these manifests. At the original checkpoint the committed `evidence/` tree was
+  ≈33 MB on the worktree and the excluded W12/W13/repair portion was ≈18.5 MB;
+  these are worktree measurements, not Git blob sizes.
 - `scripts/` — `w14-broker-failure.py`, `w16-rehearsals.sh`.
 - `fixtures/` — the four frozen progressive dataset definitions.
 - `source-manifest.json` — baseline/PR/SHA lineage.
@@ -37,6 +47,15 @@ Independent validation performed during creation:
 - 0 SHA-256 mismatches;
 - no unlisted files;
 - required key artifacts present.
+
+## Post-review correction
+
+F-05 removes the unsupported “90 MB” estimate and records measured scope.
+F-01–F-04 corrected reports are in the separate `backup-corrected.zip`
+supplement and in `../../w14-w16-review-correction/`. The original `backup.zip`
+remains valid for its original checkpoint; its embedded W14/W15/W16 reports are
+superseded by the corrected versions. See
+`../../w14-w16-review-correction/backup-scope-correction.md`.
 
 ## Exclusions and safety
 

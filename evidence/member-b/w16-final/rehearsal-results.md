@@ -54,18 +54,24 @@ PostgreSQL): PASS. Raw: `raw/stale-release/` (console + TRX).
 Two independent runs (`raw/progressive/`, `raw/progressive-run2/`), each
 regenerating fixtures and 24 result JSONs, asserting invariants before export.
 
-- Current-tree determinism: all four fixture files byte-identical between runs.
-- Fixture SHA-256 (current): `4fa5ab73…` (50), `10b1240d…` (100), `7ec0a18e…`
-  (300), `f99679dc…` (500).
-- All non-timing metrics match the W13 corrected table exactly (0 mismatches,
-  12 dataset/policy rows).
-- **Recorded discrepancy:** the historical W13 fixture files contain a
-  different embedded `Hash` label than the current harness recomputes, even
-  though the seed/size/evaluatedAt/driver arrays are byte-identical (only the
-  Hash line differs) and downstream metrics match. The cause of the historical
-  label difference is not conclusively identified; this is recorded rather than
-  hidden. It does not change the measured results, but the W16 report does not
-  claim byte-for-byte fixture reproduction with W13.
+- Current-tree determinism: all four fixture files are byte-identical between
+  the two W16 runs (both CRLF).
+- Fixture SHA-256 (current, CRLF): `4fa5ab73…` (50), `10b1240d…` (100),
+  `7ec0a18e…` (300), `f99679dc…` (500).
+- Primary equal-budget comparison: the 8 nearest/progressive non-timing rows
+  are equal at the published 4-decimal precision (max absolute difference
+  ≤0.0000375, display rounding). Uncapped sensitivity: the 4 uncapped rows agree
+  within the historical rounded reporting precision (attempts ≤0.0033; mean
+  distance ≤0.0353 m; success ≤0.000034). **Not all 12 rows are numerically
+  exact.**
+- **Resolved discrepancy:** historical W13 fixtures are LF, current W16
+  fixtures are CRLF. Parsed driver content is identical after EOL normalization;
+  the embedded canonical Hash differs exactly because the serialized bytes use
+  LF (`79b39caf…` for 50) versus CRLF (`25e2c448…` for 50). The original W13
+  frozen file SHA-256 remains valid. Raw byte-for-byte cross-version
+  reproduction is not claimed. See
+  `../w14-w16-review-correction/fixture-hash-provenance.md` and
+  `../w14-w16-review-correction/sensitivity-precision-audit.md`.
 
 ## 5. Human and physical status
 
