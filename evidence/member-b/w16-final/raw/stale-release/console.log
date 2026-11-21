@@ -1,0 +1,38 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Messaging -> D:\ride-hailing-b-w16\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Security -> D:\ride-hailing-b-w16\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Matching -> D:\ride-hailing-b-w16\backend\src\Services\Matching\bin\Release\net10.0\Matching.dll
+  Driver -> D:\ride-hailing-b-w16\backend\src\Services\Driver\bin\Release\net10.0\Driver.dll
+  Driver.Tests -> D:\ride-hailing-b-w16\backend\tests\Driver.Tests\bin\Release\net10.0\Driver.Tests.dll
+Test run for D:\ride-hailing-b-w16\backend\tests\Driver.Tests\bin\Release\net10.0\Driver.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)
+[xUnit.net 00:00:00.17]   Discovering: Driver.Tests
+[xUnit.net 00:00:00.32]   Discovered:  Driver.Tests
+[xUnit.net 00:00:00.35]   Starting:    Driver.Tests
+[testcontainers.org 00:00:00.21] Connected to Docker:
+  Host: npipe://./pipe/docker_engine
+  Server Version: 29.8.2
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7.36 GB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+[testcontainers.org 00:00:00.59] Docker container 1c72e1a36775 created
+[testcontainers.org 00:00:00.72] Start Docker container 1c72e1a36775
+[testcontainers.org 00:00:01.08] Wait for Docker container 1c72e1a36775 to complete readiness checks
+[testcontainers.org 00:00:01.12] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 1c72e1a36775
+[testcontainers.org 00:00:02.26] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 1c72e1a36775
+[testcontainers.org 00:00:03.38] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 1c72e1a36775
+[testcontainers.org 00:00:03.48] Docker container 1c72e1a36775 ready
+[testcontainers.org 00:00:05.98] Delete Docker container 1c72e1a36775
+[xUnit.net 00:00:06.96]   Finished:    Driver.Tests
+  Passed Driver.Tests.DriverCompensationTests.LateCompensationCannotReleaseANewerReservationOrRewriteHistory [962 ms]
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 7.6248 Seconds
+Results File: D:\ride-hailing-b-w16\evidence\member-b\w16-final\raw\stale-release\stale-release.trx

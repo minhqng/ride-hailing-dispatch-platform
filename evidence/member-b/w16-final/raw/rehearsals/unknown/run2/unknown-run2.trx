@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="8c2b3f47-432f-4975-939e-4dbe311e46b4" name="admin@DESKTOP-613GLG5 2026-11-21 21:39:02" runUser="DESKTOP-613GLG5\admin" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-21T21:39:02.1863761+07:00" queuing="2026-11-21T21:39:02.1863766+07:00" start="2026-11-21T21:38:46.6273227+07:00" finish="2026-11-21T21:39:03.2537977+07:00" />
+  <TestSettings name="default" id="821bae61-b125-4b3e-99b2-4931e153a901">
+    <Deployment runDeploymentRoot="admin_DESKTOP-613GLG5_2026-11-21_21_39_02" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="bd13989a-c23f-4d4c-876b-3e17f71ef373" testId="6c66d329-eef8-62f5-ff87-0da92e48f8ef" testName="DriverMatching.Integration.ReservationReconciliationTests.CommitThenLostResponse_DurableR1BlocksD2_AndSameR1Reconciles" computerName="DESKTOP-613GLG5" duration="00:00:01.3124404" startTime="2026-11-21T21:39:00.6564565+07:00" endTime="2026-11-21T21:39:01.9698553+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bd13989a-c23f-4d4c-876b-3e17f71ef373" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="DriverMatching.Integration.ReservationReconciliationTests.CommitThenLostResponse_DurableR1BlocksD2_AndSameR1Reconciles" storage="d:\ride-hailing-b-w16\backend\tests\drivermatching.integration\bin\release\net10.0\drivermatching.integration.dll" id="6c66d329-eef8-62f5-ff87-0da92e48f8ef">
+      <Execution id="bd13989a-c23f-4d4c-876b-3e17f71ef373" />
+      <TestMethod codeBase="D:\ride-hailing-b-w16\backend\tests\DriverMatching.Integration\bin\Release\net10.0\DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.ReservationReconciliationTests" name="CommitThenLostResponse_DurableR1BlocksD2_AndSameR1Reconciles" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="6c66d329-eef8-62f5-ff87-0da92e48f8ef" executionId="bd13989a-c23f-4d4c-876b-3e17f71ef373" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="1" executed="1" passed="1" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.03] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)&#xD;
+[xUnit.net 00:00:00.68]   Discovering: DriverMatching.Integration&#xD;
+[xUnit.net 00:00:01.07]   Discovered:  DriverMatching.Integration&#xD;
+[xUnit.net 00:00:01.16]   Starting:    DriverMatching.Integration&#xD;
+[testcontainers.org 00:00:00.51] Connected to Docker:&#xD;
+  Host: npipe://./pipe/docker_engine&#xD;
+  Server Version: 29.8.2&#xD;
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2&#xD;
+  API Version: 1.56&#xD;
+  Operating System: Docker Desktop&#xD;
+  Total Memory: 7.36 GB&#xD;
+  Labels: &#xD;
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli&#xD;
+[testcontainers.org 00:00:01.42] Docker container f9a01003f5d3 created&#xD;
+[testcontainers.org 00:00:01.77] Start Docker container f9a01003f5d3&#xD;
+[testcontainers.org 00:00:02.42] Wait for Docker container f9a01003f5d3 to complete readiness checks&#xD;
+[testcontainers.org 00:00:02.47] Execute "pg_isready --host localhost --dbname matching_db --username matching_test" at Docker container f9a01003f5d3&#xD;
+[testcontainers.org 00:00:03.76] Execute "pg_isready --host localhost --dbname matching_db --username matching_test" at Docker container f9a01003f5d3&#xD;
+[testcontainers.org 00:00:05.00] Execute "pg_isready --host localhost --dbname matching_db --username matching_test" at Docker container f9a01003f5d3&#xD;
+[testcontainers.org 00:00:06.16] Execute "pg_isready --host localhost --dbname matching_db --username matching_test" at Docker container f9a01003f5d3&#xD;
+[testcontainers.org 00:00:06.26] Docker container f9a01003f5d3 ready&#xD;
+[testcontainers.org 00:00:06.52] Docker container 1e995a0add3a created&#xD;
+[testcontainers.org 00:00:06.54] Start Docker container 1e995a0add3a&#xD;
+[testcontainers.org 00:00:06.89] Wait for Docker container 1e995a0add3a to complete readiness checks&#xD;
+[testcontainers.org 00:00:06.92] Execute "pg_isready --host localhost --dbname driver_db --username driver_test" at Docker container 1e995a0add3a&#xD;
+[testcontainers.org 00:00:08.03] Execute "pg_isready --host localhost --dbname driver_db --username driver_test" at Docker container 1e995a0add3a&#xD;
+[testcontainers.org 00:00:09.14] Execute "pg_isready --host localhost --dbname driver_db --username driver_test" at Docker container 1e995a0add3a&#xD;
+[testcontainers.org 00:00:09.25] Docker container 1e995a0add3a ready&#xD;
+[testcontainers.org 00:00:12.45] Delete Docker container 1e995a0add3a&#xD;
+[testcontainers.org 00:00:12.96] Delete Docker container f9a01003f5d3&#xD;
+[xUnit.net 00:00:15.33]   Finished:    DriverMatching.Integration&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>
