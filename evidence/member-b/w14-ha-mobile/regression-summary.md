@@ -75,7 +75,7 @@ environment. They are not claimed as passed.
 | Run | Result | Raw |
 |---|---|---|
 | single-node broker restart during drain | 400/400/400 durable, 0 duplicates, no violations, reconnect observed | `raw-results/run1/broker-restart.json` |
-| consumer absence + backlog | 1,000/1,000/1,000 durable, 0 duplicates, no violations, 15.183 s drain | `raw-results/run1/consumer-absence.json` |
+| consumer absence + backlog | 1,000/1,000/1,000 durable, 0 duplicates, no violations, 15.183 s attach-to-final settlement (publishing still in progress; see correction) | `raw-results/run1/consumer-absence.json` |
 
 ## Not executed / blocked
 

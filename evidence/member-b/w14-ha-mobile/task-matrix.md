@@ -10,7 +10,7 @@ PASS means executed in this checkpoint with the stated evidence layer.
 |---|---|---|---|
 | B-W14-01 | Support real RabbitMQ 3-node quorum validation | **BLOCKED_BY_C_TOPOLOGY** (B-side harness/support complete) | `cluster-topology.md`, `scripts/test/w14-broker-failure.py`, single-node restart run; no C cluster/credentials/authorization |
 | B-W14-02 | Re-run Driver/Matching invariant audit after node loss | **BLOCKED_BY_C_TOPOLOGY** (canonical node loss); B-local post-outage audit PASS as supplementary | `node-loss-experiment.md` (400/400/400, zero violations), `reservation-identity-audit.md` |
-| B-W14-03 | Backlog recovery interpretation | **PASS** | `backlog-recovery.md`; consumer-absence run 1,000 msgs/15.183 s; broker restart distinguished; retrospective vs prediction corrected |
+| B-W14-03 | Backlog recovery interpretation | **PASS** | `backlog-recovery.md`; consumer-absence run 1,000 messages, 15.183 s attach-to-final settlement (publishing in progress; corrected accounting); broker restart distinguished; retrospective vs prediction corrected |
 | B-W14-04 | No fresh reservation identity after broker failure | **PASS** (single-node/transport failure; quorum variant still blocked) | `reservation-identity-audit.md`; 6/6 real-infra tests (`raw-results/run1/`), deterministic `Redelivered=true` and full-path replay |
 | B-W14-M01 | Rider Matching copy/diagnostics review with A | **PASS** (B review) / A review **PENDING** | `mobile-contract-review.md` §M01; five states mapped; assignment requires Trip snapshot |
 | B-W14-M02 | Live map semantics review | **PASS** (contract) / visual **TEAM_DEPENDENCY** | `mobile-contract-review.md` §M02; no marker-based identity assertion exists |

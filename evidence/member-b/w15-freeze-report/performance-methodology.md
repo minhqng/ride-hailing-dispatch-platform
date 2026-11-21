@@ -50,8 +50,11 @@ manifests are unchanged:
 
 1. **Drain identity is retrospective.** Both μ and λ_eff divide totals by the
    same observed drain T, so `B/(μ−λ_eff)=T` is an arithmetic identity, not an
-   independent recovery prediction. Applying the configured 50/s offer during
-   a window where publishing had ceased is invalid.
+   independent recovery prediction. Applying the configured 50/s offer to a
+   window whose actual arrival rate differed is invalid; in the W14 run the
+   attach-to-final window included ongoing publishing (≈340 messages were
+   published after the attach snapshot). Independent recovery prediction is
+   `NOT_MEASURED`.
 2. **Mean is not median.** Distance means average assigned-driver distances
    within a run, then average runs; run medians/p95 are averaged quantiles, not
    pooled quantiles. Per-trip assignment-time quantiles and pooled distance
@@ -72,11 +75,20 @@ NOT_MEASURED), and broker-restart counters reset.
 ## 5. W14 HA observations (separate from performance)
 
 - Single-node broker restart during intake drain: 400/400/400 durable settle,
-  zero duplicates/violations, reconnect observed, 0.737 s post-reconnect drain.
-- Consumer absence: 1,000/1,000/1,000 durable, 15.183 s drain, zero duplicates;
-  count-derived backlog 820 vs lagging management snapshot 591.
+  zero duplicates/violations, reconnect observed; the 0.737 s value is the
+  first zero-ready poll (upper-bound observation), not a controlled drain
+  duration.
+- Consumer absence: 1,000/1,000/1,000 durable, zero duplicates; 15.183 s
+  attach-to-final settlement including ongoing publishing; 820 remaining total
+  work at attach including future arrivals, 591 sampled queue depth; observed
+  completion throughput 54.00609 msg/s raw (54.00777 from rounded seconds) over
+  a mixed window. Independent service capacity is `NOT_MEASURED`.
 - Neither is a capacity benchmark or a quorum claim. The broker restart is not
   used for μ/λ estimates.
+
+Post-review correction F-01/F-02:
+`../w14-w16-review-correction/corrected-consumer-absence-accounting.md`,
+`../w14-w16-review-correction/broker-restart-measurement-errata.md`.
 
 ## 6. Environment and commands
 

@@ -88,3 +88,10 @@ PY
 - Team release commit/tag: **absent**; `TEAM_BACKEND_RC: PENDING`.
 - C 3-node cluster: **absent**; `BLOCKED_BY_C_TOPOLOGY`.
 - Remote CI: `WAIVED_DUE_TO_BILLING`; no green claim.
+
+## 6. Post-review correction overlay
+
+F-01/F-02/F-03/F-04 corrections are recorded in
+`../w14-w16-review-correction/README.md`. The historical W15 manifest remains
+bound to the original W15 checkpoint; the correction manifest is canonical for
+the corrected report bytes. The original W15 raw evidence is unchanged.

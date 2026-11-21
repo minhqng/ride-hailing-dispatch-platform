@@ -51,11 +51,19 @@ Historical corrected runs: backlog 594–599, drain 14.65–15.00 s, 922–926
 completed, 325–328 arrivals during drain; inputs=rounds=receipts=1,000;
 duplicates 0. The rate identity is retrospective only.
 
-New W14 run: 1,000 routed; count-derived backlog 820; management snapshot 591
-(587 ready + 4 unacked, lagging); drain 15.183 s; μ 54.006 msg/s; arrivals
-during drain 0; final 1,000/1,000/1,000; duplicates 0; redelivery delta 0
-(same broker lifetime); no violations. The fixed-λ 205 s counterfactual is
-retained in raw JSON but is not a valid recovery estimate.
+New W14 run (corrected accounting, F-01): 1,000 routed. At the attach snapshot:
+660 published, 180 inputs completed, sampled queue depth 591 (587 ready + 4
+unacked). 340 messages were published after the snapshot (≈379 by the
+configured rate if the management counter lagged), so the attach-to-final window
+included ongoing publishing. Remaining total work at attach including future
+arrivals was 820 = 1,000 − 180; attach-to-final settlement was 15.183 s;
+publisher-join-to-final was 7.607 s. Observed completion throughput: the raw
+`serviceRatePerSecond` is 54.00609 msg/s (54.00777 recomputed from the rounded
+15.183 s); this is a mixed-window observation, not an independent
+service-capacity estimate (`NOT_MEASURED`). Final 1,000/1,000/1,000; duplicates
+0; same-lifetime redelivery delta 0; no violations. The fixed-λ 205 s
+counterfactual is retained in raw JSON but is not a valid recovery estimate.
+See `../w14-w16-review-correction/corrected-consumer-absence-accounting.md`.
 
 ## 5. M01–M05 — Progressive vs nearest-only (deterministic simulation)
 
@@ -89,8 +97,8 @@ dispatch.
 
 | Scenario | Result |
 |---|---|
-| Single-node broker restart during drain | 400/400/400 durable; 0 duplicates; 0 violations; reconnect; 0.737 s post-reconnect drain |
-| Consumer absence | 1,000/1,000/1,000 durable; 0 duplicates; 15.183 s drain |
+| Single-node broker restart during drain | 400/400/400 durable; 0 duplicates; 0 violations; reconnect; first zero-ready poll at 0.737 s (upper-bound observation, not a controlled drain duration) |
+| Consumer absence | 1,000/1,000/1,000 durable; 0 duplicates; 15.183 s attach-to-final settlement (includes ongoing publishing; 820 remaining total work including future arrivals, 591 sampled queue depth) |
 
 Cross-restart redelivery counter: NOT_MEASURED (broker statistics reset). No
 quorum/HA throughput claim.

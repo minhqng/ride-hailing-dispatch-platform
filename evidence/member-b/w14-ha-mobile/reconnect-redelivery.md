@@ -27,8 +27,9 @@ Raw: `raw-results/run1/broker-restart.json`; method and limits:
 
 Result: 400 durable inputs were published to `matching.intake.v1` (declared
 `quorum` on a single node). With a consumer attached and 4 deliveries unacked,
-the broker container was stopped for 8 s requested (14.429 s wall including
-graceful stop/restart), then restarted. The production consumer reattached, and
+the broker container was stopped for 8 s requested (14.429 s from
+container-stopped to API-ready, plus ≈1.707 s for the stop command; derived
+stop-issue-to-ready ≈16.137 s), then restarted. The production consumer reattached, and
 the durable set converged to 400 inputs / 400 rounds / 400 receipts with zero
 duplicate effects and no invariant violations; final ready/unacked were zero.
 

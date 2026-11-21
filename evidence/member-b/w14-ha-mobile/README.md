@@ -95,3 +95,10 @@ production.
   production relay activation.
 - `remote CI = WAIVED_DUE_TO_BILLING`; local real-infrastructure evidence is the
   required gate.
+
+## Post-review correction
+
+F-01/F-02 corrections are recorded in
+`../w14-w16-review-correction/README.md`. The historical W14 manifest remains
+bound to the original checkpoint; the correction manifest is canonical for the
+corrected report bytes. Original raw JSON/TRX were not modified.

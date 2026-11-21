@@ -52,8 +52,11 @@ correct or highly available for all production workloads.”
   distance quantiles are NOT_MEASURED. Do not present policy compute as
   assignment latency or pooled medians as direct measurements.
 - **Retrospective accounting.** E04’s `B/(μ−λ_eff)` is an identity, not a
-  prediction; publishing cessation and sampling boundaries make independent
-  recovery forecasting NOT_MEASURED.
+  prediction; arrival, gauge-sampling and measurement boundaries make
+  independent recovery forecasting NOT_MEASURED. In the W14 consumer-absence
+  run the attach-to-final window included ongoing publishing: 820 is remaining
+  total work including future arrivals, not queue depth, and the sampled queue
+  depth was 591.
 - **Broker counters.** Redelivery counters are broker-node scoped; they reset
   on restart. W14 reports cross-restart redelivery as NOT_MEASURED and uses
   deterministic broker redelivery controls for the behavioral claim.
