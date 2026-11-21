@@ -536,7 +536,14 @@ public sealed class OrdinaryMatchingProductionTests(OrdinaryMatchingProductionFi
         Assert.Equal("SENT", outbox.DeliveryState);
         Assert.NotNull(outbox.ConfirmedAt);
         // Every durable stage fact is published by the production relay; the
-        // terminal row above is not the only progress source.
+        // terminal row above is not the only progress source. The relay claims
+        // by MessageId, so terminal delivery can precede a progress row.
+        for (var attempt = 0; attempt < 120; attempt++)
+        {
+            if (!await matching.MatchingOutbox.AsNoTracking().AnyAsync(x =>
+                x.TripId == tripId && x.DeliveryState != "SENT")) break;
+            await Task.Delay(250);
+        }
         var progress = await matching.MatchingOutbox.AsNoTracking()
             .Where(x => x.TripId == tripId && x.MessageType == "MatchingProgressed").ToListAsync();
         Assert.NotEmpty(progress);
