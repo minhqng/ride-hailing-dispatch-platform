@@ -190,7 +190,7 @@ Statuses describe the whole checklist item, not only the delivered subset.
 | D-W14-10 Permission matrix | NOT_RUN | No new OS permission matrix in this package. Rerun grant/deny/Settings/location-off/no-loop scenarios against final app. | Android platform + real Driver state |
 | D-W14-11 FGS lifecycle | NOT_RUN | No new full OS lifecycle run. Rerun online/offline/reserved/on-trip/background legality and notification behavior. | Android platform + Driver authority |
 | D-W14-12 Full Driver regression | NOT_RUN | Inherited deterministic regressions do not constitute full live Driver E2E. Run canonical offer/accept/PIN/start/complete/recovery journey. | Android + service owners |
-| D-W14-13 Issue/evidence recording | PARTIAL | This index, original archives, inventory and fresh receipts available. Final clean-checkout/remote delivery proof is recorded at gate completion. | Delivery owner |
+| D-W14-13 Issue/evidence recording | DONE_VERIFIED | This index, original archives, original/final inventories, fresh XML/logs, clean-checkout proof and remote PR audit are recorded. Other checklist items retain their independent gaps. | Delivery owner |
 | Predictive back | NOT_RUN | No new gesture/system-animation proof; rerun actual API 36 behavior. | Android navigation |
 | Edge-to-edge | PARTIAL | Portrait screenshots; landscape reachability issue remains. Verify insets and IME across Booking/PIN/Offer. | Android UI/platform |
 | API 36 regression | PARTIAL | API 36 instrumentation plus native startup/failure. Complete lower API, permission/FGS/back/recreation matrix. | Android platform |
@@ -219,6 +219,13 @@ and advanced live Driver maps are separate future backlog, not additional
 mandatory criteria for completing this publication task.
 
 ## Dependencies and next owner actions
+
+Published contribution: [PR #104](https://github.com/minhqng/ride-hailing-dispatch-platform/pull/104).
+Remote audit verified the exact head/base, 26 incremental paths, complete
+source/test inventory and commit list, one open/unmerged PR and unchanged
+parent branch SHAs. Push used the existing W14 branch without force. Android
+CI was IN_PROGRESS at the initial publication audit; consult the live PR for
+subsequent checks. Local results never stand in for a GitHub CI PASS.
 
 Depends on [PR #103](https://github.com/minhqng/ride-hailing-dispatch-platform/pull/103),
 which depends on [PR #102](https://github.com/minhqng/ride-hailing-dispatch-platform/pull/102).
