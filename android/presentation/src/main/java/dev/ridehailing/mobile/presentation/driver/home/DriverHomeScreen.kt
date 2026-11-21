@@ -367,7 +367,7 @@ fun DriverHomeScreenContent(
                                         uiState.isSessionActionRequired || uiState.isAccountPermissionRequired ||
                                         uiState.isDriverStateStale -> MaterialTheme.colorScheme.onSurfaceVariant
                                     uiState.driverState != null -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
                                 },
                                 modifier = Modifier.padding(top = Spacing.small)
                             )
@@ -383,7 +383,7 @@ fun DriverHomeScreenContent(
                                 ) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
-                                    MaterialTheme.colorScheme.error
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                                 },
                                 modifier = Modifier.padding(top = Spacing.extraSmall)
                             )
@@ -425,7 +425,7 @@ fun DriverHomeScreenContent(
                             Text(
                                 text = permLabel,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = if (uiState.permissionState is PermissionState.Granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                color = if (uiState.permissionState is PermissionState.Granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = Spacing.small)
                             )
                             Text(
@@ -479,7 +479,7 @@ fun DriverHomeScreenContent(
                             Text(
                                 text = if (isEnabled) "System Location Enabled" else "System Location Disabled",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = Spacing.small)
                             )
                             if (!isEnabled) {

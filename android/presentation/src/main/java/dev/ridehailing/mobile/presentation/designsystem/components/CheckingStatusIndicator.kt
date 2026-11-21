@@ -10,7 +10,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
@@ -26,12 +28,12 @@ fun CheckingStatusIndicator(
     Row(
         modifier = modifier
             .padding(Spacing.medium)
-            .semantics { contentDescription = statusText },
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(20.dp).clearAndSetSemantics {},
             strokeWidth = 2.dp,
             color = MaterialTheme.colorScheme.primary
         )

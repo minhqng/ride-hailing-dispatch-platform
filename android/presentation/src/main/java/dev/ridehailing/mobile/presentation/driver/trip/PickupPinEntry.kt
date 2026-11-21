@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -76,6 +78,11 @@ fun PickupPinEntry(
                 .fillMaxWidth()
                 .testTag("pickup_pin_input"),
             enabled = enabled,
+            colors = OutlinedTextFieldDefaults.colors(
+                disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
             label = { Text("Pickup PIN") },
             supportingText = {
                 Text(errorMessage ?: "Enter the $expectedLength-digit pickup PIN shown by the rider.")
@@ -101,6 +108,9 @@ fun PickupPinEntry(
             TextButton(
                 onClick = { pin = "" },
                 enabled = enabled && pin.isNotEmpty(),
+                colors = ButtonDefaults.textButtonColors(
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 modifier = Modifier
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .testTag("pickup_pin_clear")
