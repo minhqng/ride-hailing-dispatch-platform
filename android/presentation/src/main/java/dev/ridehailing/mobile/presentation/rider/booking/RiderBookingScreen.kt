@@ -183,6 +183,7 @@ fun RiderBookingScreenContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
+                        .verticalScroll(rememberScrollState())
                 ) {
                     OfflineBanner(message = uiState.message)
                     Column(
