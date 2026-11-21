@@ -73,6 +73,11 @@
   "remote_ci": "WAIVED_DUE_TO_BILLING",
   "artifacts": [
     {
+      "path": ".gitattributes",
+      "bytes": 87,
+      "sha256": "25052768ef6456a428d527c414a56ea00f45ccb136a5df61170f0b9d1b0796a0"
+    },
+    {
       "path": "backlog-recovery.md",
       "bytes": 4771,
       "sha256": "78ce44655410d6a8274add735f902c72e70798d2e29ea276e5397979674535b3"
@@ -147,5 +152,6 @@
       "bytes": 3565,
       "sha256": "fcc852c1f78268730e3d5f2e27d42055643d2d8ced6c2daae2ef28c7004b8e2a"
     }
-  ]
+  ],
+  "hash_subject": "working-tree captured bytes; .gitattributes * -text preserves them in Git"
 }
