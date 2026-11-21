@@ -1,0 +1,409 @@
+  Messaging -> D:\rh-w15-clean\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Payment -> D:\rh-w15-clean\backend\src\Services\Payment\bin\Release\net10.0\Payment.dll
+  Payment.Tests -> D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll
+Test run for D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)
+[xUnit.net 00:00:01.09]   Discovering: Payment.Tests
+[xUnit.net 00:00:01.17]   Discovered:  Payment.Tests
+[xUnit.net 00:00:01.22]   Starting:    Payment.Tests
+  Passed Payment.Tests.PaymentOperationTests.Capture_or_void_cannot_begin_without_authorization_is_enforced_by_payment_boundary [498 ms]
+  Passed Payment.Tests.PaymentOperationTests.Timeout_after_effect_can_be_reconciled_by_same_operation [12 ms]
+  Passed Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: Transient503, expected: CapturePending) [5 ms]
+  Passed Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: TimeoutBeforeEffect, expected: Authorizing) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: Decline, expected: AuthFailed) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: Transient503, expected: Authorizing) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: TimeoutBeforeEffect, expected: CapturePending) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: Success, expected: Captured) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: TimeoutAfterEffect, expected: Captured) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: TimeoutAfterEffect, expected: Authorized) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: Success, expected: Authorized) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Void_after_capture_is_rejected_without_creating_a_second_terminal_effect [4 ms]
+  Passed Payment.Tests.PaymentOperationTests.Followup_requires_matching_authorized_amount_and_currency(type: Capture) [1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Followup_requires_matching_authorized_amount_and_currency(type: Void) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Execute_without_begin_does_not_mutate_provider_effect [1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Pending_capture_can_recover_with_the_same_identity(mode: Transient503) [5 ms]
+  Passed Payment.Tests.PaymentOperationTests.Pending_capture_can_recover_with_the_same_identity(mode: TimeoutBeforeEffect) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Terminal_decline_replay_keeps_canonical_failure_code [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Rehydrated_terminal_operation_cannot_execute_illegal_transition(type: Authorize, state: AuthFailed) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Rehydrated_terminal_operation_cannot_execute_illegal_transition(type: Void, state: RequiresReview) [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Capture_uses_current_trip_authorization_identity [< 1 ms]
+  Passed Payment.Tests.PaymentOperationTests.Reusing_key_with_different_authorization_is_a_conflict [5 ms]
+  Passed Payment.Tests.PaymentContractTests.Event_identity_is_stable_and_receipt_omits_provider_details(type: Void, name: "PaymentVoided") [23 ms]
+  Passed Payment.Tests.PaymentContractTests.Event_identity_is_stable_and_receipt_omits_provider_details(type: Authorize, name: "PaymentAuthorized") [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Event_identity_is_stable_and_receipt_omits_provider_details(type: Capture, name: "PaymentCaptured") [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Authorize, mode: Success, name: "PaymentAuthorized", status: "AUTHORIZED") [1 ms]
+  Passed Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Capture, mode: Success, name: "PaymentCaptured", status: "CAPTURED") [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Void, mode: Success, name: "PaymentVoided", status: "VOIDED") [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Void, mode: Decline, name: "PaymentRequiresReview", status: "REQUIRES_REVIEW") [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Authorize, mode: Decline, name: "PaymentAuthorizationFailed", status: "AUTH_FAILED") [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Capture, mode: TimeoutBeforeEffect, name: "PaymentCapturePending", status: "CAPTURE_PENDING") [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Duplicate_does_not_retry_pending_or_change_terminal_result(type: Void) [1 ms]
+  Passed Payment.Tests.PaymentContractTests.Duplicate_does_not_retry_pending_or_change_terminal_result(type: Authorize) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Duplicate_does_not_retry_pending_or_change_terminal_result(type: Capture) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: TimeoutAfterEffect) [4 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: TimeoutBeforeEffect) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: Transient503) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: Transient503) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: SlowSuccess) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: Success) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: SlowSuccess) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: TimeoutAfterEffect) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: Decline) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: Decline) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: TimeoutBeforeEffect) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: Success) [< 1 ms]
+[testcontainers.org 00:00:00.31] Connected to Docker:
+  Host: npipe://./pipe/docker_engine
+  Server Version: 29.8.2
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7.36 GB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: TimeoutBeforeEffect) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: Transient503) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: SlowSuccess) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: TimeoutAfterEffect) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: Decline) [< 1 ms]
+  Passed Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: Success) [< 1 ms]
+  Passed Payment.Tests.HealthTests.Live_Returns200 [1 s]
+  Passed Payment.Tests.HealthTests.Ready_Returns200 [14 ms]
+  Passed Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: "TRANSIENT_503", expected: ServiceUnavailable) [1 s]
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:01.00] Docker container 795a8d855302 created
+[testcontainers.org 00:00:01.01] Docker container 18419e3c1246 created
+[testcontainers.org 00:00:01.01] Docker container 400e87bb2ad2 created
+[testcontainers.org 00:00:01.02] Docker container 21370be49070 created
+[testcontainers.org 00:00:01.04] Docker container b73c935c2d7f created
+[testcontainers.org 00:00:01.04] Docker container 0c92d1e1ce7e created
+[testcontainers.org 00:00:01.04] Docker container 2062819ad5f7 created
+[testcontainers.org 00:00:01.06] Docker container 43573b5637f4 created
+[testcontainers.org 00:00:01.10] Start Docker container 43573b5637f4
+[testcontainers.org 00:00:01.10] Start Docker container 21370be49070
+[testcontainers.org 00:00:01.10] Start Docker container 18419e3c1246
+[testcontainers.org 00:00:01.10] Start Docker container 0c92d1e1ce7e
+[testcontainers.org 00:00:01.10] Start Docker container b73c935c2d7f
+[testcontainers.org 00:00:01.10] Start Docker container 400e87bb2ad2
+[testcontainers.org 00:00:01.10] Start Docker container 795a8d855302
+[testcontainers.org 00:00:01.11] Start Docker container 2062819ad5f7
+[testcontainers.org 00:00:01.48] Wait for Docker container 18419e3c1246 to complete readiness checks
+[testcontainers.org 00:00:01.50] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 18419e3c1246
+[testcontainers.org 00:00:01.52] Wait for Docker container 400e87bb2ad2 to complete readiness checks
+[testcontainers.org 00:00:01.54] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 400e87bb2ad2
+[testcontainers.org 00:00:01.58] Wait for Docker container 795a8d855302 to complete readiness checks
+[testcontainers.org 00:00:01.60] Execute "pg_isready --host localhost --dbname payment_db --username postgres" at Docker container 795a8d855302
+[testcontainers.org 00:00:01.66] Wait for Docker container 43573b5637f4 to complete readiness checks
+[testcontainers.org 00:00:01.69] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 43573b5637f4
+[testcontainers.org 00:00:01.74] Wait for Docker container 21370be49070 to complete readiness checks
+[testcontainers.org 00:00:01.78] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 21370be49070
+[testcontainers.org 00:00:01.80] Wait for Docker container 2062819ad5f7 to complete readiness checks
+[testcontainers.org 00:00:01.83] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 2062819ad5f7
+[testcontainers.org 00:00:01.87] Wait for Docker container 0c92d1e1ce7e to complete readiness checks
+[testcontainers.org 00:00:01.90] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0c92d1e1ce7e
+[testcontainers.org 00:00:01.91] Wait for Docker container b73c935c2d7f to complete readiness checks
+[testcontainers.org 00:00:01.93] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b73c935c2d7f
+  Passed Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: "DECLINE", expected: OK) [35 ms]
+  Passed Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: "SLOW_SUCCESS", expected: OK) [20 ms]
+  Passed Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: "SUCCESS", expected: OK) [26 ms]
+  Passed Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: "invalid", expected: BadRequest) [25 ms]
+  Passed Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: "TIMEOUT_AFTER_EFFECT", expected: GatewayTimeout) [34 ms]
+  Passed Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: "TIMEOUT_BEFORE_EFFECT", expected: GatewayTimeout) [25 ms]
+  Passed Payment.Tests.PaymentHttpTests.Undefined_numeric_mode_is_rejected_for_new_and_replayed_commands(mode: "999") [40 ms]
+  Passed Payment.Tests.PaymentHttpTests.Undefined_numeric_mode_is_rejected_for_new_and_replayed_commands(mode: "-1") [28 ms]
+  Passed Payment.Tests.PaymentHttpTests.Fault_endpoint_is_absent_outside_development [14 ms]
+[testcontainers.org 00:00:02.70] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 18419e3c1246
+[testcontainers.org 00:00:02.75] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 400e87bb2ad2
+[testcontainers.org 00:00:02.79] Execute "pg_isready --host localhost --dbname payment_db --username postgres" at Docker container 795a8d855302
+[testcontainers.org 00:00:02.94] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 43573b5637f4
+[testcontainers.org 00:00:02.99] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 21370be49070
+[testcontainers.org 00:00:03.07] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0c92d1e1ce7e
+[testcontainers.org 00:00:03.09] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 2062819ad5f7
+[testcontainers.org 00:00:03.10] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b73c935c2d7f
+[testcontainers.org 00:00:03.84] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 18419e3c1246
+[testcontainers.org 00:00:03.91] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 400e87bb2ad2
+[testcontainers.org 00:00:03.93] Execute "pg_isready --host localhost --dbname payment_db --username postgres" at Docker container 795a8d855302
+[testcontainers.org 00:00:04.06] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 43573b5637f4
+[testcontainers.org 00:00:04.10] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 21370be49070
+[testcontainers.org 00:00:04.22] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 2062819ad5f7
+[testcontainers.org 00:00:04.22] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0c92d1e1ce7e
+[testcontainers.org 00:00:04.24] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b73c935c2d7f
+[testcontainers.org 00:00:04.92] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 18419e3c1246
+[testcontainers.org 00:00:04.99] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 400e87bb2ad2
+[testcontainers.org 00:00:05.01] Execute "pg_isready --host localhost --dbname payment_db --username postgres" at Docker container 795a8d855302
+[testcontainers.org 00:00:05.15] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 43573b5637f4
+[testcontainers.org 00:00:05.19] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 21370be49070
+[testcontainers.org 00:00:05.30] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 2062819ad5f7
+[testcontainers.org 00:00:05.31] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0c92d1e1ce7e
+[testcontainers.org 00:00:05.33] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b73c935c2d7f
+[testcontainers.org 00:00:06.00] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 18419e3c1246
+[testcontainers.org 00:00:06.07] Docker container 18419e3c1246 ready
+[testcontainers.org 00:00:06.07] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 400e87bb2ad2
+[testcontainers.org 00:00:06.09] Execute "pg_isready --host localhost --dbname payment_db --username postgres" at Docker container 795a8d855302
+[testcontainers.org 00:00:06.15] Docker container 400e87bb2ad2 ready
+[testcontainers.org 00:00:06.17] Docker container 795a8d855302 ready
+[testcontainers.org 00:00:06.24] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 43573b5637f4
+[testcontainers.org 00:00:06.27] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 21370be49070
+[testcontainers.org 00:00:06.32] Docker container 43573b5637f4 ready
+[testcontainers.org 00:00:06.35] Docker container 21370be49070 ready
+[testcontainers.org 00:00:06.39] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 2062819ad5f7
+[testcontainers.org 00:00:06.41] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0c92d1e1ce7e
+[testcontainers.org 00:00:06.42] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b73c935c2d7f
+[testcontainers.org 00:00:06.52] Docker container 2062819ad5f7 ready
+[testcontainers.org 00:00:06.53] Docker container 0c92d1e1ce7e ready
+[testcontainers.org 00:00:06.56] Docker container b73c935c2d7f ready
+  Passed Payment.Tests.PaymentInboxTests.Named_post_effect_fault_loses_response_but_same_key_reconcile_survives [197 ms]
+  Passed Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: "bad-amount") [9 ms]
+  Passed Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: "empty-key") [1 ms]
+  Passed Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: "missing-payload") [< 1 ms]
+  Passed Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: "bad-currency") [< 1 ms]
+  Passed Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: "wrong-aggregate") [< 1 ms]
+  Passed Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: "empty-trip") [< 1 ms]
+[testcontainers.org 00:00:06.73] Delete Docker container 21370be49070
+[testcontainers.org 00:00:06.76] Delete Docker container 0c92d1e1ce7e
+[testcontainers.org 00:00:06.81] Delete Docker container 795a8d855302
+[testcontainers.org 00:00:07.02] Docker container a399bb0899fe created
+[testcontainers.org 00:00:07.04] Start Docker container a399bb0899fe
+[testcontainers.org 00:00:07.25] Docker container 3eac8814de03 created
+[testcontainers.org 00:00:07.27] Start Docker container 3eac8814de03
+  Passed Payment.Tests.PaymentInboxTests.Concurrent_duplicate_and_changed_content_have_one_atomic_effect [274 ms]
+  Passed Payment.Tests.PaymentInboxTests.Receipt_failure_rolls_back_operation_and_result [31 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 10, type: Void) [131 ms]
+  Passed Payment.Tests.PaymentOutboxTests.Non_confirm_never_marks_sent_and_restart_reuses_identity(outcome: Unroutable) [1 s]
+  Passed Payment.Tests.PaymentAuthorizeBudgetTests.Authorize_retry_budget_exhausts_to_requires_review(failure: TimeoutBeforeEffect) [991 ms]
+  Passed Payment.Tests.PaymentEventAtomicityTests.Event_insert_failure_rolls_back_operation_and_same_key_can_recover [8 s]
+[testcontainers.org 00:00:07.49] Wait for Docker container a399bb0899fe to complete readiness checks
+[testcontainers.org 00:00:07.64] Docker container fcc87f30c815 created
+[testcontainers.org 00:00:07.65] Start Docker container fcc87f30c815
+[testcontainers.org 00:00:07.70] Wait for Docker container 3eac8814de03 to complete readiness checks
+[testcontainers.org 00:00:08.03] Delete Docker container 400e87bb2ad2
+[testcontainers.org 00:00:08.03] Wait for Docker container fcc87f30c815 to complete readiness checks
+[testcontainers.org 00:00:08.06] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container fcc87f30c815
+  Passed Payment.Tests.PaymentDatabaseTests.PostgreSql_persists_payment_schema_and_unique_operation_key [8 s]
+  Passed Payment.Tests.PaymentDatabaseTests.Same_idempotency_key_replays_existing_result_and_conflicting_request_is_rejected [< 1 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 100, type: Authorize) [916 ms]
+  Passed Payment.Tests.PaymentAuthorizeBudgetTests.Authorize_retry_budget_exhausts_to_requires_review(failure: Transient503) [688 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 100, type: Void) [583 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 100, type: Capture) [509 ms]
+[testcontainers.org 00:00:09.20] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container fcc87f30c815
+[testcontainers.org 00:00:10.31] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container fcc87f30c815
+[testcontainers.org 00:00:10.39] Docker container fcc87f30c815 ready
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 50, type: Capture) [257 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 50, type: Void) [204 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 10, type: Authorize) [43 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 50, type: Authorize) [190 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 10, type: Capture) [40 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Capture_retry_budget_survives_restart_and_concurrent_retries(failure: Transient503) [339 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Capture_retry_budget_survives_restart_and_concurrent_retries(failure: Decline) [302 ms]
+[testcontainers.org 00:00:10.46] Delete Docker container fcc87f30c815
+[testcontainers.org 00:00:11.10] Docker container b2bd12105b11 created
+[testcontainers.org 00:00:11.11] Start Docker container b2bd12105b11
+[testcontainers.org 00:00:11.38] Wait for Docker container b2bd12105b11 to complete readiness checks
+[testcontainers.org 00:00:11.39] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b2bd12105b11
+  Passed Payment.Tests.PaymentConcurrencyTests.Capture_retry_budget_survives_restart_and_concurrent_retries(failure: TimeoutBeforeEffect) [347 ms]
+  Passed Payment.Tests.PaymentOutboxTests.Non_confirm_never_marks_sent_and_restart_reuses_identity(outcome: Nacked) [29 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Void, mode: TimeoutBeforeEffect) [410 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Authorize, mode: TimeoutAfterEffect) [439 ms]
+[testcontainers.org 00:00:12.51] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b2bd12105b11
+[testcontainers.org 00:00:13.23] Delete Docker container b73c935c2d7f
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Void, mode: TimeoutAfterEffect) [524 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Authorize, mode: TimeoutBeforeEffect) [406 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Capture, mode: TimeoutBeforeEffect) [392 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Capture, mode: TimeoutAfterEffect) [370 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Reconcile_is_read_only_and_retry_keeps_operation_identity(mode: TimeoutAfterEffect, outcome: "AUTHORIZED", effect: True) [14 ms]
+  Passed Payment.Tests.PaymentConcurrencyTests.Reconcile_is_read_only_and_retry_keeps_operation_identity(mode: TimeoutBeforeEffect, outcome: "PENDING", effect: False) [11 ms]
+[testcontainers.org 00:00:13.61] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b2bd12105b11
+[testcontainers.org 00:00:13.72] Docker container b2bd12105b11 ready
+[testcontainers.org 00:00:13.80] Delete Docker container b2bd12105b11
+[testcontainers.org 00:00:14.38] Docker container 942bb24b072c created
+[testcontainers.org 00:00:14.39] Start Docker container 942bb24b072c
+[testcontainers.org 00:00:14.64] Wait for Docker container 942bb24b072c to complete readiness checks
+[testcontainers.org 00:00:14.66] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 942bb24b072c
+  Passed Payment.Tests.PaymentOutboxTests.Non_confirm_never_marks_sent_and_restart_reuses_identity(outcome: Unknown) [37 ms]
+[testcontainers.org 00:00:15.76] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 942bb24b072c
+[testcontainers.org 00:00:16.74] Docker container a399bb0899fe ready
+[testcontainers.org 00:00:16.84] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 942bb24b072c
+[testcontainers.org 00:00:16.91] Docker container 942bb24b072c ready
+[testcontainers.org 00:00:16.94] Docker container 3eac8814de03 ready
+[testcontainers.org 00:00:16.98] Delete Docker container 942bb24b072c
+  Passed Payment.Tests.PaymentOutboxTests.Confirm_then_crash_rolls_back_sent_marker_and_republishes_same_id [23 ms]
+[testcontainers.org 00:00:17.62] Docker container 5ceda06d6489 created
+[testcontainers.org 00:00:17.63] Start Docker container 5ceda06d6489
+[testcontainers.org 00:00:17.89] Wait for Docker container 5ceda06d6489 to complete readiness checks
+[testcontainers.org 00:00:17.90] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5ceda06d6489
+[testcontainers.org 00:00:18.99] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5ceda06d6489
+[testcontainers.org 00:00:20.07] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5ceda06d6489
+[testcontainers.org 00:00:20.46] Delete Docker container a399bb0899fe
+[testcontainers.org 00:00:20.64] Delete Docker container 3eac8814de03
+  Passed Payment.Tests.PaymentMessagingTests.Connection_loss_before_commit_is_observable_and_redelivers_original [14 s]
+[testcontainers.org 00:00:21.19] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5ceda06d6489
+[testcontainers.org 00:00:21.25] Delete Docker container 43573b5637f4
+[testcontainers.org 00:00:21.37] Docker container fd34c3cfec7a created
+[testcontainers.org 00:00:21.38] Docker container 5ceda06d6489 ready
+[testcontainers.org 00:00:21.39] Start Docker container fd34c3cfec7a
+[testcontainers.org 00:00:21.79] Wait for Docker container fd34c3cfec7a to complete readiness checks
+[testcontainers.org 00:00:21.85] Docker container f106e6313408 created
+[testcontainers.org 00:00:21.87] Start Docker container f106e6313408
+[testcontainers.org 00:00:22.24] Wait for Docker container f106e6313408 to complete readiness checks
+  Passed Payment.Tests.PaymentInboxTests.Commit_before_ack_failure_and_duplicate_publication_have_one_effect [14 s]
+[testcontainers.org 00:00:27.97] Docker container fd34c3cfec7a ready
+[testcontainers.org 00:00:28.40] Docker container f106e6313408 ready
+[testcontainers.org 00:00:30.63] Delete Docker container fd34c3cfec7a
+  Passed Payment.Tests.PaymentMessagingTests.Interrupted_before_commit_is_redelivered_without_payment_effect [9 s]
+[testcontainers.org 00:00:31.04] Delete Docker container f106e6313408
+[testcontainers.org 00:00:31.20] Docker container d20feef61f50 created
+[testcontainers.org 00:00:31.21] Start Docker container d20feef61f50
+[testcontainers.org 00:00:31.45] Wait for Docker container d20feef61f50 to complete readiness checks
+[testcontainers.org 00:00:31.46] Delete Docker container 5ceda06d6489
+[testcontainers.org 00:00:32.07] Docker container f1d962879e1b created
+[testcontainers.org 00:00:32.08] Start Docker container f1d962879e1b
+[testcontainers.org 00:00:32.33] Wait for Docker container f1d962879e1b to complete readiness checks
+[testcontainers.org 00:00:32.35] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container f1d962879e1b
+  Passed Payment.Tests.PaymentOutboxTests.Concurrent_relays_skip_locked_event_and_publish_real_persistent_envelope [10 s]
+[testcontainers.org 00:00:33.44] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container f1d962879e1b
+[testcontainers.org 00:00:34.54] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container f1d962879e1b
+[testcontainers.org 00:00:34.63] Docker container f1d962879e1b ready
+[testcontainers.org 00:00:34.86] Docker container 3ca3a41a85db created
+[testcontainers.org 00:00:34.87] Start Docker container 3ca3a41a85db
+[testcontainers.org 00:00:35.16] Wait for Docker container 3ca3a41a85db to complete readiness checks
+  Passed Payment.Tests.PaymentMessageWorkerTests.Sustained_unrecoverable_outage_faults_observably_after_bounded_retries [30 s]
+[testcontainers.org 00:00:36.50] Docker container 3698b7976a15 created
+[testcontainers.org 00:00:36.51] Start Docker container 3698b7976a15
+[testcontainers.org 00:00:36.78] Wait for Docker container 3698b7976a15 to complete readiness checks
+[testcontainers.org 00:00:38.65] Docker container d20feef61f50 ready
+[testcontainers.org 00:00:40.84] Delete Docker container d20feef61f50
+[testcontainers.org 00:00:41.27] Delete Docker container 2062819ad5f7
+  Passed Payment.Tests.PaymentMessagingTests.Payment_commits_before_ack_and_carries_the_producer_trace [10 s]
+[testcontainers.org 00:00:42.35] Docker container 3ca3a41a85db ready
+[testcontainers.org 00:00:43.96] Docker container 3698b7976a15 ready
+[testcontainers.org 00:00:44.55] Delete Docker container 3ca3a41a85db
+[testcontainers.org 00:00:44.96] Delete Docker container f1d962879e1b
+  Passed Payment.Tests.PaymentOutboxTests.Closed_publish_channel_is_observable_and_new_publisher_recovers_pending_event [10 s]
+[testcontainers.org 00:00:46.97] Delete Docker container 3698b7976a15
+[testcontainers.org 00:00:47.60] Docker container 52131ce4df1c created
+[testcontainers.org 00:00:47.61] Start Docker container 52131ce4df1c
+[testcontainers.org 00:00:47.87] Wait for Docker container 52131ce4df1c to complete readiness checks
+  Passed Payment.Tests.PaymentMessageWorkerTests.Worker_cancellation_exits_cleanly [11 s]
+[testcontainers.org 00:00:54.03] Docker container 52131ce4df1c ready
+[testcontainers.org 00:00:55.78] Execute "rabbitmqctl stop_app" at Docker container 52131ce4df1c
+[testcontainers.org 00:01:02.75] Execute "rabbitmqctl start_app" at Docker container 52131ce4df1c
+[testcontainers.org 00:01:13.63] Execute "rabbitmqctl stop_app" at Docker container 52131ce4df1c
+[testcontainers.org 00:01:20.63] Execute "rabbitmqctl start_app" at Docker container 52131ce4df1c
+[testcontainers.org 00:01:33.05] Execute "rabbitmqctl stop_app" at Docker container 52131ce4df1c
+[testcontainers.org 00:01:41.77] Execute "rabbitmqctl start_app" at Docker container 52131ce4df1c
+[testcontainers.org 00:02:45.03] Delete Docker container 52131ce4df1c
+[xUnit.net 00:03:05.79]     Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages [FAIL]
+[xUnit.net 00:03:05.81]       System.Threading.Tasks.TaskCanceledException : A task was canceled.
+[xUnit.net 00:03:05.81]       Stack Trace:
+[xUnit.net 00:03:05.82]         D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs(57,0): at Payment.Tests.PaymentMessageWorkerTests.WaitForOperationAsync(PaymentRepository repo, String key, TimeSpan timeout)
+[xUnit.net 00:03:05.82]         D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs(110,0): at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages()
+[xUnit.net 00:03:05.82]         D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs(116,0): at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages()
+[xUnit.net 00:03:05.82]         D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs(116,0): at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages()
+[xUnit.net 00:03:05.82]         --- End of stack trace from previous location ---
+[testcontainers.org 00:03:03.94] Delete Docker container 18419e3c1246
+  Failed Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages [2 m 15 s]
+  Error Message:
+   System.Threading.Tasks.TaskCanceledException : A task was canceled.
+  Stack Trace:
+     at Payment.Tests.PaymentMessageWorkerTests.WaitForOperationAsync(PaymentRepository repo, String key, TimeSpan timeout) in D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs:line 57
+   at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages() in D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs:line 110
+   at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages() in D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs:line 116
+   at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages() in D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs:line 116
+--- End of stack trace from previous location ---
+[xUnit.net 00:03:13.79]   Finished:    Payment.Tests
+  Passed Payment.Tests.PaymentTelemetryTests.Replay_and_conflict_do_not_count_as_provider_attempts_or_new_unknowns [59 ms]
+
+Test Run Failed.
+Total tests: 112
+     Passed: 111
+     Failed: 1
+ Total time: 3.2628 Minutes
+Results File: D:\ride-hailing-b-w15\evidence\member-b\w15-freeze-report\raw\clean-clone\Payment.Tests.trx

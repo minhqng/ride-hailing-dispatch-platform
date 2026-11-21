@@ -1,0 +1,241 @@
+  Messaging -> D:\rh-w15-clean\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Security -> D:\rh-w15-clean\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Notification -> D:\rh-w15-clean\backend\src\Workers\Notification\bin\Release\net10.0\Notification.dll
+  Notification.Tests -> D:\rh-w15-clean\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll
+Test run for D:\rh-w15-clean\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)
+[xUnit.net 00:00:01.05]   Discovering: Notification.Tests
+[xUnit.net 00:00:01.15]   Discovered:  Notification.Tests
+[xUnit.net 00:00:01.19]   Starting:    Notification.Tests
+  Passed Notification.Tests.FcmSenderTests.Credential_read_failure_retries_without_sending_and_can_recover [1 s]
+  Passed Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 429, body: "{}", expected: Retryable) [9 ms]
+  Passed Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 503, body: "{}", expected: Retryable) [3 ms]
+  Passed Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 400, body: "{}", expected: PermanentFailure) [< 1 ms]
+  Passed Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 401, body: "{}", expected: Retryable) [3 ms]
+  Passed Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 404, body: "{\"error\":{\"details\":[{\"@type\":\"type.googlea"···, expected: InvalidToken) [6 ms]
+  Passed Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 200, body: "{}", expected: Delivered) [< 1 ms]
+  Passed Notification.Tests.FcmSenderTests.Reads_rotated_access_token_for_each_send [5 ms]
+  Passed Notification.Tests.FcmSenderTests.Caller_cancellation_during_credential_read_is_propagated [3 ms]
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\tests\Notification.Tests\bin\Release\net10.0
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:00.27] Connected to Docker:
+  Host: npipe://./pipe/docker_engine
+  Server Version: 29.8.2
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7.36 GB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+[testcontainers.org 00:00:00.80] Docker container 35424ab7dc18 created
+[testcontainers.org 00:00:00.80] Docker container 5375b334fd34 created
+[testcontainers.org 00:00:00.80] Docker container 08af697b8e5b created
+[testcontainers.org 00:00:00.94] Start Docker container 35424ab7dc18
+[testcontainers.org 00:00:00.94] Start Docker container 08af697b8e5b
+[testcontainers.org 00:00:00.94] Start Docker container 5375b334fd34
+  Passed Notification.Tests.FcmSenderTests.Extra_business_fields_are_rejected [70 ms]
+  Passed Notification.Tests.WorkerHostTests.Host_StartsAndStops [1 s]
+[testcontainers.org 00:00:01.36] Wait for Docker container 08af697b8e5b to complete readiness checks
+[testcontainers.org 00:00:01.41] Execute "pg_isready --host localhost --dbname notification_db --username postgres" at Docker container 08af697b8e5b
+[testcontainers.org 00:00:01.41] Wait for Docker container 35424ab7dc18 to complete readiness checks
+[testcontainers.org 00:00:01.50] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 35424ab7dc18
+[testcontainers.org 00:00:01.53] Wait for Docker container 5375b334fd34 to complete readiness checks
+[testcontainers.org 00:00:01.58] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5375b334fd34
+[testcontainers.org 00:00:02.75] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 35424ab7dc18
+[testcontainers.org 00:00:02.75] Execute "pg_isready --host localhost --dbname notification_db --username postgres" at Docker container 08af697b8e5b
+[testcontainers.org 00:00:02.81] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5375b334fd34
+[testcontainers.org 00:00:03.87] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 35424ab7dc18
+[testcontainers.org 00:00:03.89] Execute "pg_isready --host localhost --dbname notification_db --username postgres" at Docker container 08af697b8e5b
+[testcontainers.org 00:00:03.93] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5375b334fd34
+[testcontainers.org 00:00:04.05] Docker container 08af697b8e5b ready
+[testcontainers.org 00:00:04.91] Delete Docker container 08af697b8e5b
+[testcontainers.org 00:00:05.05] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 35424ab7dc18
+[testcontainers.org 00:00:05.10] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5375b334fd34
+[testcontainers.org 00:00:05.20] Docker container 35424ab7dc18 ready
+[testcontainers.org 00:00:05.21] Docker container 5375b334fd34 ready
+[testcontainers.org 00:00:05.32] Delete Docker container 5375b334fd34
+  Passed Notification.Tests.NotificationStoreTests.Notification_repository_writes_only_its_owned_delivery_table [6 s]
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.
+info: Notification.NotificationDatabaseInitializer[0]
+      Notification delivery schema initialized in the owned notification database.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Workers\Notification
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - application/json;+charset=utf-8 23
+[testcontainers.org 00:00:06.00] Docker container c198dc914c9a created
+[testcontainers.org 00:00:06.04] Start Docker container c198dc914c9a
+[testcontainers.org 00:00:06.36] Wait for Docker container c198dc914c9a to complete readiness checks
+[testcontainers.org 00:00:06.39] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container c198dc914c9a
+  Passed Notification.Tests.NotificationStoreTests.Repeated_notification_identity_is_confined_to_delivery_records [3 ms]
+  Passed Notification.Tests.NotificationPipelineTests.Unregistered_token_is_disabled_and_retry_budget_is_durable [1 s]
+[testcontainers.org 00:00:07.54] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container c198dc914c9a
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]
+      Authorization failed. These requirements were not met:
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider|Driver)
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]
+      AuthenticationScheme: Bearer was challenged.
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - 401 - - 1946.4589ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - application/json;+charset=utf-8 23
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+      Setting HTTP status code 204.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - 204 - - 86.2767ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - application/json;+charset=utf-8 12
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Http.Result.BadRequestObjectResult[1]
+      Setting HTTP status code 400.
+info: Microsoft.AspNetCore.Http.Result.BadRequestObjectResult[3]
+      Writing value of type '<>f__AnonymousType9`1' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - 400 - application/json;+charset=utf-8 8.2580ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - application/json;+charset=utf-8 24
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Http.Result.ConflictObjectResult[1]
+      Setting HTTP status code 409.
+info: Microsoft.AspNetCore.Http.Result.ConflictObjectResult[3]
+      Writing value of type '<>f__AnonymousType9`1' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - 409 - application/json;+charset=utf-8 3.3954ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 DELETE http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - - -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: DELETE /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+      Setting HTTP status code 204.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: DELETE /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 DELETE http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - 204 - - 7.0343ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - application/json;+charset=utf-8 24
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Http.Result.ConflictObjectResult[1]
+      Setting HTTP status code 409.
+info: Microsoft.AspNetCore.Http.Result.ConflictObjectResult[3]
+      Writing value of type '<>f__AnonymousType9`1' as Json.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - 409 - application/json;+charset=utf-8 17.5469ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - application/json;+charset=utf-8 24
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]
+      Authorization failed. These requirements were not met:
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider|Driver)
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[13]
+      AuthenticationScheme: Bearer was forbidden.
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - 403 - - 20.5895ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 DELETE http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - - -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: DELETE /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+      Setting HTTP status code 204.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: DELETE /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 DELETE http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - 204 - - 2.3590ms
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - application/json;+charset=utf-8 24
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]
+      Setting HTTP status code 204.
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/7a1f917d-25a7-4aae-becd-f028500913a4 - 204 - - 1.9244ms
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:08.10] Delete Docker container 35424ab7dc18
+[testcontainers.org 00:00:08.67] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container c198dc914c9a
+[testcontainers.org 00:00:08.78] Docker container c198dc914c9a ready
+[testcontainers.org 00:00:08.86] Delete Docker container c198dc914c9a
+  Passed Notification.Tests.RegistrationApiTests.Real_api_requires_identity_and_scopes_updates_to_account [9 s]
+  Passed Notification.Tests.NotificationPipelineTests.Failure_before_send_rolls_back_job_and_restart_can_deliver [35 ms]
+[testcontainers.org 00:00:09.57] Docker container 8d5ff7fc8ff8 created
+[testcontainers.org 00:00:09.84] Start Docker container 8d5ff7fc8ff8
+[testcontainers.org 00:00:10.36] Wait for Docker container 8d5ff7fc8ff8 to complete readiness checks
+[testcontainers.org 00:00:10.40] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 8d5ff7fc8ff8
+[testcontainers.org 00:00:11.69] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 8d5ff7fc8ff8
+[testcontainers.org 00:00:12.79] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 8d5ff7fc8ff8
+[testcontainers.org 00:00:12.88] Docker container 8d5ff7fc8ff8 ready
+[testcontainers.org 00:00:12.95] Delete Docker container 8d5ff7fc8ff8
+  Passed Notification.Tests.NotificationPipelineTests.Invalid_old_token_does_not_disable_concurrently_refreshed_token [33 ms]
+[testcontainers.org 00:00:13.47] Docker container 357e7b80ede9 created
+[testcontainers.org 00:00:13.48] Start Docker container 357e7b80ede9
+[testcontainers.org 00:00:13.69] Wait for Docker container 357e7b80ede9 to complete readiness checks
+[testcontainers.org 00:00:13.70] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 357e7b80ede9
+[testcontainers.org 00:00:14.79] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 357e7b80ede9
+[testcontainers.org 00:00:15.88] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 357e7b80ede9
+[testcontainers.org 00:00:15.97] Docker container 357e7b80ede9 ready
+[testcontainers.org 00:00:16.20] Docker container 0cfa4581ce85 created
+[testcontainers.org 00:00:16.21] Start Docker container 0cfa4581ce85
+[testcontainers.org 00:00:16.45] Wait for Docker container 0cfa4581ce85 to complete readiness checks
+[testcontainers.org 00:00:22.60] Docker container 0cfa4581ce85 ready
+[testcontainers.org 00:00:25.78] Delete Docker container 0cfa4581ce85
+[testcontainers.org 00:00:26.19] Delete Docker container 357e7b80ede9
+  Passed Notification.Tests.NotificationPipelineTests.Real_broker_worker_commits_intake_and_delivers_only_safe_signal [10 s]
+[testcontainers.org 00:00:26.73] Docker container e9cfde6a9daf created
+[testcontainers.org 00:00:26.74] Start Docker container e9cfde6a9daf
+[testcontainers.org 00:00:26.94] Wait for Docker container e9cfde6a9daf to complete readiness checks
+[testcontainers.org 00:00:26.95] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container e9cfde6a9daf
+[testcontainers.org 00:00:28.02] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container e9cfde6a9daf
+[testcontainers.org 00:00:29.10] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container e9cfde6a9daf
+[testcontainers.org 00:00:29.17] Docker container e9cfde6a9daf ready
+[testcontainers.org 00:00:29.23] Delete Docker container e9cfde6a9daf
+  Passed Notification.Tests.NotificationPipelineTests.Auditor_can_read_outcomes_but_cannot_read_tokens_or_mutate_jobs [25 ms]
+[testcontainers.org 00:00:29.76] Docker container 0cd0cac5ea55 created
+[testcontainers.org 00:00:29.77] Start Docker container 0cd0cac5ea55
+[testcontainers.org 00:00:29.99] Wait for Docker container 0cd0cac5ea55 to complete readiness checks
+[testcontainers.org 00:00:30.00] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0cd0cac5ea55
+[testcontainers.org 00:00:31.07] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0cd0cac5ea55
+[testcontainers.org 00:00:32.15] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0cd0cac5ea55
+[testcontainers.org 00:00:32.23] Docker container 0cd0cac5ea55 ready
+[testcontainers.org 00:00:32.34] Delete Docker container 0cd0cac5ea55
+  Passed Notification.Tests.NotificationPipelineTests.Duplicate_signal_has_one_delivery_per_owned_device_and_conflict_is_rejected [67 ms]
+[testcontainers.org 00:00:32.89] Docker container aca04a18cc51 created
+[testcontainers.org 00:00:32.90] Start Docker container aca04a18cc51
+[testcontainers.org 00:00:33.10] Wait for Docker container aca04a18cc51 to complete readiness checks
+[testcontainers.org 00:00:33.11] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container aca04a18cc51
+[testcontainers.org 00:00:34.19] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container aca04a18cc51
+[testcontainers.org 00:00:35.27] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container aca04a18cc51
+[testcontainers.org 00:00:35.36] Docker container aca04a18cc51 ready
+[testcontainers.org 00:00:35.42] Delete Docker container aca04a18cc51
+[xUnit.net 00:00:38.42]   Finished:    Notification.Tests
+  Passed Notification.Tests.NotificationPipelineTests.Registration_enforces_owner_token_uniqueness_and_logout [24 ms]
+
+Test Run Successful.
+Total tests: 21
+     Passed: 21
+ Total time: 40.4488 Seconds
+Results File: D:\ride-hailing-b-w15\evidence\member-b\w15-freeze-report\raw\clean-clone\Notification.Tests.trx

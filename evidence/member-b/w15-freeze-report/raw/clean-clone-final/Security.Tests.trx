@@ -1,0 +1,365 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="dc50b59b-4e14-4d77-92bb-ec9aa68d47aa" name="admin@DESKTOP-613GLG5 2026-11-21 21:33:25" runUser="DESKTOP-613GLG5\admin" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-21T21:33:25.4662935+07:00" queuing="2026-11-21T21:33:25.4662939+07:00" start="2026-11-21T21:33:20.1672189+07:00" finish="2026-11-21T21:33:25.9337202+07:00" />
+  <TestSettings name="default" id="174ed283-8f0f-49f9-b7d8-786c91a2e1ba">
+    <Deployment runDeploymentRoot="admin_DESKTOP-613GLG5_2026-11-21_21_33_25" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="74e52403-b1e0-46db-8355-4210da4d81a7" testId="4494c7da-0935-6bb1-2475-a16fbda89ccb" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;wrong-audience&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:02.4148923" startTime="2026-11-21T21:33:22.9287373+07:00" endTime="2026-11-21T21:33:25.3563525+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="74e52403-b1e0-46db-8355-4210da4d81a7" />
+    <UnitTestResult executionId="6f4365b6-838e-40c9-b03a-894193abba5a" testId="cfc96e92-27d3-5bf4-7af3-ebc2dd93f24a" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;missing&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0506997" startTime="2026-11-21T21:33:25.6837733+07:00" endTime="2026-11-21T21:33:25.7347955+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6f4365b6-838e-40c9-b03a-894193abba5a" />
+    <UnitTestResult executionId="f8d45e89-dddb-4e61-91b2-44b0096954f5" testId="d4507675-f873-b0b0-92f6-06c88b5ad4be" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;blank-subject&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0383695" startTime="2026-11-21T21:33:25.5670157+07:00" endTime="2026-11-21T21:33:25.6075637+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f8d45e89-dddb-4e61-91b2-44b0096954f5" />
+    <UnitTestResult executionId="4f95e6a4-87c2-4707-b468-bd4c1f15e9a8" testId="80cb1ae3-3871-ad32-9ec8-45e6055f05d7" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;valid&quot;, expected: OK)" computerName="DESKTOP-613GLG5" duration="00:00:00.0448689" startTime="2026-11-21T21:33:25.7765535+07:00" endTime="2026-11-21T21:33:25.8211366+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4f95e6a4-87c2-4707-b468-bd4c1f15e9a8" />
+    <UnitTestResult executionId="3a565350-c9cf-4b2f-8d80-9432a21691ec" testId="d6129744-9224-f2d4-44bf-26f483c1540c" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;tampered&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0292552" startTime="2026-11-21T21:33:25.8213623+07:00" endTime="2026-11-21T21:33:25.8508741+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3a565350-c9cf-4b2f-8d80-9432a21691ec" />
+    <UnitTestResult executionId="23fee65b-665c-40c9-9140-a63800ab136e" testId="3a30503c-b52d-4823-a858-ae61bb9f5a01" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;future&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0322258" startTime="2026-11-21T21:33:25.4661448+07:00" endTime="2026-11-21T21:33:25.4986985+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="23fee65b-665c-40c9-9140-a63800ab136e" />
+    <UnitTestResult executionId="a443471a-cbfe-469f-afb5-bc8311d78579" testId="d5a234cc-e345-dd04-3da9-2933a1df4c62" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;unsigned&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0558085" startTime="2026-11-21T21:33:25.4109195+07:00" endTime="2026-11-21T21:33:25.4659109+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a443471a-cbfe-469f-afb5-bc8311d78579" />
+    <UnitTestResult executionId="6bcb43f7-cb6d-49ff-9f32-49af2b80c369" testId="329c65d0-81f9-dc9e-b8d0-d6b4632317c4" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;expired&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0406278" startTime="2026-11-21T21:33:25.7367675+07:00" endTime="2026-11-21T21:33:25.7757794+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6bcb43f7-cb6d-49ff-9f32-49af2b80c369" />
+    <UnitTestResult executionId="dceafa02-8f7e-4767-be15-cab9f0afe435" testId="62ae5522-36d8-eaf1-fd08-e989ac95322d" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;missing-subject&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0400097" startTime="2026-11-21T21:33:25.6077785+07:00" endTime="2026-11-21T21:33:25.6479556+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dceafa02-8f7e-4767-be15-cab9f0afe435" />
+    <UnitTestResult executionId="0be26885-7e78-452b-a787-d3ce2adcfa6e" testId="f8b17fe0-9f43-9127-96c9-031cd60cad3f" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;wrong-role&quot;, expected: Forbidden)" computerName="DESKTOP-613GLG5" duration="00:00:00.0380208" startTime="2026-11-21T21:33:25.5283402+07:00" endTime="2026-11-21T21:33:25.5666388+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0be26885-7e78-452b-a787-d3ce2adcfa6e" />
+    <UnitTestResult executionId="8cfab875-635d-482f-817e-8884a149d696" testId="eb677096-bfa3-2efe-7fe0-138430394278" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;no-expiration&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0509794" startTime="2026-11-21T21:33:25.3755206+07:00" endTime="2026-11-21T21:33:25.4096828+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8cfab875-635d-482f-817e-8884a149d696" />
+    <UnitTestResult executionId="0150a196-4fbb-44b9-b008-cda8e0d532aa" testId="7d81870e-0f68-2c35-a8f0-b148f8616716" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;wrong-issuer&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0293136" startTime="2026-11-21T21:33:25.4988951+07:00" endTime="2026-11-21T21:33:25.5281751+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0150a196-4fbb-44b9-b008-cda8e0d532aa" />
+    <UnitTestResult executionId="9d218819-0d85-4870-914f-9337b95978bd" testId="808bfb06-62d0-2f1f-cb00-3085178217ee" testName="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;duplicate-subject&quot;, expected: Unauthorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0350291" startTime="2026-11-21T21:33:25.6481647+07:00" endTime="2026-11-21T21:33:25.6835923+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9d218819-0d85-4870-914f-9337b95978bd" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;unsigned&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="d5a234cc-e345-dd04-3da9-2933a1df4c62">
+      <Execution id="a443471a-cbfe-469f-afb5-bc8311d78579" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;missing-subject&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="62ae5522-36d8-eaf1-fd08-e989ac95322d">
+      <Execution id="dceafa02-8f7e-4767-be15-cab9f0afe435" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;wrong-audience&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="4494c7da-0935-6bb1-2475-a16fbda89ccb">
+      <Execution id="74e52403-b1e0-46db-8355-4210da4d81a7" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;blank-subject&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="d4507675-f873-b0b0-92f6-06c88b5ad4be">
+      <Execution id="f8d45e89-dddb-4e61-91b2-44b0096954f5" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;valid&quot;, expected: OK)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="80cb1ae3-3871-ad32-9ec8-45e6055f05d7">
+      <Execution id="4f95e6a4-87c2-4707-b468-bd4c1f15e9a8" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;missing&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="cfc96e92-27d3-5bf4-7af3-ebc2dd93f24a">
+      <Execution id="6f4365b6-838e-40c9-b03a-894193abba5a" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;wrong-issuer&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="7d81870e-0f68-2c35-a8f0-b148f8616716">
+      <Execution id="0150a196-4fbb-44b9-b008-cda8e0d532aa" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;future&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="3a30503c-b52d-4823-a858-ae61bb9f5a01">
+      <Execution id="23fee65b-665c-40c9-9140-a63800ab136e" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;no-expiration&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="eb677096-bfa3-2efe-7fe0-138430394278">
+      <Execution id="8cfab875-635d-482f-817e-8884a149d696" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;duplicate-subject&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="808bfb06-62d0-2f1f-cb00-3085178217ee">
+      <Execution id="9d218819-0d85-4870-914f-9337b95978bd" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;wrong-role&quot;, expected: Forbidden)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="f8b17fe0-9f43-9127-96c9-031cd60cad3f">
+      <Execution id="0be26885-7e78-452b-a787-d3ce2adcfa6e" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;tampered&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="d6129744-9224-f2d4-44bf-26f483c1540c">
+      <Execution id="3a565350-c9cf-4b2f-8d80-9432a21691ec" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+    <UnitTest name="Security.Tests.BearerBaselineTests.Protected_route_enforces_token_and_role(scenario: &quot;expired&quot;, expected: Unauthorized)" storage="d:\rh-w15-clean2\backend\src\buildingblocks\security.tests\bin\release\net10.0\security.tests.dll" id="329c65d0-81f9-dc9e-b8d0-d6b4632317c4">
+      <Execution id="6bcb43f7-cb6d-49ff-9f32-49af2b80c369" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Security.Tests.BearerBaselineTests" name="Protected_route_enforces_token_and_role" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="4494c7da-0935-6bb1-2475-a16fbda89ccb" executionId="74e52403-b1e0-46db-8355-4210da4d81a7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cfc96e92-27d3-5bf4-7af3-ebc2dd93f24a" executionId="6f4365b6-838e-40c9-b03a-894193abba5a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d4507675-f873-b0b0-92f6-06c88b5ad4be" executionId="f8d45e89-dddb-4e61-91b2-44b0096954f5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="80cb1ae3-3871-ad32-9ec8-45e6055f05d7" executionId="4f95e6a4-87c2-4707-b468-bd4c1f15e9a8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d6129744-9224-f2d4-44bf-26f483c1540c" executionId="3a565350-c9cf-4b2f-8d80-9432a21691ec" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3a30503c-b52d-4823-a858-ae61bb9f5a01" executionId="23fee65b-665c-40c9-9140-a63800ab136e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d5a234cc-e345-dd04-3da9-2933a1df4c62" executionId="a443471a-cbfe-469f-afb5-bc8311d78579" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="329c65d0-81f9-dc9e-b8d0-d6b4632317c4" executionId="6bcb43f7-cb6d-49ff-9f32-49af2b80c369" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="62ae5522-36d8-eaf1-fd08-e989ac95322d" executionId="dceafa02-8f7e-4767-be15-cab9f0afe435" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f8b17fe0-9f43-9127-96c9-031cd60cad3f" executionId="0be26885-7e78-452b-a787-d3ce2adcfa6e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="eb677096-bfa3-2efe-7fe0-138430394278" executionId="8cfab875-635d-482f-817e-8884a149d696" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7d81870e-0f68-2c35-a8f0-b148f8616716" executionId="0150a196-4fbb-44b9-b008-cda8e0d532aa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="808bfb06-62d0-2f1f-cb00-3085178217ee" executionId="9d218819-0d85-4870-914f-9337b95978bd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="13" executed="13" passed="13" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)&#xD;
+[xUnit.net 00:00:00.50]   Discovering: Security.Tests&#xD;
+[xUnit.net 00:00:00.58]   Discovered:  Security.Tests&#xD;
+[xUnit.net 00:00:00.63]   Starting:    Security.Tests&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[1]&#xD;
+      Failed to validate the token.&#xD;
+      Microsoft.IdentityModel.Tokens.SecurityTokenInvalidAudienceException: IDX10214: Audience validation failed. See https://aka.ms/identitymodel/app-context-switches&#xD;
+         at Microsoft.IdentityModel.Tokens.Validators.ValidateAudience(IEnumerable`1 audiences, SecurityToken securityToken, TokenValidationParameters validationParameters)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateTokenPayloadAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[7]&#xD;
+      Bearer was not authenticated. Failure message: IDX10214: Audience validation failed. See https://aka.ms/identitymodel/app-context-switches&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 514.9197ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[1]&#xD;
+      Failed to validate the token.&#xD;
+      Microsoft.IdentityModel.Tokens.SecurityTokenNoExpirationException: IDX10225: Lifetime validation failed. The token is missing an Expiration Time. Tokentype: 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken'.&#xD;
+         at Microsoft.IdentityModel.Tokens.ValidatorUtilities.ValidateLifetime(Nullable`1 notBefore, Nullable`1 expires, SecurityToken securityToken, TokenValidationParameters validationParameters)&#xD;
+         at Microsoft.IdentityModel.Tokens.Validators.ValidateLifetime(Nullable`1 notBefore, Nullable`1 expires, SecurityToken securityToken, TokenValidationParameters validationParameters)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateTokenPayloadAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[7]&#xD;
+      Bearer was not authenticated. Failure message: IDX10225: Lifetime validation failed. The token is missing an Expiration Time. Tokentype: 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken'.&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 16.6350ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[1]&#xD;
+      Failed to validate the token.&#xD;
+      Microsoft.IdentityModel.Tokens.SecurityTokenInvalidSignatureException: IDX10504: Unable to validate signature, token does not have a signature: '[PII of type 'Microsoft.IdentityModel.Logging.SecurityArtifact' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignature(JsonWebToken jwtToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignatureAndIssuerSecurityKey(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[7]&#xD;
+      Bearer was not authenticated. Failure message: IDX10504: Unable to validate signature, token does not have a signature: '[PII of type 'Microsoft.IdentityModel.Logging.SecurityArtifact' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 22.4044ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[1]&#xD;
+      Failed to validate the token.&#xD;
+      Microsoft.IdentityModel.Tokens.SecurityTokenNotYetValidException: IDX10222: Lifetime validation failed. The token is not yet valid. ValidFrom (UTC): '11/21/2026 2:34:25 PM', Current time (UTC): '11/21/2026 2:33:25 PM'.&#xD;
+         at Microsoft.IdentityModel.Tokens.ValidatorUtilities.ValidateLifetime(Nullable`1 notBefore, Nullable`1 expires, SecurityToken securityToken, TokenValidationParameters validationParameters)&#xD;
+         at Microsoft.IdentityModel.Tokens.Validators.ValidateLifetime(Nullable`1 notBefore, Nullable`1 expires, SecurityToken securityToken, TokenValidationParameters validationParameters)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateTokenPayloadAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[7]&#xD;
+      Bearer was not authenticated. Failure message: IDX10222: Lifetime validation failed. The token is not yet valid. ValidFrom (UTC): '11/21/2026 2:34:25 PM', Current time (UTC): '11/21/2026 2:33:25 PM'.&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 13.9988ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[1]&#xD;
+      Failed to validate the token.&#xD;
+      Microsoft.IdentityModel.Tokens.SecurityTokenInvalidIssuerException: IDX10205: Issuer validation failed. Issuer: 'other'. Did not match: validationParameters.ValidIssuer: 'fixture-issuer' or validationParameters.ValidIssuers: 'null' or validationParameters.ConfigurationManager.CurrentConfiguration.Issuer: 'Null'. For more details, see https://aka.ms/IdentityModel/issuer-validation. &#xD;
+         at Microsoft.IdentityModel.Tokens.Validators.ValidateIssuerAsync(String issuer, SecurityToken securityToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateTokenPayloadAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[7]&#xD;
+      Bearer was not authenticated. Failure message: IDX10205: Issuer validation failed. Issuer: 'other'. Did not match: validationParameters.ValidIssuer: 'fixture-issuer' or validationParameters.ValidIssuers: 'null' or validationParameters.ConfigurationManager.CurrentConfiguration.Issuer: 'Null'. For more details, see https://aka.ms/IdentityModel/issuer-validation. &#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 12.0638ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[13]&#xD;
+      AuthenticationScheme: Bearer was forbidden.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 403 - - 20.0916ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[7]&#xD;
+      Bearer was not authenticated. Failure message: Exactly one non-empty subject is required.&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 20.4952ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[7]&#xD;
+      Bearer was not authenticated. Failure message: Exactly one non-empty subject is required.&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 18.5419ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[1]&#xD;
+      Failed to validate the token.&#xD;
+      System.ArgumentException: IDX14101: Unable to decode the payload '[PII of type 'Microsoft.IdentityModel.Logging.SecurityArtifact' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]' as Base64Url encoded string.&#xD;
+       ---&gt; System.Text.Json.JsonException: IDX11020: The JSON value of type: 'StartArray', could not be converted to 'JsonTokenType.String or JsonTokenType.Number'. Reading: 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken.sub', Position: '22', CurrentDepth: '1', BytesConsumed: '23'.&#xD;
+         at Microsoft.IdentityModel.Tokens.Json.JsonSerializerPrimitives.ReadStringOrNumberAsString(Utf8JsonReader&amp; reader, String propertyName, String className, Boolean read)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebToken.ReadPayloadValue(Utf8JsonReader&amp; reader, IDictionary`2 claims)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebToken.CreatePayloadClaimSet(ReadOnlySpan`1 byteSpan)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebToken.CreateClaimSet(ReadOnlySpan`1 strSpan, Int32 startIndex, Int32 length, Boolean createHeaderClaimSet)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebToken.ReadToken(ReadOnlyMemory`1 encodedTokenMemory)&#xD;
+         --- End of inner exception stack trace ---&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebToken.ReadToken(ReadOnlyMemory`1 encodedTokenMemory)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebToken..ctor(String jwtEncodedString, TryReadJwtClaim tryReadJwtClaim)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ReadToken(String token, TokenValidationParameters validationParameters)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[7]&#xD;
+      Bearer was not authenticated. Failure message: IDX14101: Unable to decode the payload '[PII of type 'Microsoft.IdentityModel.Logging.SecurityArtifact' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]' as Base64Url encoded string.&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 11.1533ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 25.7292ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[1]&#xD;
+      Failed to validate the token.&#xD;
+      Microsoft.IdentityModel.Tokens.SecurityTokenExpiredException: IDX10223: Lifetime validation failed. The token is expired. ValidTo (UTC): '11/21/2026 2:32:25 PM', Current time (UTC): '11/21/2026 2:33:25 PM'.&#xD;
+         at Microsoft.IdentityModel.Tokens.ValidatorUtilities.ValidateLifetime(Nullable`1 notBefore, Nullable`1 expires, SecurityToken securityToken, TokenValidationParameters validationParameters)&#xD;
+         at Microsoft.IdentityModel.Tokens.Validators.ValidateLifetime(Nullable`1 notBefore, Nullable`1 expires, SecurityToken securityToken, TokenValidationParameters validationParameters)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateTokenPayloadAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[7]&#xD;
+      Bearer was not authenticated. Failure message: IDX10223: Lifetime validation failed. The token is expired. ValidTo (UTC): '11/21/2026 2:32:25 PM', Current time (UTC): '11/21/2026 2:33:25 PM'.&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 10.6723ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /rider'&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /rider'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 200 - text/plain;+charset=utf-8 20.1600ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/driver - - -&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Driver)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[13]&#xD;
+      AuthenticationScheme: Bearer was forbidden.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/driver - 403 - - 1.8279ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/admin - - -&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Admin)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[13]&#xD;
+      AuthenticationScheme: Bearer was forbidden.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/admin - 403 - - 2.6485ms&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/rider - - -&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[1]&#xD;
+      Failed to validate the token.&#xD;
+      Microsoft.IdentityModel.Tokens.SecurityTokenSignatureKeyNotFoundException: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'UH8xI4J39vwEOqqvMqokrtn5jtzDYXC4ZkERoHov5mc'. , KeyId: \r\n'.&#xD;
+Number of keys in TokenValidationParameters: '1'. &#xD;
+Number of keys in Configuration: '0'.&#xD;
+Exceptions caught:&#xD;
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.&#xD;
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignature(JsonWebToken jwtToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateSignatureAndIssuerSecurityKey(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+         at Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateJWSAsync(JsonWebToken jsonWebToken, TokenValidationParameters validationParameters, BaseConfiguration configuration)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[7]&#xD;
+      Bearer was not authenticated. Failure message: IDX10517: Signature validation failed. The token's kid is missing. Keys tried: 'Microsoft.IdentityModel.Tokens.SymmetricSecurityKey, KeyId: '', InternalId: 'UH8xI4J39vwEOqqvMqokrtn5jtzDYXC4ZkERoHov5mc'. , KeyId: \r\n'.&#xD;
+Number of keys in TokenValidationParameters: '1'. &#xD;
+Number of keys in Configuration: '0'.&#xD;
+Exceptions caught:&#xD;
+ '[PII of type 'System.String' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'.&#xD;
+token: '[PII of type 'Microsoft.IdentityModel.JsonWebTokens.JsonWebToken' is hidden. For more details, see https://aka.ms/IdentityModel/PII.]'. See https://aka.ms/IDX10503 for details.&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/rider - 401 - - 13.7914ms&#xD;
+[xUnit.net 00:00:03.59]   Finished:    Security.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>
