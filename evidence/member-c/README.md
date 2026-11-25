@@ -20,8 +20,8 @@
   under `final/`. A/B/D review and Core Gate sign-off remain external.
 
 Canonical docs are unchanged. W1 is skipped as requested. PRs are stacked in
-W2 -> W3 -> W4 order. No live Saga, Identity issuance, FCM or production payment
-integration is claimed. Cross-team review remains pending.
+W12 -> W13 -> W14 -> W15 -> W16 order. No live Saga, Identity issuance, FCM or
+production payment integration is claimed. Cross-team review remains pending.
 
 Local validation uses .NET SDK 10.0.100, Python 3.12 and Docker engine 28.3.3 in
 WSL `CodexDocker`. Live Firebase/device delivery and A/B/D human review are not
