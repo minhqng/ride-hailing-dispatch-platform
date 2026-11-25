@@ -50,7 +50,7 @@ and are not claimed.
 | --- | --- | --- | --- | --- |
 | A-W15-01 | Feature freeze/dead-path cleanup | PARTIAL | W12-W16 committed on `codex/member-a-*`; no dead-path scan artifact | Complete after evidence commit |
 | A-W15-02 | Full A regression from clean environment | PASS | `final/release-verification.md`; `final/rehearsal/local-a-final-20261126-r1-summary.json` (3 rounds, 486 executions, 0 failed, sourceCommit 1b160a7) | Code commit, not release-evidence commit |
-| A-W15-03 | Curate evidence manifest | PARTIAL | `scripts/test/make-a-release-manifest.ps1` | Tool only; no `release-manifest.json` |
+| A-W15-03 | Curate evidence manifest | PASS | `final/release-manifest.json` (41 files, SHA-256 `156c18f2...`) + `.sha256` | Verify from a fresh clone |
 | A-W15-04 | Trip FSM report section | PARTIAL | `evidence/member-a/final/report-contribution.md` §1 | Draft; no release-commit numbers |
 | A-W15-05 | Idempotency/assignment section | PARTIAL | `report-contribution.md` §2 | Draft |
 | A-W15-06 | Transactional Outbox section | PARTIAL | `report-contribution.md` §3 | Draft |
@@ -69,9 +69,9 @@ and are not claimed.
 | A-W16-04 | Rehearse one distributed fault segment | PASS (bounded) | `w14-rabbit-node-loss/run.json` + `Reliability/` 5/5 in rehearsal | Broker-profile scope only |
 | A-W16-05 | Rehearse Rider process-death proof | OPEN | - | No device/two-device run |
 | A-W16-06 | Oral defense drill with B/C/D | PARTIAL | `evidence/member-a/final/oral-defense.md` (22 answers) | Drill not held |
-| A-W16-07 | Final artifact/contribution verification | PARTIAL | `oral-defense.md`, `review-checklist.md`, manifest tool | No verification record |
+| A-W16-07 | Final artifact/contribution verification | PASS | `final/release-verification.md`, `final/release-manifest.json`, `oral-defense.md` | Device/Core Gate gates explicit |
 | A-W16-08 | Backup/fallback evidence package | OPEN | - | Not assembled |
-| A-W16-09 | Final tag/checksum/readme check | OPEN | - | Commit `TBD`; no tag |
+| A-W16-09 | Final tag/checksum/readme check | PARTIAL | Manifest + checksum sidecar committed; tag after clean-clone verification | No A release tag yet |
 
 ## Cross-check rows (counterpart sign-off)
 
