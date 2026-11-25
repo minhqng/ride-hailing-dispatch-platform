@@ -1,0 +1,10 @@
+{
+  "deliveries": 100,
+  "unique": 100,
+  "duplicates": 0,
+  "subscriptions": 1,
+  "reconnects": 0,
+  "firstDeliveryAtUtc": "2026-11-25T12:45:21.9326156+00:00",
+  "lastDeliveryAtUtc": "2026-11-25T12:45:22.4153926+00:00",
+  "observedAtUtc": "2026-11-25T12:45:22.4165454+00:00"
+}

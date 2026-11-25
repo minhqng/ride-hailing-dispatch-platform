@@ -1,0 +1,86 @@
+# Disposable 3-node RabbitMQ 4.3 quorum-validation profile. NOT a production
+# deployment and NOT whole-system HA: PostgreSQL and Redis remain explicit
+# single-instance failure domains. The default compose.yaml remains one broker.
+#
+# Run from the repository root:
+#   RABBITMQ_PASSWORD=... RABBITMQ_HA_COOKIE=... \
+#     docker compose -p ride-hailing-rabbit-ha -f compose.rabbit-ha.yaml up -d --wait
+#   python scripts/test/rabbit-ha-probe.py --execute
+#
+# The project name is fixed here but `-p`/COMPOSE_PROJECT_NAME can outrank it,
+# so the probe rejects a conflicting environment override before touching
+# Docker. Host ports are intentionally distinct from the normal profile.
+name: ride-hailing-rabbit-ha
+
+x-rabbit-environment: &rabbit-environment
+  RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-ride}
+  RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set in .env}
+  RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_HA_COOKIE:?set in .env}
+
+x-rabbit-node: &rabbit-node
+  image: rabbitmq:4.3.6-management
+  networks: [rabbit-ha]
+  healthcheck:
+    test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_local_alarms"]
+    interval: 5s
+    timeout: 10s
+    retries: 24
+    start_period: 20s
+  # A killed node must stay down until the probe explicitly starts it again.
+  restart: "no"
+
+services:
+  rabbitmq-1:
+    <<: *rabbit-node
+    hostname: rabbitmq-1
+    environment:
+      <<: *rabbit-environment
+      RABBITMQ_NODENAME: rabbit@rabbitmq-1
+    ports:
+      - "127.0.0.1:5673:5672"
+      - "127.0.0.1:15673:15672"
+    volumes:
+      - rabbit-1-data:/var/lib/rabbitmq
+
+  rabbitmq-2:
+    <<: *rabbit-node
+    hostname: rabbitmq-2
+    entrypoint: ["bash", "/ha/join-cluster.sh"]
+    environment:
+      <<: *rabbit-environment
+      RABBITMQ_NODENAME: rabbit@rabbitmq-2
+      RABBITMQ_HA_SEED_HOST: rabbitmq-1
+    ports:
+      - "127.0.0.1:5674:5672"
+      - "127.0.0.1:15674:15672"
+    volumes:
+      - rabbit-2-data:/var/lib/rabbitmq
+      - ./infra/rabbitmq/ha:/ha:ro,z
+    depends_on:
+      rabbitmq-1: { condition: service_healthy }
+
+  rabbitmq-3:
+    <<: *rabbit-node
+    hostname: rabbitmq-3
+    entrypoint: ["bash", "/ha/join-cluster.sh"]
+    environment:
+      <<: *rabbit-environment
+      RABBITMQ_NODENAME: rabbit@rabbitmq-3
+      RABBITMQ_HA_SEED_HOST: rabbitmq-1
+    ports:
+      - "127.0.0.1:5675:5672"
+      - "127.0.0.1:15675:15672"
+    volumes:
+      - rabbit-3-data:/var/lib/rabbitmq
+      - ./infra/rabbitmq/ha:/ha:ro,z
+    depends_on:
+      rabbitmq-2: { condition: service_healthy }
+
+networks:
+  rabbit-ha:
+    driver: bridge
+
+volumes:
+  rabbit-1-data:
+  rabbit-2-data:
+  rabbit-3-data:

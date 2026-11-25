@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Notification.Tests\Notification.Tests.csproj (in 402 ms).
+  4 of 5 projects are up-to-date for restore.
+  Observability -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Observability\bin\Release\net10.0\Observability.dll
+  Messaging -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Security -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Notification -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Workers\Notification\bin\Release\net10.0\Notification.dll
+  Notification.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll
+Test run for C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    38, Skipped:     0, Total:    38, Duration: 37 s - Notification.Tests.dll (net10.0)

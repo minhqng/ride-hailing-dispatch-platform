@@ -1,0 +1,7 @@
+Test run for C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\tests\Payment.Tests\bin\Debug\net10.0\Payment.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3, Duration: 2 m 4 s - Payment.Tests.dll (net10.0)

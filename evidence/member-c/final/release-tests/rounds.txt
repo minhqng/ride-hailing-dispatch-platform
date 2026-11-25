@@ -1,0 +1,9 @@
+r1-payment=0
+r1-notification=0
+r1-saga=0
+r2-payment=0
+r2-notification=0
+r2-saga=0
+r3-payment=0
+r3-notification=0
+r3-saga=0

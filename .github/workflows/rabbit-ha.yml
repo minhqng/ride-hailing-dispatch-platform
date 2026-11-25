@@ -1,0 +1,93 @@
+name: rabbit-ha
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "compose.rabbit-ha.yaml"
+      - "infra/rabbitmq/ha/**"
+      - "backend/src/BuildingBlocks/Messaging/**"
+      - "backend/tests/RabbitHa.Probe/**"
+      - "scripts/test/rabbit-ha-probe.py"
+      - ".github/workflows/rabbit-ha.yml"
+  pull_request:
+    paths:
+      - "compose.rabbit-ha.yaml"
+      - "infra/rabbitmq/ha/**"
+      - "backend/src/BuildingBlocks/Messaging/**"
+      - "backend/tests/RabbitHa.Probe/**"
+      - "scripts/test/rabbit-ha-probe.py"
+      - ".github/workflows/rabbit-ha.yml"
+
+jobs:
+  quorum-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RABBITMQ_USER: ride
+      # Disposable CI-only values. Never reuse outside this isolated project.
+      RABBITMQ_PASSWORD: ci-ha-local
+      RABBITMQ_HA_COOKIE: ci-ha-cookie-local
+      RABBITMQ_HA_HOSTS: 127.0.0.1:5673,127.0.0.1:5674,127.0.0.1:5675
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install YAML parser for the probe's static checks
+        run: python3 -m pip install --disable-pip-version-check pyyaml==6.0.3
+
+      - name: W14 contract, topology and faultpoint tests
+        run: |
+          dotnet test backend/src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj \
+            -c Release \
+            --filter "FullyQualifiedName~RabbitBrokerSettingsTests|FullyQualifiedName~FaultPointTests|FullyQualifiedName~RabbitTopologyContractTests"
+
+      - name: Static privacy and release-faultpoint checks
+        run: python3 scripts/security/check-w14-release-privacy.py --output evidence/member-c/w14-rabbit-ha/ci-${{ github.run_id }}/static-security-checks.json
+
+      - name: Probe helper tests
+        run: python3 -m unittest scripts.test.test_rabbit_ha_probe -v
+
+      - name: Probe no-broker self-check
+        run: |
+          dotnet build backend/tests/RabbitHa.Probe/RabbitHa.Probe.csproj -c Release --nologo
+          dotnet backend/tests/RabbitHa.Probe/bin/Release/net10.0/RabbitHa.Probe.dll self-check \
+            --result-file evidence/member-c/w14-rabbit-ha/ci-${{ github.run_id }}/probe-self-check.json
+
+      - name: Validate the isolated HA Compose profile
+        run: docker compose -p ride-hailing-rabbit-ha -f compose.rabbit-ha.yaml config --quiet
+
+      - name: Run deterministic single-node loss, reconnect and backlog drain
+        run: |
+          python3 scripts/test/rabbit-ha-probe.py --execute \
+            --run-id "ci-${{ github.run_id }}" \
+            --evidence-dir "evidence/member-c/w14-rabbit-ha/ci-${{ github.run_id }}"
+
+      - name: Preserve probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w14-rabbit-ha-evidence
+          path: evidence/member-c/w14-rabbit-ha/ci-${{ github.run_id }}
+          if-no-files-found: warn
+
+      - name: Capture broker logs on failure
+        if: failure()
+        run: docker compose -p ride-hailing-rabbit-ha -f compose.rabbit-ha.yaml logs --no-color > rabbit-ha-compose.log || true
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w14-rabbit-ha-failure-logs
+          path: rabbit-ha-compose.log
+          if-no-files-found: ignore
+
+      - name: Always dispose of the isolated broker profile
+        if: always()
+        run: docker compose -p ride-hailing-rabbit-ha -f compose.rabbit-ha.yaml down -v || true

@@ -16,7 +16,8 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, IHostEnvi
         // spaced outages separated by healthy consumption never exhaust older history.
         // A sustained outage (connect never succeeds) exhausts after 3 attempts and
         // faults observably via LogCritical + throw; host/logging surfaces the terminal
-        // state. 5s delay prevents a hot reconnect loop / retry storm.
+        // state. 10s delay tolerates a short broker/app restart without a retry storm
+        // while keeping the episode bounded (~20s before the terminal fault).
         const int maxConsecutiveFailures = 3;
         var consecutiveFailures = 0;
         for (;;)
@@ -33,15 +34,18 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, IHostEnvi
                 consecutiveFailures = 0;
                 using var run = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
                 await using var publisher = await ConfirmedPublisher.CreateAsync(connection, run.Token);
+                await using var brokerMetrics = await BrokerQueueMetricsProbe.CreateAsync(
+                    connection, RabbitTopologyV1.QueueFamily("payment.commands.v1"), run.Token);
+                var brokerSampling = brokerMetrics.RunAsync(TimeSpan.FromSeconds(5), run.Token);
                 var consumers = ManualAckConsumer.RunAsync<PaymentMessage>(connection, "payment.commands.v1",
                     handler.HandleAsync, run.Token,
                     onSubscribed: () => Volatile.Write(ref subscribed, 1));
                 var relay = RelayAsync(publisher, run.Token);
-                try { await await Task.WhenAny(consumers, relay); }
+                try { await await Task.WhenAny(consumers, relay, brokerSampling); }
                 finally {
                     Volatile.Write(ref subscribed, 0);
                     await run.CancelAsync();
-                    try { await Task.WhenAll(consumers, relay); } catch { /* Preserve original failure. */ }
+                    try { await Task.WhenAll(consumers, relay, brokerSampling); } catch { /* Preserve original failure. */ }
                 }
                 throw new IOException("Payment messaging stopped unexpectedly.");
             }
@@ -56,7 +60,7 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, IHostEnvi
                     throw;
                 }
                 logger.LogWarning(ex, "Payment message transport disconnected; reconnect attempt {Attempt}.", consecutiveFailures);
-                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
             }
         }
     }

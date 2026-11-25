@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "profileId": "payment-consumers-1",
+  "target": "payment",
+  "consumerCount": 1,
+  "frozen": {
+    "topologyVersion": "v1",
+    "queue": "payment.commands.v1",
+    "exchange": "ride.commands.v1",
+    "routingKey": "payment.authorize",
+    "prefetch": 4,
+    "retryPolicy": {
+      "maxAttempts": 3,
+      "delayMilliseconds": 5000
+    },
+    "consumerService": "payment",
+    "criticalQueue": true
+  },
+  "workload": {
+    "backlogMessages": 2000,
+    "publisherConcurrency": 16,
+    "attach": "after-backlog-observed",
+    "messageType": "AuthorizePayment",
+    "amountMinor": 185000,
+    "currency": "VND",
+    "outage": {
+      "publishRatePerSecond": 50,
+      "publishSeconds": 20
+    }
+  }
+}

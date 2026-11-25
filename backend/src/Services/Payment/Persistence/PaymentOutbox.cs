@@ -31,9 +31,12 @@ public sealed class PaymentOutbox(NpgsqlDataSource source)
             fact.OperationId.ToString("D"), null, fact);
         ActivityContext.TryParse(row.TraceParent, row.TraceState, out var parent);
         using var span = MessagingTrace.Source.StartActivity("payment.outbox", ActivityKind.Internal, parent);
+        var started = Stopwatch.GetTimestamp();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(10));
         var confirmed = await OutboxDispatch.ConfirmAsync(message, publish, deadline.Token, faults);
+        span?.SetTag("payment.outbox.confirmed", confirmed);
+        PaymentTelemetry.RecordOutbox(confirmed, Stopwatch.GetElapsedTime(started));
         await connection.ExecuteAsync(new CommandDefinition("""
             UPDATE payment_events SET publish_attempts=publish_attempts+1,
                 sent_at=CASE WHEN @Confirmed THEN now() ELSE NULL END,

@@ -1,0 +1,70 @@
+ M backend/Directory.Packages.props
+ M backend/RideHailing.Backend.slnx
+ M backend/src/BuildingBlocks/Messaging.Tests/MessagingContractTests.cs
+ M backend/src/BuildingBlocks/Messaging/ConfirmedPublisher.cs
+ M backend/src/BuildingBlocks/Messaging/FailureRouter.cs
+ M backend/src/BuildingBlocks/Messaging/ManualAckConsumer.cs
+ M backend/src/BuildingBlocks/Messaging/RabbitTopologyV1.cs
+ M backend/src/BuildingBlocks/Messaging/RetryPolicy.cs
+ M backend/src/Gateway/Gateway.csproj
+ M backend/src/Gateway/Program.cs
+ M backend/src/Services/Payment/Payment.csproj
+ M backend/src/Services/Payment/PaymentMessageWorker.cs
+ M backend/src/Services/Payment/Persistence/PaymentDatabase.cs
+ M backend/src/Services/Payment/Persistence/PaymentOutbox.cs
+ M backend/src/Services/Payment/Persistence/PaymentRepository.cs
+ M backend/src/Services/Payment/Persistence/PaymentTelemetry.cs
+ M backend/src/Services/Payment/Program.cs
+ M backend/src/Workers/Notification/FcmSender.cs
+ M backend/src/Workers/Notification/Notification.csproj
+ M backend/src/Workers/Notification/NotificationMessageWorker.cs
+ M backend/src/Workers/Notification/NotificationPipeline.cs
+ M backend/src/Workers/Notification/Program.cs
+ M backend/tests/Notification.Tests/FcmSenderTests.cs
+ M backend/tests/Payment.Tests/PaymentOutboxTests.cs
+ M backend/tests/Payment.Tests/PaymentTelemetryTests.cs
+ M compose.yaml
+ M evidence/member-c/README.md
+ M infra/otel/collector.yaml
+?? backend/src/BuildingBlocks/Messaging.Tests/BrokerMetricsTests.cs
+?? backend/src/BuildingBlocks/Messaging.Tests/TelemetrySecrecyTests.cs
+?? backend/src/BuildingBlocks/Messaging/BrokerQueueMetricsProbe.cs
+?? backend/src/BuildingBlocks/Observability.Tests/
+?? backend/src/BuildingBlocks/Observability/
+?? backend/src/BuildingBlocks/Security.Tests/PickupPinSecurityTests.cs
+?? backend/src/BuildingBlocks/Security/PickupPinAttemptPolicy.cs
+?? backend/src/BuildingBlocks/Security/PickupPinPrivacy.cs
+?? backend/src/Workers/Notification/NotificationTelemetry.cs
+?? backend/tests/Notification.Tests/NotificationTelemetryTests.cs
+?? evidence/member-c/w12-otel-pin-security/
+?? infra/grafana/
+?? infra/prometheus/
+ backend/Directory.Packages.props                   |   1 +
+ backend/RideHailing.Backend.slnx                   |   2 +
+ .../Messaging.Tests/MessagingContractTests.cs      |  10 ++
+ .../BuildingBlocks/Messaging/ConfirmedPublisher.cs |  16 ++-
+ .../src/BuildingBlocks/Messaging/FailureRouter.cs  |  17 ++-
+ .../BuildingBlocks/Messaging/ManualAckConsumer.cs  |  29 ++++-
+ .../BuildingBlocks/Messaging/RabbitTopologyV1.cs   |  14 +++
+ .../src/BuildingBlocks/Messaging/RetryPolicy.cs    |  46 +++++++
+ backend/src/Gateway/Gateway.csproj                 |   1 +
+ backend/src/Gateway/Program.cs                     |   8 +-
+ backend/src/Services/Payment/Payment.csproj        |   5 +
+ .../src/Services/Payment/PaymentMessageWorker.cs   |   7 +-
+ .../Payment/Persistence/PaymentDatabase.cs         |  83 +++++++++----
+ .../Services/Payment/Persistence/PaymentOutbox.cs  |   3 +
+ .../Payment/Persistence/PaymentRepository.cs       |  33 ++++-
+ .../Payment/Persistence/PaymentTelemetry.cs        |  56 ++++++++-
+ backend/src/Services/Payment/Program.cs            |  13 +-
+ backend/src/Workers/Notification/FcmSender.cs      |  30 ++++-
+ .../src/Workers/Notification/Notification.csproj   |   5 +
+ .../Notification/NotificationMessageWorker.cs      |   7 +-
+ .../Workers/Notification/NotificationPipeline.cs   | 138 ++++++++++++++-------
+ backend/src/Workers/Notification/Program.cs        |  16 +++
+ backend/tests/Notification.Tests/FcmSenderTests.cs |  69 +++++++++++
+ backend/tests/Payment.Tests/PaymentOutboxTests.cs  |  37 ++++++
+ .../tests/Payment.Tests/PaymentTelemetryTests.cs   |  32 ++++-
+ compose.yaml                                       |  47 +++++++
+ evidence/member-c/README.md                        |   4 +
+ infra/otel/collector.yaml                          |  12 +-
+ 28 files changed, 631 insertions(+), 110 deletions(-)

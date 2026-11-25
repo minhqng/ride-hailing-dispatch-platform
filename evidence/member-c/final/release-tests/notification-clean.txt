@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored /workspace/backend/src/BuildingBlocks/Messaging/Messaging.csproj (in 3.54 sec).
+  Restored /workspace/backend/src/BuildingBlocks/Observability/Observability.csproj (in 3.54 sec).
+  Restored /workspace/backend/src/BuildingBlocks/Security/Security.csproj (in 3.54 sec).
+  Restored /workspace/backend/src/Workers/Notification/Notification.csproj (in 3.54 sec).
+  Restored /workspace/backend/tests/Notification.Tests/Notification.Tests.csproj (in 5.19 sec).
+  Messaging -> /workspace/backend/src/BuildingBlocks/Messaging/bin/Release/net10.0/Messaging.dll
+  Observability -> /workspace/backend/src/BuildingBlocks/Observability/bin/Release/net10.0/Observability.dll
+  Security -> /workspace/backend/src/BuildingBlocks/Security/bin/Release/net10.0/Security.dll
+  Notification -> /workspace/backend/src/Workers/Notification/bin/Release/net10.0/Notification.dll
+  Notification.Tests -> /workspace/backend/tests/Notification.Tests/bin/Release/net10.0/Notification.Tests.dll
+Test run for /workspace/backend/tests/Notification.Tests/bin/Release/net10.0/Notification.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    36, Skipped:     0, Total:    36, Duration: 58 s - Notification.Tests.dll (net10.0)

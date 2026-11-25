@@ -1,0 +1,15 @@
+{
+  "command": "consume-loop",
+  "status": "PASS",
+  "queue": "payment.commands.v1",
+  "deliveries": 3,
+  "unique": 3,
+  "duplicates": 0,
+  "subscriptions": 1,
+  "reconnects": 0,
+  "firstDeliveryAtUtc": "2026-11-25T12:45:38.7075751+00:00",
+  "lastDeliveryAtUtc": "2026-11-25T12:45:38.7204682+00:00",
+  "startedAtUtc": "2026-11-25T12:45:38.5180845+00:00",
+  "finishedAtUtc": "2026-11-25T12:45:39.1670014+00:00",
+  "durableLog": "C:\\Users\\leanh\\AppData\\Local\\Temp\\opencode\\w14-r10-evidence\\probe\\post-restore-consumer.deliveries.jsonl"
+}

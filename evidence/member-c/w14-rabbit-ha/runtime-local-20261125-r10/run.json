@@ -1,0 +1,325 @@
+{
+  "scope": "W14 RabbitMQ 3-node quorum profile",
+  "runId": "local-w14-runtime-20261125-r10",
+  "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+  "startedAtUtc": "2026-11-25T12:42:08.333531+00:00",
+  "status": "PASS",
+  "claimBoundary": {
+    "allowed": [
+      "The tested RabbitMQ 4.3 quorum profile tolerated the demonstrated single-broker-node loss under the recorded conditions.",
+      "Critical queues declared by RabbitTopologyV1 are quorum queues and non-critical notification queues remain classic."
+    ],
+    "forbidden": [
+      "The entire system is highly available.",
+      "PostgreSQL, Redis, the backend services, FCM delivery or the Android client were made highly available."
+    ],
+    "notProvenByThisProbe": [
+      "Whole-system HA or production capacity.",
+      "Application service reconnect during a broker outage (the probe uses the shared Messaging publisher/consumer, not every hosted service).",
+      "Exactly-once transport; at-least-once delivery and consumer dedup remain required.",
+      "FCM delivery, device receipt or notification-driven business truth.",
+      "PostgreSQL/Redis failure behavior."
+    ]
+  },
+  "phases": {
+    "cluster_start": {
+      "onlineNodes": [
+        "rabbit@rabbitmq-1",
+        "rabbit@rabbitmq-2",
+        "rabbit@rabbitmq-3"
+      ],
+      "brokerVersion": "4.3.6",
+      "management": "reachable"
+    },
+    "topology": {
+      "declaredQueues": 9,
+      "criticalQueue": {
+        "type": "quorum",
+        "durable": true,
+        "leader": "rabbit@rabbitmq-1",
+        "members": [
+          "rabbit@rabbitmq-1",
+          "rabbit@rabbitmq-2",
+          "rabbit@rabbitmq-3"
+        ],
+        "messages": null,
+        "messagesReady": null,
+        "messagesUnacknowledged": null,
+        "consumers": null
+      },
+      "notificationQueue": {
+        "type": "classic",
+        "durable": true,
+        "leader": null,
+        "members": [],
+        "messages": null,
+        "messagesReady": null,
+        "messagesUnacknowledged": null,
+        "consumers": null
+      }
+    },
+    "target_selection": {
+      "queueLeader": "rabbit@rabbitmq-1",
+      "killedService": "rabbitmq-1",
+      "reason": "kill the node currently hosting the quorum queue leader"
+    },
+    "node_loss": {
+      "killedAtUtc": "2026-11-25T12:42:58.769952+00:00",
+      "killedService": "rabbitmq-1",
+      "killedNode": "rabbit@rabbitmq-1",
+      "leaderBefore": "rabbit@rabbitmq-1"
+    },
+    "node_loss_observed": {
+      "onlineNodes": [
+        "rabbit@rabbitmq-2",
+        "rabbit@rabbitmq-3"
+      ],
+      "leaderAfter": "rabbit@rabbitmq-3",
+      "queueTypeAfter": "quorum"
+    },
+    "publisher_and_consumer_survive_loss": {
+      "publisherStatus": "PASS",
+      "attempts": 754,
+      "confirmed": 753,
+      "confirmedAfterFirstLoss": 745,
+      "unknownOutcomes": 1,
+      "firstLossAtUtc": "2026-11-25T12:42:59.6288269+00:00",
+      "reconnectAttempts": 0,
+      "reconnects": 1,
+      "consumerDeliveries": 758,
+      "consumerUnique": 758,
+      "consumerDuplicates": 0,
+      "consumerReconnects": 1,
+      "postLossConfirmed": 5
+    },
+    "consumer_outage_backlog_drain": {
+      "depthBefore": 0,
+      "depthHighWater": 100,
+      "publishedBacklog": 100,
+      "drainSeconds": 10.265,
+      "consumerDeliveries": 100,
+      "consumerUnique": 100,
+      "consumerDuplicates": 0,
+      "allConfirmedIdsConsumed": true
+    },
+    "node_restore": {
+      "restoredService": "rabbitmq-1",
+      "onlineNodes": [
+        "rabbit@rabbitmq-1",
+        "rabbit@rabbitmq-2",
+        "rabbit@rabbitmq-3"
+      ],
+      "queueMembers": 3,
+      "leader": "rabbit@rabbitmq-3",
+      "restoreSeconds": 8.562
+    },
+    "post_restore_publish_consume": {
+      "confirmed": 3,
+      "consumerUnique": 3,
+      "consumerDuplicates": 0
+    },
+    "final_messaging_audit": {
+      "criticalQueue": {
+        "type": "quorum",
+        "durable": true,
+        "leader": "rabbit@rabbitmq-3",
+        "members": [
+          "rabbit@rabbitmq-1",
+          "rabbit@rabbitmq-2",
+          "rabbit@rabbitmq-3"
+        ],
+        "messages": 0,
+        "messagesReady": 0,
+        "messagesUnacknowledged": 0,
+        "consumers": 0
+      },
+      "notificationQueue": {
+        "type": "classic",
+        "durable": true,
+        "leader": null,
+        "members": [],
+        "messages": null,
+        "messagesReady": null,
+        "messagesUnacknowledged": null,
+        "consumers": null
+      },
+      "parked": {
+        "payment.commands.v1": {
+          "messages": 0,
+          "messagesReady": 0,
+          "type": "quorum"
+        },
+        "payment.commands.v1.retry": {
+          "messages": 0,
+          "messagesReady": 0,
+          "type": "quorum"
+        },
+        "payment.commands.v1.dead": {
+          "messages": 0,
+          "messagesReady": 0,
+          "type": "quorum"
+        },
+        "payment.commands.v1.rejected": {
+          "messages": 0,
+          "messagesReady": 0,
+          "type": "quorum"
+        },
+        "payment.commands.v1.reconcile": {
+          "messages": 0,
+          "messagesReady": 0,
+          "type": "quorum"
+        }
+      },
+      "note": "Messaging-only audit; PostgreSQL/Redis/business invariants are out of scope."
+    }
+  },
+  "assertions": [
+    {
+      "assertion": "three nodes online at start",
+      "ok": true
+    },
+    {
+      "assertion": "critical queue is quorum with three members",
+      "ok": true
+    },
+    {
+      "assertion": "notification signal queue remains classic",
+      "ok": true
+    },
+    {
+      "assertion": "publisher confirmed after single node loss",
+      "ok": true
+    },
+    {
+      "assertion": "publisher reconnected after single node loss",
+      "ok": true
+    },
+    {
+      "assertion": "consumer reconnected after single node loss",
+      "ok": true
+    },
+    {
+      "assertion": "five confirmed post-loss messages",
+      "ok": true
+    },
+    {
+      "assertion": "100 confirmed backlog messages",
+      "ok": true
+    },
+    {
+      "assertion": "backlog depth grew by at least 100 while consumer was absent",
+      "ok": true
+    },
+    {
+      "assertion": "all confirmed backlog IDs consumed",
+      "ok": true
+    },
+    {
+      "assertion": "backlog drained to ready=0 unacked=0",
+      "ok": true
+    },
+    {
+      "assertion": "no unexpected probe messages parked in retry/dead/rejected/reconcile",
+      "ok": true
+    },
+    {
+      "assertion": "queue names still have durable quorum/classic categories",
+      "ok": true
+    }
+  ],
+  "secretsPolicy": "No password, cookie, payload or token is written to evidence.",
+  "static": {
+    "checks": [
+      {
+        "check": "compose file exists",
+        "ok": true,
+        "detail": "compose.rabbit-ha.yaml"
+      },
+      {
+        "check": "exactly three broker nodes",
+        "ok": true,
+        "detail": "['rabbitmq-1', 'rabbitmq-2', 'rabbitmq-3']"
+      },
+      {
+        "check": "all nodes use RabbitMQ 4.3 management image",
+        "ok": true,
+        "detail": "rabbitmq:4.3.6-management, rabbitmq:4.3.6-management, rabbitmq:4.3.6-management"
+      },
+      {
+        "check": "nodes have distinct node names and volumes",
+        "ok": true,
+        "detail": "hostname/volume uniqueness"
+      },
+      {
+        "check": "rabbitmq-1 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:5673:5672"
+      },
+      {
+        "check": "rabbitmq-1 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:15673:15672"
+      },
+      {
+        "check": "rabbitmq-2 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:5674:5672"
+      },
+      {
+        "check": "rabbitmq-2 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:15674:15672"
+      },
+      {
+        "check": "rabbitmq-3 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:5675:5672"
+      },
+      {
+        "check": "rabbitmq-3 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:15675:15672"
+      },
+      {
+        "check": "probe management/AMQP ports match the Compose mapping",
+        "ok": true,
+        "detail": "probe NODE_SERVICES"
+      },
+      {
+        "check": "no node auto-restarts after kill",
+        "ok": true,
+        "detail": "restart=no"
+      },
+      {
+        "check": "joining nodes use the deterministic join entrypoint",
+        "ok": true,
+        "detail": "join-cluster.sh"
+      },
+      {
+        "check": "seed cookie is required rather than hardcoded",
+        "ok": true,
+        "detail": "RABBITMQ_HA_COOKIE"
+      },
+      {
+        "check": "default compose remains a separate single broker",
+        "ok": true,
+        "detail": "compose.yaml untouched by the HA profile"
+      },
+      {
+        "check": "example environment documents the HA cookie",
+        "ok": true,
+        "detail": ".env.example"
+      }
+    ],
+    "ok": true
+  },
+  "brokerVersion": "4.3.6",
+  "nodeCountAtStart": 3,
+  "finishedAtUtc": "2026-11-25T12:45:39.224901+00:00",
+  "notes": [
+    "The probe uses the real publisher-confirm and manual-ACK building blocks.",
+    "The probe's dedup marker is a file, not a service database.",
+    "Unknown publisher outcomes may represent a message that was or was not persisted; only confirmed messages are counted as delivered.",
+    "No business invariant auditor existed for this isolated broker profile; outbox/dedup/business proofs remain with their owning services."
+  ]
+}

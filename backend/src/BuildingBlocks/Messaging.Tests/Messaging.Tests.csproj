@@ -24,4 +24,12 @@
     <ProjectReference Include="../Messaging/Messaging.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- C-W13-01/02 frozen experiment profiles; the contract test compares
+         them with RetryPolicy.Default and RabbitTopologyV1. -->
+    <Content Include="../../../../infra/experiments/w13/consumer-profiles/*.json"
+             Link="Profiles/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

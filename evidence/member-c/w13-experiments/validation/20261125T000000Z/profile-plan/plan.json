@@ -1,0 +1,132 @@
+{
+  "status": "planned",
+  "runId": "20261125T000000Z",
+  "requiresDocker": true,
+  "notRun": "This plan validates inputs only. It is not performance evidence.",
+  "metadata": {
+    "experiment": "C-W13 consumer profiles / broker metrics / backlog drain",
+    "status": "planned",
+    "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+    "branch": "codex/member-c-w13-resilience",
+    "worktree": "C:\\Users\\leanh\\OneDrive\\Documents\\ChatGPT\\Ride hailing app\\ride-hailing-dispatch-platform-C-W13",
+    "timestampUtc": "2026-11-25T11:58:51.522598+00:00",
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "cpuCount": 12,
+    "hostname": "Duck",
+    "dockerImageId": null,
+    "profiles": {
+      "manifestSha256": "e7a72c84c107b58f965e93438b0aaa52a08e4b4f4006258a10047a5ac728fcfa",
+      "prefetch": 4,
+      "topologyVersion": "v1",
+      "retry": {
+        "maxAttempts": 3,
+        "delayMilliseconds": 5000
+      },
+      "queue": "payment.commands.v1",
+      "exchange": "ride.commands.v1",
+      "routingKey": "payment.authorize",
+      "profiles": [
+        {
+          "file": "consumers-1.json",
+          "sha256": "b9212ec54d836eb12069ebd5eff0d669933b943c34cdfbdc66791e6364ca9f85",
+          "profileId": "payment-consumers-1",
+          "consumerCount": 1,
+          "frozen": {
+            "topologyVersion": "v1",
+            "queue": "payment.commands.v1",
+            "exchange": "ride.commands.v1",
+            "routingKey": "payment.authorize",
+            "prefetch": 4,
+            "retryPolicy": {
+              "maxAttempts": 3,
+              "delayMilliseconds": 5000
+            },
+            "consumerService": "payment",
+            "criticalQueue": true
+          },
+          "workload": {
+            "backlogMessages": 2000,
+            "publisherConcurrency": 16,
+            "attach": "after-backlog-observed",
+            "messageType": "AuthorizePayment",
+            "amountMinor": 185000,
+            "currency": "VND",
+            "outage": {
+              "publishRatePerSecond": 50,
+              "publishSeconds": 20
+            }
+          }
+        },
+        {
+          "file": "consumers-2.json",
+          "sha256": "e1065d1282bb5443672f37124613b65636843e218635f956ab33ec0a3fabd2f7",
+          "profileId": "payment-consumers-2",
+          "consumerCount": 2,
+          "frozen": {
+            "topologyVersion": "v1",
+            "queue": "payment.commands.v1",
+            "exchange": "ride.commands.v1",
+            "routingKey": "payment.authorize",
+            "prefetch": 4,
+            "retryPolicy": {
+              "maxAttempts": 3,
+              "delayMilliseconds": 5000
+            },
+            "consumerService": "payment",
+            "criticalQueue": true
+          },
+          "workload": {
+            "backlogMessages": 2000,
+            "publisherConcurrency": 16,
+            "attach": "after-backlog-observed",
+            "messageType": "AuthorizePayment",
+            "amountMinor": 185000,
+            "currency": "VND",
+            "outage": {
+              "publishRatePerSecond": 50,
+              "publishSeconds": 20
+            }
+          }
+        },
+        {
+          "file": "consumers-4.json",
+          "sha256": "78537015da3f3acad1d9552352a35fd02612c219204bc4f2e28b90ce4998f98e",
+          "profileId": "payment-consumers-4",
+          "consumerCount": 4,
+          "frozen": {
+            "topologyVersion": "v1",
+            "queue": "payment.commands.v1",
+            "exchange": "ride.commands.v1",
+            "routingKey": "payment.authorize",
+            "prefetch": 4,
+            "retryPolicy": {
+              "maxAttempts": 3,
+              "delayMilliseconds": 5000
+            },
+            "consumerService": "payment",
+            "criticalQueue": true
+          },
+          "workload": {
+            "backlogMessages": 2000,
+            "publisherConcurrency": 16,
+            "attach": "after-backlog-observed",
+            "messageType": "AuthorizePayment",
+            "amountMinor": 185000,
+            "currency": "VND",
+            "outage": {
+              "publishRatePerSecond": 50,
+              "publishSeconds": 20
+            }
+          }
+        }
+      ]
+    },
+    "credentials": "generated per run; intentionally omitted from evidence"
+  },
+  "commands": [
+    "python scripts/perf/run-c-w13-consumer-profile.py scaling --run-id 20261125T000000Z",
+    "python scripts/perf/run-c-w13-consumer-profile.py backlog --run-id 20261125T000000Z"
+  ]
+}

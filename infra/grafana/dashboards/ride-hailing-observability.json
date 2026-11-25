@@ -1,0 +1,141 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "ride-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 3, "w": 24, "x": 0, "y": 0},
+      "id": 1,
+      "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "auto", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [
+        {"expr": "count by (exported_job, exported_instance, deployment_environment) (target_info)", "legendFormat": "{{exported_job}} / {{exported_instance}} / {{deployment_environment}}", "refId": "A"}
+      ],
+      "title": "OTel service instances and deployment environment",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "ride-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 3},
+      "id": 2,
+      "targets": [
+        {"expr": "sum by (payment_operation_type, payment_disposition) (rate(payment_provider_outcome_total[5m]))", "legendFormat": "{{payment_operation_type}} / {{payment_disposition}}", "refId": "A"}
+      ],
+      "title": "Payment provider outcomes",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "ride-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 3},
+      "id": 3,
+      "targets": [
+        {"expr": "sum by (payment_operation_type) (rate(payment_idempotency_hit_total[5m]))", "legendFormat": "idempotency hit {{payment_operation_type}}", "refId": "A"},
+        {"expr": "sum(rate(payment_unknown_total[5m]))", "legendFormat": "provider outcome unknown", "refId": "B"},
+        {"expr": "sum(rate(payment_reconcile_total[5m]))", "legendFormat": "reconcile", "refId": "C"}
+      ],
+      "title": "Payment idempotency, unknown outcome and reconciliation",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "ride-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "ms"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 11},
+      "id": 4,
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum by (le, payment_operation_type) (rate(payment_command_duration_ms_bucket[5m])))", "legendFormat": "p95 {{payment_operation_type}}", "refId": "A"}
+      ],
+      "title": "Payment command latency p95",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "ride-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 11},
+      "id": 5,
+      "targets": [
+        {"expr": "sum by (notification_intake_outcome) (rate(notification_intake_total[5m]))", "legendFormat": "intake {{notification_intake_outcome}}", "refId": "A"},
+        {"expr": "sum by (notification_delivery_outcome) (rate(notification_delivery_total[5m]))", "legendFormat": "delivery {{notification_delivery_outcome}}", "refId": "B"},
+        {"expr": "sum by (notification_fcm_outcome) (rate(notification_fcm_send_total[5m]))", "legendFormat": "fcm {{notification_fcm_outcome}}", "refId": "C"}
+      ],
+      "title": "Notification intake, delivery and FCM outcomes",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "ride-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "ms"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 19},
+      "id": 6,
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum by (le, notification_delivery_outcome) (rate(notification_delivery_duration_ms_bucket[5m])))", "legendFormat": "delivery p95 {{notification_delivery_outcome}}", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, sum by (le, notification_fcm_outcome) (rate(notification_fcm_send_duration_ms_bucket[5m])))", "legendFormat": "fcm p95 {{notification_fcm_outcome}}", "refId": "B"}
+      ],
+      "title": "Notification delivery latency p95",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "ride-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 19},
+      "id": 7,
+      "targets": [
+        {"expr": "max by (messaging_destination_name) (broker_queue_depth)", "legendFormat": "{{messaging_destination_name}}", "refId": "A"}
+      ],
+      "title": "Broker queue depth",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "ride-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 27},
+      "id": 8,
+      "targets": [
+        {"expr": "sum by (messaging_destination_name) (rate(consumer_redelivery_total[5m]))", "legendFormat": "redelivery {{messaging_destination_name}}", "refId": "A"},
+        {"expr": "sum by (messaging_destination_name) (rate(messaging_retry_total[5m]))", "legendFormat": "retry {{messaging_destination_name}}", "refId": "B"},
+        {"expr": "sum by (messaging_destination_name) (rate(messaging_dlq_total[5m]))", "legendFormat": "DLQ {{messaging_destination_name}}", "refId": "C"}
+      ],
+      "title": "Broker redelivery / retry / DLQ",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "ride-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "ms"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 27},
+      "id": 9,
+      "targets": [
+        {"expr": "histogram_quantile(0.95, sum by (le, messaging_destination_name) (rate(consumer_latency_ms_bucket[5m])))", "legendFormat": "p95 {{messaging_destination_name}}", "refId": "A"}
+      ],
+      "title": "Consumer processing latency p95",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "ride-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 35},
+      "id": 10,
+      "targets": [
+        {"expr": "sum by (payment_outbox_outcome) (rate(payment_outbox_publish_total[5m]))", "legendFormat": "publish {{payment_outbox_outcome}}", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, sum by (le, payment_outbox_outcome) (rate(payment_outbox_publish_duration_ms_bucket[5m])))", "legendFormat": "p95 {{payment_outbox_outcome}}", "refId": "B"}
+      ],
+      "title": "Payment outbox publish outcome and latency",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["ride-hailing", "member-c", "w12"],
+  "templating": {"list": []},
+  "time": {"from": "now-15m", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Ride Hailing - W12 Trust & Broker Observability",
+  "uid": "ride-hailing-w12",
+  "version": 1,
+  "weekStart": ""
+}

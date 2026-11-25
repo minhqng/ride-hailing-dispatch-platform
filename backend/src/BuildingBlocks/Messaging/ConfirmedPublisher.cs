@@ -35,19 +35,29 @@ public sealed class ConfirmedPublisher : IAsyncDisposable
             var properties = new BasicProperties { Persistent = true, ContentType = "application/json",
                 MessageId = message.MessageId.ToString("D"), Type = message.MessageType, CorrelationId = message.CorrelationId,
                 Headers = TraceContextHeaders.Capture().ToDictionary(x => x.Key, x => (object?)x.Value) };
+            var started = Stopwatch.GetTimestamp();
+            var outcome = PublishOutcome.Unknown;
             try
             {
                 if (faults is not null) await faults.HitAsync(FaultPointProvider.BeforePublish, cancellationToken);
                 await _channel.BasicPublishAsync(exchange, routingKey, mandatory: true, properties, bytes, cancellationToken);
+                outcome = PublishOutcome.Confirmed;
                 span?.SetTag("messaging.publish.outcome", "confirmed");
-                return PublishOutcome.Confirmed;
+                return outcome;
             }
-            catch (PublishException ex) { return ex.IsReturn ? PublishOutcome.Unroutable : PublishOutcome.Nacked; }
+            catch (PublishException ex)
+            {
+                outcome = ex.IsReturn ? PublishOutcome.Unroutable : PublishOutcome.Nacked;
+                span?.SetTag("messaging.publish.outcome", outcome.ToString());
+                return outcome;
+            }
             catch (Exception ex) when (ex is OperationCanceledException or IOException or RabbitMQClientException)
             {
+                outcome = PublishOutcome.Unknown;
                 span?.SetStatus(ActivityStatusCode.Error, "publish-outcome-unknown");
-                return PublishOutcome.Unknown;
+                return outcome;
             }
+            finally { MessagingMetrics.RecordPublish(exchange, outcome, Stopwatch.GetElapsedTime(started)); }
         }
         finally { _gate.Release(); }
     }

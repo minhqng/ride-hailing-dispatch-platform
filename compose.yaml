@@ -97,6 +97,51 @@ services:
       timeout: 5s
       retries: 3
     restart: unless-stopped
+    depends_on:
+      jaeger: { condition: service_healthy }
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0
+    profiles: ["obs"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:16686:16686"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:14269/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.10.0
+    profiles: ["obs"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=6h"]
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,z
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      otel-collector: { condition: service_started }
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.4.0
+    profiles: ["obs"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro,z
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro,z
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      prometheus: { condition: service_started }
+    restart: unless-stopped
 
   identity:
     <<: *backend
@@ -199,6 +244,8 @@ services:
       Database__Name: notification_db
       Database__Username: notification_app
       Database__Password: ${NOTIFICATION_DB_PASSWORD:?set in .env}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
     healthcheck:
       test: ["CMD-SHELL", "test -f /tmp/notification-heartbeat && test $$(($$(date +%s)-$$(stat -c %Y /tmp/notification-heartbeat))) -lt 30"]
       interval: 10s

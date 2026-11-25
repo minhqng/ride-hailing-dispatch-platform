@@ -1,0 +1,73 @@
+{
+  "scope": "W14-M01 payload/privacy and W14-M03 release faultpoint gate checks",
+  "checkedAtUtc": "2026-11-25T14:17:22.582654+00:00",
+  "commit": "d434e865684a6cd994e83d65549a6445ba103486",
+  "ok": true,
+  "checks": [
+    {
+      "check": "faultpoints reject every environment except Testing/Demo",
+      "ok": true,
+      "detail": "FaultPointProvider constructor"
+    },
+    {
+      "check": "faultpoints are disabled by default and have no config switch",
+      "ok": true,
+      "detail": "explicit injection only"
+    },
+    {
+      "check": "production source never constructs an enabled fault provider",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "check": "development route files were found for gating review",
+      "ok": true,
+      "detail": "backend/src/Gateway/Program.cs, backend/src/Services/Payment/Program.cs"
+    },
+    {
+      "check": "backend/src/Gateway/Program.cs gates /dev/ behind IsDevelopment",
+      "ok": true,
+      "detail": "gate=1446, routes=1"
+    },
+    {
+      "check": "backend/src/Services/Payment/Program.cs gates /dev/ behind IsDevelopment",
+      "ok": true,
+      "detail": "gate=4236, routes=5"
+    },
+    {
+      "check": "FCM data payload is the exact four-field signal allowlist",
+      "ok": true,
+      "detail": "notificationId,resourceType,resourceId,eventType"
+    },
+    {
+      "check": "account identifier is not in the FCM data payload",
+      "ok": true,
+      "detail": "AccountId is routing context only"
+    },
+    {
+      "check": "notification source contains no clear PIN or business-success field",
+      "ok": true,
+      "detail": "NotificationSignal.cs"
+    },
+    {
+      "check": "Android release sources exclude debug/fault harnesses",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "check": "W14 evidence contains no credential assignment or clear PIN field",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "check": "tracked-file secret scan passes",
+      "ok": true,
+      "detail": "no forbidden file or high-confidence token"
+    }
+  ],
+  "notProven": [
+    "Live Firebase project/token/device delivery",
+    "Production deployment/IAM validation",
+    "Human privacy review of every structured log path"
+  ]
+}

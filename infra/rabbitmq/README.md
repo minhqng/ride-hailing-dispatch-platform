@@ -111,3 +111,18 @@ version without coordinating FailureRouter and consumers is not a safe migration
 Rollback before any resumed traffic can redeclare the original empty retry queues
 with the original delay. After traffic resumes, rollback requires the same
 quiescence/drain procedure; reverting application configuration alone fails 406.
+
+## W14 disposable 3-node quorum profile
+
+`compose.rabbit-ha.yaml` is a separate, disposable RabbitMQ-only profile. It is
+not an overlay on the normal single-broker project and does not change
+`compose.yaml`. Nodes use distinct volumes, loopback-only ports, an explicit
+Erlang cookie and a deterministic first-boot join entrypoint
+(`infra/rabbitmq/ha/join-cluster.sh`). `scripts/test/rabbit-ha-probe.py`
+orchestrates one-node loss, publisher-confirm/reconnect, consumer reconnection,
+consumer outage/backlog drain and node restoration through the production
+publisher/manual-ACK building blocks. The probe's file dedup marker is test-only.
+
+The resulting evidence is broker-profile evidence. PostgreSQL, Redis, the full
+service graph and FCM remain explicit failure domains and must not be described
+as highly available from this profile.
