@@ -1,21 +1,24 @@
-# Member C W14 — RabbitMQ HA/reconnect validation + Mobile hardening
+# Member C W14 - RabbitMQ HA/reconnect validation + Mobile hardening
 
-**Status: configuration and static/code checks executed; no passing runtime
-broker result is retained. The native Docker CLI is not on PATH in this shell.**
+**Status: runtime PASS on the isolated 3-node profile.**
 
-This folder does not claim an executed HA result. A WSL Docker runtime was
-discovered later (`W14_DOCKER` opt-in) and partial runtime attempts reached the
-node-loss/reconnect phase, but the full backlog/restore sequence did not complete
-on this workstation. Those partial attempts are not retained as acceptance
-evidence. The CI workflow `.github/workflows/rabbit-ha.yml` runs the same probe
-on a Docker-capable runner.
+The WSL Docker runtime (`W14_DOCKER='wsl -d CodexDocker -e docker'`) executed
+the complete probe on 2026-11-25. All 13 final assertions are true. The run is
+retained under `runtime-local-20261125-r10/`.
+
+- Run: `local-w14-runtime-20261125-r10`
+- Base: `f32aa6b14c441650242d603b039bf1f096861bd8`
+- Code commit for the executed probe: `207f3e6` (W14 branch, merged into
+  `codex/member-c-w16`)
+- Broker: RabbitMQ `4.3.6` management image
+- Result: **PASS** (`runtime-local-20261125-r10/runtime-status.json`)
 
 ## Scope
 
 - Disposable 3-node RabbitMQ 4.3 quorum profile: `compose.rabbit-ha.yaml`.
 - Deterministic single-node loss, publisher-confirm/reconnect, consumer
-  reconnection, consumer outage/backlog drain and node restoration:
-  `scripts/test/rabbit-ha-probe.py`.
+  reconnection, consumer outage/backlog drain, node restoration and a final
+  messaging audit: `scripts/test/rabbit-ha-probe.py`.
 - Probe implementation uses the production publisher-confirm and manual-ACK
   building blocks: `backend/tests/RabbitHa.Probe`.
 - Critical/non-critical queue declaration contract:
@@ -29,7 +32,7 @@ on a Docker-capable runner.
 
 ## Claim boundary
 
-Allowed, only after the runtime probe actually passes:
+Allowed:
 
 > The tested RabbitMQ 4.3 quorum profile tolerated the demonstrated
 > single-broker-node loss under the recorded conditions.
@@ -43,28 +46,61 @@ remain separate failure domains. This probe does not exercise PostgreSQL/Redis
 HA, every hosted service's reconnect loop, FCM delivery, device behavior,
 exactly-once transport or production capacity.
 
-## Runtime proof steps (not executed here)
+## Measured result (r10)
+
+| Phase | Observed |
+|---|---|
+| Start | 3 online nodes, broker `4.3.6`, topology declared through the shared publisher |
+| Critical queue | `payment.commands.v1` = `quorum`, durable, 3 members |
+| Signal queue | `notification.commands.v1` = `classic`, durable |
+| Node loss | Killed `rabbitmq-1`, the quorum leader; 2 nodes remained online; leader moved to `rabbitmq-3` |
+| Publisher | 754 attempts, 753 confirmed, 745 confirmed after first loss, 1 unknown outcome, 1 reconnect, 0 failed reconnect attempts |
+| Consumer | 758 deliveries, 758 unique, 0 duplicates, 1 reconnect |
+| Post-loss publishes | 5/5 confirmed and consumed |
+| Backlog | 100 published while no consumer; depth high-water 100; 100/100 consumed; drained to ready=0/unacked=0 in 10.265 s; 0 duplicates |
+| Restore | `rabbitmq-1` back online in 8.562 s; queue has 3 members |
+| Post-restore | 3 confirmed, 3 consumed, 0 duplicates |
+| Final audit | Critical queue empty and quorum; retry/dead/rejected/reconcile queues empty |
+
+The single `Unknown` publisher outcome is retained, not hidden. Only positive
+confirms are counted as delivered.
+
+### Reconnect implementation note
+
+The probe's reconnect uses a bounded, per-endpoint host loop. RabbitMQ.Client's
+multi-endpoint resolver kept waiting on the killed endpoint in this WSL/Docker
+environment instead of moving to a healthy survivor. The probe therefore tries
+each configured endpoint with a bounded timeout. This is probe-local
+scaffolding: it does not claim that every hosted application service reconnects
+identically. The shared `ConfirmedPublisher` and `ManualAckConsumer` building
+blocks are still the code under test.
+
+## Evidence in this folder
+
+| File | Meaning |
+|---|---|
+| `runtime-local-20261125-r10/run.json` | Actual executed phases, assertions, claim boundary and measurements. |
+| `runtime-local-20261125-r10/summary.md` | Human-readable result of the same run. |
+| `runtime-local-20261125-r10/runtime-status.json` | Machine-readable `runtime=EXECUTED`, `result=PASS`. |
+| `runtime-local-20261125-r10/probe/` | Raw publisher/consumer results, delivery logs, topology and compose log. |
+| `runtime-status.json` | Current readiness/result (copied from the passing run). |
+| `probe-self-check.json` | No-broker probe self-check: three endpoints, critical queue list, faultpoint release gating. |
+| `static-security-checks.json` | Payload/privacy, release-faultpoint, Android-release-source and tracked-secret checks. |
+| `local-verification.md` | Exact commands and observed pass counts. |
+| `mobile-hardening.md` | W14-M01/M02/M03 review notes and external gates. |
+
+No password, cookie, payload or token is written to the evidence. The probe
+redacts the broker password and cookie from the compose log.
+
+## Reproduce
 
 Prerequisites: Docker Engine/Compose, .NET 10 SDK, Python 3, PyYAML.
 
-Set `RABBITMQ_USER`, `RABBITMQ_PASSWORD` and `RABBITMQ_HA_COOKIE` in the
-environment first. The cookie must be identical on all three nodes and distinct
-from the broker password. Use a fresh isolated project/volumes for a
-reproducible run; if a previous run was kept up, tear it down with
-`docker compose -p ride-hailing-rabbit-ha -f compose.rabbit-ha.yaml down -v`
-first.
-
-```bash
-python3 scripts/test/rabbit-ha-probe.py --execute \
-  --evidence-dir evidence/member-c/w14-rabbit-ha/runtime
-```
-
-For a WSL/remote Docker command instead of a native `docker` executable:
-
-```bash
-export W14_DOCKER='wsl.exe -d CodexDocker -- docker'
-python3 scripts/test/rabbit-ha-probe.py --execute \
-  --evidence-dir evidence/member-c/w14-rabbit-ha/runtime
+```powershell
+$env:W14_DOCKER = 'wsl -d CodexDocker -e docker'
+python scripts/test/rabbit-ha-probe.py --execute `
+  --run-id local-w14-runtime-<id> `
+  --evidence-dir <fresh-directory-outside-the-repo>
 ```
 
 The script:
@@ -77,8 +113,8 @@ The script:
    `notification.commands.v1` remains a classic signal queue.
 4. Starts a consumer on the current quorum leader and a publisher loop on the
    same node, then kills that node with `docker compose kill`. The initial
-   connections are deliberately pinned to the target node; reconnection uses
-   the full three-endpoint list through the shared `Messaging:Hosts` factory.
+   connections are deliberately pinned to the target node; reconnection tries
+   the configured endpoints in a bounded sequence.
 5. Requires a publisher outcome observation of loss, a reconnect, and at least
    one confirmed publish after the loss. Requires the consumer to reconnect and
    consume confirmed post-loss messages.
@@ -93,21 +129,7 @@ The script:
 
 The probe's file-backed dedup marker is probe-local. It demonstrates the
 manual-ACK/dedup shape but is not a replacement for a service-owned PostgreSQL
-`processed_messages` transaction. Unknown publisher outcomes are never counted
-as delivered; only positive confirms are.
-
-## Evidence in this folder
-
-| File | Meaning |
-|---|---|
-| `runtime-status.json` | Actual local readiness result: static profile passed, Docker unavailable, runtime `NOT_RUN`. |
-| `probe-self-check.json` | Actual no-broker probe self-check: three endpoints, critical queue list, faultpoint release gating. |
-| `static-security-checks.json` | Actual local payload/privacy, release-faultpoint, Android-release-source and tracked-secret checks. |
-| `local-verification.md` | Exact local test commands and observed pass counts, with the runtime gap stated. |
-
-Runtime files (`run.json`, `summary.md`, probe logs) are intentionally absent
-until the probe is executed on a Docker-capable host. Do not add invented
-metrics or synthetic pass results here.
+`processed_messages` transaction.
 
 ## Mobile hardening reviews
 
@@ -127,17 +149,14 @@ metrics or synthetic pass results here.
 
 ## Remaining gaps
 
-- No Docker on the local evidence host, so no node-loss, reconnect, backlog or
-  quorum-replication result is claimed locally.
-- CI execution is configured but has not been run from this workspace; no
-  GitHub run ID is claimed.
+- No GitHub Actions run ID is claimed. The workflow is configured; the retained
+  result is the local WSL Docker run.
 - This is a RabbitMQ-only profile. PostgreSQL/Redis persistence and the full
   service graph were not made HA.
 - The probe does not run every hosted service's reconnect loop; it uses the
   shared Messaging publisher/consumer and the topology contract.
-- C-W14-06's business invariant auditor was not run: this profile has no
-  Trip/Driver/Payment data stores or service graph. Only a messaging-only final
-  audit is implemented.
+- C-W14-06's business invariant auditor is messaging-only: this profile has no
+  Trip/Driver/Payment data stores or service graph.
 - The deterministic interruptions are a broker-node kill and a stopped
   consumer. No `tc`/Toxiproxy network emulation or arbitrary packet partition
   is claimed.

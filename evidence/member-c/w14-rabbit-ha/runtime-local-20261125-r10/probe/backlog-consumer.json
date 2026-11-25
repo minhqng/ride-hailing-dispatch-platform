@@ -1,0 +1,15 @@
+{
+  "command": "consume-loop",
+  "status": "PASS",
+  "queue": "payment.commands.v1",
+  "deliveries": 100,
+  "unique": 100,
+  "duplicates": 0,
+  "subscriptions": 1,
+  "reconnects": 0,
+  "firstDeliveryAtUtc": "2026-11-25T12:45:21.9326156+00:00",
+  "lastDeliveryAtUtc": "2026-11-25T12:45:22.4153926+00:00",
+  "startedAtUtc": "2026-11-25T12:45:19.503395+00:00",
+  "finishedAtUtc": "2026-11-25T12:45:29.4700632+00:00",
+  "durableLog": "C:\\Users\\leanh\\AppData\\Local\\Temp\\opencode\\w14-r10-evidence\\probe\\backlog-consumer.deliveries.jsonl"
+}

@@ -1,0 +1,16 @@
+{
+  "command": "publish-batch",
+  "status": "PASS",
+  "prefix": "local-w14-runtime-20261125-r10-post-restore",
+  "requested": 3,
+  "published": 3,
+  "messageIds": [
+    "17798beb-5915-cc22-eb3f-8091a8be3e9b",
+    "e491193d-28f5-f88a-490b-72983b28f6ce",
+    "cfb1456c-71b2-6cb6-0a66-e9f81b789367"
+  ],
+  "outcomes": {
+    "Confirmed": 3
+  },
+  "elapsedMilliseconds": 75
+}

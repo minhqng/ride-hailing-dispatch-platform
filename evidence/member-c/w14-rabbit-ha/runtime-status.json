@@ -1,6 +1,6 @@
 {
-  "scope": "W14 RabbitMQ 3-node quorum profile readiness check",
-  "checkedAtUtc": "2026-11-25T12:32:40.983482+00:00",
+  "scope": "W14 RabbitMQ 3-node quorum profile",
+  "checkedAtUtc": "2026-11-25T12:42:08.338044+00:00",
   "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
   "static": {
     "checks": [
@@ -87,9 +87,9 @@
     ],
     "ok": true
   },
-  "dockerAvailable": false,
-  "dockerDetail": "Docker command not found on PATH: docker",
-  "runtime": "NOT_RUN",
+  "dockerAvailable": true,
+  "runtime": "EXECUTED",
+  "result": "PASS",
   "claimBoundary": {
     "allowed": [
       "The tested RabbitMQ 4.3 quorum profile tolerated the demonstrated single-broker-node loss under the recorded conditions.",
@@ -106,5 +106,6 @@
       "FCM delivery, device receipt or notification-driven business truth.",
       "PostgreSQL/Redis failure behavior."
     ]
-  }
+  },
+  "updatedAtUtc": "2026-11-25T12:45:39.231451+00:00"
 }
