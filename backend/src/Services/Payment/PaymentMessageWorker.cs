@@ -33,15 +33,18 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, IHostEnvi
                 consecutiveFailures = 0;
                 using var run = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
                 await using var publisher = await ConfirmedPublisher.CreateAsync(connection, run.Token);
+                await using var brokerMetrics = await BrokerQueueMetricsProbe.CreateAsync(
+                    connection, RabbitTopologyV1.QueueFamily("payment.commands.v1"), run.Token);
+                var brokerSampling = brokerMetrics.RunAsync(TimeSpan.FromSeconds(5), run.Token);
                 var consumers = ManualAckConsumer.RunAsync<PaymentMessage>(connection, "payment.commands.v1",
                     handler.HandleAsync, run.Token,
                     onSubscribed: () => Volatile.Write(ref subscribed, 1));
                 var relay = RelayAsync(publisher, run.Token);
-                try { await await Task.WhenAny(consumers, relay); }
+                try { await await Task.WhenAny(consumers, relay, brokerSampling); }
                 finally {
                     Volatile.Write(ref subscribed, 0);
                     await run.CancelAsync();
-                    try { await Task.WhenAll(consumers, relay); } catch { /* Preserve original failure. */ }
+                    try { await Task.WhenAll(consumers, relay, brokerSampling); } catch { /* Preserve original failure. */ }
                 }
                 throw new IOException("Payment messaging stopped unexpectedly.");
             }

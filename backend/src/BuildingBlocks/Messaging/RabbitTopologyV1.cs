@@ -38,6 +38,20 @@ public static class RabbitTopologyV1
         new("notification.commands.v1", CommandsExchange, "notification.#", Critical: false)
     ];
 
+    /// <summary>Owned queues plus the failure destinations declared by this topology.</summary>
+    public static IReadOnlyList<string> AllQueueNames { get; } = Queues
+        .SelectMany(queue => QueueFamily(queue.Name))
+        .ToArray();
+
+    /// <summary>A root queue and the failure destinations declared beside it.</summary>
+    public static IReadOnlyList<string> QueueFamily(string queue)
+    {
+        if (string.IsNullOrWhiteSpace(queue)) throw new ArgumentException("Queue is required.", nameof(queue));
+        if (!Queues.Any(declaration => declaration.Name == queue))
+            throw new ArgumentException("Unknown owned queue.", nameof(queue));
+        return [queue, queue + ".retry", queue + ".dead", queue + ".reconcile", queue + ".rejected"];
+    }
+
     /// <summary>
     /// Declares the default topology, preserving the positional cancellation-token contract.
     /// Configured failure routing should use FailureRouter.CreateAsync, which declares

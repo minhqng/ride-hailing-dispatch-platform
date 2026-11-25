@@ -5,6 +5,8 @@
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/Messaging/Messaging.csproj" />
     <Project Path="src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj" />
+    <Project Path="src/BuildingBlocks/Observability/Observability.csproj" />
+    <Project Path="src/BuildingBlocks/Observability.Tests/Observability.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Services/">
     <Project Path="src/Services/Driver/Driver.csproj" />

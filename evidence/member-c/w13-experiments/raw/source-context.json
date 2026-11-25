@@ -1,0 +1,15 @@
+{
+  "recordedAfterRuns": true,
+  "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+  "branch": "codex/member-c-w13-resilience",
+  "paymentImage": "ride-hailing-payment:c-w13",
+  "paymentImageId": "sha256:a3b1d2240282da100a40f7da72ba1d01b904ab6585265137bce17e68615d4489",
+  "runtime": "Docker engine 28.3.3 in WSL CodexDocker; PostgreSQL 18.6; RabbitMQ 4.3.6-management",
+  "note": "Scaling run metadata now records the commit via C_W13_COMMIT because the linked-worktree .git file contains a Windows path that WSL Git cannot resolve. This file is provenance only, not a re-run.",
+  "rawRunDirectories": [
+    "scaling-run1",
+    "scaling-run2",
+    "scaling-run3",
+    "backlog-run1"
+  ]
+}

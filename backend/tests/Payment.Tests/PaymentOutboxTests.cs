@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Dapper;
 using Payment.Domain;
 using Payment.Persistence;
@@ -14,6 +15,42 @@ public sealed class PaymentOutboxTests : IAsyncLifetime
     public Task DisposeAsync() => database.DisposeAsync();
     private async Task Seed() => await new PaymentRepository(database.Source).ExecuteAsync("outbox", Guid.NewGuid(),
         PaymentOperationType.Authorize, 1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow);
+
+    [Fact]
+    public async Task Creation_trace_is_persisted_and_outbox_publish_is_reparented_to_it()
+    {
+        var captured = new List<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "RideHailing.Messaging",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity => { lock (captured) captured.Add(activity); }
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        ActivityTraceId creationTrace;
+        using (var root = new Activity("payment.creation").SetIdFormat(ActivityIdFormat.W3C).Start())
+        {
+            creationTrace = root.TraceId;
+            await new PaymentRepository(database.Source).ExecuteAsync("creation-trace", Guid.NewGuid(),
+                PaymentOperationType.Authorize, 1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow);
+        }
+
+        await using (var c = await database.Source.OpenConnectionAsync())
+        {
+            var traceParent = await c.ExecuteScalarAsync<string>(
+                "SELECT trace_parent FROM payment_events WHERE operation_id=(SELECT id FROM payment_operations WHERE operation_key='creation-trace')");
+            Assert.NotNull(traceParent);
+            Assert.True(ActivityContext.TryParse(traceParent, null, out var persisted));
+            Assert.Equal(creationTrace, persisted.TraceId);
+        }
+
+        Assert.True(await new PaymentOutbox(database.Source).DispatchOneAsync(
+            (_, _) => Task.FromResult(PublishOutcome.Confirmed), default));
+
+        Assert.Contains(captured, activity =>
+            activity.DisplayName == "payment.outbox" && activity.TraceId == creationTrace);
+    }
 
     [Fact]
     public async Task Closed_publish_channel_is_observable_and_new_publisher_recovers_pending_event()

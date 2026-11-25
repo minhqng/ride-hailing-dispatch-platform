@@ -1,0 +1,115 @@
+{
+  "week": "C-W12",
+  "status": "local-implementation-verified",
+  "coreGate": "NOT_CLAIMED",
+  "branch": "codex/member-c-w16",
+  "baseCommit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+  "normativeDocsChanged": false,
+  "committed": false,
+  "docker": {
+    "host": "tcp://172.17.230.75:2375",
+    "note": "WSL-hosted Docker daemon; Windows Docker Desktop CLI unavailable. Testcontainers used the real daemon."
+  },
+  "build": {
+    "command": "dotnet build backend/RideHailing.Backend.slnx -v:minimal",
+    "result": "Build succeeded",
+    "errors": 0,
+    "artifact": "build.txt"
+  },
+  "tests": [
+    {
+      "project": "Observability.Tests",
+      "passed": 8,
+      "failed": 0,
+      "artifact": "test-observability.txt"
+    },
+    {
+      "project": "Security.Tests",
+      "passed": 29,
+      "failed": 0,
+      "artifact": "test-security.txt"
+    },
+    {
+      "project": "Messaging.Tests",
+      "passed": 56,
+      "failed": 0,
+      "artifact": "test-messaging.txt"
+    },
+    {
+      "project": "Payment.Tests",
+      "passed": 114,
+      "failed": 0,
+      "artifact": "test-payment.txt"
+    },
+    {
+      "project": "Notification.Tests",
+      "passed": 24,
+      "failed": 0,
+      "artifact": "test-notification.txt"
+    },
+    {
+      "project": "Trip.Tests (A-owned Start gate cross-check)",
+      "passed": 1,
+      "failed": 0,
+      "artifact": "test-trip-pin-gate.txt"
+    }
+  ],
+  "observability": {
+    "resourceAttributes": {
+      "service.name": "ride-hailing-payment",
+      "service.instance.id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+      "deployment.environment": "Development",
+      "service.namespace": "ride-hailing"
+    },
+    "prometheusQueryArtifact": "prometheus-query-results.json",
+    "grafanaDashboardUid": "ride-hailing-w12",
+    "grafanaPanels": 10,
+    "grafanaArtifact": "grafana-dashboard.json",
+    "panelQueryCheckArtifact": "dashboard-query-check.json",
+    "traceExports": [
+      {
+        "shape": "HTTP 200 + payment.command",
+        "traceId": "167e941ff0a393e403eca212fca0aada",
+        "artifact": "jaeger-167e941ff0a393e403eca212fca0aada.json"
+      },
+      {
+        "shape": "HTTP 504 error + payment.command",
+        "traceId": "c0c10788cd67e2bc43cb990020ddad25",
+        "artifact": "jaeger-c0c10788cd67e2bc43cb990020ddad25.json"
+      },
+      {
+        "shape": "HTTP 200 idempotent replay after 504",
+        "traceId": "7bd5e9b25da2535580af8f8841b5927a",
+        "artifact": "jaeger-7bd5e9b25da2535580af8f8841b5927a.json"
+      }
+    ],
+    "traceScope": "local Payment HTTP->command trace; not a full Trip->Payment distributed Saga trace"
+  },
+  "pinSecurity": {
+    "sourceSinkScan": "PASS",
+    "sourceSinkMatches": 0,
+    "sourceSinkArtifact": "pin-secrecy-scan.txt",
+    "secretScan": "PASS",
+    "secretScanArtifact": "secret-scan.txt",
+    "tests": [
+      "bounded wrong attempts and lockout",
+      "lockout expiry/success reset",
+      "attempt-window expiry",
+      "secret field-name detection",
+      "numeric-secret detection and redaction",
+      "trace attribute/baggage guard",
+      "FCM signal rejects injected PIN field and payload has only safe keys",
+      "failure reason redacts PIN-like numbers",
+      "trace headers propagate only traceparent/tracestate"
+    ]
+  },
+  "remainingGaps": [
+    "A-owned PickupChallenge storage/verifier/lifecycle is absent; C-W12-M01/M04/M05 and positive Start proof are not closed.",
+    "Attempt/rate policy and secrecy guards are not wired into A because A authority is absent.",
+    "No real two-device Rider PIN display / Driver PIN entry / logcat run.",
+    "No live Firebase project or device delivery.",
+    "Notification OTLP export not exercised live; tests prove spans/metrics.",
+    "No long-running broker soak.",
+    "No A/B/D human Core Gate review; C-W12-12 not performed."
+  ]
+}

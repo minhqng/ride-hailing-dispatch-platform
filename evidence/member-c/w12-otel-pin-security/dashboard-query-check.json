@@ -1,0 +1,114 @@
+{
+  "checkedAt": "2026-11-25T11:50:06.9469477Z",
+  "dashboardUid": "ride-hailing-w12",
+  "panels": [
+    {
+      "panel": "OTel service instances and deployment environment",
+      "status": "success",
+      "series": 1,
+      "expr": "count by (exported_job, exported_instance, deployment_environment) (target_info)"
+    },
+    {
+      "panel": "Payment provider outcomes",
+      "status": "success",
+      "series": 2,
+      "expr": "sum by (payment_operation_type, payment_disposition) (rate(payment_provider_outcome_total[5m]))"
+    },
+    {
+      "panel": "Payment idempotency, unknown outcome and reconciliation",
+      "status": "success",
+      "series": 1,
+      "expr": "sum by (payment_operation_type) (rate(payment_idempotency_hit_total[5m]))"
+    },
+    {
+      "panel": "Payment idempotency, unknown outcome and reconciliation",
+      "status": "success",
+      "series": 1,
+      "expr": "sum(rate(payment_unknown_total[5m]))"
+    },
+    {
+      "panel": "Payment idempotency, unknown outcome and reconciliation",
+      "status": "success",
+      "series": 0,
+      "expr": "sum(rate(payment_reconcile_total[5m]))"
+    },
+    {
+      "panel": "Payment command latency p95",
+      "status": "success",
+      "series": 1,
+      "expr": "histogram_quantile(0.95, sum by (le, payment_operation_type) (rate(payment_command_duration_ms_bucket[5m])))"
+    },
+    {
+      "panel": "Notification intake, delivery and FCM outcomes",
+      "status": "success",
+      "series": 0,
+      "expr": "sum by (notification_intake_outcome) (rate(notification_intake_total[5m]))"
+    },
+    {
+      "panel": "Notification intake, delivery and FCM outcomes",
+      "status": "success",
+      "series": 0,
+      "expr": "sum by (notification_delivery_outcome) (rate(notification_delivery_total[5m]))"
+    },
+    {
+      "panel": "Notification intake, delivery and FCM outcomes",
+      "status": "success",
+      "series": 0,
+      "expr": "sum by (notification_fcm_outcome) (rate(notification_fcm_send_total[5m]))"
+    },
+    {
+      "panel": "Notification delivery latency p95",
+      "status": "success",
+      "series": 0,
+      "expr": "histogram_quantile(0.95, sum by (le, notification_delivery_outcome) (rate(notification_delivery_duration_ms_bucket[5m])))"
+    },
+    {
+      "panel": "Notification delivery latency p95",
+      "status": "success",
+      "series": 0,
+      "expr": "histogram_quantile(0.95, sum by (le, notification_fcm_outcome) (rate(notification_fcm_send_duration_ms_bucket[5m])))"
+    },
+    {
+      "panel": "Broker queue depth",
+      "status": "success",
+      "series": 0,
+      "expr": "max by (messaging_destination_name) (broker_queue_depth)"
+    },
+    {
+      "panel": "Broker redelivery / retry / DLQ",
+      "status": "success",
+      "series": 0,
+      "expr": "sum by (messaging_destination_name) (rate(consumer_redelivery_total[5m]))"
+    },
+    {
+      "panel": "Broker redelivery / retry / DLQ",
+      "status": "success",
+      "series": 0,
+      "expr": "sum by (messaging_destination_name) (rate(messaging_retry_total[5m]))"
+    },
+    {
+      "panel": "Broker redelivery / retry / DLQ",
+      "status": "success",
+      "series": 0,
+      "expr": "sum by (messaging_destination_name) (rate(messaging_dlq_total[5m]))"
+    },
+    {
+      "panel": "Consumer processing latency p95",
+      "status": "success",
+      "series": 0,
+      "expr": "histogram_quantile(0.95, sum by (le, messaging_destination_name) (rate(consumer_latency_ms_bucket[5m])))"
+    },
+    {
+      "panel": "Payment outbox publish outcome and latency",
+      "status": "success",
+      "series": 0,
+      "expr": "sum by (payment_outbox_outcome) (rate(payment_outbox_publish_total[5m]))"
+    },
+    {
+      "panel": "Payment outbox publish outcome and latency",
+      "status": "success",
+      "series": 0,
+      "expr": "histogram_quantile(0.95, sum by (le, payment_outbox_outcome) (rate(payment_outbox_publish_duration_ms_bucket[5m])))"
+    }
+  ]
+}

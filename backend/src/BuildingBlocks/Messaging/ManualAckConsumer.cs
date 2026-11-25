@@ -36,10 +36,12 @@ public static class ManualAckConsumer
         consumer.UnregisteredAsync += (_, _) => { completion.TrySetException(new IOException("Consumer registration cancelled.")); stopping.Cancel(); return Task.CompletedTask; };
         consumer.ReceivedAsync += async (_, delivery) =>
         {
-            if (delivery.Redelivered) MessagingMetrics.Redelivery.Add(1);
+            MessagingMetrics.RecordConsumerDelivery(queue, delivery.Redelivered);
             var body = delivery.Body.ToArray();
             MessageEnvelopeV1<T>? message = null;
             var handlerCommitted = false;
+            var started = Stopwatch.GetTimestamp();
+            var outcome = "unknown";
             try
             {
                 stopping.Token.ThrowIfCancellationRequested();
@@ -65,20 +67,22 @@ public static class ManualAckConsumer
                 if (faults is not null) await faults.HitAsync(FaultPointProvider.AfterCommitBeforeAck, stopping.Token);
                 stopping.Token.ThrowIfCancellationRequested();
                 await channel.BasicAckAsync(delivery.DeliveryTag, false, stopping.Token);
-                MessagingMetrics.Acknowledged.Add(1);
+                MessagingMetrics.Acknowledged.Add(1, QueueTag(queue));
+                outcome = "ack";
                 onAcknowledged?.Invoke();
             }
-            catch (OperationCanceledException) when (stopping.IsCancellationRequested) { }
+            catch (OperationCanceledException) when (stopping.IsCancellationRequested) { outcome = "cancelled"; }
             catch (Exception error) when (handlerCommitted)
             {
                 // An ACK/observer failure cannot undo the business commit. Stop
                 // this channel; any redelivery retains the original identity.
+                outcome = "post_commit_failure";
                 completion.TrySetException(error);
                 stopping.Cancel();
             }
             catch (Exception error)
             {
-                MessagingMetrics.ProcessFailed.Add(1);
+                MessagingMetrics.ProcessFailed.Add(1, QueueTag(queue));
                 try
                 {
                     var failureClass = error is MessageHandlingException classified ? classified.Failure : FailureClass.TransientDependency;
@@ -95,10 +99,20 @@ public static class ManualAckConsumer
                         message?.SchemaVersion ?? 0, message?.CorrelationId ?? delivery.BasicProperties.CorrelationId ?? "unavailable",
                         FailureRouter.Attempt(delivery.BasicProperties), failureClass, firstFailure, failedAt,
                         reason);
-                    await failures.TransferAsync(queue, body, delivery.BasicProperties, metadata, stopping.Token);
+                    var action = await failures.TransferAsync(queue, body, delivery.BasicProperties, metadata, stopping.Token);
+                    outcome = action.ToString().ToLowerInvariant();
                     await channel.BasicAckAsync(delivery.DeliveryTag, false, stopping.Token);
                 }
-                catch (Exception transferError) { completion.TrySetException(transferError); stopping.Cancel(); }
+                catch (Exception transferError)
+                {
+                    outcome = "transfer_failed";
+                    completion.TrySetException(transferError);
+                    stopping.Cancel();
+                }
+            }
+            finally
+            {
+                MessagingMetrics.RecordConsumerLatency(queue, outcome, Stopwatch.GetElapsedTime(started));
             }
         };
         // Consumer shutdown callbacks share the delivery dispatcher and can sit
@@ -122,4 +136,7 @@ public static class ManualAckConsumer
             stopping.Cancel();
         }
     }
+
+    private static KeyValuePair<string, object?> QueueTag(string queue) =>
+        new("messaging.destination.name", queue);
 }

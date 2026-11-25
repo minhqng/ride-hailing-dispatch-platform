@@ -40,6 +40,8 @@ jobs:
           python3 scripts/test/rabbit-ha-probe.py --check
       - name: Build and test versioned messaging bootstrap
         run: dotnet test backend/src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj -c Release
+      - name: PIN privacy self-test and evidence scan
+        run: python3 scripts/security/scan-pin-privacy.py --self-test --path evidence
       - name: Clean Compose bootstrap and trace smoke
         env:
           OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
