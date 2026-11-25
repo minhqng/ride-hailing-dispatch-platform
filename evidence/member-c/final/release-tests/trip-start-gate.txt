@@ -1,6 +1,9 @@
+WORKDIR=/workspace
+DOTNET=10.0.402
+TEST=Trip.Tests.Start_gate
 VSTest version 18.7.0 (x64)
 
 Starting test execution, please wait...
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 7 s - Trip.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 3 s - Trip.Tests.dll (net10.0)

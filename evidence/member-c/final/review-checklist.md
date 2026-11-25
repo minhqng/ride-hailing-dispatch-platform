@@ -10,7 +10,7 @@ the C-owned portion is proven but an external/host-dependent part is not.
 | Item | Status | Evidence / gap |
 |---|---|---|
 | OTel resource identity, instance id, environment | PASS | `../w12-otel-pin-security/`, Observability 8/8 |
-| Payment/Notification span + metric emission | PASS | unit tests + Jaeger traces (W12 commit) |
+| Payment/Notification span + metric emission | PASS | Payment Jaeger traces + Notification unit tests (W12 commit) |
 | Trace-context transport propagation | PASS | Messaging/Payment tests + Jaeger traces |
 | Broker queue depth/latency probe | PASS | unit tests, real queue metric in W12 run |
 | Grafana/Prometheus/Jaeger stack | PASS | 18 dashboard targets executed; empty Notification/broker series noted |

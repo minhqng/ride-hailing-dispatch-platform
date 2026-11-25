@@ -1,6 +1,6 @@
 5babf9f45d7fdb22d46abada0a4d7f165559a0b2c50b7bc337b9c218adc4ec4f  evidence/member-c/final/normative-docs-diff.txt
 1ffb897c25c98f84c5c6cbf1c999fbe6bc5e40cb8f1bf0c065aa77d51496de26  evidence/member-c/final/oral-defense.md
-1220790b608055e79079a2750b8c3fa9d227abbc42444d92a66d17d67c07ae79  evidence/member-c/final/release-manifest.json
+ac00edeb1a08a66bfb5e4bd5dfc77670a20ee3721d0c9c6d1e4ca48e04ff0b04  evidence/member-c/final/release-manifest.json
 4a3391407d23b80a719e9463dd660e06297d21ddb7e68b7c9fd69b2c164c1e3f  evidence/member-c/final/release-tests/member-c-r1-notification.trx
 f106d7138423442db39d66ee3ad7838d500372e1f4840e9aa9c5f13616b32c23  evidence/member-c/final/release-tests/member-c-r1-payment.trx
 83f1193ebca56bb3b8056e75714b1d217df52210d711936a6f0d00976290e6e3  evidence/member-c/final/release-tests/member-c-r1-saga.trx
@@ -27,13 +27,13 @@ aa4291248087e551dca542670600e8dfadd5a614a01e17e7ec39edb9fbf5dcb0  evidence/membe
 474de44df3aecb3c4f7fcf4abb4e6fcd2a6d7cd13898435514a7f587c02fb619  evidence/member-c/final/release-tests/rounds.txt
 5f18e1346c585efb8e95bfd5cb6100b7433c77f4df92c7cec3de12e32048cceb  evidence/member-c/final/release-tests/secret-scan.txt
 41c3bfe0249330650a814506718e2832a956d010f6dd92d07654113e339aaa6e  evidence/member-c/final/release-tests/security-clean.txt
-583d340cb9e06f6fabf755aae980527e7c4ec5492f6e2ebed70687cc93d235ee  evidence/member-c/final/release-tests/trip-start-gate.txt
+c186e5ae0b235495ef2c0a47a66e6d0c236c5d3309b31876b9855da9fbf8d0a9  evidence/member-c/final/release-tests/trip-start-gate.txt
 dacd9aa2578b2789ba0b49e01fd70d1e378d33d0a79fad7df5f653500ce1fc51  evidence/member-c/final/release-tests/trip-trust-clean.txt
 a4f3001971294b8ca9cee77138229af5d80af415b7c4b364a2fdc11df99ff3d1  evidence/member-c/final/release-tests/w12-pin-secrecy.txt
 d789d8f9bfb81288bb15d5408feed2d5db6d99aefe97d548878d04afe6c8d278  evidence/member-c/final/release-tests/w14-privacy.txt
-71d07f851638fbb6ce70e850f684d71d69c326361e4f19d83354f473fd18e4ae  evidence/member-c/final/release-verification.md
-cee3916efd8e5ee84d9e322ac2f5ec815351d51b43168be220426503e1a4f404  evidence/member-c/final/report-contribution.md
-c7e8ab413c69be88572d377d5c4b288193a6fe48628fde79aaeafc14f3076655  evidence/member-c/final/review-checklist.md
+85348b051b16a7df83017e39c1b5477155ea1bd42efe1b6d9c527de50ee9d235  evidence/member-c/final/release-verification.md
+99ce507551ee24e1c8e188feb51057e20beaefd93fcb69b3f2721ea173ef4162  evidence/member-c/final/report-contribution.md
+92840580e8ac6fbdcc4c5cdce2767761fa578ff2544727e812400f3e097d26a1  evidence/member-c/final/review-checklist.md
 8ee6787be6fc4fe69347f2b30e2d8a1d624fccb381e2aa05924d833375ed5771  evidence/member-c/w12-otel-pin-security/dashboard-query-check.json
 a3fac23311bfd8c96ce26d200f2e6a0df038204d0af91e870a98c9e1f1d0ff1d  evidence/member-c/w12-otel-pin-security/grafana-dashboard.json
 7752c3ea03bcb50cce1d61ec2450f3937a66d825cce0d8009d9ae7ad57b96a00  evidence/member-c/w12-otel-pin-security/jaeger-167e941ff0a393e403eca212fca0aada.json

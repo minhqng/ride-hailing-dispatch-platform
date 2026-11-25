@@ -79,6 +79,11 @@ FCM failure independence is proven separately by
 (144/144). The rehearsal's notification case is the pipeline job
 rollback/restart test, not an FCM send-failure test.
 
+The SDK container inherits the WSL/Windows hostname `Duck`, so the TRX run
+names contain `@Duck`. The `/workspace/TestResults/...` paths and the container
+invocation show the rehearsal ran in the SDK container, not on the Windows
+worktree.
+
 ## Scans
 
 | Scan | Result | Evidence |
@@ -126,7 +131,7 @@ whole service graph from the clone.
 
 Allowed:
 
-> The C-owned payment, messaging, notification, observability and PID/privacy
+> The C-owned payment, messaging, notification, observability and PIN/privacy
 > surfaces pass the recorded tests, and the tested RabbitMQ 4.3 quorum profile
 > tolerated the demonstrated single-node loss under the recorded conditions.
 

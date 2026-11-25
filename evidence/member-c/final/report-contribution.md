@@ -30,7 +30,7 @@ Capture failure after physical completion leaves Trip `COMPLETED`. Payment may
 remain `CAPTURE_PENDING` or require review; the receipt must describe that
 status without rolling back the ride. Human resolution of a review state is a
 separate workflow. The release evidence is
-`release-tests/payment-clean.log` (114/114), with the commit-before-ACK,
+`release-tests/payment-clean.txt` (114/114), with the commit-before-ACK,
 same-key timeout and Saga-compensation cases re-run three times in
 `release-tests/` (`r1`-`r3`).
 
