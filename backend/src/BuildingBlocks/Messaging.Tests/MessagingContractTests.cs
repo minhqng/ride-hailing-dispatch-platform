@@ -60,6 +60,16 @@ public sealed class MessagingContractTests
     }
 
     [Fact]
+    public void Queue_family_names_exactly_the_owned_root_and_failure_destinations()
+    {
+        var family = RabbitTopologyV1.QueueFamily("payment.commands.v1");
+        Assert.Equal(new[] { "payment.commands.v1", "payment.commands.v1.retry",
+            "payment.commands.v1.dead", "payment.commands.v1.reconcile", "payment.commands.v1.rejected" }, family);
+        Assert.All(family, queue => Assert.Contains(queue, RabbitTopologyV1.AllQueueNames));
+        Assert.Throws<ArgumentException>(() => RabbitTopologyV1.QueueFamily("foreign.queue"));
+    }
+
+    [Fact]
     public void Rabbit_topology_is_versioned_durable_and_topic_based()
     {
         Assert.Equal("v1", RabbitTopologyV1.Version);

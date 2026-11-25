@@ -1,4 +1,5 @@
 using RideHailing.Messaging;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Payment.Contracts;
@@ -45,17 +46,42 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource, FaultPointPro
 
     public async Task<PaymentReconciliation> ReconcileAsync(string operationKey, CancellationToken cancellationToken = default)
     {
+        using var span = PaymentTelemetry.Source.StartActivity("payment.reconcile", ActivityKind.Internal);
         var operation = await GetAsync(operationKey, cancellationToken);
-        PaymentTelemetry.Reconciliations.Add(1);
-        return new(operationKey, operation is null ? "NOT_FOUND" : operation.State switch
+        var outcome = operation is null ? "NOT_FOUND" : operation.State switch
         {
             PaymentOperationState.Authorized => "AUTHORIZED", PaymentOperationState.AuthFailed => "DECLINED",
             PaymentOperationState.Captured => "CAPTURED", PaymentOperationState.Voided => "VOIDED",
             PaymentOperationState.RequiresReview => "REQUIRES_REVIEW", _ => "PENDING"
-        }, operation?.CurrentResult());
+        };
+        span?.SetTag("payment.reconcile.outcome", outcome);
+        PaymentTelemetry.Reconciliations.Add(1,
+            new KeyValuePair<string, object?>("payment.reconcile.outcome", outcome));
+        return new(operationKey, outcome, operation?.CurrentResult());
     }
 
     private async Task<PaymentCommandResult> ExecuteCoreAsync(string operationKey, Guid tripId,
+        PaymentOperationType type, long amountMinor, string currency, PaymentProviderMode mode,
+        DateTimeOffset now, TimeSpan? delay, string? authorizationOperationKey, bool retry,
+        CancellationToken cancellationToken, MessageEnvelopeV1<PaymentMessage>? message = null)
+    {
+        var started = Stopwatch.GetTimestamp();
+        using var span = PaymentTelemetry.StartCommand(type, mode);
+        try
+        {
+            var result = await ExecuteCoreTrackedAsync(operationKey, tripId, type, amountMinor, currency, mode,
+                now, delay, authorizationOperationKey, retry, cancellationToken, message);
+            PaymentTelemetry.Complete(span, result, mode, type, Stopwatch.GetElapsedTime(started));
+            return result;
+        }
+        catch (Exception ex)
+        {
+            span?.SetStatus(ActivityStatusCode.Error, ex.GetType().Name);
+            throw;
+        }
+    }
+
+    private async Task<PaymentCommandResult> ExecuteCoreTrackedAsync(string operationKey, Guid tripId,
         PaymentOperationType type, long amountMinor, string currency, PaymentProviderMode mode,
         DateTimeOffset now, TimeSpan? delay, string? authorizationOperationKey, bool retry,
         CancellationToken cancellationToken, MessageEnvelopeV1<PaymentMessage>? message = null)
@@ -126,7 +152,6 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource, FaultPointPro
         }
         await transaction.CommitAsync(cancellationToken);
         if (faults is not null) await faults.HitAsync(FaultPointProvider.AfterPaymentEffect, cancellationToken);
-        PaymentTelemetry.Record(result, mode);
         return result;
     }
 

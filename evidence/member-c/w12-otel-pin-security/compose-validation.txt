@@ -1,0 +1,15 @@
+compose config: OK
+redis
+postgres
+rabbitmq
+trip
+driver
+gateway
+jaeger
+otel-collector
+prometheus
+grafana
+notification
+payment
+identity
+matching
