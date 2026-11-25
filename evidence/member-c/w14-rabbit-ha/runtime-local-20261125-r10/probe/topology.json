@@ -1,0 +1,70 @@
+{
+  "command": "topology",
+  "status": "PASS",
+  "broker": "RabbitBroker(endpoints=127.0.0.1:5673,127.0.0.1:5674,127.0.0.1:5675, vhost=/, tls=False, serverName=127.0.0.1)",
+  "queues": [
+    {
+      "name": "payment.commands.v1",
+      "exchange": "ride.commands.v1",
+      "routingKey": "payment.#",
+      "type": "quorum",
+      "critical": true
+    },
+    {
+      "name": "notification.events.v1",
+      "exchange": "ride.events.v1",
+      "routingKey": "trip.#",
+      "type": "classic",
+      "critical": false
+    },
+    {
+      "name": "trip.driver.events.v1",
+      "exchange": "ride.events.v1",
+      "routingKey": "driver.#",
+      "type": "quorum",
+      "critical": true
+    },
+    {
+      "name": "trip.matching.events.v1",
+      "exchange": "ride.events.v1",
+      "routingKey": "matching.#",
+      "type": "quorum",
+      "critical": true
+    },
+    {
+      "name": "matching.commands.v1",
+      "exchange": "ride.commands.v1",
+      "routingKey": "matching.#",
+      "type": "quorum",
+      "critical": true
+    },
+    {
+      "name": "matching.intake.v1",
+      "exchange": "ride.commands.v1",
+      "routingKey": "ride.requested",
+      "type": "quorum",
+      "critical": true
+    },
+    {
+      "name": "matching.cancellation.v1",
+      "exchange": "ride.commands.v1",
+      "routingKey": "ride.matching-cancelled",
+      "type": "quorum",
+      "critical": true
+    },
+    {
+      "name": "trip.payment.events.v1",
+      "exchange": "ride.events.v1",
+      "routingKey": "payment.#",
+      "type": "quorum",
+      "critical": true
+    },
+    {
+      "name": "notification.commands.v1",
+      "exchange": "ride.commands.v1",
+      "routingKey": "notification.#",
+      "type": "classic",
+      "critical": false
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "scope": "W14 RabbitMQ 3-node quorum profile",
+  "checkedAtUtc": "2026-11-25T12:42:08.338044+00:00",
+  "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+  "static": {
+    "checks": [
+      {
+        "check": "compose file exists",
+        "ok": true,
+        "detail": "compose.rabbit-ha.yaml"
+      },
+      {
+        "check": "exactly three broker nodes",
+        "ok": true,
+        "detail": "['rabbitmq-1', 'rabbitmq-2', 'rabbitmq-3']"
+      },
+      {
+        "check": "all nodes use RabbitMQ 4.3 management image",
+        "ok": true,
+        "detail": "rabbitmq:4.3.6-management, rabbitmq:4.3.6-management, rabbitmq:4.3.6-management"
+      },
+      {
+        "check": "nodes have distinct node names and volumes",
+        "ok": true,
+        "detail": "hostname/volume uniqueness"
+      },
+      {
+        "check": "rabbitmq-1 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:5673:5672"
+      },
+      {
+        "check": "rabbitmq-1 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:15673:15672"
+      },
+      {
+        "check": "rabbitmq-2 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:5674:5672"
+      },
+      {
+        "check": "rabbitmq-2 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:15674:15672"
+      },
+      {
+        "check": "rabbitmq-3 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:5675:5672"
+      },
+      {
+        "check": "rabbitmq-3 port is loopback-only",
+        "ok": true,
+        "detail": "127.0.0.1:15675:15672"
+      },
+      {
+        "check": "probe management/AMQP ports match the Compose mapping",
+        "ok": true,
+        "detail": "probe NODE_SERVICES"
+      },
+      {
+        "check": "no node auto-restarts after kill",
+        "ok": true,
+        "detail": "restart=no"
+      },
+      {
+        "check": "joining nodes use the deterministic join entrypoint",
+        "ok": true,
+        "detail": "join-cluster.sh"
+      },
+      {
+        "check": "seed cookie is required rather than hardcoded",
+        "ok": true,
+        "detail": "RABBITMQ_HA_COOKIE"
+      },
+      {
+        "check": "default compose remains a separate single broker",
+        "ok": true,
+        "detail": "compose.yaml untouched by the HA profile"
+      },
+      {
+        "check": "example environment documents the HA cookie",
+        "ok": true,
+        "detail": ".env.example"
+      }
+    ],
+    "ok": true
+  },
+  "dockerAvailable": true,
+  "runtime": "EXECUTED",
+  "result": "PASS",
+  "claimBoundary": {
+    "allowed": [
+      "The tested RabbitMQ 4.3 quorum profile tolerated the demonstrated single-broker-node loss under the recorded conditions.",
+      "Critical queues declared by RabbitTopologyV1 are quorum queues and non-critical notification queues remain classic."
+    ],
+    "forbidden": [
+      "The entire system is highly available.",
+      "PostgreSQL, Redis, the backend services, FCM delivery or the Android client were made highly available."
+    ],
+    "notProvenByThisProbe": [
+      "Whole-system HA or production capacity.",
+      "Application service reconnect during a broker outage (the probe uses the shared Messaging publisher/consumer, not every hosted service).",
+      "Exactly-once transport; at-least-once delivery and consumer dedup remain required.",
+      "FCM delivery, device receipt or notification-driven business truth.",
+      "PostgreSQL/Redis failure behavior."
+    ]
+  },
+  "updatedAtUtc": "2026-11-25T12:45:39.231451+00:00"
+}

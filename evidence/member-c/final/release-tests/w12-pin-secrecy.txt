@@ -1,0 +1,13 @@
+SINK: backend structured logging
+Matches: 0
+SINK: backend trace attributes/baggage
+Matches: 0
+SINK: Android logging of PIN or precise location fields
+Matches: 0
+SINK: Android analytics fixture
+Matches: 0
+SINK: FCM signal model
+Matches: 0
+SINK: generic Pickup verification error body
+Matches: 0
+PIN secrecy source-sink scan PASS: 0 clear-PIN references in scanned production sinks.

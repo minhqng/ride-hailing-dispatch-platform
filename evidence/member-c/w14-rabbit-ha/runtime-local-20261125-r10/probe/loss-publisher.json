@@ -1,0 +1,19 @@
+{
+  "command": "publish-loop",
+  "status": "PASS",
+  "prefix": "local-w14-runtime-20261125-r10-loss",
+  "durationSeconds": 120,
+  "attempts": 754,
+  "confirmed": 753,
+  "confirmedAfterFirstLoss": 745,
+  "firstLossAtUtc": "2026-11-25T12:42:59.6288269+00:00",
+  "reconnectAttempts": 0,
+  "reconnects": 1,
+  "outcomes": {
+    "Confirmed": 753,
+    "Unknown": 1
+  },
+  "startedAtUtc": "2026-11-25T12:42:57.9947436+00:00",
+  "finishedAtUtc": "2026-11-25T12:44:58.0142897+00:00",
+  "elapsedMilliseconds": 120019
+}

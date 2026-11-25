@@ -1,18 +1,23 @@
-using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using OpenTelemetry.Metrics;
 using Payment;
 using Npgsql;
 using Payment.Domain;
 using Payment.Persistence;
+using RideHailing.Messaging;
+using RideHailing.Observability;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddOpenTelemetry().ConfigureResource(resource => resource.AddService("ride-hailing-payment"))
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => ServiceTelemetry.Configure(
+        resource, "ride-hailing-payment", builder.Environment.EnvironmentName))
     .WithTracing(traces => {
-        traces.AddAspNetCoreInstrumentation().AddSource("RideHailing.Messaging");
+        traces.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation()
+            .AddSource(PaymentTelemetry.Source.Name)
+            .AddSource(MessagingTrace.Source.Name);
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])) traces.AddOtlpExporter();
     }).WithMetrics(metrics => {
-        metrics.AddMeter("RideHailing.Payment", "RideHailing.Messaging");
+        metrics.AddMeter(PaymentTelemetry.Meter.Name, MessagingMetrics.Meter.Name);
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])) metrics.AddOtlpExporter();
     });
 var paymentConnectionString = builder.Configuration.GetConnectionString("Payment")

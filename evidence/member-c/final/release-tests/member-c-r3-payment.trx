@@ -1,0 +1,64 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="01ecff0d-fc8d-4a96-9c4f-265fffb9d36a" name="@Duck 2026-11-25 14:15:24" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-25T14:15:24.7443891+00:00" queuing="2026-11-25T14:15:24.7443892+00:00" start="2026-11-25T14:15:22.2661307+00:00" finish="2026-11-25T14:15:48.9538191+00:00" />
+  <TestSettings name="default" id="abe1fcb8-321d-4550-9581-744e04e55dcc">
+    <Deployment runDeploymentRoot="_Duck_2026-11-25_14_15_24" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="05eac0a8-9d3e-432e-aa53-cbd05e4d7b5a" testId="e1413643-5606-aaea-6e28-92bde3e93a25" testName="Payment.Tests.PaymentInboxTests.Commit_before_ack_failure_and_duplicate_publication_have_one_effect" computerName="Duck" duration="00:00:18.1366103" startTime="2026-11-25T14:15:30.0361133+00:00" endTime="2026-11-25T14:15:48.1662797+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="05eac0a8-9d3e-432e-aa53-cbd05e4d7b5a" />
+    <UnitTestResult executionId="5c9893c8-20f5-4e32-9f4b-7627117ab035" testId="48dc5abf-73e8-c91a-361a-51cc4f672d45" testName="Payment.Tests.PaymentOperationTests.Timeout_after_effect_can_be_reconciled_by_same_operation" computerName="Duck" duration="00:00:00.0363612" startTime="2026-11-25T14:15:24.0270754+00:00" endTime="2026-11-25T14:15:24.0773425+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5c9893c8-20f5-4e32-9f4b-7627117ab035" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Payment.Tests.PaymentInboxTests.Commit_before_ack_failure_and_duplicate_publication_have_one_effect" storage="/workspace/backend/tests/payment.tests/bin/release/net10.0/payment.tests.dll" id="e1413643-5606-aaea-6e28-92bde3e93a25">
+      <Execution id="05eac0a8-9d3e-432e-aa53-cbd05e4d7b5a" />
+      <TestMethod codeBase="/workspace/backend/tests/Payment.Tests/bin/Release/net10.0/Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentInboxTests" name="Commit_before_ack_failure_and_duplicate_publication_have_one_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Timeout_after_effect_can_be_reconciled_by_same_operation" storage="/workspace/backend/tests/payment.tests/bin/release/net10.0/payment.tests.dll" id="48dc5abf-73e8-c91a-361a-51cc4f672d45">
+      <Execution id="5c9893c8-20f5-4e32-9f4b-7627117ab035" />
+      <TestMethod codeBase="/workspace/backend/tests/Payment.Tests/bin/Release/net10.0/Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Timeout_after_effect_can_be_reconciled_by_same_operation" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="e1413643-5606-aaea-6e28-92bde3e93a25" executionId="05eac0a8-9d3e-432e-aa53-cbd05e4d7b5a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="48dc5abf-73e8-c91a-361a-51cc4f672d45" executionId="5c9893c8-20f5-4e32-9f4b-7627117ab035" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="2" executed="2" passed="2" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.13)
+[xUnit.net 00:00:00.40]   Discovering: Payment.Tests
+[xUnit.net 00:00:00.57]   Discovered:  Payment.Tests
+[xUnit.net 00:00:00.64]   Starting:    Payment.Tests
+[testcontainers.org 00:00:00.33] Connected to Docker:
+  Host: unix:///var/run/docker.sock
+  Server Version: 28.3.3
+  Kernel Version: 6.6.87.2-microsoft-standard-WSL2
+  API Version: 1.51
+  Operating System: Alpine Linux v3.22
+  Total Memory: 7.43 GB
+[testcontainers.org 00:00:00.67] Docker container 75d94211da58 created
+[testcontainers.org 00:00:00.78] Start Docker container 75d94211da58
+[testcontainers.org 00:00:01.15] Wait for Docker container 75d94211da58 to complete readiness checks
+[testcontainers.org 00:00:02.20] Docker container 75d94211da58 ready
+[testcontainers.org 00:00:02.31] Docker container 4f6938f24d2b created
+[testcontainers.org 00:00:02.32] Start Docker container 4f6938f24d2b
+[testcontainers.org 00:00:02.69] Wait for Docker container 4f6938f24d2b to complete readiness checks
+[testcontainers.org 00:00:02.71] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 4f6938f24d2b
+[testcontainers.org 00:00:03.94] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 4f6938f24d2b
+[testcontainers.org 00:00:05.15] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 4f6938f24d2b
+[testcontainers.org 00:00:05.34] Docker container 4f6938f24d2b ready
+[testcontainers.org 00:00:05.87] Docker container 38a1055c5dc9 created
+[testcontainers.org 00:00:05.88] Start Docker container 38a1055c5dc9
+[testcontainers.org 00:00:06.28] Wait for Docker container 38a1055c5dc9 to complete readiness checks
+[testcontainers.org 00:00:20.39] Docker container 38a1055c5dc9 ready
+[testcontainers.org 00:00:23.25] Delete Docker container 38a1055c5dc9
+[testcontainers.org 00:00:23.89] Delete Docker container 4f6938f24d2b
+[xUnit.net 00:00:25.45]   Finished:    Payment.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

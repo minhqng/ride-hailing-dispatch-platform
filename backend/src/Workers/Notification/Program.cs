@@ -1,9 +1,25 @@
 using Npgsql;
 using Notification;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+using RideHailing.Messaging;
+using RideHailing.Observability;
 using RideHailing.Security;
 using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => ServiceTelemetry.Configure(
+        resource, "ride-hailing-notification", builder.Environment.EnvironmentName))
+    .WithTracing(traces => {
+        traces.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation()
+            .AddSource(NotificationTelemetry.Source.Name)
+            .AddSource(MessagingTrace.Source.Name);
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])) traces.AddOtlpExporter();
+    }).WithMetrics(metrics => {
+        metrics.AddMeter(NotificationTelemetry.Meter.Name, MessagingMetrics.Meter.Name);
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"])) metrics.AddOtlpExporter();
+    });
 builder.Services.AddSingleton<NotificationStore>();
 var notificationConnectionString = builder.Configuration.GetConnectionString("Notification")
     ?? Environment.GetEnvironmentVariable("NOTIFICATION_DB_CONNECTION_STRING");

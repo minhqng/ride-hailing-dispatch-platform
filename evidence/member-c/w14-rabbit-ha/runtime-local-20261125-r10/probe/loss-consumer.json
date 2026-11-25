@@ -1,0 +1,15 @@
+{
+  "command": "consume-loop",
+  "status": "PASS",
+  "queue": "payment.commands.v1",
+  "deliveries": 758,
+  "unique": 758,
+  "duplicates": 0,
+  "subscriptions": 2,
+  "reconnects": 1,
+  "firstDeliveryAtUtc": "2026-11-25T12:42:58.3293326+00:00",
+  "lastDeliveryAtUtc": "2026-11-25T12:45:00.4124036+00:00",
+  "startedAtUtc": "2026-11-25T12:42:49.3160471+00:00",
+  "finishedAtUtc": "2026-11-25T12:45:00.5499211+00:00",
+  "durableLog": "C:\\Users\\leanh\\AppData\\Local\\Temp\\opencode\\w14-r10-evidence\\probe\\loss-consumer.deliveries.jsonl"
+}

@@ -1,0 +1,32 @@
+{
+  "command": "self-check",
+  "status": "PASS",
+  "broker": "RabbitBroker(endpoints=127.0.0.1:5673,127.0.0.1:5674,127.0.0.1:5675, vhost=/, tls=False, serverName=127.0.0.1)",
+  "endpointCount": 3,
+  "endpoints": [
+    {
+      "host": "127.0.0.1",
+      "port": 5673
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 5674
+    },
+    {
+      "host": "127.0.0.1",
+      "port": 5675
+    }
+  ],
+  "criticalQueues": [
+    "payment.commands.v1",
+    "trip.driver.events.v1",
+    "trip.matching.events.v1",
+    "matching.commands.v1",
+    "matching.intake.v1",
+    "matching.cancellation.v1",
+    "trip.payment.events.v1"
+  ],
+  "faultpointProductionRejected": true,
+  "faultpointDefaultCannotArm": true,
+  "note": "No broker connection is used by self-check."
+}

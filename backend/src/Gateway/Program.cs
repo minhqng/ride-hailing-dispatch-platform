@@ -1,16 +1,14 @@
 // API edge only: authenticated mobile routes forward to their aggregate owners.
 using System.Diagnostics;
-using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Gateway;
+using RideHailing.Observability;
 using RideHailing.Security;
 
 var builder = WebApplication.CreateBuilder(args);
-var serviceInstanceId = $"gateway-{Environment.MachineName}-{Guid.NewGuid():N}";
 builder.Services.AddOpenTelemetry()
-    .ConfigureResource(resource => resource
-        .AddService("ride-hailing-gateway", serviceInstanceId: serviceInstanceId)
-        .AddAttributes([new KeyValuePair<string, object>("deployment.environment", builder.Environment.EnvironmentName)]))
+    .ConfigureResource(resource => ServiceTelemetry.Configure(
+        resource, "ride-hailing-gateway", builder.Environment.EnvironmentName))
     .WithTracing(tracing =>
     {
         tracing

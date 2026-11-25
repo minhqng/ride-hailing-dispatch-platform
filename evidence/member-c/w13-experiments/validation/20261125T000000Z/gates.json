@@ -1,0 +1,525 @@
+{
+  "runId": "20261125T000000Z",
+  "timestampUtc": "2026-11-25T11:58:51.659411+00:00",
+  "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+  "branch": "codex/member-c-w13-resilience",
+  "worktreeDirty": true,
+  "overall": "PASS_WITH_UNEXECUTED_GATES",
+  "environment": {
+    "python": "3.12.10",
+    "dotnet": "10.0.100",
+    "dockerAvailable": false,
+    "dockerDetail": "docker CLI not on PATH"
+  },
+  "steps": [
+    {
+      "id": "profile-contract",
+      "description": "C-W13-01/02 frozen consumer profiles against RetryPolicy/RabbitTopologyV1",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAtUtc": "2026-11-25T11:58:22.968717+00:00",
+      "finishedAtUtc": "2026-11-25T11:58:26.187378+00:00",
+      "log": "profile-contract.log",
+      "trx": {
+        "available": true,
+        "counters": {
+          "total": "3",
+          "executed": "3",
+          "passed": "3",
+          "failed": "0",
+          "error": "0",
+          "timeout": "0",
+          "aborted": "0",
+          "inconclusive": "0",
+          "passedButRunAborted": "0",
+          "notRunnable": "0",
+          "notExecuted": "0",
+          "disconnected": "0",
+          "warning": "0",
+          "completed": "0",
+          "inProgress": "0",
+          "pending": "0"
+        }
+      }
+    },
+    {
+      "id": "security-baseline",
+      "description": "C-W13-M06 JWT/role baseline (wrong/expired/tampered/issuer/audience/subject)",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAtUtc": "2026-11-25T11:58:26.202546+00:00",
+      "finishedAtUtc": "2026-11-25T11:58:30.005962+00:00",
+      "log": "security-baseline.log",
+      "trx": {
+        "available": true,
+        "counters": {
+          "total": "13",
+          "executed": "13",
+          "passed": "13",
+          "failed": "0",
+          "error": "0",
+          "timeout": "0",
+          "aborted": "0",
+          "inconclusive": "0",
+          "passedButRunAborted": "0",
+          "notRunnable": "0",
+          "notExecuted": "0",
+          "disconnected": "0",
+          "warning": "0",
+          "completed": "0",
+          "inProgress": "0",
+          "pending": "0"
+        }
+      }
+    },
+    {
+      "id": "trip-trust-closure",
+      "description": "C-W13-M01/M02 notification-loss convergence and capture-failure receipt; Trip domain/snapshots",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAtUtc": "2026-11-25T11:58:30.020755+00:00",
+      "finishedAtUtc": "2026-11-25T11:58:38.093858+00:00",
+      "log": "trip-trust-closure.log",
+      "trx": {
+        "available": true,
+        "counters": {
+          "total": "144",
+          "executed": "144",
+          "passed": "144",
+          "failed": "0",
+          "error": "0",
+          "timeout": "0",
+          "aborted": "0",
+          "inconclusive": "0",
+          "passedButRunAborted": "0",
+          "notRunnable": "0",
+          "notExecuted": "0",
+          "disconnected": "0",
+          "warning": "0",
+          "completed": "0",
+          "inProgress": "0",
+          "pending": "0"
+        }
+      }
+    },
+    {
+      "id": "payment-contracts",
+      "description": "Payment receipt/operation contract proofs used by the capture-failure receipt",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAtUtc": "2026-11-25T11:58:38.120874+00:00",
+      "finishedAtUtc": "2026-11-25T11:58:44.042679+00:00",
+      "log": "payment-contracts.log",
+      "trx": {
+        "available": true,
+        "counters": {
+          "total": "53",
+          "executed": "53",
+          "passed": "53",
+          "failed": "0",
+          "error": "0",
+          "timeout": "0",
+          "aborted": "0",
+          "inconclusive": "0",
+          "passedButRunAborted": "0",
+          "notRunnable": "0",
+          "notExecuted": "0",
+          "disconnected": "0",
+          "warning": "0",
+          "completed": "0",
+          "inProgress": "0",
+          "pending": "0"
+        }
+      }
+    },
+    {
+      "id": "notification-fcm-unit",
+      "description": "C-W13-M03 FCM payload and forced-failure unit proofs",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAtUtc": "2026-11-25T11:58:44.060825+00:00",
+      "finishedAtUtc": "2026-11-25T11:58:50.756589+00:00",
+      "log": "notification-fcm-unit.log",
+      "trx": {
+        "available": true,
+        "counters": {
+          "total": "13",
+          "executed": "13",
+          "passed": "13",
+          "failed": "0",
+          "error": "0",
+          "timeout": "0",
+          "aborted": "0",
+          "inconclusive": "0",
+          "passedButRunAborted": "0",
+          "notRunnable": "0",
+          "notExecuted": "0",
+          "disconnected": "0",
+          "warning": "0",
+          "completed": "0",
+          "inProgress": "0",
+          "pending": "0"
+        }
+      }
+    },
+    {
+      "id": "pin-privacy",
+      "description": "C-W13-M03 clear-PIN scan (self-test + artifacts)",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAtUtc": "2026-11-25T11:58:50.773773+00:00",
+      "finishedAtUtc": "2026-11-25T11:58:51.044594+00:00",
+      "log": "pin-privacy.log",
+      "trx": null
+    },
+    {
+      "id": "profile-plan",
+      "description": "C-W13-01/02 profile plan validation (not performance evidence)",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAtUtc": "2026-11-25T11:58:51.191030+00:00",
+      "finishedAtUtc": "2026-11-25T11:58:51.649562+00:00",
+      "log": "profile-plan.log",
+      "trx": null
+    }
+  ],
+  "pinPrivacyScan": {
+    "selfTest": {
+      "status": "SELF_TEST_PASS",
+      "detectsPlantedLeak": true,
+      "safeSampleIgnored": true
+    },
+    "scan": {
+      "status": "CLEAN",
+      "scannedFiles": 114,
+      "matches": [],
+      "matchCount": 0,
+      "scope": [
+        "C:\\Users\\leanh\\OneDrive\\Documents\\ChatGPT\\Ride hailing app\\ride-hailing-dispatch-platform-C-W13\\evidence",
+        "C:\\Users\\leanh\\OneDrive\\Documents\\ChatGPT\\Ride hailing app\\ride-hailing-dispatch-platform-C-W13\\evidence\\member-c\\w13-experiments\\validation\\20261125T000000Z"
+      ]
+    }
+  },
+  "secretScan": {
+    "status": "CLEAN",
+    "forbiddenTrackedFiles": [],
+    "filesWithHighConfidenceTokenMatches": [],
+    "patterns": [
+      "forbidden local config/key files",
+      "private key / AIza / GitHub token"
+    ]
+  },
+  "perfEvidence": {
+    "sourceContext": {
+      "path": "evidence/member-c/w13-experiments/raw/source-context.json",
+      "sha256": "f1d8f646ad5257a1ada45c776a27f185f409d7f6d4f24b6f4e42e62b84dd5f1e"
+    },
+    "runMetadata": [
+      {
+        "path": "evidence/member-c/w13-experiments/raw/backlog-run1/run-metadata.json",
+        "sha256": "6e2368642acae0053769515006d581a415847ef3e3068fcb5bee69a646596e12",
+        "mode": "backlog",
+        "status": "COMPLETED_MEASUREMENT_NOT_INTERPRETED",
+        "records": [
+          {
+            "profileId": "payment-consumers-1",
+            "consumers": 1,
+            "drainSeconds": 5.3577484160000495,
+            "durableDrainSeconds": 0.8070823590001055,
+            "queueSettleSeconds": 4.550666056999944,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-2",
+            "consumers": 2,
+            "drainSeconds": 5.058798131000003,
+            "durableDrainSeconds": 0.3341035280000142,
+            "queueSettleSeconds": 4.724694602999989,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-4",
+            "consumers": 4,
+            "drainSeconds": 10.149356863000321,
+            "durableDrainSeconds": 2.619266834999962,
+            "queueSettleSeconds": 7.530090028000359,
+            "invariantsPass": true
+          }
+        ],
+        "allInvariantsPass": true
+      },
+      {
+        "path": "evidence/member-c/w13-experiments/raw/scaling-run1/run-metadata.json",
+        "sha256": "b3ab8e47659992eaf1ee4e65370a3abcf9f6d35636b03214acc466991e3c08b8",
+        "mode": "scaling",
+        "status": "COMPLETED_MEASUREMENT_NOT_INTERPRETED",
+        "records": [
+          {
+            "profileId": "payment-consumers-1",
+            "consumers": 1,
+            "drainSeconds": 15.586790998999732,
+            "durableDrainSeconds": 8.806804749000094,
+            "queueSettleSeconds": 6.779986249999638,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-2",
+            "consumers": 2,
+            "drainSeconds": 15.32498522700007,
+            "durableDrainSeconds": 11.32567803100028,
+            "queueSettleSeconds": 3.9993071959997906,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-4",
+            "consumers": 4,
+            "drainSeconds": 15.465309505999812,
+            "durableDrainSeconds": 10.434871315999771,
+            "queueSettleSeconds": 5.030438190000041,
+            "invariantsPass": true
+          }
+        ],
+        "allInvariantsPass": true
+      },
+      {
+        "path": "evidence/member-c/w13-experiments/raw/scaling-run2/run-metadata.json",
+        "sha256": "e4acaa740464c603fe3398d9d10e5d98cd446406f292795543f06c10d477037c",
+        "mode": "scaling",
+        "status": "COMPLETED_MEASUREMENT_NOT_INTERPRETED",
+        "records": [
+          {
+            "profileId": "payment-consumers-1",
+            "consumers": 1,
+            "drainSeconds": 20.483280508000007,
+            "durableDrainSeconds": 14.171035068000037,
+            "queueSettleSeconds": 6.31224543999997,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-2",
+            "consumers": 2,
+            "drainSeconds": 14.855413660000067,
+            "durableDrainSeconds": 12.15402365700038,
+            "queueSettleSeconds": 2.7013900029996876,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-4",
+            "consumers": 4,
+            "drainSeconds": 15.199773816000288,
+            "durableDrainSeconds": 10.525244420000035,
+            "queueSettleSeconds": 4.674529396000253,
+            "invariantsPass": true
+          }
+        ],
+        "allInvariantsPass": true
+      },
+      {
+        "path": "evidence/member-c/w13-experiments/raw/scaling-run3/run-metadata.json",
+        "sha256": "8b593ab8a70e21bcdfb495bfc1262026f9e0dca328bdb000ddb3f37bd8b1913e",
+        "mode": "scaling",
+        "status": "COMPLETED_MEASUREMENT_NOT_INTERPRETED",
+        "records": [
+          {
+            "profileId": "payment-consumers-1",
+            "consumers": 1,
+            "drainSeconds": 14.855410399999982,
+            "durableDrainSeconds": 7.851540388999638,
+            "queueSettleSeconds": 7.003870011000345,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-2",
+            "consumers": 2,
+            "drainSeconds": 15.51671153899997,
+            "durableDrainSeconds": 11.77552962899972,
+            "queueSettleSeconds": 3.7411819100002504,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-4",
+            "consumers": 4,
+            "drainSeconds": 20.243303854999795,
+            "durableDrainSeconds": 14.203598291999697,
+            "queueSettleSeconds": 6.039705563000098,
+            "invariantsPass": true
+          }
+        ],
+        "allInvariantsPass": true
+      }
+    ],
+    "scalingRuns": [
+      {
+        "path": "evidence/member-c/w13-experiments/raw/scaling-run1/run-metadata.json",
+        "sha256": "b3ab8e47659992eaf1ee4e65370a3abcf9f6d35636b03214acc466991e3c08b8",
+        "mode": "scaling",
+        "status": "COMPLETED_MEASUREMENT_NOT_INTERPRETED",
+        "records": [
+          {
+            "profileId": "payment-consumers-1",
+            "consumers": 1,
+            "drainSeconds": 15.586790998999732,
+            "durableDrainSeconds": 8.806804749000094,
+            "queueSettleSeconds": 6.779986249999638,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-2",
+            "consumers": 2,
+            "drainSeconds": 15.32498522700007,
+            "durableDrainSeconds": 11.32567803100028,
+            "queueSettleSeconds": 3.9993071959997906,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-4",
+            "consumers": 4,
+            "drainSeconds": 15.465309505999812,
+            "durableDrainSeconds": 10.434871315999771,
+            "queueSettleSeconds": 5.030438190000041,
+            "invariantsPass": true
+          }
+        ],
+        "allInvariantsPass": true
+      },
+      {
+        "path": "evidence/member-c/w13-experiments/raw/scaling-run2/run-metadata.json",
+        "sha256": "e4acaa740464c603fe3398d9d10e5d98cd446406f292795543f06c10d477037c",
+        "mode": "scaling",
+        "status": "COMPLETED_MEASUREMENT_NOT_INTERPRETED",
+        "records": [
+          {
+            "profileId": "payment-consumers-1",
+            "consumers": 1,
+            "drainSeconds": 20.483280508000007,
+            "durableDrainSeconds": 14.171035068000037,
+            "queueSettleSeconds": 6.31224543999997,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-2",
+            "consumers": 2,
+            "drainSeconds": 14.855413660000067,
+            "durableDrainSeconds": 12.15402365700038,
+            "queueSettleSeconds": 2.7013900029996876,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-4",
+            "consumers": 4,
+            "drainSeconds": 15.199773816000288,
+            "durableDrainSeconds": 10.525244420000035,
+            "queueSettleSeconds": 4.674529396000253,
+            "invariantsPass": true
+          }
+        ],
+        "allInvariantsPass": true
+      },
+      {
+        "path": "evidence/member-c/w13-experiments/raw/scaling-run3/run-metadata.json",
+        "sha256": "8b593ab8a70e21bcdfb495bfc1262026f9e0dca328bdb000ddb3f37bd8b1913e",
+        "mode": "scaling",
+        "status": "COMPLETED_MEASUREMENT_NOT_INTERPRETED",
+        "records": [
+          {
+            "profileId": "payment-consumers-1",
+            "consumers": 1,
+            "drainSeconds": 14.855410399999982,
+            "durableDrainSeconds": 7.851540388999638,
+            "queueSettleSeconds": 7.003870011000345,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-2",
+            "consumers": 2,
+            "drainSeconds": 15.51671153899997,
+            "durableDrainSeconds": 11.77552962899972,
+            "queueSettleSeconds": 3.7411819100002504,
+            "invariantsPass": true
+          },
+          {
+            "profileId": "payment-consumers-4",
+            "consumers": 4,
+            "drainSeconds": 20.243303854999795,
+            "durableDrainSeconds": 14.203598291999697,
+            "queueSettleSeconds": 6.039705563000098,
+            "invariantsPass": true
+          }
+        ],
+        "allInvariantsPass": true
+      }
+    ],
+    "backlogRuns": [
+      {
+        "path": "evidence/member-c/w13-experiments/raw/backlog-run1/backlog-consumers-1.json",
+        "sha256": "95e3172be46b92ff351f22da6cad3e86bee60b8611976934bdc3c26ee2f84bc5",
+        "consumers": 1,
+        "routed": 1000,
+        "backlogPeak": 1000,
+        "durableDrainSeconds": 0.8070823590001055,
+        "invariantsPass": true
+      },
+      {
+        "path": "evidence/member-c/w13-experiments/raw/backlog-run1/backlog-consumers-2.json",
+        "sha256": "a8f69e1412cfe0de1e22fa5639a5894e8b6096ef709e3e28fc66ba2026172e1a",
+        "consumers": 2,
+        "routed": 1000,
+        "backlogPeak": 1000,
+        "durableDrainSeconds": 0.3341035280000142,
+        "invariantsPass": true
+      },
+      {
+        "path": "evidence/member-c/w13-experiments/raw/backlog-run1/backlog-consumers-4.json",
+        "sha256": "e01a754ad2f973bf50e880f66a8e34bb1ee39dff8842f6ef856eeed906565dca",
+        "consumers": 4,
+        "routed": 1000,
+        "backlogPeak": 1000,
+        "durableDrainSeconds": 2.619266834999962,
+        "invariantsPass": true
+      }
+    ],
+    "failures": [],
+    "interpretation": "raw measurements only; B owns any performance conclusion"
+  },
+  "unexecutedGates": {
+    "notification-cross-db-isolation": {
+      "status": "NOT_EXECUTED",
+      "reason": "Requires Docker/PostgreSQL: NotificationStoreTests"
+    },
+    "payment-commit-before-ack": {
+      "status": "NOT_EXECUTED",
+      "reason": "Requires Docker/PostgreSQL: PaymentInboxTests"
+    },
+    "trip-saga-capture-integration": {
+      "status": "NOT_EXECUTED",
+      "reason": "Requires Docker/PostgreSQL: TripSagaIntegrationTests.Completed_trip_never_regresses_under_capture_events"
+    },
+    "android-jvm": {
+      "status": "NOT_EXECUTED",
+      "reason": "Android JVM evidence is D-owned and was not run in this C worktree"
+    },
+    "android-device-two-device": {
+      "status": "NOT_EXECUTED",
+      "reason": "No emulator/device run; not claimed"
+    },
+    "live-fcm-delivery": {
+      "status": "NOT_EXECUTED",
+      "reason": "No Firebase project/device; HTTP adapter failure proof only"
+    },
+    "ab-d-review": {
+      "status": "NOT_EXECUTED",
+      "reason": "C-W13-07 A/B/D human review has not occurred"
+    },
+    "remote-ci": {
+      "status": "NOT_EXECUTED",
+      "reason": "No push/merge/remote CI in this isolated worktree"
+    }
+  },
+  "notClaimed": [
+    "performance conclusion (B owns interpretation)",
+    "live FCM delivery or device receipt rendering",
+    "two-device run",
+    "A/B/D human review",
+    "remote CI"
+  ]
+}

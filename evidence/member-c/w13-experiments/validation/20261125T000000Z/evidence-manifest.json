@@ -1,0 +1,333 @@
+{
+  "runId": "20261125T000000Z",
+  "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+  "overall": "PASS_WITH_UNEXECUTED_GATES",
+  "artifacts": [
+    {
+      "path": "gates.json",
+      "bytes": 18185,
+      "sha256": "c896171b6bdbdb78db991b33ec0bcd34309992b23caa186a5d47c89333ea7871"
+    },
+    {
+      "path": "notification-fcm-unit.log",
+      "bytes": 2093,
+      "sha256": "470b974f1e2a489e2aa425f46cee172e14eae6e5a9cd4dd03b1b9620dccf3015"
+    },
+    {
+      "path": "payment-contracts.log",
+      "bytes": 1958,
+      "sha256": "a22c39c290a7a7a2dbc30c9dbf33974678dde38b36ddd871353157750f1bc9eb"
+    },
+    {
+      "path": "pin-privacy.log",
+      "bytes": 1059,
+      "sha256": "1764e5fce51ada4701105860f0f661570cf0762f66ae071fb35c34f404b9b6a1"
+    },
+    {
+      "path": "profile-contract.log",
+      "bytes": 1723,
+      "sha256": "36e2dc2eec5cc41b9861a41200016a067cf16722044448eb7899b9340042caaf"
+    },
+    {
+      "path": "profile-plan/plan.json",
+      "bytes": 4704,
+      "sha256": "ab5ad2cd2f580abf9f021412da5e968046871bb31058f2d64008270b08613be3"
+    },
+    {
+      "path": "profile-plan.log",
+      "bytes": 5127,
+      "sha256": "cd6c81f07e12667dff7b74be8b1a42f8f6291a22ef9a9db75424a21509c9dd68"
+    },
+    {
+      "path": "secret-scan.json",
+      "bytes": 210,
+      "sha256": "4f6307bdbc046928dbfeb7779ce7d1e935adc0dc8def2b16e877de347a18503b"
+    },
+    {
+      "path": "security-baseline.log",
+      "bytes": 1659,
+      "sha256": "ba0576c5447a4d41e9e775daa10044abd6b54b56f7f616c0023dd53c19a07131"
+    },
+    {
+      "path": "test-results/notification-fcm-unit.trx",
+      "bytes": 22047,
+      "sha256": "9a6cc46f4da8ad6b7a9c4ff4bb530db20517ee90b05962640dd57fb80f51a332"
+    },
+    {
+      "path": "test-results/payment-contracts.trx",
+      "bytes": 84203,
+      "sha256": "447be8db8ef938ff185355e587c822ffcbbbbec1592c88e6f8b891c5825d7574"
+    },
+    {
+      "path": "test-results/profile-contract.trx",
+      "bytes": 6243,
+      "sha256": "adca6615e6154381f916c1dccce17f494a4d8f2ac212934a753a793f855245b3"
+    },
+    {
+      "path": "test-results/security-baseline.trx",
+      "bytes": 48789,
+      "sha256": "83033ea55f136f2ada6817355329d3b5a35c4ca19edf7dd281b47a012932d04a"
+    },
+    {
+      "path": "test-results/trip-trust-closure.trx",
+      "bytes": 214539,
+      "sha256": "726cd1629a701acf27b031e275c71ce0e1ded4ee8fb4c4d045260b2bd63bfb91"
+    },
+    {
+      "path": "trip-trust-closure.log",
+      "bytes": 2750,
+      "sha256": "c207491a24513d1ee44d5c0db681015e2a6c4c869600a9632557d365830a16ee"
+    },
+    {
+      "path": "infra/experiments/w13/consumer-profiles/consumers-1.json",
+      "bytes": 724,
+      "sha256": "b9212ec54d836eb12069ebd5eff0d669933b943c34cdfbdc66791e6364ca9f85"
+    },
+    {
+      "path": "infra/experiments/w13/consumer-profiles/consumers-2.json",
+      "bytes": 724,
+      "sha256": "e1065d1282bb5443672f37124613b65636843e218635f956ab33ec0a3fabd2f7"
+    },
+    {
+      "path": "infra/experiments/w13/consumer-profiles/consumers-4.json",
+      "bytes": 724,
+      "sha256": "78537015da3f3acad1d9552352a35fd02612c219204bc4f2e28b90ce4998f98e"
+    },
+    {
+      "path": "infra/experiments/w13/consumer-profiles/manifest.json",
+      "bytes": 710,
+      "sha256": "e7a72c84c107b58f965e93438b0aaa52a08e4b4f4006258a10047a5ac728fcfa"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/20261125T000000Z/plan.json",
+      "bytes": 4704,
+      "sha256": "2174b93f345962dea74467556ec9d3c4def40c7db26c675afc6b73cea3acb310"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/backlog-consumers-1.json",
+      "bytes": 11384,
+      "sha256": "95e3172be46b92ff351f22da6cad3e86bee60b8611976934bdc3c26ee2f84bc5"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/backlog-consumers-2.json",
+      "bytes": 11033,
+      "sha256": "a8f69e1412cfe0de1e22fa5639a5894e8b6096ef709e3e28fc66ba2026172e1a"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/backlog-consumers-4.json",
+      "bytes": 14341,
+      "sha256": "e01a754ad2f973bf50e880f66a8e34bb1ee39dff8842f6ef856eeed906565dca"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/logs/backlog-consumers-1-1.log",
+      "bytes": 227,
+      "sha256": "6655f5377b1ea28acc286e80d07fafddfcbe712317e63fec4c433021cf1f335f"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/logs/backlog-consumers-2-1.log",
+      "bytes": 227,
+      "sha256": "a9e6d59f682669aec346f4aa0a9e6f91b8a7383e967c517a93c90665d39b5c03"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/logs/backlog-consumers-2-2.log",
+      "bytes": 227,
+      "sha256": "7393312d1ac0918c8b4a83bb58047f16f1a73a2286f02590b2bef5a8581bb160"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/logs/backlog-consumers-4-1.log",
+      "bytes": 227,
+      "sha256": "fd4e048e6b938d282fccdd141af0f630bc17c78d138fbb8bdb4d6e39470b7236"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/logs/backlog-consumers-4-2.log",
+      "bytes": 227,
+      "sha256": "0c56e32393510a012927fa0f1a9b6fabb62951a6a04c416610e5c583c0f157ff"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/logs/backlog-consumers-4-3.log",
+      "bytes": 227,
+      "sha256": "9543e8dca3f43e5ecc0638bd82c999a7eba43ce99c672102082d3d127a4bf43e"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/logs/backlog-consumers-4-4.log",
+      "bytes": 227,
+      "sha256": "3af16a3e85c1bb1fd9b132e192a776c8601e77d4578dc0e76ed54ecbfffb0b24"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/backlog-run1/run-metadata.json",
+      "bytes": 5185,
+      "sha256": "6e2368642acae0053769515006d581a415847ef3e3068fcb5bee69a646596e12"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/consumers-1.json",
+      "bytes": 17602,
+      "sha256": "e30ef475661952083c71fd76513752a26c42bd4e1a04b9a71220d6ee832277a2"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/consumers-2.json",
+      "bytes": 17696,
+      "sha256": "0c1d0245314ff9c7a09b501f6115d45e1802257d67aa33ed20fd2fc1ed463a63"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/consumers-4.json",
+      "bytes": 16948,
+      "sha256": "9bd88c391a8eb5c9f8af8fe9d8f23a9cca9d5b0b82d93908f7b03a1b70e70b81"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/logs/consumers-1-1.log",
+      "bytes": 227,
+      "sha256": "61307dc0db51431bcd64b633fa1fa211e3a1600a639470c7076d560a33d20184"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/logs/consumers-2-1.log",
+      "bytes": 227,
+      "sha256": "7eeabbe79023f86e86a455b4d4adc951cb06cc3f44e767472eeec79fd76b91c0"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/logs/consumers-2-2.log",
+      "bytes": 227,
+      "sha256": "a2728ef40d68833a4c0d10a74edae0e47dbe11e17ef419ff387207da501d6f6c"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/logs/consumers-4-1.log",
+      "bytes": 227,
+      "sha256": "3b322edc1b0eef313ae9d66f72ce8472887b9fee1375051f52c53edf5c0e9096"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/logs/consumers-4-2.log",
+      "bytes": 227,
+      "sha256": "3b7a321de78fc52e6bf6cf5416478193a054368ec9f7ecb38c720b0a72fa556e"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/logs/consumers-4-3.log",
+      "bytes": 227,
+      "sha256": "c01e5d4203939dcb37536385a1618a71559e0a750772669cc01c66a141760f29"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/logs/consumers-4-4.log",
+      "bytes": 227,
+      "sha256": "0355184c7f912ecd142abb8a291b707b88feca6dfe37d929d73c464d4c783178"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run1/run-metadata.json",
+      "bytes": 5189,
+      "sha256": "b3ab8e47659992eaf1ee4e65370a3abcf9f6d35636b03214acc466991e3c08b8"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/consumers-1.json",
+      "bytes": 20310,
+      "sha256": "6bb6b7b8f29de029c5303b271a24b9b276369e86357ce3c1680921e9014f70d2"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/consumers-2.json",
+      "bytes": 16784,
+      "sha256": "08ea7265ec35e0e957afc24cd52d1c5ee817af7e4379efbced695536b03c3510"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/consumers-4.json",
+      "bytes": 17407,
+      "sha256": "98a951103bb434911c42752d79af6f95815de1096a22dd90cd73e6b3057a9659"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/logs/consumers-1-1.log",
+      "bytes": 227,
+      "sha256": "6257ca57153c096beb761f587493ba53b606e92c843a495b1045e2a73b35e8d0"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/logs/consumers-2-1.log",
+      "bytes": 227,
+      "sha256": "cd2753b9a9ecddc500c1ab572d572bd0c63366707723266584cd4178dd16fcff"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/logs/consumers-2-2.log",
+      "bytes": 227,
+      "sha256": "98ad4f18986ad0966cbb764791c8ded9558e00f9ea705c1bad84262c3784512e"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/logs/consumers-4-1.log",
+      "bytes": 227,
+      "sha256": "46dd79d4eb6b884401dd434205ebbaa69eca94f46eb6725a5b25e6491bc2bb9b"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/logs/consumers-4-2.log",
+      "bytes": 227,
+      "sha256": "16bcfa795e02be325349430255b0de83721f1d6c5a04cefb47874fc1a8391aa9"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/logs/consumers-4-3.log",
+      "bytes": 227,
+      "sha256": "681ad124f1700a6039f07585fa0ad000591ad7179ab68289a41ceac71575c337"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/logs/consumers-4-4.log",
+      "bytes": 227,
+      "sha256": "0edd7ae165aafa8f8ff345aeeec314d31c477a5a67d3faa08d996fa94699557c"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run2/run-metadata.json",
+      "bytes": 5190,
+      "sha256": "e4acaa740464c603fe3398d9d10e5d98cd446406f292795543f06c10d477037c"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/consumers-1.json",
+      "bytes": 17153,
+      "sha256": "32e25b6c9fdb80e145f90838adcdb505c44bd7547a739f320d4d120012d43d68"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/consumers-2.json",
+      "bytes": 16794,
+      "sha256": "079fc405531deccd7459b0db3c25ce29e04c6523423d1745e8844167b8045165"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/consumers-4.json",
+      "bytes": 19678,
+      "sha256": "179bd756ca79540455b4e74eb242174703f675855f7a7a4d3924d2c774104c90"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/logs/consumers-1-1.log",
+      "bytes": 227,
+      "sha256": "7f5a27092ad00bc9811132c94f25af3e2124c5c1926538c45d6f7e73389e39aa"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/logs/consumers-2-1.log",
+      "bytes": 227,
+      "sha256": "6bdf8557aa7ebbeaf4c747c56e06110bdbb25f3f57a9218c7fdf88a9140a3522"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/logs/consumers-2-2.log",
+      "bytes": 227,
+      "sha256": "7bc9d074b2d8f2ea3ad9e54a243d00b092546a76bef6563d2cc5937c8fed6ef0"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/logs/consumers-4-1.log",
+      "bytes": 227,
+      "sha256": "d5b8023a71affa9c9f425180860d6e95d3f6b2aaeabfd3713a7bbb835305f6d1"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/logs/consumers-4-2.log",
+      "bytes": 227,
+      "sha256": "baf43e1927af63d1d18a739a20b69bfab7f4b2578a02d4edcf5c89ab1658b0f2"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/logs/consumers-4-3.log",
+      "bytes": 227,
+      "sha256": "593bc1fdb2c1fd8d1519a3c57aa3d40faa5116cb884571c26cd04d56810d15a0"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/logs/consumers-4-4.log",
+      "bytes": 227,
+      "sha256": "94b69fdf2e8692ef35f3cd01b6e10aafdf365b1bb5c5a7da9e7883377d56ec2f"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/scaling-run3/run-metadata.json",
+      "bytes": 5189,
+      "sha256": "8b593ab8a70e21bcdfb495bfc1262026f9e0dca328bdb000ddb3f37bd8b1913e"
+    },
+    {
+      "path": "evidence/member-c/w13-experiments/raw/source-context.json",
+      "bytes": 694,
+      "sha256": "f1d8f646ad5257a1ada45c776a27f185f409d7f6d4f24b6f4e42e62b84dd5f1e"
+    }
+  ],
+  "note": "Hashes cover this validation bundle and the frozen experiment profiles; no payload or credential is retained."
+}

@@ -5,6 +5,8 @@
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/Messaging/Messaging.csproj" />
     <Project Path="src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj" />
+    <Project Path="src/BuildingBlocks/Observability/Observability.csproj" />
+    <Project Path="src/BuildingBlocks/Observability.Tests/Observability.Tests.csproj" />
   </Folder>
   <Folder Name="/src/Services/">
     <Project Path="src/Services/Driver/Driver.csproj" />
@@ -24,6 +26,7 @@
     <Project Path="tests/Matching.Tests/Matching.Tests.csproj" />
     <Project Path="tests/Notification.Tests/Notification.Tests.csproj" />
     <Project Path="tests/Payment.Tests/Payment.Tests.csproj" />
+    <Project Path="tests/RabbitHa.Probe/RabbitHa.Probe.csproj" />
     <Project Path="tests/Trip.Tests/Trip.Tests.csproj" />
   </Folder>
   <Project Path="src/BuildingBlocks/Security/Security.csproj" />

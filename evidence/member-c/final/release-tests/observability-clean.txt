@@ -1,0 +1,9 @@
+  Determining projects to restore...
+  Restored /workspace/backend/src/BuildingBlocks/Observability/Observability.csproj (in 7.37 sec).
+  Restored /workspace/backend/src/BuildingBlocks/Observability.Tests/Observability.Tests.csproj (in 7.37 sec).
+  Observability -> /workspace/backend/src/BuildingBlocks/Observability/bin/Release/net10.0/Observability.dll
+  Observability.Tests -> /workspace/backend/src/BuildingBlocks/Observability.Tests/bin/Release/net10.0/Observability.Tests.dll
+Test run for /workspace/backend/src/BuildingBlocks/Observability.Tests/bin/Release/net10.0/Observability.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     8, Skipped:     0, Total:     8, Duration: 87 ms - Observability.Tests.dll (net10.0)

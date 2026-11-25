@@ -37,6 +37,8 @@
     <ProjectReference Include="../../src/Services/Driver/Driver.csproj" Aliases="DriverSvc" />
     <ProjectReference Include="../../src/Gateway/Gateway.csproj" Aliases="GatewaySvc" />
     <ProjectReference Include="../../src/Services/Payment/Payment.csproj" Aliases="PaymentSvc" />
+    <!-- C-W13-M01: the forced-FCM-failure proof exercises the real sender. -->
+    <ProjectReference Include="../../src/Workers/Notification/Notification.csproj" Aliases="NotificationSvc" />
   </ItemGroup>
 
   <ItemGroup>

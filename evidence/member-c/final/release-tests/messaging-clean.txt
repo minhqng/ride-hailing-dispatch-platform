@@ -1,0 +1,9 @@
+  Determining projects to restore...
+  Restored /workspace/backend/src/BuildingBlocks/Messaging/Messaging.csproj (in 1.88 sec).
+  Restored /workspace/backend/src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj (in 3.35 sec).
+  Messaging -> /workspace/backend/src/BuildingBlocks/Messaging/bin/Release/net10.0/Messaging.dll
+  Messaging.Tests -> /workspace/backend/src/BuildingBlocks/Messaging.Tests/bin/Release/net10.0/Messaging.Tests.dll
+Test run for /workspace/backend/src/BuildingBlocks/Messaging.Tests/bin/Release/net10.0/Messaging.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    74, Skipped:     0, Total:    74, Duration: 3 m 23 s - Messaging.Tests.dll (net10.0)
