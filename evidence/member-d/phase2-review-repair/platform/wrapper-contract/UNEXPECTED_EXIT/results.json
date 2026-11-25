@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "UNEXPECTED_EXIT",
+    "Expected":  "ADB_ERROR; pidof exit 42",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  1.2,
+    "Detail":  ""
+}

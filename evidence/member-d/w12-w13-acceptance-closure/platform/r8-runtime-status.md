@@ -1,3 +1,5 @@
+> Historical runtime scope corrected; see [correction ledger](../../phase2-review-repair/historical-evidence-corrections.md). Original bytes are archived.
+
 # R8 optimized release runtime (issue #98)
 
 ## Build
@@ -36,7 +38,7 @@ the shrunk APK; `apksigner verify --print-certs` passed.
 
 ```text
 Clean install of the test-signed release APK (debug uninstalled first)
-Cold start: Status ok, LaunchState COLD, TotalTime 545 ms
+Historical 545 ms claim: UNVERIFIED; no retained timing receipt.
 PID: 8513; versionName 0.1-foundation
 UI: Auth Shell login rendered (Ride-Hailing Mobile, Account Identifier, Sign In)
 Interaction: field focus + text input + back; text preserved, no submission
@@ -56,7 +58,7 @@ in the session raw directory.
 | Clean install | PASS |
 | Cold startup | PASS |
 | Login screen rendering | PASS |
-| Kotlin serialization / Retrofit / ViewModel factory at startup | PASS (startup wiring did not crash; no live call) |
+| Kotlin serialization / Retrofit / ViewModel factory at startup | NOT_RUN (Auth Shell startup does not exercise these paths) |
 | Rider navigation / Driver navigation | NOT_RUN (no authenticated session/backend) |
 | DataStore recovery / session/logout isolation | NOT_RUN (no authenticated session) |
 | Notification/deeplink routing | NOT_RUN (no FCM client) |

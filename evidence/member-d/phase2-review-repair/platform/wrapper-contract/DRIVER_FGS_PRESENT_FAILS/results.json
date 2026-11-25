@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "DRIVER_FGS_PRESENT_FAILS",
+    "Expected":  "observed location FGS fails the driver gate, cleanup still runs",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  1,
+    "Seconds":  30.62,
+    "Detail":  ""
+}

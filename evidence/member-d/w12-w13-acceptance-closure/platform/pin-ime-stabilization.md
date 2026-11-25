@@ -1,3 +1,5 @@
+> Historical record corrected during Phase 2 repair. See the superseding [correction ledger](../../phase2-review-repair/historical-evidence-corrections.md). Original bytes remain in the repair snapshot.
+
 # PIN IME assertion stabilization (W12-10 / platform)
 
 ## Failure
@@ -41,4 +43,4 @@ padding path as before.
 
 - 3/3 isolated executions PASS after the fix.
 - Ledger runs are recorded in `navigation-stabilization.md` and
-  `validation/connected-summary.json`.
+  `validation/validation-summary.json`.

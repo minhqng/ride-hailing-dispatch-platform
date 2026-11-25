@@ -1,0 +1,8 @@
+﻿["devices"]
+["-s","emulator-5554","shell","getprop","ro.build.version.sdk"]
+["-s","emulator-5554","shell","settings","get","global","hide_error_dialogs"]
+["-s","emulator-5554","shell","settings","put","global","hide_error_dialogs","1"]
+["-s","emulator-5554","shell","pm","clear","dev.ridehailing.mobile"]
+["-s","emulator-5554","shell","settings","delete","global","hide_error_dialogs"]
+["-s","emulator-5554","shell","settings","get","global","hide_error_dialogs"]
+

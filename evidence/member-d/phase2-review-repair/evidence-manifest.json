@@ -1,0 +1,2744 @@
+{
+  "note": "Repair evidence only. The historical Phase 2 manifest is preserved unchanged.",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "size": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "accept-contract.md",
+      "size": 2548,
+      "sha256": "9c96ac158d5dd57ec0c516a0437fb3ba78f0c01581ba8ff4a1107fa08ec9f291"
+    },
+    {
+      "path": "accept-identity-and-reconciliation.md",
+      "size": 2787,
+      "sha256": "ef3cd570646a7906654e93d1d4252a14832960e5982e08426f4f9476856cd31e"
+    },
+    {
+      "path": "accept-regression.md",
+      "size": 1483,
+      "sha256": "5266612421c92798c036a99e792149f2fa19cdff7e6cce77e65fecd81aab1224"
+    },
+    {
+      "path": "accept-transport-proof.md",
+      "size": 4024,
+      "sha256": "423eb109361ad7ad8accc7d74555eecff37854ea7b4fab2e2249ddc2edd149b6"
+    },
+    {
+      "path": "actual-navigation-proof.md",
+      "size": 2707,
+      "sha256": "924e64572405febc392bf103ae80ab51fca6b7638f823c5362ddd4a8d1723a7d"
+    },
+    {
+      "path": "background-fgs-policy.md",
+      "size": 1917,
+      "sha256": "ce0e5118d034f9a890acf59b07551ebace7e06b1a5444beeb40003342b9df244"
+    },
+    {
+      "path": "evidence-link-validation.md",
+      "size": 2492,
+      "sha256": "47f472cb50a03d6f0f733cb735ce566ef65804e5ad16f54b50be68761b63c5ee"
+    },
+    {
+      "path": "external-artifact-integrity.md",
+      "size": 2997,
+      "sha256": "db803b7c272699f05c90ebe82722ecb37674daf92a3fa5e6e3524431a30c2c9e"
+    },
+    {
+      "path": "external-recorded-prefix/037-emulator-5556-platform.log",
+      "size": 15040,
+      "sha256": "6f1dd7326b87cb95a615a50a8dcb09fe4f7f862df15aa9d7cd452d97c085681c"
+    },
+    {
+      "path": "external-recorded-prefix/receipt.json",
+      "size": 595,
+      "sha256": "bd24a855bfb68608ead74331ac45cdaa2df84721ad44fe9c7a1218a083532ffd"
+    },
+    {
+      "path": "historical-evidence-corrections.md",
+      "size": 3046,
+      "sha256": "3bcb4c927b72bc67c7adf9ea225ae82843a76d0f05e4878dab60076e5a0960a4"
+    },
+    {
+      "path": "historical-external-current-bytes.zip",
+      "size": 468447,
+      "sha256": "6a7e1cbc8eaa7e0301c5ae1eaaef048e62352e95d7591e226f3fdad03806884d"
+    },
+    {
+      "path": "historical-integrity-audit.json",
+      "size": 121902,
+      "sha256": "58ebc39e4dbef25f8df113a7e49aed3fad5399955395795bd1d07342b08aeac0"
+    },
+    {
+      "path": "historical-phase2-original-bytes.zip",
+      "size": 2707143,
+      "sha256": "ef38f4f1721452b1babaf48969db4fba50f23672d3e0a3178b1e9058e5dd44b1"
+    },
+    {
+      "path": "mutation-observability.md",
+      "size": 1853,
+      "sha256": "5afac9d93a6acc50dc8db1ff8d728c93c0d723747ee2d89c96744fddb36e204a"
+    },
+    {
+      "path": "permission-permanent-denial.md",
+      "size": 2223,
+      "sha256": "e8ade88ff2b482fed5a9e423ffaa36d699e90bf51f7f60048134e55ca4799608"
+    },
+    {
+      "path": "pickup-unavailable-ux.md",
+      "size": 1822,
+      "sha256": "c8264ae0ac20fb472170c0a6c39df5ae91d30c76660e91858aaf81842e3a0e16"
+    },
+    {
+      "path": "pin-privacy-and-submit-proof.md",
+      "size": 2316,
+      "sha256": "017852e999a7791dc69585b7e1a7317e6f9e4e417ab57b1a5c05a4f1f80bbae1"
+    },
+    {
+      "path": "platform/a11y-w14profile-rerun.txt",
+      "size": 153,
+      "sha256": "b90b129f07e90c4b3c7588ec6442cd74522d5ead77bfeb2a494eb0a2abc1e86a"
+    },
+    {
+      "path": "platform/background-fgs/launch.txt",
+      "size": 83,
+      "sha256": "030bf75ab6d83b50121d0b73bcb6971a33f2bc7900b129fa8c43bcc82d3afc95"
+    },
+    {
+      "path": "platform/background-fgs/probe-log.txt",
+      "size": 220,
+      "sha256": "56f37b2ddacdcb7590aa143a62087adfec1e89eda01728ae5e880ddeab3048ad"
+    },
+    {
+      "path": "platform/background-fgs/processes.txt",
+      "size": 452743,
+      "sha256": "4de609aa2c4bb2a8e90003c23dd35a11a0eb2b19d244850ac11f66b13117a808"
+    },
+    {
+      "path": "platform/background-fgs/services-after.txt",
+      "size": 1842,
+      "sha256": "06426f01033feb4f8aee87cb6364b649788f9fd3689dfce04df5abf514741a35"
+    },
+    {
+      "path": "platform/background-fgs/top.txt",
+      "size": 118,
+      "sha256": "25998fafe11061dd76ab2cc393021b2ae7088bf8c7e2072551f92383019e2b82"
+    },
+    {
+      "path": "platform/background-fgs-final/launch.txt",
+      "size": 83,
+      "sha256": "030bf75ab6d83b50121d0b73bcb6971a33f2bc7900b129fa8c43bcc82d3afc95"
+    },
+    {
+      "path": "platform/background-fgs-final/probe-log.txt",
+      "size": 220,
+      "sha256": "6d1fb823d9e454fc2da99b01fc0bff7a17ca1147102ec1ba712eae0ea428bc05"
+    },
+    {
+      "path": "platform/background-fgs-final/processes.txt",
+      "size": 454007,
+      "sha256": "02f9a02fd0e597dc8af05ca874c961472c061ee463869c309738f7c9cf6f309a"
+    },
+    {
+      "path": "platform/background-fgs-final/services-after.txt",
+      "size": 1842,
+      "sha256": "d8845adc4ea0e62922f33712442adc9a102ca69988ca5ea9c5941804d1a954c0"
+    },
+    {
+      "path": "platform/background-fgs-final/top.txt",
+      "size": 118,
+      "sha256": "25998fafe11061dd76ab2cc393021b2ae7088bf8c7e2072551f92383019e2b82"
+    },
+    {
+      "path": "platform/build-release.log",
+      "size": 11728,
+      "sha256": "ac13be91877216923b05e96857bdbc2cdf80b15d33a0572f72d9ea6ea3a8ae19"
+    },
+    {
+      "path": "platform/connected-full-run.log",
+      "size": 11632,
+      "sha256": "75eb0889da6da6735500b68376b0cbfdb4cd8fc8e1e94028ce7a5224fa7db7a2"
+    },
+    {
+      "path": "platform/connected-full-w14review-retry.log",
+      "size": 10575,
+      "sha256": "f3779cd8cde0ff9fe2735fb1e827d3ca97001d863617e8b7cb61b4ebcfa0b686"
+    },
+    {
+      "path": "platform/connected-full-w14review.log",
+      "size": 10892,
+      "sha256": "d36e375f23160a3efaf5cb00dccb9c06acb59cf72ae61768ff10ec4ae034a1e3"
+    },
+    {
+      "path": "platform/evidence-validator-tests.log",
+      "size": 867,
+      "sha256": "dc6c573c8e8e1330bd99a5d1169d2f4fa3b5503d8836e3a76da0048c27f481af"
+    },
+    {
+      "path": "platform/fencing-rotation-metrics-final.txt",
+      "size": 728,
+      "sha256": "c0f21dcaa0b5d889f4407250b1dd57269d14b0f9d93cfd5be1af499455548a76"
+    },
+    {
+      "path": "platform/fencing-rotation-metrics.txt",
+      "size": 1894,
+      "sha256": "fc6f09d12526e06d028c943dc534bc600b6474139aba2cbebed60178f3220a8d"
+    },
+    {
+      "path": "platform/jvm-final.log",
+      "size": 4596,
+      "sha256": "d6a45c72dd6a3993193f1dafc72befe1a882c05ac9185d832db77a06818c5264"
+    },
+    {
+      "path": "platform/lint.log",
+      "size": 6343,
+      "sha256": "52be24949b91100af157127256f055d427f9f5d519307995c33103dba7cc52ee"
+    },
+    {
+      "path": "platform/oracle-tests.log",
+      "size": 2016,
+      "sha256": "b2e7bc53e19d0bc2595dec24bde4a1552f61920d129ca7add2bf23caded68133"
+    },
+    {
+      "path": "platform/permission-permanent-denial/after_settings_return.xml",
+      "size": 12203,
+      "sha256": "2edc6d1dc9fc765bcec9444c4ed0d51b748beef4fe24e9757bd05f3f352aa430"
+    },
+    {
+      "path": "platform/permission-permanent-denial/denied-action.xml",
+      "size": 12219,
+      "sha256": "260e6c766d6319fdc1a1479ff5c9b1d371edb77d9809925613d1a637030e260c"
+    },
+    {
+      "path": "platform/permission-permanent-denial/dialog-1.xml",
+      "size": 7733,
+      "sha256": "904fbb7cb7ac4ce056dc0c2ec605fd1cf92ddf5500e24df72b7938b451403691"
+    },
+    {
+      "path": "platform/permission-permanent-denial/dialog-2.xml",
+      "size": 7752,
+      "sha256": "47d207a821e0d737b11c23aad9d53bfada264b9a65a507beee03b195e61ec841"
+    },
+    {
+      "path": "platform/permission-permanent-denial/fgs.txt",
+      "size": 2386,
+      "sha256": "3af9ec98a3981da1eb411c4e904b49c04edd98383bab27c4f31bb6254ce5a44c"
+    },
+    {
+      "path": "platform/permission-permanent-denial/first_denial.xml",
+      "size": 12219,
+      "sha256": "260e6c766d6319fdc1a1479ff5c9b1d371edb77d9809925613d1a637030e260c"
+    },
+    {
+      "path": "platform/permission-permanent-denial/grant_recovery.xml",
+      "size": 11841,
+      "sha256": "e25c8e1cd34c2163b599bed10ef7a6159ac981337bdb2d5851bda3539193bda3"
+    },
+    {
+      "path": "platform/permission-permanent-denial/initial-action.xml",
+      "size": 12202,
+      "sha256": "9103e2cfd0c0b5ba15435067bc828dfb1f8eb3ebe7c4a4d83a4d0d92c4c51321"
+    },
+    {
+      "path": "platform/permission-permanent-denial/initial.xml",
+      "size": 12202,
+      "sha256": "9103e2cfd0c0b5ba15435067bc828dfb1f8eb3ebe7c4a4d83a4d0d92c4c51321"
+    },
+    {
+      "path": "platform/permission-permanent-denial/permanent-action.xml",
+      "size": 12203,
+      "sha256": "2edc6d1dc9fc765bcec9444c4ed0d51b748beef4fe24e9757bd05f3f352aa430"
+    },
+    {
+      "path": "platform/permission-permanent-denial/post-grant.xml",
+      "size": 11841,
+      "sha256": "e25c8e1cd34c2163b599bed10ef7a6159ac981337bdb2d5851bda3539193bda3"
+    },
+    {
+      "path": "platform/permission-permanent-denial/proof.json",
+      "size": 13491,
+      "sha256": "fcfaa0824ae8ee3002362896b16444275a6585b058c86df2b106cad876b507d7"
+    },
+    {
+      "path": "platform/permission-permanent-denial/second_denial.xml",
+      "size": 12203,
+      "sha256": "2edc6d1dc9fc765bcec9444c4ed0d51b748beef4fe24e9757bd05f3f352aa430"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/after_settings_return.xml",
+      "size": 12203,
+      "sha256": "e324525b44b7a99c6cd7bde85c3b174985391691fcd0404a92c9b15376535bf4"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/denied-action.xml",
+      "size": 12219,
+      "sha256": "d60415accbd48828931925349789d798563e72016a79efa64b1240efc8f9c5f1"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/dialog-1.xml",
+      "size": 7733,
+      "sha256": "904fbb7cb7ac4ce056dc0c2ec605fd1cf92ddf5500e24df72b7938b451403691"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/dialog-2.xml",
+      "size": 7752,
+      "sha256": "47d207a821e0d737b11c23aad9d53bfada264b9a65a507beee03b195e61ec841"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/fgs.txt",
+      "size": 2383,
+      "sha256": "f00dd934a64bc8b71afc979eb8fde2a687452cbe701001208bb303e8a26021e2"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/first_denial.xml",
+      "size": 12219,
+      "sha256": "d60415accbd48828931925349789d798563e72016a79efa64b1240efc8f9c5f1"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/grant_recovery.xml",
+      "size": 11841,
+      "sha256": "7d3337b8a62b223798a4c4e5ac64ef22cfb972171a28b7943fa630ae67f653c9"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/initial-action.xml",
+      "size": 12202,
+      "sha256": "78d8b9953f73328d86dbaf4dbefc7bc9bab2f11054cf2493b8f42b74ce1a3a7f"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/initial.xml",
+      "size": 12202,
+      "sha256": "78d8b9953f73328d86dbaf4dbefc7bc9bab2f11054cf2493b8f42b74ce1a3a7f"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/permanent-action.xml",
+      "size": 12203,
+      "sha256": "e324525b44b7a99c6cd7bde85c3b174985391691fcd0404a92c9b15376535bf4"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/post-grant.xml",
+      "size": 11841,
+      "sha256": "7d3337b8a62b223798a4c4e5ac64ef22cfb972171a28b7943fa630ae67f653c9"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/proof.json",
+      "size": 13485,
+      "sha256": "79c720c07a453a013e0a14824ecdd68234fe908294a18b6dc94c2df8c1536d53"
+    },
+    {
+      "path": "platform/permission-permanent-denial-final/second_denial.xml",
+      "size": 12203,
+      "sha256": "e324525b44b7a99c6cd7bde85c3b174985391691fcd0404a92c9b15376535bf4"
+    },
+    {
+      "path": "platform/pin-persistence/after.xml",
+      "size": 6566,
+      "sha256": "640e9a655e3beb94f7e338c91b80031fec0f185de8a4c06289b6de89d56b8dcf"
+    },
+    {
+      "path": "platform/pin-persistence/before.xml",
+      "size": 6566,
+      "sha256": "640e9a655e3beb94f7e338c91b80031fec0f185de8a4c06289b6de89d56b8dcf"
+    },
+    {
+      "path": "platform/pin-persistence/proof.json",
+      "size": 5325,
+      "sha256": "423331e435798a93bc3a534a5180e35e6d9a08bf67f230256385919b8c73f3c7"
+    },
+    {
+      "path": "platform/pin-persistence/submit-log.txt",
+      "size": 113,
+      "sha256": "57a327162c25269e9f6492ab265d44cdfa231ffc3e589c1786423ae697e94247"
+    },
+    {
+      "path": "platform/pin-persistence/typed.xml",
+      "size": 6571,
+      "sha256": "b1825aac168ce84387ec87ce4047419e651c073939117ac18205b839dfb84091"
+    },
+    {
+      "path": "platform/pin-persistence-attempt1/after.xml",
+      "size": 6566,
+      "sha256": "640e9a655e3beb94f7e338c91b80031fec0f185de8a4c06289b6de89d56b8dcf"
+    },
+    {
+      "path": "platform/pin-persistence-attempt1/before.xml",
+      "size": 6557,
+      "sha256": "8722b147e35a99b6265e0dc207993712955012fd2d8f7533ad8e42725fbefb3c"
+    },
+    {
+      "path": "platform/pin-persistence-attempt1/proof.json",
+      "size": 4914,
+      "sha256": "fbdc743f3a28b828bc7feebb8ad174a1bfae6eb0b89803d5a3e8ec8bd4c8bc86"
+    },
+    {
+      "path": "platform/pin-persistence-attempt1/submit-log.txt",
+      "size": 113,
+      "sha256": "a33a02ad9f709fbf3492e2094bb040d9555e01ed1ed996f3eca88f951581627f"
+    },
+    {
+      "path": "platform/pin-persistence-attempt1/typed.xml",
+      "size": 6571,
+      "sha256": "b1825aac168ce84387ec87ce4047419e651c073939117ac18205b839dfb84091"
+    },
+    {
+      "path": "platform/pin-persistence-final/after.xml",
+      "size": 6566,
+      "sha256": "640e9a655e3beb94f7e338c91b80031fec0f185de8a4c06289b6de89d56b8dcf"
+    },
+    {
+      "path": "platform/pin-persistence-final/before.xml",
+      "size": 6557,
+      "sha256": "8722b147e35a99b6265e0dc207993712955012fd2d8f7533ad8e42725fbefb3c"
+    },
+    {
+      "path": "platform/pin-persistence-final/proof.json",
+      "size": 5095,
+      "sha256": "58f1b38572efe1239eead24b57b9d12f34cc94b8aac02f6fa72cfecd9b9aae6d"
+    },
+    {
+      "path": "platform/pin-persistence-final/submit-log.txt",
+      "size": 113,
+      "sha256": "14ce257cfb6dd5cc3764d0a3b232a5e0870389f35819189d1f10f88eba803946"
+    },
+    {
+      "path": "platform/pin-persistence-final/typed.xml",
+      "size": 6571,
+      "sha256": "b1825aac168ce84387ec87ce4047419e651c073939117ac18205b839dfb84091"
+    },
+    {
+      "path": "platform/presentation-connected-w14profile.log",
+      "size": 4357,
+      "sha256": "f3f549b3b89fe7a2fcceb47740726ab9a0c700daf56c79f77bb3b311fafd3b34"
+    },
+    {
+      "path": "platform/r8/release-manifest.txt",
+      "size": 9876,
+      "sha256": "dffa6e99735cef951ee11b91449b28979e861a6043de6848bdef1fedae7fc71c"
+    },
+    {
+      "path": "platform/riderresize-w14profile-rerun.txt",
+      "size": 114,
+      "sha256": "9992951b3ff16a534ab730d1e28dc6e67ff08b5ceb8c92c3529164425e062631"
+    },
+    {
+      "path": "platform/tracking-session-fencing-final.txt",
+      "size": 94,
+      "sha256": "48839a1445ee8ba44b731edf96fa6e277d4ab3aac0602663ab3fef8db46e260e"
+    },
+    {
+      "path": "platform/tracking-session-fencing-run.txt",
+      "size": 2517,
+      "sha256": "e22efde1e2d81816fabb4ffdc076ca35a46a03315221baf759825b37bf4dbe7e"
+    },
+    {
+      "path": "platform/tracking-session-fencing-run2.txt",
+      "size": 94,
+      "sha256": "a6cdcb7a2a37db7968cf18b67a401018e7c7f34c9ea89c6178004592da8cfd0d"
+    },
+    {
+      "path": "platform/wrapper-contract/ADB_OFFLINE/ADB_OFFLINE/argv.log",
+      "size": 33,
+      "sha256": "e1716c87bedb76dcc33b166f3a9268cce2fe956c1e0325e52b8e3870ef121a76"
+    },
+    {
+      "path": "platform/wrapper-contract/ADB_OFFLINE/ADB_OFFLINE/argv.log.jsonl",
+      "size": 41,
+      "sha256": "3b7a9cc8311188fb0b56557573830d4181f53dc45f09fc4b66fb6717bef4a992"
+    },
+    {
+      "path": "platform/wrapper-contract/ADB_OFFLINE/ADB_OFFLINE/state.json",
+      "size": 174,
+      "sha256": "728e773ce200b3aa17fedf12eabdaf90ab05173b0d5d6522b68bfe999f62fb84"
+    },
+    {
+      "path": "platform/wrapper-contract/ADB_OFFLINE/results.json",
+      "size": 191,
+      "sha256": "d11d9121f4313df169b0e19a992f7a28e231bfaef26f5c07302fea41632e38c4"
+    },
+    {
+      "path": "platform/wrapper-contract/ADB_OFFLINE/results.md",
+      "size": 290,
+      "sha256": "d11df46c80cec7f5b7dfb009caa3ee23c8395962c52387175fbfa95c46eee2a0"
+    },
+    {
+      "path": "platform/wrapper-contract/ARGUMENT_SPACE/ARGUMENT_SPACE/argv.log",
+      "size": 111,
+      "sha256": "9328f647f5ad431fe37a3f0f106acd05ac3d7cb5747c982bcdd449f0440f8f4f"
+    },
+    {
+      "path": "platform/wrapper-contract/ARGUMENT_SPACE/ARGUMENT_SPACE/argv.log.jsonl",
+      "size": 125,
+      "sha256": "c708054bc9e9efd01396e89004a4a1c859391d839e5964eaef33d2cee340fb46"
+    },
+    {
+      "path": "platform/wrapper-contract/ARGUMENT_SPACE/results.json",
+      "size": 237,
+      "sha256": "0ddf5278f3550352d2870caf92ffe334737923de8f78892b7920d6544710569a"
+    },
+    {
+      "path": "platform/wrapper-contract/ARGUMENT_SPACE/results.md",
+      "size": 336,
+      "sha256": "272d54e426311e95e43fa7b3e4b88e0fd43aa650d189eb982a65872befa27ea8"
+    },
+    {
+      "path": "platform/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/argv.log",
+      "size": 2667,
+      "sha256": "5364bc03a348fe16e8545b218cd0e5a9a6fb00f374dea03edba1834e70913252"
+    },
+    {
+      "path": "platform/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/argv.log.jsonl",
+      "size": 3157,
+      "sha256": "8a38c455b82fb2da28910c328b39b44d5cf93b3f190efce2878ec75e464e361c"
+    },
+    {
+      "path": "platform/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/harness-output.log",
+      "size": 4787,
+      "sha256": "30014d71b8c3d18467db2a42ecc0a1c448cfca99b5b118ff8fb3cb90172d02a6"
+    },
+    {
+      "path": "platform/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/state.json",
+      "size": 139,
+      "sha256": "b8a6dba8c9e941f7ddf28bb539c99b21f52038b7b0b05af87ab8585173414c17"
+    },
+    {
+      "path": "platform/wrapper-contract/CLEANUP_FAILURE/results.json",
+      "size": 221,
+      "sha256": "09196be1d30979d593509e508233410b3caa025bf87fda8d675063e5f629cab8"
+    },
+    {
+      "path": "platform/wrapper-contract/CLEANUP_FAILURE/results.md",
+      "size": 324,
+      "sha256": "e836f3c4c91ad6edc86d787f6a89f842b4d15e46d98ee348715e76e6e9b621b7"
+    },
+    {
+      "path": "platform/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/argv.log",
+      "size": 58,
+      "sha256": "aba13ee582d7b2bb7c7b60c3ba3d47974d4e39aeed2ca548a2b3b1eb2a4a498b"
+    },
+    {
+      "path": "platform/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/argv.log.jsonl",
+      "size": 70,
+      "sha256": "866ca2fc6baf7668b57a7f56055126fdda6d46ceda6c79a3d55d41c71375a012"
+    },
+    {
+      "path": "platform/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/state.json",
+      "size": 174,
+      "sha256": "728e773ce200b3aa17fedf12eabdaf90ab05173b0d5d6522b68bfe999f62fb84"
+    },
+    {
+      "path": "platform/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/state.json.result.json",
+      "size": 406,
+      "sha256": "db44f1a7e9281aa33c441770a89ab24c80b9af226706a2db390c692b31547451"
+    },
+    {
+      "path": "platform/wrapper-contract/COMMAND_TIMEOUT/results.json",
+      "size": 219,
+      "sha256": "9c562f1fe47acd128f1efa808e861612101179ad197c92057883719bb5b72a35"
+    },
+    {
+      "path": "platform/wrapper-contract/COMMAND_TIMEOUT/results.md",
+      "size": 322,
+      "sha256": "a90151027913159137daa0a414b36723439addae4977a852c640b1f9b006c6a1"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/argv.log",
+      "size": 4751,
+      "sha256": "85e1bf442fabc3573bbd96f27f7efdf10e9ff438c32f2bea7a9b906a88441780"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/argv.log.jsonl",
+      "size": 5657,
+      "sha256": "d4274e27d9d8e04f5902896a75ae6243e6d9956844648b13eec8837ab2117ed9"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/harness-output.log",
+      "size": 2159,
+      "sha256": "ffa6f62f8798344c9ffab815ff94e43b5deba6ecf21fccc0ba27eb0d93588da5"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/state.json",
+      "size": 140,
+      "sha256": "6d6c517c4fdfb79fe02ef0d8a6f04e518dfca2cc5b9a43aa57692d6da9a9cc18"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/results.json",
+      "size": 249,
+      "sha256": "d6363a0cb99b544811a9e1d8d7215f28e6b89a3b5ac970584586448b423f204e"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/results.md",
+      "size": 352,
+      "sha256": "ee80cad5ca1633826c32b093c55c48a6a4255664904fa46b3e886ebeaf23d3f8"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/argv.log",
+      "size": 4096,
+      "sha256": "57edf9e680a480b15238806084d749dac2b913523f5ab4f2b6e8e7e1a2d894c9"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/argv.log.jsonl",
+      "size": 4786,
+      "sha256": "94d7cf783c6b31ff45fe47c7ee2af97d1001a3cde294cc14960378e5568cdae3"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/harness-output.log",
+      "size": 6024,
+      "sha256": "b2a15d35f45ffefed972ae1195ff2159c02c0980a7e2035962cb4b2d5af2c156"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/state.json",
+      "size": 140,
+      "sha256": "e7e3510e601865a4b3f76cd1e15b8d9e038c68d232491a4c33d809227d44dc0f"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/results.json",
+      "size": 274,
+      "sha256": "0e54de93a30b970645e0beae46bb79d9d85eff144e1952070d9eae77d5691a7a"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/results.md",
+      "size": 377,
+      "sha256": "6f8bda4455ec4ad5bedeb23510b76bbf99c736ac4c419183a8dbe049e6a5c319"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/argv.log",
+      "size": 3236,
+      "sha256": "88d04eea469bb4da8159bdcf5b99aafb54505434bd2f02ede0dddac6ed2842dc"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/argv.log.jsonl",
+      "size": 3874,
+      "sha256": "6e8b9fc123f0f3c816df2e94ce74e7ee1db41998059903c1bb79738c4070fe9a"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/harness-output.log",
+      "size": 1783,
+      "sha256": "878068cc1dcc3eb2361c793912a465863120dae2ffcee1e9f72f4dacecc0abaf"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/state.json",
+      "size": 140,
+      "sha256": "9c7a6bae085cbfe127b7c1a07a3802033bcfa53d89097f2a5db2dac12c55dea7"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/results.json",
+      "size": 263,
+      "sha256": "059e641bbdf63f23288fde0c31e3301f30692fb7f0fd5e4cfce0172b4fdbf4cf"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/results.md",
+      "size": 366,
+      "sha256": "8c5ef01640bc253b1a7dc4f268f45a1ff4419f7f136ffe5c1520cdf295df546c"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/argv.log",
+      "size": 3104,
+      "sha256": "fecb57b3a1ffb075204f4f641e9151bf79a6240bef513b62d42d3843efbaee9b"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/argv.log.jsonl",
+      "size": 3642,
+      "sha256": "b4c4bfa3117aaba23c0bbe9f83ab9776af7d95f92dee49401ef0fb8aaf89e3d5"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/harness-output.log",
+      "size": 1588,
+      "sha256": "0076ef3aa0ed7ec8585fabd472a34ceb2ad9e2ca2eb0984886e13bb49fdc0d78"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/state.json",
+      "size": 140,
+      "sha256": "67f425d6452fb83ae9e3c042e4f6775b6e117979367798eca57f0fafe9702cca"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/results.json",
+      "size": 256,
+      "sha256": "de0556eefd2d751d5a25f176ba75a419403173ffdf51f657990566b989358156"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/results.md",
+      "size": 359,
+      "sha256": "056bbfe45abde3935190720b89b82e05cce78ccb3384faecbb37960bdf52cf25"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/argv.log",
+      "size": 3153,
+      "sha256": "8ba989f2ca1d5a60b96ccb9d7de63b72d58a326f8ca388f335efbeea772197c0"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/argv.log.jsonl",
+      "size": 3709,
+      "sha256": "d439b0e05dd66d4947780ac1b2d5b12658a23d7528ba00b3b379fd07c9550a40"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/harness-output.log",
+      "size": 4322,
+      "sha256": "1a8a11ee74803ead330059743d3013a5734247077801bfb06dd62f72e4c64134"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/state.json",
+      "size": 140,
+      "sha256": "af0d7e3c7bf2ac9cc05c11f493badf20590182ef95658988c94ccf090944e3b4"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/results.json",
+      "size": 257,
+      "sha256": "0ba65ec9831d53bfae8003c3f2546ecf6608351e86cff2b7d652458eeb43be57"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/results.md",
+      "size": 360,
+      "sha256": "afedf19a555f463eaeccbccd0418f86bd92cb94eeb5f4a394da08a907e5c72eb"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/argv.log",
+      "size": 3080,
+      "sha256": "b18413fa4e3e39001d63178093b0093caf55b0ad09cd44263c421015203bd300"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/argv.log.jsonl",
+      "size": 3618,
+      "sha256": "1bf7fdecc342257de9fdbbd0edbfb0c76e7d15647b9a161f0d050d1d880ef30a"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/harness-output.log",
+      "size": 1510,
+      "sha256": "7e7e1e316dcb7f56d5e2e17e49dba0aab4442281ccd4eb9ee913db584e203779"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/state.json",
+      "size": 140,
+      "sha256": "67f425d6452fb83ae9e3c042e4f6775b6e117979367798eca57f0fafe9702cca"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/results.json",
+      "size": 256,
+      "sha256": "61d6e23c78ab7f3dcb9f35138479307843b4f7c956697cacdf9c56be0031232d"
+    },
+    {
+      "path": "platform/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/results.md",
+      "size": 359,
+      "sha256": "aa14960ccb6d7590c918e8d35bcbd6337976a593b59dfe5e3ac6ba2407ac41b3"
+    },
+    {
+      "path": "platform/wrapper-contract/EMPTY_EXIT_ZERO/EMPTY_EXIT_ZERO/argv.log",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "platform/wrapper-contract/EMPTY_EXIT_ZERO/EMPTY_EXIT_ZERO/argv.log.jsonl",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "platform/wrapper-contract/EMPTY_EXIT_ZERO/EMPTY_EXIT_ZERO/state.json",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "platform/wrapper-contract/EMPTY_EXIT_ZERO/results.json",
+      "size": 202,
+      "sha256": "379996d7b0441d8844eacb4a5655e57cf8a53b4d3d3bb0c416c8ab4ba6c7c618"
+    },
+    {
+      "path": "platform/wrapper-contract/EMPTY_EXIT_ZERO/results.md",
+      "size": 301,
+      "sha256": "02c8729619dcaef2f9e933816f99d4e5fa0931a6c2b3a57561178b84a4e229f8"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_ABSENT_BODY/results.json",
+      "size": 228,
+      "sha256": "ba43474cce317c35dc5a13413f2124393b060ccf433840c784b761a28f76737c"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_ABSENT_BODY/results.md",
+      "size": 327,
+      "sha256": "f93ca52889635298c41c510f0d1a66b7e0d9f67f8b027d24c6a7316bc2a3ee45"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/FGS_DUMPSYS_EXIT_NONZERO/argv.log",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/FGS_DUMPSYS_EXIT_NONZERO/argv.log.jsonl",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/results.json",
+      "size": 250,
+      "sha256": "e48f4b730425c05ef946e700b9ee8a043507e7d35ce71011039518d614a42713"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/results.md",
+      "size": 349,
+      "sha256": "8b8ab1f6120e76690abfbdb91b1fa884232dc988c2fda6ad4f61f3179ee5f72e"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/FGS_DUMPSYS_HEADERONLY_TRUNCATED/argv.log",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/FGS_DUMPSYS_HEADERONLY_TRUNCATED/argv.log.jsonl",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/results.json",
+      "size": 271,
+      "sha256": "20054ee2cb5bdb858163fe87d37cc79ef168d652119ac5dff4c7d39ebf32b58d"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/results.md",
+      "size": 370,
+      "sha256": "403c4b76385501cb326fd00622c05d2811dc74000f587a81f273605beb8efac0"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/FGS_DUMPSYS_INCOMPLETE/argv.log",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/FGS_DUMPSYS_INCOMPLETE/argv.log.jsonl",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/results.json",
+      "size": 246,
+      "sha256": "6b699ff7dcdaf3abae1afa3709efaf752f423b9e1a52c8383a65105bbc7726bc"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/results.md",
+      "size": 345,
+      "sha256": "d33cd6828af76a8caae0128cc3386008cc3e3f85fde3a73403cb9951fe1170b6"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/FGS_DUMPSYS_MALFORMED_EMPTY/argv.log",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/FGS_DUMPSYS_MALFORMED_EMPTY/argv.log.jsonl",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/results.json",
+      "size": 255,
+      "sha256": "8b2eac02b21abb9342b78f64ac193247f7bde74fc53f16f2482961ecfc9d06a2"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/results.md",
+      "size": 354,
+      "sha256": "ab0507c0ba6a9c928e21ac0f1af1b634272fce28ef802c967d1081af35dd3226"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/FGS_DUMPSYS_MALFORMED_PAYLOAD/argv.log",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/FGS_DUMPSYS_MALFORMED_PAYLOAD/argv.log.jsonl",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/results.json",
+      "size": 254,
+      "sha256": "9a51c3d850c33be5103cf99886e762330317dcd2df1bc0345058f92a2e3ff1c0"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/results.md",
+      "size": 353,
+      "sha256": "56fc33783424d0ea421431d77cbf8483a1e601f997e7722fc44570cced2a942d"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_OFFLINE/FGS_DUMPSYS_OFFLINE/argv.log",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_OFFLINE/FGS_DUMPSYS_OFFLINE/argv.log.jsonl",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_OFFLINE/results.json",
+      "size": 246,
+      "sha256": "e40c795065d2bc35271a9c87a44bbac0ac0f1510205e2c81ccfeee980e4c2d95"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_OFFLINE/results.md",
+      "size": 345,
+      "sha256": "b487be440082cf975b76845a6ea1e68c827b3fbe761c51516180ff72359df34a"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_TIMEOUT/FGS_DUMPSYS_TIMEOUT/argv.log",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_TIMEOUT/FGS_DUMPSYS_TIMEOUT/argv.log.jsonl",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_TIMEOUT/results.json",
+      "size": 238,
+      "sha256": "20810f877bec21ba92b6407366a0fdc67be162967eec2d492d80e0831affce84"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_DUMPSYS_TIMEOUT/results.md",
+      "size": 337,
+      "sha256": "f0d49bf84b29d06aa76ae4772e024b7ea1e485434af26fd1fc1e12a66d8039d2"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_FOREGROUND_FACTS_HEADERLESS/results.json",
+      "size": 244,
+      "sha256": "79a2968ed67fb41e30846ced4c33115eece5befac88b0b61693b019f22621cdf"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_FOREGROUND_FACTS_HEADERLESS/results.md",
+      "size": 343,
+      "sha256": "d9595e693175d46fbeb52d9bd170d61b647714fa92e13d8ebf6d8f044c8635de"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_FOREGROUND_FACTS_NON_FOREGROUND/results.json",
+      "size": 269,
+      "sha256": "8303401a1a35e0ecdcd6f74e8e6a45c0b20c0ad84f29d9e8dd317c86d6a2e83f"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_FOREGROUND_FACTS_NON_FOREGROUND/results.md",
+      "size": 368,
+      "sha256": "dd92f6ff6ca53f3170aecda948347c6ceafde6f37a03320ee7f6cd12185fa2de"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_FOREGROUND_FACTS_PRESENT/results.json",
+      "size": 261,
+      "sha256": "e253472ceadd15d95c3f2cc24412c2bd83ece163bb13f221ef34b235dcf85588"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_FOREGROUND_FACTS_PRESENT/results.md",
+      "size": 360,
+      "sha256": "84420cd0ce9f18d5ff0e995dd198cf2d092f33404213ac1245b12a5446cc4bf5"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_FOREGROUND_FACTS_WRONG_TYPE/results.json",
+      "size": 247,
+      "sha256": "183ef445825230d1b769c3f93fe2245261dff27da90ecf62374e842d900deccf"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_FOREGROUND_FACTS_WRONG_TYPE/results.md",
+      "size": 346,
+      "sha256": "1ffe63e5fbcdcb346cf798b2370d4dfb425825b0713add7870dd9c5cbfedfe42"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_PRESENT_BODY/results.json",
+      "size": 230,
+      "sha256": "3c720ad7f2cfb86bf78aad44901e2bf22e9e3103d37260133abed0f1b1ea5139"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_PRESENT_BODY/results.md",
+      "size": 329,
+      "sha256": "07d83db148ab5887731b916f660b4ef3ab5582f1af4c1700dd236b3b0ee71c52"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_UNRELATED_PROCESSRECORD/results.json",
+      "size": 254,
+      "sha256": "2c136ea0782c3bbb865f201748555d7d223bf066e31dddb003a7413779c9ed29"
+    },
+    {
+      "path": "platform/wrapper-contract/FGS_UNRELATED_PROCESSRECORD/results.md",
+      "size": 353,
+      "sha256": "bc9ea8e586c5900e7936d4eea9a942ec67b27b934751d4b0873638174cef1ab6"
+    },
+    {
+      "path": "platform/wrapper-contract/HAPPY/HAPPY/argv.log",
+      "size": 2637,
+      "sha256": "2a5895b812633624ef518f16cd3d6a807511308d59004ece84bbd81ed2497161"
+    },
+    {
+      "path": "platform/wrapper-contract/HAPPY/HAPPY/argv.log.jsonl",
+      "size": 3127,
+      "sha256": "b4252a95f41d98e335d29d9fd40d495e5c725f8955cbf39ba752fdcfff353994"
+    },
+    {
+      "path": "platform/wrapper-contract/HAPPY/HAPPY/harness-output.log",
+      "size": 4614,
+      "sha256": "0a79edc19900129fbb090f4723639a63c93e5196dc389983155c40395f065046"
+    },
+    {
+      "path": "platform/wrapper-contract/HAPPY/HAPPY/state.json",
+      "size": 140,
+      "sha256": "af0d7e3c7bf2ac9cc05c11f493badf20590182ef95658988c94ccf090944e3b4"
+    },
+    {
+      "path": "platform/wrapper-contract/HAPPY/results.json",
+      "size": 222,
+      "sha256": "8401ecaf523117b392c784ed7f311d2ec852698048e130e37aca4901888184f9"
+    },
+    {
+      "path": "platform/wrapper-contract/HAPPY/results.md",
+      "size": 325,
+      "sha256": "688c76f497ce61d486ad287dd037968e0340b1746282f7a499c212229368048f"
+    },
+    {
+      "path": "platform/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/argv.log",
+      "size": 58,
+      "sha256": "aba13ee582d7b2bb7c7b60c3ba3d47974d4e39aeed2ca548a2b3b1eb2a4a498b"
+    },
+    {
+      "path": "platform/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/argv.log.jsonl",
+      "size": 70,
+      "sha256": "866ca2fc6baf7668b57a7f56055126fdda6d46ceda6c79a3d55d41c71375a012"
+    },
+    {
+      "path": "platform/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/state.json",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "platform/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/state.json.result.json",
+      "size": 430,
+      "sha256": "307237cef32d9905f9ba334962e0efc08e8f00170a2961f910c58a6c580a44a2"
+    },
+    {
+      "path": "platform/wrapper-contract/INHERITED_PIPE/results.json",
+      "size": 240,
+      "sha256": "209ecdbb03740c1ee0d32da00bdcaff42cec26cf5a957e315697f9a8debd8f2b"
+    },
+    {
+      "path": "platform/wrapper-contract/INHERITED_PIPE/results.md",
+      "size": 343,
+      "sha256": "291043c62ae4e69a6313c7a9b8b2a1555eab756380e400e7c02df1e45da51b78"
+    },
+    {
+      "path": "platform/wrapper-contract/INSTALL_SERIAL/INSTALL_SERIAL/argv.log",
+      "size": 61,
+      "sha256": "15ed8b398c891a0378c8296787b9dee7f43d985175157bbfb4f380b3ea98cf9e"
+    },
+    {
+      "path": "platform/wrapper-contract/INSTALL_SERIAL/INSTALL_SERIAL/argv.log.jsonl",
+      "size": 74,
+      "sha256": "fe54bcd23d2a9dbb8885ff1147f5ac8088de83ceaa22cf8517525d531eae6046"
+    },
+    {
+      "path": "platform/wrapper-contract/INSTALL_SERIAL/results.json",
+      "size": 241,
+      "sha256": "c89e7badc4130842a50a65c5f4e149eee2327ab4e80a752f5c493098e9d7effc"
+    },
+    {
+      "path": "platform/wrapper-contract/INSTALL_SERIAL/results.md",
+      "size": 340,
+      "sha256": "b8f47f92396b5ee519997284a2ea054f9333adce9f2fee15ac2cd3a0e8f9a66e"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_DELAYED/LOGCAT_DELAYED/argv.log",
+      "size": 164,
+      "sha256": "ea64033e424b979f7ea5ee3d065274febbcfa6a20ce4ed3f61999bfdcea0112d"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_DELAYED/LOGCAT_DELAYED/argv.log.jsonl",
+      "size": 206,
+      "sha256": "4b585e15cfc44e0e246c29edd34a3c70ec9c724353876e29e1633ca673b1be34"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_DELAYED/LOGCAT_DELAYED/state.json",
+      "size": 139,
+      "sha256": "ad1aa75338fc8b08cbf124db1a034149b3ea47e360f0ef53feca1da2311ea057"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_DELAYED/results.json",
+      "size": 224,
+      "sha256": "a0ff2523b301f7ee9f3e56dfdd0979ad3412912910c8e4d89008750846e6f24f"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_DELAYED/results.md",
+      "size": 323,
+      "sha256": "15087936ea1d2c6354971825e4b3f61c45eefa9bfb741a203a824922b08c38e5"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_EMPTY/LOGCAT_EMPTY/argv.log",
+      "size": 111,
+      "sha256": "38a93f886136b564ce36ed7494f4a4c6c9f2b9688bb7bb71478d0a9ddbb4c1ad"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_EMPTY/LOGCAT_EMPTY/argv.log.jsonl",
+      "size": 139,
+      "sha256": "2b700572a04c6452ed606e8e7d832d26578a52f2273014b4d2606dffc983a6c2"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_EMPTY/LOGCAT_EMPTY/state.json",
+      "size": 139,
+      "sha256": "17ce742f03261d4aae715a9014207114a96fe0298660216140f9bba9fea2c617"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_EMPTY/results.json",
+      "size": 213,
+      "sha256": "052f1a3b0cb64408f55d9f13e2ac50e7ade87eae2d00b8d1b31e44a4d50f7658"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_EMPTY/results.md",
+      "size": 312,
+      "sha256": "d02daee5704b7ea1d8c516a34eb457d6e7d962327a7bafee20f60e5bd2bac807"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_TIMEOUT/LOGCAT_TIMEOUT/argv.log",
+      "size": 58,
+      "sha256": "41c2547a1ea4f775a93b1f068620b7498bac1eb0db6b3c72e9bf86eb71a60043"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_TIMEOUT/LOGCAT_TIMEOUT/argv.log.jsonl",
+      "size": 72,
+      "sha256": "0dcfd9bcdbbe5200862185ef266ca7fb28b09ce92f03f919f2f3a2e98ce22e26"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_TIMEOUT/LOGCAT_TIMEOUT/state.json",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_TIMEOUT/results.json",
+      "size": 199,
+      "sha256": "07445cb0d24a3a172d8df3752032598d6c5fb34e4ad374a365321046b7fa28a5"
+    },
+    {
+      "path": "platform/wrapper-contract/LOGCAT_TIMEOUT/results.md",
+      "size": 298,
+      "sha256": "6df051a153acb18baa957d854bbc9ac61d4fd8fd70e9326e2c9afad53607bf53"
+    },
+    {
+      "path": "platform/wrapper-contract/MALFORMED_PID/MALFORMED_PID/argv.log",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "platform/wrapper-contract/MALFORMED_PID/MALFORMED_PID/argv.log.jsonl",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "platform/wrapper-contract/MALFORMED_PID/MALFORMED_PID/state.json",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "platform/wrapper-contract/MALFORMED_PID/results.json",
+      "size": 200,
+      "sha256": "e1f88f31771c55d419c26f0c8ccc4ccd0a1724eba125eadb76ce90e7f843f1b5"
+    },
+    {
+      "path": "platform/wrapper-contract/MALFORMED_PID/results.md",
+      "size": 299,
+      "sha256": "0e66d4271bb89fb46ce7aef946c45d9bdfc15ccc956f949799ca90bcd97df5e8"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/argv.log",
+      "size": 14,
+      "sha256": "59ff887e478f2d6790ba1d10d81b942d084a33a1fe1a5468058ce76cb68fd5d7"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/argv.log.jsonl",
+      "size": 18,
+      "sha256": "d298f3af400e7dc151445f5dc0704922b30ad15639986e2d410c5bf4633e1e2a"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/harness-output.log",
+      "size": 698,
+      "sha256": "2d12f417690e2af32a6e6ec1f91bfd4cb9f7a5a40585ad12b26bbd30816cc734"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_AMBIGUOUS/results.json",
+      "size": 218,
+      "sha256": "2ff6910f83e2b1ff0926c2e189222c84b6c0ccbdcd3065e84b4a5b6e5f28fa89"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_AMBIGUOUS/results.md",
+      "size": 321,
+      "sha256": "1f24d6d3750a004a12f7ee0820935266c1752b6bf309e6c4fc279569230b9983"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/argv.log",
+      "size": 2681,
+      "sha256": "29ccfe178741c74c6b40c77768893aedda53d0635f9ee5c3d5fd7f0c5ea1e6b4"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/argv.log.jsonl",
+      "size": 3175,
+      "sha256": "3bdc2719c2c5f159a35042d0548bdc0adbebc530f4393e700a1e25b4ec4bbac6"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/harness-output.log",
+      "size": 4632,
+      "sha256": "dc10eb74515ccdfeddd9f11b12105867af4bc5cbca14c3ed1ab5d42e457ff7be"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/state.json",
+      "size": 140,
+      "sha256": "af0d7e3c7bf2ac9cc05c11f493badf20590182ef95658988c94ccf090944e3b4"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_SELECTED/results.json",
+      "size": 232,
+      "sha256": "0e0fc908d5dfde97fa66d64362c1e8cbc9149652def4dc47df1f981836c7f95d"
+    },
+    {
+      "path": "platform/wrapper-contract/MULTI_SELECTED/results.md",
+      "size": 335,
+      "sha256": "6c4aac9d91b023a3c8742fcc0e9ed132a31477457ff7ef7ebdca6e43ed78b891"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_FOUND/PID_FOUND/argv.log",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_FOUND/PID_FOUND/argv.log.jsonl",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_FOUND/PID_FOUND/state.json",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_FOUND/results.json",
+      "size": 199,
+      "sha256": "e103aae283b3fd8e7ca19902842cc7b03347f1f59976889f2693bb7e0c7c5405"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_FOUND/results.md",
+      "size": 298,
+      "sha256": "48fa3d34d79134dce49696748f3ec591ac18f9ac8a9bf2486baa7f3147ff9b05"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_NOT_FOUND/PID_NOT_FOUND/argv.log",
+      "size": 114,
+      "sha256": "bc170543a2bc30435bf373df2e6043025f1b952527d5c42c5422e8fb3095429d"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_NOT_FOUND/PID_NOT_FOUND/argv.log.jsonl",
+      "size": 142,
+      "sha256": "34785ced96f4fe31c346f5b8b114e7fa4c9cc24b20d8769f371bae47c277830f"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_NOT_FOUND/results.json",
+      "size": 230,
+      "sha256": "eb1a647f4bb8925e9e5296f4b3d9da50cd873cec8629c4923d91e5a044cc7595"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_NOT_FOUND/results.md",
+      "size": 329,
+      "sha256": "c7124fa49a78185700ef322fecd5de50eeb2b160428cc6fadeda13f5c63c58d3"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_STDERR/PID_STDERR/argv.log",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_STDERR/PID_STDERR/argv.log.jsonl",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_STDERR/PID_STDERR/state.json",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_STDERR/results.json",
+      "size": 222,
+      "sha256": "c5bab5888f5be7f41553d9ee3e95b96f59dba391d5df100e9c6bb2bce6d93825"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_STDERR/results.md",
+      "size": 321,
+      "sha256": "1337cdfabba5a9b77c6889a754cc660520a36d7d9917dc609c90da94641cd744"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_TIMEOUT/PID_TIMEOUT/argv.log",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_TIMEOUT/PID_TIMEOUT/argv.log.jsonl",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_TIMEOUT/PID_TIMEOUT/state.json",
+      "size": 174,
+      "sha256": "728e773ce200b3aa17fedf12eabdaf90ab05173b0d5d6522b68bfe999f62fb84"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_TIMEOUT/results.json",
+      "size": 220,
+      "sha256": "224acd58797c36866598d6a5ac8f86c2ea14f78b6c876ac906d4c2318c93c3eb"
+    },
+    {
+      "path": "platform/wrapper-contract/PID_TIMEOUT/results.md",
+      "size": 319,
+      "sha256": "8d01747d9d31c041ed72b5c44f17f9a47039fe39a6c3764a90351b83160e54cb"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/argv.log",
+      "size": 2604,
+      "sha256": "c222109682537d93848a63f3b02b1abdceff4983b8cad91dfb491df6289e9f80"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/argv.log.jsonl",
+      "size": 3078,
+      "sha256": "9ee1859a2b824c2cb1f930e2e9d063a7e4e7677675b77611a2e79a75d71c98e8"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/harness-output.log",
+      "size": 4785,
+      "sha256": "fd5d32cf6d0e5333339ad7b72701f1e18da1b64039d93ce4eca63fe7b67810b6"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/state.json",
+      "size": 137,
+      "sha256": "75f3bce12d04def36464c893007674430ebaa7c3f3ef11ed16b4487504814d9a"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_FAILURE/results.json",
+      "size": 221,
+      "sha256": "b66f5000eae9c9878bf6ba8ce2e8b79ae76248769a65178f619c700f2a11693b"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_FAILURE/results.md",
+      "size": 324,
+      "sha256": "41d80a550bc99df713234c4eb3411b07c776ef5786a83d33d1bf806e8c668a5b"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/argv.log",
+      "size": 2670,
+      "sha256": "ba2c9d05e6e5ec775b9bc6b19cf74feeae452e52c34149744bb0b9210c09afb1"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/argv.log.jsonl",
+      "size": 3160,
+      "sha256": "b4a7e178e7b60de27ee557c94ee45d1aa1cf60d9fe0f9e2c12df5b0646bd3c7e"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/harness-output.log",
+      "size": 4833,
+      "sha256": "436e62b0b955fbceb4cdec80c3095a89473907f00171504fc7449828fd9d274d"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/state.json",
+      "size": 137,
+      "sha256": "aa0c6a49991e5a81791b03e4deb5d57fbc53211068774e6fcd2a329752e6a79d"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_MISMATCH/results.json",
+      "size": 235,
+      "sha256": "7e4eda478e1062a9eeb4be6f63eb81987bff6db0278972a7d1c0562b24a1efd5"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_MISMATCH/results.md",
+      "size": 338,
+      "sha256": "4719d6511e360b54760d9cfa37c743cbfb722bcad8b3919adcb7e19c0d87b0ff"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ONE/RESTORE_ONE/argv.log",
+      "size": 2461,
+      "sha256": "2a4796cde91820a6b6616f8d9926e9cfbc358d0561049b162abb57d4ad065500"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ONE/RESTORE_ONE/argv.log.jsonl",
+      "size": 2901,
+      "sha256": "7b317c240f0942e535b31a82c827020886edd9a7f4154d7f6d89158d0c629621"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ONE/RESTORE_ONE/harness-output.log",
+      "size": 4553,
+      "sha256": "b8a43fbd55ac0cc09235e7cb6e47a670c76e74187f0421ce769db79eb08c6f2b"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ONE/RESTORE_ONE/state.json",
+      "size": 137,
+      "sha256": "41ff9b9c51689f94753053b418949096ebefa789dc96f0e351b0b7e181ca3d2d"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ONE/results.json",
+      "size": 220,
+      "sha256": "26ac2e96709a9bd4738eba74d8f143e0ad50953ace27e90ae3f2d9f05db11dac"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ONE/results.md",
+      "size": 323,
+      "sha256": "aeb90edc5559bb7159ee52495593ab09ae98b6b4b67d0077d06a605345162b5a"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/argv.log",
+      "size": 2657,
+      "sha256": "89a9686485ba4cd49b0261aaab055929768818679fa28d35f67a89733c27a0c9"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/argv.log.jsonl",
+      "size": 3149,
+      "sha256": "a23cd84e28298be3e29e92f64f0a1a2377e7b3a8659cf89f393b1bdd9559d6d3"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/harness-output.log",
+      "size": 4625,
+      "sha256": "f9d6128e9be8525733fc1406f97f60f40f0af6408628c8145d5a40d371302905"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/state.json",
+      "size": 137,
+      "sha256": "7e4a976d0b11f23212b0266e995145744e22c9c98f9d2c111388f4ff41f9a8ad"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ZERO/results.json",
+      "size": 223,
+      "sha256": "15fc346aa2e945af6ea47ce391ac02caf5d96132215b20b8c2a0a507b2c85df6"
+    },
+    {
+      "path": "platform/wrapper-contract/RESTORE_ZERO/results.md",
+      "size": 326,
+      "sha256": "16a6995a65eb2c637b9f5588d79997bdaf02fa4ff2c3bdb1815908b4d9ee7e58"
+    },
+    {
+      "path": "platform/wrapper-contract/results.json",
+      "size": 12083,
+      "sha256": "f2b731d7df99e9b1f4f12f387b300c24faa081a46a177c6a3c16cb4cfd03da33"
+    },
+    {
+      "path": "platform/wrapper-contract/SETUP_WRITE_ERROR/results.json",
+      "size": 245,
+      "sha256": "8f6dc1f19179e721b1b35f03ebecfe0fa3cf8c90448193b9d442da0e0b4566d6"
+    },
+    {
+      "path": "platform/wrapper-contract/SETUP_WRITE_ERROR/results.md",
+      "size": 348,
+      "sha256": "ef6ba09ca6c9fdbca4d8bcc4e448f83c4e900d2451a125800adaa9476b2f6d60"
+    },
+    {
+      "path": "platform/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/argv.log",
+      "size": 380,
+      "sha256": "5da35a1cb5aa0eb42e1a671fdbca51108a08eecc2c14bfb0bb21ca9f72a3a0b7"
+    },
+    {
+      "path": "platform/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/argv.log.jsonl",
+      "size": 476,
+      "sha256": "d535a3bf513e4a65698ce219ac8e6d510c8927706581447f7faebee65ccec73b"
+    },
+    {
+      "path": "platform/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/harness-output.log",
+      "size": 935,
+      "sha256": "892ecad5e40034adff70f0c200569a1bdd4fd0766ada13340d128da8226f93e9"
+    },
+    {
+      "path": "platform/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/state.json",
+      "size": 140,
+      "sha256": "78260dbc90ea5d3dc027c08a4290a7cf52c19eb43e37981efbdf11976686aa8b"
+    },
+    {
+      "path": "platform/wrapper-contract/SMOKE/results.json",
+      "size": 214,
+      "sha256": "3f3bb797ddd676d113e7f3c8cc675363067328f7a5f5fb8e2ef3749c64753242"
+    },
+    {
+      "path": "platform/wrapper-contract/SMOKE/results.md",
+      "size": 317,
+      "sha256": "2162a23670b5590c019d6b82715d99c2cbe1c9204533adaea9fefcc899fd0d4f"
+    },
+    {
+      "path": "platform/wrapper-contract/SMOKE/SMOKE/argv.log",
+      "size": 264,
+      "sha256": "43d95d6d2cc3bd19270a1886a7a9edf685cb30657cdc614b0503e8f98c062c7f"
+    },
+    {
+      "path": "platform/wrapper-contract/SMOKE/SMOKE/argv.log.jsonl",
+      "size": 322,
+      "sha256": "23437564da0bbd87dc58e1cb8c05edef8f9bf483fffe29d7d7f770a55bbf6331"
+    },
+    {
+      "path": "platform/wrapper-contract/SMOKE/SMOKE/state.json",
+      "size": 139,
+      "sha256": "1623121f7bd00c7315e04b1d2819c6cbea36d9c29397e2b263f6e443457f1ed9"
+    },
+    {
+      "path": "platform/wrapper-contract/UNEXPECTED_EXIT/results.json",
+      "size": 209,
+      "sha256": "f44d0987905fa70753cf27fb797c65fbb375bf0d55f4fe323a17c9841f460631"
+    },
+    {
+      "path": "platform/wrapper-contract/UNEXPECTED_EXIT/results.md",
+      "size": 308,
+      "sha256": "c13f60a4b8a62300bb63b025b6aae39680d51135a97bce1f3d7e68a3ec4a6fa9"
+    },
+    {
+      "path": "platform/wrapper-contract/UNEXPECTED_EXIT/UNEXPECTED_EXIT/argv.log",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "platform/wrapper-contract/UNEXPECTED_EXIT/UNEXPECTED_EXIT/argv.log.jsonl",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "platform/wrapper-contract/UNEXPECTED_EXIT/UNEXPECTED_EXIT/state.json",
+      "size": 174,
+      "sha256": "728e773ce200b3aa17fedf12eabdaf90ab05173b0d5d6522b68bfe999f62fb84"
+    },
+    {
+      "path": "platform/wrapper-contracts.log",
+      "size": 2650,
+      "sha256": "0a4108474882339fdb9dd8a0604f3f5af80f416eb8afbb6a6f9e3a67a359c23d"
+    },
+    {
+      "path": "preflight-report.md",
+      "size": 10875,
+      "sha256": "1b9733903bfc7851bc74f5f425cd4e7eebab160fb3c8f1f9cb5d5ed02e986b71"
+    },
+    {
+      "path": "r8-runtime-status.md",
+      "size": 2897,
+      "sha256": "29c9641342d493a0ab4ce8b85bee6bdc3af501177fd62cfbb2a00bd8bf4e6b62"
+    },
+    {
+      "path": "recovery/DRIVER_ACCEPTED/after-action.xml",
+      "size": 11525,
+      "sha256": "9c1626344ddf4f654006cb2d58d522fbd8f3569d858a3fd2843db3e09eaeb84c"
+    },
+    {
+      "path": "recovery/DRIVER_ACCEPTED/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_ACCEPTED/after-home.xml",
+      "size": 12202,
+      "sha256": "cb77a3327fd5bc4443b38ded473000b8f4bf6b852fbdb9f6b7c7fade53387fba"
+    },
+    {
+      "path": "recovery/DRIVER_ACCEPTED/before-action.xml",
+      "size": 11525,
+      "sha256": "9c1626344ddf4f654006cb2d58d522fbd8f3569d858a3fd2843db3e09eaeb84c"
+    },
+    {
+      "path": "recovery/DRIVER_ACCEPTED/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_ACCEPTED/before-home.xml",
+      "size": 12202,
+      "sha256": "cb77a3327fd5bc4443b38ded473000b8f4bf6b852fbdb9f6b7c7fade53387fba"
+    },
+    {
+      "path": "recovery/DRIVER_ACCEPTED/before.json",
+      "size": 7828,
+      "sha256": "0350cfd3b913c74c033e64c4881c9f29b5b1fa10469fb969afbef8ec5c2fe9d2"
+    },
+    {
+      "path": "recovery/DRIVER_ACCEPTED/proof.json",
+      "size": 26805,
+      "sha256": "c0d393e7433ff085b59d006286c9e91f40a399d897c290c49759f9d5c97163f5"
+    },
+    {
+      "path": "recovery/DRIVER_CANONICAL_CHANGE/after-action.xml",
+      "size": 11525,
+      "sha256": "8fba91d9e5eb06cbbb415bf8256799f398ebc9b50a53c8372a223d1e329acf30"
+    },
+    {
+      "path": "recovery/DRIVER_CANONICAL_CHANGE/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_CANONICAL_CHANGE/after-home.xml",
+      "size": 12202,
+      "sha256": "717c1dd528395d6d45de6eefaf9fb847aae760667bb15bb87780de50c0cf89ce"
+    },
+    {
+      "path": "recovery/DRIVER_CANONICAL_CHANGE/before-action.xml",
+      "size": 11525,
+      "sha256": "ab5e2a09d97ed327531c89d931c30fe1c2cc528ccb5b55cad95c1d9e568c52e2"
+    },
+    {
+      "path": "recovery/DRIVER_CANONICAL_CHANGE/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_CANONICAL_CHANGE/before-home.xml",
+      "size": 12202,
+      "sha256": "08c285139cfba16878656196cd1e1cd1c883916593e2f62a9e11264cf1528bba"
+    },
+    {
+      "path": "recovery/DRIVER_CANONICAL_CHANGE/before.json",
+      "size": 7842,
+      "sha256": "ce663bda7f3045e570d0c8828bfa7f1c00fc2bbc2dd1edeece10b2bc4e245c58"
+    },
+    {
+      "path": "recovery/DRIVER_CANONICAL_CHANGE/proof.json",
+      "size": 26849,
+      "sha256": "2b7793defabb97cf910d29e8058d877aa1d49217936cae0e8efec25f029d9a40"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY/after-action.xml",
+      "size": 11525,
+      "sha256": "a7635dcdfc8706341069568e20f013b70dc55280f0ed574700fc8ffcbc834e63"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY/after-home.xml",
+      "size": 12202,
+      "sha256": "c07f3de772274b102f10ac36619a237d380a1c2eef7f7a14bab332eacd0833e6"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY/before-action.xml",
+      "size": 11525,
+      "sha256": "ab58d3e2c1d4292ef8d76b7ff460d87120e574d22ffef8b9ce63899492ed8c1d"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY/before-home.xml",
+      "size": 12202,
+      "sha256": "c07f3de772274b102f10ac36619a237d380a1c2eef7f7a14bab332eacd0833e6"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY/before.json",
+      "size": 7842,
+      "sha256": "45b7178891dd97fab628d02191e4a63ac7208b1f3b754499e344660337cbc5ab"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY/proof.json",
+      "size": 26721,
+      "sha256": "73f3a9ee110d7f1be08620373269d9408ee93dffac5b04e4f611336091dd05f2"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY-attempt1/after-action.xml",
+      "size": 11525,
+      "sha256": "78a74e4f36edc3e1b0557c63c46c49a541a7e4cac753f5437669a83837576c3e"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY-attempt1/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY-attempt1/after-home.xml",
+      "size": 12202,
+      "sha256": "6dc2b324cf7987d41383dfa6a4890f7c877ecb6f8450ddaf3f10322e96bbc90d"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY-attempt1/before-action.xml",
+      "size": 11525,
+      "sha256": "3cb482ddd66881a74843c6eb68da87639bf29e69d5c6d9b2fa4be4953599bdff"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY-attempt1/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY-attempt1/before-home.xml",
+      "size": 12202,
+      "sha256": "6dc2b324cf7987d41383dfa6a4890f7c877ecb6f8450ddaf3f10322e96bbc90d"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY-attempt1/before.json",
+      "size": 7828,
+      "sha256": "359f747b40a7e03679aff8b40c4e6f9e58504b60138f81e4c771cd1a1316983f"
+    },
+    {
+      "path": "recovery/DRIVER_CHANGED_IDENTITY-attempt1/proof.json",
+      "size": 26677,
+      "sha256": "062d3e423798a0a1b68795206a009cbba0678cbf80fc0247c89c1c52cac4988b"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS/after-action.xml",
+      "size": 9266,
+      "sha256": "befb0f381fbc33945869f225bc645994b11ce139fde3f00aa6adcb1745420823"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS/after-home.xml",
+      "size": 12199,
+      "sha256": "815277b42a38980817384430c59e56508ed13757e6f03a6e0bbe41dd9c9fb990"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS/before-action.xml",
+      "size": 9266,
+      "sha256": "befb0f381fbc33945869f225bc645994b11ce139fde3f00aa6adcb1745420823"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS/before-home.xml",
+      "size": 12199,
+      "sha256": "815277b42a38980817384430c59e56508ed13757e6f03a6e0bbe41dd9c9fb990"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS/before.json",
+      "size": 7497,
+      "sha256": "d183685e954021fea056ad70c36cee0b5a88e0a53f6a9bb93849c8d64e7c9ba3"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS/proof.json",
+      "size": 25921,
+      "sha256": "22a5664b19adb80d8e19a38c8030ee8dbf603b8b0870385f46760ca3693ddfbf"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS-attempt1/after-action.xml",
+      "size": 9266,
+      "sha256": "83a53dedd6586ceba68ce0cbf12979e9651d74ae94dd38a24e7ad76beb9bfb53"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS-attempt1/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS-attempt1/after-home.xml",
+      "size": 12199,
+      "sha256": "04a33c63527d6a9c93ce1b2840886d4a7907db86aeb3fb611b48be8cd4771600"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS-attempt1/before-action.xml",
+      "size": 9266,
+      "sha256": "83a53dedd6586ceba68ce0cbf12979e9651d74ae94dd38a24e7ad76beb9bfb53"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS-attempt1/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS-attempt1/before-home.xml",
+      "size": 12199,
+      "sha256": "04a33c63527d6a9c93ce1b2840886d4a7907db86aeb3fb611b48be8cd4771600"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS-attempt1/before.json",
+      "size": 7483,
+      "sha256": "25dce3187e453bf3695a1d68c392ce4954e6e8318683b24ea78e6577674d24a9"
+    },
+    {
+      "path": "recovery/DRIVER_IN_PROGRESS-attempt1/proof.json",
+      "size": 26103,
+      "sha256": "0c8379a1453aea3c2292b4daa66f29f9e4f0ef1f68aa59947a76cdbdf14df540"
+    },
+    {
+      "path": "recovery/DRIVER_MARKERLESS_ASSIGNMENT/after-action.xml",
+      "size": 11525,
+      "sha256": "306e3e7b6f9af18eba27bab984101080492f5b2886b5e1f93512c8f7728595ac"
+    },
+    {
+      "path": "recovery/DRIVER_MARKERLESS_ASSIGNMENT/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_MARKERLESS_ASSIGNMENT/after-home.xml",
+      "size": 12202,
+      "sha256": "50c1797ee1c008dfe254cd1b48c44dffa86de4b2adf9dff0155360937d372c62"
+    },
+    {
+      "path": "recovery/DRIVER_MARKERLESS_ASSIGNMENT/before-action.xml",
+      "size": 11525,
+      "sha256": "306e3e7b6f9af18eba27bab984101080492f5b2886b5e1f93512c8f7728595ac"
+    },
+    {
+      "path": "recovery/DRIVER_MARKERLESS_ASSIGNMENT/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_MARKERLESS_ASSIGNMENT/before-home.xml",
+      "size": 12202,
+      "sha256": "50c1797ee1c008dfe254cd1b48c44dffa86de4b2adf9dff0155360937d372c62"
+    },
+    {
+      "path": "recovery/DRIVER_MARKERLESS_ASSIGNMENT/before.json",
+      "size": 7828,
+      "sha256": "9a09fdfeda7d9d093c59b8966435965d1d79298b55e270d27c39ab8c8d90909a"
+    },
+    {
+      "path": "recovery/DRIVER_MARKERLESS_ASSIGNMENT/proof.json",
+      "size": 26651,
+      "sha256": "7c87384248c5a4b60dc9b75e229fbef4d3d63ddca3805538d4b3008d7ce2b1f3"
+    },
+    {
+      "path": "recovery/DRIVER_MISSING_MARKER/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_MISSING_MARKER/after-home.xml",
+      "size": 11847,
+      "sha256": "09bf9dd892e5c6262e3a24d2d24a5db9b9fc48141ec45acaa9d8a7a0a63746d7"
+    },
+    {
+      "path": "recovery/DRIVER_MISSING_MARKER/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_MISSING_MARKER/before-home.xml",
+      "size": 11847,
+      "sha256": "09bf9dd892e5c6262e3a24d2d24a5db9b9fc48141ec45acaa9d8a7a0a63746d7"
+    },
+    {
+      "path": "recovery/DRIVER_MISSING_MARKER/before.json",
+      "size": 4086,
+      "sha256": "ff52da4edde0b4c9973c6624d8676319f7f195943ab1109bb05abefdacc71657"
+    },
+    {
+      "path": "recovery/DRIVER_MISSING_MARKER/proof.json",
+      "size": 16923,
+      "sha256": "ecb8eedad48caddd294af5fe0811ba633de0ca4ab0af80e498b61abbc1453eff"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER/after-action.xml",
+      "size": 7078,
+      "sha256": "f48f7391dc33bafb31c12708833099a36157189cc122ba9aa251cf2335732910"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER/after-home.xml",
+      "size": 12195,
+      "sha256": "21978d6ba2791b555813275697e74cef547d848a067b97574f964c799a79ae1b"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER/before-action.xml",
+      "size": 7078,
+      "sha256": "f48f7391dc33bafb31c12708833099a36157189cc122ba9aa251cf2335732910"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER/before-home.xml",
+      "size": 12195,
+      "sha256": "21978d6ba2791b555813275697e74cef547d848a067b97574f964c799a79ae1b"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER/before.json",
+      "size": 5950,
+      "sha256": "79e1ac7004013ba88748fc2044a0e5d248bf05f2d404cc51f7630394f34b5f4d"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER/proof.json",
+      "size": 22863,
+      "sha256": "b3cfe906c0844cf4355fbb018b6ec46d6bd41ccbcbe73253f1411d6a58216c13"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER_UNAVAILABLE/after-action.xml",
+      "size": 6287,
+      "sha256": "1dc62f2e4feb1b29c4fa94148ee1a13a00d159dde51b54ee9f9d28491734f550"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER_UNAVAILABLE/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER_UNAVAILABLE/after-home.xml",
+      "size": 12195,
+      "sha256": "21978d6ba2791b555813275697e74cef547d848a067b97574f964c799a79ae1b"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER_UNAVAILABLE/before-action.xml",
+      "size": 6287,
+      "sha256": "1dc62f2e4feb1b29c4fa94148ee1a13a00d159dde51b54ee9f9d28491734f550"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER_UNAVAILABLE/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER_UNAVAILABLE/before-home.xml",
+      "size": 12195,
+      "sha256": "21978d6ba2791b555813275697e74cef547d848a067b97574f964c799a79ae1b"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER_UNAVAILABLE/before.json",
+      "size": 5844,
+      "sha256": "4240802848d8a5da50d9e99dacdca788a297397fe0d8e60289353562a44fdc61"
+    },
+    {
+      "path": "recovery/DRIVER_OFFER_UNAVAILABLE/proof.json",
+      "size": 22667,
+      "sha256": "d3b0c51d226a4577a74aa4104891274e137bcc4d90fd68a04a7cdbdaf6ff517f"
+    },
+    {
+      "path": "recovery/DRIVER_READY_TO_START/after-action.xml",
+      "size": 11522,
+      "sha256": "302839956728e61c903dadf9c914ad92be13844e3069e449e525c8950cbaed54"
+    },
+    {
+      "path": "recovery/DRIVER_READY_TO_START/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_READY_TO_START/after-home.xml",
+      "size": 12202,
+      "sha256": "507b62864084ba9a90b81bd41234694d1fbd34078b2266d109c7975edbafb77f"
+    },
+    {
+      "path": "recovery/DRIVER_READY_TO_START/before-action.xml",
+      "size": 11522,
+      "sha256": "302839956728e61c903dadf9c914ad92be13844e3069e449e525c8950cbaed54"
+    },
+    {
+      "path": "recovery/DRIVER_READY_TO_START/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_READY_TO_START/before-home.xml",
+      "size": 12202,
+      "sha256": "507b62864084ba9a90b81bd41234694d1fbd34078b2266d109c7975edbafb77f"
+    },
+    {
+      "path": "recovery/DRIVER_READY_TO_START/before.json",
+      "size": 7821,
+      "sha256": "20bba93f7b6bf449e46cba7e30d784ece286abb212f3b2c35e8347fac7149a98"
+    },
+    {
+      "path": "recovery/DRIVER_READY_TO_START/proof.json",
+      "size": 26983,
+      "sha256": "2000f48a74410bffdd64600a4adc39996a8f6e4b0ea3de71291f308a8ca22173"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED/after-action.xml",
+      "size": 11525,
+      "sha256": "edf1699aaf4c2d7e123582c47298fec22966a896b6dd79bf728e9cae15775842"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED/after-home.xml",
+      "size": 12202,
+      "sha256": "e9d52e3251d1f3560953a0c0e50a2fc3ad536e976004edb80e82364ab9a66ea7"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED/before-action.xml",
+      "size": 11525,
+      "sha256": "edf1699aaf4c2d7e123582c47298fec22966a896b6dd79bf728e9cae15775842"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED/before-home.xml",
+      "size": 12202,
+      "sha256": "e9d52e3251d1f3560953a0c0e50a2fc3ad536e976004edb80e82364ab9a66ea7"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED/before.json",
+      "size": 7842,
+      "sha256": "a0e08019b61232c33a1965dd49f6196146d2784c70424f8fd9936a5d60205ffc"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED/proof.json",
+      "size": 26420,
+      "sha256": "290049b06da215d1d6e4bb376e601843686d0ce956ba9fdec9e49b4dd2df13a5"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED-attempt1/after-action.xml",
+      "size": 11525,
+      "sha256": "8f7462f1dfa38c0c0839a985634c341afec6b5487a1f90dc5a14ed91271925f1"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED-attempt1/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED-attempt1/after-home.xml",
+      "size": 12202,
+      "sha256": "b7ce73db454515fd008d3faf6b610b6e7422b1f836867f6cc33da2455a4479e0"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED-attempt1/before-action.xml",
+      "size": 11525,
+      "sha256": "8f7462f1dfa38c0c0839a985634c341afec6b5487a1f90dc5a14ed91271925f1"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED-attempt1/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED-attempt1/before-home.xml",
+      "size": 12202,
+      "sha256": "b7ce73db454515fd008d3faf6b610b6e7422b1f836867f6cc33da2455a4479e0"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED-attempt1/before.json",
+      "size": 7842,
+      "sha256": "138b5c1b3e4a31fc28360e84f9403f9d883d1c4771c830f2bb2e9a51d4ace84a"
+    },
+    {
+      "path": "recovery/DRIVER_REFETCH_SKIPPED-attempt1/proof.json",
+      "size": 26404,
+      "sha256": "59a8fff42d291412b6d0b76f1000feeb35f5fc65b093b5108c3626900c3fc857"
+    },
+    {
+      "path": "recovery/DRIVER_SUPERSEDED/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_SUPERSEDED/after-home.xml",
+      "size": 11847,
+      "sha256": "09bf9dd892e5c6262e3a24d2d24a5db9b9fc48141ec45acaa9d8a7a0a63746d7"
+    },
+    {
+      "path": "recovery/DRIVER_SUPERSEDED/before-action.xml",
+      "size": 11525,
+      "sha256": "1638dca7e792c71119dcd1fc602438a911d2e4e81f3ee9ad38f9714ac4f14b0d"
+    },
+    {
+      "path": "recovery/DRIVER_SUPERSEDED/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_SUPERSEDED/before-home.xml",
+      "size": 12202,
+      "sha256": "3c5966a3532710fc42760abe1c665667155aec9882543470906a3414df3a5180"
+    },
+    {
+      "path": "recovery/DRIVER_SUPERSEDED/before.json",
+      "size": 7828,
+      "sha256": "c69593cd6cc349e531983674b43a8d35d98273551da7c7b21f420beaa55aec3d"
+    },
+    {
+      "path": "recovery/DRIVER_SUPERSEDED/proof.json",
+      "size": 21952,
+      "sha256": "26e61dbeacd2e60fd9c01d54c070827d6a5a0189353745f47f6e8d0d726c5471"
+    },
+    {
+      "path": "recovery/DRIVER_TERMINAL/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_TERMINAL/after-home.xml",
+      "size": 11847,
+      "sha256": "09bf9dd892e5c6262e3a24d2d24a5db9b9fc48141ec45acaa9d8a7a0a63746d7"
+    },
+    {
+      "path": "recovery/DRIVER_TERMINAL/before-action.xml",
+      "size": 11525,
+      "sha256": "56e4d754600357919fe070e164a74f999e4d701bed42f697e83b24ebd167e3be"
+    },
+    {
+      "path": "recovery/DRIVER_TERMINAL/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_TERMINAL/before-home.xml",
+      "size": 12202,
+      "sha256": "e04db6d674b6e5e9b48463ba1f5b5938fda948331e7e86abb1344b90bf93e300"
+    },
+    {
+      "path": "recovery/DRIVER_TERMINAL/before.json",
+      "size": 7842,
+      "sha256": "41a981907a7d09dee4d39fcfdb95a76fc68394a0eacd91dab874369fc5126204"
+    },
+    {
+      "path": "recovery/DRIVER_TERMINAL/proof.json",
+      "size": 21971,
+      "sha256": "2306ea2aa1c72a9ccd741f3d57b782d99c37b72411bc33b1bfa41789d41c6a74"
+    },
+    {
+      "path": "recovery/DRIVER_UNKNOWN_READ/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_UNKNOWN_READ/after-home.xml",
+      "size": 11569,
+      "sha256": "06441ae59e2b48eabcf8b6d9cb788be770c901ea05d569ada4f571948fc712eb"
+    },
+    {
+      "path": "recovery/DRIVER_UNKNOWN_READ/before-action.xml",
+      "size": 11525,
+      "sha256": "788f12ad9f7a77e07db5d4b34fc4f85bdfda1ea5de15a6ca4cc614a065901da9"
+    },
+    {
+      "path": "recovery/DRIVER_UNKNOWN_READ/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_UNKNOWN_READ/before-home.xml",
+      "size": 12202,
+      "sha256": "9df14b977c1cc1720b0a57e7ead356ac93615c6b05e505e9022184cf57aebb61"
+    },
+    {
+      "path": "recovery/DRIVER_UNKNOWN_READ/before.json",
+      "size": 7828,
+      "sha256": "1fc3b7942c805ad230cbbd3a15665510da87d665998dad4ebd4a4f7608085224"
+    },
+    {
+      "path": "recovery/DRIVER_UNKNOWN_READ/proof.json",
+      "size": 21384,
+      "sha256": "543b0e7ef27147edfac18aae482958da0f46fb06a478fa5c8cf0193684d19fb5"
+    },
+    {
+      "path": "recovery/DRIVER_WRONG_ROLE/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_WRONG_ROLE/after-home.xml",
+      "size": 10203,
+      "sha256": "d7e20184d6c56ef424b96ecc1b0e560ae98ca942f9af71473e4e0fafbf4a2b7a"
+    },
+    {
+      "path": "recovery/DRIVER_WRONG_ROLE/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery/DRIVER_WRONG_ROLE/before-home.xml",
+      "size": 10203,
+      "sha256": "d7e20184d6c56ef424b96ecc1b0e560ae98ca942f9af71473e4e0fafbf4a2b7a"
+    },
+    {
+      "path": "recovery/DRIVER_WRONG_ROLE/before.json",
+      "size": 3094,
+      "sha256": "d3e2af730e43f9180685d06e148a0f232a4982d93eec1e80367897a827bfb402"
+    },
+    {
+      "path": "recovery/DRIVER_WRONG_ROLE/proof.json",
+      "size": 15003,
+      "sha256": "b3a3ef79fd35c08ef4b1d6066a39e1a0d1d14dd5501e1880e0e4f5f6998202c1"
+    },
+    {
+      "path": "recovery-final/DRIVER_ACCEPTED/after-action.xml",
+      "size": 11525,
+      "sha256": "b68e7c95495ec8f14fca03317cfce4d4ef143ae4c873988284514a80ae49612e"
+    },
+    {
+      "path": "recovery-final/DRIVER_ACCEPTED/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_ACCEPTED/after-home.xml",
+      "size": 12202,
+      "sha256": "08007a38e996274268ba24299c8131d5a9879f1c3eac7938e1f7e58128350594"
+    },
+    {
+      "path": "recovery-final/DRIVER_ACCEPTED/before-action.xml",
+      "size": 11525,
+      "sha256": "b68e7c95495ec8f14fca03317cfce4d4ef143ae4c873988284514a80ae49612e"
+    },
+    {
+      "path": "recovery-final/DRIVER_ACCEPTED/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_ACCEPTED/before-home.xml",
+      "size": 12202,
+      "sha256": "08007a38e996274268ba24299c8131d5a9879f1c3eac7938e1f7e58128350594"
+    },
+    {
+      "path": "recovery-final/DRIVER_ACCEPTED/before.json",
+      "size": 7842,
+      "sha256": "faff2974ddb112e4cf73d1d9a15e7e19d9fa0854c1c6915047e79f7f21026db0"
+    },
+    {
+      "path": "recovery-final/DRIVER_ACCEPTED/proof.json",
+      "size": 26833,
+      "sha256": "b3c689cdf36947e9d230320b55943d76f748d6ad1cef88aa93b2799819cc81da"
+    },
+    {
+      "path": "recovery-final/DRIVER_CANONICAL_CHANGE/after-action.xml",
+      "size": 11525,
+      "sha256": "e99a5658d4404b960de0cce1c5dab1dfe257bffcefe6614f6210bba6a7b1bdad"
+    },
+    {
+      "path": "recovery-final/DRIVER_CANONICAL_CHANGE/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_CANONICAL_CHANGE/after-home.xml",
+      "size": 12202,
+      "sha256": "c86344389c0bc84f5f4dfaf3f815d5190fd450c46567983c5701a8a762e1060f"
+    },
+    {
+      "path": "recovery-final/DRIVER_CANONICAL_CHANGE/before-action.xml",
+      "size": 11525,
+      "sha256": "1fd34a62627b11c8fcf251bf0b4e762b3050bbcab26602b604a74f023e2bc4cb"
+    },
+    {
+      "path": "recovery-final/DRIVER_CANONICAL_CHANGE/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_CANONICAL_CHANGE/before-home.xml",
+      "size": 12202,
+      "sha256": "7c18b6a1af45a8ce4d59efa26a4519a409ecba14bddcd9df630d0d70c645fc5d"
+    },
+    {
+      "path": "recovery-final/DRIVER_CANONICAL_CHANGE/before.json",
+      "size": 7842,
+      "sha256": "f0b551a5da1d462270fec5ae1fc228f4b21fc3be069525551627d5ff637ed47c"
+    },
+    {
+      "path": "recovery-final/DRIVER_CANONICAL_CHANGE/proof.json",
+      "size": 26669,
+      "sha256": "192c28dff29706bb645f92244c21b8ef39623689aaeee48844a93f248069dd9c"
+    },
+    {
+      "path": "recovery-final/DRIVER_CHANGED_IDENTITY/after-action.xml",
+      "size": 11525,
+      "sha256": "3e8036dbec3250779f0f4d8fd951ebe87d78df8b2147435ed52773f3563cb4a5"
+    },
+    {
+      "path": "recovery-final/DRIVER_CHANGED_IDENTITY/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_CHANGED_IDENTITY/after-home.xml",
+      "size": 12202,
+      "sha256": "97716417d296558930554b9a6ce0d39c34d58272b55e9d3c249c64f33ea34092"
+    },
+    {
+      "path": "recovery-final/DRIVER_CHANGED_IDENTITY/before-action.xml",
+      "size": 11525,
+      "sha256": "17007d69c21b7f640401bd0e0ad123c5b5a9946e2a1dcc8ef5d6e56e8efde6d0"
+    },
+    {
+      "path": "recovery-final/DRIVER_CHANGED_IDENTITY/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_CHANGED_IDENTITY/before-home.xml",
+      "size": 12202,
+      "sha256": "97716417d296558930554b9a6ce0d39c34d58272b55e9d3c249c64f33ea34092"
+    },
+    {
+      "path": "recovery-final/DRIVER_CHANGED_IDENTITY/before.json",
+      "size": 7842,
+      "sha256": "e5ae5a42694b4c1dfae740fdc17c9fb5aa3dece3bf24d2c77283aa6b1e993e71"
+    },
+    {
+      "path": "recovery-final/DRIVER_CHANGED_IDENTITY/proof.json",
+      "size": 26901,
+      "sha256": "1715bc30d27422769f5614e4bdcba1c205e65504c0b41b11bfae9c4a3ba926f0"
+    },
+    {
+      "path": "recovery-final/DRIVER_IN_PROGRESS/after-action.xml",
+      "size": 9266,
+      "sha256": "92b2f527d5c2007189ef4ec9e6f2130da31f8372f56a2b0672ebb3236e20c232"
+    },
+    {
+      "path": "recovery-final/DRIVER_IN_PROGRESS/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_IN_PROGRESS/after-home.xml",
+      "size": 12199,
+      "sha256": "b928bbb19f49d96b5f7d6c82951b3be1c322924f39f1bd06aedaa7b24cb72c5e"
+    },
+    {
+      "path": "recovery-final/DRIVER_IN_PROGRESS/before-action.xml",
+      "size": 9266,
+      "sha256": "92b2f527d5c2007189ef4ec9e6f2130da31f8372f56a2b0672ebb3236e20c232"
+    },
+    {
+      "path": "recovery-final/DRIVER_IN_PROGRESS/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_IN_PROGRESS/before-home.xml",
+      "size": 12199,
+      "sha256": "b928bbb19f49d96b5f7d6c82951b3be1c322924f39f1bd06aedaa7b24cb72c5e"
+    },
+    {
+      "path": "recovery-final/DRIVER_IN_PROGRESS/before.json",
+      "size": 7497,
+      "sha256": "98bb45cbba38065119f3ab498476f3746e44bdfdbe99bc925df5e03c61612b58"
+    },
+    {
+      "path": "recovery-final/DRIVER_IN_PROGRESS/proof.json",
+      "size": 26101,
+      "sha256": "1504a8eb9c7eaaf25a45f3eaf2db5267c49a2c53de3309d34e8304d2beb75d0a"
+    },
+    {
+      "path": "recovery-final/DRIVER_MARKERLESS_ASSIGNMENT/after-action.xml",
+      "size": 11525,
+      "sha256": "17fbf9a3399f1c532871d409e58e57cccf2fd76afd3d498e9834762c751674bd"
+    },
+    {
+      "path": "recovery-final/DRIVER_MARKERLESS_ASSIGNMENT/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_MARKERLESS_ASSIGNMENT/after-home.xml",
+      "size": 12202,
+      "sha256": "944c94a4798b33b92f61db15ab59870abb52492ff693cc784573b321d8460d76"
+    },
+    {
+      "path": "recovery-final/DRIVER_MARKERLESS_ASSIGNMENT/before-action.xml",
+      "size": 11525,
+      "sha256": "17fbf9a3399f1c532871d409e58e57cccf2fd76afd3d498e9834762c751674bd"
+    },
+    {
+      "path": "recovery-final/DRIVER_MARKERLESS_ASSIGNMENT/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_MARKERLESS_ASSIGNMENT/before-home.xml",
+      "size": 12202,
+      "sha256": "944c94a4798b33b92f61db15ab59870abb52492ff693cc784573b321d8460d76"
+    },
+    {
+      "path": "recovery-final/DRIVER_MARKERLESS_ASSIGNMENT/before.json",
+      "size": 7842,
+      "sha256": "da4cf06fdaf9ba3a3b955e5d139dc67dbdf06c12670075da6911f331543d7761"
+    },
+    {
+      "path": "recovery-final/DRIVER_MARKERLESS_ASSIGNMENT/proof.json",
+      "size": 26859,
+      "sha256": "03394b2656ba83372450b9d3d0aea0c6cc42cd9555d8cccee507ae1231e02fc2"
+    },
+    {
+      "path": "recovery-final/DRIVER_MISSING_MARKER/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_MISSING_MARKER/after-home.xml",
+      "size": 11847,
+      "sha256": "09bf9dd892e5c6262e3a24d2d24a5db9b9fc48141ec45acaa9d8a7a0a63746d7"
+    },
+    {
+      "path": "recovery-final/DRIVER_MISSING_MARKER/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_MISSING_MARKER/before-home.xml",
+      "size": 11847,
+      "sha256": "09bf9dd892e5c6262e3a24d2d24a5db9b9fc48141ec45acaa9d8a7a0a63746d7"
+    },
+    {
+      "path": "recovery-final/DRIVER_MISSING_MARKER/before.json",
+      "size": 4095,
+      "sha256": "185184afe6f8f3010ffea8786a6aa3bd9e0727c26798a96a118a24420eb439c9"
+    },
+    {
+      "path": "recovery-final/DRIVER_MISSING_MARKER/proof.json",
+      "size": 17121,
+      "sha256": "57c7691ab8ade376e564d4d8941d8004cdddcef5e436b4d6ed37565b35a9ab6d"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER/after-action.xml",
+      "size": 7078,
+      "sha256": "770c99283c3339e5382793cec44beae5e5ccad4a9d8da9f1c06b2a112bf32d63"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER/after-home.xml",
+      "size": 12195,
+      "sha256": "21978d6ba2791b555813275697e74cef547d848a067b97574f964c799a79ae1b"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER/before-action.xml",
+      "size": 7078,
+      "sha256": "770c99283c3339e5382793cec44beae5e5ccad4a9d8da9f1c06b2a112bf32d63"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER/before-home.xml",
+      "size": 12195,
+      "sha256": "21978d6ba2791b555813275697e74cef547d848a067b97574f964c799a79ae1b"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER/before.json",
+      "size": 5962,
+      "sha256": "a9c2ab92f994ac9edf8c0e3df421db8ce3324c8c23192d2f78bbc62752579eda"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER/proof.json",
+      "size": 23247,
+      "sha256": "8225ea0edf66b492cb39a097f48246c83db8be3efcca400f423a9efb77f54c76"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER_UNAVAILABLE/after-action.xml",
+      "size": 6287,
+      "sha256": "1dc62f2e4feb1b29c4fa94148ee1a13a00d159dde51b54ee9f9d28491734f550"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER_UNAVAILABLE/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER_UNAVAILABLE/after-home.xml",
+      "size": 12195,
+      "sha256": "21978d6ba2791b555813275697e74cef547d848a067b97574f964c799a79ae1b"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER_UNAVAILABLE/before-action.xml",
+      "size": 6287,
+      "sha256": "1dc62f2e4feb1b29c4fa94148ee1a13a00d159dde51b54ee9f9d28491734f550"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER_UNAVAILABLE/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER_UNAVAILABLE/before-home.xml",
+      "size": 12195,
+      "sha256": "21978d6ba2791b555813275697e74cef547d848a067b97574f964c799a79ae1b"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER_UNAVAILABLE/before.json",
+      "size": 5856,
+      "sha256": "43e9fdb73800b06b45916da9d8ef8e98a579d34e9baa2ec8aacc451f621b984b"
+    },
+    {
+      "path": "recovery-final/DRIVER_OFFER_UNAVAILABLE/proof.json",
+      "size": 22691,
+      "sha256": "a5c3bd3359a1dd54a3b5530d1ce220569efd1aacd80fbc771315004432cc304d"
+    },
+    {
+      "path": "recovery-final/DRIVER_READY_TO_START/after-action.xml",
+      "size": 11522,
+      "sha256": "8e36dad0ef53e12a99012d3d4f9b6d3848bd7d8ccff21da670454e1d0209bb16"
+    },
+    {
+      "path": "recovery-final/DRIVER_READY_TO_START/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_READY_TO_START/after-home.xml",
+      "size": 12202,
+      "sha256": "f6534c127e27444f7fdf0ffc807277327cfd3a3af057ed7e9c1f4b0488b808fd"
+    },
+    {
+      "path": "recovery-final/DRIVER_READY_TO_START/before-action.xml",
+      "size": 11522,
+      "sha256": "8e36dad0ef53e12a99012d3d4f9b6d3848bd7d8ccff21da670454e1d0209bb16"
+    },
+    {
+      "path": "recovery-final/DRIVER_READY_TO_START/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_READY_TO_START/before-home.xml",
+      "size": 12202,
+      "sha256": "f6534c127e27444f7fdf0ffc807277327cfd3a3af057ed7e9c1f4b0488b808fd"
+    },
+    {
+      "path": "recovery-final/DRIVER_READY_TO_START/before.json",
+      "size": 7835,
+      "sha256": "c7f2206b4c7da101925c0d69e9c72aa357dde9a74dba0b84da9fd353d26225eb"
+    },
+    {
+      "path": "recovery-final/DRIVER_READY_TO_START/proof.json",
+      "size": 26831,
+      "sha256": "4c703e9a961ce5dede152188238e09adcc9591afb269a7b89a46d0d719852e57"
+    },
+    {
+      "path": "recovery-final/DRIVER_REFETCH_SKIPPED/after-action.xml",
+      "size": 11525,
+      "sha256": "79eb623f61adfdd9e2346b05ab34631938444a27e4aa2ca10dfb3b5f133e5650"
+    },
+    {
+      "path": "recovery-final/DRIVER_REFETCH_SKIPPED/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_REFETCH_SKIPPED/after-home.xml",
+      "size": 12202,
+      "sha256": "f8625f2b9ba7d9c572361821fb4aa3e8e49647b27b7c4b150f12388a57d1ea48"
+    },
+    {
+      "path": "recovery-final/DRIVER_REFETCH_SKIPPED/before-action.xml",
+      "size": 11525,
+      "sha256": "79eb623f61adfdd9e2346b05ab34631938444a27e4aa2ca10dfb3b5f133e5650"
+    },
+    {
+      "path": "recovery-final/DRIVER_REFETCH_SKIPPED/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_REFETCH_SKIPPED/before-home.xml",
+      "size": 12202,
+      "sha256": "f8625f2b9ba7d9c572361821fb4aa3e8e49647b27b7c4b150f12388a57d1ea48"
+    },
+    {
+      "path": "recovery-final/DRIVER_REFETCH_SKIPPED/before.json",
+      "size": 8302,
+      "sha256": "3563d24a61e808c8c19a4a0e5e01522fee1ea4b915e0de16eaf422846d9109a1"
+    },
+    {
+      "path": "recovery-final/DRIVER_REFETCH_SKIPPED/proof.json",
+      "size": 26908,
+      "sha256": "e2792743e6d9d9cbaa086b8f9d7081abc30ccee031f55a0d18f86ba36b7c5ba2"
+    },
+    {
+      "path": "recovery-final/DRIVER_SUPERSEDED/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_SUPERSEDED/after-home.xml",
+      "size": 11847,
+      "sha256": "09bf9dd892e5c6262e3a24d2d24a5db9b9fc48141ec45acaa9d8a7a0a63746d7"
+    },
+    {
+      "path": "recovery-final/DRIVER_SUPERSEDED/before-action.xml",
+      "size": 11525,
+      "sha256": "259c11cdc0f49ddefe2d940e9c890c0bdee4a6005e1cb754ee7f2b19fe887d2d"
+    },
+    {
+      "path": "recovery-final/DRIVER_SUPERSEDED/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_SUPERSEDED/before-home.xml",
+      "size": 12202,
+      "sha256": "714d7f658de8a87ce3d6dd017207d267e05168000e451630365f113038432305"
+    },
+    {
+      "path": "recovery-final/DRIVER_SUPERSEDED/before.json",
+      "size": 7842,
+      "sha256": "db805bbfe859fb739a18f1f4f4e0f8ed2ad4261d780dec144ea2870215fa6560"
+    },
+    {
+      "path": "recovery-final/DRIVER_SUPERSEDED/proof.json",
+      "size": 21795,
+      "sha256": "3a7e100006ae5ccfc1ef307d6a67b32ff00f525bd899e71446c581b1baa0f5d7"
+    },
+    {
+      "path": "recovery-final/DRIVER_TERMINAL/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_TERMINAL/after-home.xml",
+      "size": 11847,
+      "sha256": "09bf9dd892e5c6262e3a24d2d24a5db9b9fc48141ec45acaa9d8a7a0a63746d7"
+    },
+    {
+      "path": "recovery-final/DRIVER_TERMINAL/before-action.xml",
+      "size": 11525,
+      "sha256": "6107ef9b5dddc04d53acddbfe3deab9d4ce57b6a3f6e183bd1b0636b7ad525dd"
+    },
+    {
+      "path": "recovery-final/DRIVER_TERMINAL/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_TERMINAL/before-home.xml",
+      "size": 12202,
+      "sha256": "f0b40677007d9f8e6d36ee5e7d7bdd82824b897d5dd46dbe4dec830769159506"
+    },
+    {
+      "path": "recovery-final/DRIVER_TERMINAL/before.json",
+      "size": 7842,
+      "sha256": "c51e9557ab81f95f56be8c6d3b59e2621a08470622839e4bcfa2224661bf894e"
+    },
+    {
+      "path": "recovery-final/DRIVER_TERMINAL/proof.json",
+      "size": 21971,
+      "sha256": "d92b76adb4071539b9e9c54b15711c04c0d44242654b7b9e4db688efa12184e6"
+    },
+    {
+      "path": "recovery-final/DRIVER_UNKNOWN_READ/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_UNKNOWN_READ/after-home.xml",
+      "size": 11569,
+      "sha256": "06441ae59e2b48eabcf8b6d9cb788be770c901ea05d569ada4f571948fc712eb"
+    },
+    {
+      "path": "recovery-final/DRIVER_UNKNOWN_READ/before-action.xml",
+      "size": 11525,
+      "sha256": "9ba047f27e528eec787d797d5b12d68c68a0328e07339aa5003b440ced18d846"
+    },
+    {
+      "path": "recovery-final/DRIVER_UNKNOWN_READ/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_UNKNOWN_READ/before-home.xml",
+      "size": 12202,
+      "sha256": "44ad510bf9b0721adf4f6eeec23af966f0f53c4f832af1bb462149f0075115f4"
+    },
+    {
+      "path": "recovery-final/DRIVER_UNKNOWN_READ/before.json",
+      "size": 7842,
+      "sha256": "56060dad08651df59eb70be895bc5b272c1b7653d475594e2707edf63a28a94c"
+    },
+    {
+      "path": "recovery-final/DRIVER_UNKNOWN_READ/proof.json",
+      "size": 21227,
+      "sha256": "3de041a7537d2812efe27f7c5acd2da7cb77f81962eaff5dba75d58a4416e4be"
+    },
+    {
+      "path": "recovery-final/DRIVER_WRONG_ROLE/after-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_WRONG_ROLE/after-home.xml",
+      "size": 10203,
+      "sha256": "d7e20184d6c56ef424b96ecc1b0e560ae98ca942f9af71473e4e0fafbf4a2b7a"
+    },
+    {
+      "path": "recovery-final/DRIVER_WRONG_ROLE/before-fgs.txt",
+      "size": 67,
+      "sha256": "da00c9efeff47359c019b1f989a65c99b0864fb0be3abd69338b58967bf4a557"
+    },
+    {
+      "path": "recovery-final/DRIVER_WRONG_ROLE/before-home.xml",
+      "size": 10203,
+      "sha256": "d7e20184d6c56ef424b96ecc1b0e560ae98ca942f9af71473e4e0fafbf4a2b7a"
+    },
+    {
+      "path": "recovery-final/DRIVER_WRONG_ROLE/before.json",
+      "size": 3100,
+      "sha256": "36e720e06cbab629e8f7ee9d7a5e384cb094d7b9ce55106b10ec20972d7ef783"
+    },
+    {
+      "path": "recovery-final/DRIVER_WRONG_ROLE/proof.json",
+      "size": 15015,
+      "sha256": "83bff66c444922e1bf7e673c170d0b37e82bf1c3f02601139c29106ac78ad44b"
+    },
+    {
+      "path": "recovery-negative-controls.md",
+      "size": 3152,
+      "sha256": "468b5770666f4d55d9e2a2decdfbf9e53735fb56ee1d36772d50e6947f1db603"
+    },
+    {
+      "path": "recovery-oracle-before-after.md",
+      "size": 3507,
+      "sha256": "5e40da6b117227c4ac08ec5bf71ef0cb86d0abae35cc1b92182d9c9043639372"
+    },
+    {
+      "path": "recovery-positive-scenarios.md",
+      "size": 3644,
+      "sha256": "e5492fa99e9f22d57dcd7126e8f75c61c30b7f04e9d3c894f41e15605c4b7d4f"
+    },
+    {
+      "path": "remaining-manual-acceptance.md",
+      "size": 2308,
+      "sha256": "8d08815eb6e0b0c5829dd29e43bfc36c0bd197ae339ec71a49485a469bffe6e8"
+    },
+    {
+      "path": "review-findings.md",
+      "size": 2534,
+      "sha256": "38df76eacb48e6b4836da7720241138e1799592d52d5f39e31d096353ba999ca"
+    },
+    {
+      "path": "rotation-and-adaptive-proof.md",
+      "size": 2975,
+      "sha256": "33afcdc294e9c7c9dc74b2b58d8e2bdf7b344f7517557a2b3e4361fe356b8e4b"
+    },
+    {
+      "path": "session-switch-fgs-proof.md",
+      "size": 2061,
+      "sha256": "584ef7bcae60fb3397bbde2736ccd830d7bd2da017993fe011512e0cc0a2022c"
+    },
+    {
+      "path": "updated-team-dependencies.md",
+      "size": 3505,
+      "sha256": "6a9c0988f4138d7524a9540f0e24d856212c8e657a5bfe19ae1a71cf9d75ad54"
+    },
+    {
+      "path": "validation-summary.md",
+      "size": 6361,
+      "sha256": "49d10dd62ba2b70f0b77250cb304afda4f6fa8d2f086f230f7795604e57c416c"
+    }
+  ],
+  "fileCount": 544,
+  "external": [
+    {
+      "path": "D:/d-w12-w13-session-raw/emulator-5556-platform.log",
+      "size": 18393,
+      "sha256": "2da71e92bc74815da0ace48cd85d0a4c3fe4ebabebc60c97b000da73bfb68b84"
+    }
+  ],
+  "repositoryReferences": [
+    "../../../plans/20261125-d-phase2-review-repair/plan.md",
+    "../../../android/scripts/driver-recovery-navigation-proof.py",
+    "../../../android/scripts/permission-permanent-denial-proof.py",
+    "../../../android/scripts/pickup-pin-persistence-proof.py",
+    "../../../android/scripts/validate-member-d-evidence.py",
+    "../../../android/scripts/test/test-driver-recovery-oracle.py",
+    "../../../android/scripts/test/test-member-d-evidence-validator.py",
+    "../w12-w13-acceptance-closure/evidence-manifest.json",
+    "../w12-w13-acceptance-closure/validation/validation-summary.json"
+  ]
+}

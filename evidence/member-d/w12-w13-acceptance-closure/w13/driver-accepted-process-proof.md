@@ -20,7 +20,7 @@ round 2, assignment `driver-fixture-d-w13`, Driver status `RESERVED`.
 | Reservation / round / assignment | reservation-fixture-d-w13 / 2 / driver-fixture-d-w13 | same |
 | Verification | Unverified | Unverified |
 | Start / Complete | disabled | disabled |
-| Accept/Start/Complete replay | 0 / 0 / 0 | 0 / 0 / 0 |
+| Accept/Start/Complete replay | NOT_INSTRUMENTED / 0 / 0 | NOT_INSTRUMENTED / 0 / 0 |
 | GoOnline / GoOffline | 0 / 0 | 0 / 0 |
 | Tracking / FGS | Stopped / absent | Stopped / absent |
 
@@ -29,13 +29,12 @@ round 2, assignment `driver-fixture-d-w13`, Driver status `RESERVED`.
 - `DRIVER_SUPERSEDED`: a trip assigned to `replacement-driver` with no current
   Driver assignment recovers to DriverHome, renders `Superseded`, and cannot
   Start.
-- `DRIVER_MISSING_MARKER`: no `currentTripId` → plan assignment `none`; a stale
-  trip screen alone is not treated as recovery.
+- `DRIVER_MISSING_MARKER`: no `currentTripId` → plan assignment `none`; the old probe nevertheless rendered an actionable stale Accepted screen. That historical negative control is invalid.
 - `DRIVER_UNKNOWN_READ`: canonical Driver/Trip read failure → UI `Error`,
   no verification, Start disabled.
 
 ## Limitation
 
 Fixture authority, not an authenticated backend run. Accept replay is not
-measurable because no production Accept transport exists; it is reported
+measurable in this historical run because its probe had no Accept adapter; it is reported
 `NOT_INSTRUMENTED`, never as zero.

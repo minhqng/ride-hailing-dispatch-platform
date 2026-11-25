@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "RESTORE_ONE",
+    "Expected":  "harness exit 0; existing 1 never mutated",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  0,
+    "Seconds":  26.82,
+    "Detail":  ""
+}

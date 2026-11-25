@@ -1,3 +1,5 @@
+> Historical retention correction: the superseded full-run XML and its stack are missing. The retained Gradle failure log is genuine; no XML/stack has been reconstructed.
+
 # Navigation stabilization proof (F1)
 
 ## Change
@@ -40,7 +42,7 @@ final source checkpoint.
 | Pre-ledger run (final source) | Phase 2 worktree, 2026-11-25 10:27 | 192 | 0 | 0 | 25m26s | `validation/connected-run1-final.xml` |
 | Ledger attempt 1 | final source, same boot | no result | n/a | n/a | hung | `connected-run2-attempt1-hang.log` |
 | Ledger A (first) | final source, same boot | 192 | 1 | 0 | 9m55s | `validation/connected-ledger-A-failed.xml` (PIN IME settle) |
-| Ledger A (retry) | IME fix, same boot | 192 | 1 | 0 | 31m26s | `validation/connected-ledger-A-retry-failed.xml` (superseded gesture did not commit) |
+| Ledger A (retry) | IME fix, same boot | 192 | 1 | 0 | 31m26s | MISSING full-run XML; retained external `connected-ledger-A-retry-failed.log` (BUILD FAILED) |
 | Cold-boot A (first) | final source, fresh boot | 192 | 1 | 0 | 9m38s | `validation/connected-coldA-failed.xml` (PIN submit display settle) |
 | Cold-boot A (second) | display-settle fix, fresh boot | 192 | 1 | 0 | 8m26s | `validation/connected-coldA2-failed.xml` (PIN oscillation during IME animation) |
 | Cold-boot A (final) | IME stabilization + single scroll | 192 | 0 | 0 | 8m30s | `validation/connected/ledger-A-final.xml` |

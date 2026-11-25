@@ -1,7 +1,9 @@
+> Historical record corrected during Phase 2 repair. See the superseding [correction ledger](../phase2-review-repair/historical-evidence-corrections.md). Original bytes remain in the repair snapshot.
+
 # Phase 2 task matrix
 
 Source candidate: Phase 2 worktree at the tested source checkpoint recorded in
-`validation/connected-summary.json`. Authority fixtures are labeled per row;
+`validation/validation-summary.json`. Authority fixtures are labeled per row;
 no row claims authenticated backend proof.
 
 ## W12

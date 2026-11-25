@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_ABSENT_BODY",
+    "Expected":  "valid empty-services body verifies absence",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.06,
+    "Detail":  ""
+}

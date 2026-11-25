@@ -1,3 +1,5 @@
+> Historical record corrected during Phase 2 repair. See the superseding [correction ledger](../../phase2-review-repair/historical-evidence-corrections.md). Original bytes remain in the repair snapshot.
+
 # D-W12-04 / D-W12-06 verification presentation proof
 
 ## Canonical state mapping
@@ -48,8 +50,8 @@ production; the canonical read path remains `Unverified`/fail-closed.
 | `DriverTripViewModelTest` invalidation cases | JVM | different Driver / reservation / round / Ride Rescue / session invalidate Verified |
 | `DRIVER_READY_TO_START` harness scenario | Real force-stop | no local Verified survives process destruction; Start disabled after relaunch |
 
-Measured totals are in `validation/jvm-summary.json` and
-`validation/connected-summary.json`.
+Measured totals are in `validation/validation-summary.json` and
+`validation/validation-summary.json`.
 
 ## Not proven (TEAM_DEPENDENCY)
 

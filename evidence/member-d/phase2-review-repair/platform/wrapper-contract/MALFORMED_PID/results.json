@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "MALFORMED_PID",
+    "Expected":  "MALFORMED_OUTPUT",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.95,
+    "Detail":  ""
+}

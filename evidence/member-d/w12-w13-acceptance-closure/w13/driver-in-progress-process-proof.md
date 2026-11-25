@@ -1,3 +1,5 @@
+> Historical record corrected during Phase 2 repair. See the superseding [correction ledger](../../phase2-review-repair/historical-evidence-corrections.md). Original bytes remain in the repair snapshot.
+
 # D-W13-07 Driver IN_PROGRESS process-death proof
 
 Receipt: `w13/harness/process-kill-summary-DRIVER_IN_PROGRESS-20261125-102322.md`.
@@ -20,7 +22,7 @@ receipt.
 | Start allowed | false | false |
 | Start/Complete replay | 0 / 0 | 0 / 0 |
 | GoOnline/GoOffline replay | 0 / 0 | 0 / 0 |
-| Tracking | Stopped (fresh coordinator) | Stopped |
+| Tracking | Stopped (ViewModel default; no coordinator was supplied) | Stopped |
 | OS FGS | absent (verified dumpsys) | absent |
 
 The recovery truthfully reports that tracking is not running; it does not
