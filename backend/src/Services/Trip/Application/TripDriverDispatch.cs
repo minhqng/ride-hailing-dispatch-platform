@@ -16,7 +16,12 @@ public sealed class TripDriverDispatch(DbContextOptions<TripDbContext> options, 
         // HTTP occurs outside any Trip transaction. Concurrent pumps send exactly
         // the same request; Driver's receipt arbitrates the single business effect.
         var result = await driver.ExecuteAsync(op.Kind, command, ct);
-        var status = result.Outcome is "Applied" or "Replay" ? "CONFIRMED" : result.Outcome == "Conflict" ? "REQUIRES_REVIEW" : "PENDING";
+        // A Start conflict after the Trip committed IN_PROGRESS must stay
+        // retryable: a terminal review marker would leave the Driver RESERVED
+        // while the Trip can never complete. Completion conflicts are terminal
+        // because a completed Trip has no forward transition to retry.
+        var status = result.Outcome is "Applied" or "Replay" ? "CONFIRMED"
+            : result.Outcome == "Conflict" && kind == "Complete" ? "REQUIRES_REVIEW" : "PENDING";
         await db.DriverOperations.Where(x => x.Kind == kind && x.OperationId == operationId && x.Status == "PENDING")
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, status).SetProperty(x => x.LastOutcome, result.Outcome)
                 .SetProperty(x => x.Attempts, x => x.Attempts + 1).SetProperty(x => x.NextAttemptAt, DateTime.UtcNow.AddSeconds(5)), ct);
