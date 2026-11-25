@@ -38,8 +38,10 @@ fun DriverOfferScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val acceptState by viewModel.acceptState.collectAsStateWithLifecycle()
 
-    DriverOfferScreenContent(uiState, viewModel::refresh, viewModel::retry, modifier)
+    DriverOfferScreenContent(uiState, viewModel::refresh, viewModel::retry, modifier,
+        acceptState, viewModel::accept, viewModel::reconcileAccept)
 }
 
 @Composable
@@ -48,6 +50,9 @@ internal fun DriverOfferScreenContent(
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    acceptState: DriverAcceptUiState = DriverAcceptUiState.Unavailable,
+    onAccept: () -> Unit = {},
+    onReconcile: () -> Unit = {},
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (val state = uiState) {
@@ -80,6 +85,7 @@ internal fun DriverOfferScreenContent(
                             )
                         }
                     }
+                    DriverAcceptStatus(acceptState, onAccept, onReconcile)
                     PrimaryButton(
                         text = "Refresh",
                         onClick = onRefresh,
@@ -114,6 +120,31 @@ internal fun DriverOfferScreenContent(
                     message = "Offer state unavailable. Refresh to reload.",
                     onRetryClick = onRefresh
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DriverAcceptStatus(state: DriverAcceptUiState, onAccept: () -> Unit, onReconcile: () -> Unit) {
+    when (state) {
+        DriverAcceptUiState.Unavailable -> Text("Accept is unavailable until the current offer and session are confirmed.")
+        is DriverAcceptUiState.Ready -> PrimaryButton(text = "Accept offer", onClick = onAccept)
+        DriverAcceptUiState.Submitting -> Text("Sending Accept…")
+        DriverAcceptUiState.Checking -> Text("Checking canonical assignment…")
+        is DriverAcceptUiState.Outcome -> {
+            Text(when (state.result) {
+                is dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Acknowledged -> "Accept acknowledged. Waiting for the trip to confirm the assignment."
+                is dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Confirmed -> "Assignment confirmed. Return to Driver Home to view the current trip."
+                is dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Unknown -> "Accept outcome is uncertain. Check status before taking another action."
+                dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.SessionChanged -> "Session changed. Sign in again and refresh the current offer."
+                dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Conflict -> "The offer or assignment changed. Refresh to check the current state."
+                dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Rejected -> "Accept was rejected. Refresh to check access and the current offer."
+                else -> "No confirmed Accept is available. Refresh the current offer."
+            })
+            if (state.result is dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Unknown ||
+                state.result is dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Acknowledged) {
+                PrimaryButton(text = "Check Accept status", onClick = onReconcile)
             }
         }
     }

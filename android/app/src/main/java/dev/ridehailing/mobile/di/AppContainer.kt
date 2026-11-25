@@ -34,6 +34,9 @@ interface AppContainer {
     val driverRepository: DriverRepository
     val driverLocationUploader: DriverLocationUploader
     val driverOfferRepository: DriverOfferRepository
+    val driverAcceptCommands: dev.ridehailing.mobile.domain.driver.offer.DriverAcceptCommands? get() = null
+    val driverAcceptContextRepository: dev.ridehailing.mobile.domain.driver.offer.DriverAcceptContextRepository
+        get() = dev.ridehailing.mobile.domain.driver.offer.DriverAcceptContextRepository { null }
     /**
      * Process-retained tracking authority. NavHost and every Driver ViewModel
      * must resolve the coordinator through this owner: Activity recreation
@@ -75,6 +78,9 @@ class DefaultAppContainer(
         DataModule.createDriverLocationUploader(transportConfig, sessionGrants = driverSessionGrants)
     override val driverOfferRepository: DriverOfferRepository =
         DataModule.createDriverOfferRepository(transportConfig)
+    override val driverAcceptCommands = DataModule.createDriverAcceptCommands(
+        context, transportConfig, sessionProvider, driverLifecycleSessionStore, driverRepository, tripRepository
+    )
     override val driverTrackingSession: DriverTrackingSession =
         DriverTrackingSession(
             locationSource = driverLocationSource,
