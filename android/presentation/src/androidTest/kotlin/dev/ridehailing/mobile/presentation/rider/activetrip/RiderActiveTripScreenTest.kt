@@ -98,7 +98,7 @@ class RiderActiveTripScreenTest {
 
         composeTestRule.onNodeWithText("Matching").assertIsDisplayed()
         composeTestRule.onNodeWithText("Looking for a suitable driver…").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Refresh status").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Refresh status").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -149,7 +149,7 @@ class RiderActiveTripScreenTest {
         val actions = mutableListOf<RiderActiveTripUiAction>()
         setContent(RiderActiveTripUiState.Matching(info()), onAction = { actions.add(it) })
 
-        composeTestRule.onNodeWithText("Refresh status").performClick()
+        composeTestRule.onNodeWithText("Refresh status").performScrollTo().assertIsDisplayed().performClick()
 
         assertEquals(listOf(RiderActiveTripUiAction.Refresh), actions)
     }
@@ -209,7 +209,7 @@ class RiderActiveTripScreenTest {
 
         composeTestRule.onNodeWithText("Network connection is unavailable.").assertIsDisplayed()
         composeTestRule.onNodeWithText("Driver reference: driver-w05-a").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Retry status check").performClick()
+        composeTestRule.onNodeWithText("Retry status check").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(listOf(RiderActiveTripUiAction.Refresh), actions)
     }
 }

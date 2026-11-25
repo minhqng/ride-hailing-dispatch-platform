@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
@@ -121,7 +122,7 @@ class RiderBookingMapScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Nhập tọa độ thủ công").performClick()
+        composeTestRule.onNodeWithText("Nhập tọa độ thủ công").performScrollTo().assertIsDisplayed().performClick()
         composeTestRule.onNodeWithText("Pickup Latitude").performTextInput("10.660")
 
         // The typed text is governed by the state holder (this test passes a
@@ -154,9 +155,9 @@ class RiderBookingMapScreenTest {
             .assertExists()
         composeTestRule.onNodeWithText("Điểm đón").assertExists()
         composeTestRule.onNodeWithText("Điểm đến").assertExists()
-        composeTestRule.onNodeWithContentDescription("Đổi điểm đến").performClick()
+        composeTestRule.onNodeWithContentDescription("Đổi điểm đến").performScrollTo().assertIsDisplayed().performClick()
         composeTestRule.onNodeWithText("Điểm đến").assertIsSelected()
-        composeTestRule.onNodeWithContentDescription("Đổi điểm đón").performClick()
+        composeTestRule.onNodeWithContentDescription("Đổi điểm đón").performScrollTo().assertIsDisplayed().performClick()
         composeTestRule.onNodeWithText("Điểm đón").assertIsSelected()
     }
 
