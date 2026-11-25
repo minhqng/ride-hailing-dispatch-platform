@@ -58,7 +58,7 @@ class PickupVerificationStatusTest {
         }
 
         val cases = listOf(
-            PickupVerificationState.Unverified to "Enter the rider's pickup PIN to verify before starting.",
+            PickupVerificationState.Unverified to "Pickup verification is currently unavailable. Start Trip stays unavailable until server verification is available.",
             PickupVerificationState.Verifying to "Verifying the pickup PIN with the dispatch service…",
             PickupVerificationState.Verified("challenge-w12", "2026-11-25T00:05:00Z") to "Pickup verified for the current assignment.",
             PickupVerificationState.Failed("rejected") to "The pickup PIN was not accepted. Ask the rider for the current PIN.",
@@ -80,5 +80,24 @@ class PickupVerificationStatusTest {
             }
         }
         assertEquals("Each state must render a distinct message", cases.size, messages.size)
+    }
+
+    @Test
+    fun productionUnavailableScreenDoesNotInviteNonfunctionalPinEntry() {
+        compose.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.ReadyToStart(
+                        trip = DriverTripUiState.ActiveDriverTripInfo.fromDomain(trip),
+                        pickupVerificationState = PickupVerificationState.Unverified
+                    ), canStart = false, onAction = {}, canComplete = false
+                )
+            }
+        }
+        compose.onNodeWithText("Pickup verification is currently unavailable. Start Trip stays unavailable until server verification is available.").assertExists()
+        compose.onNodeWithTag("driver_trip_primary_button").assertIsNotEnabled()
+        compose.onNodeWithTag("pickup_pin_input").assertDoesNotExist()
+        compose.onNodeWithTag("pickup_pin_submit").assertDoesNotExist()
+        compose.onNodeWithText("Enter the rider's pickup PIN to verify before starting.").assertDoesNotExist()
     }
 }

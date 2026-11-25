@@ -419,7 +419,9 @@ private fun DriverTripDetailContent(
                     }
                     Spacer(modifier = Modifier.height(Spacing.small))
                     Text(
-                        text = verification.supportingText,
+                        text = if (pickupVerification == PickupVerificationState.Unverified)
+                            "Pickup verification is currently unavailable. Start Trip stays unavailable until server verification is available."
+                        else verification.supportingText,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.testTag("pickup_verification_message")
                     )

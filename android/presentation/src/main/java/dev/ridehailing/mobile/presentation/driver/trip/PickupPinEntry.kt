@@ -111,7 +111,7 @@ fun PickupPinEntry(
             horizontalArrangement = Arrangement.spacedBy(Spacing.small)
         ) {
             TextButton(
-                onClick = { pin = "" },
+                onClick = { pin = ""; dispatchedPin = null },
                 enabled = enabled && pin.isNotEmpty(),
                 colors = ButtonDefaults.textButtonColors(
                     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
