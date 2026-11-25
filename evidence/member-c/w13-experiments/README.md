@@ -15,7 +15,7 @@ No canonical doc was changed. Committed on the W13 branch and merged into
 | C-W13-04 | Controlled outage/backlog drain | implemented and measured (raw only) |
 | C-W13-05 | No duplicate business effect after load | 12/12 scenario runs: zero duplicates, zero redelivery, zero DLQ |
 | C-W13-06 | Raw metrics/run metadata | retained for 3 scaling + 3 backlog scenarios |
-| C-W13-M01 | Notification loss → canonical convergence | automated proof PASS (`NotificationLossCanonicalConvergenceTests`) |
+| C-W13-M01 | FCM failure cannot alter canonical Trip state (notification job/inbox/dedup not exercised) | automated proof PASS (`NotificationLossCanonicalConvergenceTests`); claim limited to Trip canonical state |
 | C-W13-M02 | Capture failure/receipt while Trip COMPLETED | automated proof PASS (`CaptureFailureReceiptTests`) |
 | C-W13-M03 | PIN privacy scan | scanner self-test PASS; evidence scan CLEAN, 0 matches |
 | C-W13-M04 | Rider/Driver recovery signals | reviewed; Android absence/refetch proof exists; not rerun here |
@@ -149,3 +149,4 @@ contain the samples, counters, duplicate audit, consumer logs and metadata.
 
 `performance conclusion`, `scaling improves throughput`, `live device receipt`
 and `human review complete` are deliberately **not** claimed.
+

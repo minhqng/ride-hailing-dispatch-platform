@@ -156,3 +156,24 @@ Forbidden:
 - Performance conclusions; W13 data is raw measurement owned by B.
 - Human privacy review of every structured log path.
 
+
+## Review-loop reconciliation (2026-11-25)
+
+- **Consumer/producer count difference.** The retained run has 754 publisher
+  attempts, 753 confirmed, and 758 consumer deliveries/758 unique. The four
+  extra deliveries are **not reconciled** by this run: the consumer phase may
+  include rows published before the measured producer window. The invariant the
+  evidence actually proves is uniqueness (no duplicate `MessageId`, zero
+  redelivery), not equality between the 754-attempt window and 758 deliveries.
+- **Dashboard artifact.** `evidence/member-c/w12-otel-pin-security/grafana-dashboard.json`
+  is a summary pointer. The real provisioned dashboard is
+  `infra/grafana/dashboards/ride-hailing-observability.json` (10 panels / 18
+  targets, mounted read-only by `compose.yaml`, `obs` profile).
+- **Grafana is unauthenticated.** `compose.yaml` enables anonymous Viewer and
+  disables the login form. It is a loopback/obs-profile demo surface; this
+  delivery does not claim an authenticated or production-hardened dashboard.
+- **Notification reconnect budget.** `NotificationMessageWorker` now uses the
+  same episodic budget as Payment: only consecutive failures count, a successful
+  connect resets the episode, the third consecutive failure faults with
+  LogCritical. The lifetime-counter defect is covered by
+  `Notification.Tests/NotificationMessageWorkerTests`.
