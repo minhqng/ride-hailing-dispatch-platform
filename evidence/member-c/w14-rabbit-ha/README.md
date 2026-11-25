@@ -7,9 +7,9 @@ the complete probe on 2026-11-25. All 13 final assertions are true. The run is
 retained under `runtime-local-20261125-r10/`.
 
 - Run: `local-w14-runtime-20261125-r10`
-- Base: `f32aa6b14c441650242d603b039bf1f096861bd8`
-- Code commit for the executed probe: `207f3e6` (W14 branch, merged into
-  `codex/member-c-w16`)
+- Recorded base: `f32aa6b14c441650242d603b039bf1f096861bd8` with the W14 working
+  tree. That tree was committed as `207f3e6`; evidence commit `16add72`; merge
+  `3e4c067`.
 - Broker: RabbitMQ `4.3.6` management image
 - Result: **PASS** (`runtime-local-20261125-r10/runtime-status.json`)
 
@@ -54,7 +54,7 @@ exactly-once transport or production capacity.
 | Critical queue | `payment.commands.v1` = `quorum`, durable, 3 members |
 | Signal queue | `notification.commands.v1` = `classic`, durable |
 | Node loss | Killed `rabbitmq-1`, the quorum leader; 2 nodes remained online; leader moved to `rabbitmq-3` |
-| Publisher | 754 attempts, 753 confirmed, 745 confirmed after first loss, 1 unknown outcome, 1 reconnect, 0 failed reconnect attempts |
+| Publisher | 754 attempts, 753 confirmed, 745 cumulative confirmed after first loss (5 additional post-loss publishes), 1 unknown outcome, 1 reconnect, 0 failed reconnect attempts |
 | Consumer | 758 deliveries, 758 unique, 0 duplicates, 1 reconnect |
 | Post-loss publishes | 5/5 confirmed and consumed |
 | Backlog | 100 published while no consumer; depth high-water 100; 100/100 consumed; drained to ready=0/unacked=0 in 10.265 s; 0 duplicates |
