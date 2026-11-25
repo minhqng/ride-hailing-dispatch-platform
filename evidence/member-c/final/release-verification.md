@@ -156,3 +156,37 @@ Forbidden:
 - Performance conclusions; W13 data is raw measurement owned by B.
 - Human privacy review of every structured log path.
 
+
+## Review-loop reconciliation (2026-11-25)
+
+- **Consumer/producer count difference.** The retained run has 754 publisher
+  attempts, 753 confirmed, and 758 consumer deliveries/758 unique. The four
+  extra deliveries are **not reconciled** by this run: the consumer phase may
+  include rows published before the measured producer window. The invariant the
+  evidence actually proves is uniqueness (no duplicate `MessageId`, zero
+  redelivery), not equality between the 754-attempt window and 758 deliveries.
+- **Dashboard artifact.** `evidence/member-c/w12-otel-pin-security/grafana-dashboard.json`
+  is a summary pointer. The real provisioned dashboard is
+  `infra/grafana/dashboards/ride-hailing-observability.json` (10 panels / 18
+  targets, mounted read-only by `compose.yaml`, `obs` profile).
+- **Grafana is unauthenticated.** `compose.yaml` enables anonymous Viewer and
+  disables the login form. It is a loopback/obs-profile demo surface; this
+  delivery does not claim an authenticated or production-hardened dashboard.
+- **Notification reconnect budget.** `NotificationMessageWorker` now uses the
+  same episodic budget as Payment: only consecutive failures count, a successful
+  connect resets the episode, the third consecutive failure faults with
+  LogCritical. The lifetime-counter defect is covered by
+  `Notification.Tests/NotificationMessageWorkerTests`.
+
+## Review-loop tag/checksum boundary (2026-11-26)
+
+The release tag `member-c-w16-release` marks the audited baseline `073513d`
+(manifest/checksum set generated there). The independent C review then found and
+fixed the Notification reconnect lifetime-counter defect and scoped three
+evidence claims; those commits are **after** the tag at head `9ddcb7a`. The tag
+is intentionally left on the audited baseline rather than moved without
+regenerating the 76-file checksum set and re-running the full C rehearsal.
+Before merge, C must either (a) regenerate the manifest/checksum set at
+`9ddcb7a` and re-tag, or (b) keep `073513d` as the release artifact and treat
+`9ddcb7a` as a post-release patch. This document does not claim the post-tag
+commits are covered by the existing manifest.
