@@ -48,8 +48,8 @@ and are not claimed.
 
 | ID | Item | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- |
-| A-W15-01 | Feature freeze/dead-path cleanup | OPEN | - | Working tree still has uncommitted W12-W16 changes |
-| A-W15-02 | Full A regression from clean environment | OPEN | `scripts/test/run-a-final-rehearsal.ps1` (written, not run) | Not executed |
+| A-W15-01 | Feature freeze/dead-path cleanup | PARTIAL | W12-W16 committed on `codex/member-a-*`; no dead-path scan artifact | Complete after evidence commit |
+| A-W15-02 | Full A regression from clean environment | PASS | `final/release-verification.md`; `final/rehearsal/local-a-final-20261126-r1-summary.json` (3 rounds, 486 executions, 0 failed, sourceCommit 1b160a7) | Code commit, not release-evidence commit |
 | A-W15-03 | Curate evidence manifest | PARTIAL | `scripts/test/make-a-release-manifest.ps1` | Tool only; no `release-manifest.json` |
 | A-W15-04 | Trip FSM report section | PARTIAL | `evidence/member-a/final/report-contribution.md` §1 | Draft; no release-commit numbers |
 | A-W15-05 | Idempotency/assignment section | PARTIAL | `report-contribution.md` §2 | Draft |
@@ -63,10 +63,10 @@ and are not claimed.
 
 | ID | Item | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- |
-| A-W16-01 | Re-run final evidence on release commit | OPEN | - | Commit `TBD` |
+| A-W16-01 | Re-run final evidence on release commit | PASS | `final/release-verification.md`: Trip 403/403, Notification 38/38, rehearsal PASS at `1b160a7` | Evidence commit follows measured code commit |
 | A-W16-02 | Rehearse main Rider flow 3x | OPEN | - | Not executed |
 | A-W16-03 | Rehearse Ride Rescue 3x | OPEN | - | Not executed |
-| A-W16-04 | Rehearse one distributed fault segment | PARTIAL | `Reliability/` tests (Saga/Outbox/fault coverage) executed 2026-11-25 | 3-round filtered rehearsal not run |
+| A-W16-04 | Rehearse one distributed fault segment | PASS (bounded) | `w14-rabbit-node-loss/run.json` + `Reliability/` 5/5 in rehearsal | Broker-profile scope only |
 | A-W16-05 | Rehearse Rider process-death proof | OPEN | - | No device/two-device run |
 | A-W16-06 | Oral defense drill with B/C/D | PARTIAL | `evidence/member-a/final/oral-defense.md` (22 answers) | Drill not held |
 | A-W16-07 | Final artifact/contribution verification | PARTIAL | `oral-defense.md`, `review-checklist.md`, manifest tool | No verification record |

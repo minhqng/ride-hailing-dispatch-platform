@@ -1,0 +1,228 @@
+{
+  "runId": "local-a-final-20261126-r1",
+  "generatedAtUtc": "2026-11-25T17:18:17Z",
+  "branch": "codex/member-a-w16",
+  "sourceCommit": "1b160a785f75a2f41470301a0c53c0eb5f9deb7b",
+  "worktreeDirty": false,
+  "project": "backend/tests/Trip.Tests/Trip.Tests.csproj",
+  "configuration": "Release",
+  "repetitions": 3,
+  "overallStatus": "PASS",
+  "rounds": [
+    {
+      "round": 1,
+      "status": "PASS",
+      "startedUtc": "2026-11-25T17:13:00.4705862Z",
+      "finishedUtc": "2026-11-25T17:14:46.3140784Z",
+      "cases": [
+        {
+          "case": "pickup-challenge",
+          "filter": "FullyQualifiedName~PickupChallenge",
+          "startedUtc": "2026-11-25T17:13:00.4705862Z",
+          "finishedUtc": "2026-11-25T17:13:17.3526730Z",
+          "exitCode": 0,
+          "passed": 8,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r1-pickup-challenge.trx",
+          "trxSha256": "b3bd5483c45f0086344b3025ae64fb054f6b8b7c7a0a90940f77a4f9d45cd81e"
+        },
+        {
+          "case": "assignment",
+          "filter": "FullyQualifiedName~Assignment|FullyQualifiedName~Idempotenc|FullyQualifiedName~CreateRide",
+          "startedUtc": "2026-11-25T17:13:17.3751902Z",
+          "finishedUtc": "2026-11-25T17:13:36.8115459Z",
+          "exitCode": 0,
+          "passed": 89,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r1-assignment.trx",
+          "trxSha256": "c487958ec1f37892af28fc0e25e4662c982a5467a83921953eed30130145e0d4"
+        },
+        {
+          "case": "rescue",
+          "filter": "FullyQualifiedName~Rescue",
+          "startedUtc": "2026-11-25T17:13:36.8135913Z",
+          "finishedUtc": "2026-11-25T17:13:53.1187447Z",
+          "exitCode": 0,
+          "passed": 35,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r1-rescue.trx",
+          "trxSha256": "6f2ee3e6c6632b1ffb6220835631de2751f54f10ebdb3260728ee9033d251039"
+        },
+        {
+          "case": "saga-compensation",
+          "filter": "FullyQualifiedName~Saga|FullyQualifiedName~Compensat",
+          "startedUtc": "2026-11-25T17:13:53.1205195Z",
+          "finishedUtc": "2026-11-25T17:14:33.2385878Z",
+          "exitCode": 0,
+          "passed": 25,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r1-saga-compensation.trx",
+          "trxSha256": "78405df431c4278480692a60c5333463d562171a5cc0bcb35d2b90db9bf052a5"
+        },
+        {
+          "case": "reliability",
+          "filter": "FullyQualifiedName~Reliability",
+          "startedUtc": "2026-11-25T17:14:33.2400384Z",
+          "finishedUtc": "2026-11-25T17:14:46.3140784Z",
+          "exitCode": 0,
+          "passed": 5,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r1-reliability.trx",
+          "trxSha256": "301217f94c2177fd8d54cd65cde451cae356c4c85f95c0e6a1cc3def1e37ae20"
+        }
+      ],
+      "log": "TestResults/member-a-final/local-a-final-20261126-r1-r1.txt",
+      "logSha256": "6b8fd3fa366caa264a4df6f7a8b2463d22359c11756367966d05bc33667637b7"
+    },
+    {
+      "round": 2,
+      "status": "PASS",
+      "startedUtc": "2026-11-25T17:14:46.3384506Z",
+      "finishedUtc": "2026-11-25T17:16:31.5971891Z",
+      "cases": [
+        {
+          "case": "pickup-challenge",
+          "filter": "FullyQualifiedName~PickupChallenge",
+          "startedUtc": "2026-11-25T17:14:46.3384506Z",
+          "finishedUtc": "2026-11-25T17:15:02.6994496Z",
+          "exitCode": 0,
+          "passed": 8,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r2-pickup-challenge.trx",
+          "trxSha256": "4bf8e91c94d64c702fac0ccbe11120529f42fc28a854f82a69b49b55d7eb1d40"
+        },
+        {
+          "case": "assignment",
+          "filter": "FullyQualifiedName~Assignment|FullyQualifiedName~Idempotenc|FullyQualifiedName~CreateRide",
+          "startedUtc": "2026-11-25T17:15:02.7008919Z",
+          "finishedUtc": "2026-11-25T17:15:22.1606023Z",
+          "exitCode": 0,
+          "passed": 89,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r2-assignment.trx",
+          "trxSha256": "5b386d3e271a41a0c622a761c209e0b5a6ae4d17600ca0a884d359f94034f967"
+        },
+        {
+          "case": "rescue",
+          "filter": "FullyQualifiedName~Rescue",
+          "startedUtc": "2026-11-25T17:15:22.1622370Z",
+          "finishedUtc": "2026-11-25T17:15:38.2778206Z",
+          "exitCode": 0,
+          "passed": 35,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r2-rescue.trx",
+          "trxSha256": "08402a9dee7530a56de6c8d7f27e2e13c45510d49d642aabfe4725942b70b28e"
+        },
+        {
+          "case": "saga-compensation",
+          "filter": "FullyQualifiedName~Saga|FullyQualifiedName~Compensat",
+          "startedUtc": "2026-11-25T17:15:38.2793222Z",
+          "finishedUtc": "2026-11-25T17:16:18.4179925Z",
+          "exitCode": 0,
+          "passed": 25,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r2-saga-compensation.trx",
+          "trxSha256": "c60078ab3987ca6b13e6061c9e9a5f071e84ae2734ab087ca2f0d56e2b193d2a"
+        },
+        {
+          "case": "reliability",
+          "filter": "FullyQualifiedName~Reliability",
+          "startedUtc": "2026-11-25T17:16:18.4192978Z",
+          "finishedUtc": "2026-11-25T17:16:31.5971891Z",
+          "exitCode": 0,
+          "passed": 5,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r2-reliability.trx",
+          "trxSha256": "af09c0ad0b12d4f68ceb7e0c42c79793295c0cf5163e4e68c8afc546601fcc08"
+        }
+      ],
+      "log": "TestResults/member-a-final/local-a-final-20261126-r1-r2.txt",
+      "logSha256": "f68ecacbc6e728cbd76f0986d702a49808af18d3c477cac597f37f1beb049be7"
+    },
+    {
+      "round": 3,
+      "status": "PASS",
+      "startedUtc": "2026-11-25T17:16:31.6089621Z",
+      "finishedUtc": "2026-11-25T17:18:17.7785614Z",
+      "cases": [
+        {
+          "case": "pickup-challenge",
+          "filter": "FullyQualifiedName~PickupChallenge",
+          "startedUtc": "2026-11-25T17:16:31.6089621Z",
+          "finishedUtc": "2026-11-25T17:16:48.1583371Z",
+          "exitCode": 0,
+          "passed": 8,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r3-pickup-challenge.trx",
+          "trxSha256": "299bd7d851c1f8daf8f60273d759a7996e9e95b4aca371854931b7d86fd5e487"
+        },
+        {
+          "case": "assignment",
+          "filter": "FullyQualifiedName~Assignment|FullyQualifiedName~Idempotenc|FullyQualifiedName~CreateRide",
+          "startedUtc": "2026-11-25T17:16:48.1597194Z",
+          "finishedUtc": "2026-11-25T17:17:07.9437627Z",
+          "exitCode": 0,
+          "passed": 89,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r3-assignment.trx",
+          "trxSha256": "42923548d69e642d4176611934633fbca189095cd46b865c5746fcc557121839"
+        },
+        {
+          "case": "rescue",
+          "filter": "FullyQualifiedName~Rescue",
+          "startedUtc": "2026-11-25T17:17:07.9452769Z",
+          "finishedUtc": "2026-11-25T17:17:24.3819400Z",
+          "exitCode": 0,
+          "passed": 35,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r3-rescue.trx",
+          "trxSha256": "86c62c25199045916d647e5ed31adaff9fdddf1b2410a6b5b35e28a967618b65"
+        },
+        {
+          "case": "saga-compensation",
+          "filter": "FullyQualifiedName~Saga|FullyQualifiedName~Compensat",
+          "startedUtc": "2026-11-25T17:17:24.3832111Z",
+          "finishedUtc": "2026-11-25T17:18:04.5430378Z",
+          "exitCode": 0,
+          "passed": 25,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r3-saga-compensation.trx",
+          "trxSha256": "c4be1ddfef32d15bc3c39531bf6d550a5125804968974c6fc042375386da530c"
+        },
+        {
+          "case": "reliability",
+          "filter": "FullyQualifiedName~Reliability",
+          "startedUtc": "2026-11-25T17:18:04.5443710Z",
+          "finishedUtc": "2026-11-25T17:18:17.7785614Z",
+          "exitCode": 0,
+          "passed": 5,
+          "failed": 0,
+          "status": "PASS",
+          "trx": "TestResults/member-a-final/local-a-final-20261126-r1-r3-reliability.trx",
+          "trxSha256": "d1f337e731189ed0fb799a472c648a7298740b23d908c49a184e9dfe2f791e3d"
+        }
+      ],
+      "log": "TestResults/member-a-final/local-a-final-20261126-r1-r3.txt",
+      "logSha256": "334b538b0c765ec92eccd132a6c434379293c9d40c64c945e85cbdfa4a343db6"
+    }
+  ],
+  "claimBoundary": [
+    "Trip test slices only; no device/two-device, live FCM, Core Gate or whole-system HA proof.",
+    "A missing or zero-test filter is recorded as FAIL and is never a pass.",
+    "Release commit is fixed only after this summary and the manifest are generated."
+  ]
+}

@@ -1,0 +1,77 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="224ba9a7-dbf9-4b3b-8a88-7fa2e25c35b9" name="leanh@DUCK 2026-11-26 00:14:39" runUser="DUCK\leanh" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-26T00:14:39.7627959+07:00" queuing="2026-11-26T00:14:39.7627963+07:00" start="2026-11-26T00:14:37.7624126+07:00" finish="2026-11-26T00:14:46.2038161+07:00" />
+  <TestSettings name="default" id="422674cc-4e49-412d-a431-1f5ba5605262">
+    <Deployment runDeploymentRoot="leanh_DUCK_2026-11-26_00_14_39" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="ac8cc7bd-14f0-4876-8eeb-f69f52df7b99" testId="44d9411c-bca5-33e4-752a-eee33ed2bbbe" testName="Trip.Tests.Reliability.RescuePickupChallengeReliabilityTests.Pickup_challenge_rejects_wrong_pin_replays_canonical_success_and_blocks_expired_or_revoked_start" computerName="DUCK" duration="00:00:00.1774567" startTime="2026-11-26T00:14:45.4338078+07:00" endTime="2026-11-26T00:14:45.6067561+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ac8cc7bd-14f0-4876-8eeb-f69f52df7b99" />
+    <UnitTestResult executionId="c4443697-3233-42aa-b817-552d7830dc56" testId="f763e154-5a43-0afa-dd50-698e6d8b07d7" testName="Trip.Tests.Reliability.RescuePickupChallengeReliabilityTests.Rescue_keeps_trip_and_fare_revokes_old_challenge_and_fences_old_start" computerName="DUCK" duration="00:00:02.0809740" startTime="2026-11-26T00:14:43.3427461+07:00" endTime="2026-11-26T00:14:45.4320395+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c4443697-3233-42aa-b817-552d7830dc56" />
+    <UnitTestResult executionId="e17bd0de-48bb-46ab-93b2-2b7d258ebbc6" testId="e4deced5-c0ab-cb1c-b7f0-3b10ec7b7dc5" testName="Trip.Tests.Reliability.AssignmentConflictReliabilityTests.Second_active_trip_and_stale_different_reservation_cannot_overwrite_assignment" computerName="DUCK" duration="00:00:00.0832628" startTime="2026-11-26T00:14:45.7138968+07:00" endTime="2026-11-26T00:14:45.7975077+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e17bd0de-48bb-46ab-93b2-2b7d258ebbc6" />
+    <UnitTestResult executionId="09989eba-3c4d-45e2-8303-9bac76a29ae3" testId="c83caf3c-d643-17ec-90d4-19c858d70486" testName="Trip.Tests.Reliability.TerminalMonotonicityReliabilityTests.Stale_assignment_acceptance_and_start_evidence_cannot_regress_a_terminal_trip" computerName="DUCK" duration="00:00:00.0275138" startTime="2026-11-26T00:14:38.7201162+07:00" endTime="2026-11-26T00:14:38.7597143+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="09989eba-3c4d-45e2-8303-9bac76a29ae3" />
+    <UnitTestResult executionId="7caf1685-efc7-49bf-af12-7f72d298c77a" testId="2c258ebd-891b-62fb-b63e-377b057c5792" testName="Trip.Tests.Reliability.OutboxRetryabilityTests.Failed_and_lost_confirm_publish_remains_retryable_with_same_message_identity" computerName="DUCK" duration="00:00:00.1054105" startTime="2026-11-26T00:14:45.6078212+07:00" endTime="2026-11-26T00:14:45.7136438+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7caf1685-efc7-49bf-af12-7f72d298c77a" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Trip.Tests.Reliability.TerminalMonotonicityReliabilityTests.Stale_assignment_acceptance_and_start_evidence_cannot_regress_a_terminal_trip" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="c83caf3c-d643-17ec-90d4-19c858d70486">
+      <Execution id="09989eba-3c4d-45e2-8303-9bac76a29ae3" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Reliability.TerminalMonotonicityReliabilityTests" name="Stale_assignment_acceptance_and_start_evidence_cannot_regress_a_terminal_trip" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Reliability.RescuePickupChallengeReliabilityTests.Rescue_keeps_trip_and_fare_revokes_old_challenge_and_fences_old_start" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="f763e154-5a43-0afa-dd50-698e6d8b07d7">
+      <Execution id="c4443697-3233-42aa-b817-552d7830dc56" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Reliability.RescuePickupChallengeReliabilityTests" name="Rescue_keeps_trip_and_fare_revokes_old_challenge_and_fences_old_start" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Reliability.OutboxRetryabilityTests.Failed_and_lost_confirm_publish_remains_retryable_with_same_message_identity" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="2c258ebd-891b-62fb-b63e-377b057c5792">
+      <Execution id="7caf1685-efc7-49bf-af12-7f72d298c77a" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Reliability.OutboxRetryabilityTests" name="Failed_and_lost_confirm_publish_remains_retryable_with_same_message_identity" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Reliability.RescuePickupChallengeReliabilityTests.Pickup_challenge_rejects_wrong_pin_replays_canonical_success_and_blocks_expired_or_revoked_start" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="44d9411c-bca5-33e4-752a-eee33ed2bbbe">
+      <Execution id="ac8cc7bd-14f0-4876-8eeb-f69f52df7b99" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Reliability.RescuePickupChallengeReliabilityTests" name="Pickup_challenge_rejects_wrong_pin_replays_canonical_success_and_blocks_expired_or_revoked_start" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Reliability.AssignmentConflictReliabilityTests.Second_active_trip_and_stale_different_reservation_cannot_overwrite_assignment" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="e4deced5-c0ab-cb1c-b7f0-3b10ec7b7dc5">
+      <Execution id="e17bd0de-48bb-46ab-93b2-2b7d258ebbc6" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Reliability.AssignmentConflictReliabilityTests" name="Second_active_trip_and_stale_different_reservation_cannot_overwrite_assignment" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="44d9411c-bca5-33e4-752a-eee33ed2bbbe" executionId="ac8cc7bd-14f0-4876-8eeb-f69f52df7b99" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f763e154-5a43-0afa-dd50-698e6d8b07d7" executionId="c4443697-3233-42aa-b817-552d7830dc56" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e4deced5-c0ab-cb1c-b7f0-3b10ec7b7dc5" executionId="e17bd0de-48bb-46ab-93b2-2b7d258ebbc6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c83caf3c-d643-17ec-90d4-19c858d70486" executionId="09989eba-3c4d-45e2-8303-9bac76a29ae3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2c258ebd-891b-62fb-b63e-377b057c5792" executionId="7caf1685-efc7-49bf-af12-7f72d298c77a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="5" executed="5" passed="5" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.8)&#xD;
+[xUnit.net 00:00:00.21]   Discovering: Trip.Tests&#xD;
+[xUnit.net 00:00:00.35]   Discovered:  Trip.Tests&#xD;
+[xUnit.net 00:00:00.39]   Starting:    Trip.Tests&#xD;
+[testcontainers.org 00:00:00.22] Connected to Docker:&#xD;
+  Host: tcp://172.17.230.75:2375/&#xD;
+  Server Version: 28.3.3&#xD;
+  Kernel Version: 6.6.87.2-microsoft-standard-WSL2&#xD;
+  API Version: 1.51&#xD;
+  Operating System: Alpine Linux v3.22&#xD;
+  Total Memory: 7.43 GB&#xD;
+[testcontainers.org 00:00:00.45] Docker container c05ab6da7d1e created&#xD;
+[testcontainers.org 00:00:00.50] Start Docker container c05ab6da7d1e&#xD;
+[testcontainers.org 00:00:00.78] Wait for Docker container c05ab6da7d1e to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.82] Docker container c05ab6da7d1e ready&#xD;
+[testcontainers.org 00:00:01.87] Docker container b73b7a2d91f9 created&#xD;
+[testcontainers.org 00:00:01.88] Start Docker container b73b7a2d91f9&#xD;
+[testcontainers.org 00:00:02.08] Wait for Docker container b73b7a2d91f9 to complete readiness checks&#xD;
+[testcontainers.org 00:00:02.09] Execute "pg_isready --host localhost --dbname trip_db --username trip_app" at Docker container b73b7a2d91f9&#xD;
+[testcontainers.org 00:00:03.26] Execute "pg_isready --host localhost --dbname trip_db --username trip_app" at Docker container b73b7a2d91f9&#xD;
+[testcontainers.org 00:00:04.36] Execute "pg_isready --host localhost --dbname trip_db --username trip_app" at Docker container b73b7a2d91f9&#xD;
+[testcontainers.org 00:00:04.47] Docker container b73b7a2d91f9 ready&#xD;
+[testcontainers.org 00:00:06.94] Delete Docker container b73b7a2d91f9&#xD;
+[xUnit.net 00:00:07.84]   Finished:    Trip.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

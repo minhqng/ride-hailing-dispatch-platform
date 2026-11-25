@@ -85,5 +85,7 @@ does not prove application-service reconnect or any Trip invariant.
   proven reconnection guarantee.
 - No claim of a green Core Gate, whole-system HA, live device/two-device proof
   or exactly-once transport/business effect.
-- Do not copy C's `PASS` into an A producer `PASS`; A-W14-01/02/03 remain OPEN
-  until the retained artifacts above exist.
+- Do not copy C's `PASS` into an A producer `PASS`; A-W14-01/02 are PASS only
+  within the bounded probe in `../w14-rabbit-node-loss/` (one Trip outbox row,
+  one killed node, retained `run.json`). A-W14-03 remains PARTIAL because no
+  full backlog/reconnect invariant audit was retained.

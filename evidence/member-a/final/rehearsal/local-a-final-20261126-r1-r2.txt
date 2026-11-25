@@ -1,0 +1,89 @@
+
+===== round 2 / pickup-challenge / FullyQualifiedName~PickupChallenge =====
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Messaging -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Observability -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Observability\bin\Release\net10.0\Observability.dll
+  Security -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Payment -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Payment\bin\Release\net10.0\Payment.dll
+  Gateway -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Gateway\bin\Release\net10.0\Gateway.dll
+  Notification -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Workers\Notification\bin\Release\net10.0\Notification.dll
+  Driver -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Driver\bin\Release\net10.0\Driver.dll
+  Trip -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Trip\bin\Release\net10.0\Trip.dll
+  Trip.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll
+Test run for C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+WARNING: Overwriting results file: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\TestResults\member-a-final\local-a-final-20261126-r1-r2-pickup-challenge.trx
+Results File: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\TestResults\member-a-final\local-a-final-20261126-r1-r2-pickup-challenge.trx
+
+Passed!  - Failed:     0, Passed:     8, Skipped:     0, Total:     8, Duration: 5 s - Trip.Tests.dll (net10.0)
+===== round 2 / assignment / FullyQualifiedName~Assignment|FullyQualifiedName~Idempotenc|FullyQualifiedName~CreateRide =====
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Messaging -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Observability -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Observability\bin\Release\net10.0\Observability.dll
+  Security -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Payment -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Payment\bin\Release\net10.0\Payment.dll
+  Gateway -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Gateway\bin\Release\net10.0\Gateway.dll
+  Notification -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Workers\Notification\bin\Release\net10.0\Notification.dll
+  Driver -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Driver\bin\Release\net10.0\Driver.dll
+  Trip -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Trip\bin\Release\net10.0\Trip.dll
+  Trip.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll
+Test run for C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+WARNING: Overwriting results file: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\TestResults\member-a-final\local-a-final-20261126-r1-r2-assignment.trx
+Results File: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\TestResults\member-a-final\local-a-final-20261126-r1-r2-assignment.trx
+
+Passed!  - Failed:     0, Passed:    89, Skipped:     0, Total:    89, Duration: 13 s - Trip.Tests.dll (net10.0)
+===== round 2 / rescue / FullyQualifiedName~Rescue =====
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Messaging -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Observability -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Observability\bin\Release\net10.0\Observability.dll
+  Security -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Payment -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Payment\bin\Release\net10.0\Payment.dll
+  Gateway -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Gateway\bin\Release\net10.0\Gateway.dll
+  Notification -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Workers\Notification\bin\Release\net10.0\Notification.dll
+  Trip -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Trip\bin\Release\net10.0\Trip.dll
+  Driver -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Driver\bin\Release\net10.0\Driver.dll
+  Trip.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll
+Test run for C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+WARNING: Overwriting results file: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\TestResults\member-a-final\local-a-final-20261126-r1-r2-rescue.trx
+Results File: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\TestResults\member-a-final\local-a-final-20261126-r1-r2-rescue.trx
+
+Passed!  - Failed:     0, Passed:    35, Skipped:     0, Total:    35, Duration: 10 s - Trip.Tests.dll (net10.0)
+===== round 2 / saga-compensation / FullyQualifiedName~Saga|FullyQualifiedName~Compensat =====
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Messaging -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Observability -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Observability\bin\Release\net10.0\Observability.dll
+  Security -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Notification -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Workers\Notification\bin\Release\net10.0\Notification.dll
+  Payment -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Payment\bin\Release\net10.0\Payment.dll
+  Gateway -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Gateway\bin\Release\net10.0\Gateway.dll
+  Trip -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Trip\bin\Release\net10.0\Trip.dll
+  Driver -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Driver\bin\Release\net10.0\Driver.dll
+  Trip.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll
+Test run for C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Results File: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\TestResults\member-a-final\local-a-final-20261126-r1-r2-saga-compensation.trx
+
+Passed!  - Failed:     0, Passed:    25, Skipped:     0, Total:    25, Duration: 34 s - Trip.Tests.dll (net10.0)
+===== round 2 / reliability / FullyQualifiedName~Reliability =====
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Messaging -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Observability -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Observability\bin\Release\net10.0\Observability.dll
+  Security -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Payment -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Payment\bin\Release\net10.0\Payment.dll
+  Gateway -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Gateway\bin\Release\net10.0\Gateway.dll
+  Notification -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Workers\Notification\bin\Release\net10.0\Notification.dll
+  Driver -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Driver\bin\Release\net10.0\Driver.dll
+  Trip -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Trip\bin\Release\net10.0\Trip.dll
+  Trip.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll
+Test run for C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Results File: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\TestResults\member-a-final\local-a-final-20261126-r1-r2-reliability.trx
+
+Passed!  - Failed:     0, Passed:     5, Skipped:     0, Total:     5, Duration: 7 s - Trip.Tests.dll (net10.0)
