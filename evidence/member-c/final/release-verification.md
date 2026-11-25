@@ -175,27 +175,31 @@ Forbidden:
 - **Notification reconnect budget.** `NotificationMessageWorker` now uses the
   same episodic budget as Payment: only consecutive failures count, a successful
   connect resets the episode, the third consecutive failure faults with
-  LogCritical. The lifetime-counter defect is covered by
-  `Notification.Tests/NotificationMessageWorkerTests`.
+  LogCritical. `Notification.Tests/NotificationMessageWorkerTests` unit-tests the
+  episodic budget; the worker wiring itself (reset after connect+topology) is
+  code-reviewed, not seam-tested, and is not claimed as an automated regression
+  test.
 
 ## Review-loop tag/checksum boundary (2026-11-26)
 
 The release tag `member-c-w16-release` marks the audited baseline `073513d`
 (manifest/checksum set generated there). The independent C review then found and
 fixed the Notification reconnect lifetime-counter defect and scoped three
-evidence claims; those commits are **after** the tag at head `cb52e06`. The tag
+evidence claims; those commits are **after** the tag at head `ba6464a`. The tag
 is intentionally left on the audited baseline rather than moved without
 regenerating the 76-file checksum set and re-running the full C rehearsal.
 Before merge, C must either (a) regenerate the manifest/checksum set at
-`cb52e06` and re-tag, or (b) keep `073513d` as the release artifact and treat
-`cb52e06` as a post-release patch. This document does not claim the post-tag
+`ba6464a` and re-tag, or (b) keep `073513d` as the release artifact and treat
+`ba6464a` as a post-release patch. This document does not claim the post-tag
 commits are covered by the existing manifest.
 
 
-- **Checksum scope.** `final/checksums.sha256` verifies the tag tree `073513d`
-  only. At the post-review head it is expected to report a mismatch for the
-  files changed by this loop (`release-verification.md`, the W12 dashboard
-  summary, the W13 README). Re-generate the 76-file set before moving the tag.
+- **Checksum scope.** `final/checksums.sha256` contains 76 **evidence-file**
+  entries only; it contains no `backend/` paths and no entry for the W13 README,
+  so it neither verifies the full tag tree nor the review-loop worker fix. It is
+  a partial evidence-integrity record. Re-generate/extend it (and the manifest)
+  before moving the release tag.
 - **Notification re-run.** `Notification.Tests` executed **38/38** at the
   post-review head (36 previous + 2 new reconnect-budget tests); the raw run log
   is retained as `final/release-tests/notification-review-loop.txt`.
+
