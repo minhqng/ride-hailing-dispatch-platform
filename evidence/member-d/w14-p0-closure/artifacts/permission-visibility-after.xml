@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="8" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-25T01:36:53" hostname="localhost">
+  <testsuite name="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" tests="8" failures="0" errors="0" skipped="0" time="7.586" timestamp="2026-11-25T01:36:53" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="signOutRemainsReachableDuringRecovery" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="2.535" />
+    <testcase name="notDetermined_defaultWiringEmitsRequestPermission" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.745" />
+    <testcase name="blockedGoOnline_showsHonestReason" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.604" />
+    <testcase name="permanentlyDenied_rendersSettingsEntryPoint" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.990" />
+    <testcase name="notDetermined_rendersGrantAndRoutesTapToGrantCallback" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.703" />
+    <testcase name="disabledServices_rendersLocationSettingsEntryPoint" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.733" />
+    <testcase name="granted_hidesGrantButton" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.620" />
+    <testcase name="eligibleGoOnline_enablesButton" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.656" />
+  </testsuite>
+</testsuites>

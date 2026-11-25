@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-21T14:56:49">
+  <testsuite name="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" tests="1" failures="0" errors="0" skipped="0" time="3.591" timestamp="2026-11-21T14:56:49">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="riderGestureBackPopsActiveTripWithoutCancellation" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="3.591" />
+  </testsuite>
+</testsuites>

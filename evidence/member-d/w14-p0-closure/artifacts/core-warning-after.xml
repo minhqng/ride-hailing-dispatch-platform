@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="40" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-21T15:07:22">
+  <testsuite name="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" tests="40" failures="0" errors="0" skipped="0" time="56.968" timestamp="2026-11-21T15:07:22">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[login-empty]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="3.184" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[login-enabled]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.081" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[login-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.775" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[login-recovering]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.903" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[login-error]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.819" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[booking-editing]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.209" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[booking-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.970" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[booking-unknown]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.991" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[booking-offline]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.751" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[booking-invalid]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.942" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-normal]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.858" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="6.241" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-recovering]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.104" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-offline]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.041" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-unknown]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.500" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-conflict]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.243" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[home-available]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.691" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[home-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.125" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[home-error]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.456" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[home-unknown]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.612" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[home-offline]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.710" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-ready]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.836" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.301" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-empty]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.433" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-error]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.622" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-conflict]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.070" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-refreshing]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.996" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[pin-empty]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.401" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[pin-filled]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="2.358" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[pin-disabled]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.300" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[pin-error]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.452" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-unverified]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.531" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-verified]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.101" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.891" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-unknown]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.289" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-error]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.067" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-conflict]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.713" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-superseded]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.407" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-progress]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.116" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[detail-placeholder]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.878" />
+  </testsuite>
+</testsuites>

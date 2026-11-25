@@ -1,0 +1,520 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="190" failures="0" errors="0" skipped="0"><testsuite name="dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.540Z" time="0.353">
+  <properties />
+  <testcase name="failed recovery hint cleanup is surfaced but credentials stay cleared" classname="dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest" time="0.173" />
+  <testcase name="logout clears session before lifecycle invalidation and device recovery hints" classname="dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest" time="0.039" />
+  <testcase name="default auth repository fails closed to unauthenticated session state" classname="dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest" time="0.01" />
+  <testcase name="failed lifecycle persistence follows session clearing and can be retried" classname="dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest" time="0.062" />
+  <testcase name="logout clears session in storage" classname="dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest" time="0.019" />
+  <testcase name="failed lifecycle invalidation still clears recovery hints" classname="dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest" time="0.036" />
+  <testcase name="login returns failure result with truthful service unavailable message" classname="dev.ridehailing.mobile.data.auth.DefaultAuthRepositoryTest" time="0.012" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.auth.DefaultSessionProviderTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.905Z" time="0.009">
+  <properties />
+  <testcase name="default session provider fails closed to unauthenticated" classname="dev.ridehailing.mobile.data.auth.DefaultSessionProviderTest" time="0.009" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.driver.FixtureDriverRepositoryTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.928Z" time="0.068">
+  <properties />
+  <testcase name="initial state defaults to OFFLINE with version 1" classname="dev.ridehailing.mobile.data.driver.FixtureDriverRepositoryTest" time="0.012" />
+  <testcase name="goOffline transitions from AVAILABLE to OFFLINE and increments version" classname="dev.ridehailing.mobile.data.driver.FixtureDriverRepositoryTest" time="0.012" />
+  <testcase name="goOnline transitions from OFFLINE to AVAILABLE and increments version" classname="dev.ridehailing.mobile.data.driver.FixtureDriverRepositoryTest" time="0.013" />
+  <testcase name="simulateFailure forces error response" classname="dev.ridehailing.mobile.data.driver.FixtureDriverRepositoryTest" time="0.014" />
+  <testcase name="illegal transitions reject mutation" classname="dev.ridehailing.mobile.data.driver.FixtureDriverRepositoryTest" time="0.017" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepositoryTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:57.651Z" time="0.041">
+  <properties />
+  <testcase name="clearing simulated offer returns null" classname="dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepositoryTest" time="0.011" />
+  <testcase name="default initial state returns null for no current offer" classname="dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepositoryTest" time="0.01" />
+  <testcase name="setting simulated offer returns current offer" classname="dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepositoryTest" time="0.009" />
+  <testcase name="simulated failure returns failure result" classname="dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepositoryTest" time="0.01" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepositoryTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:57.705Z" time="0.021">
+  <properties />
+  <testcase name="getCurrentOffer fails closed with descriptive exception" classname="dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepositoryTest" time="0.01" />
+  <testcase name="custom message is preserved in failure result" classname="dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepositoryTest" time="0.011" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:55.037Z" time="2.442">
+  <properties />
+  <testcase name="unknownOfflineOutcomePreservesExactIdentityAcrossCanonicalReadAndManualRetry" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.597" />
+  <testcase name="adoptedGrantSurvivesFailedFinalRefetchAndRetryDoesNotRotate" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.103" />
+  <testcase name="ambiguous409DoesNotTerminalizeThePendingOfflineIdentity" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.114" />
+  <testcase name="ordinaryCommandsNeverCreateOrRotateMissingGrant" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.028" />
+  <testcase name="unknownCommit503RetainsTheExactPendingOfflineIdentity" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.108" />
+  <testcase name="lookupRetiredGrantNeverAdoptsAndAuthenticationFailureNeverDispatchesRecovery" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.081" />
+  <testcase name="definitiveStateConflictTerminalizesExactOfflineAndAllowsLaterIntent" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.13" />
+  <testcase name="definitiveStaleRejectionTerminalizesExactOfflineAndNextIntentClearsLocationHighWater" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.147" />
+  <testcase name="onlineUsesThePersistedServerEpochWithTheAuthorizingSample" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.112" />
+  <testcase name="staleStateResponseAfterLogoutCannotRebindOrPost" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.058" />
+  <testcase name="returningAccountReconcilesCommittedOperationWithoutAnotherRotation" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.148" />
+  <testcase name="uncertainRecoveryRetriesSamePersistedOperationAfterRepositoryRestart" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.088" />
+  <testcase name="explicitRecoveryAdoptsServerGrantRefetchesAndOfflineUsesEpoch" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.109" />
+  <testcase name="lostRecoveryResponseLooksUpSameOperationWithoutRotatingAgain" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.084" />
+  <testcase name="reconstructedRepositoryBindsPersistedGrantFromOrdinaryReadWithoutRecovery" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.08" />
+  <testcase name="existingGrantDoesNotHideAnUnresolvedRecoveryOperation" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.104" />
+  <testcase name="staleGrantResponseAfterLogoutIsNotAdopted" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.089" />
+  <testcase name="confirmedOfflineClearsExactPendingAndNextIntentAllocatesNewIdentity" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.126" />
+  <testcase name="acknowledgedNewerGoOnlineTerminalizesLostOfflineAndNextOfflineUsesNewerIdentity" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryLifecycleGenerationTest" time="0.135" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.driver.RealDriverRepositoryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:57.501Z" time="0.095">
+  <properties />
+  <testcase name="goOffline sequence is monotonic per device session" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryTest" time="0.02" />
+  <testcase name="getDriverState maps AVAILABLE snapshot" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryTest" time="0.017" />
+  <testcase name="goOffline posts and maps OFFLINE" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryTest" time="0.014" />
+  <testcase name="conflict surfaces typed failure, never fabricated state" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryTest" time="0.015" />
+  <testcase name="goOnline without a location source fails without HTTP" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryTest" time="0.012" />
+  <testcase name="goOnline posts the device fix and maps the transition" classname="dev.ridehailing.mobile.data.driver.RealDriverRepositoryTest" time="0.017" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.driver.UnavailableDriverRepositoryTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:57.609Z" time="0.031">
+  <properties />
+  <testcase name="getDriverState fails closed without fabricating server states" classname="dev.ridehailing.mobile.data.driver.UnavailableDriverRepositoryTest" time="0.01" />
+  <testcase name="goOnline fails closed without simulating server transition" classname="dev.ridehailing.mobile.data.driver.UnavailableDriverRepositoryTest" time="0.01" />
+  <testcase name="goOffline fails closed without simulating server transition" classname="dev.ridehailing.mobile.data.driver.UnavailableDriverRepositoryTest" time="0.011" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:57.754Z" time="0.665">
+  <properties />
+  <testcase name="setLastRole stores presentation hint without asserting auth capability" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.027" />
+  <testcase name="clearActiveTripIdIfMatches preserves a newer recovery identity" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.013" />
+  <testcase name="setSafeUiPreference stores client display settings" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.011" />
+  <testcase name="file backed datastore writes and reads initial preference without error" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.028" />
+  <testcase name="clearActiveTripIdIfMatches clears only the expected recovery identity" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.011" />
+  <testcase name="file backed CAS permits exactly one contending clear of the live marker" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.106" />
+  <testcase name="clearActiveTripIdIfMatches is a no-op when no marker exists" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.012" />
+  <testcase name="file backed CAS race with newer writer keeps the newer marker" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.102" />
+  <testcase name="setActiveTripId stores and updates recovery pointer" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.011" />
+  <testcase name="initially preferences are null" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.011" />
+  <testcase name="clearAll clears all persisted preferences" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.011" />
+  <testcase name="invariant checker detects an unconditional clear oracle" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.088" />
+  <testcase name="file backed CAS race stress keeps newer marker across fresh stores" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.169" />
+  <testcase name="file backed CAS preserves stale pointer against persisted newer marker" classname="dev.ridehailing.mobile.data.local.datastore.DataStoreRecoveryPreferencesRepositoryTest" time="0.062" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.location.AndroidLocationServicesCheckerTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:58.430Z" time="0.022">
+  <properties />
+  <testcase name="isLocationEnabled_nullLocationManager_returnsFalse" classname="dev.ridehailing.mobile.data.location.AndroidLocationServicesCheckerTest" time="0.022" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:58.483Z" time="0.093">
+  <properties />
+  <testcase name="updates_coarseOnly_selectsNetworkAndRegistersWithoutSecurityException" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.057" />
+  <testcase name="selectBestProvider_finePermission_gpsDisabled_networkEnabled_selectsNetwork" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.0" />
+  <testcase name="selectBestProvider_noCompatibleProvider_returnsNull" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.0" />
+  <testcase name="updates_nullLocationManager_closesImmediately" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.012" />
+  <testcase name="updates_noPermissions_closesImmediately" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.013" />
+  <testcase name="selectBestProvider_coarseOnly_gpsAndNetworkEnabled_selectsNetwork" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.0" />
+  <testcase name="selectBestProvider_noPermissionGranted_returnsNull" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.0" />
+  <testcase name="selectBestProvider_finePermission_gpsAndNetworkEnabled_selectsGps" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.0" />
+  <testcase name="selectBestProvider_coarseOnly_gpsEnabled_networkUnavailable_passiveAvailable_selectsPassive" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.0" />
+  <testcase name="updates_coarseOnly_gpsOnly_closesDeterministicallyWithoutRegistering" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.011" />
+  <testcase name="selectBestProvider_coarseOnly_gpsOnly_returnsNull" classname="dev.ridehailing.mobile.data.location.AndroidLocationSourceTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.location.BoundedLocationBufferTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:58.586Z" time="0.003">
+  <properties />
+  <testcase name="capacity upper bound strictly enforced up to 50 items" classname="dev.ridehailing.mobile.data.location.BoundedLocationBufferTest" time="0.001" />
+  <testcase name="prependAll respects bound by dropping newest" classname="dev.ridehailing.mobile.data.location.BoundedLocationBufferTest" time="0.0" />
+  <testcase name="enqueue respects capacity and evicts oldest sample on overflow" classname="dev.ridehailing.mobile.data.location.BoundedLocationBufferTest" time="0.0" />
+  <testcase name="preserves monotonic FIFO ordering and sample messageId" classname="dev.ridehailing.mobile.data.location.BoundedLocationBufferTest" time="0.0" />
+  <testcase name="conflates consecutive stationary telemetry in same session" classname="dev.ridehailing.mobile.data.location.BoundedLocationBufferTest" time="0.0" />
+  <testcase name="default capacity is 50" classname="dev.ridehailing.mobile.data.location.BoundedLocationBufferTest" time="0.0" />
+  <testcase name="clear empties buffer" classname="dev.ridehailing.mobile.data.location.BoundedLocationBufferTest" time="0.0" />
+  <testcase name="prependAll preserves FIFO with new arrivals behind retained batch" classname="dev.ridehailing.mobile.data.location.BoundedLocationBufferTest" time="0.001" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" tests="23" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:58.602Z" time="1.761">
+  <properties />
+  <testcase name="adoptionRetiresCollectorsAndCannotClearAnotherGrantOfflineIntent" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.116" />
+  <testcase name="supersessionRequiresStrictlyNewerOnlineAndTheExactOwnedTuple" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.073" />
+  <testcase name="logoutAndAccountSwitchFenceStaleBindingsAndGrantAdoption" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.066" />
+  <testcase name="existingPendingReferenceInheritsItsAlreadyAuthenticatedOwnerBeforeLogout" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.086" />
+  <testcase name="epochRotationMakesTheOldPendingInertWithoutTouchingTheNewGrantPending" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.107" />
+  <testcase name="accountSwitchDropsRetiredEpochMemory" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.077" />
+  <testcase name="retireSessionEpochIsIdempotentAndIgnoresNonPositiveEpochs" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.035" />
+  <testcase name="adoptionRetiresThePreviousEpochForSampleSuppression" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.039" />
+  <testcase name="accountSwitchExposesOnlyAuthenticatedOwnerPendingRecovery" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.093" />
+  <testcase name="clearingPreferencesInProcessCannotReuseCallbackGeneration" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.077" />
+  <testcase name="definitiveRejectionClearsOnlyTheExactTupleAndNewIntentAllocatesAgain" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.082" />
+  <testcase name="serverGrantAndSequenceSurviveProcessRecreation" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.096" />
+  <testcase name="lateAccountTerminalizationCannotClearTheNewDriversPendingOffline" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.119" />
+  <testcase name="adoptionRequiresMatchingOperationAndNewerServerEpoch" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.039" />
+  <testcase name="pendingRecoveryIsPartitionedAcrossRoundTripAccountSwitch" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.147" />
+  <testcase name="logoutKeepsPendingRecoveryIdentityForSameAccountRestart" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.058" />
+  <testcase name="reconcileServerEpochRecordsMismatchWithoutMutatingTheAdoptedGrant" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.06" />
+  <testcase name="pendingRecoveryKeepsOriginalIdentityAndExpectationsAcrossRestart" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.042" />
+  <testcase name="retiredAndUnresolvedGrantsCannotAllocateLocationIdentities" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.106" />
+  <testcase name="pendingTerminalizationSurvivesProcessRecreationAndKeepsSequenceMonotonic" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.094" />
+  <testcase name="retirementMemorySurvivesProcessRecreationAndLogoutForTheSameAccount" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.068" />
+  <testcase name="bindNeverCreatesServerAuthority" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.02" />
+  <testcase name="grantsAdapterExposesEpochAuthorityOnly" classname="dev.ridehailing.mobile.data.location.DriverLifecycleSessionStoreTest" time="0.06" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.location.FixtureDriverLocationUploaderTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:00.374Z" time="0.002">
+  <properties />
+  <testcase name="initial state is Idle" classname="dev.ridehailing.mobile.data.location.FixtureDriverLocationUploaderTest" time="0.001" />
+  <testcase name="enqueueSample buffers and updates uploadState to Buffering with accurate count" classname="dev.ridehailing.mobile.data.location.FixtureDriverLocationUploaderTest" time="0.001" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:00.394Z" time="0.78">
+  <properties />
+  <testcase name="accepted sample is posted and buffer drains" classname="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" time="0.045" />
+  <testcase name="rejected 409 drops terminal sample and reports Failed" classname="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" time="0.041" />
+  <testcase name="concurrent enqueues preserve FIFO order" classname="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" time="0.047" />
+  <testcase name="retirement learned during a batch fences each later send" classname="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" time="0.091" />
+  <testcase name="clearSamples during an in-flight flush does not resurrect cleared samples" classname="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" time="0.313" />
+  <testcase name="transient 500 retains sample for retry" classname="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" time="0.042" />
+  <testcase name="terminal 409 then success drops first and delivers second" classname="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" time="0.048" />
+  <testcase name="retired epoch sample is suppressed before any request is sent" classname="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" time="0.039" />
+  <testcase name="mixed batch transmits only non-retired samples in one request" classname="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" time="0.043" />
+  <testcase name="clearSamples invalidates retained transient-failed samples without a new request" classname="dev.ridehailing.mobile.data.location.RealDriverLocationUploaderTest" time="0.069" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploaderTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.191Z" time="0.001">
+  <properties />
+  <testcase name="uploadState starts in Unavailable without pretending remote success" classname="dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploaderTest" time="0.001" />
+  <testcase name="enqueueSample returns false without retaining samples in memory" classname="dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploaderTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.remote.client.HttpConfigurationTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.206Z" time="0.009">
+  <properties />
+  <testcase name="logging interceptor in debug mode redacts sensitive headers" classname="dev.ridehailing.mobile.data.remote.client.HttpConfigurationTest" time="0.004" />
+  <testcase name="httpClientFactory configures bounded timeouts and interceptors" classname="dev.ridehailing.mobile.data.remote.client.HttpConfigurationTest" time="0.001" />
+  <testcase name="httpClientFactory creates functional retrofit instance with json converter" classname="dev.ridehailing.mobile.data.remote.client.HttpConfigurationTest" time="0.004" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.remote.interceptor.CorrelationInterceptorTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.241Z" time="0.028">
+  <properties />
+  <testcase name="correlation interceptor does not attach empty header" classname="dev.ridehailing.mobile.data.remote.interceptor.CorrelationInterceptorTest" time="0.016" />
+  <testcase name="correlation interceptor attaches configured header to outgoing request" classname="dev.ridehailing.mobile.data.remote.interceptor.CorrelationInterceptorTest" time="0.012" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.remote.interceptor.CredentialInterceptorTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.283Z" time="0.022">
+  <properties />
+  <testcase name="credential interceptor does not attach header when credential is null" classname="dev.ridehailing.mobile.data.remote.interceptor.CredentialInterceptorTest" time="0.011" />
+  <testcase name="credential interceptor attaches authorization header when credential present" classname="dev.ridehailing.mobile.data.remote.interceptor.CredentialInterceptorTest" time="0.01" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.316Z" time="0.006">
+  <properties />
+  <testcase name="maps safe GET timeout to AppError Transient with RETRY_SAME_COMMAND" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.0" />
+  <testcase name="maps ConnectException to AppError NetworkUnavailable" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.001" />
+  <testcase name="maps FORBIDDEN wire code to AppError Permission with REAUTH_OR_USER_ACTION" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.0" />
+  <testcase name="maps ACTIVE_TRIP_CONFLICT wire code to AppError Conflict with resourceId and REFRESH_RESOURCE" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.0" />
+  <testcase name="mapHttpError parses valid ErrorEnvelope json payload" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.003" />
+  <testcase name="maps UNAUTHENTICATED wire code to AppError Auth with REAUTH_OR_USER_ACTION" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.0" />
+  <testcase name="maps UnknownHostException to AppError NetworkUnavailable" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.001" />
+  <testcase name="mapHttpError falls back to UnknownOutcome for 500 on mutating operation" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.0" />
+  <testcase name="mapHttpError falls back gracefully on malformed json payload" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.0" />
+  <testcase name="maps mutating POST timeout to AppError UnknownOutcome with RECONCILE_EXISTING" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.0" />
+  <testcase name="maps VALIDATION_FAILED wire code to AppError Validation with DO_NOT_RETRY" classname="dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapperTest" time="0.001" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.remote.mapper.TripSnapshotDtoMappingTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.332Z" time="0.01">
+  <properties />
+  <testcase name="w05 matching payload keeps explicit null assignment" classname="dev.ridehailing.mobile.data.remote.mapper.TripSnapshotDtoMappingTest" time="0.006" />
+  <testcase name="w05 assigned payload maps assignment reference and payment flag" classname="dev.ridehailing.mobile.data.remote.mapper.TripSnapshotDtoMappingTest" time="0.001" />
+  <testcase name="w04 legacy payload without assignment fields defaults safely" classname="dev.ridehailing.mobile.data.remote.mapper.TripSnapshotDtoMappingTest" time="0.0" />
+  <testcase name="w05 accepted payload carries authorized payment flag" classname="dev.ridehailing.mobile.data.remote.mapper.TripSnapshotDtoMappingTest" time="0.0" />
+  <testcase name="future unknown wire fields are ignored without losing canonical data" classname="dev.ridehailing.mobile.data.remote.mapper.TripSnapshotDtoMappingTest" time="0.002" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.trip.CrossTeamContractSmokeTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.364Z" time="0.044">
+  <properties />
+  <testcase name="deserializes and maps trip-snapshot-matching fixture" classname="dev.ridehailing.mobile.data.trip.CrossTeamContractSmokeTest" time="0.01" />
+  <testcase name="deserializes and maps trip-snapshot-ready-to-start fixture" classname="dev.ridehailing.mobile.data.trip.CrossTeamContractSmokeTest" time="0.008" />
+  <testcase name="deserializes and maps trip-snapshot-completed fixture" classname="dev.ridehailing.mobile.data.trip.CrossTeamContractSmokeTest" time="0.007" />
+  <testcase name="deserializes and maps trip-snapshot-driver-accepted fixture" classname="dev.ridehailing.mobile.data.trip.CrossTeamContractSmokeTest" time="0.008" />
+  <testcase name="deserializes and maps trip-snapshot-recovering fixture" classname="dev.ridehailing.mobile.data.trip.CrossTeamContractSmokeTest" time="0.008" />
+  <testcase name="all 5 fixtures map without domain exceptions" classname="dev.ridehailing.mobile.data.trip.CrossTeamContractSmokeTest" time="0.003" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryCreateRideTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.420Z" time="0.012">
+  <properties />
+  <testcase name="fixture createRide records the key and answers with the canonical fixture" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryCreateRideTest" time="0.012" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.443Z" time="0.124">
+  <properties />
+  <testcase name="completeTrip duplicate replay returns existing COMPLETED snapshot idempotently" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" time="0.01" />
+  <testcase name="startTrip successfully transitions READY_TO_START to IN_PROGRESS" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" time="0.01" />
+  <testcase name="completeTrip successfully transitions IN_PROGRESS to COMPLETED" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" time="0.01" />
+  <testcase name="reportUnableToPickup rejects mismatched driver or reservation or round or illegal state (D-W11-01)" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" time="0.011" />
+  <testcase name="startTrip duplicate replay returns existing IN_PROGRESS snapshot idempotently" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" time="0.01" />
+  <testcase name="reportUnableToPickup duplicate replay returns RECOVERING idempotently (RHI-006)" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" time="0.012" />
+  <testcase name="RealTripRepository preserves unknown outcome when authority is unavailable" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" time="0.022" />
+  <testcase name="reportUnableToPickup successfully transitions pre-start trip to RECOVERING (D-W11-03)" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" time="0.013" />
+  <testcase name="startTrip rejects mismatched assignment or non-ready state" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" time="0.013" />
+  <testcase name="completeTrip rejects non IN_PROGRESS state" classname="dev.ridehailing.mobile.data.trip.FixtureTripRepositoryLifecycleTest" time="0.013" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.581Z" time="1.296">
+  <properties />
+  <testcase name="createRide maps server error envelope as transient same-command retry" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.024" />
+  <testcase name="createRide maps unreadable server error as unknown outcome for reconciliation" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.014" />
+  <testcase name="cancelUnknownHttpEnvelopeRequiresSameResourceReconciliation" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.021" />
+  <testcase name="cancelSerializesVersionAndKeepsTripIdentity" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.015" />
+  <testcase name="createRide maps 200 replay to the same canonical snapshot" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.016" />
+  <testcase name="createRide maps auth failure to reauth directive" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.015" />
+  <testcase name="createRide maps 201 snapshot with canonical fare" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.015" />
+  <testcase name="createRide maps idempotency conflict as fail-closed conflict" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.013" />
+  <testcase name="createRide maps validation failure without retry" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.015" />
+  <testcase name="createRide maps active-trip conflict with refresh directive and resource id" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.015" />
+  <testcase name="createRide maps POST timeout as unknown outcome" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="1.027" />
+  <testcase name="createRide maps unreachable host as network unavailable" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.024" />
+  <testcase name="getActiveTrip wraps read failures in typed AppError without changing messages" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.015" />
+  <testcase name="cancelLostResponseIsUnknown" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.016" />
+  <testcase name="cancelActual409RemainsConflict" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.016" />
+  <testcase name="createRide posts to rides with idempotency key and intent-only body" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.018" />
+  <testcase name="getActiveTrip still returns null on 404 and typed errors otherwise" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryCreateRideTest" time="0.016" />
+  <system-out />
+  <system-err>Nov 25, 2026 8:45:02 AM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[62153] connection from /127.0.0.1 didn't make a request
+Nov 25, 2026 8:45:02 AM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[62160] connection from /127.0.0.1 didn't make a request
+</system-err>
+</testsuite><testsuite name="dev.ridehailing.mobile.data.trip.RealTripRepositoryTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:02.898Z" time="0.199">
+  <properties />
+  <testcase name="completeTrip_reconcilesAnAlreadyCompletedServerSnapshotWithoutAnotherMutation" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTest" time="0.044" />
+  <testcase name="reportUnableToPickup_postsExactAssignmentAndReturnsRecoveringSnapshot" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTest" time="0.024" />
+  <testcase name="startTrip_consumesSafePickupPreconditionWithoutSendingClientVerification" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTest" time="0.024" />
+  <testcase name="reportUnableToPickup_rejectsSupersededAssignmentBeforeDispatch" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTest" time="0.018" />
+  <testcase name="driverReads_useDriverScopeAndKeepPaymentReviewSeparateFromCompletion" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTest" time="0.022" />
+  <testcase name="completeTrip_reusesLogicalOperationAfterUnknownAndMapsPendingCapture" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTest" time="0.033" />
+  <testcase name="completeTrip_rejectsSupersededAssignmentBeforeDispatch" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTest" time="0.015" />
+  <testcase name="missingPaymentEvidence_staysUnavailableForCompletedTrip" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTest" time="0.018" />
+  <system-out />
+  <system-err>Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; GET http://127.0.0.1:62168/driver/rides/11111111-1111-1111-1111-111111111111
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: d47e8cd0-2aa3-4142-a0a9-6ab808302e55
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END GET
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62168/driver/rides/11111111-1111-1111-1111-111111111111 (1ms)
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 526
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; GET http://127.0.0.1:62170/driver/rides/11111111-1111-1111-1111-111111111111
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: 900d293e-e2a4-4c89-a631-22e2da29d19a
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END GET
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62170/driver/rides/11111111-1111-1111-1111-111111111111 (1ms)
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 526
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; POST http://127.0.0.1:62170/rides/11111111-1111-1111-1111-111111111111/unable-to-pickup
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json; charset=utf-8
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 94
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: 8ce106f6-f4f1-4519-8de0-af015db72fba
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END POST
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62170/rides/11111111-1111-1111-1111-111111111111/unable-to-pickup (0ms)
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 522
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; GET http://127.0.0.1:62172/driver/rides/11111111-1111-1111-1111-111111111111
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: afab8a8d-f439-48c9-a9e4-ca62c9cd8675
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END GET
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62172/driver/rides/11111111-1111-1111-1111-111111111111 (1ms)
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 526
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; POST http://127.0.0.1:62172/driver/rides/11111111-1111-1111-1111-111111111111/start
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json; charset=utf-8
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 147
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: 1c94507b-b14f-4dbf-b1b9-f0c49b9c52e2
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END POST
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 412 Client Error http://127.0.0.1:62172/driver/rides/11111111-1111-1111-1111-111111111111/start (0ms)
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 112
+Nov 25, 2026 8:45:02 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; GET http://127.0.0.1:62174/driver/rides/11111111-1111-1111-1111-111111111111
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: e5005243-1b17-414f-be3a-81d32d93ebb5
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END GET
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62174/driver/rides/11111111-1111-1111-1111-111111111111 (1ms)
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 526
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; GET http://127.0.0.1:62176/driver/rides/11111111-1111-1111-1111-111111111111
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: 50f8e9f8-5c73-433c-8464-2808580a83a9
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END GET
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62176/driver/rides/11111111-1111-1111-1111-111111111111 (1ms)
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 526
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; GET http://127.0.0.1:62176/driver/rides/11111111-1111-1111-1111-111111111111
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: 37a7e4f6-8026-4d49-974a-f0d1bba179b6
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END GET
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62176/driver/rides/11111111-1111-1111-1111-111111111111 (1ms)
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 519
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; GET http://127.0.0.1:62178/driver/rides/11111111-1111-1111-1111-111111111111
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: 98d8ffb7-20e9-4d10-8eba-433d12ece4ac
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END GET
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62178/driver/rides/11111111-1111-1111-1111-111111111111 (1ms)
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 523
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; POST http://127.0.0.1:62178/driver/rides/11111111-1111-1111-1111-111111111111/complete
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json; charset=utf-8
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 147
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: a3edcc01-e41d-40fc-b0cc-30390353f148
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END POST
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 503 Server Error http://127.0.0.1:62178/driver/rides/11111111-1111-1111-1111-111111111111/complete (0ms)
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 89
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; GET http://127.0.0.1:62178/driver/rides/11111111-1111-1111-1111-111111111111
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: 0b58190d-77f8-4a3a-83f7-03491c148c58
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END GET
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62178/driver/rides/11111111-1111-1111-1111-111111111111 (0ms)
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 523
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; POST http://127.0.0.1:62178/driver/rides/11111111-1111-1111-1111-111111111111/complete
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json; charset=utf-8
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 147
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: 1afd2414-d345-43e4-a172-796ce4de65e0
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END POST
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62178/driver/rides/11111111-1111-1111-1111-111111111111/complete (0ms)
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 526
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; GET http://127.0.0.1:62180/driver/rides/11111111-1111-1111-1111-111111111111
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: 8cf3aba2-5ea2-474a-aa9f-3db0b439cb3b
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END GET
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62180/driver/rides/11111111-1111-1111-1111-111111111111 (1ms)
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 523
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; GET http://127.0.0.1:62182/driver/rides/11111111-1111-1111-1111-111111111111
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: X-Correlation-Id: 77d7a650-2145-4ef1-8635-79d3ddac8ed9
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: --&gt; END GET
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- 200 OK http://127.0.0.1:62182/driver/rides/11111111-1111-1111-1111-111111111111 (1ms)
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Type: application/json
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: Content-Length: 532
+Nov 25, 2026 8:45:03 AM okhttp3.internal.platform.Platform log
+INFO: &lt;-- END HTTP
+</system-err>
+</testsuite><testsuite name="dev.ridehailing.mobile.data.trip.RealTripRepositoryTripReadTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:03.117Z" time="0.056">
+  <properties />
+  <testcase name="getTripById 404 reads as null without leaking foreign trips" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTripReadTest" time="0.012" />
+  <testcase name="getTripById legacy payload maps with safe assignment defaults" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTripReadTest" time="0.015" />
+  <testcase name="getTripById 401 surfaces typed auth failure" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTripReadTest" time="0.015" />
+  <testcase name="getTripById requests canonical path and maps assignment fields" classname="dev.ridehailing.mobile.data.trip.RealTripRepositoryTripReadTest" time="0.014" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.data.trip.W05ContractSmokeTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:03.189Z" time="0.023">
+  <properties />
+  <testcase name="w05 matching snapshot carries explicit null assignment" classname="dev.ridehailing.mobile.data.trip.W05ContractSmokeTest" time="0.012" />
+  <testcase name="w05 assigned snapshot consumes assignment fields with exact values" classname="dev.ridehailing.mobile.data.trip.W05ContractSmokeTest" time="0.01" />
+  <testcase name="w04-like payload without assignment fields keeps backward compatibility" classname="dev.ridehailing.mobile.data.trip.W05ContractSmokeTest" time="0.001" />
+  <system-out />
+  <system-err />
+</testsuite></testsuites>

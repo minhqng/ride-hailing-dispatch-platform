@@ -1,0 +1,141 @@
+
+
+<WORKTREE>\android>if "Windows_NT" == "Windows_NT" setlocal
+
+
+
+<WORKTREE>\android>set DIRNAME=<WORKTREE>\android\
+
+
+
+<WORKTREE>\android>if "<WORKTREE>\android\" == "" set DIRNAME=.
+
+
+
+<WORKTREE>\android>set APP_BASE_NAME=gradlew
+
+
+
+<WORKTREE>\android>set APP_HOME=<WORKTREE>\android\
+
+
+
+<WORKTREE>\android>set DEFAULT_JVM_OPTS=
+
+
+
+<WORKTREE>\android>if defined JAVA_HOME goto findJavaFromJavaHome
+
+
+
+<WORKTREE>\android>set JAVA_HOME=<JDK_HOME>
+
+
+
+<WORKTREE>\android>set JAVA_EXE=<JDK_HOME>/bin/java.exe
+
+
+
+<WORKTREE>\android>if exist "<JDK_HOME>/bin/java.exe" goto init
+
+
+
+<WORKTREE>\android>if not "Windows_NT" == "Windows_NT" goto win9xME_args
+
+
+
+<WORKTREE>\android>set CMD_LINE_ARGS=
+
+
+
+<WORKTREE>\android>set _SKIP=2
+
+
+
+<WORKTREE>\android>if "x:presentation:resolvableConfigurations" == "x" goto execute
+
+
+
+<WORKTREE>\android>set CMD_LINE_ARGS=:presentation:resolvableConfigurations --no-daemon --console=plain
+
+
+
+<WORKTREE>\android>set CLASSPATH=<WORKTREE>\android\\gradle\wrapper\gradle-wrapper.jar
+
+
+
+<WORKTREE>\android>"<JDK_HOME>/bin/java.exe"    "-Dorg.gradle.appname=gradlew" -classpath "<WORKTREE>\android\\gradle\wrapper\gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain :presentation:resolvableConfigurations --no-daemon --console=plain
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+
+Daemon will be stopped at the end of the build
+
+Calculating task graph as no cached configuration is available for tasks: :presentation:resolvableConfigurations
+
+> Task :presentation:resolvableConfigurations FAILED
+
+.\gradlew.bat :
+
+At line:2 char:63
+
++ ... droid/Sdk'; .\gradlew.bat :presentation:resolvableConfigurations --no ...
+
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+FAILURE: Build failed with an exception.
+
+
+
+* What went wrong:
+
+Execution failed for task ':presentation:resolvableConfigurations' (registered by plugin
+
+'org.gradle.software-reporting-tasks').
+
+> java.util.ConcurrentModificationException (no error message)
+
+
+
+* Try:
+
+> Run with --stacktrace option to get the stack trace.
+
+> Run with --info or --debug option to get more log output.
+
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+> Get more help at https://help.gradle.org.
+
+
+
+BUILD FAILED in 30s
+
+1 actionable task: 1 executed
+
+Configuration cache entry stored.
+
+
+
+<WORKTREE>\android>if "1" == "0" goto mainEnd
+
+
+
+<WORKTREE>\android>rem Set variable GRADLE_EXIT_CONSOLE if you need the _script_ return code instead of
+
+
+
+<WORKTREE>\android>rem the _cmd.exe /c_ return code!
+
+
+
+<WORKTREE>\android>if not "" == "" exit 1
+
+
+
+<WORKTREE>\android>exit /b 1

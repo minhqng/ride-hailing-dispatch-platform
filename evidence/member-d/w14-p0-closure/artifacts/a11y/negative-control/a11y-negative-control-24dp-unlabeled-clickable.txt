@@ -1,0 +1,8 @@
+SCREEN: negative-control-24dp-unlabeled-clickable
+DEVICE: api=36 widthDp=960 heightDp=360 fontScale=1.0 densityDpi=320
+TIMESTAMP: 2026-11-25T01:38:47.650195Z
+RESULT: CHECK_EXECUTED_WITH_VIOLATIONS
+VIOLATION_REPORT:
+There were 2 accessibility results:
+View with bounds: [0,0][48,48]: This item may not have a label readable by screen readers. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.SpeakableTextPresentCheck,
+View with bounds: [0,0][48,48]: This item's size is 24dp x 24dp. Consider making this touch target 32dp wide and 32dp high or larger. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
