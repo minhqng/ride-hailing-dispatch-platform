@@ -39,5 +39,18 @@
             android:exported="true"
             android:label="W13 Driver Recovery Probe"
             android:theme="@style/Theme.RideHailing" />
+        <!-- Debug-only OS background-FGS rejection probe; adb-launched on purpose so
+             the process is not under instrumentation's foreground exemption. -->
+        <activity
+            android:name=".debug.BackgroundFgsProbeActivity"
+            android:exported="true"
+            android:label="Background FGS Probe"
+            android:theme="@style/Theme.RideHailing" />
+        <!-- Debug-only host for the isolated PIN component persistence proof. -->
+        <activity
+            android:name=".debug.PickupPinPersistenceProbeActivity"
+            android:exported="true"
+            android:label="Pickup PIN Persistence Probe"
+            android:theme="@style/Theme.RideHailing" />
     </application>
 </manifest>
