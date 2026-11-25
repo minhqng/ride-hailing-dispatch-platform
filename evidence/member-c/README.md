@@ -5,6 +5,10 @@
   isolation, secret scan and registration draft.
 - W4: guarded Payment operation ledger, deterministic modes, persisted results,
   concurrency/restart tests and Notification authority boundary.
+- W13: frozen consumer-count profiles, broker/outage harness, notification-loss
+  convergence, capture-failure receipt, PIN privacy scan, security regression and
+  evidence export. Docker/device gates remain unexecuted. See
+  [`w13-experiments/README.md`](w13-experiments/README.md).
 
 Canonical docs are unchanged. W1 is skipped as requested. PRs are stacked in
 W2 -> W3 -> W4 order. No live Saga, Identity issuance, FCM or production payment

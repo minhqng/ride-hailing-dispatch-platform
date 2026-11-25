@@ -1,0 +1,46 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="2c27e1bb-6715-4d62-bbb6-682f4ff4d44f" name="leanh@DUCK 2026-11-25 18:58:26" runUser="DUCK\leanh" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-25T18:58:26.0627498+07:00" queuing="2026-11-25T18:58:26.0627503+07:00" start="2026-11-25T18:58:25.1687822+07:00" finish="2026-11-25T18:58:26.0705760+07:00" />
+  <TestSettings name="default" id="0c4f9663-0a23-413c-b396-7fa960ee6467">
+    <Deployment runDeploymentRoot="leanh_DUCK_2026-11-25_18_58_26" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="c3685a99-cd85-4bc5-bd5a-e7d0fcaa1c61" testId="b461a813-8fcb-fd5b-b275-8aace88a15d6" testName="Messaging.Tests.ConsumerProfileContractTests.Frozen_values_match_the_production_topology_and_retry_policy" computerName="DUCK" duration="00:00:00.0070707" startTime="2026-11-25T18:58:25.9461718+07:00" endTime="2026-11-25T18:58:25.9462305+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c3685a99-cd85-4bc5-bd5a-e7d0fcaa1c61" />
+    <UnitTestResult executionId="a49aa51f-4744-4e24-989b-f0bdeae15bb6" testId="5e4a3ffa-547f-b97d-2db8-0ae4245bbc15" testName="Messaging.Tests.ConsumerProfileContractTests.Profiles_contain_exactly_the_required_counts_and_only_count_varies" computerName="DUCK" duration="00:00:00.0283050" startTime="2026-11-25T18:58:25.8942042+07:00" endTime="2026-11-25T18:58:25.9315412+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a49aa51f-4744-4e24-989b-f0bdeae15bb6" />
+    <UnitTestResult executionId="e1bee7f5-012a-4391-a5fd-c2ceac8499e3" testId="95ce2e7c-43c1-81ea-0223-ae26af821507" testName="Messaging.Tests.ConsumerProfileContractTests.Eight_consumers_are_explicitly_excluded_as_not_useful" computerName="DUCK" duration="00:00:00.0043626" startTime="2026-11-25T18:58:25.9449094+07:00" endTime="2026-11-25T18:58:25.9449925+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e1bee7f5-012a-4391-a5fd-c2ceac8499e3" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Messaging.Tests.ConsumerProfileContractTests.Profiles_contain_exactly_the_required_counts_and_only_count_varies" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-c-w13\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="5e4a3ffa-547f-b97d-2db8-0ae4245bbc15">
+      <Execution id="a49aa51f-4744-4e24-989b-f0bdeae15bb6" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-C-W13\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.ConsumerProfileContractTests" name="Profiles_contain_exactly_the_required_counts_and_only_count_varies" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.ConsumerProfileContractTests.Eight_consumers_are_explicitly_excluded_as_not_useful" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-c-w13\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="95ce2e7c-43c1-81ea-0223-ae26af821507">
+      <Execution id="e1bee7f5-012a-4391-a5fd-c2ceac8499e3" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-C-W13\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.ConsumerProfileContractTests" name="Eight_consumers_are_explicitly_excluded_as_not_useful" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.ConsumerProfileContractTests.Frozen_values_match_the_production_topology_and_retry_policy" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-c-w13\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="b461a813-8fcb-fd5b-b275-8aace88a15d6">
+      <Execution id="c3685a99-cd85-4bc5-bd5a-e7d0fcaa1c61" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-C-W13\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.ConsumerProfileContractTests" name="Frozen_values_match_the_production_topology_and_retry_policy" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="b461a813-8fcb-fd5b-b275-8aace88a15d6" executionId="c3685a99-cd85-4bc5-bd5a-e7d0fcaa1c61" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5e4a3ffa-547f-b97d-2db8-0ae4245bbc15" executionId="a49aa51f-4744-4e24-989b-f0bdeae15bb6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="95ce2e7c-43c1-81ea-0223-ae26af821507" executionId="e1bee7f5-012a-4391-a5fd-c2ceac8499e3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="3" executed="3" passed="3" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.8)&#xD;
+[xUnit.net 00:00:00.13]   Discovering: Messaging.Tests&#xD;
+[xUnit.net 00:00:00.19]   Discovered:  Messaging.Tests&#xD;
+[xUnit.net 00:00:00.23]   Starting:    Messaging.Tests&#xD;
+[xUnit.net 00:00:00.31]   Finished:    Messaging.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>
