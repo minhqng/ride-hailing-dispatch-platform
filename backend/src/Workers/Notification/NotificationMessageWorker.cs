@@ -27,9 +27,11 @@ public sealed class NotificationMessageWorker(IConfiguration configuration, Noti
                     AutomaticRecoveryEnabled = false
                 };
                 await using var connection = await factory.CreateConnectionAsync(ct);
-                // Successful (re)connect starts a new recovery episode.
-                budget.RecordSuccess();
                 await using (var channel = await connection.CreateChannelAsync(cancellationToken: ct)) await RabbitTopologyV1.DeclareAsync(channel, ct);
+                // A new episode starts only after the connection AND topology
+                // are healthy; a persistent declare failure therefore still
+                // counts toward the bounded consecutive-failure budget.
+                budget.RecordSuccess();
                 using var run = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 await using var brokerMetrics = await BrokerQueueMetricsProbe.CreateAsync(
                     connection, RabbitTopologyV1.QueueFamily("notification.commands.v1"), run.Token);
