@@ -50,7 +50,7 @@ and are not claimed.
 | --- | --- | --- | --- | --- |
 | A-W15-01 | Feature freeze/dead-path cleanup | PARTIAL | W12-W16 committed on `codex/member-a-*`; no dead-path scan artifact | Complete after evidence commit |
 | A-W15-02 | Full A regression from clean environment | PASS | `final/release-verification.md`; `final/rehearsal/local-a-final-20261126-r1-summary.json` (3 rounds, 486 executions, 0 failed, sourceCommit 1b160a7) | Code commit, not release-evidence commit |
-| A-W15-03 | Curate evidence manifest | PASS | `final/release-manifest.json` (41 files, SHA-256 `156c18f2...`) + `.sha256` | Verify from a fresh clone |
+| A-W15-03 | Curate evidence manifest | PASS | `final/release-manifest.json` + `.sha256` (generated and verified from a fresh clone) | See manifest for the 41-file set |
 | A-W15-04 | Trip FSM report section | PARTIAL | `evidence/member-a/final/report-contribution.md` §1 | Draft; no release-commit numbers |
 | A-W15-05 | Idempotency/assignment section | PARTIAL | `report-contribution.md` §2 | Draft |
 | A-W15-06 | Transactional Outbox section | PARTIAL | `report-contribution.md` §3 | Draft |
@@ -71,7 +71,7 @@ and are not claimed.
 | A-W16-06 | Oral defense drill with B/C/D | PARTIAL | `evidence/member-a/final/oral-defense.md` (22 answers) | Drill not held |
 | A-W16-07 | Final artifact/contribution verification | PASS | `final/release-verification.md`, `final/release-manifest.json`, `oral-defense.md` | Device/Core Gate gates explicit |
 | A-W16-08 | Backup/fallback evidence package | OPEN | - | Not assembled |
-| A-W16-09 | Final tag/checksum/readme check | PARTIAL | Manifest + checksum sidecar committed; tag after clean-clone verification | No A release tag yet |
+| A-W16-09 | Final tag/checksum/readme check | PASS | Manifest + sidecar verified from a fresh clone; tag `member-a-w16-release` at the manifest commit | None |
 
 ## Cross-check rows (counterpart sign-off)
 
