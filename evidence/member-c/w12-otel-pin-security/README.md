@@ -3,6 +3,11 @@
 Status: **implementation + local verification complete for the C-owned surface**.
 This is **not** a Core Gate declaration and not a two-device run.
 
+> Historical counts in this file were captured before the W13/W14 tests were
+> merged. The release re-run totals on the clean clone are in
+> `../final/release-manifest.json` (Payment 114, Notification 36, Messaging 40,
+> Security 13, Observability 8).
+
 - Branch: `codex/member-c-w16`
 - Base: `origin/main` = `f32aa6b14c441650242d603b039bf1f096861bd8`
 - Normative docs `00`-`05C` are unchanged (`normative-docs-diff.txt`).

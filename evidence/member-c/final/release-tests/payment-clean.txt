@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  Restored /workspace/backend/src/BuildingBlocks/Messaging/Messaging.csproj (in 3.65 sec).
+  Restored /workspace/backend/src/BuildingBlocks/Observability/Observability.csproj (in 3.65 sec).
+  Restored /workspace/backend/src/Services/Payment/Payment.csproj (in 3.65 sec).
+  Restored /workspace/backend/tests/Payment.Tests/Payment.Tests.csproj (in 4.12 sec).
+  Observability -> /workspace/backend/src/BuildingBlocks/Observability/bin/Release/net10.0/Observability.dll
+  Messaging -> /workspace/backend/src/BuildingBlocks/Messaging/bin/Release/net10.0/Messaging.dll
+  Payment -> /workspace/backend/src/Services/Payment/bin/Release/net10.0/Payment.dll
+  Payment.Tests -> /workspace/backend/tests/Payment.Tests/bin/Release/net10.0/Payment.Tests.dll
+Test run for /workspace/backend/tests/Payment.Tests/bin/Release/net10.0/Payment.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   114, Skipped:     0, Total:   114, Duration: 2 m 27 s - Payment.Tests.dll (net10.0)

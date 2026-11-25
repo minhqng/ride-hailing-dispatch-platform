@@ -4,6 +4,15 @@ This chapter describes the Member C trust and reliability boundary. It is tied t
 the release commit and executable evidence in this directory; claims about a
 provider, Firebase device or whole-system availability require separate proof.
 
+## Release evidence anchor
+
+- Branch `codex/member-c-w16`, base `f32aa6b`, release code commit `d434e86`.
+- Clean-clone verification in `release-verification.md` / `release-manifest.json`:
+  Payment 114/114, Notification 36/36, Trip trust 144/144, Messaging 40/40,
+  Observability 8/8, Security 13/13 and a 3-round rehearsal (9/9 runs).
+- RabbitMQ 3-node run `local-w14-runtime-20261125-r10`: PASS, 13/13 assertions.
+- PIN privacy, W14 privacy and secret scans are clean in `release-tests/`.
+
 ## Payment and idempotency
 
 Trip owns the durable intent to authorize, capture or void. Payment owns the
@@ -19,10 +28,10 @@ prove behavior of an external payment provider.
 Capture failure after physical completion leaves Trip `COMPLETED`. Payment may
 remain `CAPTURE_PENDING` or require review; the receipt must describe that
 status without rolling back the ride. Human resolution of a review state is a
-separate workflow. The final report should cite the release-run
-`PaymentOperationTests`, `PaymentConcurrencyTests`, `PaymentInboxTests`,
-`PaymentOutboxTests`, and Trip capture integration result from the evidence
-manifest.
+separate workflow. The release evidence is
+`release-tests/payment-clean.log` (114/114), with the commit-before-ACK,
+same-key timeout and Saga-compensation cases re-run three times in
+`release-tests/` (`r1`-`r3`).
 
 ## RabbitMQ and Outbox reliability
 
@@ -49,6 +58,18 @@ crash before ACK: redelivery -> receipt found -> no second effect -> ACK
 Transient transport failures receive bounded retry. A malformed or unsupported
 message follows the poison/DLQ path. A retry of a payment side effect retains
 its business operation key; transport redrive does not create a new effect.
+
+The Payment worker uses a bounded episodic reconnect budget: three consecutive
+failures, now spaced 10 seconds apart. The release-candidate run exposed a 6 s
+RabbitMQ app restart consuming three 5 s-spaced attempts; commit `d434e86`
+spaced them to 10 s, so a short restart recovers while a sustained outage still
+faults observably after two warnings and one critical log.
+
+The W14 3-node run killed the quorum leader, confirmed 753 publishes (745 after
+the loss), reconnected the publisher and consumer, drained a 100-message
+backlog with zero duplicates, restored the node in 8.562 s and finished with an
+empty quorum queue. This supports only the recorded broker-node failure, not
+whole-system HA.
 
 ## Notification and mobile trust
 
@@ -77,6 +98,12 @@ Useful dashboard panels show queue depth, redelivery/retry/DLQ, consumer
 latency and payment/notification outcomes without PIN, token or trip-specific
 high-cardinality tags. Faultpoints are explicitly injected one-shot
 Testing/Demo barriers; the production profile has no arm endpoint.
+
+The retained Jaeger traces and Prometheus/Grafana results were captured at the
+W12 commit (`a143992`). No Payment/Notification span or resource code changed
+after that commit; the W14 messaging metric-tag changes are covered by unit
+tests. They are cited as W12 release-candidate traces, not as fresh traces from
+`d434e86`.
 
 ## Limits of the release claim
 

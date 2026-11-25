@@ -1,7 +1,7 @@
 {
   "scope": "W14-M01 payload/privacy and W14-M03 release faultpoint gate checks",
-  "checkedAtUtc": "2026-11-25T12:32:40.701471+00:00",
-  "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+  "checkedAtUtc": "2026-11-25T14:17:22.582654+00:00",
+  "commit": "d434e865684a6cd994e83d65549a6445ba103486",
   "ok": true,
   "checks": [
     {
@@ -27,12 +27,12 @@
     {
       "check": "backend/src/Gateway/Program.cs gates /dev/ behind IsDevelopment",
       "ok": true,
-      "detail": "gate=1631, routes=1"
+      "detail": "gate=1446, routes=1"
     },
     {
       "check": "backend/src/Services/Payment/Program.cs gates /dev/ behind IsDevelopment",
       "ok": true,
-      "detail": "gate=4027, routes=5"
+      "detail": "gate=4236, routes=5"
     },
     {
       "check": "FCM data payload is the exact four-field signal allowlist",
