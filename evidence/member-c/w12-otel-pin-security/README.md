@@ -5,8 +5,9 @@ This is **not** a Core Gate declaration and not a two-device run.
 
 - Branch: `codex/member-c-w16`
 - Base: `origin/main` = `f32aa6b14c441650242d603b039bf1f096861bd8`
-- Normative docs `00`–`05C` are unchanged (`normative-docs-diff.txt`).
-- No commit, push or merge was performed.
+- Normative docs `00`-`05C` are unchanged (`normative-docs-diff.txt`).
+- Committed on `codex/member-c-w16`; the final release commit and checksums are
+  recorded in `evidence/member-c/final/release-manifest.json`.
 - Tests used a real Docker daemon exposed from WSL:
   `DOCKER_HOST=tcp://172.17.230.75:2375`. No Docker Desktop CLI is installed on
   the Windows host; this is the actual executed environment, not a mock.

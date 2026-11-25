@@ -1,7 +1,9 @@
 # Member C W13 — experiment support and Mobile trust closure
 
 Worktree: `codex/member-c-w13-resilience` based on `origin/main` (`f32aa6b`).
-No canonical doc was changed. Nothing was committed, pushed or merged.
+No canonical doc was changed. Committed on the W13 branch and merged into
+`codex/member-c-w16`; the final release commit is recorded in
+`evidence/member-c/final/release-manifest.json`.
 
 ## Status
 
