@@ -67,9 +67,13 @@ public sealed class FcmSenderTests
         Assert.Empty(handler.Tokens);
     }
 
-    [Fact]
-    public void Extra_business_fields_are_rejected() {
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<NotificationSignal>("{\"paymentSuccess\":true}"));
+    [Theory]
+    [InlineData("{\"paymentSuccess\":true}")]
+    [InlineData("{\"pickupPin\":\"482913\"}")]
+    [InlineData("{\"clearPin\":\"482913\"}")]
+    [InlineData("{\"pin\":\"482913\"}")]
+    public void Extra_business_or_pin_fields_are_rejected(string json) {
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<NotificationSignal>(json));
     }
 
     [Fact]
