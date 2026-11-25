@@ -668,6 +668,8 @@ public static class TripWorkflow
 
         trip.ConcludeRescueRelease(saga.DriverId, saga.ReservationId, saga.MatchingRound, now);
         await StageReplacementAdmissionAsync(db, trip, saga, now, ct);
+        // rescue_completed_total is counted by TripRepository once this
+        // RESCUED transition is durably committed, never on staging.
         saga.Move(RescuedStep, "SUCCEEDED", null, now, "RIDE_RESCUE");
     }
 

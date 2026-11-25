@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Trip.Domain;
@@ -21,8 +22,14 @@ public enum RecordDriverReservationStatus
 public sealed record RecordDriverReservationResult(
     RecordDriverReservationStatus Status, Domain.Trip? Snapshot = null);
 
-public sealed class RecordDriverReservationHandler(DbContextOptions<TripDbContext> options)
+public sealed class RecordDriverReservationHandler(DbContextOptions<TripDbContext> options,
+    PickupPinProtector? protector = null)
 {
+    // Test-only fallback: production DI supplies the registered protector with
+    // a persistent key ring. An ephemeral key never survives a process restart.
+    private readonly PickupPinProtector _protector =
+        protector ?? new PickupPinProtector(new EphemeralDataProtectionProvider());
+
     public async Task<RecordDriverReservationResult> HandleAsync(
         RecordDriverReservationCommand command, DateTime nowUtc,
         CancellationToken cancellationToken = default)
@@ -50,6 +57,11 @@ public sealed class RecordDriverReservationHandler(DbContextOptions<TripDbContex
 
             trip!.RecordDriverReservation(command.DriverId, command.ReservationId,
                 command.MatchingRound, nowUtc);
+            // W12 challenge is created atomically with the assignment: the row
+            // and the Trip pointer are staged in the same SaveChanges.
+            var challenge = PickupChallengeFactory.Create(trip, nowUtc, _protector);
+            trip.AttachPickupChallenge(challenge.ChallengeId);
+            db.PickupChallenges.Add(challenge);
             if (command.MatchingRound > 0)
                 await TripWorkflow.RevokeReplacementAdmissionAsync(db, command.TripId,
                     "replacement-reserved", nowUtc, cancellationToken);

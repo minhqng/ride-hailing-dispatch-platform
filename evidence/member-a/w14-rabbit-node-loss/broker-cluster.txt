@@ -1,0 +1,15 @@
+== docker compose ps (project a-w14) ==
+NAME                 IMAGE                       COMMAND                  SERVICE      CREATED         STATUS                   PORTS
+a-w14-rabbitmq-2-1   rabbitmq:4.3.6-management   "bash /ha/join-clustΓÇª"   rabbitmq-2   8 minutes ago   Up 7 minutes (healthy)   4369/tcp, 5671/tcp, 15671/tcp, 15691-15692/tcp, 25672/tcp, 127.0.0.1:25674->5672/tcp, 127.0.0.1:25677->15672/tcp
+a-w14-rabbitmq-3-1   rabbitmq:4.3.6-management   "bash /ha/join-clustΓÇª"   rabbitmq-3   8 minutes ago   Up 7 minutes (healthy)   4369/tcp, 5671/tcp, 15671/tcp, 15691-15692/tcp, 25672/tcp, 127.0.0.1:25675->5672/tcp, 127.0.0.1:25678->15672/tcp
+
+== management nodes (survivor rabbitmq-2 :25677) ==
+name=rabbit@rabbitmq-1 running=False type=disc
+name=rabbit@rabbitmq-2 running=True type=disc
+name=rabbit@rabbitmq-3 running=True type=disc
+
+== payment.commands.v1 (survivor :25677) ==
+type=quorum leader=rabbit@rabbitmq-2 members=rabbit@rabbitmq-1,rabbit@rabbitmq-2,rabbit@rabbitmq-3 messages=0 consumers=0
+
+== notification.commands.v1 (classic by design) ==
+type=classic leader= messages=

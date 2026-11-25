@@ -137,7 +137,7 @@ public static class CreateRideEndpoints
 
         try
         {
-            return Results.Ok(TripSnapshotDto.FromDomain(TripMapper.ToDomain(record)));
+            return Results.Ok(await SnapshotAsync(db, record, ct));
         }
         catch (TripDataException)
         {
@@ -178,12 +178,22 @@ public static class CreateRideEndpoints
 
         try
         {
-            return Results.Ok(TripSnapshotDto.FromDomain(TripMapper.ToDomain(record)));
+            return Results.Ok(await SnapshotAsync(db, record, ct));
         }
         catch (TripDataException)
         {
             return InfrastructureFailure(http);
         }
+    }
+
+    private static async Task<TripSnapshotDto> SnapshotAsync(TripDbContext db, TripRecord record, CancellationToken ct)
+    {
+        var (state, expiresAt) = await PickupChallengeService.GetStateAsync(db, record.CurrentPickupChallengeId, ct);
+        return TripSnapshotDto.FromDomain(TripMapper.ToDomain(record)) with
+        {
+            PickupVerificationState = state,
+            PickupPinExpiresAt = expiresAt
+        };
     }
 
     private static IResult BadRequest(HttpContext http, string code, string message) =>

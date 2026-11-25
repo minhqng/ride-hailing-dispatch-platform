@@ -24,13 +24,21 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
             var trip = await repository.GetAsync(tripId, ct);
             if (trip is null || trip.RiderId != riderId) return new(CancelTripStatus.NotFound);
             if (trip.State != TripState.Cancelled && trip.Version != expectedVersion)
+            {
+                TripTelemetry.RecordTransitionRejected("version_conflict");
                 return new(CancelTripStatus.Conflict, trip);
+            }
             if (trip.State is not (TripState.Matching or TripState.DriverReserved or
                 TripState.DriverAccepted or TripState.ReadyToStart or TripState.Recovering or TripState.Cancelled))
+            {
+                TripTelemetry.RecordTransitionRejected("state_conflict");
                 return new(CancelTripStatus.Conflict, trip);
+            }
 
             var now = DateTime.UtcNow;
+            var wasAlreadyCancelled = trip.State == TripState.Cancelled;
             var outcome = trip.CancelBeforeStart(now);
+            PickupChallengeService.RevokeCurrent(db, trip, now);
             await TripWorkflow.RevokeReplacementAdmissionAsync(db, tripId, "trip-cancelled", now, ct);
             if (outcome.Compensation.DriverReleaseNeeded)
                 await TripCleanupStore.AddAsync(db, tripId, "ReleaseReservation",
@@ -45,6 +53,7 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
             await TripWorkflow.StageMatchingCancellationRequestAsync(db, trip, now, ct);
             await repository.SaveAsync(trip, ct);
             await tx.CommitAsync(ct);
+            if (!wasAlreadyCancelled) TripTelemetry.RecordTripCancelled();
             return new(CancelTripStatus.Cancelled, trip);
         }
         catch (Exception ex) when (ex is TripConcurrencyConflictException or TimeoutException or

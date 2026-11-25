@@ -1,0 +1,6 @@
+              MessageId               |             AggregateId              |      MessageType       |       RoutingKey       |  Status   | AttemptCount |          PublishedAt          | LastError 
+--------------------------------------+--------------------------------------+------------------------+------------------------+-----------+--------------+-------------------------------+-----------
+ 1f99248d-1c34-bdd0-1c93-1fe5ee27a538 | e442271c-26fc-402f-a3fd-e2a7fac2ee92 | NotificationRequested  | notification.requested | PENDING   |            0 |                               | 
+ 8ed8bfac-b985-8f5d-5240-abfe3971c545 | e442271c-26fc-402f-a3fd-e2a7fac2ee92 | W14OutboxNodeLossProbe | payment.outbox         | PUBLISHED |            2 | 2026-11-25 16:40:48.909079+00 | 
+(2 rows)
+

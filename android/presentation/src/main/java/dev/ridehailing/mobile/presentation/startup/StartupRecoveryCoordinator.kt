@@ -6,6 +6,7 @@ import dev.ridehailing.mobile.domain.auth.UserRole
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
+import dev.ridehailing.mobile.presentation.rider.recovery.RiderRecoveryRouting
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
@@ -148,6 +149,14 @@ class StartupRecoveryCoordinator(
         ) return StartupRecoveryPlan.RequireAuthentication
         val snapshot = result.getOrNull()
         return when {
+            result.isSuccess && snapshot != null &&
+                RiderRecoveryRouting.clearsRecoveryMarker(snapshot.state) -> {
+                // A canonical terminal snapshot is the verified end of the
+                // active Ride. Clear only the exact observed marker (CAS) and
+                // land on Rider Home; no Receipt route exists yet.
+                recoveryPreferencesRepository.clearActiveTripIdIfMatches(marker)
+                StartupRecoveryPlan.RiderDefault
+            }
             result.isSuccess && snapshot != null ->
                 StartupRecoveryPlan.RiderActiveTrip(snapshot.tripId)
             result.isSuccess && snapshot == null -> {

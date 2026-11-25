@@ -29,7 +29,10 @@ public sealed record TripSnapshotDto(
     string? MatchingStage = null, string? MatchingStatus = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PaymentStatus = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DriverSynchronizationStatus = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CancellationReason = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CancellationReason = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? PickupChallengeId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PickupVerificationState = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? PickupPinExpiresAt = null)
 {
     public static TripSnapshotDto FromDomain(Domain.Trip trip) => new(
         trip.TripId,
@@ -44,7 +47,8 @@ public sealed record TripSnapshotDto(
         trip.IsPaymentAuthorized,
         trip.CreatedAt,
         trip.UpdatedAt, trip.MatchingStage, trip.MatchingStatus,
-        CancellationReason: trip.CancellationReason);
+        CancellationReason: trip.CancellationReason,
+        PickupChallengeId: trip.CurrentPickupChallengeId);
 }
 
 public sealed record CreateRideBody(GeoDto? Pickup, GeoDto? Dropoff);

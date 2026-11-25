@@ -1,0 +1,225 @@
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using RabbitMQ.Client;
+using RideHailing.Messaging;
+using Trip.Domain;
+using Trip.Infrastructure.Persistence;
+using Trip.Messaging;
+
+var command = args.Length > 0 ? args[0] : "";
+string Arg(string name)
+{
+    var i = Array.IndexOf(args, name);
+    if (i < 0 || i + 1 >= args.Length) throw new ArgumentException($"missing {name}");
+    return args[i + 1];
+}
+string? Optional(string name)
+{
+    var i = Array.IndexOf(args, name);
+    return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+}
+static string Utc() => DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+static void WriteJson(string path, object value) =>
+    File.WriteAllText(path, JsonSerializer.Serialize(value, new JsonSerializerOptions { WriteIndented = true }));
+
+var conn = Arg("--conn");
+var options = new DbContextOptionsBuilder<TripDbContext>().UseNpgsql(conn).Options;
+
+if (command == "prepare")
+{
+    var resultPath = Arg("--result");
+    var brokerHost = Arg("--host");
+    var brokerPort = int.Parse(Arg("--port"), CultureInfo.InvariantCulture);
+    var brokerUser = Arg("--user");
+    var brokerPassword = Arg("--password");
+    await using (var brokerConnection = await new ConnectionFactory
+                 {
+                     HostName = brokerHost, Port = brokerPort, UserName = brokerUser,
+                     Password = brokerPassword, VirtualHost = "/", AutomaticRecoveryEnabled = false
+                 }.CreateConnectionAsync())
+    await using (var brokerChannel = await brokerConnection.CreateChannelAsync())
+    {
+        await RabbitTopologyV1.DeclareAsync(brokerChannel);
+        Console.WriteLine("topology declared");
+    }
+    await using (var db = new TripDbContext(options))
+    {
+        await db.Database.MigrateAsync();
+        await db.Outbox.Where(x => x.Status == "PENDING")
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.NextAttemptAt, DateTime.UtcNow.AddDays(1)));
+        var now = DateTime.UtcNow;
+        var trip = Trip.Domain.Trip.Create(Guid.NewGuid(), Guid.NewGuid().ToString(),
+            new GeoPoint(10, 106), new GeoPoint(11, 106), new FareSnapshot(10000, "VND", "v1", now), now);
+        await new TripRepository(db).AddAsync(trip);
+        await db.Outbox.Where(x => x.AggregateId == trip.TripId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.NextAttemptAt, DateTime.UtcNow.AddDays(1)));
+        // Synthetic Trip-outbox probe traffic. Routed to the critical quorum
+        // queue payment.commands.v1: notification.commands.v1 is deliberately
+        // classic/non-replicated and cannot carry node-loss evidence.
+        var probe = TripOutboxMessage.Create(trip.TripId, trip.Version, "W14OutboxNodeLossProbe",
+            "w14-outbox-node-loss", "payment.outbox", new { TripId = trip.TripId, Probe = "W14" }, now);
+        db.Outbox.Add(probe);
+        await db.SaveChangesAsync();
+        WriteJson(resultPath, new { tripId = trip.TripId, messageId = probe.MessageId, routingKey = probe.RoutingKey, atUtc = Utc() });
+        Console.WriteLine($"prepared trip={trip.TripId:D} message={probe.MessageId:D}");
+    }
+    return 0;
+}
+
+if (command == "attempt")
+{
+    var host = Arg("--host");
+    var port = int.Parse(Arg("--port"), CultureInfo.InvariantCulture);
+    var survivorHost = Arg("--survivor-host");
+    var survivorPort = int.Parse(Arg("--survivor-port"), CultureInfo.InvariantCulture);
+    var user = Arg("--user");
+    var password = Arg("--password");
+    var messageId = Guid.Parse(Arg("--message-id"));
+    var ready = Arg("--ready");
+    var continueFile = Arg("--continue");
+    var resultPath = Arg("--result");
+
+    static IConnection Create(string host, int port, string user, string password)
+    {
+        var factory = new ConnectionFactory
+        {
+            HostName = host,
+            Port = port,
+            UserName = user,
+            Password = password,
+            VirtualHost = "/",
+            AutomaticRecoveryEnabled = false,
+            RequestedHeartbeat = TimeSpan.FromSeconds(5)
+        };
+        return factory.CreateConnectionAsync().GetAwaiter().GetResult();
+    }
+
+    async Task<object> SnapshotAsync()
+    {
+        await using var db = new TripDbContext(options);
+        var row = await db.Outbox.AsNoTracking().SingleAsync(x => x.MessageId == messageId);
+        return new
+        {
+            status = row.Status,
+            publishedAt = row.PublishedAt,
+            attemptCount = row.AttemptCount,
+            lastError = row.LastError,
+            atUtc = Utc()
+        };
+    }
+
+    await using var publisherConnection = Create(host, port, user, password);
+    await using var publisher = await ConfirmedPublisher.CreateAsync(publisherConnection);
+    Console.WriteLine($"publisher connected to {host}:{port}; waiting for coordinated node kill inside attempt1");
+
+    Guid firstSent = default;
+    PublishOutcome firstOutcome = PublishOutcome.Unknown;
+    var firstRelay = new TripOutbox(options);
+    var firstSw = System.Diagnostics.Stopwatch.StartNew();
+    var firstDispatched = await firstRelay.DispatchOneAsync(async (exchange, routingKey, message, ct) =>
+    {
+        firstSent = message.MessageId;
+        // The outbox row is already locked and this publish attempt is in
+        // progress. The harness kills the node now, then releases the attempt.
+        File.WriteAllText(ready, "ready\n");
+        while (!File.Exists(continueFile)) await Task.Delay(200, ct);
+        firstOutcome = await publisher.PublishAsync(exchange, routingKey, message, ct);
+        return firstOutcome;
+    });
+    firstSw.Stop();
+    var first = await SnapshotAsync();
+    Console.WriteLine($"attempt1 outcome={firstOutcome} sent={firstSent:D} dispatched={firstDispatched} ms={firstSw.ElapsedMilliseconds}");
+    await using (var db = new TripDbContext(options))
+        await db.Outbox.Where(x => x.MessageId == messageId)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.NextAttemptAt, DateTime.UtcNow));
+
+    // If the dead-node attempt actually reached a surviving replica, observe it
+    // before the retry; this distinguishes a duplicate from a false SENT.
+    var deliveryLog = new List<object>();
+    async Task<int> Drain(IChannel channel)
+    {
+        var count = 0;
+        while (true)
+        {
+            var got = await channel.BasicGetAsync("payment.commands.v1", autoAck: true);
+            if (got is null) break;
+            count++;
+            deliveryLog.Add(new
+            {
+                messageId = got.BasicProperties.MessageId,
+                type = got.BasicProperties.Type,
+                target = string.Equals(got.BasicProperties.MessageId, messageId.ToString("D"), StringComparison.OrdinalIgnoreCase),
+                atUtc = Utc()
+            });
+        }
+        return count;
+    }
+
+    await using (var observerConnection = Create(survivorHost, survivorPort, user, password))
+    await using (var observer = await observerConnection.CreateChannelAsync())
+    {
+        var beforeRetry = await Drain(observer);
+        Console.WriteLine($"deliveries before retry={beforeRetry}");
+
+        await using var retryConnection = Create(survivorHost, survivorPort, user, password);
+        await using var retryPublisher = await ConfirmedPublisher.CreateAsync(retryConnection);
+        Guid retrySent = default;
+        PublishOutcome retryOutcome = PublishOutcome.Unknown;
+        var retryRelay = new TripOutbox(options);
+        var retrySw = System.Diagnostics.Stopwatch.StartNew();
+        var retryDispatched = await retryRelay.DispatchOneAsync(async (exchange, routingKey, message, ct) =>
+        {
+            retrySent = message.MessageId;
+            retryOutcome = await retryPublisher.PublishAsync(exchange, routingKey, message, ct);
+            return retryOutcome;
+        });
+        retrySw.Stop();
+        var second = await SnapshotAsync();
+        Console.WriteLine($"attempt2 outcome={retryOutcome} sent={retrySent:D} dispatched={retryDispatched} ms={retrySw.ElapsedMilliseconds}");
+
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (DateTime.UtcNow < deadline)
+        {
+            await Drain(observer);
+            if (deliveryLog.Any(x => x.GetType().GetProperty("target")!.GetValue(x) is true)) break;
+            await Task.Delay(300);
+        }
+        var afterRetry = await Drain(observer);
+        Console.WriteLine($"deliveries after retry={afterRetry} total={deliveryLog.Count}");
+
+        var targetDeliveries = deliveryLog.Count(x => x.GetType().GetProperty("target")!.GetValue(x) is true);
+        var uniqueIds = deliveryLog.Select(x => x.GetType().GetProperty("messageId")!.GetValue(x)?.ToString())
+            .Where(x => x is not null).Distinct().Count();
+        var firstPublished = first.GetType().GetProperty("status")!.GetValue(first)?.ToString() == "PUBLISHED";
+        var falseSent = firstOutcome != PublishOutcome.Confirmed && firstPublished;
+        var pass = firstOutcome != PublishOutcome.Confirmed
+                   && !firstPublished
+                   && firstSent == messageId && retrySent == messageId
+                   && retryOutcome == PublishOutcome.Confirmed
+                   && second.GetType().GetProperty("status")!.GetValue(second)?.ToString() == "PUBLISHED"
+                   && targetDeliveries >= 1 && uniqueIds == 1 && !falseSent;
+        var result = new
+        {
+            status = pass ? "PASS" : "FAIL",
+            messageId = messageId.ToString("D"),
+            killedNodePublisherHost = host + ":" + port,
+            survivorHost = survivorHost + ":" + survivorPort,
+            attempt1 = new { outcome = firstOutcome.ToString(), sentMessageId = firstSent.ToString("D"), dispatched = firstDispatched, elapsedMs = firstSw.ElapsedMilliseconds, row = first },
+            deliveriesObservedBeforeRetry = beforeRetry,
+            attempt2 = new { outcome = retryOutcome.ToString(), sentMessageId = retrySent.ToString("D"), dispatched = retryDispatched, elapsedMs = retrySw.ElapsedMilliseconds, row = second },
+            sameIdentityAcrossRetry = firstSent == messageId && retrySent == messageId,
+            falseSent,
+            borkerAckLossNotMarkedSent = firstOutcome != PublishOutcome.Confirmed && !firstPublished,
+            consumer = new { targetDeliveries, totalDeliveries = deliveryLog.Count, uniqueMessageIds = uniqueIds, dedupBounded = uniqueIds == 1 },
+            deliveries = deliveryLog,
+            finishedAtUtc = Utc()
+        };
+        WriteJson(resultPath, result);
+        Console.WriteLine(JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
+        return pass ? 0 : 1;
+    }
+}
+
+Console.Error.WriteLine("unknown command");
+return 2;

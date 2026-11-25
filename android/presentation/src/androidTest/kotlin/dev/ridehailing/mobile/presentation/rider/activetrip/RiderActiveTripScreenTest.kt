@@ -5,6 +5,7 @@ import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
@@ -142,6 +143,22 @@ class RiderActiveTripScreenTest {
         // No fabricated ETA, plate, photo or location affordances.
         composeTestRule.onNodeWithText("ETA", substring = true).assertDoesNotExist()
         composeTestRule.onNodeWithText("license plate", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun acceptedWithPin_rendersGroupedPinAndSpokenDigitSemantics() {
+        setContent(
+            RiderActiveTripUiState.Accepted(
+                info(assignedDriverId = "driver-w05-a", reservationId = "res-1"),
+                pickupPin = PickupPinUiState.Pin("123456", "2099-12-31T23:59:59Z")
+            )
+        )
+
+        composeTestRule.onNodeWithText("123 456").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription("Pickup PIN 1 2 3 4 5 6")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Expires at: 2099-12-31T23:59:59Z").assertIsDisplayed()
     }
 
     @Test

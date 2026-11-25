@@ -41,6 +41,9 @@ object TripSnapshotMapper {
             lastUpdatedAt = dto.lastUpdatedAt,
             matchingStage = dto.matchingStage,
             matchingStatus = dto.matchingStatus,
+            pickupChallengeId = dto.pickupChallengeId,
+            pickupVerificationState = dto.pickupVerificationState,
+            pickupPinExpiresAt = dto.pickupPinExpiresAt,
             paymentReceiptState = when (dto.paymentStatus) {
                 "PENDING" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.AuthorizationPending
                 "AUTHORIZED" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.Authorized

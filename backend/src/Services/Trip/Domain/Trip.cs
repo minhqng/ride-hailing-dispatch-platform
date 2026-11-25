@@ -71,6 +71,9 @@ public sealed class Trip
     // Driver can become current; a fresh round opens a fresh context.
     public DateTime? PickupContextRevokedAt { get; private set; }
 
+    // W12 current pickup challenge pointer; null when no current challenge.
+    public Guid? CurrentPickupChallengeId { get; private set; }
+
     public long Version { get; private set; }
     public string? MatchingStage { get; private set; }
     public string? MatchingStatus { get; private set; }
@@ -143,7 +146,7 @@ public sealed class Trip
         string? paymentOperationKey,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
         int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
-        string? cancellationReason = null)
+        string? cancellationReason = null, Guid? currentPickupChallengeId = null)
     {
         TripId = tripId;
         RiderId = riderId;
@@ -168,6 +171,7 @@ public sealed class Trip
             ? DateTime.SpecifyKind(revoked, DateTimeKind.Utc)
             : null;
         CancellationReason = cancellationReason;
+        CurrentPickupChallengeId = currentPickupChallengeId;
     }
 
     // Called by the repository after a successful persist so a continued
@@ -234,7 +238,7 @@ public sealed class Trip
         string? paymentOperationKey = null,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
         int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
-        string? cancellationReason = null)
+        string? cancellationReason = null, Guid? currentPickupChallengeId = null)
     {
         if (tripId == Guid.Empty)
         {
@@ -270,6 +274,10 @@ public sealed class Trip
             throw new ArgumentException("Persisted matching progress is corrupted.");
 
         ValidateAssignmentPair(assignedDriverId, reservationId);
+        if (currentPickupChallengeId == Guid.Empty)
+            throw new ArgumentException("Persisted pickup challenge id must not be empty.");
+        if (currentPickupChallengeId is not null && (assignedDriverId is null || reservationId is null))
+            throw new ArgumentException("Persisted pickup challenge requires a current assignment.");
         ValidatePaymentPair(isPaymentAuthorized, paymentOperationKey, assignedDriverId, reservationId,
             state, matchingRound, rescueCount);
         if (cancellationReason is not null &&
@@ -283,7 +291,7 @@ public sealed class Trip
             DateTime.SpecifyKind(updatedAtUtc, DateTimeKind.Utc),
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
-            rescueCount, pickupContextRevokedAtUtc, cancellationReason);
+            rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId);
     }
 
     // Structural state transition + Version discipline shared by all intent
@@ -343,6 +351,26 @@ public sealed class Trip
             $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot start matching; " +
             "only MATCHING may start a matching attempt.");
     }
+
+    // W12-01 pickup challenge pointer: one current challenge for the current
+    // assignment. The challenge row owns state/attempts/expiry; this method
+    // only binds the pointer and never bumps Version (the assignment
+    // transition that created the context already did).
+    public void AttachPickupChallenge(Guid challengeId)
+    {
+        if (challengeId == Guid.Empty)
+            throw new ArgumentException("Pickup challenge id must not be empty.", nameof(challengeId));
+        if (AssignedDriverId is null || ReservationId is null)
+            throw new InvalidOperationException("A pickup challenge requires a current assignment.");
+        if (TripStateRules.IsTerminal(State) || State is TripState.Matching or TripState.Recovering or TripState.InProgress)
+            throw new InvalidOperationException(
+                $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot attach a pickup challenge.");
+        if (CurrentPickupChallengeId is not null)
+            throw new InvalidOperationException("Trip already has a current pickup challenge.");
+        CurrentPickupChallengeId = challengeId;
+    }
+
+    public void ClearPickupChallenge() => CurrentPickupChallengeId = null;
 
     // W05-01b/02 RecordDriverReservation: MATCHING -> DRIVER_RESERVED.
     //   Source: MATCHING with no current assignment.
@@ -533,6 +561,7 @@ public sealed class Trip
 
         AssignedDriverId = null;
         ReservationId = null;
+        CurrentPickupChallengeId = null;
         TransitionTo(TripState.Matching, now);
         return true;
     }
@@ -583,6 +612,7 @@ public sealed class Trip
 
         AssignedDriverId = null;
         ReservationId = null;
+        CurrentPickupChallengeId = null;
         MatchingRound = matchingRound + 1;
         MatchingStage = null;
         MatchingStatus = null;
@@ -976,6 +1006,7 @@ public sealed class Trip
 
         RescueCount++;
         PickupContextRevokedAt = now;
+        CurrentPickupChallengeId = null;
         TransitionTo(TripState.Recovering, now);
         return true;
     }
@@ -1119,6 +1150,7 @@ public sealed class Trip
 
         AssignedDriverId = null;
         ReservationId = null;
+        CurrentPickupChallengeId = null;
         MatchingRound = matchingRound + 1;
         MatchingStage = null;
         MatchingStatus = null;
