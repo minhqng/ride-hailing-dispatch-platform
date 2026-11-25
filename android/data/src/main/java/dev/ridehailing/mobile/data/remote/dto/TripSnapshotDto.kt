@@ -54,7 +54,12 @@ data class TripSnapshotDto(
     val lastUpdatedAt: String,
     val matchingStage: String? = null,
     val matchingStatus: String? = null,
-    val paymentStatus: String? = null
+    val paymentStatus: String? = null,
+    // A-W12 optional current-assignment pickup metadata. Absent values stay
+    // null; the clear PIN is deliberately absent from this snapshot contract.
+    val pickupChallengeId: String? = null,
+    val pickupVerificationState: String? = null,
+    val pickupPinExpiresAt: String? = null
 ) {
     /**
      * Resolves the active fare object regardless of whether wire uses A-W04 'fare'

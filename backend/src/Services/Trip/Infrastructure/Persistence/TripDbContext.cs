@@ -34,6 +34,10 @@ public sealed class TripDbContext : DbContext
     // One durable authorization per Trip: W11 permits at most one rescue cycle.
     public DbSet<TripReplacementAdmission> ReplacementAdmissions => Set<TripReplacementAdmission>();
 
+    // W12 current-assignment pickup challenges (history retained; one current
+    // pointer on trips).
+    public DbSet<TripPickupChallenge> PickupChallenges => Set<TripPickupChallenge>();
+
     // Stage durable invalidation intents before EF opens its atomic SaveChanges
     // transaction (or inside the caller's larger transaction). No network IO here.
     private void StageTripIntents()
@@ -115,6 +119,34 @@ public sealed class TripDbContext : DbContext
             entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+        modelBuilder.Entity<TripPickupChallenge>(entity =>
+        {
+            entity.ToTable("trip_pickup_challenges");
+            entity.HasKey(x => x.ChallengeId);
+            entity.Property(x => x.ChallengeId).HasColumnName("challenge_id");
+            entity.Property(x => x.TripId).HasColumnName("trip_id");
+            entity.Property(x => x.MatchingRound).HasColumnName("matching_round");
+            entity.Property(x => x.ReservationId).HasColumnName("reservation_id");
+            entity.Property(x => x.DriverId).HasColumnName("driver_id").IsRequired().HasMaxLength(128);
+            entity.Property(x => x.PinProtected).HasColumnName("pin_protected").IsRequired();
+            entity.Property(x => x.State).HasColumnName("state").IsRequired().HasMaxLength(16);
+            entity.Property(x => x.FailedAttempts).HasColumnName("failed_attempts");
+            entity.Property(x => x.WindowStartedAt).HasColumnName("window_started_at");
+            entity.Property(x => x.LockedUntil).HasColumnName("locked_until");
+            entity.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+            entity.Property(x => x.VerifiedAt).HasColumnName("verified_at");
+            entity.Property(x => x.RevokedAt).HasColumnName("revoked_at");
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+            entity.HasIndex(x => new { x.TripId, x.MatchingRound, x.ReservationId });
+            // At most one current challenge per Trip. History rows remain.
+            entity.HasIndex(x => x.TripId)
+                .HasDatabaseName("ux_trip_pickup_challenges_current")
+                .IsUnique()
+                .HasFilter("state IN ('ACTIVE', 'VERIFIED')");
+            entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<TripMessageReceipt>(entity =>
         {
             entity.ToTable("trip_message_receipts");
@@ -175,6 +207,7 @@ public sealed class TripDbContext : DbContext
             // W11 Ride Rescue lineage survives process death and redelivery.
             entity.Property(r => r.RescueCount).HasColumnName("rescue_count");
             entity.Property(r => r.PickupContextRevokedAt).HasColumnName("pickup_context_revoked_at");
+            entity.Property(r => r.CurrentPickupChallengeId).HasColumnName("current_pickup_challenge_id");
             entity.Property(r => r.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(32);
 
             // Slice-2 one-active-Rider defense (RHI-031): the database is the

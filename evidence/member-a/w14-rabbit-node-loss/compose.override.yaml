@@ -1,0 +1,16 @@
+# Member A W14 isolation overlay. Never edits C's compose file or reuses its
+# project name/ports. Host ports are offset so C's rabbit-ha evidence setup can
+# keep running untouched.
+services:
+  rabbitmq-1:
+    ports: !override
+      - "127.0.0.1:25673:5672"
+      - "127.0.0.1:25676:15672"
+  rabbitmq-2:
+    ports: !override
+      - "127.0.0.1:25674:5672"
+      - "127.0.0.1:25677:15672"
+  rabbitmq-3:
+    ports: !override
+      - "127.0.0.1:25675:5672"
+      - "127.0.0.1:25678:15672"

@@ -72,6 +72,9 @@ builder.Services.AddScoped<CreateRideHandler>();
 builder.Services.AddScoped<RecordDriverReservationHandler>();
 builder.Services.AddScoped<CancelTripHandler>();
 builder.Services.AddScoped<RescueTripHandler>();
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<PickupPinProtector>();
+builder.Services.AddScoped<PickupChallengeService>();
 
 // Cancellation cleanup executor. Opt-in: without
 // Cleanup:Enabled nothing background starts at all. With Enable but no
@@ -134,6 +137,11 @@ if (replacementEnabled)
 }
 var app = builder.Build();
 
+// docs/05A §16 A-W12-02: counters are process-global and the three gauges read
+// Trip's own PostgreSQL schema, so bind them to the built host exactly once.
+// No hosted service is needed: observable gauges are pulled by the exporter.
+TripTelemetry.RegisterMetrics(app.Services);
+
 // Explicit, opt-in deployment migration step. Trip's message worker also
 // migrates on connect, but the cleanup executor is a separate hosted service
 // and must never observe a pre-migration schema. Off by default outside the
@@ -153,6 +161,7 @@ app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundatio
 
 app.MapTripEndpoints();
 app.MapDriverTripEndpoints();
+app.MapPickupChallengeEndpoints();
 app.MapDriverRideEndpoints();
 app.MapTripCandidateStartEndpoints();
 // Both sides must be explicitly enabled: Matching installs the consumer and

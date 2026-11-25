@@ -1,0 +1,6 @@
+{
+  "tripId": "e442271c-26fc-402f-a3fd-e2a7fac2ee92",
+  "messageId": "8ed8bfac-b985-8f5d-5240-abfe3971c545",
+  "routingKey": "payment.outbox",
+  "atUtc": "2026-11-25T16:40:20.9040957Z"
+}

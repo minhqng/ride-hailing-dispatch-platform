@@ -17,8 +17,8 @@ public static class DriverTripEndpoints
     {
         app.MapGet("/driver/rides/active", (HttpContext h, TripDbContext db, DriverAuthorityClient driver, CancellationToken ct) => ReadAsync(null, h, db, driver, ct)).RequireAuthorization("Driver");
         app.MapGet("/driver/rides/{tripId:guid}", (Guid tripId, HttpContext h, TripDbContext db, DriverAuthorityClient driver, CancellationToken ct) => ReadAsync(tripId, h, db, driver, ct)).RequireAuthorization("Driver");
-        app.MapPost("/driver/rides/{tripId:guid}/start", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, CancellationToken ct) => CommandAsync(tripId, body, h, db, driver, true, ct)).RequireAuthorization("Driver");
-        app.MapPost("/driver/rides/{tripId:guid}/complete", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, CancellationToken ct) => CommandAsync(tripId, body, h, db, driver, false, ct)).RequireAuthorization("Driver");
+        app.MapPost("/driver/rides/{tripId:guid}/start", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, PickupChallengeService pickup, CancellationToken ct) => CommandAsync(tripId, body, h, db, driver, pickup, true, ct)).RequireAuthorization("Driver");
+        app.MapPost("/driver/rides/{tripId:guid}/complete", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, PickupChallengeService pickup, CancellationToken ct) => CommandAsync(tripId, body, h, db, driver, pickup, false, ct)).RequireAuthorization("Driver");
         app.MapPost("/internal/trip/driver-authority", AuthorityAsync).RequireAuthorization("DriverService");
     }
 
@@ -41,7 +41,7 @@ public static class DriverTripEndpoints
     }
 
     private static async Task<IResult> CommandAsync(Guid tripId, CommandBody body, HttpContext h, TripDbContext db,
-        DriverAuthorityClient driver, bool start, CancellationToken ct)
+        DriverAuthorityClient driver, PickupChallengeService pickup, bool start, CancellationToken ct)
     {
         var actor = RuntimeAuthentication.Subject(h.User);
         if (actor is null) return Error(h, 401, "UNAUTHENTICATED", RetryDirectives.ReauthOrUserAction);
@@ -59,10 +59,11 @@ public static class DriverTripEndpoints
             if (row is null || row.AssignedDriverId != actor) return Error(h, 404, "ACTIVE_TRIP_NOT_FOUND", RetryDirectives.DoNotRetry);
             if (row.ReservationId != body.ReservationId || row.MatchingRound != body.MatchingRound)
                 return Error(h, 409, "STALE_ASSIGNMENT", RetryDirectives.RefreshResource);
-            var prior = await db.DriverOperations.FindAsync(["Complete", body.OperationId], ct);
+            var kind = start ? "Start" : "Complete";
+            var prior = await db.DriverOperations.FindAsync([kind, body.OperationId], ct);
             if (prior is not null)
             {
-                if (start || prior.Kind != "Complete" || prior.TripId != tripId || prior.DriverId != actor ||
+                if (prior.TripId != tripId || prior.DriverId != actor ||
                     prior.ReservationId != body.ReservationId || prior.ExpectedTripVersion != body.ExpectedVersion)
                     return Error(h, 409, "IDEMPOTENCY_CONFLICT", RetryDirectives.DoNotRetry);
                 h.Response.Headers["X-Operation-Outcome"] = "Replay";
@@ -72,25 +73,45 @@ public static class DriverTripEndpoints
             if (assignment.TripId != tripId || assignment.ReservationId != body.ReservationId || assignment.MatchingRound != body.MatchingRound)
                 return Error(h, 409, "STALE_ASSIGNMENT", RetryDirectives.RefreshResource);
             var trip = TripMapper.ToDomain(row);
+            var now = DateTime.UtcNow;
             if (start)
             {
                 if (trip.State != TripState.ReadyToStart || !trip.IsPaymentAuthorized || assignment.Status != "RESERVED")
                     return Error(h, 409, "START_CONFLICT", RetryDirectives.RefreshResource);
-                // Missing server-owned current challenge evidence fails closed.
-                // No request field, test fixture or runtime option grants this precondition.
-                return Error(h, 412, "PICKUP_VERIFICATION_REQUIRED", RetryDirectives.DoNotRetry);
+                // W12 server guard: the current challenge must be VERIFIED and
+                // still bound to this exact assignment. No request field or
+                // client claim can substitute for the durable row.
+                if (!await pickup.IsCurrentVerifiedAsync(row, now, ct))
+                    return Error(h, 412, "PICKUP_VERIFICATION_REQUIRED", RetryDirectives.DoNotRetry);
+                var startCommand = new DriverRuntimeCommand(body.OperationId, tripId, actor, body.ReservationId,
+                    body.MatchingRound, assignment.Version, tripId.ToString("D"));
+                db.DriverOperations.Add(new() { OperationId = body.OperationId, TripId = tripId, Kind = "Start", DriverId = actor,
+                    ReservationId = body.ReservationId, ExpectedTripVersion = body.ExpectedVersion,
+                    CommandJson = JsonSerializer.Serialize(startCommand), CreatedAt = now, NextAttemptAt = now });
+                trip.StartTrip(actor, body.ReservationId, body.MatchingRound, now);
+                await new TripRepository(db).SaveAsync(trip, ct);
+                await tx.CommitAsync(ct);
+                // The durable Start operation is executed outside the Trip
+                // transaction. Its authority is granted only for an exact
+                // Start command on an IN_PROGRESS row, and the recovery pump
+                // retries it if the Driver call is unknown.
+                await h.RequestServices.GetRequiredService<TripDriverDispatch>().DispatchAsync(body.OperationId, ct, "Start");
+                h.Response.Headers["X-Operation-Outcome"] = "Applied";
+                return Results.Ok(await SnapshotAsync(db, row, ct));
             }
             if (trip.State != TripState.InProgress || assignment.Status != "ON_TRIP")
                 return Error(h, 409, "COMPLETE_CONFLICT", RetryDirectives.RefreshResource);
             var existing = await db.DriverOperations.AnyAsync(x => x.TripId == tripId && x.Kind == "Complete" && x.ReservationId == body.ReservationId, ct);
             if (existing) return Error(h, 409, "IDEMPOTENCY_CONFLICT", RetryDirectives.ReconcileExisting);
-            var now = DateTime.UtcNow;
             var command = new DriverRuntimeCommand(body.OperationId, tripId, actor, body.ReservationId,
                 body.MatchingRound, assignment.Version, tripId.ToString("D"));
             db.DriverOperations.Add(new() { OperationId = body.OperationId, TripId = tripId, Kind = "Complete", DriverId = actor,
                 ReservationId = body.ReservationId, ExpectedTripVersion = body.ExpectedVersion,
                 CommandJson = JsonSerializer.Serialize(command), CreatedAt = now, NextAttemptAt = now });
             trip.CompleteTrip(actor, body.ReservationId, body.MatchingRound, now);
+            // A terminal Trip never keeps a current pickup challenge; the row
+            // is revoked in the same save as the completion transition.
+            PickupChallengeService.RevokeCurrent(db, trip, now);
             // Repository stages Saga/capture and outbox inside this same transaction.
             await new TripRepository(db).SaveAsync(trip, ct);
             await tx.CommitAsync(ct);
@@ -103,14 +124,18 @@ public static class DriverTripEndpoints
 
     private static async Task<IResult> AuthorityAsync(DriverTripAuthorityQuery query, TripDbContext db, CancellationToken ct)
     {
-        // Production Start has no verified challenge authority. Completion must bind
-        // byte-for-byte to the durable Trip-owned request and terminal assignment.
-        if (query.Operation != "Complete") return Results.Ok(new DriverTripAuthorityResult(false));
+        // Production Start authority is granted only for the durable exact
+        // Start command whose Trip already reached IN_PROGRESS (the challenge
+        // was verified before that commit). Completion binds byte-for-byte to
+        // the durable terminal request.
+        if (query.Operation is not ("Complete" or "Start")) return Results.Ok(new DriverTripAuthorityResult(false));
+        var kind = query.Operation;
+        var expectedState = kind == "Complete" ? "COMPLETED" : "IN_PROGRESS";
         var c = query.Command;
-        var op = await db.DriverOperations.AsNoTracking().SingleOrDefaultAsync(x => x.Kind == "Complete" && x.OperationId == c.OperationId, ct);
+        var op = await db.DriverOperations.AsNoTracking().SingleOrDefaultAsync(x => x.Kind == kind && x.OperationId == c.OperationId, ct);
         var row = await db.Trips.AsNoTracking().SingleOrDefaultAsync(x => x.TripId == c.TripId, ct);
-        return Results.Ok(new DriverTripAuthorityResult(op?.Kind == "Complete" && op.CommandJson == JsonSerializer.Serialize(c) &&
-            row?.State == "COMPLETED" && row.AssignedDriverId == c.DriverId && row.ReservationId == c.ReservationId && row.MatchingRound == c.MatchingRound));
+        return Results.Ok(new DriverTripAuthorityResult(op?.Kind == kind && op.CommandJson == JsonSerializer.Serialize(c) &&
+            row?.State == expectedState && row.AssignedDriverId == c.DriverId && row.ReservationId == c.ReservationId && row.MatchingRound == c.MatchingRound));
     }
 
     private static async Task<TripSnapshotDto> SnapshotAsync(TripDbContext db, TripRecord row, CancellationToken ct)
@@ -122,7 +147,14 @@ public static class DriverTripEndpoints
             saga.CurrentStep == "PAYMENT_AUTH_PENDING" ? "PENDING" : "UNAVAILABLE";
         var sync = await db.DriverOperations.AsNoTracking().Where(x => x.TripId == row.TripId && x.Kind == "Complete")
             .Select(x => x.Status).SingleOrDefaultAsync(ct);
-        return TripSnapshotDto.FromDomain(TripMapper.ToDomain(row)) with { PaymentStatus = payment, DriverSynchronizationStatus = sync };
+        var (pickupState, pickupExpiresAt) = await PickupChallengeService.GetStateAsync(db, row.CurrentPickupChallengeId, ct);
+        return TripSnapshotDto.FromDomain(TripMapper.ToDomain(row)) with
+        {
+            PaymentStatus = payment,
+            DriverSynchronizationStatus = sync,
+            PickupVerificationState = pickupState,
+            PickupPinExpiresAt = pickupExpiresAt
+        };
     }
 
     private static IResult Error(HttpContext h, int status, string code, string retry, Guid? resourceId = null) =>

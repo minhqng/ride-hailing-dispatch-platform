@@ -298,6 +298,86 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.ToTable("trip_outbox", (string)null);
                 });
 
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripPickupChallenge", b =>
+                {
+                    b.Property<Guid>("ChallengeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("challenge_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DriverId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("driver_id");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_attempts");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_until");
+
+                    b.Property<int>("MatchingRound")
+                        .HasColumnType("integer")
+                        .HasColumnName("matching_round");
+
+                    b.Property<string>("PinProtected")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("pin_protected");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reservation_id");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("state");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
+                    b.Property<DateTime?>("WindowStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("window_started_at");
+
+                    b.HasKey("ChallengeId");
+
+                    b.HasIndex("TripId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_trip_pickup_challenges_current")
+                        .HasFilter("state IN ('ACTIVE', 'VERIFIED')");
+
+                    b.HasIndex("TripId", "MatchingRound", "ReservationId");
+
+                    b.ToTable("trip_pickup_challenges", (string)null);
+                });
+
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripRecord", b =>
                 {
                     b.Property<Guid>("TripId")
@@ -318,6 +398,10 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CurrentPickupChallengeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("current_pickup_challenge_id");
 
                     b.Property<double?>("DropoffLatitude")
                         .HasColumnType("double precision")
@@ -567,6 +651,15 @@ namespace Trip.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripDriverOperation", b =>
+                {
+                    b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripPickupChallenge", b =>
                 {
                     b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
                         .WithMany()

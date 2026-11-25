@@ -80,6 +80,9 @@ public sealed class TripRecord
 
     public DateTime? PickupContextRevokedAt { get; private set; }
 
+    // W12 current pickup challenge pointer; null when no current challenge.
+    public Guid? CurrentPickupChallengeId { get; private set; }
+
     // EF Core materialization only.
     private TripRecord()
     {
@@ -104,7 +107,7 @@ public sealed class TripRecord
         string? paymentOperationKey = null,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
         int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
-        string? cancellationReason = null)
+        string? cancellationReason = null, Guid? currentPickupChallengeId = null)
     {
         State = state;
         MatchingRound = matchingRound;
@@ -129,6 +132,7 @@ public sealed class TripRecord
         PickupContextRevokedAt = pickupContextRevokedAtUtc is { } revoked
             ? DateTime.SpecifyKind(revoked, DateTimeKind.Utc)
             : null;
+        CurrentPickupChallengeId = currentPickupChallengeId;
         CancellationReason = cancellationReason;
     }
 
@@ -154,7 +158,7 @@ public sealed class TripRecord
         string? paymentOperationKey = null,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
         int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
-        string? cancellationReason = null)
+        string? cancellationReason = null, Guid? currentPickupChallengeId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
@@ -172,7 +176,7 @@ public sealed class TripRecord
             fareAmountMinor, fareCurrency, farePriceVersion, fareFrozenAtUtc, updatedAtUtc,
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
-            rescueCount, pickupContextRevokedAtUtc, cancellationReason);
+            rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId);
 
         return record;
     }

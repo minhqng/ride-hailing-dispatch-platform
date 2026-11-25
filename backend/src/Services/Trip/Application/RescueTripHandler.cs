@@ -77,6 +77,7 @@ public sealed class RescueTripHandler(DbContextOptions<TripDbContext> options)
                     (expectedReservationId is null || expectedReservationId == trip.ReservationId) &&
                     (expectedMatchingRound is null || expectedMatchingRound == trip.MatchingRound))
                 {
+                    PickupChallengeService.RevokeCurrent(db, trip, DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc));
                     await new TripRepository(db).SaveAsync(trip, cancellationToken);
                     await tx.CommitAsync(cancellationToken);
                     await HitPostCommitAsync(faults, cancellationToken);
@@ -103,8 +104,10 @@ public sealed class RescueTripHandler(DbContextOptions<TripDbContext> options)
 
             trip.StartRescue(driverId, currentReservation, trip.MatchingRound,
                 DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc));
+            PickupChallengeService.RevokeCurrent(db, trip, DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc));
             await new TripRepository(db).SaveAsync(trip, cancellationToken);
             await tx.CommitAsync(cancellationToken);
+            TripTelemetry.RecordRescueStarted();
             await HitPostCommitAsync(faults, cancellationToken);
             return new(RescueTripStatus.Applied, trip);
         }

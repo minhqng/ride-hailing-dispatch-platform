@@ -1,0 +1,566 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="28e5d2df-3c2e-4c2d-8266-49c2106615ad" name="leanh@DUCK 2026-11-26 00:13:59" runUser="DUCK\leanh" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-26T00:13:59.7198631+07:00" queuing="2026-11-26T00:13:59.7198634+07:00" start="2026-11-26T00:13:57.7148890+07:00" finish="2026-11-26T00:14:33.1229730+07:00" />
+  <TestSettings name="default" id="fa6ad6e9-f12e-4a31-a6c1-8faf784ef63f">
+    <Deployment runDeploymentRoot="leanh_DUCK_2026-11-26_00_13_59" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="77a1e88a-b993-41ec-8ff9-6b9fba2e8c18" testId="60b497ed-abf9-e13c-eb07-6f013eeafa91" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Acceptance_commits_saga_and_authorization_intent_atomically" computerName="DUCK" duration="00:00:00.0522431" startTime="2026-11-26T00:14:06.6164734+07:00" endTime="2026-11-26T00:14:06.6689506+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="77a1e88a-b993-41ec-8ff9-6b9fba2e8c18" />
+    <UnitTestResult executionId="106338a5-301a-4834-b5c3-d81b60044c8c" testId="c8af342f-df18-b234-b589-55927dffc5a1" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Completed_trip_never_regresses_under_capture_events" computerName="DUCK" duration="00:00:00.1264862" startTime="2026-11-26T00:14:06.2494669+07:00" endTime="2026-11-26T00:14:06.3762164+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="106338a5-301a-4834-b5c3-d81b60044c8c" />
+    <UnitTestResult executionId="a6cc2f11-748a-468c-abde-01808c485ee8" testId="8a1bcd31-bebb-4d99-df06-bb248e587d96" testName="Trip.Tests.Integration.TripRescueIntegrationTests.Legacy_trip_without_a_saga_rescues_without_authorizing_a_new_payment" computerName="DUCK" duration="00:00:00.0915176" startTime="2026-11-26T00:14:14.9874581+07:00" endTime="2026-11-26T00:14:15.0794136+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a6cc2f11-748a-468c-abde-01808c485ee8" />
+    <UnitTestResult executionId="d7087904-dd26-46a4-afcd-ddc1c828db4a" testId="80c7280f-1e8b-bf7a-1ab2-f4d387cd6893" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Cancellation_cleanup_survives_replay_and_restart_without_duplicate_commands" computerName="DUCK" duration="00:00:00.1808091" startTime="2026-11-26T00:14:05.8741199+07:00" endTime="2026-11-26T00:14:06.0551756+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d7087904-dd26-46a4-afcd-ddc1c828db4a" />
+    <UnitTestResult executionId="c34311d9-ff9c-4301-84d3-bcf41a560cae" testId="2011a760-4819-0e80-98fe-d8c43d2bd3e9" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Durable_authorization_roundtrips_through_real_payment_outbox_and_broker" computerName="DUCK" duration="00:00:07.9308160" startTime="2026-11-26T00:14:06.6691502+07:00" endTime="2026-11-26T00:14:14.6002707+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c34311d9-ff9c-4301-84d3-bcf41a560cae" />
+    <UnitTestResult executionId="1b74f91c-d7ad-4574-94c5-c9e6f2812fe5" testId="635db586-f806-bd69-2c18-e36881319ddf" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Stale_authorization_success_after_compensated_saga_conflicts" computerName="DUCK" duration="00:00:00.0827841" startTime="2026-11-26T00:14:14.7708150+07:00" endTime="2026-11-26T00:14:14.8539131+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1b74f91c-d7ad-4574-94c5-c9e6f2812fe5" />
+    <UnitTestResult executionId="307b5af2-affa-4664-b273-a46797569735" testId="9813251a-8af2-cd77-ed0b-28b0503a5c1a" testName="Trip.Tests.Integration.DriverRuntimeHttpTests.Acceptance_commits_one_fact_then_real_broker_redelivery_advances_Saga_once(finalDecline: False)" computerName="DUCK" duration="00:00:07.8647949" startTime="2026-11-26T00:14:24.5151012+07:00" endTime="2026-11-26T00:14:32.6760314+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="307b5af2-affa-4664-b273-a46797569735" />
+    <UnitTestResult executionId="70ce4482-4ee3-4624-a48b-d5f1a4e1b650" testId="7436bca6-757e-5203-ba96-015e9442d07b" testName="Trip.Tests.Integration.DriverRuntimeHttpTests.Acceptance_commits_one_fact_then_real_broker_redelivery_advances_Saga_once(finalDecline: True)" computerName="DUCK" duration="00:00:08.6989818" startTime="2026-11-26T00:14:15.1572880+07:00" endTime="2026-11-26T00:14:24.5147200+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="70ce4482-4ee3-4624-a48b-d5f1a4e1b650" />
+    <UnitTestResult executionId="da86478d-8620-456d-8f1d-7b37ad1f7c83" testId="84d12ed8-e6e6-740a-fb49-28fb1830cc26" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Release_confirmation_requires_positive_source_version(version: 0)" computerName="DUCK" duration="00:00:00.0557882" startTime="2026-11-26T00:14:06.1192843+07:00" endTime="2026-11-26T00:14:06.1753478+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="da86478d-8620-456d-8f1d-7b37ad1f7c83" />
+    <UnitTestResult executionId="b77f5bce-bcd0-483f-bdc3-93d10d117691" testId="ffb99027-fe72-cbfd-620b-3c5ea592ea0a" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Authorization_failure_compensates_with_exact_release_and_no_void" computerName="DUCK" duration="00:00:00.0948085" startTime="2026-11-26T00:14:14.6008821+07:00" endTime="2026-11-26T00:14:14.6955833+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b77f5bce-bcd0-483f-bdc3-93d10d117691" />
+    <UnitTestResult executionId="38220cc0-170d-4011-b2ce-10810ecd6dee" testId="3c5df087-b4d0-46f7-58a5-cd7ae9c3ba80" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Late_failed_authorization_releases_only_old_assignment_without_cancelling_current_assignment" computerName="DUCK" duration="00:00:00.0746481" startTime="2026-11-26T00:14:14.6958010+07:00" endTime="2026-11-26T00:14:14.7706092+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="38220cc0-170d-4011-b2ce-10810ecd6dee" />
+    <UnitTestResult executionId="06824b1e-2921-47ed-a569-9ce0ef1b3cb1" testId="ccdde759-ffd7-4d5f-f0eb-093016d7e1d9" testName="Trip.Tests.Domain.TripLifecycleTests.RejectPath_ReturnsToMatching_ThenReservesAgain" computerName="DUCK" duration="00:00:00.0075502" startTime="2026-11-26T00:13:58.6493060+07:00" endTime="2026-11-26T00:13:58.6494593+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="06824b1e-2921-47ed-a569-9ce0ef1b3cb1" />
+    <UnitTestResult executionId="640295e2-3c68-4b72-a686-7e94eb239793" testId="2ec3fd44-9208-33c4-be28-300429240e47" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Completed_while_authorization_unknown_late_failure_stays_completed_in_review" computerName="DUCK" duration="00:00:00.0630705" startTime="2026-11-26T00:14:14.8541455+07:00" endTime="2026-11-26T00:14:14.9174028+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="640295e2-3c68-4b72-a686-7e94eb239793" />
+    <UnitTestResult executionId="97c17f11-fc55-4b6b-83dc-216313cf880e" testId="44d8cae7-3418-e27e-c5ad-bd04b8bb3bdd" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Restart_reuses_operation_identity_and_overdue_review_settles_normally" computerName="DUCK" duration="00:00:00.0622990" startTime="2026-11-26T00:14:06.3764239+07:00" endTime="2026-11-26T00:14:06.4389288+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="97c17f11-fc55-4b6b-83dc-216313cf880e" />
+    <UnitTestResult executionId="32d0b21c-d292-4961-9bb5-46743c17d3c2" testId="d1a63cae-d6d8-5045-c04d-b5a0ed308a71" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Saga_transition_and_outbox_intent_rollback_together" computerName="DUCK" duration="00:00:00.0561174" startTime="2026-11-26T00:14:06.4409359+07:00" endTime="2026-11-26T00:14:06.4955554+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="32d0b21c-d292-4961-9bb5-46743c17d3c2" />
+    <UnitTestResult executionId="b4e85e2f-1d3e-44f8-822d-78bb007863dc" testId="5bca54ab-1979-15b8-d099-f192841fccec" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Release_confirmation_requires_positive_source_version(version: null)" computerName="DUCK" duration="00:00:00.0635199" startTime="2026-11-26T00:14:06.0554049+07:00" endTime="2026-11-26T00:14:06.1191317+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b4e85e2f-1d3e-44f8-822d-78bb007863dc" />
+    <UnitTestResult executionId="2be25a96-5ddf-49f8-b0a9-e1e4777da4f6" testId="e5394a6f-6d25-c6a8-c759-ead70df00d0f" testName="Trip.Tests.Integration.TripRescueIntegrationTests.Saga_persist_barrier_exposes_durable_rescue_before_dispatch" computerName="DUCK" duration="00:00:00.0768992" startTime="2026-11-26T00:14:15.0796426+07:00" endTime="2026-11-26T00:14:15.1566855+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2be25a96-5ddf-49f8-b0a9-e1e4777da4f6" />
+    <UnitTestResult executionId="dda33fbb-b523-49cb-b823-543efdc96d5e" testId="09852cb8-2c2d-a4cb-513f-12d7ff8f73b6" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Rider_cancelled_during_authorization_voids_only_after_release_and_results" computerName="DUCK" duration="00:00:00.1202259" startTime="2026-11-26T00:14:06.4958263+07:00" endTime="2026-11-26T00:14:06.6162373+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dda33fbb-b523-49cb-b823-543efdc96d5e" />
+    <UnitTestResult executionId="0bf294c5-79f1-4081-ba14-1bd66215110b" testId="129e6701-4ada-3517-3338-43b35d84b9b7" testName="Trip.Tests.Domain.TripLifecycleTests.CancelBeforeStart_FromMatching_NoCompensation" computerName="DUCK" duration="00:00:00.0124291" startTime="2026-11-26T00:13:58.6072646+07:00" endTime="2026-11-26T00:13:58.6309046+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0bf294c5-79f1-4081-ba14-1bd66215110b" />
+    <UnitTestResult executionId="cc83ad20-9ad2-4ad7-9286-0020947a6e1f" testId="fa038390-984b-276b-35a6-fb5cbc2575ed" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Late_reserve_after_cancellation_is_durable_cleanup_with_backfilled_outbox" computerName="DUCK" duration="00:00:00.2512897" startTime="2026-11-26T00:14:05.5032499+07:00" endTime="2026-11-26T00:14:05.7548658+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cc83ad20-9ad2-4ad7-9286-0020947a6e1f" />
+    <UnitTestResult executionId="ee5136f7-a528-4eb8-81b7-20065f480d48" testId="23bae290-fa29-248e-fe00-03c08868af34" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Completed_while_authorization_unknown_forwards_to_same_stable_capture_on_late_success" computerName="DUCK" duration="00:00:00.0734928" startTime="2026-11-26T00:14:06.1755419+07:00" endTime="2026-11-26T00:14:06.2492703+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ee5136f7-a528-4eb8-81b7-20065f480d48" />
+    <UnitTestResult executionId="714bd698-b340-43b7-b0ea-457bca412223" testId="fbcb4613-3a7c-94eb-1f51-fed307e51dbb" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Authorization_success_prepares_pickup_and_duplicates_are_noops" computerName="DUCK" duration="00:00:00.0691973" startTime="2026-11-26T00:14:14.9175995+07:00" endTime="2026-11-26T00:14:14.9871048+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="714bd698-b340-43b7-b0ea-457bca412223" />
+    <UnitTestResult executionId="93f211de-9801-4b5f-bf23-6cbaa6be8823" testId="67453f22-df7e-e9dc-6d93-bfcac9f6593f" testName="Trip.Tests.Integration.TripWorkflowRecoveryTests.Executor_confirmation_resumes_compensation_but_unknown_execution_does_not" computerName="DUCK" duration="00:00:02.0092029" startTime="2026-11-26T00:14:03.1556594+07:00" endTime="2026-11-26T00:14:05.1674090+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="93f211de-9801-4b5f-bf23-6cbaa6be8823" />
+    <UnitTestResult executionId="9f792f51-3bc6-4b66-9404-d7c5b01466be" testId="ad4a21af-f803-976e-3f0a-b17afca9f24b" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Release_confirmation_cannot_bypass_driver_source_version_fence" computerName="DUCK" duration="00:00:00.1186379" startTime="2026-11-26T00:14:05.7550787+07:00" endTime="2026-11-26T00:14:05.8739190+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9f792f51-3bc6-4b66-9404-d7c5b01466be" />
+    <UnitTestResult executionId="0b72f761-cd19-44ad-9cd9-7c078e2f21f0" testId="12c65d9b-78b1-48de-3c9c-fddde25bd912" testName="Trip.Tests.Integration.TripSagaIntegrationTests.Payment_result_before_acceptance_is_reconciled_from_durable_receipt" computerName="DUCK" duration="00:00:00.3326266" startTime="2026-11-26T00:14:05.1701860+07:00" endTime="2026-11-26T00:14:05.5030267+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0b72f761-cd19-44ad-9cd9-7c078e2f21f0" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Trip.Tests.Integration.TripRescueIntegrationTests.Saga_persist_barrier_exposes_durable_rescue_before_dispatch" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="e5394a6f-6d25-c6a8-c759-ead70df00d0f">
+      <Execution id="2be25a96-5ddf-49f8-b0a9-e1e4777da4f6" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripRescueIntegrationTests" name="Saga_persist_barrier_exposes_durable_rescue_before_dispatch" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Completed_while_authorization_unknown_late_failure_stays_completed_in_review" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="2ec3fd44-9208-33c4-be28-300429240e47">
+      <Execution id="640295e2-3c68-4b72-a686-7e94eb239793" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Completed_while_authorization_unknown_late_failure_stays_completed_in_review" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Domain.TripLifecycleTests.CancelBeforeStart_FromMatching_NoCompensation" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="129e6701-4ada-3517-3338-43b35d84b9b7">
+      <Execution id="0bf294c5-79f1-4081-ba14-1bd66215110b" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Domain.TripLifecycleTests" name="CancelBeforeStart_FromMatching_NoCompensation" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Acceptance_commits_saga_and_authorization_intent_atomically" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="60b497ed-abf9-e13c-eb07-6f013eeafa91">
+      <Execution id="77a1e88a-b993-41ec-8ff9-6b9fba2e8c18" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Acceptance_commits_saga_and_authorization_intent_atomically" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Rider_cancelled_during_authorization_voids_only_after_release_and_results" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="09852cb8-2c2d-a4cb-513f-12d7ff8f73b6">
+      <Execution id="dda33fbb-b523-49cb-b823-543efdc96d5e" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Rider_cancelled_during_authorization_voids_only_after_release_and_results" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Durable_authorization_roundtrips_through_real_payment_outbox_and_broker" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="2011a760-4819-0e80-98fe-d8c43d2bd3e9">
+      <Execution id="c34311d9-ff9c-4301-84d3-bcf41a560cae" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Durable_authorization_roundtrips_through_real_payment_outbox_and_broker" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Restart_reuses_operation_identity_and_overdue_review_settles_normally" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="44d8cae7-3418-e27e-c5ad-bd04b8bb3bdd">
+      <Execution id="97c17f11-fc55-4b6b-83dc-216313cf880e" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Restart_reuses_operation_identity_and_overdue_review_settles_normally" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.DriverRuntimeHttpTests.Acceptance_commits_one_fact_then_real_broker_redelivery_advances_Saga_once(finalDecline: True)" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="7436bca6-757e-5203-ba96-015e9442d07b">
+      <Execution id="70ce4482-4ee3-4624-a48b-d5f1a4e1b650" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.DriverRuntimeHttpTests" name="Acceptance_commits_one_fact_then_real_broker_redelivery_advances_Saga_once" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Release_confirmation_requires_positive_source_version(version: 0)" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="84d12ed8-e6e6-740a-fb49-28fb1830cc26">
+      <Execution id="da86478d-8620-456d-8f1d-7b37ad1f7c83" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Release_confirmation_requires_positive_source_version" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.DriverRuntimeHttpTests.Acceptance_commits_one_fact_then_real_broker_redelivery_advances_Saga_once(finalDecline: False)" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="9813251a-8af2-cd77-ed0b-28b0503a5c1a">
+      <Execution id="307b5af2-affa-4664-b273-a46797569735" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.DriverRuntimeHttpTests" name="Acceptance_commits_one_fact_then_real_broker_redelivery_advances_Saga_once" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripRescueIntegrationTests.Legacy_trip_without_a_saga_rescues_without_authorizing_a_new_payment" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="8a1bcd31-bebb-4d99-df06-bb248e587d96">
+      <Execution id="a6cc2f11-748a-468c-abde-01808c485ee8" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripRescueIntegrationTests" name="Legacy_trip_without_a_saga_rescues_without_authorizing_a_new_payment" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Payment_result_before_acceptance_is_reconciled_from_durable_receipt" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="12c65d9b-78b1-48de-3c9c-fddde25bd912">
+      <Execution id="0b72f761-cd19-44ad-9cd9-7c078e2f21f0" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Payment_result_before_acceptance_is_reconciled_from_durable_receipt" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Completed_trip_never_regresses_under_capture_events" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="c8af342f-df18-b234-b589-55927dffc5a1">
+      <Execution id="106338a5-301a-4834-b5c3-d81b60044c8c" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Completed_trip_never_regresses_under_capture_events" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Late_reserve_after_cancellation_is_durable_cleanup_with_backfilled_outbox" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="fa038390-984b-276b-35a6-fb5cbc2575ed">
+      <Execution id="cc83ad20-9ad2-4ad7-9286-0020947a6e1f" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Late_reserve_after_cancellation_is_durable_cleanup_with_backfilled_outbox" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Late_failed_authorization_releases_only_old_assignment_without_cancelling_current_assignment" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="3c5df087-b4d0-46f7-58a5-cd7ae9c3ba80">
+      <Execution id="38220cc0-170d-4011-b2ce-10810ecd6dee" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Late_failed_authorization_releases_only_old_assignment_without_cancelling_current_assignment" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Authorization_failure_compensates_with_exact_release_and_no_void" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="ffb99027-fe72-cbfd-620b-3c5ea592ea0a">
+      <Execution id="b77f5bce-bcd0-483f-bdc3-93d10d117691" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Authorization_failure_compensates_with_exact_release_and_no_void" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Stale_authorization_success_after_compensated_saga_conflicts" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="635db586-f806-bd69-2c18-e36881319ddf">
+      <Execution id="1b74f91c-d7ad-4574-94c5-c9e6f2812fe5" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Stale_authorization_success_after_compensated_saga_conflicts" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Saga_transition_and_outbox_intent_rollback_together" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="d1a63cae-d6d8-5045-c04d-b5a0ed308a71">
+      <Execution id="32d0b21c-d292-4961-9bb5-46743c17d3c2" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Saga_transition_and_outbox_intent_rollback_together" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripWorkflowRecoveryTests.Executor_confirmation_resumes_compensation_but_unknown_execution_does_not" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="67453f22-df7e-e9dc-6d93-bfcac9f6593f">
+      <Execution id="93f211de-9801-4b5f-bf23-6cbaa6be8823" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripWorkflowRecoveryTests" name="Executor_confirmation_resumes_compensation_but_unknown_execution_does_not" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Domain.TripLifecycleTests.RejectPath_ReturnsToMatching_ThenReservesAgain" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="ccdde759-ffd7-4d5f-f0eb-093016d7e1d9">
+      <Execution id="06824b1e-2921-47ed-a569-9ce0ef1b3cb1" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Domain.TripLifecycleTests" name="RejectPath_ReturnsToMatching_ThenReservesAgain" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Cancellation_cleanup_survives_replay_and_restart_without_duplicate_commands" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="80c7280f-1e8b-bf7a-1ab2-f4d387cd6893">
+      <Execution id="d7087904-dd26-46a4-afcd-ddc1c828db4a" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Cancellation_cleanup_survives_replay_and_restart_without_duplicate_commands" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Authorization_success_prepares_pickup_and_duplicates_are_noops" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="fbcb4613-3a7c-94eb-1f51-fed307e51dbb">
+      <Execution id="714bd698-b340-43b7-b0ea-457bca412223" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Authorization_success_prepares_pickup_and_duplicates_are_noops" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Completed_while_authorization_unknown_forwards_to_same_stable_capture_on_late_success" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="23bae290-fa29-248e-fe00-03c08868af34">
+      <Execution id="ee5136f7-a528-4eb8-81b7-20065f480d48" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Completed_while_authorization_unknown_forwards_to_same_stable_capture_on_late_success" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Release_confirmation_cannot_bypass_driver_source_version_fence" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="ad4a21af-f803-976e-3f0a-b17afca9f24b">
+      <Execution id="9f792f51-3bc6-4b66-9404-d7c5b01466be" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Release_confirmation_cannot_bypass_driver_source_version_fence" />
+    </UnitTest>
+    <UnitTest name="Trip.Tests.Integration.TripSagaIntegrationTests.Release_confirmation_requires_positive_source_version(version: null)" storage="c:\users\leanh\onedrive\documents\chatgpt\ride hailing app\ride-hailing-dispatch-platform-a-w16\backend\tests\trip.tests\bin\release\net10.0\trip.tests.dll" id="5bca54ab-1979-15b8-d099-f192841fccec">
+      <Execution id="b4e85e2f-1d3e-44f8-822d-78bb007863dc" />
+      <TestMethod codeBase="C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\tests\Trip.Tests\bin\Release\net10.0\Trip.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Trip.Tests.Integration.TripSagaIntegrationTests" name="Release_confirmation_requires_positive_source_version" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="60b497ed-abf9-e13c-eb07-6f013eeafa91" executionId="77a1e88a-b993-41ec-8ff9-6b9fba2e8c18" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c8af342f-df18-b234-b589-55927dffc5a1" executionId="106338a5-301a-4834-b5c3-d81b60044c8c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8a1bcd31-bebb-4d99-df06-bb248e587d96" executionId="a6cc2f11-748a-468c-abde-01808c485ee8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="80c7280f-1e8b-bf7a-1ab2-f4d387cd6893" executionId="d7087904-dd26-46a4-afcd-ddc1c828db4a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2011a760-4819-0e80-98fe-d8c43d2bd3e9" executionId="c34311d9-ff9c-4301-84d3-bcf41a560cae" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="635db586-f806-bd69-2c18-e36881319ddf" executionId="1b74f91c-d7ad-4574-94c5-c9e6f2812fe5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9813251a-8af2-cd77-ed0b-28b0503a5c1a" executionId="307b5af2-affa-4664-b273-a46797569735" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7436bca6-757e-5203-ba96-015e9442d07b" executionId="70ce4482-4ee3-4624-a48b-d5f1a4e1b650" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="84d12ed8-e6e6-740a-fb49-28fb1830cc26" executionId="da86478d-8620-456d-8f1d-7b37ad1f7c83" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ffb99027-fe72-cbfd-620b-3c5ea592ea0a" executionId="b77f5bce-bcd0-483f-bdc3-93d10d117691" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3c5df087-b4d0-46f7-58a5-cd7ae9c3ba80" executionId="38220cc0-170d-4011-b2ce-10810ecd6dee" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ccdde759-ffd7-4d5f-f0eb-093016d7e1d9" executionId="06824b1e-2921-47ed-a569-9ce0ef1b3cb1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2ec3fd44-9208-33c4-be28-300429240e47" executionId="640295e2-3c68-4b72-a686-7e94eb239793" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="44d8cae7-3418-e27e-c5ad-bd04b8bb3bdd" executionId="97c17f11-fc55-4b6b-83dc-216313cf880e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d1a63cae-d6d8-5045-c04d-b5a0ed308a71" executionId="32d0b21c-d292-4961-9bb5-46743c17d3c2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5bca54ab-1979-15b8-d099-f192841fccec" executionId="b4e85e2f-1d3e-44f8-822d-78bb007863dc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e5394a6f-6d25-c6a8-c759-ead70df00d0f" executionId="2be25a96-5ddf-49f8-b0a9-e1e4777da4f6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="09852cb8-2c2d-a4cb-513f-12d7ff8f73b6" executionId="dda33fbb-b523-49cb-b823-543efdc96d5e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="129e6701-4ada-3517-3338-43b35d84b9b7" executionId="0bf294c5-79f1-4081-ba14-1bd66215110b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fa038390-984b-276b-35a6-fb5cbc2575ed" executionId="cc83ad20-9ad2-4ad7-9286-0020947a6e1f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="23bae290-fa29-248e-fe00-03c08868af34" executionId="ee5136f7-a528-4eb8-81b7-20065f480d48" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fbcb4613-3a7c-94eb-1f51-fed307e51dbb" executionId="714bd698-b340-43b7-b0ea-457bca412223" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="67453f22-df7e-e9dc-6d93-bfcac9f6593f" executionId="93f211de-9801-4b5f-bf23-6cbaa6be8823" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ad4a21af-f803-976e-3f0a-b17afca9f24b" executionId="9f792f51-3bc6-4b66-9404-d7c5b01466be" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="12c65d9b-78b1-48de-3c9c-fddde25bd912" executionId="0b72f761-cd19-44ad-9cd9-7c078e2f21f0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="25" executed="25" passed="25" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.8)&#xD;
+[xUnit.net 00:00:00.16]   Discovering: Trip.Tests&#xD;
+[xUnit.net 00:00:00.28]   Discovered:  Trip.Tests&#xD;
+[xUnit.net 00:00:00.32]   Starting:    Trip.Tests&#xD;
+[testcontainers.org 00:00:00.20] Connected to Docker:&#xD;
+  Host: tcp://172.17.230.75:2375/&#xD;
+  Server Version: 28.3.3&#xD;
+  Kernel Version: 6.6.87.2-microsoft-standard-WSL2&#xD;
+  API Version: 1.51&#xD;
+  Operating System: Alpine Linux v3.22&#xD;
+  Total Memory: 7.43 GB&#xD;
+[testcontainers.org 00:00:00.39] Docker container facefe8e8f34 created&#xD;
+[testcontainers.org 00:00:00.45] Start Docker container facefe8e8f34&#xD;
+[testcontainers.org 00:00:00.69] Wait for Docker container facefe8e8f34 to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.74] Docker container facefe8e8f34 ready&#xD;
+[testcontainers.org 00:00:01.79] Docker container 5008fcf9f033 created&#xD;
+[testcontainers.org 00:00:01.80] Start Docker container 5008fcf9f033&#xD;
+[testcontainers.org 00:00:02.03] Wait for Docker container 5008fcf9f033 to complete readiness checks&#xD;
+[testcontainers.org 00:00:02.04] Execute "pg_isready --host localhost --dbname trip_db --username trip_app" at Docker container 5008fcf9f033&#xD;
+[testcontainers.org 00:00:03.18] Execute "pg_isready --host localhost --dbname trip_db --username trip_app" at Docker container 5008fcf9f033&#xD;
+[testcontainers.org 00:00:04.29] Execute "pg_isready --host localhost --dbname trip_db --username trip_app" at Docker container 5008fcf9f033&#xD;
+[testcontainers.org 00:00:04.41] Docker container 5008fcf9f033 ready&#xD;
+[testcontainers.org 00:00:08.06] Docker container 0ee3c71c52ff created&#xD;
+[testcontainers.org 00:00:08.06] Start Docker container 0ee3c71c52ff&#xD;
+[testcontainers.org 00:00:08.27] Wait for Docker container 0ee3c71c52ff to complete readiness checks&#xD;
+[testcontainers.org 00:00:14.37] Docker container 0ee3c71c52ff ready&#xD;
+[testcontainers.org 00:00:15.50] Delete Docker container 0ee3c71c52ff&#xD;
+info: Microsoft.Hosting.Lifetime[14]&#xD;
+      Now listening on: http://127.0.0.1:65093&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Driver&#xD;
+info: Microsoft.Hosting.Lifetime[14]&#xD;
+      Now listening on: http://127.0.0.1:65094&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Trip&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT pg_advisory_xact_lock(hashtextextended(@p0, 0))&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@command_DriverId='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version&#xD;
+      FROM drivers AS d&#xD;
+      WHERE d.driver_id = @command_DriverId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d."Kind", d."OperationId", d."CommandJson", d."CommittedAt", d."DriverId", d."ReservationId", d."Version"&#xD;
+      FROM driver_runtime_operations AS d&#xD;
+      WHERE d."Kind" = @p AND d."OperationId" = @p1&#xD;
+      LIMIT 1&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@command_ReservationId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.reservation_id, d.causation_id, d.completed_at, d.completion_causation_id, d.completion_correlation_id, d.completion_expected_version, d.completion_lineage_present, d.completion_lineage_round, d.completion_operation_id, d.completion_source, d.correlation_id, d.driver_id, d.matching_round, d.release_reason, d.released_at, d.reserved_at, d.start_causation_id, d.start_correlation_id, d.start_expected_version, d.start_lineage_present, d.start_lineage_round, d.start_operation_id, d.start_source, d.started_at, d.trip_id, d.version_at_completion, d.version_at_reserve, d.version_at_start&#xD;
+      FROM driver_reservation_history AS d&#xD;
+      WHERE d.reservation_id = @command_ReservationId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@command_ReservationId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT EXISTS (&#xD;
+          SELECT 1&#xD;
+          FROM driver_runtime_operations AS d&#xD;
+          WHERE d."Kind" = 'Accept' AND d."ReservationId" = @command_ReservationId)&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = DateTime), @p2='?', @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']&#xD;
+      UPDATE drivers SET version = @p0, updated_at = @p1 WHERE driver_id = @p2 AND version = @p3&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?', @p20='?', @p21='?' (DbType = Guid), @p22='?', @p23='?' (DbType = DateTime), @p24='?', @p25='?' (DbType = Guid), @p26='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']&#xD;
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")&#xD;
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)&#xD;
+      RETURNING "AttemptCount";&#xD;
+      INSERT INTO driver_runtime_operations ("Kind", "OperationId", "CommandJson", "CommittedAt", "DriverId", "ReservationId", "Version")&#xD;
+      VALUES (@p20, @p21, @p22, @p23, @p24, @p25, @p26);&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT pg_advisory_xact_lock(hashtextextended(@p0, 0))&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@command_DriverId='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version&#xD;
+      FROM drivers AS d&#xD;
+      WHERE d.driver_id = @command_DriverId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d."Kind", d."OperationId", d."CommandJson", d."CommittedAt", d."DriverId", d."ReservationId", d."Version"&#xD;
+      FROM driver_runtime_operations AS d&#xD;
+      WHERE d."Kind" = @p AND d."OperationId" = @p1&#xD;
+      LIMIT 1&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT pg_advisory_xact_lock(hashtextextended(@p0, 0))&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@command_DriverId='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version&#xD;
+      FROM drivers AS d&#xD;
+      WHERE d.driver_id = @command_DriverId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d."Kind", d."OperationId", d."CommandJson", d."CommittedAt", d."DriverId", d."ReservationId", d."Version"&#xD;
+      FROM driver_runtime_operations AS d&#xD;
+      WHERE d."Kind" = @p AND d."OperationId" = @p1&#xD;
+      LIMIT 1&#xD;
+[testcontainers.org 00:00:17.63] Docker container cde831c8bbfa created&#xD;
+[testcontainers.org 00:00:17.63] Start Docker container cde831c8bbfa&#xD;
+[testcontainers.org 00:00:17.86] Wait for Docker container cde831c8bbfa to complete readiness checks&#xD;
+[testcontainers.org 00:00:23.98] Docker container cde831c8bbfa ready&#xD;
+info: Trip.Infrastructure.Execution.TripCleanupExecutor[0]&#xD;
+      Claimed 1 cleanup obligations (worker DUCK/5f10b5f3da924e6cb21a5ec2dc273bf1).&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@invocation_TripId='?' (DbType = Guid), @ToString='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT t."TripId", t."Kind", t."Identity", t."AttemptCount", t."ClaimExpiresUtc", t."ClaimedBy", t."CompletedUtc", t."ConfirmedAt", t."CreatedAt", t."DriverId", t."ExecutorState", t."LastAttemptUtc", t."LastError", t."MatchingRound"&#xD;
+      FROM trip_cleanup_intents AS t&#xD;
+      WHERE t."TripId" = @invocation_TripId AND t."Kind" = 'ReleaseReservation' AND t."Identity" = @ToString&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@id='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT t."Kind", t."OperationId", t."Attempts", t."CommandJson", t."CreatedAt", t."DriverId", t."ExpectedTripVersion", t."LastOutcome", t."NextAttemptAt", t."ReservationId", t."Status", t."TripId"&#xD;
+      FROM trip_driver_operations AS t&#xD;
+      WHERE t."Kind" = 'Release' AND t."OperationId" = @id&#xD;
+      LIMIT 2&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.LogicalHandler[100]&#xD;
+      Start processing HTTP request GET http://127.0.0.1:65093/internal/driver/runtime-c3cd78e3eecd41a981141365b8b5e536/assignment&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.ClientHandler[100]&#xD;
+      Sending HTTP request GET http://127.0.0.1:65093/internal/driver/runtime-c3cd78e3eecd41a981141365b8b5e536/assignment&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@driverId='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version&#xD;
+      FROM drivers AS d&#xD;
+      WHERE d.driver_id = @driverId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@reservation='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.reservation_id, d.causation_id, d.completed_at, d.completion_causation_id, d.completion_correlation_id, d.completion_expected_version, d.completion_lineage_present, d.completion_lineage_round, d.completion_operation_id, d.completion_source, d.correlation_id, d.driver_id, d.matching_round, d.release_reason, d.released_at, d.reserved_at, d.start_causation_id, d.start_correlation_id, d.start_expected_version, d.start_lineage_present, d.start_lineage_round, d.start_operation_id, d.start_source, d.started_at, d.trip_id, d.version_at_completion, d.version_at_reserve, d.version_at_start&#xD;
+      FROM driver_reservation_history AS d&#xD;
+      WHERE d.reservation_id = @reservation&#xD;
+      LIMIT 2&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.ClientHandler[101]&#xD;
+      Received HTTP response headers after 19.9848ms - 200&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.LogicalHandler[101]&#xD;
+      End processing HTTP request after 30.9126ms - 200&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[p0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT * FROM trips WHERE trip_id = @p0 FOR UPDATE&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@id='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT t."Kind", t."OperationId", t."Attempts", t."CommandJson", t."CreatedAt", t."DriverId", t."ExpectedTripVersion", t."LastOutcome", t."NextAttemptAt", t."ReservationId", t."Status", t."TripId"&#xD;
+      FROM trip_driver_operations AS t&#xD;
+      WHERE t."Kind" = 'Release' AND t."OperationId" = @id&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?', @p1='?' (DbType = Guid), @p2='?' (DbType = Int32), @p3='?', @p4='?' (DbType = DateTime), @p5='?', @p6='?' (DbType = Int64), @p7='?', @p8='?' (DbType = DateTime), @p9='?' (DbType = Guid), @p10='?', @p11='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      INSERT INTO trip_driver_operations ("Kind", "OperationId", "Attempts", "CommandJson", "CreatedAt", "DriverId", "ExpectedTripVersion", "LastOutcome", "NextAttemptAt", "ReservationId", "Status", "TripId")&#xD;
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11);&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@kind='?', @operationId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT t."Kind", t."OperationId", t."Attempts", t."CommandJson", t."CreatedAt", t."DriverId", t."ExpectedTripVersion", t."LastOutcome", t."NextAttemptAt", t."ReservationId", t."Status", t."TripId"&#xD;
+      FROM trip_driver_operations AS t&#xD;
+      WHERE t."Kind" = @kind AND t."OperationId" = @operationId&#xD;
+      LIMIT 2&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.LogicalHandler[100]&#xD;
+      Start processing HTTP request POST http://127.0.0.1:65093/internal/driver/reservations/release&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.ClientHandler[100]&#xD;
+      Sending HTTP request POST http://127.0.0.1:65093/internal/driver/reservations/release&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT pg_advisory_xact_lock(hashtextextended(@p0, 0))&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d."Kind", d."OperationId", d."CommandJson", d."CommittedAt", d."DriverId", d."ReservationId", d."Version"&#xD;
+      FROM driver_runtime_operations AS d&#xD;
+      WHERE d."Kind" = @p AND d."OperationId" = @p1&#xD;
+      LIMIT 1&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@request_ReservationId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.reservation_id, d.causation_id, d.completed_at, d.completion_causation_id, d.completion_correlation_id, d.completion_expected_version, d.completion_lineage_present, d.completion_lineage_round, d.completion_operation_id, d.completion_source, d.correlation_id, d.driver_id, d.matching_round, d.release_reason, d.released_at, d.reserved_at, d.start_causation_id, d.start_correlation_id, d.start_expected_version, d.start_lineage_present, d.start_lineage_round, d.start_operation_id, d.start_source, d.started_at, d.trip_id, d.version_at_completion, d.version_at_reserve, d.version_at_start&#xD;
+      FROM driver_reservation_history AS d&#xD;
+      WHERE d.reservation_id = @request_ReservationId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@request_ReservationId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.reservation_id, d.causation_id, d.completed_at, d.completion_causation_id, d.completion_correlation_id, d.completion_expected_version, d.completion_lineage_present, d.completion_lineage_round, d.completion_operation_id, d.completion_source, d.correlation_id, d.driver_id, d.matching_round, d.release_reason, d.released_at, d.reserved_at, d.start_causation_id, d.start_correlation_id, d.start_expected_version, d.start_lineage_present, d.start_lineage_round, d.start_operation_id, d.start_source, d.started_at, d.trip_id, d.version_at_completion, d.version_at_reserve, d.version_at_start&#xD;
+      FROM driver_reservation_history AS d&#xD;
+      WHERE d.reservation_id = @request_ReservationId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?', @p20='?', @p21='?' (DbType = Guid), @p22='?', @p23='?' (DbType = DateTime), @p24='?', @p25='?' (DbType = Guid), @p26='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']&#xD;
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")&#xD;
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)&#xD;
+      RETURNING "AttemptCount";&#xD;
+      INSERT INTO driver_runtime_operations ("Kind", "OperationId", "CommandJson", "CommittedAt", "DriverId", "ReservationId", "Version")&#xD;
+      VALUES (@p20, @p21, @p22, @p23, @p24, @p25, @p26);&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.ClientHandler[101]&#xD;
+      Received HTTP response headers after 33.6018ms - 200&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.LogicalHandler[101]&#xD;
+      End processing HTTP request after 34.0915ms - 200&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p='?', @p3='?', @p4='?' (DbType = DateTime), @kind='?', @operationId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      UPDATE trip_driver_operations AS t&#xD;
+      SET "Status" = @p,&#xD;
+          "LastOutcome" = @p3,&#xD;
+          "Attempts" = t."Attempts" + 1,&#xD;
+          "NextAttemptAt" = @p4&#xD;
+      WHERE t."Kind" = @kind AND t."OperationId" = @operationId AND t."Status" = 'PENDING'&#xD;
+[testcontainers.org 00:00:25.40] Delete Docker container cde831c8bbfa&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[14]&#xD;
+      Now listening on: http://127.0.0.1:65135&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Driver&#xD;
+info: Microsoft.Hosting.Lifetime[14]&#xD;
+      Now listening on: http://127.0.0.1:65136&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform-A-W16\backend\src\Services\Trip&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT pg_advisory_xact_lock(hashtextextended(@p0, 0))&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@command_DriverId='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version&#xD;
+      FROM drivers AS d&#xD;
+      WHERE d.driver_id = @command_DriverId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d."Kind", d."OperationId", d."CommandJson", d."CommittedAt", d."DriverId", d."ReservationId", d."Version"&#xD;
+      FROM driver_runtime_operations AS d&#xD;
+      WHERE d."Kind" = @p AND d."OperationId" = @p1&#xD;
+      LIMIT 1&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@command_ReservationId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.reservation_id, d.causation_id, d.completed_at, d.completion_causation_id, d.completion_correlation_id, d.completion_expected_version, d.completion_lineage_present, d.completion_lineage_round, d.completion_operation_id, d.completion_source, d.correlation_id, d.driver_id, d.matching_round, d.release_reason, d.released_at, d.reserved_at, d.start_causation_id, d.start_correlation_id, d.start_expected_version, d.start_lineage_present, d.start_lineage_round, d.start_operation_id, d.start_source, d.started_at, d.trip_id, d.version_at_completion, d.version_at_reserve, d.version_at_start&#xD;
+      FROM driver_reservation_history AS d&#xD;
+      WHERE d.reservation_id = @command_ReservationId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@command_ReservationId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT EXISTS (&#xD;
+          SELECT 1&#xD;
+          FROM driver_runtime_operations AS d&#xD;
+          WHERE d."Kind" = 'Accept' AND d."ReservationId" = @command_ReservationId)&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = DateTime), @p2='?', @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']&#xD;
+      UPDATE drivers SET version = @p0, updated_at = @p1 WHERE driver_id = @p2 AND version = @p3&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?', @p20='?', @p21='?' (DbType = Guid), @p22='?', @p23='?' (DbType = DateTime), @p24='?', @p25='?' (DbType = Guid), @p26='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']&#xD;
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")&#xD;
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)&#xD;
+      RETURNING "AttemptCount";&#xD;
+      INSERT INTO driver_runtime_operations ("Kind", "OperationId", "CommandJson", "CommittedAt", "DriverId", "ReservationId", "Version")&#xD;
+      VALUES (@p20, @p21, @p22, @p23, @p24, @p25, @p26);&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p0='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT pg_advisory_xact_lock(hashtextextended(@p0, 0))&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@command_DriverId='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version&#xD;
+      FROM drivers AS d&#xD;
+      WHERE d.driver_id = @command_DriverId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d."Kind", d."OperationId", d."CommandJson", d."CommittedAt", d."DriverId", d."ReservationId", d."Version"&#xD;
+      FROM driver_runtime_operations AS d&#xD;
+      WHERE d."Kind" = @p AND d."OperationId" = @p1&#xD;
+      LIMIT 1&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@p0='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT pg_advisory_xact_lock(hashtextextended(@p0, 0))&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@command_DriverId='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version&#xD;
+      FROM drivers AS d&#xD;
+      WHERE d.driver_id = @command_DriverId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d."Kind", d."OperationId", d."CommandJson", d."CommittedAt", d."DriverId", d."ReservationId", d."Version"&#xD;
+      FROM driver_runtime_operations AS d&#xD;
+      WHERE d."Kind" = @p AND d."OperationId" = @p1&#xD;
+      LIMIT 1&#xD;
+[testcontainers.org 00:00:26.18] Docker container 66dac3150290 created&#xD;
+[testcontainers.org 00:00:26.18] Start Docker container 66dac3150290&#xD;
+[testcontainers.org 00:00:26.42] Wait for Docker container 66dac3150290 to complete readiness checks&#xD;
+[testcontainers.org 00:00:32.53] Docker container 66dac3150290 ready&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.LogicalHandler[100]&#xD;
+      Start processing HTTP request GET http://127.0.0.1:65135/internal/driver/runtime-051c56ea4c3140eea4dd0adf276adcdb/assignment&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.ClientHandler[100]&#xD;
+      Sending HTTP request GET http://127.0.0.1:65135/internal/driver/runtime-051c56ea4c3140eea4dd0adf276adcdb/assignment&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@driverId='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version&#xD;
+      FROM drivers AS d&#xD;
+      WHERE d.driver_id = @driverId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@reservation='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.reservation_id, d.causation_id, d.completed_at, d.completion_causation_id, d.completion_correlation_id, d.completion_expected_version, d.completion_lineage_present, d.completion_lineage_round, d.completion_operation_id, d.completion_source, d.correlation_id, d.driver_id, d.matching_round, d.release_reason, d.released_at, d.reserved_at, d.start_causation_id, d.start_correlation_id, d.start_expected_version, d.start_lineage_present, d.start_lineage_round, d.start_operation_id, d.start_source, d.started_at, d.trip_id, d.version_at_completion, d.version_at_reserve, d.version_at_start&#xD;
+      FROM driver_reservation_history AS d&#xD;
+      WHERE d.reservation_id = @reservation&#xD;
+      LIMIT 2&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.ClientHandler[101]&#xD;
+      Received HTTP response headers after 5.1948ms - 200&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.LogicalHandler[101]&#xD;
+      End processing HTTP request after 5.2716ms - 200&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@actor='?', @tripId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT t.trip_id, t.assigned_driver_id, t.cancellation_reason, t.created_at, t.current_pickup_challenge_id, t.dropoff_latitude, t.dropoff_longitude, t.fare_amount_minor, t.fare_currency, t.fare_frozen_at, t.fare_price_version, t.is_payment_authorized, t."MatchingProgressVersion", t.matching_round, t."MatchingStage", t."MatchingStatus", t.payment_operation_key, t.pickup_context_revoked_at, t.pickup_latitude, t.pickup_longitude, t.rescue_count, t.reservation_id, t.rider_id, t.state, t.updated_at, t.version&#xD;
+      FROM trips AS t&#xD;
+      WHERE t.assigned_driver_id = @actor AND t.trip_id = @tripId&#xD;
+      ORDER BY t.created_at DESC&#xD;
+      LIMIT 1&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@row_TripId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT t."SagaId", t."AuthorizationKey", t."AuthorizationOperationId", t."AuthorizationResolved", t."AuthorizationSucceeded", t."CancelRequested", t."CaptureKey", t."CaptureOperationId", t."CaptureResolved", t."CreatedAt", t."CurrentStep", t."DeadlineAt", t."DriverId", t."FailureCode", t."MatchingRound", t."PendingOperationKey", t."RescueRequested", t."ReservationId", t."Status", t."StepVersion", t."TripId", t."UpdatedAt", t."VoidKey", t."VoidOperationId"&#xD;
+      FROM trip_sagas AS t&#xD;
+      WHERE t."TripId" = @row_TripId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@row_TripId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT t."Status"&#xD;
+      FROM trip_driver_operations AS t&#xD;
+      WHERE t."TripId" = @row_TripId AND t."Kind" = 'Complete'&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@id='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT t.challenge_id, t.created_at, t.driver_id, t.expires_at, t.failed_attempts, t.locked_until, t.matching_round, t.pin_protected, t.reservation_id, t.revoked_at, t.state, t.trip_id, t.updated_at, t.verified_at, t.window_started_at&#xD;
+      FROM trip_pickup_challenges AS t&#xD;
+      WHERE t.challenge_id = @id&#xD;
+      LIMIT 2&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.LogicalHandler[100]&#xD;
+      Start processing HTTP request GET http://127.0.0.1:65135/internal/driver/runtime-051c56ea4c3140eea4dd0adf276adcdb/assignment&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.ClientHandler[100]&#xD;
+      Sending HTTP request GET http://127.0.0.1:65135/internal/driver/runtime-051c56ea4c3140eea4dd0adf276adcdb/assignment&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@driverId='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version&#xD;
+      FROM drivers AS d&#xD;
+      WHERE d.driver_id = @driverId&#xD;
+      LIMIT 2&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@reservation='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT d.reservation_id, d.causation_id, d.completed_at, d.completion_causation_id, d.completion_correlation_id, d.completion_expected_version, d.completion_lineage_present, d.completion_lineage_round, d.completion_operation_id, d.completion_source, d.correlation_id, d.driver_id, d.matching_round, d.release_reason, d.released_at, d.reserved_at, d.start_causation_id, d.start_correlation_id, d.start_expected_version, d.start_lineage_present, d.start_lineage_round, d.start_operation_id, d.start_source, d.started_at, d.trip_id, d.version_at_completion, d.version_at_reserve, d.version_at_start&#xD;
+      FROM driver_reservation_history AS d&#xD;
+      WHERE d.reservation_id = @reservation&#xD;
+      LIMIT 2&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.ClientHandler[101]&#xD;
+      Received HTTP response headers after 3.2467ms - 200&#xD;
+info: System.Net.Http.HttpClient.DriverAuthority.LogicalHandler[101]&#xD;
+      End processing HTTP request after 3.3345ms - 200&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[@p0='?'], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT pg_advisory_xact_lock(hashtextextended(@p0, 0))&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (0ms) [Parameters=[p0='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT * FROM trips WHERE trip_id = @p0 FOR UPDATE&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT t."Kind", t."OperationId", t."Attempts", t."CommandJson", t."CreatedAt", t."DriverId", t."ExpectedTripVersion", t."LastOutcome", t."NextAttemptAt", t."ReservationId", t."Status", t."TripId"&#xD;
+      FROM trip_driver_operations AS t&#xD;
+      WHERE t."Kind" = @p AND t."OperationId" = @p1&#xD;
+      LIMIT 1&#xD;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]&#xD;
+      Executed DbCommand (1ms) [Parameters=[@challengeId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']&#xD;
+      SELECT t.challenge_id, t.created_at, t.driver_id, t.expires_at, t.failed_attempts, t.locked_until, t.matching_round, t.pin_protected, t.reservation_id, t.revoked_at, t.state, t.trip_id, t.updated_at, t.verified_at, t.window_started_at&#xD;
+      FROM trip_pickup_challenges AS t&#xD;
+      WHERE t.challenge_id = @challengeId&#xD;
+      LIMIT 2&#xD;
+[testcontainers.org 00:00:33.58] Delete Docker container 66dac3150290&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+[testcontainers.org 00:00:33.94] Delete Docker container 5008fcf9f033&#xD;
+[xUnit.net 00:00:34.80]   Finished:    Trip.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

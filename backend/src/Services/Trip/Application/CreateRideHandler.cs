@@ -110,6 +110,7 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
                     .ConfigureAwait(false);
             }
 
+            TripTelemetry.RecordTransitionRejected("active_trip");
             return CreateRideResult.ActiveConflict(visibleActive.Value);
         }
 
@@ -145,6 +146,8 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
                     .ConfigureAwait(false);
             }
 
+            // Metric only for a durable new logical ride; replays return above.
+            TripTelemetry.RecordTripCreated();
             return CreateRideResult.Created(trip);
         }
         catch (ActiveRiderConflictException)
@@ -202,9 +205,9 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
             // Trip (no orphan loser identity). Report the canonical winner.
             var active = await repository.FindActiveTripIdAsync(riderId, cancellationToken)
                 .ConfigureAwait(false);
-            return active is null
-                ? CreateRideResult.Failure()
-                : CreateRideResult.ActiveConflict(active.Value);
+            if (active is null) return CreateRideResult.Failure();
+            TripTelemetry.RecordTransitionRejected("active_trip");
+            return CreateRideResult.ActiveConflict(active.Value);
         }
         catch (OperationCanceledException)
         {

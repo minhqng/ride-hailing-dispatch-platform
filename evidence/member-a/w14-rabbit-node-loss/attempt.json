@@ -1,0 +1,51 @@
+{
+  "status": "PASS",
+  "messageId": "8ed8bfac-b985-8f5d-5240-abfe3971c545",
+  "killedNodePublisherHost": "127.0.0.1:25673",
+  "survivorHost": "127.0.0.1:25674",
+  "attempt1": {
+    "outcome": "Unknown",
+    "sentMessageId": "8ed8bfac-b985-8f5d-5240-abfe3971c545",
+    "dispatched": true,
+    "elapsedMs": 12089,
+    "row": {
+      "status": "PENDING",
+      "publishedAt": null,
+      "attemptCount": 1,
+      "lastError": "Unknown",
+      "atUtc": "2026-11-25T16:40:48.5970201Z"
+    }
+  },
+  "deliveriesObservedBeforeRetry": 0,
+  "attempt2": {
+    "outcome": "Confirmed",
+    "sentMessageId": "8ed8bfac-b985-8f5d-5240-abfe3971c545",
+    "dispatched": true,
+    "elapsedMs": 82,
+    "row": {
+      "status": "PUBLISHED",
+      "publishedAt": "2026-11-25T16:40:48.909079Z",
+      "attemptCount": 2,
+      "lastError": null,
+      "atUtc": "2026-11-25T16:40:48.9216220Z"
+    }
+  },
+  "sameIdentityAcrossRetry": true,
+  "falseSent": false,
+  "borkerAckLossNotMarkedSent": true,
+  "consumer": {
+    "targetDeliveries": 1,
+    "totalDeliveries": 1,
+    "uniqueMessageIds": 1,
+    "dedupBounded": true
+  },
+  "deliveries": [
+    {
+      "messageId": "8ed8bfac-b985-8f5d-5240-abfe3971c545",
+      "type": "W14OutboxNodeLossProbe",
+      "target": true,
+      "atUtc": "2026-11-25T16:40:48.9286146Z"
+    }
+  ],
+  "finishedAtUtc": "2026-11-25T16:40:48.9767050Z"
+}

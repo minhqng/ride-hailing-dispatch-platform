@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -222,6 +223,10 @@ fun RiderActiveTripScreenContent(
                         )
                     }
                     CanonicalCard(canonical = uiState)
+                    val pickupPin = uiState.pickupPinOrNull()
+                    if (pickupPin != null) {
+                        PickupPinCard(state = pickupPin)
+                    }
                     if (uiState is RiderActiveTripUiState.Matching || uiState is RiderActiveTripUiState.Assigned ||
                         uiState is RiderActiveTripUiState.Accepted || uiState is RiderActiveTripUiState.ReadyToStart) {
                         PrimaryButton(text = "Cancel ride", onClick = { onAction(RiderActiveTripUiAction.RequestCancel) })
@@ -243,6 +248,72 @@ private fun isRefreshingFlag(canonical: RiderActiveTripUiState.Canonical): Boole
         is RiderActiveTripUiState.Recovering -> canonical.isRefreshing
         else -> false
     }
+
+@Composable
+private fun PickupPinCard(
+    state: PickupPinUiState,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = Spacing.medium),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        )
+    ) {
+        Column(modifier = Modifier.padding(Spacing.medium)) {
+            Text(
+                text = "Pickup PIN",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier
+                    .semantics { heading() }
+                    .padding(bottom = Spacing.small)
+            )
+            when (state) {
+                is PickupPinUiState.Loading -> CheckingStatusIndicator(
+                    statusText = "Loading pickup PIN…",
+                    modifier = Modifier.fillMaxWidth()
+                )
+                is PickupPinUiState.Unavailable -> {
+                    Text(
+                        text = "Pickup PIN unavailable",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Text(
+                        text = "Refresh status to try again. Your ride is still current.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+                is PickupPinUiState.Pin -> {
+                    Text(
+                        text = formatPickupPin(state.pin),
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.semantics {
+                            contentDescription = pickupPinContentDescription(state.pin)
+                        }
+                    )
+                    Text(
+                        text = "Expires at: ${state.expiresAt}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(top = Spacing.extraSmall)
+                    )
+                    Text(
+                        text = "Share this PIN with your driver when you meet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(top = Spacing.extraSmall)
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun ActiveTripColumn(

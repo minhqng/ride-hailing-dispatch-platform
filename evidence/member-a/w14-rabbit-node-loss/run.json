@@ -1,0 +1,106 @@
+{
+  "scope": "Member A W14 Trip Outbox publisher semantics under single RabbitMQ quorum-node loss (broker profile only)",
+  "result": "PASS",
+  "runId": "a-w14-20261125T164020Z",
+  "commit": "codex/member-a-w16 working tree (no source modified by this probe)",
+  "project": "a-w14",
+  "compose": [
+    "compose.rabbit-ha.yaml (reused, unmodified)",
+    "evidence/member-a/w14-rabbit-node-loss/compose.override.yaml (host ports 25673-25678)"
+  ],
+  "broker": {
+    "image": "rabbitmq:4.3.6-management",
+    "mode": "3-node quorum cluster",
+    "killedService": "rabbitmq-1",
+    "killedContainer": "a-w14-rabbitmq-1-1",
+    "killedExitCode": 137,
+    "queue": "payment.commands.v1",
+    "queueType": "quorum",
+    "queueLeaderBefore": "rabbit@rabbitmq-1",
+    "queueLeaderAfter": "rabbit@rabbitmq-2",
+    "survivingNodes": ["rabbit@rabbitmq-2", "rabbit@rabbitmq-3"],
+    "notificationQueueNote": "notification.commands.v1 is classic/non-replicated by design; the probe row was routed to the critical quorum queue instead."
+  },
+  "message": {
+    "messageId": "8ed8bfac-b985-8f5d-5240-abfe3971c545",
+    "tripId": "e442271c-26fc-402f-a3fd-e2a7fac2ee92",
+    "type": "W14OutboxNodeLossProbe",
+    "routingKey": "payment.outbox",
+    "identityStableAcrossRetry": true
+  },
+  "timestampsUtc": {
+    "preparedAt": "2026-11-25T16:40:20.9040957Z",
+    "nodeKilledAt": "2026-11-25T16:40:39.1740737Z",
+    "attempt1RowSnapshotAt": "2026-11-25T16:40:48.5970201Z",
+    "attempt2RowSnapshotAt": "2026-11-25T16:40:48.9216220Z",
+    "finishedAt": "2026-11-25T16:40:48.9767050Z"
+  },
+  "counts": {
+    "dispatchAttempts": 2,
+    "confirmed": 1,
+    "unknown": 1,
+    "nacked": 0,
+    "unroutable": 0,
+    "retries": 1,
+    "rowsRecordedPublishedWithoutConfirm": 0,
+    "rowsFalseSent": 0,
+    "consumerDeliveries": 1,
+    "uniqueMessageIdsConsumed": 1,
+    "duplicateDeliveries": 0
+  },
+  "attempt1": {
+    "killInjectedInsideLockedDispatch": true,
+    "outcome": "Unknown",
+    "rowStatus": "PENDING",
+    "publishedAt": null,
+    "attemptCount": 1,
+    "lastError": "Unknown",
+    "consumerDeliveriesBeforeRetry": 0
+  },
+  "attempt2": {
+    "outcome": "Confirmed",
+    "rowStatus": "PUBLISHED",
+    "publishedAt": "2026-11-25T16:40:48.909079Z",
+    "attemptCount": 2,
+    "lastError": null
+  },
+  "assertions": [
+    { "assertion": "no broker acknowledgement => row not marked PUBLISHED/SENT", "observed": true },
+    { "assertion": "retry used the same MessageId", "observed": true },
+    { "assertion": "retry eventually received a broker confirm", "observed": true },
+    { "assertion": "consumer observed exactly one unique MessageId", "observed": true },
+    { "assertion": "no row became a false SENT", "observed": true }
+  ],
+  "commands": {
+    "start": "wsl -d CodexDocker -e /usr/local/sbin/start-docker",
+    "composeUp": "wsl -d CodexDocker -e env RABBITMQ_PASSWORD=<redacted> RABBITMQ_HA_COOKIE=<redacted> docker compose --project-directory <repo> -p a-w14 -f compose.rabbit-ha.yaml -f evidence/member-a/w14-rabbit-node-loss/compose.override.yaml up -d --wait",
+    "postgres": "wsl -d CodexDocker -e docker run -d --name a-w14-postgres -e POSTGRES_PASSWORD=<redacted> -e POSTGRES_DB=trip -p 127.0.0.1:25432:5432 postgres:17-alpine",
+    "probe": "dotnet <temp>/A14Probe.dll prepare|attempt ... (source in probe-Program.cs.txt)",
+    "kill": "wsl -d CodexDocker -e docker compose -p a-w14 kill rabbitmq-1"
+  },
+  "claimBoundary": {
+    "allowed": [
+      "The tested TripOutbox publisher path did not mark a row PUBLISHED when the broker confirm was lost, and a bounded retry with the same MessageId was confirmed and consumed once by MessageId."
+    ],
+    "forbidden": [
+      "Whole-system high availability.",
+      "Transport-level exactly-once delivery.",
+      "PostgreSQL, Redis, backend hosting, FCM or Android HA.",
+      "Any Core Gate or W16 acceptance claim."
+    ],
+    "limitations": [
+      "The kill was injected after the outbox row was locked and before the AMQP publish frame was issued; this proves lost-ack handling, not an accepted-then-confirm-lost duplicate.",
+      "Probe traffic is a synthetic TripOutboxMessage routed to payment.commands.v1; no business Payment/Notification handler ran.",
+      "The consumer was a bounded BasicGet observer, not a long-lived service worker."
+    ]
+  },
+  "rawEvidence": [
+    "broker-cluster.txt",
+    "publish-attempts.txt",
+    "outbox-state.txt",
+    "attempt.json",
+    "prepare.json",
+    "probe-Program.cs.txt",
+    "probe-A14Probe.csproj.txt"
+  ]
+}

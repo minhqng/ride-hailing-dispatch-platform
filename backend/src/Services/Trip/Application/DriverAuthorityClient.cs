@@ -25,7 +25,7 @@ public sealed class DriverAuthorityClient(IHttpClientFactory clients, IConfigura
     public async Task<DriverRuntimeResult> ExecuteAsync(string kind, DriverRuntimeCommand command, CancellationToken ct)
     {
         if (!Configured) return new("DependencyUnavailable");
-        var route = kind switch { "Complete" => "internal/driver/trips/complete", "Release" => "internal/driver/reservations/release",
+        var route = kind switch { "Start" => "internal/driver/trips/start", "Complete" => "internal/driver/trips/complete", "Release" => "internal/driver/reservations/release",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)) };
         try
         {

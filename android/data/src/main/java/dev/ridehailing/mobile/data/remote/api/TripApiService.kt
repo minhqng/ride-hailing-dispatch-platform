@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.data.remote.api
 
 import dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto
+import dev.ridehailing.mobile.data.remote.dto.PickupChallengeDto
 import dev.ridehailing.mobile.data.remote.dto.TripSnapshotDto
 import retrofit2.Response
 import retrofit2.http.Body
@@ -50,6 +51,10 @@ interface TripApiService {
 
     @GET("rides/{tripId}")
     suspend fun getTripById(@Path("tripId") tripId: String): Response<TripSnapshotDto>
+
+    /** Rider-scoped current-assignment clear PIN (A-W12-M07). */
+    @GET("rides/{tripId}/pickup-challenge")
+    suspend fun getPickupChallenge(@Path("tripId") tripId: String): Response<PickupChallengeDto>
 
     @POST("rides")
     suspend fun createRide(

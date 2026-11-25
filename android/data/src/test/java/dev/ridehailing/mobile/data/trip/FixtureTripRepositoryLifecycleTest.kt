@@ -166,6 +166,7 @@ class FixtureTripRepositoryLifecycleTest {
             override suspend fun cancelTrip(tripId: String, body: dev.ridehailing.mobile.data.remote.api.CancelTripRequestDto) = throw NotImplementedError()
             override suspend fun getActiveTrip() = throw NotImplementedError()
             override suspend fun getTripById(tripId: String) = throw NotImplementedError()
+            override suspend fun getPickupChallenge(tripId: String) = throw NotImplementedError()
             override suspend fun createRide(idempotencyKey: String, body: dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto) = throw NotImplementedError()
             override suspend fun reportUnableToPickup(tripId: String, body: dev.ridehailing.mobile.data.remote.api.UnableToPickupRequestDto) = throw NotImplementedError()
         }

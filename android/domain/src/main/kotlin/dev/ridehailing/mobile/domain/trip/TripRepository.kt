@@ -28,6 +28,18 @@ interface TripRepository {
     suspend fun getTripById(tripId: String): Result<TripSnapshot?>
 
     /**
+     * Reads the current-assignment PickupChallenge for [tripId]
+     * (GET /rides/{tripId}/pickup-challenge, A-W12-M07).
+     *
+     * The returned clear PIN is an in-memory UI secret: implementations must
+     * never persist, log or signal it. A missing/inactive/expired/revoked
+     * challenge is a typed failure; the Rider screen renders it as unavailable
+     * and never invents a replacement PIN.
+     */
+    suspend fun getPickupChallenge(tripId: String): Result<PickupChallenge> =
+        Result.failure(UnsupportedOperationException("Pickup challenge is unavailable."))
+
+    /**
      * Creates a Rider ride under [idempotencyKey] (opaque, caller-owned, stable per logical
      * submit). Rider identity is derived server-side from auth context; pickup/dropoff carry
      * only Rider-controlled ride intent.

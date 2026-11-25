@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Trip.Application;
 
 namespace Trip.Infrastructure.Persistence;
 
@@ -62,6 +63,7 @@ public sealed class TripRepository(TripDbContext db)
 
         if (tracked.Version != trip.PersistedVersion)
         {
+            TripTelemetry.RecordTransitionRejected("stale_version");
             throw new TripConcurrencyConflictException(trip.TripId, trip.Version);
         }
 
@@ -81,6 +83,7 @@ public sealed class TripRepository(TripDbContext db)
         }
         catch (DbUpdateConcurrencyException ex)
         {
+            TripTelemetry.RecordTransitionRejected("concurrency_conflict");
             throw new TripConcurrencyConflictException(trip.TripId, trip.Version, ex);
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException
@@ -89,6 +92,7 @@ public sealed class TripRepository(TripDbContext db)
             // Two writers of revision N+1 can race on the deterministic intent
             // before EF executes UPDATE ... WHERE version=N. The whole batch
             // rolls back; this is the same losing aggregate writer, not a 500.
+            TripTelemetry.RecordTransitionRejected("intent_race");
             throw new TripConcurrencyConflictException(trip.TripId, trip.Version, ex);
         }
         catch (InvalidOperationException ex) when (ex.InnerException is DbUpdateException
@@ -100,10 +104,30 @@ public sealed class TripRepository(TripDbContext db)
             // transient InvalidOperationException wrapper. Reload committed
             // truth through the same narrow conflict path instead of leaking a
             // 500; the aborted batch left no partial intent behind.
+            TripTelemetry.RecordTransitionRejected("deadlock");
             throw new TripConcurrencyConflictException(trip.TripId, trip.Version, ex);
         }
 
+        // Saga transitions (COMPENSATED / RESCUED) are staged by TripWorkflow
+        // before this SaveChanges. EF reports them as modified properties only
+        // on the write that actually commits the transition, so redelivery and
+        // no-op saves never double count.
+        CountDurableSagaTransitions();
         trip.MarkPersisted();
+    }
+
+    private void CountDurableSagaTransitions()
+    {
+        foreach (var entry in db.ChangeTracker.Entries<TripSaga>())
+        {
+            if (entry.State != EntityState.Modified) continue;
+            if (string.Equals(entry.Entity.CurrentStep, "RESCUED", StringComparison.Ordinal) &&
+                entry.Property(x => x.CurrentStep).IsModified)
+                TripTelemetry.RecordRescueCompleted();
+            if (string.Equals(entry.Entity.Status, "COMPENSATED", StringComparison.Ordinal) &&
+                entry.Property(x => x.Status).IsModified)
+                TripTelemetry.RecordSagaCompensation();
+        }
     }
 
     // Slice-2 CreateRide reads. RideCreateKey rows are Trip-owned rows in the

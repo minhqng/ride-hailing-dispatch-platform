@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RideHailing.Messaging;
@@ -19,9 +20,16 @@ public sealed record TripIntegrationFact(Guid TripId, int? MatchingRound = null,
     string? Status = null, string? OperationKey = null, Guid? ResultIdentity = null,
     long? WorkflowVersion = null, Guid? OperationId = null);
 
-public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
+public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options,
+    PickupPinProtector? protector = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    // Assignment facts arrive through Messaging in production; this handler
+    // therefore owns the same W12 challenge creation/revocation as the command
+    // ingress. Tests without a key ring fall back to an ephemeral provider.
+    private readonly PickupPinProtector _protector =
+        protector ?? new PickupPinProtector(new EphemeralDataProtectionProvider());
 
     public async Task HandleAsync(MessageEnvelopeV1<JsonElement> envelope, CancellationToken ct)
     {
@@ -200,6 +208,18 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options)
                         _ => false
                     };
                     receipt.Outcome = staleDriverVersion ? "StaleNoOp" : applied ? "Applied" : "NoOp";
+                    // W12: bind one challenge to the new current assignment and
+                    // revoke the old context on any release/terminal transition.
+                    if (applied && trip.AssignedDriverId is not null && trip.ReservationId is not null &&
+                        trip.CurrentPickupChallengeId is null &&
+                        (trip.State is TripState.DriverReserved or TripState.DriverAccepted or TripState.ReadyToStart))
+                    {
+                        var challenge = PickupChallengeFactory.Create(trip, now, _protector);
+                        trip.AttachPickupChallenge(challenge.ChallengeId);
+                        db.PickupChallenges.Add(challenge);
+                    }
+                    if (applied && (trip.AssignedDriverId is null || TripStateRules.IsTerminal(trip.State)))
+                        PickupChallengeService.RevokeCurrent(db, trip, now);
                 }
                 catch (InvalidOperationException) { receipt.Outcome = "StateConflict"; }
             }

@@ -4,6 +4,7 @@ import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.PickupChallenge
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 
@@ -41,6 +42,32 @@ class FixtureTripRepository(
     override suspend fun getTripById(tripId: String): Result<TripSnapshot?> {
         val snapshot = fixtureSnapshot
         return Result.success(if (snapshot != null && snapshot.tripId == tripId) snapshot else null)
+    }
+
+    /**
+     * Deterministic current-assignment fixture PIN for debug builds. The clear
+     * PIN stays in memory and is only served while the fixture assignment is in
+     * a pickup-verification state.
+     */
+    override suspend fun getPickupChallenge(tripId: String): Result<PickupChallenge> {
+        val current = fixtureSnapshot
+        if (current == null || current.tripId != tripId ||
+            current.assignedDriverId == null || current.reservationId == null ||
+            current.state !in setOf("DRIVER_RESERVED", "DRIVER_ACCEPTED", "READY_TO_START")) {
+            return Result.failure(
+                AppErrorException(
+                    AppError.Conflict("No current pickup challenge exists for this ride.", tripId)
+                )
+            )
+        }
+        return Result.success(
+            PickupChallenge(
+                challengeId = "fixture-challenge-$tripId",
+                pin = "246810",
+                expiresAt = "2099-12-31T23:59:59Z",
+                state = "ACTIVE"
+            )
+        )
     }
 
     override suspend fun createRide(

@@ -4,11 +4,13 @@ import dev.ridehailing.mobile.data.remote.api.TripApiService
 import dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto
 import dev.ridehailing.mobile.data.remote.dto.GeoDto
 import dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapper
+import dev.ridehailing.mobile.data.remote.mapper.PickupChallengeMapper
 import dev.ridehailing.mobile.data.remote.mapper.TripSnapshotMapper
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.PickupChallenge
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 import java.io.IOException
@@ -115,6 +117,42 @@ class RealTripRepository(
         } catch (e: IOException) {
             val appError = ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false)
             Result.failure(AppErrorException(appError, e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getPickupChallenge(tripId: String): Result<PickupChallenge> {
+        // Driver sessions never read the Rider PIN surface.
+        if (isDriverSession()) {
+            return Result.failure(
+                AppErrorException(
+                    AppError.Permission("Pickup PIN is only available to the Rider.")
+                )
+            )
+        }
+        return try {
+            val response = tripApiService.getPickupChallenge(tripId)
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(PickupChallengeMapper.toDomain(body))
+            } else {
+                Result.failure(
+                    AppErrorException(
+                        ErrorEnvelopeMapper.mapHttpError(
+                            if (response.isSuccessful) 503 else response.code(),
+                            response.errorBody()?.string(),
+                            isMutating = false
+                        )
+                    )
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(
+                AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e)
+            )
         } catch (e: Exception) {
             Result.failure(e)
         }
