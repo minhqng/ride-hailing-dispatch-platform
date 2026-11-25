@@ -1,7 +1,9 @@
 package dev.ridehailing.mobile.presentation.platform
 
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.isDisplayed
@@ -39,16 +41,29 @@ class PlatformNavigationBehaviorTest {
     @Test fun riderGestureBackPopsActiveTripWithoutCancellation() = withHost(PlatformEntry.RIDER_TRIP) { f, s ->
         visible("Cancel ride")
         gestureBack(s)
-        visible("Rider Home")
         assertHomeRoute(s, false)
+        visible("Rider Home")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
     }
 
     @Test fun driverGestureBackPopsActiveTripWithoutMutation() = withHost(PlatformEntry.DRIVER_TRIP) { f, s ->
         visible("Driver Accepted")
         gestureBack(s)
-        visible("Driver Dashboard")
         assertHomeRoute(s, true)
+        visible("Driver Dashboard")
+        assertEquals(emptyMap<String, Int>(), f.snapshot())
+    }
+
+    /** Negative control: a trip destination that never commits to Home must fail the assertion. */
+    @Test fun homeRouteAssertionRejectsWrongDestination() = withHost(PlatformEntry.DRIVER_TRIP) { f, s ->
+        visible("Driver Accepted")
+        val failure = runCatching { assertHomeRoute(s, true, NEGATIVE_CONTROL_TIMEOUT) }.exceptionOrNull()
+        assertTrue("Wrong destination must fail, got $failure", failure is AssertionError)
+        assertTrue(
+            "Diagnostics must name the missing destination, was ${failure?.message}",
+            failure?.message.orEmpty().contains("never committed to DriverHome")
+        )
+        assertTrue(failure?.message.orEmpty().contains("DriverTrip"))
         assertEquals(emptyMap<String, Int>(), f.snapshot())
     }
 
@@ -57,6 +72,7 @@ class PlatformNavigationBehaviorTest {
             visible("Loading trip details…")
             assertEquals(1, f.byIdReads.get())
             gestureBack(s)
+            assertHomeRoute(s, true)
             visible("Driver Dashboard")
             assertEquals(emptyMap<String, Int>(), f.snapshot())
         }
@@ -65,8 +81,8 @@ class PlatformNavigationBehaviorTest {
         compose.waitForIdle()
         s.onActivity { assertTrue(checkNotNull(it.navController.currentDestination).hasRoute<DriverOffer>()) }
         platformShell("input keyevent KEYCODE_BACK")
-        visible("Driver Dashboard")
         assertHomeRoute(s, true)
+        visible("Driver Dashboard")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
         // The current production Offer port is query-only: no Accept/Reject API exists here.
     }
@@ -75,7 +91,7 @@ class PlatformNavigationBehaviorTest {
         click("Unable to Pick Up")
         visible("Unable to Pick Up?")
         gestureBack(s)
-        compose.onNodeWithText("Unable to Pick Up?").assertDoesNotExist()
+        awaitGone("Unable to Pick Up?")
         visible("Driver Accepted")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
         click("Unable to Pick Up")
@@ -95,6 +111,7 @@ class PlatformNavigationBehaviorTest {
         click("Cancel ride")
         visible("Confirm cancellation")
         platformShell("input keyevent KEYCODE_BACK")
+        assertHomeRoute(s, false)
         visible("Rider Home")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
         click("View active trip")
@@ -102,6 +119,7 @@ class PlatformNavigationBehaviorTest {
         click("Confirm cancellation")
         compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("cancel" to 1) }
         gestureBack(s)
+        assertHomeRoute(s, false)
         visible("Rider Home")
         assertEquals(mapOf("cancel" to 1), f.snapshot())
     }
@@ -112,8 +130,8 @@ class PlatformNavigationBehaviorTest {
             s.onActivity { assertTrue(f.tracking.startTracking(it.lifecycleScope, "platform-tracking")) }
             compose.waitUntil(TIMEOUT) { f.tracking.trackingState.value is TrackingState.Running && f.locationCollectors.get() == 1 }
             gestureBack(s)
-            visible("Driver Dashboard")
             assertHomeRoute(s, true)
+            visible("Driver Dashboard")
             assertEquals(TrackingState.Stopped, f.tracking.trackingState.value)
             compose.waitUntil(TIMEOUT) { f.locationStops.get() == 1 }
             assertEquals(1, f.locationCollectors.get())
@@ -131,6 +149,7 @@ class PlatformNavigationBehaviorTest {
             click("Start Ride")
             compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("start" to 1) }
             gestureBack(s)
+            assertHomeRoute(s, true)
             visible("Driver Dashboard")
             assertEquals(mapOf("start" to 1), f.snapshot())
         }
@@ -140,6 +159,7 @@ class PlatformNavigationBehaviorTest {
             click("Complete Ride")
             compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("complete" to 1) }
             gestureBack(s)
+            assertHomeRoute(s, true)
             visible("Driver Dashboard")
             assertEquals(mapOf("complete" to 1), f.snapshot())
         }
@@ -175,18 +195,71 @@ class PlatformNavigationBehaviorTest {
                 }
                 shown
             }
-            compose.onNodeWithTag("pickup_pin_submit").performScrollTo().assertIsDisplayed().assertIsEnabled()
+            val submitNode = compose.onNodeWithTag("pickup_pin_submit")
             var imeTop = 0
             var safeTop = 0
-            scenario.onActivity {
-                val decor = it.window.decorView
-                val insets = WindowInsetsCompat.toWindowInsetsCompat(decor.rootWindowInsets)
-                imeTop = decor.height - insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
-                safeTop = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).top
+            fun measureViewportAndBounds(): androidx.compose.ui.geometry.Rect {
+                scenario.onActivity {
+                    val decor = it.window.decorView
+                    val insets = WindowInsetsCompat.toWindowInsetsCompat(decor.rootWindowInsets)
+                    imeTop = decor.height - insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                    safeTop = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).top
+                }
+                return submitNode.fetchSemanticsNode().boundsInRoot
             }
-            val bounds = compose.onNodeWithTag("pickup_pin_submit").fetchSemanticsNode().boundsInRoot
+            // Scrolling while the IME is still animating makes the action oscillate.
+            // First observe a stable IME height, then scroll once and poll the real
+            // bounds/visibility until the final layout settles.
+            val stabilityStart = SystemClock.uptimeMillis()
+            var lastImeTop = -1
+            var stableSince = 0L
+            var stableImeTop = -1
+            while (SystemClock.uptimeMillis() - stabilityStart < TIMEOUT) {
+                var currentImeTop = 0
+                var decorHeight = 0
+                scenario.onActivity {
+                    val decor = it.window.decorView
+                    val insets = WindowInsetsCompat.toWindowInsetsCompat(decor.rootWindowInsets)
+                    currentImeTop = decor.height - insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                    decorHeight = decor.height
+                }
+                val now = SystemClock.uptimeMillis()
+                if (currentImeTop == lastImeTop && currentImeTop in 1 until decorHeight) {
+                    if (stableSince == 0L) stableSince = now
+                    if (now - stableSince >= 250) {
+                        stableImeTop = currentImeTop
+                        break
+                    }
+                } else {
+                    lastImeTop = currentImeTop
+                    stableSince = 0
+                }
+                SystemClock.sleep(100)
+            }
+            if (stableImeTop <= 0) {
+                throw AssertionError("IME height never stabilized; last observed top=$lastImeTop")
+            }
+            imeTop = stableImeTop
+            submitNode.performScrollTo()
+            try {
+                compose.waitUntil(TIMEOUT) {
+                    val measured = measureViewportAndBounds()
+                    submitNode.isDisplayed() &&
+                        measured.bottom <= imeTop + 1f &&
+                        measured.top >= safeTop - 1f
+                }
+            } catch (e: ComposeTimeoutException) {
+                val measured = measureViewportAndBounds()
+                throw AssertionError(
+                    "PIN submit outside safe/IME area: bounds=$measured imeTop=$imeTop safeTop=$safeTop " +
+                        "displayed=${submitNode.isDisplayed()}",
+                    e
+                )
+            }
+            val bounds = measureViewportAndBounds()
             assertTrue("PIN submit must clear real IME (bounds=$bounds imeTop=$imeTop)", bounds.bottom <= imeTop + 1f)
-            assertTrue(bounds.top >= safeTop - 1f)
+            assertTrue("PIN submit must stay below safe top (bounds=$bounds safeTop=$safeTop)", bounds.top >= safeTop - 1f)
+            submitNode.assertIsEnabled()
             assertEquals(0, PlatformPinInsetsFixture.submissions.get())
             platformShell("input keyevent KEYCODE_BACK")
             compose.waitUntil(TIMEOUT) {
@@ -282,11 +355,56 @@ class PlatformNavigationBehaviorTest {
             else -> error("No lifecycle proof requested for $entry")
         }
     }
-    private fun assertHomeRoute(s: ActivityScenario<out PlatformNavigationTestActivity>, driver: Boolean) {
+    private fun assertHomeRoute(
+        s: ActivityScenario<out PlatformNavigationTestActivity>,
+        driver: Boolean,
+        timeoutMs: Long = TIMEOUT
+    ) {
+        val expected = if (driver) "DriverHome" else "RiderHome"
+        try {
+            // Predictive back composes the incoming destination before the pop commits.
+            // Poll the committed destination, never the visible content alone.
+            compose.waitUntil(timeoutMs) { homeRouteMatches(s, driver) }
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError(
+                "Back navigation never committed to $expected within ${timeoutMs}ms; " +
+                    "currentDestination=${currentRoute(s)}",
+                e
+            )
+        }
         s.onActivity {
             val destination = checkNotNull(it.navController.currentDestination)
-            assertTrue(if (driver) destination.hasRoute<DriverHome>() else destination.hasRoute<RiderHome>())
+            assertTrue(
+                "Expected $expected but current destination is ${destination.route}",
+                if (driver) destination.hasRoute<DriverHome>() else destination.hasRoute<RiderHome>()
+            )
         }
+    }
+
+    private fun homeRouteMatches(s: ActivityScenario<out PlatformNavigationTestActivity>, driver: Boolean): Boolean {
+        var matches = false
+        s.onActivity {
+            val destination = it.navController.currentDestination ?: return@onActivity
+            matches = if (driver) destination.hasRoute<DriverHome>() else destination.hasRoute<RiderHome>()
+        }
+        return matches
+    }
+
+    private fun currentRoute(s: ActivityScenario<out PlatformNavigationTestActivity>): String {
+        var route = "<none>"
+        s.onActivity { route = it.navController.currentDestination?.route ?: "<none>" }
+        return route
+    }
+
+    private fun awaitGone(text: String) {
+        try {
+            compose.waitUntil(TIMEOUT) {
+                compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
+            }
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError("'$text' was still displayed after ${TIMEOUT}ms", e)
+        }
+        compose.onNodeWithText(text).assertDoesNotExist()
     }
     private fun gestureBack(s: ActivityScenario<out PlatformNavigationTestActivity>) {
         assertEquals("Predictive gesture proof requires gesture navigation", "2", platformShell("settings get secure navigation_mode").trim())
@@ -332,5 +450,8 @@ class PlatformNavigationBehaviorTest {
             PlatformNavigationFixtures.current = null
         }
     }
-    private companion object { const val TIMEOUT = 20_000L }
+    private companion object {
+        const val TIMEOUT = 20_000L
+        const val NEGATIVE_CONTROL_TIMEOUT = 2_000L
+    }
 }
