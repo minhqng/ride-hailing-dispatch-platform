@@ -1,6 +1,6 @@
 # A W12-W16 review checklist
 
-Branch `codex/member-a-w16`, base `073513d`, release commit `TBD`, 2026-11-25.
+Branch `codex/member-a-w16`, base C W16, measured code commit `1b160a7`, release evidence/tag `0a303c1`, 2026-11-26.
 Status vocabulary: **PASS** = retained, reproducible evidence backs the claim.
 **PARTIAL** = source/test exists, but a run, artifact or counterpart sign-off is
 missing. **OPEN** = not done. A PASS here is never a Core Gate or HA claim.
@@ -10,7 +10,7 @@ missing. **OPEN** = not done. A PASS here is never a Core Gate or HA claim.
 | ID | Item | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- |
 | RHI-029 | Challenge bound to current assignment, PIN secret at rest | PARTIAL | `backend/src/Services/Trip/Infrastructure/Persistence/TripPickupChallenge.cs`; `Application/PickupPinProtector.cs`; `evidence/member-a/w12-pickup-challenge/README.md` | No DB ciphertext readback artifact, no PIN secrecy scan, no device read |
-| RHI-030 | Wrong/expired/replayed/revoked/superseded PIN cannot Start | PARTIAL | `backend/tests/Trip.Tests/Reliability/RescuePickupChallengeReliabilityTests.cs` (executed 2026-11-25); `Integration/PickupChallengeApiTests.cs` (6/6 working tree per `w12-pickup-challenge/core-evidence-audit.md`) | No TRX retained; not re-run at release commit `TBD` |
+| RHI-030 | Wrong/expired/replayed/revoked/superseded PIN cannot Start | PARTIAL | `backend/tests/Trip.Tests/Reliability/RescuePickupChallengeReliabilityTests.cs` (executed 2026-11-25); `Integration/PickupChallengeApiTests.cs` (6/6 working tree per `w12-pickup-challenge/core-evidence-audit.md`) | No TRX retained; release evidence is the `1b160a7` suite + retained rehearsal |
 | A-W12-01 | Trip/Saga/Outbox spans and logs | OPEN | `backend/src/Services/Trip/Application/TripTelemetry.cs` (metrics only, no span artifact) | No trace/log capture, no correlation-id artifact |
 | A-W12-02 | Metrics | PARTIAL | `TripTelemetry.cs`: counters `trip_created_total`, `trip_transition_rejected_total`, `trip_cancelled_total`, `saga_compensation_total`, `rescue_started_total`, `rescue_completed_total`; gauges `saga_active_by_step`, `outbox_pending_count`, `outbox_oldest_pending_age` | No scrape/dashboard output; no PIN/identity tags by code |
 | A-W12-03 | Security/authorization regression | PARTIAL | `PickupChallengeApiTests` 6/6 (another Rider 404, Rider/Driver policies, PIN absent from normal snapshot); PIN redaction/scan artifact missing | Not executed at release commit |
@@ -95,7 +95,7 @@ and are not claimed.
   "release ready".
 - Do not cite C's RabbitMQ PASS as A producer PASS.
 - Do not turn the 2026-11-25 Reliability 5/5 session into a release-commit run;
-  it has no retained TRX and predates commit `TBD`.
-- Do not cite 6/6 `PickupChallengeApiTests` or the 397-test full suite as
-  release-commit results; they are working-tree runs that predate commit `TBD`.
+it has no retained W12 TRX and predates the release evidence commit; the
+release-commit proof is the 403-test Trip suite and the 3-round rehearsal at
+`1b160a7`, with TRX retained under `final/rehearsal/`.
 - No latency/SLO number: none is measured.
