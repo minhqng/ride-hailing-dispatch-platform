@@ -390,6 +390,7 @@ private fun DriverTripDetailContent(
 
         if (pickupVerification != null) {
             Spacer(modifier = Modifier.height(Spacing.medium))
+            val verification = pickupVerification.toPresentation()
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors()
@@ -401,21 +402,27 @@ private fun DriverTripDetailContent(
                     )
                     Spacer(modifier = Modifier.height(Spacing.extraSmall))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val (verChip, verStyle) = if (pickupVerification.isVerified) {
-                            "Verified" to StatusStyle.SUCCESS
-                        } else {
-                            "Unverified" to StatusStyle.WARNING
+                        val verStyle = when (verification.status) {
+                            PickupVerificationUiStatus.VERIFIED -> StatusStyle.SUCCESS
+                            PickupVerificationUiStatus.WRONG,
+                            PickupVerificationUiStatus.EXPIRED,
+                            PickupVerificationUiStatus.REVOKED -> StatusStyle.ERROR
+                            PickupVerificationUiStatus.SUBMITTING,
+                            PickupVerificationUiStatus.REFRESHING -> StatusStyle.NEUTRAL
+                            PickupVerificationUiStatus.EDITING -> StatusStyle.WARNING
                         }
-                        StatusChip(label = verChip, style = verStyle)
-                    }
-
-                    if (!pickupVerification.isVerified) {
-                        Spacer(modifier = Modifier.height(Spacing.small))
-                        Text(
-                            text = "Pickup verification is not available yet. You cannot start this ride until it is verified.",
-                            style = MaterialTheme.typography.bodySmall
+                        StatusChip(
+                            label = verification.chipLabel,
+                            style = verStyle,
+                            modifier = Modifier.testTag("pickup_verification_status")
                         )
                     }
+                    Spacer(modifier = Modifier.height(Spacing.small))
+                    Text(
+                        text = verification.supportingText,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("pickup_verification_message")
+                    )
                 }
             }
         }

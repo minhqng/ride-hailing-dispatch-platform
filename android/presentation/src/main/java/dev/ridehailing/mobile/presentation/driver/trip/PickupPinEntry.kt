@@ -58,9 +58,13 @@ fun PickupPinEntry(
     require(expectedLength > 0) { "expectedLength must come from the challenge contract and be positive" }
 
     var pin by remember(resetKey) { mutableStateOf("") }
+    // A repeated tap on the same completed PIN cannot emit concurrent submissions.
+    // Editing the PIN or changing the assignment/session key re-arms the action.
+    var dispatchedPin by remember(resetKey, enabled) { mutableStateOf<String?>(null) }
 
     fun submitIfComplete() {
-        if (enabled && pin.length == expectedLength) {
+        if (enabled && pin.length == expectedLength && pin != dispatchedPin) {
+            dispatchedPin = pin
             onSubmit(pin)
         }
     }
@@ -73,6 +77,7 @@ fun PickupPinEntry(
             value = pin,
             onValueChange = { input ->
                 pin = input.filter { it in '0'..'9' }.take(expectedLength)
+                if (pin != dispatchedPin) dispatchedPin = null
             },
             modifier = Modifier
                 .fillMaxWidth()

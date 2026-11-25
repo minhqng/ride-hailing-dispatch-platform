@@ -157,6 +157,18 @@ class PickupPinEntryTest {
     }
 
     @Test
+    fun repeatedTap_emitsSingleSubmissionForSamePin() {
+        val submissions = mutableListOf<String>()
+        setEntry(submissions = submissions)
+
+        composeTestRule.onNodeWithTag("pickup_pin_input").performTextInput(testPin)
+        composeTestRule.onNodeWithTag("pickup_pin_submit").performClick()
+        composeTestRule.onNodeWithTag("pickup_pin_submit").performClick()
+
+        assertEquals(listOf(testPin), submissions)
+    }
+
+    @Test
     fun incompleteInput_submitDisabled() {
         val submissions = mutableListOf<String>()
         setEntry(submissions = submissions)
