@@ -3,9 +3,9 @@ name: platform
 on:
   push:
     branches: [main]
-    paths: ["compose.yaml", "infra/**", "backend/**", "scripts/**", ".env.example", ".github/workflows/platform.yml"]
+    paths: ["compose.yaml", "compose.rabbit-ha.yaml", "infra/**", "backend/**", "scripts/**", ".env.example", ".github/workflows/platform.yml"]
   pull_request:
-    paths: ["compose.yaml", "infra/**", "backend/**", "scripts/**", ".env.example", ".github/workflows/platform.yml"]
+    paths: ["compose.yaml", "compose.rabbit-ha.yaml", "infra/**", "backend/**", "scripts/**", ".env.example", ".github/workflows/platform.yml"]
 
 jobs:
   validate:
@@ -16,6 +16,8 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+      - name: Install W14 probe static-check parser
+        run: python3 -m pip install --disable-pip-version-check pyyaml==6.0.3
       - name: Validate compose topology
         run: |
           sed 's/change-me-local-only/ci-local/g' .env.example > .env
@@ -29,6 +31,13 @@ jobs:
               for port in service.get('ports', []):
                   assert port.get('host_ip') == '127.0.0.1', f'{name} exposes a development port beyond loopback'
           PY
+      - name: Validate isolated RabbitMQ HA profile
+        env:
+          RABBITMQ_PASSWORD: ci-local
+          RABBITMQ_HA_COOKIE: ci-local-cookie
+        run: |
+          docker compose -p ride-hailing-rabbit-ha -f compose.rabbit-ha.yaml config --quiet
+          python3 scripts/test/rabbit-ha-probe.py --check
       - name: Build and test versioned messaging bootstrap
         run: dotnet test backend/src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj -c Release
       - name: PIN privacy self-test and evidence scan

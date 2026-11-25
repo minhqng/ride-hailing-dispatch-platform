@@ -14,7 +14,7 @@ public sealed class FailureRouter : IAsyncDisposable
     private readonly RetryPolicy _policy;
     private FailureRouter(IChannel publisher, RetryPolicy policy) { _publisher = publisher; _policy = policy; }
     public static async Task<FailureRouter> CreateAsync(IConnection connection, RetryPolicy? policy = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool declareTopology = true)
     {
         policy ??= RetryPolicy.Default; policy.Validate();
         var publisher = await connection.CreateChannelAsync(new CreateChannelOptions(true, true), cancellationToken);
@@ -22,7 +22,10 @@ public sealed class FailureRouter : IAsyncDisposable
         {
             // Resolve policy once for topology and attempt decisions. A queue with a
             // different immutable TTL must fail startup before any original is ACKed.
-            await RabbitTopologyV1.DeclareAsync(publisher, policy, cancellationToken);
+            // A reconnecting test consumer may pass false after its owning host has
+            // already proved the durable topology exists.
+            if (declareTopology)
+                await RabbitTopologyV1.DeclareAsync(publisher, policy, cancellationToken);
             return new(publisher, policy);
         }
         catch

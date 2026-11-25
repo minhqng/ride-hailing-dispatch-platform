@@ -108,7 +108,12 @@ public static class RabbitTopologyV1
         }
     }
 
-    private static Dictionary<string, object?> DeadLetterArguments(QueueDeclaration queue, string destination, int? ttl = null)
+    /// <summary>
+    /// Effective declaration arguments for one owned queue. Internal so the
+    /// topology contract test can assert quorum/replication intent without a
+    /// live broker; runtime declaration still goes through <see cref="DeclareAsync"/>.
+    /// </summary>
+    internal static Dictionary<string, object?> DeadLetterArguments(QueueDeclaration queue, string destination, int? ttl = null)
     {
         var arguments = new Dictionary<string, object?> {
             ["x-queue-type"] = queue.Critical ? "quorum" : "classic",

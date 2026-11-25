@@ -21,12 +21,14 @@ public static class ManualAckConsumer
     // transaction or dedup is implied: the business owner implements both locally.
     public static async Task RunAsync<T>(IConnection connection, string queue,
         Func<MessageEnvelopeV1<T>, CancellationToken, Task> handler, CancellationToken cancellationToken,
-        Action? onAcknowledged = null, Action? onSubscribed = null, FaultPointProvider? faults = null)
+        Action? onAcknowledged = null, Action? onSubscribed = null, FaultPointProvider? faults = null,
+        bool declareTopology = true)
     {
         if (!RabbitTopologyV1.Queues.Any(x => x.Name == queue)) throw new ArgumentException("Unknown owned queue.");
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
-        await using var failures = await FailureRouter.CreateAsync(connection, cancellationToken: cancellationToken);
+        await using var failures = await FailureRouter.CreateAsync(connection,
+            cancellationToken: cancellationToken, declareTopology: declareTopology);
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await channel.BasicQosAsync(0, RetryPolicy.Default.Prefetch, false, cancellationToken);
         var consumer = new AsyncEventingBasicConsumer(channel);

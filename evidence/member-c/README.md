@@ -13,8 +13,9 @@
   convergence, capture-failure receipt, PIN privacy scan, security regression and
   evidence export. Docker/device gates remain unexecuted. See
   [`w13-experiments/README.md`](w13-experiments/README.md).
-- W14: isolated 3-node RabbitMQ quorum/reconnect profile and Mobile
-  payload/privacy/release-faultpoint checks; see `w14-rabbit-ha/`.
+- W14: isolated 3-node RabbitMQ quorum/reconnect profile, recorded node-loss
+  acceptance run, and Mobile payload/privacy/release-faultpoint checks; see
+  `w14-rabbit-ha/`.
 - W15/W16: report contribution, oral defense and the final three-round rehearsal
   under `final/`. A/B/D review and Core Gate sign-off remain external.
 
