@@ -8,8 +8,9 @@ provider, Firebase device or whole-system availability require separate proof.
 
 - Branch `codex/member-c-w16`, base `f32aa6b`, release code commit `d434e86`.
 - Clean-clone verification in `release-verification.md` / `release-manifest.json`:
-  Payment 114/114, Notification 36/36, Trip trust 144/144, Messaging 40/40,
-  Observability 8/8, Security 13/13 and a 3-round rehearsal (9/9 runs).
+  Payment 114/114, Notification 36/36, Trip trust 144/144, Messaging 74/74,
+  Observability 8/8, Security 29/29 and a three-round rehearsal (12/12 test
+  executions, 9/9 TRX).
 - RabbitMQ 3-node run `local-w14-runtime-20261125-r10`: PASS, 13/13 assertions.
 - PIN privacy, W14 privacy and secret scans are clean in `release-tests/`.
 
@@ -65,8 +66,9 @@ RabbitMQ app restart consuming three 5 s-spaced attempts; commit `d434e86`
 spaced them to 10 s, so a short restart recovers while a sustained outage still
 faults observably after two warnings and one critical log.
 
-The W14 3-node run killed the quorum leader, confirmed 753 publishes (745 after
-the loss), reconnected the publisher and consumer, drained a 100-message
+The W14 3-node run killed the quorum leader, confirmed 753 publishes (745
+cumulative after the first loss, plus 5 additional post-loss publishes with 1
+unknown outcome), reconnected the publisher and consumer, drained a 100-message
 backlog with zero duplicates, restored the node in 8.562 s and finished with an
 empty quorum queue. This supports only the recorded broker-node failure, not
 whole-system HA.

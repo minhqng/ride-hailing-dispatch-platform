@@ -1,4 +1,9 @@
-Test run for C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\BuildingBlocks\Security.Tests\bin\Release\net10.0\Security.Tests.dll (.NETCoreApp,Version=v10.0)
+  Determining projects to restore...
+  Restored /workspace/backend/src/BuildingBlocks/Security/Security.csproj (in 9.38 sec).
+  Restored /workspace/backend/src/BuildingBlocks/Security.Tests/Security.Tests.csproj (in 9.38 sec).
+  Security -> /workspace/backend/src/BuildingBlocks/Security/bin/Release/net10.0/Security.dll
+  Security.Tests -> /workspace/backend/src/BuildingBlocks/Security.Tests/bin/Release/net10.0/Security.Tests.dll
+Test run for /workspace/backend/src/BuildingBlocks/Security.Tests/bin/Release/net10.0/Security.Tests.dll (.NETCoreApp,Version=v10.0)
 A total of 1 test files matched the specified pattern.
 
-Passed!  - Failed:     0, Passed:    13, Skipped:     0, Total:    13, Duration: 1 s - Security.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    29, Skipped:     0, Total:    29, Duration: 1 s - Security.Tests.dll (net10.0)

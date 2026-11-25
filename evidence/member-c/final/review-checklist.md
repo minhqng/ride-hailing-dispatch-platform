@@ -14,7 +14,7 @@ the C-owned portion is proven but an external/host-dependent part is not.
 | Trace-context transport propagation | PASS | Messaging/Payment tests + Jaeger traces |
 | Broker queue depth/latency probe | PASS | unit tests, real queue metric in W12 run |
 | Grafana/Prometheus/Jaeger stack | PASS | 18 dashboard targets executed; empty Notification/broker series noted |
-| Pickup-PIN attempt policy/privacy guards | PASS | Security 13/13, PIN scans clean |
+| Pickup-PIN attempt policy/privacy guards | PASS | Security 29/29, PIN scans clean |
 | Positive PickupChallenge/StartTrip path | OPEN | A-owned authority absent; Start fails closed `PICKUP_VERIFICATION_REQUIRED` |
 | Live FCM/device delivery | OPEN | no Firebase project/device token |
 
@@ -28,7 +28,7 @@ the C-owned portion is proven but an external/host-dependent part is not.
 | Notification-loss canonical convergence | PASS | `NotificationLossCanonicalConvergenceTests` |
 | Capture failure receipt while Trip COMPLETED | PASS | `CaptureFailureReceiptTests` |
 | PIN privacy scan | PASS | self-test + CLEAN 149 files |
-| Security regression | PASS | Security 13/13, secret scan clean |
+| Security regression | PASS | Security 29/29, secret scan clean |
 | Rider/Driver recovery signals | PARTIAL | Android absence/refetch proof; no device rerun |
 | A/B/D review | OPEN | not performed |
 
@@ -38,7 +38,7 @@ the C-owned portion is proven but an external/host-dependent part is not.
 |---|---|---|
 | Boot 3-node RabbitMQ 4.3 quorum profile | PASS | `local-w14-runtime-20261125-r10`, 3 nodes |
 | Critical quorum / signal classic queues | PASS | 3 members; `notification.commands.v1` classic |
-| Publisher behavior with leader killed | PASS | 753 confirmed, 745 post-loss, 1 reconnect |
+| Publisher behavior with leader killed | PASS | 753 confirmed, 745 cumulative after first loss (5 additional post-loss), 1 unknown outcome, 1 reconnect |
 | Consumer behavior during node loss | PASS | 758 unique, 0 duplicates, 1 reconnect |
 | Restore node and record recovery | PASS | 8.562 s, 3 members |
 | Interruption -> reconnect -> backlog drain | PASS | 100/100, 10.265 s, 0 duplicates |
@@ -56,7 +56,7 @@ the C-owned portion is proven but an external/host-dependent part is not.
 | Freeze Rabbit/Payment/OTel config | PASS | no package/framework upgrade; one test-only PyYAML pin |
 | Clean-clone regression | PARTIAL | fresh clone at `d434e86`, C-owned suites in SDK container; whole service graph not booted |
 | Payment suite | PASS | 114/114 |
-| Broker/dedup/DLQ suite | PASS | Messaging 40/40 + W14 + rehearsal |
+| Broker/dedup/DLQ suite | PASS | Messaging 74/74 + W14 + rehearsal |
 | Final happy trace | PARTIAL | W12 trace at `a143992`; no fresh `d434e86` trace |
 | Final failure trace | PARTIAL | W12 evidence; failure paths covered by tests |
 | Metrics/dashboard snapshots + raw config | PASS | W12 Prometheus/Grafana/collector files |
@@ -71,16 +71,17 @@ the C-owned portion is proven but an external/host-dependent part is not.
 | Item | Status | Evidence / gap |
 |---|---|---|
 | Clean-clone/bootstrap rehearsal | PARTIAL | clone + suites; no full compose boot |
-| Commit-before-ACK proof on release commit | PASS | 3 rounds, TRX in `release-tests/` |
+| Commit-before-ACK proof on release commit | PASS | 3 rounds x 3 scenario groups (4 tests each), TRX in `release-tests/` |
 | Payment unknown/idempotency proof | PASS | 3 rounds + Payment 114/114 |
-| FCM failure independence proof | PASS | 3 rounds |
-| Reliability demo 3x | PASS | 9/9 runs |
+| FCM failure independence proof | PASS | Trip trust 144/144, `NotificationLossCanonicalConvergenceTests`; the rehearsal notification case covers job rollback/restart |
+| Reliability demo 3x | PASS | 3 rounds x 3 scenario groups; 12/12 test executions, 9/9 TRX |
 | Saga/Payment alternate compensation | PASS | 3 rounds |
 | Oral defense drill | PASS (answer key) | `oral-defense.md`; no human examiner |
 | Privacy/secret scan final | PASS | PIN CLEAN, W14 checks, secret scan |
 | Fallback evidence package | PASS | `release-manifest.json`, `checksums.sha256` |
 | Tag/checksum/contribution table | PASS | manifest + contribution table; tag created on the evidence commit |
 | A/B/D human review | OPEN | external |
+| Human privacy review of every structured log path | OPEN | external |
 
 ## Cross-team checklists (docs 21)
 

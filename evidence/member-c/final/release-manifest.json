@@ -16,11 +16,13 @@
       "status": "committed and merged"
     },
     "W14": {
+      "runRecordedBase": "f32aa6b",
+      "runWorktreeCommittedAs": "207f3e6",
       "codeCommit": "207f3e6",
       "evidenceCommit": "16add72",
       "mergeCommit": "3e4c067",
       "evidence": "../w14-rabbit-ha/",
-      "status": "committed, merged, runtime PASS"
+      "status": "worktree committed and merged; runtime PASS"
     },
     "W15": {
       "commit": "8c90edb",
@@ -71,7 +73,7 @@
       },
       {
         "name": "Messaging.Tests",
-        "passed": 40,
+        "passed": 74,
         "failed": 0,
         "evidence": "release-tests/messaging-clean.txt"
       },
@@ -83,18 +85,25 @@
       },
       {
         "name": "Security.Tests",
-        "passed": 13,
+        "passed": 29,
         "failed": 0,
         "evidence": "release-tests/security-clean.txt"
       }
     ],
     "rehearsal": {
       "rounds": 3,
-      "casesPerRound": 3,
-      "paymentCases": 2,
-      "notificationCases": 1,
-      "sagaCases": 1,
+      "scenarioGroupsPerRound": 3,
+      "testsPerRound": 4,
+      "totalTestExecutions": 12,
+      "trxFiles": 9,
+      "paymentTests": 2,
+      "notificationTests": 1,
+      "sagaTests": 1,
       "allRoundsPassed": true,
+      "fcmFailureIndependence": {
+        "evidence": "release-tests/trip-trust-clean.txt",
+        "test": "NotificationLossCanonicalConvergenceTests"
+      },
       "evidence": "release-tests/rounds.txt",
       "trx": [
         "release-tests/member-c-r1-payment.trx",
@@ -113,8 +122,11 @@
       "result": "PASS",
       "assertions": 13,
       "assertionsPassed": 13,
+      "publisherAttempts": 754,
       "publisherConfirmed": 753,
       "publisherConfirmedAfterLoss": 745,
+      "publisherUnknownOutcomes": 1,
+      "publisherPostLossConfirmed": 5,
       "publisherReconnects": 1,
       "consumerUnique": 758,
       "consumerDuplicates": 0,
@@ -185,8 +197,9 @@
     "Live payment provider; Payment uses the deterministic local simulator.",
     "Whole-system HA, PostgreSQL/Redis HA and production capacity.",
     "Every hosted service's reconnect loop; the HA probe uses the shared publisher/consumer.",
-    "GitHub Actions run ID for this commit.",
-    "Performance conclusions; W13 data is raw measurement owned by B."
+    "GitHub Actions run for this evidence commit is not used as acceptance evidence; see PR checks.",
+    "Performance conclusions; W13 data is raw measurement owned by B.",
+    "Human privacy review of every structured log path."
   ],
   "checksums": "checksums.sha256"
 }

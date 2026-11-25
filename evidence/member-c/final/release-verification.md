@@ -23,10 +23,10 @@ and PostgreSQL 18.6 Testcontainers.
 | Notification.Tests (full) | 36/36 | `release-tests/notification-clean.txt` |
 | Trip trust closure + domain + fixtures | 144/144 | `release-tests/trip-trust-clean.txt` |
 | A-owned Trip Start/assignment gate | 1/1 | `release-tests/trip-start-gate.txt` |
-| Messaging.Tests (full) | 40/40 | `release-tests/messaging-clean.txt` |
+| Messaging.Tests (full) | 74/74 | `release-tests/messaging-clean.txt` |
 | Observability.Tests | 8/8 | `release-tests/observability-clean.txt` |
-| Security.Tests | 13/13 | `release-tests/security-clean.txt` |
-| Final rehearsal (3 rounds x 3 cases) | 9/9 runs | `release-tests/rounds.txt`, `release-tests/*.trx` |
+| Security.Tests (full) | 29/29 | `release-tests/security-clean.txt` |
+| Final rehearsal (3 rounds x 3 scenario groups, 4 tests each) | 12/12 | `release-tests/rounds.txt`, `release-tests/*.trx` |
 
 The full Payment suite exposed a real reconnect-budget fragility: a 6 s
 RabbitMQ app restart could consume the three 5 s-spaced attempts. Commit
@@ -36,8 +36,9 @@ still observes two warnings and one critical fault.
 
 ## W14 RabbitMQ 3-node quorum run
 
-Run `local-w14-runtime-20261125-r10` (base `f32aa6b`, W14 code commit
-`207f3e6`, merged as `16add72`/`3e4c067`), result **PASS**, 13/13 assertions:
+Run `local-w14-runtime-20261125-r10` (recorded base `f32aa6b` with the W14
+working tree; that tree was committed as `207f3e6`, the evidence as `16add72`
+and the merge as `3e4c067`), result **PASS**, 13/13 assertions:
 
 | Phase | Observed |
 |---|---|
@@ -45,7 +46,7 @@ Run `local-w14-runtime-20261125-r10` (base `f32aa6b`, W14 code commit
 | Critical queue | `payment.commands.v1` quorum, durable, 3 members |
 | Signal queue | `notification.commands.v1` classic, durable |
 | Node loss | Killed the quorum leader (`rabbitmq-1`); 2 nodes stayed online; leader moved to `rabbitmq-3` |
-| Publisher | 754 attempts, 753 confirmed, 745 after first loss, 1 unknown, 1 reconnect |
+| Publisher | 754 attempts, 753 confirmed, 745 cumulative confirmed after first loss (5 additional post-loss publishes), 1 unknown outcome, 1 reconnect |
 | Consumer | 758 deliveries, 758 unique, 0 duplicates, 1 reconnect |
 | Backlog | 100 published with no consumer; high-water 100; 100/100 consumed; drained to 0/0 in 10.265 s; 0 duplicates |
 | Restore | `rabbitmq-1` online in 8.562 s; 3 queue members |
@@ -67,9 +68,16 @@ Each round exercised the same four C-owned proofs:
 4. `TripSagaIntegrationTests.Authorization_failure_compensates_with_exact_release_and_no_void`
 
 Observed: `r1/r2/r3` each `payment=0`, `notification=0`, `saga=0`; every TRX
-reports the expected pass count and zero failures. This covers the
-commit-before-ACK/redelivery shape, Payment unknown/idempotency, FCM failure
-independence and the Saga/Payment compensation alternate.
+reports the expected pass count and zero failures (2 payment tests + 1
+notification test + 1 Saga test per round = 12 test executions across 9 TRX
+files). This covers the commit-before-ACK/redelivery shape, Payment
+unknown/idempotency, notification job rollback/restart and the Saga/Payment
+compensation alternate.
+
+FCM failure independence is proven separately by
+`NotificationLossCanonicalConvergenceTests` inside the Trip trust suite
+(144/144). The rehearsal's notification case is the pipeline job
+rollback/restart test, not an FCM send-failure test.
 
 ## Scans
 
@@ -88,7 +96,7 @@ results remain in `../w12-otel-pin-security/`:
 - `jaeger-*.json` (three real traces);
 - `prometheus-query-results.json` (18 dashboard targets executed);
 - `dashboard-query-check.json`;
-- `grafana-dashboard.json` and `infra/` configuration.
+- `grafana-dashboard.json` and the repo-root `infra/` configuration.
 
 They were captured at the W12 commit (`a143992`) on base `f32aa6b`. No
 Payment/Notification span or resource code changed after that commit; W14
@@ -112,7 +120,7 @@ whole service graph from the clone.
 | W13 | Frozen 1/2/4 consumer profiles, scaling/backlog raw runs, notification-loss convergence, capture-failure receipt, PIN scanner, security bundle | `../w13-experiments/` |
 | W14 | 3-node RabbitMQ 4.3 quorum profile, real node-loss/reconnect/backlog/restore run, payload/privacy/release-faultpoint checks | `../w14-rabbit-ha/` |
 | W15 | Report sections, limitations, commit-before-ACK timeline, clean-clone test run, release manifest/checksums | this folder |
-| W16 | Three-round rehearsal, Payment unknown/idempotency, FCM failure independence, Saga compensation, scans, oral defense | this folder, `oral-defense.md` |
+| W16 | Three-round rehearsal, Payment unknown/idempotency, notification job rollback/restart, Saga compensation, scans, oral defense; FCM failure independence cited from the Trip trust suite | this folder, `oral-defense.md` |
 
 ## Claim boundary
 
@@ -138,7 +146,8 @@ Forbidden:
 - Whole-system HA, PostgreSQL/Redis HA, production capacity.
 - Every hosted service's reconnect loop; the HA probe uses the shared
   publisher/consumer.
-- GitHub Actions run ID for this commit (CI workflow is configured but not run
-  from this workspace).
+- GitHub Actions run ID for this commit is not used as acceptance evidence; see
+  the PR checks.
 - Performance conclusions; W13 data is raw measurement owned by B.
+- Human privacy review of every structured log path.
 
