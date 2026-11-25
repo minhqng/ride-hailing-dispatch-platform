@@ -8,6 +8,8 @@ import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,7 +49,8 @@ import kotlinx.coroutines.launch
 class RiderActiveTripViewModel(
     private val tripId: String,
     private val tripRepository: TripRepository? = null,
-    private val recoveryPreferencesRepository: RecoveryPreferencesRepository? = null
+    private val recoveryPreferencesRepository: RecoveryPreferencesRepository? = null,
+    private val nowEpochMillis: () -> Long = { System.currentTimeMillis() }
 ) : ViewModel() {
 
     private val _uiState =
@@ -71,6 +74,23 @@ class RiderActiveTripViewModel(
      * obsolete marker) is preserved, but only for the current generation.
      */
     private var loadGeneration = 0L
+
+    /**
+     * Current-assignment identity that owns the in-memory PIN. A round,
+     * Driver, reservation or challenge change immediately detaches the old
+     * PIN before the new challenge read completes. The PIN is never persisted.
+     */
+    private var pickupPinKey: PickupPinKey? = null
+    private var pickupPinRequestGeneration = 0L
+    private var pickupPinJob: Job? = null
+
+    private data class PickupPinKey(
+        val tripId: String,
+        val matchingRound: Int,
+        val assignedDriverId: String,
+        val reservationId: String,
+        val pickupChallengeId: String?
+    )
 
     init {
         loadActiveTrip(preserveLastKnown = null)
@@ -190,7 +210,7 @@ class RiderActiveTripViewModel(
         } else if (_uiState.value !is RiderActiveTripUiState.Loading) {
             _uiState.value = RiderActiveTripUiState.Loading
         }
-        loadActiveTrip(preserveLastKnown = lastKnown)
+        loadActiveTrip(preserveLastKnown = lastKnown, refreshPickupPin = true)
     }
 
     private fun dismissTransientError() {
@@ -200,7 +220,10 @@ class RiderActiveTripViewModel(
         }
     }
 
-    private fun loadActiveTrip(preserveLastKnown: RiderActiveTripUiState.Canonical?) {
+    private fun loadActiveTrip(
+        preserveLastKnown: RiderActiveTripUiState.Canonical?,
+        refreshPickupPin: Boolean = false
+    ) {
         val repository = tripRepository
         if (repository == null) {
             // Standalone shell: no authority reachable; keep honest loading
@@ -225,7 +248,7 @@ class RiderActiveTripViewModel(
                 if (generation != loadGeneration) return@launch
 
                 if (byIdSnapshot != null) {
-                    if (!acceptSnapshot(byIdSnapshot, generation)) {
+                    if (!acceptSnapshot(byIdSnapshot, generation, refreshPickupPin)) {
                         if (generation == loadGeneration) revertStaleRefresh()
                     }
                     return@launch
@@ -252,7 +275,7 @@ class RiderActiveTripViewModel(
                         }
                     }
                     if (generation != loadGeneration) return@launch
-                    if (!acceptSnapshot(activeSnapshot, generation)) {
+                    if (!acceptSnapshot(activeSnapshot, generation, refreshPickupPin)) {
                         if (generation == loadGeneration) revertStaleRefresh()
                     }
                 } else {
@@ -298,7 +321,11 @@ class RiderActiveTripViewModel(
      * A high version from Trip X never replaces Trip Y from a newer
      * generation. Returns whether the UI advanced.
      */
-    private suspend fun acceptSnapshot(snapshot: TripSnapshot, generation: Long): Boolean {
+    private suspend fun acceptSnapshot(
+        snapshot: TripSnapshot,
+        generation: Long,
+        refreshPickupPin: Boolean = false
+    ): Boolean {
         if (generation != loadGeneration) {
             return false
         }
@@ -315,7 +342,7 @@ class RiderActiveTripViewModel(
         if (generation != loadGeneration) {
             return false
         }
-        _uiState.value = mapped
+        publishWithPickupPin(mapped, snapshot, refreshPickupPin)
         if (mapped is RiderActiveTripUiState.Canonical && mapped.isTerminal()) {
             // Server-confirmed end of the active Trip: clear the recovery
             // marker under the established verified rule, only when current.
@@ -329,6 +356,111 @@ class RiderActiveTripViewModel(
         }
         return true
     }
+
+    /**
+     * Publishes the mapped canonical state together with the PIN state that
+     * belongs to exactly this assignment identity.
+     *
+     * - A changed matching round, Driver, reservation or challenge ID drops the
+     *   old clear PIN immediately and shows Loading until the new read lands.
+     * - RECOVERING and terminal states structurally carry no PIN and cancel any
+     *   in-flight read, so old assignment UI can never revive.
+     * - A successful PIN is reused across polls; a manual refresh forces a new
+     *   authenticated read. An unavailable result is not retried on every poll,
+     *   only on manual refresh or assignment change.
+     */
+    private fun publishWithPickupPin(
+        mapped: RiderActiveTripUiState,
+        snapshot: TripSnapshot,
+        refreshPickupPin: Boolean
+    ) {
+        val eligible = mapped is RiderActiveTripUiState.Accepted ||
+            mapped is RiderActiveTripUiState.ReadyToStart
+        val driverId = snapshot.assignedDriverId
+        val reservationId = snapshot.reservationId
+        if (!eligible || driverId.isNullOrBlank() || reservationId.isNullOrBlank()) {
+            pickupPinJob?.cancel()
+            pickupPinRequestGeneration++
+            pickupPinKey = null
+            _uiState.value = mapped
+            return
+        }
+
+        val key = PickupPinKey(
+            tripId = snapshot.tripId,
+            matchingRound = snapshot.matchingRound,
+            assignedDriverId = driverId,
+            reservationId = reservationId,
+            pickupChallengeId = snapshot.pickupChallengeId
+        )
+        val previousPin = (_uiState.value as? RiderActiveTripUiState.Canonical)
+            ?.pickupPinOrNull()
+        val keyChanged = key != pickupPinKey
+        val previousExpired = previousPin is PickupPinUiState.Pin && isExpired(previousPin)
+        // A retained Pin is reused across polls; Loading means a prior read was
+        // abandoned by an observation state and must be retried rather than
+        // leaving the card spinning forever. Unavailable only retries on manual
+        // refresh or assignment change, never on every poll.
+        val needsFetch = keyChanged || previousPin == null ||
+            previousPin == PickupPinUiState.Loading || previousExpired || refreshPickupPin
+        val pinState = if (needsFetch) PickupPinUiState.Loading else previousPin
+
+        pickupPinKey = key
+        _uiState.value = when (mapped) {
+            is RiderActiveTripUiState.Accepted -> mapped.copy(pickupPin = pinState)
+            is RiderActiveTripUiState.ReadyToStart -> mapped.copy(pickupPin = pinState)
+            else -> mapped
+        }
+        if (needsFetch) fetchPickupPin(snapshot.tripId, key)
+    }
+
+    private fun fetchPickupPin(tripId: String, key: PickupPinKey) {
+        val repository = tripRepository ?: return
+        val requestGeneration = ++pickupPinRequestGeneration
+        pickupPinJob?.cancel()
+        pickupPinJob = viewModelScope.launch {
+            val result = try {
+                repository.getPickupChallenge(tripId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (requestGeneration != pickupPinRequestGeneration || key != pickupPinKey) {
+                return@launch
+            }
+            val challenge = result?.getOrNull()
+            val next = if (challenge != null &&
+                challenge.isUsableState &&
+                challenge.hasCanonicalPinShape &&
+                !challenge.isExpiredAt(nowEpochMillis())
+            ) {
+                PickupPinUiState.Pin(pin = challenge.pin, expiresAt = challenge.expiresAt)
+            } else {
+                PickupPinUiState.Unavailable
+            }
+            val current = _uiState.value
+            _uiState.value = when {
+                current is RiderActiveTripUiState.Accepted && key.matches(current.trip) ->
+                    current.copy(pickupPin = next)
+                current is RiderActiveTripUiState.ReadyToStart && key.matches(current.trip) ->
+                    current.copy(pickupPin = next)
+                else -> current
+            }
+        }
+    }
+
+    private fun isExpired(pin: PickupPinUiState.Pin): Boolean = try {
+        java.time.OffsetDateTime.parse(pin.expiresAt).toInstant().toEpochMilli() <= nowEpochMillis()
+    } catch (_: java.time.DateTimeException) {
+        true
+    }
+
+    private fun PickupPinKey.matches(trip: RiderActiveTripUiState.ActiveTripInfo): Boolean =
+        tripId == trip.tripId &&
+            matchingRound == trip.matchingRound &&
+            assignedDriverId == trip.assignedDriverId &&
+            reservationId == trip.reservationId
 
     private fun applyFailure(
         throwable: Throwable,

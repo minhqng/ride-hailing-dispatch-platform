@@ -27,9 +27,9 @@ public sealed class TripDriverDispatch(DbContextOptions<TripDbContext> options, 
     {
         await using var db = new TripDbContext(options);
         // CleanupExecutor is the sole retry owner for Release obligations.
-        var ids = await db.DriverOperations.Where(x => x.Kind == "Complete" && x.Status == "PENDING" && x.NextAttemptAt <= DateTime.UtcNow)
-            .OrderBy(x => x.CreatedAt).Select(x => x.OperationId).Take(20).ToListAsync(ct);
-        foreach (var id in ids) await DispatchAsync(id, ct);
+        var ids = await db.DriverOperations.Where(x => (x.Kind == "Complete" || x.Kind == "Start") && x.Status == "PENDING" && x.NextAttemptAt <= DateTime.UtcNow)
+            .OrderBy(x => x.CreatedAt).Select(x => new { x.Kind, x.OperationId }).Take(20).ToListAsync(ct);
+        foreach (var op in ids) await DispatchAsync(op.OperationId, ct, op.Kind);
     }
 }
 

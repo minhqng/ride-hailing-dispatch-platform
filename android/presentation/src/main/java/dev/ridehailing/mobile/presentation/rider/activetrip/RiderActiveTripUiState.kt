@@ -62,12 +62,16 @@ sealed interface RiderActiveTripUiState {
 
     data class Accepted(
         override val trip: ActiveTripInfo,
-        val isRefreshing: Boolean = false
+        val isRefreshing: Boolean = false,
+        /** Current-assignment PIN only; absent on every other state. */
+        val pickupPin: PickupPinUiState? = null
     ) : Canonical
 
     data class ReadyToStart(
         override val trip: ActiveTripInfo,
-        val isRefreshing: Boolean = false
+        val isRefreshing: Boolean = false,
+        /** Current-assignment PIN only; absent on every other state. */
+        val pickupPin: PickupPinUiState? = null
     ) : Canonical
 
     data class InProgress(
