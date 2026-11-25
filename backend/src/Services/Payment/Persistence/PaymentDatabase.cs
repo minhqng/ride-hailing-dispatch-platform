@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Payment.Domain;
 
 namespace Payment.Persistence;
@@ -17,41 +18,73 @@ public sealed class PaymentDatabase
         long amountMinor, string currency, PaymentProviderMode mode,
         DateTimeOffset now, TimeSpan? delay = null, string? authorizationOperationKey = null)
     {
-        lock (_gate)
+        var started = Stopwatch.GetTimestamp();
+        using var span = PaymentTelemetry.StartCommand(operationType, mode);
+        try
         {
-            var proposed = PaymentOperation.Create(operationKey, tripId, operationType, amountMinor, currency, now, authorizationOperationKey);
-            if (_operations.TryGetValue(operationKey, out var existing))
+            PaymentCommandResult result;
+            lock (_gate)
             {
-                if (existing.RequestFingerprint != proposed.RequestFingerprint)
-                    return Conflict(existing, "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST");
-                return existing.CurrentResult();
+                var proposed = PaymentOperation.Create(operationKey, tripId, operationType, amountMinor, currency, now, authorizationOperationKey);
+                if (_operations.TryGetValue(operationKey, out var existing))
+                {
+                    result = existing.RequestFingerprint != proposed.RequestFingerprint
+                        ? Conflict(existing, "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST")
+                        : existing.CurrentResult();
+                }
+                else
+                {
+                    var tripOperations = _operations.Values.Where(x => x.TripId == tripId).ToArray();
+                    if (tripOperations.Any(x => x.OperationType is PaymentOperationType.Capture or PaymentOperationType.Void))
+                        result = Conflict(proposed, "PAYMENT_TERMINAL_OPERATION_EXISTS");
+                    else if (operationType == PaymentOperationType.Authorize && tripOperations.Length > 0)
+                        result = Conflict(proposed, "PAYMENT_AUTHORIZATION_EXISTS");
+                    else if (operationType is PaymentOperationType.Capture or PaymentOperationType.Void &&
+                        (authorizationOperationKey is null ||
+                         !_operations.TryGetValue(authorizationOperationKey, out var authorization) ||
+                         !authorization.Matches(PaymentOperationType.Authorize, tripId, amountMinor, currency) ||
+                         authorization.State != PaymentOperationState.Authorized))
+                        result = Conflict(proposed, "PAYMENT_NOT_AUTHORIZED");
+                    else
+                    {
+                        proposed.BeginAttempt(now);
+                        result = proposed.Execute(mode, now, delay);
+                        _operations.Add(operationKey, proposed);
+                    }
+                }
             }
-            var tripOperations = _operations.Values.Where(x => x.TripId == tripId).ToArray();
-            if (tripOperations.Any(x => x.OperationType is PaymentOperationType.Capture or PaymentOperationType.Void))
-                return Conflict(proposed, "PAYMENT_TERMINAL_OPERATION_EXISTS");
-            if (operationType == PaymentOperationType.Authorize && tripOperations.Length > 0)
-                return Conflict(proposed, "PAYMENT_AUTHORIZATION_EXISTS");
-            if (operationType is PaymentOperationType.Capture or PaymentOperationType.Void &&
-                (authorizationOperationKey is null ||
-                 !_operations.TryGetValue(authorizationOperationKey, out var authorization) ||
-                 !authorization.Matches(PaymentOperationType.Authorize, tripId, amountMinor, currency) ||
-                 authorization.State != PaymentOperationState.Authorized))
-                return Conflict(proposed, "PAYMENT_NOT_AUTHORIZED");
-
-            proposed.BeginAttempt(now);
-            var result = proposed.Execute(mode, now, delay);
-            _operations.Add(operationKey, proposed);
+            PaymentTelemetry.Complete(span, result, mode, operationType, Stopwatch.GetElapsedTime(started));
             return result;
+        }
+        catch (Exception ex)
+        {
+            span?.SetStatus(ActivityStatusCode.Error, ex.GetType().Name);
+            throw;
         }
     }
 
     public PaymentCommandResult Retry(string operationKey, PaymentProviderMode mode, DateTimeOffset now, TimeSpan? delay = null)
     {
-        lock (_gate)
+        var started = Stopwatch.GetTimestamp();
+        using var span = PaymentTelemetry.Source.StartActivity("payment.retry", ActivityKind.Internal);
+        try
         {
-            if (!_operations.TryGetValue(operationKey, out var operation))
-                throw new KeyNotFoundException("Payment operation not found.");
-            return operation.Execute(mode, now, delay);
+            PaymentCommandResult result;
+            PaymentOperationType type;
+            lock (_gate)
+            {
+                if (!_operations.TryGetValue(operationKey, out var operation))
+                    throw new KeyNotFoundException("Payment operation not found.");
+                type = operation.OperationType;
+                result = operation.Execute(mode, now, delay);
+            }
+            PaymentTelemetry.Complete(span, result, mode, type, Stopwatch.GetElapsedTime(started));
+            return result;
+        }
+        catch (Exception ex)
+        {
+            span?.SetStatus(ActivityStatusCode.Error, ex.GetType().Name);
+            throw;
         }
     }
 

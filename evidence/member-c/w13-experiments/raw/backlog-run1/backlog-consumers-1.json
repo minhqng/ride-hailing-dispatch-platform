@@ -1,0 +1,409 @@
+{
+  "experiment": "C-W13-backlog-drain",
+  "profile": {
+    "schemaVersion": 1,
+    "profileId": "payment-consumers-1",
+    "target": "payment",
+    "consumerCount": 1,
+    "frozen": {
+      "topologyVersion": "v1",
+      "queue": "payment.commands.v1",
+      "exchange": "ride.commands.v1",
+      "routingKey": "payment.authorize",
+      "prefetch": 4,
+      "retryPolicy": {
+        "maxAttempts": 3,
+        "delayMilliseconds": 5000
+      },
+      "consumerService": "payment",
+      "criticalQueue": true
+    },
+    "workload": {
+      "backlogMessages": 2000,
+      "publisherConcurrency": 16,
+      "attach": "after-backlog-observed",
+      "messageType": "AuthorizePayment",
+      "amountMinor": 185000,
+      "currency": "VND",
+      "outage": {
+        "publishRatePerSecond": 50,
+        "publishSeconds": 20
+      }
+    }
+  },
+  "evidenceLevel": "real Payment consumer + PostgreSQL + RabbitMQ",
+  "arrivalRatePerSecond": 50,
+  "publishSeconds": 20,
+  "publication": {
+    "requested": 1000,
+    "routed": 1000,
+    "elapsedSeconds": 19.9943394779998
+  },
+  "backlogAtConsumerAttach": {
+    "messages": 1000,
+    "ready": 1000,
+    "unacked": 0,
+    "consumers": 0,
+    "consumerUtilisation": 0,
+    "publish": 1000,
+    "deliverGet": 0,
+    "ack": 0,
+    "redeliverGet": 0,
+    "retryDepth": 0,
+    "retryPublish": 0,
+    "dlqDepth": 0,
+    "dlqPublish": 0
+  },
+  "consumerContainers": [
+    "c-w13-exp-pay-backlog-run1-1"
+  ],
+  "consumerLogs": [
+    "logs/backlog-consumers-1-1.log"
+  ],
+  "drain": {
+    "drainSeconds": 5.3577484160000495,
+    "durableDrainSeconds": 0.8070823590001055,
+    "queueSettleSeconds": 4.550666056999944,
+    "timedOut": false,
+    "queueSettled": true,
+    "samples": [
+      {
+        "t": 0.16,
+        "messages": 536,
+        "ready": 532,
+        "unacked": 4,
+        "consumers": 1,
+        "consumerUtilisation": 0.0,
+        "publish": 1000,
+        "deliverGet": 968,
+        "ack": 966,
+        "redeliverGet": 0,
+        "retryDepth": 0,
+        "retryPublish": 0,
+        "dlqDepth": 0,
+        "dlqPublish": 0,
+        "operations": 993,
+        "processedMessages": 993,
+        "events": 993
+      },
+      {
+        "t": 0.807,
+        "messages": 536,
+        "ready": 532,
+        "unacked": 4,
+        "consumers": 1,
+        "consumerUtilisation": 0.0,
+        "publish": 1000,
+        "deliverGet": 968,
+        "ack": 966,
+        "redeliverGet": 0,
+        "retryDepth": 0,
+        "retryPublish": 0,
+        "dlqDepth": 0,
+        "dlqPublish": 0,
+        "operations": 1000,
+        "processedMessages": 1000,
+        "events": 1000
+      },
+      {
+        "t": 1.457,
+        "messages": 536,
+        "ready": 532,
+        "unacked": 4,
+        "consumers": 1,
+        "consumerUtilisation": 0.0,
+        "publish": 1000,
+        "deliverGet": 968,
+        "ack": 966,
+        "redeliverGet": 0,
+        "retryDepth": 0,
+        "retryPublish": 0,
+        "dlqDepth": 0,
+        "dlqPublish": 0,
+        "operations": 1000,
+        "processedMessages": 1000,
+        "events": 1000
+      },
+      {
+        "t": 2.108,
+        "messages": 536,
+        "ready": 532,
+        "unacked": 4,
+        "consumers": 1,
+        "consumerUtilisation": 0.0,
+        "publish": 1000,
+        "deliverGet": 968,
+        "ack": 966,
+        "redeliverGet": 0,
+        "retryDepth": 0,
+        "retryPublish": 0,
+        "dlqDepth": 0,
+        "dlqPublish": 0,
+        "operations": 1000,
+        "processedMessages": 1000,
+        "events": 1000
+      },
+      {
+        "t": 2.758,
+        "messages": 536,
+        "ready": 532,
+        "unacked": 4,
+        "consumers": 1,
+        "consumerUtilisation": 0.0,
+        "publish": 1000,
+        "deliverGet": 968,
+        "ack": 966,
+        "redeliverGet": 0,
+        "retryDepth": 0,
+        "retryPublish": 0,
+        "dlqDepth": 0,
+        "dlqPublish": 0,
+        "operations": 1000,
+        "processedMessages": 1000,
+        "events": 1000
+      },
+      {
+        "t": 3.421,
+        "messages": 536,
+        "ready": 532,
+        "unacked": 4,
+        "consumers": 1,
+        "consumerUtilisation": 0.0,
+        "publish": 1000,
+        "deliverGet": 968,
+        "ack": 966,
+        "redeliverGet": 0,
+        "retryDepth": 0,
+        "retryPublish": 0,
+        "dlqDepth": 0,
+        "dlqPublish": 0,
+        "operations": 1000,
+        "processedMessages": 1000,
+        "events": 1000
+      },
+      {
+        "t": 4.08,
+        "messages": 536,
+        "ready": 532,
+        "unacked": 4,
+        "consumers": 1,
+        "consumerUtilisation": 0.0,
+        "publish": 1000,
+        "deliverGet": 968,
+        "ack": 966,
+        "redeliverGet": 0,
+        "retryDepth": 0,
+        "retryPublish": 0,
+        "dlqDepth": 0,
+        "dlqPublish": 0,
+        "operations": 1000,
+        "processedMessages": 1000,
+        "events": 1000
+      },
+      {
+        "t": 4.725,
+        "messages": 536,
+        "ready": 532,
+        "unacked": 4,
+        "consumers": 1,
+        "consumerUtilisation": 0.0,
+        "publish": 1000,
+        "deliverGet": 968,
+        "ack": 966,
+        "redeliverGet": 0,
+        "retryDepth": 0,
+        "retryPublish": 0,
+        "dlqDepth": 0,
+        "dlqPublish": 0,
+        "operations": 1000,
+        "processedMessages": 1000,
+        "events": 1000
+      },
+      {
+        "t": 5.358,
+        "messages": 0,
+        "ready": 0,
+        "unacked": 0,
+        "consumers": 1,
+        "consumerUtilisation": 0.0,
+        "publish": 1000,
+        "deliverGet": 1000,
+        "ack": 1000,
+        "redeliverGet": 0,
+        "retryDepth": 0,
+        "retryPublish": 0,
+        "dlqDepth": 0,
+        "dlqPublish": 0,
+        "operations": 1000,
+        "processedMessages": 1000,
+        "events": 1000
+      }
+    ],
+    "finalAudit": {
+      "operations": 1000,
+      "processedMessages": 1000,
+      "events": 1000,
+      "providerEffects": 1000,
+      "duplicateOperationKeys": 0,
+      "duplicateProcessedMessages": 0,
+      "duplicateEffectIds": 0,
+      "maxEventsPerOperation": 1,
+      "states": {
+        "Authorized": 1000
+      },
+      "expected": 1000,
+      "invariants": {
+        "operationsMatchBacklog": true,
+        "processedMatchesBacklog": true,
+        "eventsMatchBacklog": true,
+        "oneProviderEffectPerOperation": true,
+        "noDuplicateOperationKeys": true,
+        "noDuplicateProcessedMessages": true,
+        "noDuplicateProviderEffectIds": true,
+        "oneEventPerOperation": true,
+        "allAuthorized": true
+      },
+      "pass": true
+    }
+  },
+  "summary": {
+    "elapsedSeconds": 5.357765808000295,
+    "durableDrainSeconds": 0.8070823590001055,
+    "queueSettleSeconds": 4.550683449000189,
+    "ackDelta": 1000,
+    "redeliveryDelta": 0,
+    "retryDelta": 0,
+    "dlqDelta": 0,
+    "publishDelta": 1000,
+    "observedDurableProcessingRate": 1239.030922741144,
+    "consumerUtilisationMax": 0.0,
+    "consumerUtilisationAtEnd": 0.0,
+    "retryQueueDepth": 0,
+    "dlqDepth": 0,
+    "duplicateBusinessEffects": 0,
+    "invariantsPass": true
+  },
+  "metadata": {
+    "experiment": "C-W13 consumer profiles / broker metrics / backlog drain",
+    "status": "measured",
+    "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+    "branch": "codex/member-c-w13-resilience",
+    "worktree": "/mnt/c/Users/leanh/OneDrive/Documents/ChatGPT/Ride hailing app/ride-hailing-dispatch-platform-C-W13",
+    "timestampUtc": "2026-11-25T11:43:10.317233+00:00",
+    "python": "3.12.14",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with",
+    "processor": "",
+    "cpuCount": 12,
+    "hostname": "Duck",
+    "dockerImageId": "sha256:a3b1d2240282da100a40f7da72ba1d01b904ab6585265137bce17e68615d4489",
+    "profiles": {
+      "manifestSha256": "e7a72c84c107b58f965e93438b0aaa52a08e4b4f4006258a10047a5ac728fcfa",
+      "prefetch": 4,
+      "topologyVersion": "v1",
+      "retry": {
+        "maxAttempts": 3,
+        "delayMilliseconds": 5000
+      },
+      "queue": "payment.commands.v1",
+      "exchange": "ride.commands.v1",
+      "routingKey": "payment.authorize",
+      "profiles": [
+        {
+          "file": "consumers-1.json",
+          "sha256": "b9212ec54d836eb12069ebd5eff0d669933b943c34cdfbdc66791e6364ca9f85",
+          "profileId": "payment-consumers-1",
+          "consumerCount": 1,
+          "frozen": {
+            "topologyVersion": "v1",
+            "queue": "payment.commands.v1",
+            "exchange": "ride.commands.v1",
+            "routingKey": "payment.authorize",
+            "prefetch": 4,
+            "retryPolicy": {
+              "maxAttempts": 3,
+              "delayMilliseconds": 5000
+            },
+            "consumerService": "payment",
+            "criticalQueue": true
+          },
+          "workload": {
+            "backlogMessages": 2000,
+            "publisherConcurrency": 16,
+            "attach": "after-backlog-observed",
+            "messageType": "AuthorizePayment",
+            "amountMinor": 185000,
+            "currency": "VND",
+            "outage": {
+              "publishRatePerSecond": 50,
+              "publishSeconds": 20
+            }
+          }
+        },
+        {
+          "file": "consumers-2.json",
+          "sha256": "e1065d1282bb5443672f37124613b65636843e218635f956ab33ec0a3fabd2f7",
+          "profileId": "payment-consumers-2",
+          "consumerCount": 2,
+          "frozen": {
+            "topologyVersion": "v1",
+            "queue": "payment.commands.v1",
+            "exchange": "ride.commands.v1",
+            "routingKey": "payment.authorize",
+            "prefetch": 4,
+            "retryPolicy": {
+              "maxAttempts": 3,
+              "delayMilliseconds": 5000
+            },
+            "consumerService": "payment",
+            "criticalQueue": true
+          },
+          "workload": {
+            "backlogMessages": 2000,
+            "publisherConcurrency": 16,
+            "attach": "after-backlog-observed",
+            "messageType": "AuthorizePayment",
+            "amountMinor": 185000,
+            "currency": "VND",
+            "outage": {
+              "publishRatePerSecond": 50,
+              "publishSeconds": 20
+            }
+          }
+        },
+        {
+          "file": "consumers-4.json",
+          "sha256": "78537015da3f3acad1d9552352a35fd02612c219204bc4f2e28b90ce4998f98e",
+          "profileId": "payment-consumers-4",
+          "consumerCount": 4,
+          "frozen": {
+            "topologyVersion": "v1",
+            "queue": "payment.commands.v1",
+            "exchange": "ride.commands.v1",
+            "routingKey": "payment.authorize",
+            "prefetch": 4,
+            "retryPolicy": {
+              "maxAttempts": 3,
+              "delayMilliseconds": 5000
+            },
+            "consumerService": "payment",
+            "criticalQueue": true
+          },
+          "workload": {
+            "backlogMessages": 2000,
+            "publisherConcurrency": 16,
+            "attach": "after-backlog-observed",
+            "messageType": "AuthorizePayment",
+            "amountMinor": 185000,
+            "currency": "VND",
+            "outage": {
+              "publishRatePerSecond": 50,
+              "publishSeconds": 20
+            }
+          }
+        }
+      ]
+    },
+    "credentials": "generated per run; intentionally omitted from evidence"
+  },
+  "notClaimed": "Broker loss/replication is W14; this run removes consumers only."
+}

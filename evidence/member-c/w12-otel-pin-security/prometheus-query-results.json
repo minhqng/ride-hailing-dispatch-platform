@@ -1,0 +1,1339 @@
+{
+  "payment_outcomes": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {
+            "__name__": "payment_provider_outcome_total",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "payment_provider_mode": "Success",
+            "payment_state": "Authorized",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.69,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_provider_outcome_total",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "payment_provider_mode": "TimeoutAfterEffect",
+            "payment_state": "Authorized",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.69,
+            "1"
+          ]
+        }
+      ]
+    }
+  },
+  "payment_unknown": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {
+            "__name__": "payment_unknown_total",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.769,
+            "1"
+          ]
+        }
+      ]
+    }
+  },
+  "target_info": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": []
+    }
+  },
+  "payment_duration": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "0.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "5.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "10.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "25.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "50.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "75.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "100.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "250.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "500.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "750.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "1000.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "2500.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "5000.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "7500.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "10000.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "+Inf",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Applied",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "0.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "5.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "10.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "25.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "50.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "75.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "100.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "250.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "500.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "750.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "1000.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "2500.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "5000.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "7500.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "10000.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "+Inf",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "ExistingResult",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "2"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "0.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "5.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "10.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "25.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "50.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "75.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "100.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "250.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "500.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "750.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "1000.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "2500.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "5000.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "7500.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "10000.0",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "__name__": "payment_command_duration_ms_bucket",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "le": "+Inf",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_disposition": "Pending",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.744,
+            "1"
+          ]
+        }
+      ]
+    }
+  },
+  "payment_idempotency": {
+    "status": "success",
+    "data": {
+      "resultType": "vector",
+      "result": [
+        {
+          "metric": {
+            "__name__": "payment_idempotency_hit_total",
+            "deployment_environment": "Development",
+            "exported_instance": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "exported_job": "ride-hailing/ride-hailing-payment",
+            "instance": "otel-collector:8889",
+            "job": "otel-collector",
+            "otel_scope_name": "RideHailing.Payment",
+            "otel_scope_version": "1.0.0",
+            "payment_operation_type": "Authorize",
+            "service_instance_id": "ride-hailing-payment-duck-93341ad7b7cb4db5b52ec7407d96a5db",
+            "service_name": "ride-hailing-payment",
+            "service_namespace": "ride-hailing",
+            "telemetry_sdk_language": "dotnet",
+            "telemetry_sdk_name": "opentelemetry",
+            "telemetry_sdk_version": "1.17.0"
+          },
+          "value": [
+            1795607346.732,
+            "2"
+          ]
+        }
+      ]
+    }
+  }
+}

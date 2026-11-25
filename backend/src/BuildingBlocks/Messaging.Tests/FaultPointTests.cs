@@ -10,6 +10,41 @@ public sealed class FaultPointTests
         Assert.Throws<InvalidOperationException>(() => new FaultPointProvider("Production", true));
         Assert.Throws<InvalidOperationException>(() => new FaultPointProvider("Testing").Arm("point", TimeSpan.FromSeconds(1)));
     }
+
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    [InlineData("Release")]
+    [InlineData("Development")]
+    public void Release_like_environments_cannot_enable_faultpoints(string environment)
+    {
+        Assert.Throws<InvalidOperationException>(() => new FaultPointProvider(environment, enabled: true));
+    }
+
+    [Theory]
+    [InlineData("Testing")]
+    [InlineData("Demo")]
+    public async Task Only_testing_or_demo_environments_can_enable_explicit_faultpoints(string environment)
+    {
+        var faults = new FaultPointProvider(environment, enabled: true);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        faults.Arm("release-gate", TimeSpan.FromSeconds(1));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            faults.HitAsync("release-gate", timeout.Token));
+    }
+
+    [Fact]
+    public void Fault_provider_has_no_configuration_or_ambient_enable_surface()
+    {
+        var constructors = typeof(FaultPointProvider).GetConstructors();
+        var constructor = Assert.Single(constructors);
+        var parameters = constructor.GetParameters();
+        Assert.Equal(new[] { typeof(string), typeof(bool) }, parameters.Select(parameter => parameter.ParameterType).ToArray());
+        Assert.True(parameters[1].HasDefaultValue);
+        Assert.False((bool)parameters[1].DefaultValue!);
+        Assert.Empty(typeof(FaultPointProvider).GetProperties(System.Reflection.BindingFlags.Public |
+            System.Reflection.BindingFlags.Static));
+    }
     [Fact]
     public async Task Barrier_signals_and_releases_once()
     {

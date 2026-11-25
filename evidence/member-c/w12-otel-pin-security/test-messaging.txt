@@ -1,0 +1,7 @@
+Test run for C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\BuildingBlocks\Messaging.Tests\bin\Debug\net10.0\Messaging.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    56, Skipped:     0, Total:    56, Duration: 4 m 54 s - Messaging.Tests.dll (net10.0)

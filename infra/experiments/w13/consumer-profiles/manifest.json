@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "experiment": "C-W13-01/C-W13-02 payment consumer-count profiles",
+  "target": "payment",
+  "queue": "payment.commands.v1",
+  "exchange": "ride.commands.v1",
+  "routingKey": "payment.authorize",
+  "topologyVersion": "v1",
+  "prefetch": 4,
+  "retry": {
+    "maxAttempts": 3,
+    "delayMilliseconds": 5000
+  },
+  "profiles": [
+    "consumers-1.json",
+    "consumers-2.json",
+    "consumers-4.json"
+  ],
+  "excludedConsumerCounts": [
+    {
+      "count": 8,
+      "reason": "Not useful for the C-owned payment intake on one shared host; the measured range required by C-W13-01 is 1/2/4 and adding 8 would change host contention without answering a new correctness question."
+    }
+  ]
+}

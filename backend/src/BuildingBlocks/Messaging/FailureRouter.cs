@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using RabbitMQ.Client;
 
 namespace RideHailing.Messaging;
@@ -13,7 +14,7 @@ public sealed class FailureRouter : IAsyncDisposable
     private readonly RetryPolicy _policy;
     private FailureRouter(IChannel publisher, RetryPolicy policy) { _publisher = publisher; _policy = policy; }
     public static async Task<FailureRouter> CreateAsync(IConnection connection, RetryPolicy? policy = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool declareTopology = true)
     {
         policy ??= RetryPolicy.Default; policy.Validate();
         var publisher = await connection.CreateChannelAsync(new CreateChannelOptions(true, true), cancellationToken);
@@ -21,7 +22,10 @@ public sealed class FailureRouter : IAsyncDisposable
         {
             // Resolve policy once for topology and attempt decisions. A queue with a
             // different immutable TTL must fail startup before any original is ACKed.
-            await RabbitTopologyV1.DeclareAsync(publisher, policy, cancellationToken);
+            // A reconnecting test consumer may pass false after its owning host has
+            // already proved the durable topology exists.
+            if (declareTopology)
+                await RabbitTopologyV1.DeclareAsync(publisher, policy, cancellationToken);
             return new(publisher, policy);
         }
         catch
@@ -36,9 +40,16 @@ public sealed class FailureRouter : IAsyncDisposable
         return value switch { int n when n > 0 => n, long n when n > 0 && n <= int.MaxValue => (int)n,
             _ => int.MaxValue };
     }
+    // A free-text reason is allowlisted metadata, but an exception message can
+    // still echo user input. Redact PIN-like numeric sequences before the
+    // bounded diagnostic reaches broker headers (C-W12-M02 secrecy sink).
+    private static readonly Regex PinLikeNumbers = new(
+        @"(?<!\d)\d{4,8}(?!\d)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
     // Bounded diagnostic reason; never splits a surrogate pair.
     private static string Bounded(string reason)
     {
+        reason = PinLikeNumbers.Replace(reason, "[REDACTED]");
         var length = Math.Min(reason.Length, 64);
         if (length > 0 && char.IsHighSurrogate(reason[length - 1])) length--;
         return reason[..length];
@@ -73,8 +84,13 @@ public sealed class FailureRouter : IAsyncDisposable
         await _gate.WaitAsync(cancellationToken);
         try { await _publisher.BasicPublishAsync("", destination, mandatory: true, outgoing, body, cancellationToken); }
         finally { _gate.Release(); }
-        if (action == FailureAction.Retry) MessagingMetrics.Retry.Add(1);
-        if (action == FailureAction.DeadLetter) MessagingMetrics.DeadLetter.Add(1);
+        var tags = new[]
+        {
+            new KeyValuePair<string, object?>("messaging.destination.name", sourceQueue),
+            new KeyValuePair<string, object?>("messaging.failure.class", failure.FailureClass.ToString())
+        };
+        if (action == FailureAction.Retry) MessagingMetrics.Retry.Add(1, tags);
+        if (action == FailureAction.DeadLetter) MessagingMetrics.DeadLetter.Add(1, tags);
         return action;
     }
     public async ValueTask DisposeAsync() { await _publisher.DisposeAsync(); _gate.Dispose(); }

@@ -13,14 +13,20 @@ namespace RideHailing.Messaging;
 /// Production fails closed: host, vhost, credentials and TLS are required.
 /// Development keeps the local Compose topology usable without TLS but still
 /// requires credentials; the host and vhost fall back only there.
+///
+/// An optional comma-separated <c>Messaging:Hosts</c> list (for example
+/// <c>rabbitmq-1:5672,rabbitmq-2:5672,rabbitmq-3:5672</c>) adds a
+/// reproducibility-only broker-HA endpoint list. The process still reconnects
+/// through its own bounded host loop because automatic recovery is disabled;
+/// a broker endpoint list is not whole-system HA and does not replace durable
+/// business recovery.
 /// </summary>
 public sealed class RabbitBrokerSettings
 {
-    private RabbitBrokerSettings(string host, int port, string virtualHost, string userName,
-        string password, bool tls, string tlsServerName, string? tlsCaFile)
+    private RabbitBrokerSettings(IReadOnlyList<BrokerEndpoint> endpoints, string virtualHost,
+        string userName, string password, bool tls, string tlsServerName, string? tlsCaFile)
     {
-        Host = host;
-        Port = port;
+        Endpoints = endpoints;
         VirtualHost = virtualHost;
         UserName = userName;
         Password = password;
@@ -29,8 +35,11 @@ public sealed class RabbitBrokerSettings
         TlsCaFile = tlsCaFile;
     }
 
-    public string Host { get; }
-    public int Port { get; }
+    public IReadOnlyList<BrokerEndpoint> Endpoints { get; }
+
+    /// <summary>First configured endpoint, retained for existing diagnostics.</summary>
+    public string Host => Endpoints[0].Host;
+    public int Port => Endpoints[0].Port;
     public string VirtualHost { get; }
     public string UserName { get; }
     public bool Tls { get; }
@@ -43,10 +52,10 @@ public sealed class RabbitBrokerSettings
         ArgumentNullException.ThrowIfNull(configuration);
 
         var host = configuration["Messaging:Host"];
-        if (string.IsNullOrWhiteSpace(host))
+        if (string.IsNullOrWhiteSpace(host) && string.IsNullOrWhiteSpace(configuration["Messaging:Hosts"]))
         {
             if (!isDevelopment)
-                throw new InvalidOperationException("Messaging:Host is required outside Development.");
+                throw new InvalidOperationException("Messaging:Host or Messaging:Hosts is required outside Development.");
             host = "rabbitmq";
         }
 
@@ -61,7 +70,7 @@ public sealed class RabbitBrokerSettings
                 "The production broker connection requires TLS (Messaging:Tls=true).");
 
         var portSetting = configuration["Messaging:Port"];
-        var port = string.IsNullOrWhiteSpace(portSetting)
+        var defaultPort = string.IsNullOrWhiteSpace(portSetting)
             ? (tls ? 5671 : 5672)
             : int.TryParse(portSetting, out var configuredPort) && configuredPort is > 0 and <= 65535
                 ? configuredPort
@@ -82,37 +91,116 @@ public sealed class RabbitBrokerSettings
         var password = configuration["Messaging:Password"]
             ?? throw new InvalidOperationException("Broker credential required.");
 
-        var tlsServerName = configuration["Messaging:TlsServerName"];
-        if (string.IsNullOrWhiteSpace(tlsServerName)) tlsServerName = host;
+        var endpoints = ParseEndpoints(configuration["Messaging:Hosts"], host, defaultPort);
+        var explicitTlsServerName = configuration["Messaging:TlsServerName"];
+        if (tls && endpoints.Count > 1 && string.IsNullOrWhiteSpace(explicitTlsServerName))
+            throw new InvalidOperationException(
+                "Messaging:TlsServerName must be explicit when multiple TLS broker endpoints are configured.");
+        var tlsServerName = string.IsNullOrWhiteSpace(explicitTlsServerName) ? endpoints[0].Host : explicitTlsServerName;
 
         var tlsCaFile = configuration["Messaging:TlsCaFile"];
         if (tls && !string.IsNullOrWhiteSpace(tlsCaFile) && !File.Exists(tlsCaFile))
             throw new InvalidOperationException(
                 "Messaging:TlsCaFile must point to a readable PEM certificate when configured.");
 
-        return new RabbitBrokerSettings(host.Trim(), port, virtualHost, userName, password,
-            tls, tlsServerName, string.IsNullOrWhiteSpace(tlsCaFile) ? null : tlsCaFile);
+        return new RabbitBrokerSettings(endpoints, virtualHost.Trim(), userName, password,
+            tls, tlsServerName.Trim(), string.IsNullOrWhiteSpace(tlsCaFile) ? null : tlsCaFile);
+    }
+
+    private static IReadOnlyList<BrokerEndpoint> ParseEndpoints(string? hosts, string? host, int defaultPort)
+    {
+        if (string.IsNullOrWhiteSpace(hosts))
+            return [new BrokerEndpoint(host!.Trim(), defaultPort)];
+
+        var endpoints = new List<BrokerEndpoint>();
+        foreach (var raw in hosts.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (raw.Contains("://", StringComparison.Ordinal) || raw.Contains('/', StringComparison.Ordinal))
+                throw new InvalidOperationException("Messaging:Hosts entries must be host or host:port, not a URI.");
+
+            var separator = raw.LastIndexOf(':');
+            string endpointHost;
+            int endpointPort;
+            if (separator < 0)
+            {
+                endpointHost = raw;
+                endpointPort = defaultPort;
+            }
+            else
+            {
+                endpointHost = raw[..separator];
+                var portText = raw[(separator + 1)..];
+                if (!int.TryParse(portText, out endpointPort) || endpointPort is <= 0 or > 65535)
+                    throw new InvalidOperationException("Messaging:Hosts entries must use a valid TCP port.");
+            }
+
+            if (string.IsNullOrWhiteSpace(endpointHost) ||
+                endpointHost.Any(char.IsWhiteSpace) ||
+                endpointHost.Any(c => c is '[' or ']'))
+                throw new InvalidOperationException("Messaging:Hosts entries must use a plain host name or IPv4 address.");
+
+            if (endpoints.Any(existing =>
+                    string.Equals(existing.Host, endpointHost, StringComparison.OrdinalIgnoreCase) &&
+                    existing.Port == endpointPort))
+                throw new InvalidOperationException("Messaging:Hosts must not repeat an endpoint.");
+            endpoints.Add(new BrokerEndpoint(endpointHost, endpointPort));
+        }
+
+        if (endpoints.Count == 0)
+            throw new InvalidOperationException("Messaging:Hosts must contain at least one endpoint.");
+        return endpoints;
     }
 
     public ConnectionFactory CreateFactory()
     {
+        var factory = CreateBaseFactory(Endpoints[0]);
+        if (Endpoints.Count == 1)
+            return factory;
+
+        // The official client endpoint resolver tries the supplied endpoints in
+        // a shuffled order on each new connection. The host-level bounded
+        // reconnect loop decides when to create the next connection; this list
+        // only removes the single-DNS-name dependency.
+        var ssl = BuildSslOption();
+        var endpoints = Endpoints
+            .Select(endpoint => new AmqpTcpEndpoint(endpoint.Host, endpoint.Port, ssl))
+            .ToArray();
+        factory.EndpointResolverFactory = _ => new DefaultEndpointResolver(endpoints);
+        return factory;
+    }
+
+    /// <summary>
+    /// A factory pinned to exactly one configured endpoint. A bounded host loop
+    /// uses this to try endpoints in sequence: the client's multi-endpoint
+    /// resolver can keep waiting on an unreachable endpoint instead of moving
+    /// to a healthy one, which is unacceptable during an outage.
+    /// </summary>
+    public ConnectionFactory CreateFactory(BrokerEndpoint endpoint)
+    {
+        return CreateBaseFactory(endpoint);
+    }
+
+    private ConnectionFactory CreateBaseFactory(BrokerEndpoint endpoint)
+    {
         var factory = new ConnectionFactory
         {
-            HostName = Host,
-            Port = Port,
+            HostName = endpoint.Host,
+            Port = endpoint.Port,
             VirtualHost = VirtualHost,
             UserName = UserName,
             Password = Password,
             AutomaticRecoveryEnabled = false
         };
-        if (Tls)
-        {
-            var ssl = new SslOption { Enabled = true, ServerName = TlsServerName };
-            if (TlsCaFile is not null)
-                ssl.CertificateValidationCallback = ValidateAgainstConfiguredCa(TlsCaFile);
-            factory.Ssl = ssl;
-        }
+        factory.Ssl = BuildSslOption();
         return factory;
+    }
+
+    private SslOption BuildSslOption()
+    {
+        var ssl = new SslOption { Enabled = Tls, ServerName = TlsServerName };
+        if (Tls && TlsCaFile is not null)
+            ssl.CertificateValidationCallback = ValidateAgainstConfiguredCa(TlsCaFile);
+        return ssl;
     }
 
     /// <summary>
@@ -139,5 +227,11 @@ public sealed class RabbitBrokerSettings
 
     // Credentials are never part of a rendered diagnostic.
     public override string ToString() =>
-        $"RabbitBroker(host={Host}, port={Port}, vhost={VirtualHost}, tls={Tls}, serverName={TlsServerName})";
+        $"RabbitBroker(endpoints={string.Join(',', Endpoints.Select(endpoint => $"{endpoint.Host}:{endpoint.Port}"))}, " +
+        $"vhost={VirtualHost}, tls={Tls}, serverName={TlsServerName})";
+}
+
+public readonly record struct BrokerEndpoint(string Host, int Port)
+{
+    public override string ToString() => $"{Host}:{Port}";
 }

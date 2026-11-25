@@ -105,6 +105,76 @@ public sealed class RabbitBrokerSettingsTests
     }
 
     [Fact]
+    public void Multiple_endpoints_use_per_endpoint_ports_and_the_expected_set()
+    {
+        var settings = RabbitBrokerSettings.FromConfiguration(
+            WithCredentials(("Messaging:Hosts", "broker-a:5673, broker-b:5674,broker-c")),
+            isDevelopment: true);
+
+        Assert.Equal(3, settings.Endpoints.Count);
+        Assert.Equal("broker-a", settings.Host);
+        Assert.Equal(5673, settings.Port);
+        Assert.Contains(new BrokerEndpoint("broker-c", 5672), settings.Endpoints);
+        var factory = settings.CreateFactory();
+        Assert.Equal("broker-a", factory.HostName);
+        Assert.Equal(5673, factory.Port);
+        var resolved = factory.EndpointResolverFactory!([]).All().ToArray();
+        Assert.Equal(3, resolved.Length);
+        Assert.Contains(resolved, endpoint => endpoint.HostName == "broker-b" && endpoint.Port == 5674);
+        Assert.Contains(resolved, endpoint => endpoint.HostName == "broker-c" && endpoint.Port == 5672);
+        Assert.DoesNotContain("not-a-real-secret", settings.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Single_endpoint_factory_is_pinned_without_the_multi_endpoint_resolver()
+    {
+        var settings = RabbitBrokerSettings.FromConfiguration(
+            WithCredentials(("Messaging:Hosts", "broker-a:5673,broker-b:5674")),
+            isDevelopment: true);
+
+        var factory = settings.CreateFactory(new BrokerEndpoint("broker-b", 5674));
+
+        Assert.Equal("broker-b", factory.HostName);
+        Assert.Equal(5674, factory.Port);
+        Assert.Equal("/", factory.VirtualHost);
+        Assert.False(factory.AutomaticRecoveryEnabled);
+    }
+
+    [Fact]
+    public void Duplicate_or_malformed_ha_endpoints_are_rejected()
+    {
+        var duplicate = Assert.Throws<InvalidOperationException>(() => RabbitBrokerSettings.FromConfiguration(
+            WithCredentials(("Messaging:Hosts", "broker-a:5672,broker-a:5672")), isDevelopment: true));
+        Assert.Contains("repeat", duplicate.Message, StringComparison.OrdinalIgnoreCase);
+
+        foreach (var malformed in new[] { "amqp://broker-a", "broker-a:not-a-port", "broker-a:70000", "[::1]:5672" })
+        {
+            Assert.Throws<InvalidOperationException>(() => RabbitBrokerSettings.FromConfiguration(
+                WithCredentials(("Messaging:Hosts", malformed)), isDevelopment: true));
+        }
+    }
+
+    [Fact]
+    public void Multi_endpoint_tls_requires_an_explicit_server_name()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => RabbitBrokerSettings.FromConfiguration(
+            WithCredentials(
+                ("Messaging:Hosts", "broker-a:5671,broker-b:5671"),
+                ("Messaging:VirtualHost", "ride")),
+            isDevelopment: false));
+        Assert.Contains("TlsServerName", error.Message);
+
+        var configured = RabbitBrokerSettings.FromConfiguration(
+            WithCredentials(
+                ("Messaging:Hosts", "broker-a:5671,broker-b:5671"),
+                ("Messaging:VirtualHost", "ride"),
+                ("Messaging:TlsServerName", "rabbitmq.prod.internal")),
+            isDevelopment: false);
+        Assert.Equal("rabbitmq.prod.internal", configured.TlsServerName);
+        Assert.True(configured.CreateFactory().Ssl.Enabled);
+    }
+
+    [Fact]
     public void Configured_tls_ca_file_must_exist()
     {
         var missing = Path.Combine(Path.GetTempPath(), "missing-" + Guid.NewGuid().ToString("N") + ".pem");
