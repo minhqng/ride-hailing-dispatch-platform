@@ -1,14 +1,14 @@
 {
   "scope": "Member A release evidence",
-  "generatedAtUtc": "2026-11-25T17:20:01Z",
+  "generatedAtUtc": "2026-11-25T17:37:41Z",
   "runId": "local-a-final-20261126-r1",
-  "branch": "HEAD",
-  "sourceCommit": "e056d2d",
+  "branch": "codex/member-a-w16",
+  "sourceCommit": "983628856c90c73a08aed707c5c8038627d765de",
   "outputDir": "evidence/member-a/final",
   "hashAlgorithm": "SHA-256",
   "hashInput": "raw file bytes (no text or line-ending normalization)",
   "fileCount": 41,
-  "totalBytes": 2006975,
+  "totalBytes": 2007038,
   "files": [
     {
       "path": "evidence/member-a/final/oral-defense.md",
@@ -122,8 +122,8 @@
     },
     {
       "path": "evidence/member-a/final/review-checklist.md",
-      "sha256": "1381e182847ec9d0f7fa22949f0f100c264778551cd9810216bc95cd64e6ec48",
-      "bytes": 9422
+      "sha256": "713a47434bca36710fffc40d4ce3b599d3f0fad660f286c166404b4cbfa14a02",
+      "bytes": 9485
     },
     {
       "path": "evidence/member-a/w07-cancellation/README.md",
