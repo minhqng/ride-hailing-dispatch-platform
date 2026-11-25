@@ -16,7 +16,8 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, IHostEnvi
         // spaced outages separated by healthy consumption never exhaust older history.
         // A sustained outage (connect never succeeds) exhausts after 3 attempts and
         // faults observably via LogCritical + throw; host/logging surfaces the terminal
-        // state. 5s delay prevents a hot reconnect loop / retry storm.
+        // state. 10s delay tolerates a short broker/app restart without a retry storm
+        // while keeping the episode bounded (~20s before the terminal fault).
         const int maxConsecutiveFailures = 3;
         var consecutiveFailures = 0;
         for (;;)
@@ -59,7 +60,7 @@ public sealed class PaymentMessageWorker(IConfiguration configuration, IHostEnvi
                     throw;
                 }
                 logger.LogWarning(ex, "Payment message transport disconnected; reconnect attempt {Attempt}.", consecutiveFailures);
-                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
             }
         }
     }
