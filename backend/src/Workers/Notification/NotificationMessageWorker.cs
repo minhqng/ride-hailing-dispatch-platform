@@ -20,10 +20,13 @@ public sealed class NotificationMessageWorker(IConfiguration configuration, Noti
                 await using var connection = await factory.CreateConnectionAsync(ct);
                 await using (var channel = await connection.CreateChannelAsync(cancellationToken: ct)) await RabbitTopologyV1.DeclareAsync(channel, ct);
                 using var run = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                await using var brokerMetrics = await BrokerQueueMetricsProbe.CreateAsync(
+                    connection, RabbitTopologyV1.QueueFamily("notification.commands.v1"), run.Token);
+                var brokerSampling = brokerMetrics.RunAsync(TimeSpan.FromSeconds(5), run.Token);
                 var consumer = ManualAckConsumer.RunAsync<NotificationSignal>(connection, "notification.commands.v1", pipeline.EnqueueAsync, run.Token);
                 var delivery = DeliverAsync(run.Token);
-                try { await await Task.WhenAny(consumer, delivery); }
-                finally { await run.CancelAsync(); try { await Task.WhenAll(consumer, delivery); } catch { } }
+                try { await await Task.WhenAny(consumer, delivery, brokerSampling); }
+                finally { await run.CancelAsync(); try { await Task.WhenAll(consumer, delivery, brokerSampling); } catch { } }
                 throw new IOException("Notification worker stopped unexpectedly.");
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }

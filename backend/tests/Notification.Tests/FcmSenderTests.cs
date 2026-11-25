@@ -1,6 +1,9 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using RideHailing.Security;
 
 namespace Notification.Tests;
 
@@ -68,6 +71,72 @@ public sealed class FcmSenderTests
     public void Extra_business_fields_are_rejected() {
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<NotificationSignal>("{\"paymentSuccess\":true}"));
     }
+
+    [Fact]
+    public async Task Fcm_payload_contains_no_clear_pin_and_rejects_a_pin_field()
+    {
+        var handler = new HttpFake(200, "{}");
+        var sender = new FcmSender(new HttpClient(handler), "test-project", _ => Task.FromResult("test-token"));
+        Assert.Equal(SendOutcome.Delivered, await sender.SendAsync("device-token", Signal(), default));
+
+        using (var payload = JsonDocument.Parse(handler.Body!))
+        {
+            var data = payload.RootElement.GetProperty("message").GetProperty("data");
+            foreach (var property in data.EnumerateObject())
+            {
+                Assert.False(PickupPinPrivacy.IsSecretFieldName(property.Name));
+                Assert.DoesNotContain("4821", property.Value.GetString());
+            }
+        }
+
+        var invalid = $$"""
+            {"notificationId":"{{Guid.NewGuid()}}","accountId":"rider","resourceType":"Trip",
+             "resourceId":"{{Guid.NewGuid()}}","eventType":"TripChanged","pickupPin":"4821"}
+            """;
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<NotificationSignal>(invalid));
+    }
+    [Fact]
+    public async Task Fcm_send_emits_span_and_metric_without_token_or_account_identity()
+    {
+        Activity? captured = null;
+        using var activityListener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "RideHailing.Notification",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity => captured = activity
+        };
+        ActivitySource.AddActivityListener(activityListener);
+        var outcomes = new List<string?>();
+        using var meterListener = new MeterListener
+        {
+            InstrumentPublished = (instrument, owner) =>
+            {
+                if (instrument.Name == "notification_fcm_send_total") owner.EnableMeasurementEvents(instrument);
+            }
+        };
+        meterListener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+        {
+            foreach (var tag in tags)
+                if (tag.Key == "notification.fcm.outcome")
+                    outcomes.Add(tag.Value?.ToString());
+        });
+        meterListener.Start();
+
+        var handler = new HttpFake(200, "{}");
+        var sender = new FcmSender(new HttpClient(handler), "test-project", _ => Task.FromResult("test-token"));
+        Assert.Equal(SendOutcome.Delivered, await sender.SendAsync("device-token", Signal(), default));
+
+        Assert.NotNull(captured);
+        Assert.Equal("notification.fcm.send", captured!.DisplayName);
+        var tags = captured.TagObjects.ToDictionary(tag => tag.Key, tag => tag.Value?.ToString());
+        Assert.Equal("TripChanged", tags["notification.event_type"]);
+        Assert.Equal("Trip", tags["notification.resource_type"]);
+        Assert.Equal("Delivered", tags["notification.fcm.outcome"]);
+        Assert.DoesNotContain(tags.Keys, key => key.Contains("token", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(tags.Keys, key => key.Contains("account", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("Delivered", outcomes);
+    }
+
     private sealed class HttpFake(int status, string body) : HttpMessageHandler {
         public string? Body; public List<string?> Tokens = [];
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) {

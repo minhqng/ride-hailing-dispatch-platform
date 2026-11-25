@@ -1,0 +1,29 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Security -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\BuildingBlocks\Security\bin\Debug\net10.0\Security.dll
+  Messaging -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\BuildingBlocks\Messaging\bin\Debug\net10.0\Messaging.dll
+  Identity -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\Services\Identity\bin\Debug\net10.0\Identity.dll
+  Observability -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\BuildingBlocks\Observability\bin\Debug\net10.0\Observability.dll
+  Matching -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\Services\Matching\bin\Debug\net10.0\Matching.dll
+  Payment -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\Services\Payment\bin\Debug\net10.0\Payment.dll
+  Messaging.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\BuildingBlocks\Messaging.Tests\bin\Debug\net10.0\Messaging.Tests.dll
+  Security.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\BuildingBlocks\Security.Tests\bin\Debug\net10.0\Security.Tests.dll
+  Driver -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\Services\Driver\bin\Debug\net10.0\Driver.dll
+  Gateway -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\Gateway\bin\Debug\net10.0\Gateway.dll
+  Payment.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\tests\Payment.Tests\bin\Debug\net10.0\Payment.Tests.dll
+  Observability.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\BuildingBlocks\Observability.Tests\bin\Debug\net10.0\Observability.Tests.dll
+  Identity.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\tests\Identity.Tests\bin\Debug\net10.0\Identity.Tests.dll
+  Gateway.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\tests\Gateway.Tests\bin\Debug\net10.0\Gateway.Tests.dll
+  Trip -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\Services\Trip\bin\Debug\net10.0\Trip.dll
+  Notification -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\src\Workers\Notification\bin\Debug\net10.0\Notification.dll
+  Matching.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\tests\Matching.Tests\bin\Debug\net10.0\Matching.Tests.dll
+  Driver.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\tests\Driver.Tests\bin\Debug\net10.0\Driver.Tests.dll
+  Trip.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\tests\Trip.Tests\bin\Debug\net10.0\Trip.Tests.dll
+  Notification.Tests -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\tests\Notification.Tests\bin\Debug\net10.0\Notification.Tests.dll
+  DriverMatching.Integration -> C:\Users\leanh\OneDrive\Documents\ChatGPT\Ride hailing app\ride-hailing-dispatch-platform\backend\tests\DriverMatching.Integration\bin\Debug\net10.0\DriverMatching.Integration.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:21.64
