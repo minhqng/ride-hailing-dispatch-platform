@@ -6,613 +6,209 @@ import android.os.Process
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import dev.ridehailing.mobile.RideHailingApp
-import dev.ridehailing.mobile.domain.auth.SessionProvider
-import dev.ridehailing.mobile.domain.auth.SessionState
-import dev.ridehailing.mobile.domain.auth.UserRole
-import dev.ridehailing.mobile.domain.driver.DriverRepository
-import dev.ridehailing.mobile.domain.driver.DriverState
-import dev.ridehailing.mobile.domain.driver.DriverStatus
-import dev.ridehailing.mobile.domain.driver.TrackingState
-import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRef
-import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
+import dev.ridehailing.mobile.di.AppContainer
+import dev.ridehailing.mobile.domain.auth.*
+import dev.ridehailing.mobile.domain.driver.*
+import dev.ridehailing.mobile.domain.driver.offer.*
 import dev.ridehailing.mobile.domain.map.GeoPoint
-import dev.ridehailing.mobile.domain.trip.PickupVerificationState
-import dev.ridehailing.mobile.domain.trip.TripRepository
-import dev.ridehailing.mobile.domain.trip.TripSnapshot
+import dev.ridehailing.mobile.domain.trip.*
+import dev.ridehailing.mobile.navigation.RideHailingNavHost
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
-import dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiState
-import dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModel
-import dev.ridehailing.mobile.presentation.driver.trip.DriverTripUiState
-import dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModel
-import dev.ridehailing.mobile.presentation.driver.trip.PickupPinEntry
+import dev.ridehailing.mobile.presentation.navigation.*
 import dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinator
 import dev.ridehailing.mobile.presentation.startup.StartupRecoveryPlan
-import java.io.IOException
-import java.time.Instant
-import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
+import java.io.IOException
+import java.util.UUID
 
-/**
- * DEBUG-ONLY Driver process-recovery probe (D-W13-05A/05B/06/07).
- *
- * Uses the production [DriverTripViewModel], [DriverOfferViewModel] and
- * [StartupRecoveryCoordinator] against a persisted local fixture that models the
- * canonical backend. A real `am force-stop` destroys the process; relaunch
- * re-runs the same reads in a new PID.
- *
- * It never claims authenticated backend proof:
- * - [FixtureTripRepository] and [FixtureDriverRepository] are local fixtures.
- * - No VerifyPickupPin or Accept/Reject transport exists; those counters are
- *   reported as NOT_INSTRUMENTED rather than fabricated as zero.
- * - Command methods only count invocations and fail; recovery itself never
- *   dispatches a business mutation.
- */
+/** Debug-only canonical fixtures; all rendered navigation and ViewModels are production composition. */
 class DriverRecoveryProbeActivity : ComponentActivity() {
+    private val prefs by lazy { getSharedPreferences("driver_navigation_fixture", Context.MODE_PRIVATE) }
+    private var phase = "startup"
+    private var launch = 0
+    private lateinit var source: JSONObject
+    private var driverReads = 0
+    private var tripReads = 0
+    private var offerReads = 0
+    private val mutations = mutableMapOf("start" to 0, "complete" to 0, "unable" to 0, "online" to 0, "offline" to 0)
+    private lateinit var fixture: AppContainer
 
-    private val prefs by lazy {
-        getSharedPreferences(PROBE_PREFS, Context.MODE_PRIVATE)
+    private fun event(kind: String, vararg fields: Pair<String, Any?>) {
+        val record = JSONObject().put("kind", kind).put("launch", launch).put("pid", Process.myPid())
+            .put("phase", phase).put("fixtureAuthority", true)
+        fields.forEach { record.put(it.first, it.second ?: JSONObject.NULL) }
+        Log.i(TAG, record.toString())
     }
+    private fun mutate(name: String): Result<Nothing> {
+        mutations[name] = (mutations[name] ?: 0) + 1
+        event("mutation", "operation" to name, "count" to mutations[name])
+        return Result.failure(UnsupportedOperationException("Recovery must not dispatch a business command"))
+    }
+    private fun id(name: String) = source.getString(name)
+    private fun assigned(scenario: String): Boolean = scenario !in setOf("OFFER", "OFFER_UNAVAILABLE", "MISSING_MARKER") &&
+        !(launch > 1 && scenario in setOf("SUPERSEDED", "TERMINAL"))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val requestedScenario = intent.getStringExtra(EXTRA_SCENARIO)
-        val seed = intent.getBooleanExtra(EXTRA_SEED, false)
-        val clear = intent.getBooleanExtra(EXTRA_CLEAR, false)
-        val fixtureSession = intent.getBooleanExtra(EXTRA_FIXTURE_SESSION, false)
-        val fixtureRole = intent.getStringExtra(EXTRA_FIXTURE_ROLE) ?: "DRIVER"
-        val seedVerified = intent.getBooleanExtra(EXTRA_SEED_VERIFIED, false)
-
-        if (requestedScenario != null && requestedScenario !in SCENARIOS) {
-            throw IllegalArgumentException(
-                "Unsupported driver recovery scenario: $requestedScenario. Known: $SCENARIOS"
-            )
-        }
-        if (fixtureRole !in setOf("DRIVER", "RIDER")) {
-            throw IllegalArgumentException("Unsupported fixture role: $fixtureRole")
-        }
-
         lifecycleScope.launch {
-            if (clear) {
-                prefs.edit().clear().commit()
-                Log.i(TAG, "cleared driver recovery fixture")
-            }
-            if (seed) {
-                requireNotNull(requestedScenario) { "Seeding requires an explicit scenario." }
-                prefs.edit()
-                    .putString(KEY_SCENARIO, requestedScenario)
-                    .putString(KEY_ROLE, fixtureRole)
-                    .commit()
-            }
-            val scenario = prefs.getString(KEY_SCENARIO, null)
-                ?: throw IllegalArgumentException("No driver recovery scenario was seeded.")
-            val role = prefs.getString(KEY_ROLE, "DRIVER") ?: "DRIVER"
-            val launch = prefs.getInt(KEY_LAUNCH, 0) + 1
-            prefs.edit().putInt(KEY_LAUNCH, launch).commit()
-
-            val spec = specFor(scenario)
-            val container = (application as RideHailingApp).container
-            val mutations = MutationCounters()
-            val tripReads = AtomicInteger()
-            val driverReads = AtomicInteger()
-            val offerReads = AtomicInteger()
-            val pinSubmissions = AtomicInteger()
-
-            val tripFixture = FixtureTripRepository(
-                TripFixture(scenario, spec), tripReads, mutations
-            )
-            val driverFixture = FixtureDriverRepository(
-                DriverFixture(scenario, spec), driverReads, mutations
-            )
-            val offerFixture = FixtureOfferRepository(
-                TripFixture(scenario, spec), offerReads
-            )
-            val sessionProvider: SessionProvider = when {
-                fixtureSession && role == "RIDER" -> FixtureRoleSessionProvider(UserRole.RIDER)
-                fixtureSession -> FixtureRoleSessionProvider(UserRole.DRIVER)
-                else -> container.sessionProvider
-            }
-
-            val plan = StartupRecoveryCoordinator(
-                sessionProvider = sessionProvider,
-                recoveryPreferencesRepository = container.recoveryPreferencesRepository,
-                tripRepository = tripFixture,
-                driverRepository = driverFixture
-            ).resolveStartupDestination()
-
-            var uiLabel: String? = null
-            var verification: String? = null
-            var canStart = false
-            var canComplete = false
-            var canUnable = false
-            var offerState: String? = null
-            val scenarioSpec = spec
-            if (plan is StartupRecoveryPlan.DriverDefault && scenarioSpec.offer) {
-                val offerVm = DriverOfferViewModel(offerFixture)
-                val state = withTimeoutOrNull(STATE_TIMEOUT) {
-                    offerVm.uiState.first { it !is DriverOfferUiState.Loading }
+            val production = (application as RideHailingApp).container
+            if (intent.getBooleanExtra("seed", false)) {
+                val scenario = requireNotNull(intent.getStringExtra("scenario"))
+                require(scenario in SCENARIOS)
+                val generated = JSONObject().put("scenario", scenario).put("driverId", "fixture-" + UUID.randomUUID())
+                    .put("tripId", UUID.randomUUID().toString()).put("reservationId", UUID.randomUUID().toString())
+                    .put("sessionId", UUID.randomUUID().toString()).put("round", 3).put("driverVersion", 4)
+                    .put("tripVersion", 12).put("role", if (scenario == "WRONG_ROLE") "RIDER" else "DRIVER")
+                prefs.edit().clear().putString("canonical", generated.toString()).commit()
+                production.recoveryPreferencesRepository.clearAll()
+                if (scenario !in setOf("MISSING_MARKER", "MARKERLESS_ASSIGNMENT")) {
+                    production.recoveryPreferencesRepository.setActiveTripId(generated.getString("tripId"))
                 }
-                uiLabel = state?.label()
-                offerState = state?.label()
-            } else if (plan is StartupRecoveryPlan.DriverDefault) {
-                val tripVm = DriverTripViewModel(
-                    tripId = TRIP_ID,
-                    driverId = DRIVER_ID,
-                    reservationId = RESERVATION_ID,
-                    tripRepository = tripFixture,
-                    driverRepository = driverFixture
-                )
-                val loaded = withTimeoutOrNull(STATE_TIMEOUT) {
-                    tripVm.uiState.first { it !is DriverTripUiState.Loading }
-                }
-                if (loaded is DriverTripUiState.ReadyToStart && seedVerified && launch == 1) {
-                    tripVm.setPickupVerificationForTesting(
-                        PickupVerificationState.Verified("probe-challenge-1", "")
-                    )
-                }
-                val state = if (seedVerified && launch == 1) tripVm.uiState.value else loaded
-                uiLabel = state?.label()
-                verification = when (state) {
-                    is DriverTripUiState.Accepted -> state.pickupVerificationState.stateLabel()
-                    is DriverTripUiState.ReadyToStart -> state.pickupVerificationState.stateLabel()
-                    else -> null
-                }
-                canStart = tripVm.canStartTrip
-                canComplete = tripVm.canCompleteTrip
-                canUnable = tripVm.canReportUnableToPickup
-            } else if (plan == StartupRecoveryPlan.RequireAuthentication) {
-                uiLabel = "RequireAuthentication"
-            } else {
-                uiLabel = "RoleMismatch($plan)"
+                val store = production.driverLifecycleSessionStore
+                val generation = store.bindAuthenticatedDriver(generated.getString("driverId"))
+                val recovery = store.pendingRecovery(0, 4, generation)
+                store.adoptGrant(recovery.requestId, generated.getString("sessionId"), 2, generation)
             }
-
-            val record = ProbeRecord(
-                scenario = scenario,
-                role = role,
-                mode = when {
-                    !fixtureSession -> "production_session (fail-closed)"
-                    role == "RIDER" -> "rider_fixture_session (DEBUG-ONLY simulated auth)"
-                    else -> "driver_fixture_session (DEBUG-ONLY simulated auth)"
-                },
-                pid = Process.myPid(),
-                launch = launch,
-                plan = plan.toString(),
-                assignedTripId = (plan as? StartupRecoveryPlan.DriverDefault)?.assignedTripId,
-                driverReads = driverReads.get(),
-                tripReads = tripReads.get(),
-                ui = uiLabel ?: "NOT_RUN",
-                tripId = if (spec.tripState == null) null else TRIP_ID,
-                reservation = spec.assignedReservationId,
-                matchingRound = spec.matchingRound,
-                driverStatus = spec.driverStatus.toString(),
-                assignment = spec.assignedDriverId ?: "none",
-                canonicalTripState = spec.tripState ?: "none",
-                tripVersion = if (spec.tripState == null) null else 12L,
-                sessionEpoch = if (plan is StartupRecoveryPlan.DriverDefault) 2L else null,
-                verification = verification,
-                canStart = canStart,
-                canComplete = canComplete,
-                canUnable = canUnable,
-                startCalls = mutations.startCalls.get(),
-                completeCalls = mutations.completeCalls.get(),
-                unableCalls = mutations.unableCalls.get(),
-                goOnlineCalls = mutations.goOnlineCalls.get(),
-                goOfflineCalls = mutations.goOfflineCalls.get(),
-                tracking = spec.tripState?.let { TrackingState.Stopped.toString() },
-                fgs = spec.tripState?.let { "not_started_by_recovery" },
-                offerState = offerState,
-                offerReads = offerReads.get(),
-                pinSubmissions = pinSubmissions.get(),
-                seedVerified = seedVerified && launch == 1,
-                destination = when {
-                    plan is StartupRecoveryPlan.DriverDefault && plan.assignedTripId != null ->
-                        "DriverTrip(${plan.assignedTripId})"
-                    plan is StartupRecoveryPlan.DriverDefault -> "DriverHome"
-                    plan == StartupRecoveryPlan.RequireAuthentication -> "AuthGraph"
-                    else -> "RiderGraph"
-                },
-                recordedAt = Instant.now().toString()
-            )
-            prefs.edit().putString(KEY_LAST_RECORD, record.logLine()).commit()
-            Log.i(TAG, record.logLine())
-            render(record, includePin = spec.includePin, pinSubmissions = pinSubmissions)
-        }
-    }
-
-    private fun render(record: ProbeRecord, includePin: Boolean, pinSubmissions: AtomicInteger) {
-        setContent {
-            RideHailingTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(8.dp)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        // Key state stays above the fold at 960x360dp; the complete
-                        // structured record is emitted to logcat as well.
-                        Text("PROBE_COMPLETE", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_SCENARIO=${record.scenario}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_ROLE=${record.role}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_UI_STATE=${record.ui}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_PLAN=${record.plan}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_DESTINATION=${record.destination}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_VERIFICATION=${record.verification ?: "NOT_APPLICABLE"}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_CAN_START=${record.canStart}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_PID=${record.pid} PROBE_LAUNCH=${record.launch}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_TRIP=${record.tripId ?: "NOT_APPLICABLE"} STATE=${record.canonicalTripState} VERSION=${record.tripVersion ?: "NOT_APPLICABLE"}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_ASSIGNMENT=${record.assignment} RESERVATION=${record.reservation ?: "NOT_APPLICABLE"} ROUND=${record.matchingRound ?: "NOT_APPLICABLE"}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_DRIVER_STATUS=${record.driverStatus} EPOCH=${record.sessionEpoch ?: "NOT_APPLICABLE"}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_READS=driver:${record.driverReads} trip:${record.tripReads}", style = MaterialTheme.typography.bodySmall)
-                        if (includePin) {
-                            PickupPinEntry(
-                                expectedLength = 6,
-                                onSubmit = {
-                                    if (pinSubmissions.incrementAndGet() == 1) {
-                                        Log.i(TAG, "probe pin submit observed (value not logged)")
-                                    }
-                                }
-                            )
+            source = JSONObject(requireNotNull(prefs.getString("canonical", null)))
+            launch = prefs.getInt("launch", 0) + 1
+            prefs.edit().putInt("launch", launch).commit()
+            val scenario = id("scenario")
+            if (launch > 1 && scenario == "CANONICAL_CHANGE") {
+                source.put("tripId", UUID.randomUUID().toString()).put("reservationId", UUID.randomUUID().toString())
+                    .put("round", 4).put("tripVersion", 15)
+            }
+            val auth = object : AuthRepository {
+                override suspend fun getSessionState() = SessionState.Authenticated(UserRole.valueOf(id("role")))
+                override suspend fun login(accountIdentifier: String) = Result.failure<UserRole>(UnsupportedOperationException())
+                override suspend fun logout() { production.authRepository.logout() }
+            }
+            val driverRepository = object : DriverRepository {
+                override suspend fun getDriverState(): Result<DriverState> {
+                    driverReads++
+                    if (launch > 1 && scenario == "UNKNOWN_READ") {
+                        event("driverRead", "outcome" to "unavailable")
+                        return Result.failure(IOException("Controlled canonical read unavailable"))
+                    }
+                    val active = assigned(scenario)
+                    val state = DriverState(id("driverId"), when {
+                        !active -> DriverStatus.AVAILABLE
+                        scenario == "IN_PROGRESS" -> DriverStatus.ON_TRIP
+                        else -> DriverStatus.RESERVED
+                    }, source.getInt("driverVersion"), if (active) id("tripId") else null,
+                        if (active) id("reservationId") else null, 2)
+                    val grant = production.driverLifecycleSessionStore.snapshot()
+                    event("driverRead", "driverId" to state.driverId, "tripId" to state.currentTripId,
+                        "reservationId" to state.currentReservationId, "version" to state.version,
+                        "sessionId" to grant?.sessionId, "epoch" to state.sessionEpoch, "role" to id("role"))
+                    return Result.success(state)
+                }
+                override suspend fun goOnline(): Result<DriverState> = mutate("online")
+                override suspend fun goOffline(): Result<DriverState> = mutate("offline")
+            }
+            val tripRepository = object : TripRepository {
+                private fun read(requested: String?): Result<TripSnapshot?> {
+                    tripReads++
+                    if (launch > 1 && scenario == "UNKNOWN_READ") return Result.failure(IOException("Unavailable"))
+                    val state = when {
+                        scenario == "IN_PROGRESS" -> "IN_PROGRESS"
+                        scenario == "READY_TO_START" -> "READY_TO_START"
+                        launch > 1 && scenario == "TERMINAL" -> "COMPLETED"
+                        else -> "DRIVER_ACCEPTED"
+                    }
+                    val returnedId = if (launch > 1 && scenario == "CHANGED_IDENTITY") UUID.randomUUID().toString() else id("tripId")
+                    val trip = TripSnapshot(returnedId, state, source.getLong("tripVersion"), GeoPoint(0.0, 0.0),
+                        GeoPoint(0.0, 0.0), 100, "VND", source.getInt("round"), id("driverId"), id("reservationId"),
+                        scenario in setOf("READY_TO_START", "IN_PROGRESS"), "2026-11-25T00:00:00Z", "2026-11-25T00:00:00Z")
+                    event("tripRead", "requestedTripId" to requested, "tripId" to trip.tripId,
+                        "driverId" to trip.assignedDriverId, "reservationId" to trip.reservationId,
+                        "round" to trip.matchingRound, "version" to trip.statusVersion, "state" to trip.state)
+                    return Result.success(trip)
+                }
+                override suspend fun getActiveTrip(): Result<TripSnapshot?> = Result.success(null)
+                override suspend fun getTripById(tripId: String) = read(tripId)
+                override suspend fun getDriverTripById(tripId: String) = read(tripId)
+                override suspend fun createRide(pickup: GeoPoint, dropoff: GeoPoint, idempotencyKey: String): Result<TripSnapshot> = mutate("create")
+                override suspend fun cancelTrip(tripId: String, expectedVersion: Long): Result<TripSnapshot> = mutate("cancel")
+                override suspend fun startTrip(tripId: String, expectedVersion: Long, driverId: String, reservationId: String, pickupChallengeId: String?): Result<TripSnapshot> = mutate("start")
+                override suspend fun completeTrip(tripId: String, expectedVersion: Long, driverId: String, reservationId: String): Result<TripSnapshot> = mutate("complete")
+                override suspend fun reportUnableToPickup(tripId: String, expectedVersion: Long, driverId: String, reservationId: String, matchingRound: Int): Result<TripSnapshot> = mutate("unable")
+            }
+            fixture = object : AppContainer by production {
+                override val sessionProvider = auth
+                override val authRepository = auth
+                override val driverRepository = driverRepository
+                override val tripRepository = tripRepository
+                override val driverOfferRepository = object : DriverOfferRepository {
+                    override suspend fun getCurrentOffer(): Result<DriverOfferRef?> {
+                    offerReads++
+                    event("offerRead", "count" to offerReads)
+                    return if (scenario == "OFFER_UNAVAILABLE") Result.failure(IOException("Current Offer unavailable"))
+                    else Result.success(DriverOfferRef(id("tripId")))
+                    }
+                }
+                // These are reference-only Offer fixtures. They never grant an actionable Accept context.
+                override val driverAcceptContextRepository = DriverAcceptContextRepository { null }
+            }
+            lifecycleScope.launch {
+                fixture.driverAcceptCommands!!.dispatchCount.collect { event("acceptDispatch", "count" to it) }
+            }
+            val coordinator = StartupRecoveryCoordinator(auth, production.recoveryPreferencesRepository, tripRepository, driverRepository)
+            val plan = if (launch > 1 && scenario == "REFETCH_SKIPPED") StartupRecoveryPlan.DriverDefault(true, id("tripId"))
+                else coordinator.resolveStartupDestination()
+            event("startup", "plan" to plan.toString(), "driverReads" to driverReads,
+                "tripReads" to tripReads, "role" to id("role"),
+                "sessionId" to production.driverLifecycleSessionStore.snapshot()?.sessionId)
+            phase = "navigation"
+            setContent {
+                RideHailingTheme {
+                    val nav = rememberNavController()
+                    DisposableEffect(nav) {
+                        val listener = NavController.OnDestinationChangedListener { controller, destination, _ ->
+                            val route = when {
+                                destination.hasRoute<DriverHome>() -> "DriverHome"
+                                destination.hasRoute<DriverTrip>() -> "DriverTrip"
+                                destination.hasRoute<DriverOffer>() -> "DriverOffer"
+                                else -> destination.route ?: "none"
+                            }
+                            val argument = if (destination.hasRoute<DriverTrip>()) controller.currentBackStackEntry?.toRoute<DriverTrip>()?.tripId else null
+                            event("navigation", "route" to route, "tripArgument" to argument,
+                                "acceptDispatches" to fixture.driverAcceptCommands?.dispatchCount?.value,
+                                "mutations" to JSONObject(mutations),
+                                "tracking" to fixture.driverTrackingSession.coordinator.trackingState.value.toString())
                         }
-                        Text("PROBE_MODE=${record.mode}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_SEED_VERIFIED=${record.seedVerified} CAN_COMPLETE=${record.canComplete} CAN_UNABLE=${record.canUnable}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_MUTATIONS=start=${record.startCalls} complete=${record.completeCalls} unable=${record.unableCalls} online=${record.goOnlineCalls} offline=${record.goOfflineCalls}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_OFFER_WIRE=ACCEPT=NOT_INSTRUMENTED REJECT=NOT_INSTRUMENTED", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_OFFER_STATE=${record.offerState ?: "NOT_APPLICABLE"} READS=${record.offerReads}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_TRACKING=${record.tracking ?: "NOT_APPLICABLE"} FGS=${record.fgs ?: "NOT_APPLICABLE"}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_PIN_SUBMISSIONS=${record.pinSubmissions}", style = MaterialTheme.typography.bodySmall)
-                        Text("PROBE_FIXTURE_SOURCE=local SharedPreferences (non-authoritative; not a live backend)", style = MaterialTheme.typography.bodySmall)
+                        nav.addOnDestinationChangedListener(listener)
+                        onDispose { nav.removeOnDestinationChangedListener(listener) }
+                    }
+                    Column(Modifier.fillMaxSize()) {
+                        Text("Contract fixture ? production navigation; not authenticated backend")
+                        if (scenario in setOf("OFFER", "OFFER_UNAVAILABLE")) {
+                            TextButton(onClick = { nav.navigate(DriverOffer(id("tripId"))) }) { Text("Contract fixture: open offer") }
+                        }
+                        RideHailingNavHost(Modifier.weight(1f), navController = nav,
+                            sessionState = SessionState.Authenticated(UserRole.valueOf(id("role"))),
+                            appContainer = fixture, startupPlan = plan, validateStartupPlan = coordinator::validateForNavigation)
                     }
                 }
             }
         }
     }
-
-    private fun specFor(scenario: String): ScenarioSpec = when (scenario) {
-        "OFFER" -> ScenarioSpec(
-            DriverStatus.AVAILABLE, tripState = null, offer = true, recoverAssignedTrip = false
-        )
-        "OFFER_ABSENT" -> ScenarioSpec(
-            DriverStatus.AVAILABLE, tripState = null, offer = true, offerPresent = false,
-            recoverAssignedTrip = false
-        )
-        "OFFER_UNAVAILABLE" -> ScenarioSpec(
-            DriverStatus.AVAILABLE, tripState = null, offer = true, offerReadFails = true,
-            recoverAssignedTrip = false
-        )
-        "ACCEPTED" -> ScenarioSpec(
-            DriverStatus.RESERVED, "DRIVER_ACCEPTED", assignedDriverId = DRIVER_ID,
-            assignedReservationId = RESERVATION_ID
-        )
-        "READY_TO_START" -> ScenarioSpec(
-            DriverStatus.RESERVED, "READY_TO_START", assignedDriverId = DRIVER_ID,
-            assignedReservationId = RESERVATION_ID, includePin = true
-        )
-        "IN_PROGRESS" -> ScenarioSpec(
-            DriverStatus.ON_TRIP, "IN_PROGRESS", assignedDriverId = DRIVER_ID,
-            assignedReservationId = RESERVATION_ID
-        )
-        "ACCEPTED_SUPERSEDED" -> ScenarioSpec(
-            DriverStatus.AVAILABLE, "DRIVER_ACCEPTED", assignedDriverId = "replacement-driver",
-            assignedReservationId = "replacement-reservation", recoverAssignedTrip = false
-        )
-        "ACCEPTED_MISSING_MARKER" -> ScenarioSpec(
-            DriverStatus.AVAILABLE, "DRIVER_ACCEPTED", assignedDriverId = DRIVER_ID,
-            assignedReservationId = RESERVATION_ID, recoverAssignedTrip = false
-        )
-        "ACCEPTED_UNKNOWN_READ" -> ScenarioSpec(
-            DriverStatus.AVAILABLE, "DRIVER_ACCEPTED", assignedDriverId = DRIVER_ID,
-            assignedReservationId = RESERVATION_ID, driverReadFails = true, tripReadFails = true,
-            recoverAssignedTrip = false
-        )
-        else -> throw IllegalArgumentException("Unhandled scenario: $scenario")
+    companion object {
+        const val TAG = "DriverNavigationProof"
+        val SCENARIOS = setOf("OFFER", "OFFER_UNAVAILABLE", "ACCEPTED", "READY_TO_START", "IN_PROGRESS",
+            "MISSING_MARKER", "MARKERLESS_ASSIGNMENT", "SUPERSEDED", "UNKNOWN_READ", "WRONG_ROLE",
+            "CHANGED_IDENTITY", "REFETCH_SKIPPED", "TERMINAL", "CANONICAL_CHANGE")
     }
-
-    private data class ScenarioSpec(
-        val driverStatus: DriverStatus,
-        val tripState: String?,
-        val assignedDriverId: String? = null,
-        val assignedReservationId: String? = null,
-        val matchingRound: Int? = 2,
-        val driverReadFails: Boolean = false,
-        val tripReadFails: Boolean = false,
-        val offer: Boolean = false,
-        val offerPresent: Boolean = true,
-        val offerReadFails: Boolean = false,
-        val includePin: Boolean = false,
-        val recoverAssignedTrip: Boolean = true
-    )
-
-    private inner class TripFixture(private val scenario: String, private val spec: ScenarioSpec) {
-        val tripId: String = TRIP_ID
-        fun snapshot(): TripSnapshot = TripSnapshot(
-            tripId = tripId,
-            state = requireNotNull(spec.tripState) { "Scenario $scenario has no Trip" },
-            statusVersion = 12L,
-            pickup = GeoPoint(10.772, 106.698),
-            dropoff = GeoPoint(10.818, 106.652),
-            fareAmountMinor = 185_000L,
-            fareCurrency = "VND",
-            matchingRound = spec.matchingRound ?: 2,
-            assignedDriverId = spec.assignedDriverId,
-            reservationId = spec.assignedReservationId,
-            isPaymentAuthorized = spec.tripState == "READY_TO_START" || spec.tripState == "IN_PROGRESS",
-            createdAt = "2026-11-25T00:00:00Z",
-            lastUpdatedAt = "2026-11-25T00:05:00Z"
-        )
-    }
-
-    private inner class DriverFixture(private val scenario: String, private val spec: ScenarioSpec) {
-        val state: DriverState = DriverState(
-            driverId = DRIVER_ID,
-            status = spec.driverStatus,
-            version = 4,
-            currentTripId = if (spec.recoverAssignedTrip) TRIP_ID else null,
-            currentReservationId = if (spec.recoverAssignedTrip) RESERVATION_ID else null,
-            sessionEpoch = 2L
-        )
-    }
-
-    private inner class FixtureTripRepository(
-        private val fixture: TripFixture,
-        private val reads: AtomicInteger,
-        private val mutations: MutationCounters
-    ) : TripRepository {
-        override suspend fun getActiveTrip(): Result<TripSnapshot?> = read()
-        override suspend fun getTripById(tripId: String): Result<TripSnapshot?> = read(tripId)
-        override suspend fun getDriverTripById(tripId: String): Result<TripSnapshot?> = read(tripId)
-
-        private fun read(expectedTripId: String? = null): Result<TripSnapshot?> {
-            reads.incrementAndGet()
-            val spec = specFor(fixtureScenario())
-            if (spec.tripReadFails) {
-                return Result.failure(IOException("fixture canonical Trip read unavailable"))
-            }
-            if (spec.tripState == null) return Result.success(null)
-            if (expectedTripId != null && expectedTripId != fixture.tripId) return Result.success(null)
-            return Result.success(fixture.snapshot())
-        }
-
-        private fun fixtureScenario(): String = prefs.getString(KEY_SCENARIO, "") ?: ""
-
-        override suspend fun createRide(
-            pickup: GeoPoint,
-            dropoff: GeoPoint,
-            idempotencyKey: String
-        ): Result<TripSnapshot> {
-            mutations.createCalls.incrementAndGet()
-            return Result.failure(UnsupportedOperationException("Probe never creates a Ride"))
-        }
-
-        override suspend fun cancelTrip(tripId: String, expectedVersion: Long): Result<TripSnapshot> {
-            mutations.cancelCalls.incrementAndGet()
-            return Result.failure(UnsupportedOperationException("Probe never cancels a Ride"))
-        }
-
-        override suspend fun startTrip(
-            tripId: String,
-            expectedVersion: Long,
-            driverId: String,
-            reservationId: String,
-            pickupChallengeId: String?
-        ): Result<TripSnapshot> {
-            mutations.startCalls.incrementAndGet()
-            return Result.failure(UnsupportedOperationException("Probe never starts a Ride"))
-        }
-
-        override suspend fun completeTrip(
-            tripId: String,
-            expectedVersion: Long,
-            driverId: String,
-            reservationId: String
-        ): Result<TripSnapshot> {
-            mutations.completeCalls.incrementAndGet()
-            return Result.failure(UnsupportedOperationException("Probe never completes a Ride"))
-        }
-
-        override suspend fun reportUnableToPickup(
-            tripId: String,
-            expectedVersion: Long,
-            driverId: String,
-            reservationId: String,
-            matchingRound: Int
-        ): Result<TripSnapshot> {
-            mutations.unableCalls.incrementAndGet()
-            return Result.failure(UnsupportedOperationException("Probe never reports unable"))
-        }
-    }
-
-    private inner class FixtureDriverRepository(
-        private val fixture: DriverFixture,
-        private val reads: AtomicInteger,
-        private val mutations: MutationCounters
-    ) : DriverRepository {
-        override suspend fun getDriverState(): Result<DriverState> {
-            reads.incrementAndGet()
-            val spec = specFor(prefs.getString(KEY_SCENARIO, "") ?: "")
-            return if (spec.driverReadFails) {
-                Result.failure(IOException("fixture canonical Driver read unavailable"))
-            } else {
-                Result.success(fixture.state)
-            }
-        }
-
-        override suspend fun goOnline(): Result<DriverState> {
-            mutations.goOnlineCalls.incrementAndGet()
-            return Result.failure(UnsupportedOperationException("Probe never goes online"))
-        }
-
-        override suspend fun goOffline(): Result<DriverState> {
-            mutations.goOfflineCalls.incrementAndGet()
-            return Result.failure(UnsupportedOperationException("Probe never goes offline"))
-        }
-    }
-
-    private inner class FixtureOfferRepository(
-        private val fixture: TripFixture,
-        private val reads: AtomicInteger
-    ) : DriverOfferRepository {
-        override suspend fun getCurrentOffer(): Result<DriverOfferRef?> {
-            reads.incrementAndGet()
-            val spec = specFor(prefs.getString(KEY_SCENARIO, "") ?: "")
-            return when {
-                spec.offerReadFails -> Result.failure(IOException("fixture offer read unavailable"))
-                !spec.offerPresent -> Result.success(null)
-                else -> Result.success(DriverOfferRef(fixture.tripId))
-            }
-        }
-    }
-
-    private class MutationCounters {
-        val startCalls = AtomicInteger()
-        val completeCalls = AtomicInteger()
-        val unableCalls = AtomicInteger()
-        val goOnlineCalls = AtomicInteger()
-        val goOfflineCalls = AtomicInteger()
-        val createCalls = AtomicInteger()
-        val cancelCalls = AtomicInteger()
-    }
-
-    private class FixtureRoleSessionProvider(private val role: UserRole) : SessionProvider {
-        override suspend fun getSessionState(): SessionState = SessionState.Authenticated(role)
-    }
-
-    private data class ProbeRecord(
-        val scenario: String,
-        val role: String,
-        val mode: String,
-        val pid: Int,
-        val launch: Int,
-        val plan: String,
-        val assignedTripId: String?,
-        val driverReads: Int,
-        val tripReads: Int,
-        val ui: String,
-        val tripId: String?,
-        val reservation: String?,
-        val matchingRound: Int?,
-        val driverStatus: String,
-        val assignment: String,
-        val canonicalTripState: String,
-        val tripVersion: Long?,
-        val sessionEpoch: Long?,
-        val verification: String?,
-        val canStart: Boolean,
-        val canComplete: Boolean,
-        val canUnable: Boolean,
-        val startCalls: Int,
-        val completeCalls: Int,
-        val unableCalls: Int,
-        val goOnlineCalls: Int,
-        val goOfflineCalls: Int,
-        val tracking: String?,
-        val fgs: String?,
-        val offerState: String?,
-        val offerReads: Int,
-        val pinSubmissions: Int,
-        val seedVerified: Boolean,
-        val destination: String,
-        val recordedAt: String
-    ) {
-        fun logLine(): String =
-            "W13_DRIVER_RECOVERY_PROBE scenario=$scenario role=$role mode=$mode pid=$pid launch=$launch " +
-                "plan=$plan assigned=${assignedTripId ?: "none"} driverReads=$driverReads tripReads=$tripReads " +
-                "ui=$ui trip=${tripId ?: "none"} reservation=${reservation ?: "none"} round=${matchingRound ?: "none"} " +
-                "driverStatus=$driverStatus assignment=$assignment tripState=$canonicalTripState " +
-                "tripVersion=${tripVersion ?: "none"} sessionEpoch=${sessionEpoch ?: "none"} " +
-                "verification=${verification ?: "none"} seedVerified=$seedVerified canStart=$canStart " +
-                "canComplete=$canComplete canUnable=$canUnable " +
-                "start=$startCalls complete=$completeCalls unable=$unableCalls online=$goOnlineCalls offline=$goOfflineCalls " +
-                "accept=NOT_INSTRUMENTED reject=NOT_INSTRUMENTED " +
-                "offerState=${offerState ?: "none"} offerReads=$offerReads " +
-                "tracking=${tracking ?: "none"} fgs=${fgs ?: "none"} pinSubmissions=$pinSubmissions " +
-                "destination=$destination recordedAt=$recordedAt"
-    }
-
-    private companion object {
-        const val TAG = "W13DriverRecoveryProbe"
-        const val PROBE_PREFS = "w13_driver_recovery_probe"
-        const val KEY_SCENARIO = "scenario"
-        const val KEY_ROLE = "role"
-        const val KEY_LAUNCH = "launch_count"
-        const val KEY_LAST_RECORD = "last_record"
-        const val STATE_TIMEOUT = 5_000L
-
-        const val DRIVER_ID = "driver-fixture-d-w13"
-        const val TRIP_ID = "00000000-0000-0000-0000-00000000d013"
-        const val RESERVATION_ID = "reservation-fixture-d-w13"
-
-        const val EXTRA_SCENARIO = "scenario"
-        const val EXTRA_SEED = "seed"
-        const val EXTRA_CLEAR = "clear"
-        const val EXTRA_FIXTURE_SESSION = "fixture_session"
-        const val EXTRA_FIXTURE_ROLE = "fixture_role"
-        const val EXTRA_SEED_VERIFIED = "seed_verified"
-
-        val SCENARIOS = setOf(
-            "OFFER",
-            "OFFER_ABSENT",
-            "OFFER_UNAVAILABLE",
-            "ACCEPTED",
-            "READY_TO_START",
-            "IN_PROGRESS",
-            "ACCEPTED_SUPERSEDED",
-            "ACCEPTED_MISSING_MARKER",
-            "ACCEPTED_UNKNOWN_READ"
-        )
-    }
-}
-
-private fun DriverTripUiState.label(): String = when (this) {
-    is DriverTripUiState.Accepted -> "Accepted"
-    is DriverTripUiState.ReadyToStart -> "ReadyToStart"
-    is DriverTripUiState.InProgress -> "InProgress"
-    is DriverTripUiState.Superseded -> if (recovering) "Superseded(recovering)" else "Superseded"
-    is DriverTripUiState.Completed -> "Completed"
-    is DriverTripUiState.Conflict -> "Conflict"
-    is DriverTripUiState.UnknownOutcome -> "UnknownOutcome"
-    is DriverTripUiState.Error -> "Error"
-    DriverTripUiState.Loading -> "Loading"
-    is DriverTripUiState.Starting -> "Starting"
-    is DriverTripUiState.Completing -> "Completing"
-    is DriverTripUiState.ReportingUnableToPickup -> "ReportingUnableToPickup"
-}
-
-private fun DriverOfferUiState.label(): String = when (this) {
-    DriverOfferUiState.Loading -> "Loading"
-    is DriverOfferUiState.OfferReady -> "OfferReady"
-    is DriverOfferUiState.Accepting -> "Accepting"
-    is DriverOfferUiState.Rejecting -> "Rejecting"
-    is DriverOfferUiState.ExpiredConflict -> "ExpiredConflict"
-    DriverOfferUiState.NoCurrentOffer -> "NoCurrentOffer"
-    is DriverOfferUiState.Refreshing -> "Refreshing"
-    is DriverOfferUiState.Error -> "Error"
-}
-
-private fun PickupVerificationState.stateLabel(): String = when (this) {
-    PickupVerificationState.Unverified -> "Unverified"
-    PickupVerificationState.Verifying -> "Verifying"
-    is PickupVerificationState.Verified -> "Verified"
-    is PickupVerificationState.Failed -> "Failed"
-    PickupVerificationState.Expired -> "Expired"
-    PickupVerificationState.Revoked -> "Revoked"
-    PickupVerificationState.Refreshing -> "Refreshing"
 }
