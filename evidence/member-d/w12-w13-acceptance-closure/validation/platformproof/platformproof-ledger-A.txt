@@ -1,0 +1,89 @@
+--------- beginning of main
+11-25 12:34:07.596  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_HOME w=960 h=360 sw=360 density=320
+11-25 12:34:07.702  3181  3257 I PlatformProof: insets entry=DRIVER_HOME control=Driver Dashboard bounds=Rect.fromLTRB(774.0, 192.0, 1146.0, 281.0) safe=(0,48,1920,672)
+11-25 12:34:07.768  3181  3257 I PlatformProof: insets entry=DRIVER_HOME control=View Trip Details bounds=Rect.fromLTRB(80.0, 492.0, 1840.0, 588.0) safe=(0,48,1920,672)
+11-25 12:34:07.901  3181  3257 I PlatformProof: insets entry=DRIVER_HOME control=Refresh Status bounds=Rect.fromLTRB(48.0, 528.0, 1872.0, 624.0) safe=(0,48,1920,672)
+11-25 12:34:07.901  3181  3257 I PlatformProof: back/config entry=DRIVER_HOME commands={} collectors=0
+11-25 12:34:09.547  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_OFFER w=960 h=360 sw=360 density=320
+11-25 12:34:09.884  3181  3257 I PlatformProof: back/config entry=DRIVER_OFFER commands={} collectors=0
+11-25 12:34:11.546  3181  3181 I PlatformProof: api=36 target=36 entry=RIDER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:34:12.219  3181  3257 I PlatformProof: resize size=1920x720->1536x648 density=Physical density: 420;Override density: 320
+11-25 12:34:12.634  3181  3257 I PlatformProof: resize entry=RIDER_TRIP recreated=true width=960->768 sw=324 commands={cancel=1} collectors=0 activitySame=false vmSame=true
+11-25 12:34:12.635  3181  3257 I PlatformProof: back/config entry=RIDER_TRIP commands={cancel=1} collectors=0
+11-25 12:34:13.425  3181  3257 I PlatformProof: restored size=1920x720 density=320
+11-25 12:34:14.663  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:34:15.485  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={} collectors=1
+11-25 12:34:17.195  3181  3181 I PlatformProof: api=36 target=36 entry=RIDER_HOME w=960 h=360 sw=360 density=320
+11-25 12:34:17.284  3181  3257 I PlatformProof: insets entry=RIDER_HOME control=Rider Home bounds=Rect.fromLTRB(833.0, 192.0, 1087.0, 281.0) safe=(0,48,1920,672)
+11-25 12:34:17.350  3181  3257 I PlatformProof: insets entry=RIDER_HOME control=View active trip bounds=Rect.fromLTRB(80.0, 565.0, 1840.0, 624.0) safe=(0,48,1920,672)
+11-25 12:34:17.351  3181  3257 I PlatformProof: back/config entry=RIDER_HOME commands={} collectors=0
+11-25 12:34:19.029  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:34:21.175  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={} collectors=0
+11-25 12:34:24.353  3181  3257 I PlatformProof: pin IME measuredTop=318 safeTop=48 bounds=Rect.fromLTRB(131.0, 222.0, 1920.0, 318.0) backSubmissions=0 explicitSubmissions=1
+11-25 12:34:26.179  3181  3181 I PlatformProof: api=36 target=36 entry=RIDER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:34:27.818  3181  3257 I PlatformProof: back/config entry=RIDER_TRIP commands={cancel=1} collectors=0
+11-25 12:34:29.513  3181  3181 I PlatformProof: api=36 target=36 entry=RIDER_HOME w=960 h=360 sw=360 density=320
+11-25 12:34:29.727  3181  3257 I PlatformProof: resize size=1920x720->1536x648 density=Physical density: 420;Override density: 320
+11-25 12:34:49.783  3181  3257 I PlatformProof: resize entry=RIDER_HOME recreated=false width=960->768 sw=324 commands={} collectors=0 activitySame=true vmSame=true
+11-25 12:34:49.783  3181  3257 I PlatformProof: back/config entry=RIDER_HOME commands={} collectors=0
+11-25 12:34:50.640  3181  3257 I PlatformProof: restored size=1920x720 density=320
+11-25 12:34:56.576  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:34:56.751  3181  3257 I PlatformProof: insets entry=DRIVER_TRIP control=Driver Accepted bounds=Rect.fromLTRB(883.0, 200.0, 1070.0, 228.0) safe=(0,48,1920,672)
+11-25 12:34:56.884  3181  3257 I PlatformProof: insets entry=DRIVER_TRIP control=Unable to Pick Up bounds=Rect.fromLTRB(139.0, 544.0, 1781.0, 624.0) safe=(0,48,1920,672)
+11-25 12:34:56.884  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={} collectors=0
+11-25 12:34:59.563  3181  3181 I PlatformProof: api=36 target=36 entry=RIDER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:34:59.921  3181  3257 I PlatformProof: resize size=1920x720->1536x648 density=Physical density: 420;Override density: 320
+11-25 12:35:00.711  3181  3257 I PlatformProof: resize entry=RIDER_TRIP recreated=true width=960->768 sw=324 commands={} collectors=0 activitySame=false vmSame=true
+11-25 12:35:00.711  3181  3257 I PlatformProof: back/config entry=RIDER_TRIP commands={} collectors=0
+11-25 12:35:02.320  3181  3257 I PlatformProof: restored size=1920x720 density=320
+11-25 12:35:04.798  3181  3181 I PlatformProof: api=36 target=36 entry=RIDER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:35:04.935  3181  3257 I PlatformProof: insets entry=RIDER_TRIP control=Current Ride bounds=Rect.fromLTRB(826.0, 192.0, 1095.0, 281.0) safe=(0,48,1920,672)
+11-25 12:35:05.067  3181  3257 I PlatformProof: insets entry=RIDER_TRIP control=Cancel ride bounds=Rect.fromLTRB(48.0, 528.0, 1872.0, 624.0) safe=(0,48,1920,672)
+11-25 12:35:05.067  3181  3257 I PlatformProof: back/config entry=RIDER_TRIP commands={} collectors=0
+11-25 12:35:07.499  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:35:08.351  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={} collectors=0
+11-25 12:35:10.816  3181  3181 I PlatformProof: api=36 target=36 entry=RIDER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:35:11.165  3181  3257 I PlatformProof: resize size=1920x720->1536x648 density=Physical density: 420;Override density: 320
+11-25 12:35:11.918  3181  3257 I PlatformProof: resize entry=RIDER_TRIP recreated=false width=960->768 sw=324 commands={} collectors=0 activitySame=true vmSame=true
+11-25 12:35:11.918  3181  3257 I PlatformProof: back/config entry=RIDER_TRIP commands={} collectors=0
+11-25 12:35:13.534  3181  3257 I PlatformProof: restored size=1920x720 density=320
+11-25 12:35:15.772  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_HOME w=960 h=360 sw=360 density=320
+11-25 12:35:16.249  3181  3257 I PlatformProof: resize size=1920x720->1536x648 density=Physical density: 420;Override density: 320
+11-25 12:35:17.102  3181  3257 I PlatformProof: resize entry=DRIVER_HOME recreated=true width=960->768 sw=324 commands={} collectors=0 activitySame=false vmSame=true
+11-25 12:35:17.102  3181  3257 I PlatformProof: back/config entry=DRIVER_HOME commands={} collectors=0
+11-25 12:35:18.559  3181  3257 I PlatformProof: restored size=1920x720 density=320
+11-25 12:35:20.702  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:35:21.327  3181  3257 I PlatformProof: resize size=1920x720->1536x648 density=Physical density: 420;Override density: 320
+11-25 12:35:22.317  3181  3257 I PlatformProof: resize entry=DRIVER_TRIP recreated=true width=960->768 sw=324 commands={complete=1} collectors=0 activitySame=false vmSame=true
+11-25 12:35:22.317  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={complete=1} collectors=0
+11-25 12:35:23.619  3181  3257 I PlatformProof: restored size=1920x720 density=320
+11-25 12:35:25.851  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:35:26.832  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={complete=1} collectors=0
+11-25 12:35:29.521  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:35:30.501  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={start=1} collectors=0
+11-25 12:35:32.889  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:35:33.717  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={} collectors=0
+11-25 12:35:36.272  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:35:38.918  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={unable=1} collectors=0
+11-25 12:35:41.580  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_HOME w=960 h=360 sw=360 density=320
+11-25 12:35:41.896  3181  3257 I PlatformProof: resize size=1920x720->1536x648 density=Physical density: 420;Override density: 320
+11-25 12:35:42.570  3181  3257 I PlatformProof: resize entry=DRIVER_HOME recreated=false width=960->768 sw=324 commands={} collectors=0 activitySame=true vmSame=true
+11-25 12:35:42.571  3181  3257 I PlatformProof: back/config entry=DRIVER_HOME commands={} collectors=0
+11-25 12:35:44.188  3181  3257 I PlatformProof: restored size=1920x720 density=320
+11-25 12:35:46.584  3181  3181 I PlatformProof: api=36 target=36 entry=RIDER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:35:47.437  3181  3257 I PlatformProof: back/config entry=RIDER_TRIP commands={} collectors=0
+11-25 12:35:50.126  3181  3181 I PlatformProof: api=36 target=36 entry=RIDER_HOME w=960 h=360 sw=360 density=320
+11-25 12:35:50.490  3181  3257 I PlatformProof: resize size=1920x720->1536x648 density=Physical density: 420;Override density: 320
+11-25 12:35:51.284  3181  3257 I PlatformProof: resize entry=RIDER_HOME recreated=true width=960->768 sw=324 commands={} collectors=0 activitySame=false vmSame=true
+11-25 12:35:51.284  3181  3257 I PlatformProof: back/config entry=RIDER_HOME commands={} collectors=0
+11-25 12:35:52.622  3181  3257 I PlatformProof: restored size=1920x720 density=320
+11-25 12:35:54.946  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:35:55.401  3181  3257 I PlatformProof: resize size=1920x720->1536x648 density=Physical density: 420;Override density: 320
+11-25 12:35:56.168  3181  3257 I PlatformProof: resize entry=DRIVER_TRIP recreated=false width=960->768 sw=324 commands={} collectors=0 activitySame=true vmSame=true
+11-25 12:35:56.168  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={} collectors=0
+11-25 12:35:57.529  3181  3257 I PlatformProof: restored size=1920x720 density=320
+11-25 12:35:59.667  3181  3181 I PlatformProof: api=36 target=36 entry=DRIVER_TRIP w=960 h=360 sw=360 density=320
+11-25 12:36:00.057  3181  3257 I PlatformProof: resize size=1920x720->1536x648 density=Physical density: 420;Override density: 320
+11-25 12:36:00.951  3181  3257 I PlatformProof: resize entry=DRIVER_TRIP recreated=true width=960->768 sw=324 commands={} collectors=0 activitySame=false vmSame=true
+11-25 12:36:00.951  3181  3257 I PlatformProof: back/config entry=DRIVER_TRIP commands={} collectors=0
+11-25 12:36:02.232  3181  3257 I PlatformProof: restored size=1920x720 density=320

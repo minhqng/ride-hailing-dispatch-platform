@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "MULTI_SELECTED",
+    "Expected":  "harness exit 0, every operation on selected serial",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  0,
+    "Seconds":  20.17,
+    "Detail":  ""
+}

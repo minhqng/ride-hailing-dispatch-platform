@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_DUMPSYS_INCOMPLETE",
+    "Expected":  "inherited pipe holding the stream is INCOMPLETE_OUTPUT",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.58,
+    "Detail":  ""
+}

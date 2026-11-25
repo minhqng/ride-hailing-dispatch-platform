@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "RESTORE_FAILURE",
+    "Expected":  "harness exit 2; restore command fails",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  2,
+    "Seconds":  19.52,
+    "Detail":  ""
+}

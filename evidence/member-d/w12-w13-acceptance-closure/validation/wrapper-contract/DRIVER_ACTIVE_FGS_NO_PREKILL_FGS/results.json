@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "DRIVER_ACTIVE_FGS_NO_PREKILL_FGS",
+    "Expected":  "harness fails honestly when no FGS is observed before the kill",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  1,
+    "Seconds":  26.81,
+    "Detail":  ""
+}

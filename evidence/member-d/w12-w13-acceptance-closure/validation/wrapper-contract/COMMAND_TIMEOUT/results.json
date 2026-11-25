@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "COMMAND_TIMEOUT",
+    "Expected":  "TIMED_OUT, unusable exit, terminated",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  1,
+    "Seconds":  1.37,
+    "Detail":  ""
+}

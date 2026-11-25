@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="1" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-25T05:00:07" hostname="localhost">
+  <testsuite name="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" tests="1" failures="0" errors="0" skipped="0" time="11.656" timestamp="2026-11-25T05:00:07" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5556" />
+    </properties>
+    <testcase name="supersededGestureAcknowledgementOnlyStopsLocalTrackingAndPops" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="11.656" />
+  </testsuite>
+</testsuites>

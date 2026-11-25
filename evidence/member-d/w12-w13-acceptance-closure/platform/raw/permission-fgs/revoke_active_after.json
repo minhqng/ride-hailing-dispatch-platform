@@ -1,0 +1,24 @@
+{
+  "case": "revoke_active_after",
+  "permissions": {
+    "ACCESS_FINE_LOCATION": false,
+    "ACCESS_COARSE_LOCATION": false,
+    "POST_NOTIFICATIONS": true
+  },
+  "location_mode": "3",
+  "pid": "",
+  "fgs": {
+    "service_record": false,
+    "foreground": false
+  },
+  "texts": [
+    "Wed, Nov 25",
+    "Gmail",
+    "Photos",
+    "YouTube",
+    "Gmail",
+    "Chrome",
+    "Messages",
+    "Phone"
+  ]
+}

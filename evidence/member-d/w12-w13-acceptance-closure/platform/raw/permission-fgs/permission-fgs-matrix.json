@@ -1,0 +1,255 @@
+{
+  "no_permission": {
+    "case": "no_permission",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": false,
+      "ACCESS_COARSE_LOCATION": false,
+      "POST_NOTIFICATIONS": false
+    },
+    "location_mode": "3",
+    "pid": "6235",
+    "fgs": {
+      "service_record": false,
+      "foreground": false
+    },
+    "texts": [
+      "Driver Platform Harness",
+      "Debug tool for testing Member D Week 4 platform layer interactions (OS permissions, location services, and foreground service).",
+      "1. Location Permission",
+      "Status: NotDetermined",
+      "Not determined / Denied: user can be prompted directly.",
+      "Request Permission",
+      "App Settings"
+    ]
+  },
+  "coarse_only": {
+    "case": "coarse_only",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": false,
+      "ACCESS_COARSE_LOCATION": true,
+      "POST_NOTIFICATIONS": false
+    },
+    "location_mode": "3",
+    "pid": "6362",
+    "fgs": {
+      "service_record": false,
+      "foreground": false
+    },
+    "texts": [
+      "Driver Platform Harness",
+      "Debug tool for testing Member D Week 4 platform layer interactions (OS permissions, location services, and foreground service).",
+      "1. Location Permission",
+      "Status: Granted",
+      "Precision: APPROXIMATE",
+      "Request Permission",
+      "App Settings"
+    ]
+  },
+  "precise": {
+    "case": "precise",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": true,
+      "ACCESS_COARSE_LOCATION": true,
+      "POST_NOTIFICATIONS": false
+    },
+    "location_mode": "3",
+    "pid": "6457",
+    "fgs": {
+      "service_record": false,
+      "foreground": false
+    },
+    "texts": [
+      "Driver Platform Harness",
+      "Debug tool for testing Member D Week 4 platform layer interactions (OS permissions, location services, and foreground service).",
+      "1. Location Permission",
+      "Status: Granted",
+      "Precision: PRECISE",
+      "Request Permission",
+      "App Settings"
+    ]
+  },
+  "denied": {
+    "case": "denied",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": false,
+      "ACCESS_COARSE_LOCATION": false,
+      "POST_NOTIFICATIONS": false
+    },
+    "location_mode": "3",
+    "pid": "6557",
+    "fgs": {
+      "service_record": false,
+      "foreground": false
+    },
+    "texts": [
+      "Driver Platform Harness",
+      "Debug tool for testing Member D Week 4 platform layer interactions (OS permissions, location services, and foreground service).",
+      "1. Location Permission",
+      "Status: NotDetermined",
+      "Not determined / Denied: user can be prompted directly.",
+      "Request Permission",
+      "App Settings"
+    ]
+  },
+  "services_off": {
+    "case": "services_off",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": false,
+      "ACCESS_COARSE_LOCATION": false,
+      "POST_NOTIFICATIONS": false
+    },
+    "location_mode": "0",
+    "pid": "6680",
+    "fgs": {
+      "service_record": false,
+      "foreground": false
+    },
+    "texts": [
+      "Request Notification Permission",
+      "3. Location Services (GPS/Provider)",
+      "Status: Disabled",
+      "Open Location Settings",
+      "4. Location Foreground Service"
+    ]
+  },
+  "fgs_running": {
+    "case": "fgs_running",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": true,
+      "ACCESS_COARSE_LOCATION": true,
+      "POST_NOTIFICATIONS": true
+    },
+    "location_mode": "3",
+    "pid": "6936",
+    "fgs": {
+      "service_record": true,
+      "foreground": true
+    },
+    "texts": [
+      "3. Location Services (GPS/Provider)",
+      "Status: Enabled",
+      "Open Location Settings",
+      "4. Location Foreground Service",
+      "FGS Running: true",
+      "Start FGS",
+      "Stop FGS"
+    ]
+  },
+  "fgs_background": {
+    "case": "fgs_background",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": true,
+      "ACCESS_COARSE_LOCATION": true,
+      "POST_NOTIFICATIONS": true
+    },
+    "location_mode": "3",
+    "pid": "6936",
+    "fgs": {
+      "service_record": true,
+      "foreground": true
+    },
+    "texts": [
+      "Wed, Nov 25",
+      "Gmail",
+      "Photos",
+      "YouTube",
+      "Gmail",
+      "Chrome",
+      "Messages",
+      "Phone"
+    ]
+  },
+  "fgs_background_return": {
+    "case": "fgs_background_return",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": true,
+      "ACCESS_COARSE_LOCATION": true,
+      "POST_NOTIFICATIONS": true
+    },
+    "location_mode": "3",
+    "pid": "6936",
+    "fgs": {
+      "service_record": true,
+      "foreground": true
+    },
+    "texts": [
+      "3. Location Services (GPS/Provider)",
+      "Status: Enabled",
+      "Open Location Settings",
+      "4. Location Foreground Service",
+      "FGS Running: true",
+      "Start FGS",
+      "Stop FGS"
+    ]
+  },
+  "fgs_stopped": {
+    "case": "fgs_stopped",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": true,
+      "ACCESS_COARSE_LOCATION": true,
+      "POST_NOTIFICATIONS": true
+    },
+    "location_mode": "3",
+    "pid": "6936",
+    "fgs": {
+      "service_record": false,
+      "foreground": false
+    },
+    "texts": [
+      "3. Location Services (GPS/Provider)",
+      "Status: Enabled",
+      "Open Location Settings",
+      "4. Location Foreground Service",
+      "FGS Running: false",
+      "Start FGS",
+      "Stop FGS"
+    ]
+  },
+  "revoke_active_after": {
+    "case": "revoke_active_after",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": false,
+      "ACCESS_COARSE_LOCATION": false,
+      "POST_NOTIFICATIONS": true
+    },
+    "location_mode": "3",
+    "pid": "",
+    "fgs": {
+      "service_record": false,
+      "foreground": false
+    },
+    "texts": [
+      "Wed, Nov 25",
+      "Gmail",
+      "Photos",
+      "YouTube",
+      "Gmail",
+      "Chrome",
+      "Messages",
+      "Phone"
+    ]
+  },
+  "settings_return": {
+    "case": "settings_return",
+    "permissions": {
+      "ACCESS_FINE_LOCATION": true,
+      "ACCESS_COARSE_LOCATION": true,
+      "POST_NOTIFICATIONS": true
+    },
+    "location_mode": "3",
+    "pid": "7779",
+    "fgs": {
+      "service_record": false,
+      "foreground": false
+    },
+    "texts": [
+      "Driver Platform Harness",
+      "Debug tool for testing Member D Week 4 platform layer interactions (OS permissions, location services, and foreground service).",
+      "1. Location Permission",
+      "Status: Granted",
+      "Precision: PRECISE",
+      "Request Permission",
+      "App Settings"
+    ]
+  }
+}

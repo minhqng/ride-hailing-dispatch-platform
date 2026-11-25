@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "RESTORE_ZERO",
+    "Expected":  "harness exit 0; exact original 0 read back",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  0,
+    "Seconds":  20.15,
+    "Detail":  ""
+}

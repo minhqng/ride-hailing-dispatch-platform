@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "CLEANUP_FAILURE",
+    "Expected":  "harness exit 2; explicit cleanup FAIL",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  2,
+    "Seconds":  19.89,
+    "Detail":  ""
+}

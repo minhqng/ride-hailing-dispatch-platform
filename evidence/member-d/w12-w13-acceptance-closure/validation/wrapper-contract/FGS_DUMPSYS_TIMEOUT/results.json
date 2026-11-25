@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_DUMPSYS_TIMEOUT",
+    "Expected":  "wedged dumpsys is COMMAND_TIMEOUT, never absence",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  1.33,
+    "Detail":  ""
+}
