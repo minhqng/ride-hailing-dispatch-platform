@@ -65,7 +65,7 @@ public sealed class PaymentMessageWorkerTests(PaymentFixture database) : IClassF
         await broker.ExecAsync(new[] { "rabbitmqctl", "stop_app" }, token);
         await Task.Delay(TimeSpan.FromSeconds(6), token);
         await broker.ExecAsync(new[] { "rabbitmqctl", "start_app" }, token);
-        // Worker 5s reconnect delay + broker ready; polling below bounds the wait.
+        // Worker 10s reconnect delay + broker ready; polling below bounds the wait.
         await Task.Delay(TimeSpan.FromSeconds(8), token);
     }
 
@@ -167,7 +167,7 @@ public sealed class PaymentMessageWorkerTests(PaymentFixture database) : IClassF
         var worker = new PaymentMessageWorker(config, Environment, new PaymentMessageHandler(repo), new PaymentOutbox(database.Source), logger);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         await worker.StartAsync(cts.Token);
-        // 3 consecutive failures: warn, warn, critical+fault. 5s delays => ~10s + connect time.
+        // 3 consecutive failures: warn, warn, critical+fault. 10s delays => ~20s + connect time.
         await Task.Delay(TimeSpan.FromSeconds(30), CancellationToken.None);
         cts.Cancel();
         await worker.StopAsync(CancellationToken.None);
