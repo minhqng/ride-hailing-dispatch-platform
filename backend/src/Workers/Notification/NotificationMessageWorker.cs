@@ -6,11 +6,20 @@ namespace Notification;
 public sealed class NotificationMessageWorker(IConfiguration configuration, NotificationPipeline pipeline,
     INotificationSender sender, ILogger<NotificationMessageWorker> logger) : BackgroundService
 {
+    // Episodic reconnect budget (mirrors PaymentMessageWorker): only CONSECUTIVE
+    // transport failures count. A successful (re)connect resets the episode, so
+    // spaced broker restarts never exhaust a process-lifetime counter. A
+    // sustained outage faults observably after the third consecutive failure.
+    private const int MaxConsecutiveFailures = 3;
+    private static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(10);
+
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        for (var attempt = 1; ; attempt++)
+        var budget = new ReconnectBudget(MaxConsecutiveFailures);
+        for (;;)
         {
-            try {
+            try
+            {
                 var factory = new ConnectionFactory {
                     HostName = configuration["Messaging:Host"] ?? "rabbitmq", Port = configuration.GetValue("Messaging:Port", 5672),
                     UserName = configuration["Messaging:Username"] ?? throw new InvalidOperationException("Broker user required."),
@@ -18,6 +27,8 @@ public sealed class NotificationMessageWorker(IConfiguration configuration, Noti
                     AutomaticRecoveryEnabled = false
                 };
                 await using var connection = await factory.CreateConnectionAsync(ct);
+                // Successful (re)connect starts a new recovery episode.
+                budget.RecordSuccess();
                 await using (var channel = await connection.CreateChannelAsync(cancellationToken: ct)) await RabbitTopologyV1.DeclareAsync(channel, ct);
                 using var run = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 await using var brokerMetrics = await BrokerQueueMetricsProbe.CreateAsync(
@@ -30,9 +41,18 @@ public sealed class NotificationMessageWorker(IConfiguration configuration, Noti
                 throw new IOException("Notification worker stopped unexpectedly.");
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-            catch (Exception) when (attempt < 3 && !ct.IsCancellationRequested) {
-                logger.LogWarning("Notification transport reconnect attempt {Attempt}.", attempt);
-                await Task.Delay(TimeSpan.FromSeconds(5), ct);
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                var decision = budget.RecordFailure();
+                if (decision.IsTerminal)
+                {
+                    logger.LogCritical(ex,
+                        "Notification message transport unrecoverable after {Count} consecutive failures; worker faulted.",
+                        decision.ConsecutiveFailures);
+                    throw;
+                }
+                logger.LogWarning(ex, "Notification transport reconnect attempt {Attempt}.", decision.ConsecutiveFailures);
+                await Task.Delay(ReconnectDelay, ct);
             }
         }
     }
@@ -42,3 +62,22 @@ public sealed class NotificationMessageWorker(IConfiguration configuration, Noti
         }
     }
 }
+
+/// <summary>
+/// Consecutive-failure budget for transport reconnects. A success resets the
+/// episode; only an uninterrupted failure streak reaches the terminal fault.
+/// </summary>
+public sealed class ReconnectBudget(int maxConsecutiveFailures)
+{
+    public int ConsecutiveFailures { get; private set; }
+
+    public void RecordSuccess() => ConsecutiveFailures = 0;
+
+    public ReconnectDecision RecordFailure()
+    {
+        ConsecutiveFailures++;
+        return new ReconnectDecision(ConsecutiveFailures, ConsecutiveFailures >= maxConsecutiveFailures);
+    }
+}
+
+public sealed record ReconnectDecision(int ConsecutiveFailures, bool IsTerminal);
