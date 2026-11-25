@@ -177,3 +177,16 @@ Forbidden:
   connect resets the episode, the third consecutive failure faults with
   LogCritical. The lifetime-counter defect is covered by
   `Notification.Tests/NotificationMessageWorkerTests`.
+
+## Review-loop tag/checksum boundary (2026-11-26)
+
+The release tag `member-c-w16-release` marks the audited baseline `073513d`
+(manifest/checksum set generated there). The independent C review then found and
+fixed the Notification reconnect lifetime-counter defect and scoped three
+evidence claims; those commits are **after** the tag at head `9ddcb7a`. The tag
+is intentionally left on the audited baseline rather than moved without
+regenerating the 76-file checksum set and re-running the full C rehearsal.
+Before merge, C must either (a) regenerate the manifest/checksum set at
+`9ddcb7a` and re-tag, or (b) keep `073513d` as the release artifact and treat
+`9ddcb7a` as a post-release patch. This document does not claim the post-tag
+commits are covered by the existing manifest.
