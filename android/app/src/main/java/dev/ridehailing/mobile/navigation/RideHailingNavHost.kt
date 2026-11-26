@@ -126,6 +126,7 @@ fun RideHailingNavHost(
         modifier = modifier
     ) {
         authNavGraph(
+            authRepository = container.authRepository,
             onLoginSuccess = { role ->
                 when (role) {
                     UserRole.RIDER -> navController.navigate(RiderGraph) {
