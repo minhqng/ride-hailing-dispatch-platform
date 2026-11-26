@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,6 +37,7 @@ import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 import dev.ridehailing.mobile.presentation.navigation.RiderTrip
 import dev.ridehailing.mobile.presentation.startup.StartupRecoveryPlan
 import dev.ridehailing.mobile.service.LocationForegroundService
+import kotlinx.coroutines.launch
 
 /**
  * Root navigation host in the application composition root (:app).
@@ -79,6 +81,21 @@ fun RideHailingNavHost(
     val context = LocalContext.current
     val container = remember(appContainer, context) {
         appContainer ?: (context.applicationContext as? RideHailingApp)?.container ?: DefaultAppContainer(context)
+    }
+
+    // FCM token lifecycle: registration is best effort and never gates
+    // navigation. The coordinator is owned by the process-retained container,
+    // so Activity recreation reuses its in-process duplicate-token guard. A
+    // cold start on an authenticated root registers once; login success
+    // registers explicitly below. Failures stay silent (the token is never
+    // logged) because FCM is a latency hint and canonical refetch is recovery.
+    val pushCoordinator = container.pushTokenCoordinator
+    val pushScope = rememberCoroutineScope()
+    val initialRoot = preparedPlan?.rootGraph() ?: startDestination
+    val startsAuthenticated = sessionState is SessionState.Authenticated ||
+        initialRoot == RiderGraph || initialRoot == DriverGraph
+    LaunchedEffect(pushCoordinator, startsAuthenticated) {
+        if (pushCoordinator != null && startsAuthenticated) pushCoordinator.register()
     }
 
     // F-01: the coordinator belongs to the process-retained AppContainer
@@ -128,6 +145,9 @@ fun RideHailingNavHost(
         authNavGraph(
             authRepository = container.authRepository,
             onLoginSuccess = { role ->
+                // Register from the composition scope; the navigation below
+                // never waits for the network result.
+                pushScope.launch { pushCoordinator?.register() }
                 when (role) {
                     UserRole.RIDER -> navController.navigate(RiderGraph) {
                         popUpTo(AuthGraph) { inclusive = true }
@@ -157,6 +177,9 @@ fun RideHailingNavHost(
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTripHistory)
             },
             onSessionEnded = {
+                // Best effort before leaving the authenticated graph; DELETE
+                // failure must not delay or block sign-out navigation.
+                pushScope.launch { pushCoordinator?.unregister() }
                 navController.navigate(AuthGraph) {
                     popUpTo(RiderGraph) { inclusive = true }
                 }
@@ -176,6 +199,8 @@ fun RideHailingNavHost(
                 )
             },
             onSessionEnded = {
+                // Same best-effort teardown as the Rider graph.
+                pushScope.launch { pushCoordinator?.unregister() }
                 navController.navigate(AuthGraph) {
                     popUpTo(DriverGraph) { inclusive = true }
                 }
