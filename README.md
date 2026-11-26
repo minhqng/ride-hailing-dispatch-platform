@@ -44,11 +44,12 @@ recovery IDs · no local authority        Payment(simulator) · Notification wor
   and an API Start guard that rejects unverified pickup with `412 PICKUP_VERIFICATION_REQUIRED`.
 - Progressive matching, reservation identity fencing and rescue/replacement
   backend proofs; server-authoritative current-offer/Reject/expiry wire with the
-  Android `RealDriverOfferRepository` (production identity/credential and UI
-  reject/expiry wiring remain open).
+  Android `RealDriverOfferRepository`, UI reject/expire actions and a bounded
+  abandoned-offer sweeper (production identity/credentials remain open).
 - Development-only identity demo: backend Identity login/session/logout and
   Android dev auth/credential wiring, enabled only in debug (not production).
-- FCM device-token registrar against the Notification installation contract;
+- FCM device-token registrar and idempotent push-token registration coordinator
+  against the Notification installation contract;
   the Firebase client/config is still required.
 - Login landscape IME fix: the submit action is an IME-aware bottom bar and
   remains reachable above the keyboard.
@@ -103,29 +104,48 @@ The Android app reaches the host via `10.0.2.2` on an emulator; physical devices
 use an explicitly configured LAN/tunnel endpoint. Base URLs come from build
 config/local properties, never hardcoded IPs.
 
+### Development identity demo (debug only)
+
+The Identity service exposes a demo login only when the host environment is
+`Development` and the demo flag/password are configured. It is not a production
+issuer; sessions are process-memory and restart-invalidated.
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+$env:Identity__DevelopmentDemo__Enabled = "true"
+$env:Identity__DevelopmentDemo__DemoPassword = "<local demo password>"
+dotnet run --project backend/src/Services/Identity/Identity.csproj --urls http://127.0.0.1:8081
+```
+
+Demo accounts are `rider-demo` (Rider) and `driver-demo` (Driver). Android debug
+builds can use the demo through `BuildConfig.IDENTITY_DEMO_PASSWORD` from an
+untracked local property. See `docs/identity-demo.md` for the contract, the
+Compose overlay and the release fail-closed behavior.
+
 ## Open gates (not claimed)
 
 - **Core Gate / M0 / M2 / M3 / production release**: a live authenticated
   two-device journey (Offer → Accept → Pickup PIN → Start → Complete) has not
   been executed.
-- **Production Driver Offer**: server-authoritative current-offer/Reject/expiry
-  wire and the Android `RealDriverOfferRepository` are implemented; production
-  identity/credentials and UI reject/expiry wiring remain.
 - **Production Identity/credentials**: the debug-only demo is not a production
   issuer; production accounts, refresh, MFA and credential provisioning remain
   external.
-- **Android FCM/deep-link client**: the device-token registrar exists; the
-  Firebase project/google-services configuration and deep-link routing remain.
+- **Android FCM/deep-link client**: the device-token registrar and
+  `PushTokenRegistrationCoordinator` exist; the Firebase project/
+  google-services configuration and deep-link routing remain.
 - **Full R8 runtime acceptance (issue #98)**: startup and the landscape-IME
   submit path are fixed; authenticated navigation, serialization/Retrofit/
   ViewModel, DataStore/session, notification/deeplink and live Offer/Trip paths
   remain unproven.
-- **Manual TalkBack** full walkthrough; the landscape-IME release confirmation
-  is pending the final connected run.
-- **Docker/Testcontainers** backend integration suites (Docker absent on the
-  verification workstation); B Matching 33/33 and D query 7/7 unit-level checks passed.
-- **W15 performance/Baseline Profile** and the final `v1.1.0` tag; v1.0.0 is
-  superseded by this release candidate.
+- **Manual TalkBack** full walkthrough; the release landscape-IME check now
+  passes 2/2.
+- **Integrated Docker/Testcontainers rerun** on the v1.1.0 tree; Docker is
+  absent on the verification workstation. B's baseline evidence includes a
+  10-project clean-clone Testcontainers run (2026-11-21); D query 7/7
+  unit-level checks passed.
+- **W15 performance/Baseline Profile**: Baseline Profile remains optional P1;
+  B baseline performance results exist. The final `v1.1.0` tag supersedes
+  v1.0.0.
 
 ## Documentation and evidence
 

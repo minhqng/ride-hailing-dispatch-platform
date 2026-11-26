@@ -3,7 +3,7 @@
 ## Baseline
 
 v1.1.0 builds on the `v1.0.0` release baseline `ba89548`. The integration branch
-adds seven commits before the evidence/docs commits:
+adds twelve delivery commits before the final docs commit:
 
 | Commit | Author | Scope |
 | --- | --- | --- |
@@ -14,6 +14,11 @@ adds seven commits before the evidence/docs commits:
 | `7c8735f` | vitquaybarking | Regenerated D repair manifest for the integrated note |
 | `662f095` | vitquaybarking | App composition wiring for identity, offer and token registration |
 | `7b065e4` | vitquaybarking | R8 keep rules and landscape-IME login fix |
+| `642a209` | vitquaybarking | v1.1.0 release/connected evidence package |
+| `b78e34b` | vitquaybarking | Restore the loading-state ellipsis expected by the connected test |
+| `949367e` | vitquaybarking | Push-token registration coordinator on the device-token registrar |
+| `6f5d35c` | vitquaybarking | Driver Offer reject/expire actions and explicit outcome UI |
+| `895e9b2` | vitquaybarking | Abandoned-offer expiry sweeper and shared `DriverOffer:TtlSeconds` |
 
 Original member branches and tags remain the source baselines; the integration
 commits above are the release line. The previous v1.0.0 evidence and review
@@ -30,12 +35,17 @@ notes remain valid for their baseline.
 - **Current offer wire**: `GET /driver-offers/current`, `POST /rides/{tripId}/reject`
   (`REJECTED`/`EXPIRED`), server TTL, expiry on Accept, and Android
   `RealDriverOfferRepository` implementing query, exact `DriverAcceptContext`,
-  reject and expiry. Production identity/credentials and UI reject/expiry wiring
-  remain open.
+  reject and expiry. The Driver Offer screen now exposes server-authoritative
+  Reject/Expire actions with explicit outcomes; the displayed countdown can only
+  request expiry and never decides it. A bounded sweeper concludes abandoned
+  `DRIVER_RESERVED` offers through the same durable release/rematch path, with a
+  shared `DriverOffer:TtlSeconds` (default 30, 1..300) enforced in Trip and
+  Driver. Production identity/credentials remain open.
 - **FCM token registrar**: `DeviceTokenRegistrar`/`HttpDeviceTokenRegistrar`
   against `PUT/DELETE notifications/installations/{installation}` with bounded
-  retry and no retry on 400/401/403/409. The Firebase client/config is not
-  present yet.
+  retry and no retry on 400/401/403/409. `PushTokenSource` and
+  `PushTokenRegistrationCoordinator` add idempotent register/refresh/unregister
+  semantics with a debug fake; the Firebase client/config is not present yet.
 - **Release fixes**:
   - R8 removed `DevelopmentIdentityDemo`/`HttpDeviceTokenRegistrar` while the
     app container still referenced them, causing a release startup
@@ -49,13 +59,13 @@ notes remain valid for their baseline.
 
 | Gate | Result |
 | --- | --- |
-| Android JVM | 783/783 (app 28, data 240, domain 62, presentation 453) |
-| Backend Release build | 0 errors |
+| Android JVM | 802/802 (app 28, data 246, domain 62, presentation 466) |
+| Backend Release build | 0 errors (17 existing warnings) |
 | Identity development demo | 10/10 |
-| Offer policy | 5/5 |
-| FCM registrar | 7/7 |
-| R8 release startup | PASS — COLD 1537 ms, PID alive, 0 FATAL |
-| Landscape IME (debug) | PASS — `Sign In` visible above IME |
+| Offer policy + expiry sweeper | 10/10 |
+| FCM registrar/coordinator | 13/13 |
+| R8 release startup | PASS - COLD 591/531/604 ms, PID alive, 0 FATAL |
+| Landscape IME (release) | PASS 2/2 - `Sign In` above IME (IME top 394) |
 | Presentation connected | v1.0.0 197/197; v1.1.0 re-run pending final confirmation |
 | App connected | v1.0.0 6/6; v1.1.0 re-run pending final confirmation |
 

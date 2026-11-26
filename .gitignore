@@ -1,11 +1,13 @@
 # Gradle / Android
 .gradle/
 build/
+.kotlin/
 local.properties
 *.apk
 *.aab
 *.ap_
 *.dex
+google-services.json
 
 # Android Studio local files (shared project files live in VCS; user-specific ones do not)
 .idea/
