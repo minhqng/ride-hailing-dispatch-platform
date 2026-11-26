@@ -1,5 +1,6 @@
 package dev.ridehailing.mobile.demo
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,30 +29,35 @@ import java.util.Locale
  * --es driverSessionEpoch 1
  * --es driverSessionId <session id>
  *
+ * This is a debug build only. A launch with both tokens stores the resulting
+ * session in app-private SharedPreferences. Later launches without those extras
+ * (including the launcher alias "TỚI Demo", see src/debug/AndroidManifest.xml)
+ * restore it, so the demo keeps working after USB and `adb reverse` are gone.
+ * Explicit extras override stored values; optional fields supplied without
+ * tokens (gateway, driverId, epoch, sessionId) update the stored session.
+ *
+ * Clear the stored session before launching the local demo:
+ * adb shell am start -n dev.ridehailing.mobile/.demo.ToiDemoActivity \
+ *     --ez clearSession true
+ * `clearSession` wins over other extras for that launch. Uninstalling the debug
+ * app also removes the store; there is intentionally no visible production
+ * control.
+ *
  * Routing defaults to the backend Gateway's `/routing` prefix, so the emulator
  * keeps 10.0.2.2 and a physical device launched with
  * `gateway=http://127.0.0.1:8080` routes through 127.0.0.1. Override explicitly:
  * --es routingBaseUrl http://127.0.0.1:8080/routing
  * --es routingMode gateway|local   (local targets direct Valhalla, no auth)
  *
- * Tokens are held only for this Activity process and are never logged.
+ * Tokens are never logged. The debug store keeps them as plain text inside the
+ * app's private sandbox (not encrypted), so treat the debug APK's data as
+ * sensitive and clear it when the demo tokens are no longer needed.
  */
 class ToiDemoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val screen = intent.getStringExtra("screen")
-        val gateway = intent.getStringExtra("gateway")
-            ?.takeIf { it.isNotBlank() }
-            ?: DEFAULT_GATEWAY
-        val riderToken = intent.getStringExtra("riderToken").orEmpty()
-        val driverToken = intent.getStringExtra("driverToken").orEmpty()
-        val driverId = intent.getStringExtra("driverId").orEmpty()
-        val sessionEpoch = intent.getLongExtra("driverSessionEpoch", -1L)
-            .takeIf { it >= 0L }
-            ?: intent.getStringExtra("driverSessionEpoch")?.toLongOrNull()
-            ?: 0L
-        val sessionId = intent.getStringExtra("driverSessionId").orEmpty()
         val routingBaseUrl = intent.getStringExtra("routingBaseUrl")
             ?.takeIf { it.isNotBlank() }
         val routingMode = when (
@@ -61,18 +67,19 @@ class ToiDemoActivity : ComponentActivity() {
                 ToiRoutingMode.LocalValhalla
             else -> ToiRoutingMode.Gateway
         }
-        val backendSession = if (riderToken.isNotBlank() && driverToken.isNotBlank()) {
-            ToiBackendSession(
-                gateway = gateway,
-                riderToken = riderToken,
-                driverToken = driverToken,
-                driverId = driverId,
-                driverSessionEpoch = sessionEpoch,
-                driverSessionId = sessionId,
-            )
-        } else {
-            null
+        val sessionStore = ToiDemoSessionStore(this)
+        val launch = resolveToiDemoLaunch(
+            persisted = sessionStore.load(),
+            overrides = intent.toiLaunchOverrides(),
+            defaultGateway = DEFAULT_GATEWAY,
+        )
+        if (launch.clearPersistedSession) {
+            sessionStore.clear()
         }
+        if (launch.persistSession) {
+            launch.session?.let(sessionStore::save)
+        }
+        val backendSession = launch.session
 
         setContent {
             val coroutineScope = rememberCoroutineScope()
@@ -92,6 +99,26 @@ class ToiDemoActivity : ComponentActivity() {
     private companion object {
         const val DEFAULT_GATEWAY = "http://10.0.2.2:8080"
     }
+}
+
+private fun Intent.toiLaunchOverrides(): ToiDemoLaunchOverrides = ToiDemoLaunchOverrides(
+    gateway = getStringExtra("gateway")?.takeIf { it.isNotBlank() },
+    riderToken = getStringExtra("riderToken"),
+    driverToken = getStringExtra("driverToken"),
+    driverId = getStringExtra("driverId"),
+    driverSessionEpoch = toiSessionEpochExtra(),
+    driverSessionId = getStringExtra("driverSessionId"),
+    clearSession = getBooleanExtra("clearSession", false) ||
+        getStringExtra("clearSession")?.trim().equals("true", ignoreCase = true),
+)
+
+/** Accepts both `--el`/`--ez` numeric extras and the historical string form. */
+private fun Intent.toiSessionEpochExtra(): Long? {
+    if (!hasExtra("driverSessionEpoch")) {
+        return null
+    }
+    return getLongExtra("driverSessionEpoch", -1L).takeIf { it >= 0L }
+        ?: getStringExtra("driverSessionEpoch")?.toLongOrNull()?.takeIf { it >= 0L }
 }
 
 @androidx.compose.runtime.Composable
