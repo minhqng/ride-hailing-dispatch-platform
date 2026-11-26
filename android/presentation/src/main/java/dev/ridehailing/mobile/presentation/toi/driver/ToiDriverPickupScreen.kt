@@ -265,7 +265,7 @@ fun ToiDriverPickupScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Thanh toán · ${state.paymentMethod}",
+                            text = "Thanh toán · ${state.driverPaymentLabel}",
                             style = MaterialTheme.typography.bodySmall,
                             color = ToiBrand.Muted
                         )

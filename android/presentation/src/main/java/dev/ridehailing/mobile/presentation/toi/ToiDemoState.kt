@@ -618,6 +618,7 @@ class ToiDemoState(
     private var pinChallengeId: String? = null
     private var completionRecordedTripId: String? = null
     private var dismissedOfferTripId: String? = null
+    private var offerSnapshotTripId: String? = null
     private var historyRequestInFlight = false
     private var earningsRequestInFlight = false
     private var receiptRequestInFlight = false
@@ -711,13 +712,29 @@ class ToiDemoState(
     val quoteEtaLabel: String?
         get() = quotePreview?.let(::toiQuoteEtaLabel)
 
-    /** Assigned pickup from the backend snapshot when one exists. */
+    /**
+     * Assigned pickup from the backend snapshot, mapped to a human place.
+     * Local demo labels remain the fallback only when no snapshot was loaded;
+     * unknown backend points never render raw coordinates.
+     */
     val driverPickupLabel: String
-        get() = backendTrip?.pickup?.let(::formatBackendPoint) ?: pickupLabel
+        get() = backendTrip?.pickup?.let {
+            ToiPlaceLabels.pickupLabel(it.latitude, it.longitude)
+        } ?: pickupLabel
 
-    /** Assigned dropoff from the backend snapshot when one exists. */
+    /** Assigned dropoff from the backend snapshot, mapped like the pickup. */
     val driverDropoffLabel: String
-        get() = backendTrip?.dropoff?.let(::formatBackendPoint) ?: dropoffLabel
+        get() = backendTrip?.dropoff?.let {
+            ToiPlaceLabels.dropoffLabel(it.latitude, it.longitude)
+        } ?: dropoffLabel
+
+    /** Authoritative service tier/payment from the offer snapshot. */
+    val driverServiceTitle: String
+        get() = backendTrip?.serviceTier?.let(::toiServiceTitleForTier)
+            ?: selectedService.title
+    val driverPaymentLabel: String
+        get() = backendTrip?.paymentMethod?.let(::toiPaymentLabelForMethod)
+            ?: paymentMethod
 
     /** Countdown for the current offer; 0 until a real offer is loaded. */
     fun backendOfferSecondsRemaining(): Int {
@@ -1029,6 +1046,7 @@ class ToiDemoState(
         receiptState = ToiReceiptState.Idle
         ratedTripId = null
         dismissedOfferTripId = null
+        offerSnapshotTripId = null
         backendStatus = "Đang tạo chuyến…"
         pickupPin = null
         pinExpiresAt = null
@@ -1534,6 +1552,7 @@ class ToiDemoState(
         earningsDaily = null
         backendRatingSummaryCount = 0
         dismissedOfferTripId = null
+        offerSnapshotTripId = null
         nearbyAdvisory = null
         nearbyRequestInFlight = false
         nearbySuppressed = false
@@ -1865,103 +1884,141 @@ class ToiDemoState(
     }
 
     /**
-     * DriverHome ticks both authoritative Driver surfaces: an assigned active
-     * ride wins over a new offer, then a CURRENT offer opens DriverOffer.
-     * Offers are only polled while the Driver is online.
+     * Applies only a real Driver assignment. A DRIVER_RESERVED/MATCHING active
+     * trip is pre-accept and must never mask the CURRENT offer, so it returns
+     * false and the caller keeps looking for an offer.
+     */
+    private fun applyDriverAssignmentIfAny(active: ToiBackendTrip): Boolean {
+        val mapped = mapBackendTripStage(active.state)
+        if (mapped !in DRIVER_ASSIGNED_STAGES) return false
+        backendTripId = active.tripId
+        applyBackendSnapshot(active)
+        backendOffer = null
+        when (mapped) {
+            ToiTripStage.DriverAssigned,
+            ToiTripStage.ArrivedPickup,
+            -> {
+                screen = ToiDemoScreen.DriverPickup
+                role = ToiRole.Driver
+            }
+            ToiTripStage.InTrip -> {
+                screen = ToiDemoScreen.DriverInTrip
+                role = ToiRole.Driver
+            }
+            else -> Unit
+        }
+        return true
+    }
+
+    /**
+     * DriverOfferDto carries no pickup/dropoff/fare, so hydrate the offer UI
+     * from the authoritative Driver snapshot. A failed fetch leaves the local
+     * demo labels/fare in place; the next poll retries for this offer.
+     */
+    private suspend fun hydrateOfferSnapshot(
+        client: ToiBackendClient,
+        offer: ToiBackendOffer,
+        generation: Int,
+    ) {
+        if (offerSnapshotTripId == offer.tripId && backendTrip?.tripId == offer.tripId) return
+        val snapshot = client.getDriverTrip(offer.tripId).getOrNull() ?: return
+        if (generation != backendGeneration) return
+        if (screen != ToiDemoScreen.DriverHome && screen != ToiDemoScreen.DriverOffer) return
+        backendTripId = snapshot.tripId
+        applyBackendSnapshot(snapshot)
+        offerSnapshotTripId = snapshot.tripId
+    }
+
+    /**
+     * DriverHome checks both authoritative surfaces. An assigned/in-progress
+     * active ride still wins, but a pre-accept DRIVER_RESERVED trip does not
+     * block a CURRENT offer: the offer always opens DriverOffer.
      */
     private suspend fun pollDriverHomeOnce(client: ToiBackendClient, generation: Int) {
         if (generation != backendGeneration || screen != ToiDemoScreen.DriverHome) return
 
         val activeResult = client.getDriverActiveRide()
+        val offerResult = if (driverOnline) client.getOffer() else null
         if (generation != backendGeneration || screen != ToiDemoScreen.DriverHome) return
+
         val active = activeResult.getOrNull()
+        val activeError = activeResult.exceptionOrNull()
+        if (active != null && applyDriverAssignmentIfAny(active)) {
+            ensureBackendPolling()
+            return
+        }
+
+        val offer = offerResult?.getOrNull()
+        val offerError = offerResult?.exceptionOrNull()
+        val currentOffer = offer?.takeIf {
+            !it.state.equals("EXPIRED", ignoreCase = true) &&
+                it.tripId != dismissedOfferTripId
+        }
+        if (currentOffer != null) {
+            // Prefer the dedicated Driver snapshot; fall back to the active
+            // reserved snapshot only when that fetch fails. Never keep a
+            // previous trip's labels/fare for a different offer.
+            if (backendTrip?.tripId != currentOffer.tripId) {
+                backendTrip = null
+                backendTripId = null
+            }
+            backendFare = null
+            hydrateOfferSnapshot(client, currentOffer, generation)
+            if (generation != backendGeneration || screen != ToiDemoScreen.DriverHome) return
+            if (offerSnapshotTripId != currentOffer.tripId && active != null) {
+                backendTripId = active.tripId
+                applyBackendSnapshot(active)
+            }
+            backendError = null
+            backendOffer = currentOffer
+            backendStatus = "Có chuyến mới"
+            screen = ToiDemoScreen.DriverOffer
+            role = ToiRole.Driver
+            return
+        }
+
         if (active != null) {
             backendTripId = active.tripId
             applyBackendSnapshot(active)
             backendOffer = null
-            when (mapBackendTripStage(active.state)) {
-                ToiTripStage.DriverAssigned,
-                ToiTripStage.ArrivedPickup,
-                -> {
-                    screen = ToiDemoScreen.DriverPickup
-                    role = ToiRole.Driver
-                }
-                ToiTripStage.InTrip -> {
-                    screen = ToiDemoScreen.DriverInTrip
-                    role = ToiRole.Driver
-                }
-                else -> Unit
-            }
-            ensureBackendPolling()
+        }
+        if (offer != null && offer.state.equals("EXPIRED", ignoreCase = true)) {
+            backendStatus = "Chuyến mời đã hết hạn"
             return
         }
-        val activeError = activeResult.exceptionOrNull()
-        if (activeError != null &&
+        if (offer == null && offerResult != null && offerError == null) {
+            dismissedOfferTripId = null
+            offerSnapshotTripId = null
+        }
+        if (!driverOnline) {
+            backendStatus = "Bạn đã ngoại tuyến"
+            return
+        }
+        if (offerError != null && active == null) {
+            markBackendPollFailure(offerError, "Không tải được chuyến mới")
+            return
+        }
+        if (activeError != null && active == null &&
             !(activeError is ToiBackendException && activeError.code == "ACTIVE_TRIP_NOT_FOUND")
         ) {
             markBackendPollFailure(activeError, "Mất kết nối — đang thử lại…")
             return
         }
-
-        if (!driverOnline) {
-            backendStatus = "Bạn đã ngoại tuyến"
-            return
-        }
-
-        val offerResult = client.getOffer()
-        if (generation != backendGeneration || screen != ToiDemoScreen.DriverHome) return
-        val offerError = offerResult.exceptionOrNull()
-        if (offerError != null) {
-            markBackendPollFailure(offerError, "Không tải được chuyến mới")
-            return
-        }
         backendError = null
-        val offer = offerResult.getOrNull()
-        if (offer == null) {
-            dismissedOfferTripId = null
-            backendOffer = null
+        backendOffer = null
+        if (active == null) {
             backendStatus = "Đang chờ chuyến mới…"
-            return
         }
-        if (offer.state.equals("EXPIRED", ignoreCase = true)) {
-            backendOffer = null
-            backendStatus = "Chuyến mời đã hết hạn"
-            return
-        }
-        if (offer.tripId == dismissedOfferTripId) {
-            backendStatus = "Đang chờ chuyến mới…"
-            return
-        }
-        backendOffer = offer
-        backendFare = null
-        backendStatus = "Có chuyến mới"
-        screen = ToiDemoScreen.DriverOffer
-        role = ToiRole.Driver
     }
 
     private suspend fun pollOfferOnce(client: ToiBackendClient, generation: Int) {
         // An assignment can arrive while the offer screen is open (accept on
-        // another driver surface). Active ride wins before offer rendering.
+        // another driver surface). Only a real assignment wins; the reserved
+        // trip backing this offer must not clear backendOffer.
         val active = client.getDriverActiveRide().getOrNull()
         if (generation != backendGeneration) return
         if (screen != ToiDemoScreen.DriverOffer) return
-        if (active != null) {
-            backendTripId = active.tripId
-            applyBackendSnapshot(active)
-            backendOffer = null
-            when (mapBackendTripStage(active.state)) {
-                ToiTripStage.DriverAssigned,
-                ToiTripStage.ArrivedPickup,
-                -> {
-                    screen = ToiDemoScreen.DriverPickup
-                    role = ToiRole.Driver
-                }
-                ToiTripStage.InTrip -> {
-                    screen = ToiDemoScreen.DriverInTrip
-                    role = ToiRole.Driver
-                }
-                else -> Unit
-            }
+        if (active != null && applyDriverAssignmentIfAny(active)) {
             ensureBackendPolling()
             return
         }
@@ -1976,8 +2033,18 @@ class ToiDemoState(
             return
         }
         backendError = null
+        if (offer != null && !offer.state.equals("EXPIRED", ignoreCase = true)) {
+            if (backendTrip?.tripId != offer.tripId) {
+                backendTrip = null
+                backendTripId = null
+            }
+            backendFare = null
+            hydrateOfferSnapshot(client, offer, generation)
+            if (generation != backendGeneration || screen != ToiDemoScreen.DriverOffer) return
+        } else if (offer == null) {
+            offerSnapshotTripId = null
+        }
         backendOffer = offer
-        if (offer != null) backendFare = null
         backendStatus = when {
             offer == null -> "Đang chờ chuyến mới…"
             offer.state == "EXPIRED" -> "Chuyến mời đã hết hạn"
@@ -2198,9 +2265,6 @@ class ToiDemoState(
         else -> "Không kết nối được backend."
     }
 
-    private fun formatBackendPoint(point: ToiBackendGeo): String =
-        String.format(Locale.US, "%.5f, %.5f", point.latitude, point.longitude)
-
     /** Demo service cards map to the commercial tier names accepted by /quotes. */
     private fun toiQuoteServiceTier(index: Int): String = when (index) {
         0 -> "MOTORBIKE"
@@ -2256,6 +2320,11 @@ class ToiDemoState(
         )
         val PIN_STATES = setOf("DRIVER_ACCEPTED", "READY_TO_START")
         val ARRIVABLE_STATES = setOf("DRIVER_ACCEPTED", "READY_TO_START")
+        val DRIVER_ASSIGNED_STAGES = setOf(
+            ToiTripStage.DriverAssigned,
+            ToiTripStage.ArrivedPickup,
+            ToiTripStage.InTrip,
+        )
         val TERMINAL_TRIP_STATES = setOf("COMPLETED", "CANCELLED", "MATCH_FAILED")
         const val HISTORY_ID_BASE = 10_000L
         const val MAX_EARNINGS_DAYS = 365

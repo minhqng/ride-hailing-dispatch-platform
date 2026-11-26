@@ -233,7 +233,7 @@ fun ToiDriverInTripScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${state.fareLabel} · ${state.paymentMethod}",
+                            text = "${state.fareLabel} · ${state.driverPaymentLabel}",
                             style = MaterialTheme.typography.bodySmall,
                             color = ToiBrand.Muted
                         )
