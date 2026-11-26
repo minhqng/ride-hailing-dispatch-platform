@@ -27,7 +27,7 @@ param(
     [int]$TokenMinutes = 60,
     [string]$WslDistro = 'CodexDocker',
     [string]$ProjectName = 'ride-hailing-mobile-integration',
-    [string]$GatewayBaseUrl = 'http://127.0.0.1:8080/',
+    [string]$GatewayBaseUrl = 'http://127.0.0.1:8090/',
     [string]$IdentityBaseUrl = 'http://127.0.0.1:8081/',
     [string]$AdbPath = '',
     [switch]$Reset,
@@ -338,11 +338,14 @@ function Get-ContainerEnv {
 
 function Invoke-Psql {
     param([string]$Database, [string]$Sql, [string]$Label)
-    $result = Invoke-Checked -FilePath $script:Docker `
+    # Windows docker.exe can drop `exec` stdout (exit 0, empty output).
+    # Run psql through WSL where the daemon actually lives.
+    $result = Invoke-Checked -FilePath 'wsl' `
         -ArgumentList @(
-            'exec', $script:PostgresId,
+            '-d', $script:WslDistro, '-u', 'root', '--',
+            'docker', 'exec', $script:PostgresId,
             'psql', '-U', 'postgres', '-d', $Database,
-            '-q', '-A', '-t', '-F', '|', '-c', $Sql
+            '-q', '-A', '-t', '-F', '@@@', '-c', $Sql
         ) -Label $Label
     if ([string]::IsNullOrWhiteSpace($result.Output)) { return @() }
     return @($result.Output -split "`r?`n" | ForEach-Object { $_.TrimEnd() } | Where-Object { $_ -ne '' })
@@ -356,7 +359,7 @@ WHERE driver_id = '$($script:DriverId)';
 "@
     $lines = @(Invoke-Psql -Database $script:DriverDb -Sql $sql -Label 'read driver row')
     if ($lines.Count -eq 0) { return $null }
-    $parts = @($lines[0] -split '\|', 7)
+    $parts = @($lines[0] -split '@@@', 7)
     if ($parts.Count -ne 7) {
         Fail "Unexpected driver row shape for '$($script:DriverId)': '$($lines[0])'."
     }
@@ -411,7 +414,7 @@ function Install-Apk {
 
 function Enable-AdbReverse {
     param([string]$Serial)
-    foreach ($port in @(8080, 8081)) {
+    foreach ($port in @(8090, 8081)) {
         $result = Invoke-Checked -FilePath $script:Adb `
             -ArgumentList @('-s', $Serial, 'reverse', "tcp:$port", "tcp:$port") `
             -Label "adb reverse $Serial $port" -AllowFailure
@@ -579,7 +582,7 @@ function Invoke-Bootstrap {
         Write-Host "  Offer TTL     : 300 s on trip and driver (temporary overlay outside the repo)"
         Write-Host "  Driver        : $DriverId (seed if absent; recover session when epoch=0; go online at 21.0245, 105.8490)"
         Write-Host "  Tokens        : Rider ('$RiderSubject') + Driver ('$DriverId'), $TokenMinutes min, never printed"
-        Write-Host "  ADB reverse   : tcp:8080 and tcp:8081 on both devices"
+        Write-Host "  ADB reverse   : tcp:8090 and tcp:8081 on both devices"
         if ($SkipBuild) {
             Write-Host "  APK           : reuse the existing app-debug.apk (-SkipBuild)"
         } else {
