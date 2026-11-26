@@ -112,3 +112,49 @@ plus a recorded/API Track B and state the limitation.
 - Test flight mode once: Valhalla down → demo must keep the fallback polyline;
   map tiles unavailable → map fallback must not crash.
 - Reset demo by force-stopping `dev.ridehailing.mobile`.
+
+## Backend audit addendum (deep pass)
+
+Confirmed service map: Gateway 8080, Identity 8081, Driver 8082, Trip 8083,
+Matching 8084, Payment 8085, Notification 8086 (opt-in). Gateway only proxies
+`/rides`, `/driver/**` and `/driver-offers/current` (`Gateway/MobileAuthorityRoutes.cs`);
+notifications are not proxied.
+
+Canonical Trip states: `Matching → DriverReserved → DriverAccepted →
+ReadyToStart → InProgress → Completed`, plus `Recovering`, `Cancelled`,
+`MatchFailed`. There is no `Arrived` state; arrival is location/UX only.
+
+Additional blockers found:
+
+1. **Identity is not in the integration overlay.** It must be started/overridden
+   manually; otherwise there is no demo login/token issue path.
+2. **Driver seed + session claims are required.** Without a `drivers` row and a
+   Driver JWT containing `driver-session-epoch`/`driver-session-id`, go-online,
+   accept, start and PIN return 403.
+3. **Offer TTL is 30 s.** With one driver it expires mid-demo and rematches to
+   failure. Set `DriverOffer__TtlSeconds=300` on Trip and Driver for the demo.
+4. **No deterministic seed/reset command.** Driver rows are inserted manually;
+   the demo must be rehearsed from a clean database.
+5. **The full E2E has never been run end to end** (Rider create → offer →
+   accept → PIN → start → complete). The last recorded full backend run was
+   1168/1177 with 9 Windows-only `/bin/sh` failures; a fresh v1.1.0 Docker run
+   was not executed in this audit.
+6. **Payment/receipt is simulated.** Payment is a broker worker with
+   AUTHORIZED/CAPTURED/VOIDED states; there is no rider receipt HTTP endpoint.
+7. **No backend source** for history list, rating, driver income, vehicle/tier,
+   payment method, promo/tip or nearby-driver map. Those TỚI screens remain
+   local demo data.
+8. **Valhalla was stopped at audit time** because the WSL distro/dockerd exited.
+   Restart the distro/dockerd and container before the demo; verify
+   `http://localhost:8002/status`. The repo compose now bind-mounts `./data`,
+   matching the build README.
+
+## Test status used for this audit
+
+- Android v2 routing slice: 6/6 JVM tests, `assembleDebug` pass.
+- Valhalla: tiles built, route 4.913 km / 341 s, matrix 2.082 km / 194 s.
+- Earlier integrated baseline: Android JVM 763/763, presentation connected
+  197/197, app connected 6/6.
+- Backend full suite: 1168/1177 on the latest recorded Docker run (9 Windows
+  `/bin/sh` failures); not rerun end-to-end in this audit.
+- iOS: scaffold only; no compile/sign/device install.

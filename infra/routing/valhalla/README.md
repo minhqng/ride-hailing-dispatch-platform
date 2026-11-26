@@ -44,7 +44,8 @@ docker compose up -d
 curl http://localhost:8002/status
 ```
 
-`compose.yaml` publishes `8002` and mounts the `valhalla-data` volume.
+`compose.yaml` publishes `8002` and bind-mounts `./data` (the same directory
+used by the build commands above).
 
 ## 4. API examples
 
