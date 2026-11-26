@@ -5,7 +5,8 @@ Status: evidence alignment for the integrated baseline recorded in
 
 - Integrated `main`: `ba89548` (code tree `bd01832`), tagged `v1.0.0`.
 - Scope: documentation and evidence annotations only. No code change, no
-  checksum or manifest regeneration, no tag move and no release action.
+  historical checksum/manifest regeneration, no tag move and no release action.
+  The current D repair manifest was regenerated for its appended note (see D).
 - This addendum does not change the evidence rules in
   `docs/03-verification-demo.md` §21; it records how the member evidence
   documents map to the integrated tree.
@@ -84,22 +85,22 @@ verdict and checkpoint figures, with an appended integrated note:
 ## Historical checksum/manifest impact
 
 The edits above intentionally annotate three files that were snapshotted by
-member manifests. Those manifests were not regenerated, so the following entries
-no longer match the annotated working tree:
+member manifests. The B and C historical manifests were not regenerated; their
+entries below no longer match the annotated working tree. The D repair manifest
+was regenerated and its validator passes with the current file:
 
 | Historical record | Entry | Recorded SHA-256 | Consequence |
 | --- | --- | --- | --- |
 | `evidence/member-b/w16-final/evidence-manifest.json` | `README.md` | `1a9df65adb5d52655eb51a8214686c85f2f88af641558a4c82d7dc1a3e63b9a5` | status edit only |
 | `evidence/member-c/final/checksums.sha256` | `evidence/member-c/final/review-checklist.md` | `92840580e8ac6fbdcc4c5cdce2767761fa578ff2544727e812400f3e097d26a1` | boundary row edit only |
-| `evidence/member-d/phase2-regression-repair/evidence-manifest.json` | `review-findings.md` | `16b0e9dd590aa54e5421a55e3e6b87203f1e18cafdeae4c5b44b5d93d3c7bf41` | appended note only |
 
 These records remain valid as snapshots of the pre-annotation artifacts. A
-consumer verifying byte hashes must treat the three annotated files as
-post-manifest edits and verify them against the commit that introduces this
-addendum. The D evidence validator currently reports only `SIZE` and `SHA256`
-for `review-findings.md`; no other D manifest entry changed. The C 76-file
-checksum set remains archival to `073513d`; B and D manifest regeneration is
-outside this task's scope.
+consumer verifying byte hashes must treat the two historical records (B README,
+C checklist) as post-manifest edits against their member baselines. The D repair
+manifest was regenerated after the annotation: the validator passes with 15
+files, and `review-findings.md` is recorded at its current hash. The C 76-file
+checksum set remains archival to `073513d`; the B historical manifest was not
+regenerated.
 
 `evidence/member-a/final/release-manifest.json` is unchanged: it still describes
 41 files at `9836288`. The new A clarification note is intentionally not in that
