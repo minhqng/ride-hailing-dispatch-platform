@@ -10,6 +10,7 @@ using Trip.Messaging;
 using Trip.Application;
 using Trip.Infrastructure.Execution;
 using Trip.Infrastructure.Persistence;
+using RideHailing.Messaging;
 using RideHailing.Security;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -67,6 +68,12 @@ else
 
 builder.Services.AddScoped<TripRepository>();
 
+// Shared server-owned offer window. Validated once at startup so Trip and
+// Driver cannot silently deploy different values (default 30 s, 1..300 s).
+var driverOfferPolicy = new DriverOfferPolicy(DriverOfferTtl.Resolve(builder.Configuration));
+builder.Services.AddSingleton(driverOfferPolicy);
+builder.Services.AddScoped<IDriverOfferAuthority, DriverOfferAuthority>();
+
 builder.Services.AddScoped<CommittedRideReader>();
 builder.Services.AddScoped<CreateRideHandler>();
 builder.Services.AddScoped<RecordDriverReservationHandler>();
@@ -114,6 +121,33 @@ if (cleanupOptions.Enabled)
     builder.Services.AddHostedService<TripCleanupExecutor>();
 }
 
+// Additive abandoned-offer sweeper. It starts only when Trip has its own
+// database and the authenticated Driver authority are both configured; an
+// explicit `DriverOfferSweeper:Enabled=true` without them is a deployment
+// error, never a silent no-op. Unset defaults to on when prerequisites exist.
+builder.Services.Configure<DriverOfferSweeperOptions>(
+    builder.Configuration.GetSection("DriverOfferSweeper"));
+var driverOfferSweeperSetting = builder.Configuration["DriverOfferSweeper:Enabled"];
+var driverOfferSweeperEnabled =
+    !bool.TryParse(driverOfferSweeperSetting, out var driverOfferSweeperFlag) || driverOfferSweeperFlag;
+var driverOfferAuthorityConfigured =
+    !string.IsNullOrWhiteSpace(builder.Configuration["DriverAuthority:BaseUrl"]) &&
+    !string.IsNullOrWhiteSpace(builder.Configuration["DriverAuthority:BearerToken"]);
+var driverOfferSweeperRegistered = false;
+if (driverOfferSweeperEnabled)
+{
+    if (!string.IsNullOrWhiteSpace(tripConnection) && driverOfferAuthorityConfigured)
+    {
+        builder.Services.AddHostedService<DriverOfferExpirySweeper>();
+        driverOfferSweeperRegistered = true;
+    }
+    else if (string.Equals(driverOfferSweeperSetting, "true", StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException(
+            "DriverOfferSweeper:Enabled requires ConnectionStrings:TripDatabase and DriverAuthority:BaseUrl/BearerToken.");
+    }
+}
+
 builder.Services.AddScoped<TripMessageHandler>();
 var messagingEnabled = builder.Configuration.GetValue<bool>("Messaging:Enabled");
 if (messagingEnabled)
@@ -136,6 +170,10 @@ if (replacementEnabled)
             "ReplacementTransport:Enabled requires ServiceIdentity:MatchingServiceSubject.");
 }
 var app = builder.Build();
+
+if (driverOfferSweeperEnabled && !driverOfferSweeperRegistered)
+    app.Logger.LogWarning(
+        "Driver offer expiry sweeper not started: ConnectionStrings:TripDatabase and DriverAuthority:BaseUrl/BearerToken are required.");
 
 // docs/05A §16 A-W12-02: counters are process-global and the three gauges read
 // Trip's own PostgreSQL schema, so bind them to the built host exactly once.

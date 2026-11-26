@@ -42,7 +42,7 @@ public static class DriverOfferEndpoints
     }
 
     private static async Task<IResult> CurrentAsync(HttpContext http, TripDbContext db,
-        DriverAuthorityClient driver, IConfiguration configuration, CancellationToken ct)
+        IDriverOfferAuthority driver, DriverOfferPolicy policy, CancellationToken ct)
     {
         var actor = RuntimeAuthentication.Subject(http.User);
         if (actor is null) return Error(http, 401, "UNAUTHENTICATED", RetryDirectives.ReauthOrUserAction);
@@ -64,7 +64,6 @@ public static class DriverOfferEndpoints
                 return Error(http, 503, "OFFER_EXPIRY_UNAVAILABLE", RetryDirectives.RetrySameCommand);
 
             var row = await db.Trips.AsNoTracking().SingleOrDefaultAsync(x => x.TripId == tripId, ct);
-            var policy = DriverOfferPolicy.FromConfiguration(configuration);
             var expiresAt = policy.ExpiresAt(reservedAt);
             var state = DriverOfferProjection.Evaluate(assignment.DriverId, assignment.Status,
                 assignment.TripId, assignment.ReservationId, assignment.MatchingRound, tripId, actor,
@@ -87,8 +86,8 @@ public static class DriverOfferEndpoints
     }
 
     private static async Task<IResult> RejectAsync(Guid tripId, RejectBody? body, HttpContext http,
-        TripDbContext db, DbContextOptions<TripDbContext> options, DriverAuthorityClient driver,
-        IConfiguration configuration, CancellationToken ct)
+        TripDbContext db, DbContextOptions<TripDbContext> options, IDriverOfferAuthority driver,
+        DriverOfferPolicy policy, CancellationToken ct)
     {
         var actor = RuntimeAuthentication.Subject(http.User);
         if (actor is null) return Error(http, 401, "UNAUTHENTICATED", RetryDirectives.ReauthOrUserAction);
@@ -120,99 +119,37 @@ public static class DriverOfferEndpoints
 
             if (assignment.ReservedAt is not { } reservedAt)
                 return Error(http, 503, "OFFER_EXPIRY_UNAVAILABLE", RetryDirectives.RetrySameCommand, tripId);
-            var expiry = DriverOfferPolicy.FromConfiguration(configuration);
-            var expiresAt = expiry.ExpiresAt(reservedAt);
-            var expired = expiry.IsExpired(now, expiresAt);
+            var expiresAt = policy.ExpiresAt(reservedAt);
+            var expired = policy.IsExpired(now, expiresAt);
             // The server decides expiry. A client may request EXPIRED only after
             // the server window ended; a REJECT that arrives after expiry is
             // recorded as an expiry, never as a fresh rejection.
             if (body.Reason == "EXPIRED" && !expired)
                 return Error(http, 409, "OFFER_NOT_EXPIRED", RetryDirectives.RefreshResource, tripId);
 
-            // Durable obligation before any remote effect. If the process dies
-            // after this commit, the cleanup executor still releases exactly
-            // this reservation.
-            await using (var obligationTx = await db.Database.BeginTransactionAsync(ct))
+            // Same conclusion path as the abandoned-offer sweeper: durable
+            // obligation, exact guarded Driver release, guarded Trip outcome.
+            var result = await DriverOfferConclusion.ExecuteAsync(db, options, driver, tripId, actor,
+                body.ReservationId, body.MatchingRound, body.ExpectedVersion, expired, now, ct);
+            return result.Outcome switch
             {
-                await db.Trips.FromSqlInterpolated(
-                    $"SELECT * FROM trips WHERE trip_id = {tripId} FOR UPDATE").LoadAsync(ct);
-                await TripCleanupStore.AddAsync(db, tripId, "ReleaseReservation",
-                    body.ReservationId.ToString("D"), actor, body.MatchingRound, now, ct);
-                await db.SaveChangesAsync(ct);
-                await obligationTx.CommitAsync(ct);
-            }
-
-            var effectiveReason = expired ? "expired" : "rejected";
-            var command = new DriverRuntimeCommand(body.ReservationId, tripId, actor,
-                body.ReservationId, body.MatchingRound, body.ExpectedVersion,
-                DriverOfferPolicy.CorrelationId(body.ReservationId), ReleaseReason: effectiveReason);
-            var release = await driver.ExecuteAsync("Release", command, ct);
-            if (release.Outcome == "UnknownOutcome" || release.Outcome == "DependencyUnavailable")
-                return Error(http, 503, "UNKNOWN_OUTCOME", RetryDirectives.ReconcileExisting, tripId);
-            if (release.Outcome != "Applied" && release.Outcome != "Replay")
-                return Error(http, 409, "STALE_OFFER", RetryDirectives.RefreshResource, tripId);
-
-            return await ConcludeAsync(tripId, actor, body.ReservationId, body.MatchingRound, expired, ct, options, http);
+                DriverOfferExecutionOutcome.Expired =>
+                    Results.Ok(new RejectReply("Expired", result.StatusVersion, DateTime.UtcNow)),
+                DriverOfferExecutionOutcome.Rejected =>
+                    Results.Ok(new RejectReply("Rejected", result.StatusVersion, DateTime.UtcNow)),
+                DriverOfferExecutionOutcome.AlreadyResolved =>
+                    Results.Ok(new RejectReply("AlreadyResolved", result.StatusVersion, DateTime.UtcNow)),
+                DriverOfferExecutionOutcome.ActiveTripNotFound =>
+                    Error(http, 404, "ACTIVE_TRIP_NOT_FOUND", RetryDirectives.DoNotRetry, tripId),
+                DriverOfferExecutionOutcome.StaleOffer =>
+                    Error(http, 409, "STALE_OFFER", RetryDirectives.RefreshResource, tripId),
+                _ => Error(http, 503, "UNKNOWN_OUTCOME", RetryDirectives.ReconcileExisting, tripId)
+            };
         }
         catch (Exception ex) when (!ct.IsCancellationRequested &&
             ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or Npgsql.NpgsqlException)
         {
             return Error(http, 503, "UNKNOWN_OUTCOME", RetryDirectives.ReconcileExisting, tripId);
-        }
-    }
-
-    private static async Task<IResult> ConcludeAsync(Guid tripId, string driverId, Guid reservationId,
-        int round, bool expired, CancellationToken ct, DbContextOptions<TripDbContext> options, HttpContext http)
-    {
-        var now = DateTime.UtcNow;
-        try
-        {
-            await using var db = new TripDbContext(options);
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-            var row = (await db.Trips.FromSqlInterpolated(
-                $"SELECT * FROM trips WHERE trip_id = {tripId} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
-            if (row is null) return Error(http, 404, "ACTIVE_TRIP_NOT_FOUND", RetryDirectives.DoNotRetry, tripId);
-
-            if (row.State == "MATCHING" && row.AssignedDriverId is null && row.ReservationId is null &&
-                row.MatchingRound >= round)
-            {
-                await tx.RollbackAsync(ct);
-                return Results.Ok(new RejectReply("AlreadyResolved", row.Version, now));
-            }
-            if (row.State != "DRIVER_RESERVED" ||
-                !string.Equals(row.AssignedDriverId, driverId, StringComparison.Ordinal) ||
-                row.ReservationId != reservationId || row.MatchingRound != round)
-            {
-                await tx.RollbackAsync(ct);
-                return Error(http, 409, "STALE_OFFER", RetryDirectives.RefreshResource, tripId);
-            }
-
-            var trip = TripMapper.ToDomain(row);
-            var cleanup = await db.CleanupIntents.FindAsync([tripId, "ReleaseReservation", reservationId.ToString("D")], ct);
-            if (cleanup is null || cleanup.DriverId != driverId || cleanup.MatchingRound != round)
-            {
-                await tx.RollbackAsync(ct);
-                return Error(http, 409, "STALE_OFFER", RetryDirectives.RefreshResource, tripId);
-            }
-            cleanup.ConfirmedAt ??= now;
-            PickupChallengeService.RevokeCurrent(db, trip, now);
-            if (trip.RescueCount == 0)
-            {
-                if (trip.ConcludePreAcceptanceRelease(driverId, reservationId, round, now))
-                    await TripWorkflow.StageOrdinaryRematchRequestAsync(db, trip, reservationId, now, ct);
-            }
-            else
-            {
-                trip.CancelAfterReplacementRelease(driverId, reservationId, round, now);
-                await TripWorkflow.StageMatchingCancellationRequestAsync(db, trip, now, ct);
-            }
-            await new TripRepository(db).SaveAsync(trip, ct);
-            await tx.CommitAsync(ct);
-            return Results.Ok(new RejectReply(expired ? "Expired" : "Rejected", trip.Version, now));
-        }
-        catch (TripConcurrencyConflictException)
-        {
-            return Error(http, 409, "STALE_OFFER", RetryDirectives.RefreshResource, tripId);
         }
     }
 

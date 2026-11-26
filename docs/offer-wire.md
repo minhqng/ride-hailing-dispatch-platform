@@ -150,14 +150,31 @@ answer `OFFER_NOT_EXPIRED`.
 
 ## Open decisions
 
-1. **Lazy expiry.** Expiry is enforced on query/reject/Accept, but no periodic
-   sweeper yet releases an abandoned reservation whose Driver never calls.
-   The durable cleanup obligation is only created by an explicit Reject/Expire
-   request or an existing workflow path. A worker/TTL sweeper is the next
-   minimal addition if unattended offers must self-release.
-2. **Single shared TTL.** Trip and Driver both read `DriverOffer:TtlSeconds`
-   (default 30). They must be deployed with the same value; a mismatch can
-   make Trip show `CURRENT` just before Driver refuses Accept.
+1. **Abandoned-offer sweeper.** Lazy expiry remains on query/reject/Accept.
+   Additively, Trip's `DriverOfferExpirySweeper` polls bounded batches of
+   `DRIVER_RESERVED` rows, reads Driver's exact authoritative assignment, and
+   concludes only when Driver is still `RESERVED` for the same
+   `(driverId, reservationId, round)` with an authoritative `reservedAt` at or
+   past the shared deadline. It then runs the same durable
+   `ReleaseReservation` obligation, guarded Driver release (`expired`), and
+   Trip pre-acceptance release/rematch (or `CANCELLED(RESCUE_NO_DRIVER)`) as an
+   explicit `EXPIRED` reject. It is idempotent through the obligation identity,
+   Driver's operation replay, and Trip's `AlreadyResolved` decision; failures
+   skip and retry the exact offer, never evict locally. The sweeper starts when
+   `ConnectionStrings:TripDatabase` and `DriverAuthority:BaseUrl/BearerToken`
+   are configured; `DriverOfferSweeper:Enabled=false` disables it, while an
+   explicit `true` without those prerequisites fails startup.
+   `DriverOfferSweeper:PollIntervalSeconds` (default 5) and `BatchSize`
+   (default 20) bound each cycle. The sweeper does not require a Driver session:
+   its authority is the exact reservation plus the server deadline, not a
+   mobile caller.
+2. **Single shared TTL.** Trip and Driver resolve the same
+   `DriverOffer:TtlSeconds` through `RideHailing.Messaging.DriverOfferTtl`
+   (default 30, inclusive 1..300). Both hosts validate it at startup; absent
+   keeps the default, while a malformed or out-of-range value fails deployment
+   instead of silently diverging. Trip's query/Reject and Driver's Accept read
+   the same resolved policy, so a deployment must still configure the identical
+   value on both services (for example via the same environment variable).
 3. **Correlation shape.** `offer:<reservationId>` is server-issued, stable per
    reservation generation and not an authority. If A/C require a UUID
    correlation or a Matching-issued lineage, replace this one function.

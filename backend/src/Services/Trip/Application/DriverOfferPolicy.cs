@@ -1,3 +1,5 @@
+using RideHailing.Messaging;
+
 namespace Trip.Application;
 
 /// <summary>
@@ -14,10 +16,7 @@ public sealed record DriverOfferPolicy(int TtlSeconds)
     public const int MaxTtlSeconds = 300;
 
     public static DriverOfferPolicy FromConfiguration(IConfiguration configuration) =>
-        int.TryParse(configuration["DriverOffer:TtlSeconds"], out var seconds) &&
-        seconds is >= 1 and <= MaxTtlSeconds
-            ? new(seconds)
-            : new(DefaultTtlSeconds);
+        new(DriverOfferTtl.Resolve(configuration));
 
     public DateTime ExpiresAt(DateTime reservedAtUtc) =>
         DateTime.SpecifyKind(reservedAtUtc, DateTimeKind.Utc).AddSeconds(TtlSeconds);
