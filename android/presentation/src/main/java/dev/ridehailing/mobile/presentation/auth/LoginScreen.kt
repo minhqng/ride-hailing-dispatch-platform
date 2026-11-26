@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.ridehailing.mobile.domain.auth.UserRole
+import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import dev.ridehailing.mobile.presentation.designsystem.components.ActionBar
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
@@ -196,31 +197,13 @@ private fun BrandHero() {
             .padding(horizontal = Spacing.screenHorizontal, vertical = 32.dp)
     ) {
         Column {
-            Surface(
-                shape = CircleShape,
-                color = Color.White.copy(alpha = 0.10f)
-            ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "R",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = BrandTealBright
-                    )
-                }
-            }
-            Text(
-                text = "Ride Hailing",
-                style = MaterialTheme.typography.headlineLarge,
-                color = Color.White,
-                modifier = Modifier
-                    .padding(top = Spacing.medium)
-                    .semantics { heading() }
+            ToiWordmark(
+                light = true,
+                markSize = 38.dp,
+                modifier = Modifier.semantics { heading() }
             )
             Text(
-                text = "Đặt xe nhanh, an toàn, minh bạch.",
+                text = "Tới nơi, đúng hẹn.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.78f),
                 modifier = Modifier.padding(top = Spacing.small)
