@@ -1,0 +1,137 @@
+{
+  "experiment": "E04-backlog-recovery",
+  "evidenceLevel": "real-service-and-real-database",
+  "consumerRole": "production Matching ordinary intake (B-owned)",
+  "arrivalRate": 50,
+  "outageSeconds": 10,
+  "publishSeconds": 20,
+  "published": {
+    "routed_so_far": 1000,
+    "published": 1000,
+    "routed": 1000,
+    "elapsed_seconds": 21.819167700014077
+  },
+  "backlogAtConsumerAttach": {
+    "messages": 578,
+    "ready": 574,
+    "unacked": 4,
+    "consumers": 1,
+    "redeliver_get": 0,
+    "publish": 6501
+  },
+  "routedAtConsumerAttach": 672,
+  "inputsAtConsumerAttach": {
+    "inputs": 78,
+    "rounds": 90,
+    "receipts": 102,
+    "cancellations": 0
+  },
+  "observedBacklog": 594,
+  "observedOutageSeconds": 13.638580200029537,
+  "drainSeconds": 14.832065899972804,
+  "counts": {
+    "inputs": 1000,
+    "rounds": 1000,
+    "receipts": 1000,
+    "cancellations": 0
+  },
+  "consumedDuringDrain": 922,
+  "serviceRatePerSecond": 62.16261485203424,
+  "effectiveLambdaDuringDrain": 22.114249101374437,
+  "approximation": {
+    "lambda": 50,
+    "outage": 10,
+    "BApprox": 500,
+    "observedB": 594,
+    "drainApproxSeconds": 48.838182185852204,
+    "drainApproxUsingEffectiveLambda": 14.832065899972806,
+    "observedDrainSeconds": 14.832065899972804
+  },
+  "duplicateBusinessEffects": 0,
+  "roundsMatchInputs": true,
+  "redeliverGetDelta": 0,
+  "queueAtEnd": {
+    "messages": 0,
+    "ready": 0,
+    "unacked": 0,
+    "consumers": 1,
+    "redeliver_get": 0,
+    "publish": 6861
+  },
+  "samples": [
+    {
+      "t": 0.516,
+      "ready": 392,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1000
+    },
+    {
+      "t": 1.302,
+      "ready": 392,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1000
+    },
+    {
+      "t": 2.071,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1000
+    },
+    {
+      "t": 2.834,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1000
+    },
+    {
+      "t": 3.583,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1000
+    },
+    {
+      "t": 4.341,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1000
+    },
+    {
+      "t": 5.138,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1000
+    },
+    {
+      "t": 5.909,
+      "ready": 27,
+      "unacked": 4,
+      "consumers": 1,
+      "inputs": 1000
+    },
+    {
+      "t": 6.651,
+      "ready": 0,
+      "unacked": 0,
+      "consumers": 1,
+      "inputs": 1000
+    }
+  ],
+  "metadata": {
+    "commit": "7a11c80c64c9c2ca8deedd739be46cbcedf87b69",
+    "image": "b-w13-matching:3f39fac",
+    "runtime": "python 3.15.2",
+    "os": "nt",
+    "processor_count": 12,
+    "postgres": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "rabbitmq": "4.3.6",
+    "redis": "Redis server v=8.10.2 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=7e3bb15252fca6f9"
+  },
+  "startedAtUtc": "2026-10-31T09:47:39.150281+00:00"
+}

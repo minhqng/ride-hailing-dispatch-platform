@@ -1,0 +1,24 @@
+  Determining projects to restore...
+  Restored /src/backend/src/Services/Trip/Trip.csproj (in 989 ms).
+  Restored /src/backend/tests/DriverMatching.Integration/DriverMatching.Integration.csproj (in 1.1 sec).
+  4 of 6 projects are up-to-date for restore.
+  Messaging -> /src/backend/src/BuildingBlocks/Messaging/bin/Release/net10.0/Messaging.dll
+  Security -> /src/backend/src/BuildingBlocks/Security/bin/Release/net10.0/Security.dll
+/src/backend/src/Services/Driver/Application/ReleaseDriverService.cs(85,58): warning CS8602: Dereference of a possibly null reference. [/src/backend/src/Services/Driver/Driver.csproj]
+  Driver -> /src/backend/src/Services/Driver/bin/Release/net10.0/Driver.dll
+  Matching -> /src/backend/src/Services/Matching/bin/Release/net10.0/Matching.dll
+  Trip -> /src/backend/src/Services/Trip/bin/Release/net10.0/Trip.dll
+  DriverMatching.Integration -> /src/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll
+Test run for /src/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:13.26]     DriverMatching.Integration.TelemetryFailureTests.Observer_faults_preserve_remote_commit_identity_and_matching_finalization(loseReply: True) [FAIL]
+  Failed DriverMatching.Integration.TelemetryFailureTests.Observer_faults_preserve_remote_commit_identity_and_matching_finalization(loseReply: True) [837 ms]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: Unresolved
+Actual:   DependencyUnavailable
+  Stack Trace:
+     at DriverMatching.Integration.TelemetryFailureTests.Observer_faults_preserve_remote_commit_identity_and_matching_finalization(Boolean loseReply) in /src/backend/tests/DriverMatching.Integration/TelemetryFailureTests.cs:line 48
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     1, Passed:   171, Skipped:     0, Total:   172, Duration: 1 m 18 s - DriverMatching.Integration.dll (net10.0)

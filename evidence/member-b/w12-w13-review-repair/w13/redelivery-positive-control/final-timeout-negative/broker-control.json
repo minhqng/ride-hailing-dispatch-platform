@@ -1,0 +1,255 @@
+{
+  "queue": "repair-redelivery-b0102090ce874fd2ae69a1bf12ff626f",
+  "evidenceLevel": "REAL_RABBITMQ",
+  "firstDelivery": {
+    "payload_bytes": 48,
+    "redelivered": false,
+    "exchange": "",
+    "routing_key": "repair-redelivery-b0102090ce874fd2ae69a1bf12ff626f",
+    "message_count": 0,
+    "properties": {
+      "delivery_mode": 2
+    },
+    "payload": "unique-requeued-44c1cdc1831a482ba50d1800f4ed9cc3",
+    "payload_encoding": "string"
+  },
+  "secondDelivery": {
+    "payload_bytes": 48,
+    "redelivered": true,
+    "exchange": "",
+    "routing_key": "repair-redelivery-b0102090ce874fd2ae69a1bf12ff626f",
+    "message_count": 0,
+    "properties": {
+      "delivery_mode": 2
+    },
+    "payload": "unique-requeued-44c1cdc1831a482ba50d1800f4ed9cc3",
+    "payload_encoding": "string"
+  },
+  "ordinaryNoRedelivery": true,
+  "baseline": {
+    "messages": 0,
+    "ready": 0,
+    "unacked": 0,
+    "consumers": 0,
+    "redeliver": 0,
+    "raw": {
+      "consumer_details": [],
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "consumer_capacity": 0,
+      "consumer_utilisation": 0,
+      "consumers": 0,
+      "deliveries": [],
+      "durable": true,
+      "effective_policy_definition": {},
+      "exclusive": false,
+      "exclusive_consumer_tag": null,
+      "garbage_collection": {
+        "fullsweep_after": 65535,
+        "max_heap_size": 0,
+        "min_bin_vheap_size": 46422,
+        "min_heap_size": 233,
+        "minor_gcs": 4
+      },
+      "head_message_timestamp": null,
+      "idle_since": "2026-10-31T12:22:06.427+00:00",
+      "incoming": [],
+      "internal": false,
+      "internal_owner": false,
+      "memory": 5056,
+      "message_bytes": 0,
+      "message_bytes_persistent": 0,
+      "message_bytes_ram": 0,
+      "message_bytes_ready": 0,
+      "message_bytes_unacknowledged": 0,
+      "message_stats": {
+        "ack": 0,
+        "ack_details": {
+          "rate": 0.0
+        },
+        "deliver": 0,
+        "deliver_details": {
+          "rate": 0.0
+        },
+        "deliver_get": 1,
+        "deliver_get_details": {
+          "rate": 0.0
+        },
+        "deliver_no_ack": 0,
+        "deliver_no_ack_details": {
+          "rate": 0.0
+        },
+        "get": 0,
+        "get_details": {
+          "rate": 0.0
+        },
+        "get_empty": 0,
+        "get_empty_details": {
+          "rate": 0.0
+        },
+        "get_no_ack": 1,
+        "get_no_ack_details": {
+          "rate": 0.0
+        },
+        "publish": 1,
+        "publish_details": {
+          "rate": 0.0
+        },
+        "redeliver": 0,
+        "redeliver_details": {
+          "rate": 0.0
+        }
+      },
+      "messages": 0,
+      "messages_details": {
+        "rate": 0.0
+      },
+      "messages_persistent": 0,
+      "messages_ram": 0,
+      "messages_ready": 0,
+      "messages_ready_details": {
+        "rate": 0.0
+      },
+      "messages_ready_ram": 0,
+      "messages_unacknowledged": 0,
+      "messages_unacknowledged_details": {
+        "rate": 0.0
+      },
+      "messages_unacknowledged_ram": 0,
+      "name": "repair-redelivery-b0102090ce874fd2ae69a1bf12ff626f",
+      "node": "rabbit@4a17acb76e74",
+      "operator_policy": null,
+      "policy": null,
+      "reductions": 9171,
+      "reductions_details": {
+        "rate": 0.0
+      },
+      "single_active_consumer_tag": null,
+      "state": "running",
+      "storage_version": 2,
+      "type": "classic",
+      "vhost": "/"
+    },
+    "sampledAtUtc": "2026-10-31T12:22:09.969751+00:00",
+    "pollLatencySeconds": 0.023960100021213293,
+    "publish": 1,
+    "settlingSeconds": 4.541518500074744
+  },
+  "end": {
+    "messages": 0,
+    "ready": 0,
+    "unacked": 0,
+    "consumers": 0,
+    "redeliver": 1,
+    "raw": {
+      "consumer_details": [],
+      "arguments": {
+        "x-queue-type": "classic"
+      },
+      "auto_delete": false,
+      "consumer_capacity": 0,
+      "consumer_utilisation": 0,
+      "consumers": 0,
+      "deliveries": [],
+      "durable": true,
+      "effective_policy_definition": {},
+      "exclusive": false,
+      "exclusive_consumer_tag": null,
+      "garbage_collection": {
+        "fullsweep_after": 65535,
+        "max_heap_size": 0,
+        "min_bin_vheap_size": 46422,
+        "min_heap_size": 233,
+        "minor_gcs": 0
+      },
+      "head_message_timestamp": null,
+      "idle_since": "2026-10-31T12:22:11.828+00:00",
+      "incoming": [],
+      "internal": false,
+      "internal_owner": false,
+      "memory": 5120,
+      "message_bytes": 0,
+      "message_bytes_persistent": 0,
+      "message_bytes_ram": 0,
+      "message_bytes_ready": 0,
+      "message_bytes_unacknowledged": 0,
+      "message_stats": {
+        "ack": 0,
+        "ack_details": {
+          "rate": 0.0
+        },
+        "deliver": 0,
+        "deliver_details": {
+          "rate": 0.0
+        },
+        "deliver_get": 3,
+        "deliver_get_details": {
+          "rate": 0.4
+        },
+        "deliver_no_ack": 0,
+        "deliver_no_ack_details": {
+          "rate": 0.0
+        },
+        "get": 1,
+        "get_details": {
+          "rate": 0.2
+        },
+        "get_empty": 0,
+        "get_empty_details": {
+          "rate": 0.0
+        },
+        "get_no_ack": 2,
+        "get_no_ack_details": {
+          "rate": 0.2
+        },
+        "publish": 2,
+        "publish_details": {
+          "rate": 0.2
+        },
+        "redeliver": 1,
+        "redeliver_details": {
+          "rate": 0.2
+        }
+      },
+      "messages": 0,
+      "messages_details": {
+        "rate": 0.0
+      },
+      "messages_persistent": 0,
+      "messages_ram": 0,
+      "messages_ready": 0,
+      "messages_ready_details": {
+        "rate": 0.0
+      },
+      "messages_ready_ram": 0,
+      "messages_unacknowledged": 0,
+      "messages_unacknowledged_details": {
+        "rate": 0.0
+      },
+      "messages_unacknowledged_ram": 0,
+      "name": "repair-redelivery-b0102090ce874fd2ae69a1bf12ff626f",
+      "node": "rabbit@4a17acb76e74",
+      "operator_policy": null,
+      "policy": null,
+      "reductions": 11836,
+      "reductions_details": {
+        "rate": 533.0
+      },
+      "single_active_consumer_tag": null,
+      "state": "running",
+      "storage_version": 2,
+      "type": "classic",
+      "vhost": "/"
+    },
+    "sampledAtUtc": "2026-10-31T12:22:15.063447+00:00",
+    "pollLatencySeconds": 0.02208210004027933,
+    "publish": 2,
+    "settlingSeconds": 5.074646699940786
+  },
+  "correctedCounterDelta": 1,
+  "legacyBrokenLookup": 0,
+  "status": "PASS",
+  "queueDeleted": true
+}

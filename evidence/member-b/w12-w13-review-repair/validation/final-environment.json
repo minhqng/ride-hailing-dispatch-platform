@@ -1,0 +1,17 @@
+{
+  "host": "Windows-11-10.0.26200-SP0",
+  "python": "3.15.2",
+  "docker": {
+    "version": "29.8.2",
+    "cpus": 12,
+    "memoryBytes": 7900811264
+  },
+  "sdkImage": "mcr.microsoft.com/dotnet/sdk:10.0.402",
+  "postgres": "18.6 (real container; SELECT version in consumer records)",
+  "rabbitmq": "4.3.6 (real container diagnostics in consumer records)",
+  "redis": "8.10.2 (real container --version in consumer/k6 records)",
+  "javaHomeIsPreexisting": true,
+  "javaVersion": "openjdk version \"21.0.12.1\" 2026-08-18 LTS\nOpenJDK Runtime Environment Corretto-21.0.12.9.1 (build 21.0.12.1+9-LTS)\nOpenJDK 64-Bit Server VM Corretto-21.0.12.9.1 (build 21.0.12.1+9-LTS, mixed mode, sharing)",
+  "gradle": "9.6.0 wrapper",
+  "clientTimezone": "Asia/Saigon"
+}

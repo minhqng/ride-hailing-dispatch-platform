@@ -1,0 +1,31 @@
+  Determining projects to restore...
+  Restored /src/backend/src/Services/Driver/Driver.csproj (in 366 ms).
+  Restored /src/backend/tests/Driver.Tests/Driver.Tests.csproj (in 671 ms).
+  3 of 5 projects are up-to-date for restore.
+  Security -> /src/backend/src/BuildingBlocks/Security/bin/Release/net10.0/Security.dll
+  Messaging -> /src/backend/src/BuildingBlocks/Messaging/bin/Release/net10.0/Messaging.dll
+  Matching -> /src/backend/src/Services/Matching/bin/Release/net10.0/Matching.dll
+/src/backend/src/Services/Driver/Application/ReserveDriverService.cs(57,50): warning CS8604: Possible null reference argument for parameter 'request' in 'Task<ReserveDriverOutcome> ReserveDriverService.ReserveCoreAsync(ReserveDriverRequest request, CancellationToken ct)'. [/src/backend/src/Services/Driver/Driver.csproj]
+/src/backend/src/Services/Driver/Application/QueryReservationOutcomeService.cs(56,48): warning CS8604: Possible null reference argument for parameter 'request' in 'Task<QueryReservationOutcome> QueryReservationOutcomeService.QueryCoreAsync(QueryReservationOutcomeRequest request, CancellationToken ct)'. [/src/backend/src/Services/Driver/Driver.csproj]
+/src/backend/src/Services/Driver/Application/ReleaseDriverService.cs(80,50): warning CS8604: Possible null reference argument for parameter 'request' in 'Task<ReleaseDriverOutcome> ReleaseDriverService.ReleaseCoreAsync(ReleaseDriverRequest request, CancellationToken ct)'. [/src/backend/src/Services/Driver/Driver.csproj]
+  Driver -> /src/backend/src/Services/Driver/bin/Release/net10.0/Driver.dll
+/src/backend/tests/Driver.Tests/DriverTripLifecycleTests.cs(821,9): warning xUnit2013: Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013) [/src/backend/tests/Driver.Tests/Driver.Tests.csproj]
+  Driver.Tests -> /src/backend/tests/Driver.Tests/bin/Release/net10.0/Driver.Tests.dll
+Test run for /src/backend/tests/Driver.Tests/bin/Release/net10.0/Driver.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:05.32]     Driver.Tests.DriverTelemetryTests.Throwing_metric_listener_cannot_change_committed_reserve_or_release [FAIL]
+  Failed Driver.Tests.DriverTelemetryTests.Throwing_metric_listener_cannot_change_committed_reserve_or_release [427 ms]
+  Error Message:
+   System.InvalidOperationException : synchronous-test-observer
+  Stack Trace:
+     at Driver.Tests.DriverTelemetryTests.<>c__DisplayClass3_0.<Throwing_metric_listener_cannot_change_committed_reserve_or_release>b__1(Instrument instrument, Int64 value, ReadOnlySpan`1 tags, Object state) in /src/backend/tests/Driver.Tests/DriverTelemetryTests.cs:line 41
+   at System.Diagnostics.Metrics.Instrument`1.RecordMeasurement(T measurement, ReadOnlySpan`1 tags)
+   at System.Diagnostics.Metrics.Instrument`1.RecordMeasurement(T measurement, KeyValuePair`2 tag)
+   at System.Diagnostics.Metrics.Counter`1.Add(T delta, KeyValuePair`2 tag)
+   at Driver.Application.DriverTelemetry.RecordReserve(ReserveObservation observation, Activity activity) in /src/backend/src/Services/Driver/Application/DriverTelemetry.cs:line 80
+   at Driver.Application.ReserveDriverService.ReserveAsync(ReserveDriverRequest request, CancellationToken ct) in /src/backend/src/Services/Driver/Application/ReserveDriverService.cs:line 74
+   at Driver.Tests.DriverTelemetryTests.Throwing_metric_listener_cannot_change_committed_reserve_or_release() in /src/backend/tests/Driver.Tests/DriverTelemetryTests.cs:line 44
+--- End of stack trace from previous location ---
+Results File: /src/backend/tests/Driver.Tests/TestResults/_3c8a6d7884d5_2026-10-31_10_53_49_net10.0.trx
+
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 443 ms - Driver.Tests.dll (net10.0)

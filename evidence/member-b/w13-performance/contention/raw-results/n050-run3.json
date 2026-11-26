@@ -1,0 +1,433 @@
+{
+  "experiment": "E01-contention-curve",
+  "level": 50,
+  "repetition": 3,
+  "seed": 0,
+  "driverId": "contention-050-3-ea0c72210217424988ace6e0b40faf7c",
+  "startedAtUtc": "2026-10-31T09:01:14.4018329+00:00",
+  "metadata": {
+    "commit": "f75174269ce759f487620d580532136df41df042",
+    "runtime": ".NET 10.0.13",
+    "os": "Ubuntu 24.04.5 LTS",
+    "processorCount": 12,
+    "availableMemoryBytes": 7900807168,
+    "postgresVersion": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13\u002B2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "testcontainers": "PostgreSql 18.6 (max_connections=300)",
+    "transport": "in-process application service over real PostgreSQL (no HTTP)"
+  },
+  "outcomes": [
+    {
+      "Ordinal": 0,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "99f98949-31bd-454d-9de7-76803c53f3bf",
+      "ReservationId": "164e8f9c-a7db-4720-bb4c-ddf07270c213",
+      "DurationMs": 77.8672
+    },
+    {
+      "Ordinal": 1,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "3dfc9a12-ee13-4eb9-8404-704f41dd68b4",
+      "ReservationId": "0e706409-a44c-46fe-931c-426560c381dd",
+      "DurationMs": 50.059
+    },
+    {
+      "Ordinal": 2,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "0f63da68-2372-4d19-9425-ee25dc1425e1",
+      "ReservationId": "5cd123fe-54dc-45e0-8557-d35379322cc6",
+      "DurationMs": 66.8836
+    },
+    {
+      "Ordinal": 3,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "7b74382f-3b7a-454d-84a3-5d1f7c77fb5a",
+      "ReservationId": "690df090-8ec7-40ed-9e4d-e927b69566db",
+      "DurationMs": 44.5821
+    },
+    {
+      "Ordinal": 4,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "447dc306-2150-44df-8781-4f4be0221543",
+      "ReservationId": "19694735-2e8f-4f7e-a9fb-b94041268e1f",
+      "DurationMs": 39.6137
+    },
+    {
+      "Ordinal": 5,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "157e582e-cb3e-44eb-98a3-f274c842cdb3",
+      "ReservationId": "7d0de2aa-a4d5-4ed9-a1e8-1731a7dfb8ea",
+      "DurationMs": 55.5324
+    },
+    {
+      "Ordinal": 6,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "e3cfb1a7-1c9a-4e0a-9688-37bcaf91175a",
+      "ReservationId": "ab0ecc14-5186-4fd1-a666-6f0ad0015ab6",
+      "DurationMs": 81.5462
+    },
+    {
+      "Ordinal": 7,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "2c8a69ad-d5e9-4c56-ac92-3a8e6360bab7",
+      "ReservationId": "1643fdc2-71d7-466b-9503-049a2a13dede",
+      "DurationMs": 86.8764
+    },
+    {
+      "Ordinal": 8,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "6e662323-0a2c-4cf3-bb33-6beef778cf38",
+      "ReservationId": "05437b7c-3572-4d93-a19e-b1d67256bb59",
+      "DurationMs": 65.6195
+    },
+    {
+      "Ordinal": 9,
+      "Result": "reserved",
+      "Reason": null,
+      "TripId": "8141cb66-1c55-4d72-8007-e0171710d266",
+      "ReservationId": "127b7bae-9130-4e55-963f-58092f6008da",
+      "DurationMs": 26.9104
+    },
+    {
+      "Ordinal": 10,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "c9b5b52e-0654-49b3-bde4-97f4fca509c5",
+      "ReservationId": "134e15a8-451b-4984-af5e-76850e5bae0b",
+      "DurationMs": 105.5026
+    },
+    {
+      "Ordinal": 11,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "148ea5d7-69cf-4a4d-833d-0f111b4a7e92",
+      "ReservationId": "f6f78ea2-e641-4895-827a-198ab9d332bf",
+      "DurationMs": 53.3015
+    },
+    {
+      "Ordinal": 12,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "cb14d129-be31-4776-a151-25b1fd1f90aa",
+      "ReservationId": "1330965c-769f-4c0e-8d36-f65d1b764a6a",
+      "DurationMs": 143.8927
+    },
+    {
+      "Ordinal": 13,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "e2b6fecc-fe7d-4670-88a2-b6d0aef41de7",
+      "ReservationId": "57233431-a0b1-4846-a54f-f6bcfcbd7409",
+      "DurationMs": 244.153
+    },
+    {
+      "Ordinal": 14,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "30fcbfa4-0cf7-461a-a0e7-cba2fe0bfe96",
+      "ReservationId": "a620342b-f98c-4cc4-be46-4c542df9156e",
+      "DurationMs": 122.0045
+    },
+    {
+      "Ordinal": 15,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "86fccee8-b09c-4f43-95d7-4d23d3ff2db1",
+      "ReservationId": "d7a5821e-5f9b-4ef4-a7d4-a87145646cf7",
+      "DurationMs": 116.0805
+    },
+    {
+      "Ordinal": 16,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "8c937b6f-0bfd-4172-a4b1-129d5bd16c58",
+      "ReservationId": "bfef4e64-0c74-4f19-8e5f-e26be6e0cce0",
+      "DurationMs": 176.4588
+    },
+    {
+      "Ordinal": 17,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "9438f350-70ee-4f31-a181-6c0767a254bb",
+      "ReservationId": "6eb36bb3-b77f-4b2c-88e4-acb5b20a8284",
+      "DurationMs": 193.6681
+    },
+    {
+      "Ordinal": 18,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "b942a14c-68cd-463e-8250-8fd3a8bf270d",
+      "ReservationId": "c2b3f287-f51f-49d8-ac31-e991f1183fb8",
+      "DurationMs": 285.9419
+    },
+    {
+      "Ordinal": 19,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "0ebf3fce-cbe2-462f-8e63-9d8bde408a3e",
+      "ReservationId": "a45e4e7e-6035-43a2-8be4-d2c26369e04e",
+      "DurationMs": 227.2392
+    },
+    {
+      "Ordinal": 20,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "fa0c5a92-82ff-457c-a7d1-dd70a04a12cf",
+      "ReservationId": "2676abb9-979a-4e94-947c-847ed771ef91",
+      "DurationMs": 198.4963
+    },
+    {
+      "Ordinal": 21,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "d76dfb32-b210-42bc-b6e8-c8cadf8908ca",
+      "ReservationId": "cb929707-67a9-4336-89c8-16745e890e0a",
+      "DurationMs": 90.8428
+    },
+    {
+      "Ordinal": 22,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "8e37c39b-e9cd-4b50-a0e9-4912c93a722f",
+      "ReservationId": "003c99ba-0996-4276-98b3-7d4ba8cd9a82",
+      "DurationMs": 170.9736
+    },
+    {
+      "Ordinal": 23,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "26428ea7-1cc2-4653-9eec-88e9baa8ce1b",
+      "ReservationId": "4430d0ce-aa1e-4ad0-8d05-c52ab31912bd",
+      "DurationMs": 237.8891
+    },
+    {
+      "Ordinal": 24,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "b89350b2-3f56-4dbe-8ce2-466d5edae3bd",
+      "ReservationId": "157bfa97-2919-4633-96e6-4553b876ff88",
+      "DurationMs": 126.6144
+    },
+    {
+      "Ordinal": 25,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "065c29cc-9046-46e9-82b0-f610e17effdf",
+      "ReservationId": "422af11c-8480-4df0-b75b-c0fbf8e14921",
+      "DurationMs": 275.5841
+    },
+    {
+      "Ordinal": 26,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "e0f552cc-767d-47f8-bc59-43f1bf99e509",
+      "ReservationId": "2a6cf466-2e72-4f79-804f-3cbc4837ae43",
+      "DurationMs": 159.6915
+    },
+    {
+      "Ordinal": 27,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "f5d3d64f-5e52-48f7-ba55-dcb26e0059b7",
+      "ReservationId": "22d1c844-871f-48ff-acf4-6dcbe05f0b9d",
+      "DurationMs": 99.1076
+    },
+    {
+      "Ordinal": 28,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "7e51ee42-0852-49cb-b000-f1ef3132658a",
+      "ReservationId": "1422994f-25ff-4534-9bba-e68c09a3f808",
+      "DurationMs": 148.3724
+    },
+    {
+      "Ordinal": 29,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "fbff54d5-7d87-42d1-b004-37cac9f7456a",
+      "ReservationId": "92ab0312-89ec-4bfd-90af-a99479f81fab",
+      "DurationMs": 269.5779
+    },
+    {
+      "Ordinal": 30,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "459cb27c-e49e-4c0d-8986-32d592080aad",
+      "ReservationId": "2d1bceca-25cb-4175-bef1-fa07c6d41c41",
+      "DurationMs": 264.5993
+    },
+    {
+      "Ordinal": 31,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "2b1c9877-3d2d-4f44-a676-a778f8c8590b",
+      "ReservationId": "e1bc8b6a-e726-4c94-ad17-7e9e5606918c",
+      "DurationMs": 259.728
+    },
+    {
+      "Ordinal": 32,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "1f226bd1-a042-4f04-b2d5-f19811d3d505",
+      "ReservationId": "2cc1f1b2-d443-4b73-a074-fffd6c1d05b7",
+      "DurationMs": 214.5416
+    },
+    {
+      "Ordinal": 33,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "739101a3-06dd-496c-924b-db18055ba8fe",
+      "ReservationId": "4a08db46-93a3-425d-ba6e-078ea1afc33b",
+      "DurationMs": 181.406
+    },
+    {
+      "Ordinal": 34,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "4227105f-a772-494d-86f4-20df221e4851",
+      "ReservationId": "2c4ac068-66a3-4a9b-8900-d23c6122073c",
+      "DurationMs": 131.6029
+    },
+    {
+      "Ordinal": 35,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "898d0bd7-4d47-4c2d-97dd-ff8db834ed37",
+      "ReservationId": "d8f45f1e-ef20-49f4-a50d-7242a5abfdfc",
+      "DurationMs": 208.9613
+    },
+    {
+      "Ordinal": 36,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "a03dc717-a3ab-4646-8167-620595b06c2d",
+      "ReservationId": "d9a4458b-b954-4ba7-99ba-bac17cc4a7b2",
+      "DurationMs": 186.9293
+    },
+    {
+      "Ordinal": 37,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "169520cd-2e8d-4b4e-9cc4-21f0272a6344",
+      "ReservationId": "c1bed82d-fd22-4003-bea3-85e3af0d0271",
+      "DurationMs": 279.8798
+    },
+    {
+      "Ordinal": 38,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "2791d75b-d8f7-44e5-a990-321f2936c782",
+      "ReservationId": "87cddab8-5071-4b25-b7ca-60f9bacbc062",
+      "DurationMs": 136.6254
+    },
+    {
+      "Ordinal": 39,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "db7ad552-873d-4b0d-bd65-a38678f97f7c",
+      "ReservationId": "2aa2152e-d675-4722-841a-327c41b52044",
+      "DurationMs": 294.6292
+    },
+    {
+      "Ordinal": 40,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "09e70efc-571d-47f4-bd75-78d237269d3f",
+      "ReservationId": "c6e3cae1-fa19-4ab7-84ca-de2c0d9a1668",
+      "DurationMs": 253.1337
+    },
+    {
+      "Ordinal": 41,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "feb1fdd0-9990-414a-8f94-5ff847e909fb",
+      "ReservationId": "1d3051ff-7bd9-4fe9-80b6-d06bd9ddfcc7",
+      "DurationMs": 247.65
+    },
+    {
+      "Ordinal": 42,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "c0ff2dd2-db89-4c00-b7a6-46a8e930a13f",
+      "ReservationId": "39073059-a891-48f3-b440-3bddc3802568",
+      "DurationMs": 153.4427
+    },
+    {
+      "Ordinal": 43,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "e88dde4f-f818-4a72-815a-184340ee2de7",
+      "ReservationId": "d0957c87-8e37-4905-8cf6-f4495ae86cee",
+      "DurationMs": 220.0147
+    },
+    {
+      "Ordinal": 44,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "4151593b-9603-4100-a764-41cc5ba706b9",
+      "ReservationId": "79c79db5-5a81-4a73-bc98-d9fe0357a98a",
+      "DurationMs": 231.4251
+    },
+    {
+      "Ordinal": 45,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "6e5fb305-eeff-43d6-8910-1acda6c652dd",
+      "ReservationId": "7454f0b8-c1fc-4903-88ad-979098fabfff",
+      "DurationMs": 164.3636
+    },
+    {
+      "Ordinal": 46,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "5963ba69-63e9-40db-89aa-b796bbdd4e70",
+      "ReservationId": "88cdf283-6eaf-4197-a887-eaad6dcca7e4",
+      "DurationMs": 290.3665
+    },
+    {
+      "Ordinal": 47,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "eb904ea4-812b-49c7-80cd-2ab92516f640",
+      "ReservationId": "be83d2b8-002c-474b-a82c-5661f2fdd16a",
+      "DurationMs": 204.4032
+    },
+    {
+      "Ordinal": 48,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "01ed6743-7b1d-4a33-a0e0-f534c8995cc5",
+      "ReservationId": "54321d00-19d1-400a-b3c5-b6383f0dcc3e",
+      "DurationMs": 111.1965
+    },
+    {
+      "Ordinal": 49,
+      "Result": "definitively-rejected",
+      "Reason": "different-reservation",
+      "TripId": "505ddcd1-1618-4404-a461-3b503dd1cd04",
+      "ReservationId": "54e00ea6-9b69-49e1-9af1-7e22ce6042bd",
+      "DurationMs": 83.6227
+    }
+  ],
+  "winnerReservationId": "127b7bae-9130-4e55-963f-58092f6008da",
+  "winnerCount": 1,
+  "conflictCount": 49,
+  "p50Ms": 159.6915,
+  "p95Ms": 285.9419,
+  "database": {
+    "driverStatus": "RESERVED",
+    "driverVersion": 1,
+    "currentReservationId": "127b7bae-9130-4e55-963f-58092f6008da",
+    "historyRows": 1,
+    "activeHistoryRows": 1
+  },
+  "invariantViolations": []
+}

@@ -1,0 +1,5 @@
+dataset_size,policy,runs,mean_success_rate,mean_attempts,mean_run_mean_distance_m,source
+50,nearest-only-uncapped,3,0.155,37.22,2194.3333333333335,rounded historical per-run comparison.csv; individual observations unavailable
+100,nearest-only-uncapped,3,0.3016666666666667,61.26,2087.0,rounded historical per-run comparison.csv; individual observations unavailable
+300,nearest-only-uncapped,3,0.8583333333333334,104.19,2042.6333333333332,rounded historical per-run comparison.csv; individual observations unavailable
+500,nearest-only-uncapped,3,1.0,94.61,1559.3666666666668,rounded historical per-run comparison.csv; individual observations unavailable

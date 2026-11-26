@@ -1,0 +1,54 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: /scripts/reserve-open-model.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 8s max duration (incl. graceful stop):
+              * reserve_open_model: 10.00 iterations/s for 3s (maxVUs: 50-200, gracefulStop: 5s)
+
+
+running (1.0s), 000/050 VUs, 10 complete and 0 interrupted iterations
+reserve_open_model   [  33% ] 000/050 VUs  1.0s/3s  10.00 iters/s
+
+running (2.0s), 000/050 VUs, 20 complete and 0 interrupted iterations
+reserve_open_model   [  66% ] 000/050 VUs  2.0s/3s  10.00 iters/s
+
+running (3.0s), 000/050 VUs, 30 complete and 0 interrupted iterations
+reserve_open_model   [ 100% ] 000/050 VUs  3.0s/3s  10.00 iters/s
+
+     ✓ http 200
+     ✓ reserved
+
+     business_conflicts.............: 0       0/s
+   ✓ checks.........................: 100.00% 60 out of 60
+     data_received..................: 11 kB   3.6 kB/s
+     data_sent......................: 21 kB   7.1 kB/s
+   ✓ dropped_iterations.............: 0       0/s
+     http_req_blocked...............: avg=431.08µs min=289.05µs med=406.96µs p(50)=406.96µs p(95)=516.4µs  p(99)=822.03µs max=945.5µs 
+     http_req_connecting............: avg=302.27µs min=200.8µs  med=288.45µs p(50)=288.45µs p(95)=382.56µs p(99)=395.18µs max=396.72µs
+   ✗ http_req_duration..............: avg=75.12ms  min=10.94ms  med=12.15ms  p(50)=12.15ms  p(95)=429.94ms p(99)=545.84ms max=574.74ms
+       { expected_response:true }...: avg=75.12ms  min=10.94ms  med=12.15ms  p(50)=12.15ms  p(95)=429.94ms p(99)=545.84ms max=574.74ms
+   ✓ http_req_failed................: 0.00%   0 out of 30
+     http_req_receiving.............: avg=550.7µs  min=106.54µs med=146.7µs  p(50)=146.7µs  p(95)=2.21ms   p(99)=2.26ms   max=2.27ms  
+     http_req_sending...............: avg=89.6µs   min=45.39µs  med=87.26µs  p(50)=87.26µs  p(95)=158.16µs p(99)=163.32µs max=164.43µs
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       p(50)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=74.48ms  min=10.73ms  med=11.93ms  p(50)=11.93ms  p(95)=427.67ms p(99)=543.61ms max=572.5ms 
+     http_reqs......................: 30      9.997871/s
+     iteration_duration.............: avg=76.01ms  min=11.69ms  med=13.11ms  p(50)=13.11ms  p(95)=430.77ms p(99)=546.99ms max=575.98ms
+     iterations.....................: 30      9.997871/s
+     reserved_success...............: 30      9.997871/s
+   ✓ unknown_responses..............: 0       0/s
+     validation_failures............: 0       0/s
+     vus............................: 0       min=0        max=0 
+     vus_max........................: 50      min=50       max=50
+
+
+running (3.0s), 000/050 VUs, 30 complete and 0 interrupted iterations
+reserve_open_model ✓ [ 100% ] 000/050 VUs  3s  10.00 iters/s
+time="2026-10-31T12:21:49Z" level=error msg="thresholds on metrics 'http_req_duration' have been crossed"
