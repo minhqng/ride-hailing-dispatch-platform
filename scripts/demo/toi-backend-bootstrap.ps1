@@ -25,6 +25,8 @@ param(
     [string]$RiderSubject = 'rider-demo',
     [ValidateRange(1, 10080)]
     [int]$TokenMinutes = 10080,
+    [ValidateRange(500, 50000)]
+    [int]$MatchingRadiusMeters = 20000,
     [string]$WslDistro = 'CodexDocker',
     [string]$ProjectName = 'ride-hailing-mobile-integration',
     [string]$GatewayBaseUrl = 'http://127.0.0.1:8090/',
@@ -676,6 +678,9 @@ services:
   driver:
     environment:
       DriverOffer__TtlSeconds: "300"
+  matching:
+    environment:
+      MATCHING_RADIUS_METERS: "$MatchingRadiusMeters"
 "@
     [IO.File]::WriteAllText($ttlPath, $ttlYaml, [Text.UTF8Encoding]::new($false))
 
