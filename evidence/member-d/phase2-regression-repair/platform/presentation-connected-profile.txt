@@ -1,0 +1,7 @@
+COMMAND: ./gradlew :presentation:connectedDebugAndroidTest --console=plain
+START: 2026-11-26T12:06:33+07:00
+SDK=36
+SIZE=Physical size: 1080x1920 
+DENSITY=Physical density: 420 
+FONTSCALE=1.0
+MODEL=sdk_gphone64_x86_64

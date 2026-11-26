@@ -1,0 +1,7 @@
+Starting: Intent { cmp=dev.ridehailing.mobile/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.ridehailing.mobile/.MainActivity
+TotalTime: 801
+WaitTime: 803
+Complete

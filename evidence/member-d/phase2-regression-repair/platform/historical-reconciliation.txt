@@ -1,0 +1,19 @@
+{
+  "counts": {
+    "manifestEntries": 372,
+    "originalWorktreeFilesIncludingManifest": 373,
+    "trackedFilesIncludingManifest": 320,
+    "ignoredReceipts": 53,
+    "lineEndingOnlyMismatches": 231,
+    "contentEditedDocuments": 10,
+    "preRestorationDifferences": 241
+  },
+  "countsMatchExpected": true,
+  "manifestPreserved": true,
+  "archiveHashesMatchHistoricalManifest": true,
+  "lineEndingTransformVerified": true,
+  "manifestSelfLineEndingOnly": true,
+  "restoredDocumentCount": 10,
+  "untrackedNotLogReceipts": [],
+  "output": "D:\\ride-hailing-d-phase2-regression-repair\\evidence\\member-d\\phase2-regression-repair\\historical-restoration-ledger.json"
+}

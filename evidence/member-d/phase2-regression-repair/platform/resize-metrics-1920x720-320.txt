@@ -1,0 +1,6 @@
+11-26 11:42:47.421  7251  7265 I RiderHomeResizeProof: resize-before activity=197235804 viewModel=79931383 widthDp=960
+11-26 11:42:48.321  7251  7265 I RiderHomeResizeProof: resize-recreate verified activity=125705420 viewModel=79931383 creations=3 gets=1 creates=0 cancels=0 marker=00000000-0000-0000-0000-0000000000b2 widthDp=960->840 target=1680x630 densityDpi=320
+11-26 11:42:49.975  7251  7265 I RiderHomeResizeProof: no-op-before activity=217233408 viewModel=136584983 widthDp=960
+11-26 11:42:55.004  7251  7265 I RiderHomeResizeProof: no-op-resize verified widthDp=960 size=1920x720
+11-26 11:42:56.904  7251  7265 I RiderHomeResizeProof: in-place-before activity=138445793 viewModel=189033422 widthDp=960
+11-26 11:42:57.294  7251  7265 I RiderHomeResizeProof: resize-in-place verified activity=138445793 viewModel=189033422 creations=1 gets=1 creates=0 cancels=0 marker=00000000-0000-0000-0000-0000000000b2 widthDp=960->840 target=1680x630 densityDpi=320

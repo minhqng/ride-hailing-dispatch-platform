@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="3" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-26T04:42:26" hostname="localhost">
+  <testsuite name="dev.ridehailing.mobile.presentation.rider.home.RiderHomeWindowResizeTest" tests="3" failures="0" errors="0" skipped="0" time="14.041" timestamp="2026-11-26T04:42:26" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="defaultResizeRecreatesActivityAndKeepsCanonicalRecoveryState" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeWindowResizeTest" time="4.576" />
+    <testcase name="ineffectiveNoOpResizeDoesNotChangeConfigurationWidth" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeWindowResizeTest" time="6.710" />
+    <testcase name="inPlaceResizeKeepsActivityViewModelAndCanonicalState" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeWindowResizeTest" time="2.755" />
+  </testsuite>
+</testsuites>

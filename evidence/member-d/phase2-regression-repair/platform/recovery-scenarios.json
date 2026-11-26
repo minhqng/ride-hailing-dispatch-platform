@@ -1,0 +1,41 @@
+{
+  "note": "Production navigation with fixture canonical repositories; real am force-stop; FGS must be absent; no authenticated backend. Location permission intentionally not granted (documented OS state) so recovery cannot auto-start capture.",
+  "scenarios": [
+    {
+      "scenario": "DRIVER_OFFER",
+      "fixtureAuthority": true,
+      "authenticatedBackend": false,
+      "absence": "TRANSPORT_CONFIRMED",
+      "result": "PASS",
+      "reason": null,
+      "evidence": "DRIVER_OFFER"
+    },
+    {
+      "scenario": "DRIVER_ACCEPTED",
+      "fixtureAuthority": true,
+      "authenticatedBackend": false,
+      "absence": "TRANSPORT_CONFIRMED",
+      "result": "PASS",
+      "reason": null,
+      "evidence": "DRIVER_ACCEPTED"
+    },
+    {
+      "scenario": "DRIVER_CHANGED_IDENTITY",
+      "fixtureAuthority": true,
+      "authenticatedBackend": false,
+      "absence": "TRANSPORT_CONFIRMED",
+      "result": "REJECTED_AS_EXPECTED",
+      "reason": "WRONG_TRIP_IDENTITY",
+      "evidence": "DRIVER_CHANGED_IDENTITY-negative"
+    },
+    {
+      "scenario": "DRIVER_REFETCH_SKIPPED",
+      "fixtureAuthority": true,
+      "authenticatedBackend": false,
+      "absence": "TRANSPORT_CONFIRMED",
+      "result": "REJECTED_AS_EXPECTED",
+      "reason": "CANONICAL_REFETCH_SKIPPED",
+      "evidence": "DRIVER_REFETCH_SKIPPED-negative"
+    }
+  ]
+}

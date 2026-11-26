@@ -1,0 +1,11 @@
+{
+  "command": "./gradlew :presentation:connectedDebugAndroidTest --console=plain",
+  "exitCode": 0,
+  "device": "D_PHASE2_REPAIR (AVD) - API36, 1080x1920 @420, swiftshader_indirect",
+  "duration": "6m50s",
+  "tests": 196,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "timestamp": "2026-11-26T05:13:19"
+}

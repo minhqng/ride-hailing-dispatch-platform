@@ -1,0 +1,6 @@
+test_wrong_trip (__main__.RecoveryOracleTest.test_wrong_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.001s
+
+OK

@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="6" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-26T04:46:48" hostname="localhost">
+  <testsuite name="dev.ridehailing.mobile.TrackingSessionFencingTest" tests="4" failures="0" errors="0" skipped="0" time="13.805" timestamp="2026-11-26T04:46:48" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="productionLogoutStopsForegroundServiceAndRejectsOldGrant" classname="dev.ridehailing.mobile.TrackingSessionFencingTest" time="3.823" />
+    <testcase name="principalReplacementStopsForegroundServiceAndRejectsOldGrant" classname="dev.ridehailing.mobile.TrackingSessionFencingTest" time="1.791" />
+    <testcase name="trueTabletSmallestWidthKeepsCriticalActionReachable" classname="dev.ridehailing.mobile.TrackingSessionFencingTest" time="3.893" />
+    <testcase name="explicitDisplayRotationKeepsTrackingAndCurrentResource" classname="dev.ridehailing.mobile.TrackingSessionFencingTest" time="4.298" />
+  </testsuite>
+  <testsuite name="dev.ridehailing.mobile.TrackingWindowResizeTest" tests="2" failures="0" errors="0" skipped="0" time="5.708" timestamp="2026-11-26T04:46:48" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="recreationAfterResizeKeepsSingleForegroundServiceStart" classname="dev.ridehailing.mobile.TrackingWindowResizeTest" time="2.923" />
+    <testcase name="realInPlaceResizeKeepsSingleForegroundServiceStart" classname="dev.ridehailing.mobile.TrackingWindowResizeTest" time="2.785" />
+  </testsuite>
+</testsuites>

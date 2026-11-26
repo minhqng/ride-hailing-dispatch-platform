@@ -1,0 +1,15 @@
+test_altered_file_fails (__main__.EvidenceValidatorTest.test_altered_file_fails) ... ok
+test_broken_local_link_fails (__main__.EvidenceValidatorTest.test_broken_local_link_fails) ... ok
+test_duplicate_manifest_path_fails (__main__.EvidenceValidatorTest.test_duplicate_manifest_path_fails) ... ok
+test_exact_bytes_pass (__main__.EvidenceValidatorTest.test_exact_bytes_pass) ... ok
+test_external_hash_drift_fails (__main__.EvidenceValidatorTest.test_external_hash_drift_fails) ... ok
+test_missing_external_is_not_skipped (__main__.EvidenceValidatorTest.test_missing_external_is_not_skipped) ... ok
+test_missing_file_fails (__main__.EvidenceValidatorTest.test_missing_file_fails) ... ok
+test_missing_repository_reference_fails (__main__.EvidenceValidatorTest.test_missing_repository_reference_fails) ... ok
+test_unlisted_receipt_fails (__main__.EvidenceValidatorTest.test_unlisted_receipt_fails) ... ok
+test_wrong_count_fails (__main__.EvidenceValidatorTest.test_wrong_count_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.153s
+
+OK

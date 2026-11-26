@@ -1,0 +1,40 @@
+11-26 12:08:26.693  3502  3518 I W14A11y : [trip-unknown] RESULT: CHECK_EXECUTED_AND_PASSED
+11-26 12:08:26.693  3502  3518 I W14A11y : [trip-unknown] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-unknown.txt
+11-26 12:08:28.259  3502  3518 I W14A11y : [trip-error] RESULT: CHECK_EXECUTED_AND_PASSED
+11-26 12:08:28.259  3502  3518 I W14A11y : [trip-error] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-error.txt
+11-26 12:08:29.960  3502  3518 I W14A11y : [trip-conflict] RESULT: CHECK_EXECUTED_AND_PASSED
+11-26 12:08:29.960  3502  3518 I W14A11y : [trip-conflict] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-conflict.txt
+11-26 12:08:31.675  3502  3518 I W14A11y : [trip-superseded] RESULT: CHECK_EXECUTED_AND_PASSED
+11-26 12:08:31.675  3502  3518 I W14A11y : [trip-superseded] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-superseded.txt
+11-26 12:08:33.407  3502  3518 I W14A11y : [trip-progress] RESULT: CHECK_EXECUTED_AND_PASSED
+11-26 12:08:33.408  3502  3518 I W14A11y : [trip-progress] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-progress.txt
+11-26 12:08:34.943  3502  3518 I W14A11y : [detail-placeholder] RESULT: CHECK_EXECUTED_AND_PASSED
+11-26 12:08:34.943  3502  3518 I W14A11y : [detail-placeholder] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-detail-placeholder.txt
+11-26 12:08:36.494  3502  3518 I W14A11y : [pickup-pin-entry] RESULT: CHECK_EXECUTED_AND_PASSED
+11-26 12:08:36.495  3502  3518 I W14A11y : [pickup-pin-entry] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/smoke/a11y-pickup-pin-entry.txt
+11-26 12:08:38.229  3502  3518 I W14A11y : [rider-booking-editing] RESULT: CHECK_EXECUTED_AND_PASSED
+11-26 12:08:38.229  3502  3518 I W14A11y : [rider-booking-editing] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/smoke/a11y-rider-booking-editing.txt
+11-26 12:08:40.084  3502  3518 I W14A11y : [driver-home-available] RESULT: CHECK_EXECUTED_AND_PASSED
+11-26 12:08:40.084  3502  3518 I W14A11y : [driver-home-available] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/smoke/a11y-driver-home-available.txt
+11-26 12:08:41.679  3502  3518 I W14A11y : [negative-control-24dp-unlabeled-clickable] RESULT: CHECK_EXECUTED_WITH_VIOLATIONS
+11-26 12:08:41.679  3502  3518 I W14A11y : VIOLATION_REPORT:
+11-26 12:08:41.679  3502  3518 I W14A11y : There were 2 accessibility results:
+11-26 12:08:41.679  3502  3518 I W14A11y : View with bounds: [0,0][63,63]: This item may not have a label readable by screen readers. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.SpeakableTextPresentCheck,
+11-26 12:08:41.679  3502  3518 I W14A11y : View with bounds: [0,0][63,63]: This item's size is 24dp x 24dp. Consider making this touch target 32dp wide and 32dp high or larger. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
+11-26 12:08:41.679  3502  3518 I W14A11y : [negative-control-24dp-unlabeled-clickable] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/negative-control/a11y-negative-control-24dp-unlabeled-clickable.txt
+11-26 12:12:47.631  3502  3518 I RiderHomeResizeProof: resize-before activity=27211509 viewModel=262014112 widthDp=411
+11-26 12:12:47.631  3502  3518 I RiderHomeResizeProof: resize-recreate target=840x1493 densityDpi=420 beforeWidthDp=411
+11-26 12:12:48.138  3502  3518 I RiderHomeResizeProof: resize-after activity=94357102 viewModel=262014112 widthDp=320
+11-26 12:12:48.176  3502  3518 I RiderHomeResizeProof: resize-recreate verified activity=94357102 viewModel=262014112 creations=3 gets=1 creates=0 cancels=0 marker=00000000-0000-0000-0000-0000000000b2 widthDp=411->320 target=840x1493 densityDpi=420
+11-26 12:12:48.716  3502  3518 I RiderHomeResizeProof: window size restored to physical
+11-26 12:12:49.031  3502  3518 I RiderHomeResizeProof: window size restored to physical
+11-26 12:12:49.911  3502  3518 I RiderHomeResizeProof: no-op-before activity=102292610 viewModel=174013107 widthDp=411
+11-26 12:12:54.951  3502  3518 I RiderHomeResizeProof: no-op-resize verified widthDp=411 size=1080x1920
+11-26 12:12:55.396  3502  3518 I RiderHomeResizeProof: window size restored to physical
+11-26 12:12:55.679  3502  3518 I RiderHomeResizeProof: window size restored to physical
+11-26 12:12:56.621  3502  3518 I RiderHomeResizeProof: in-place-before activity=254517967 viewModel=239833298 widthDp=411
+11-26 12:12:56.621  3502  3518 I RiderHomeResizeProof: resize-in-place target=840x1493 densityDpi=420 beforeWidthDp=411
+11-26 12:12:56.886  3502  3518 I RiderHomeResizeProof: in-place-after activity=254517967 viewModel=239833298 widthDp=320
+11-26 12:12:56.925  3502  3518 I RiderHomeResizeProof: resize-in-place verified activity=254517967 viewModel=239833298 creations=1 gets=1 creates=0 cancels=0 marker=00000000-0000-0000-0000-0000000000b2 widthDp=411->320 target=840x1493 densityDpi=420
+11-26 12:12:57.930  3502  3518 I RiderHomeResizeProof: window size restored to physical
+11-26 12:12:58.196  3502  3518 I RiderHomeResizeProof: window size restored to physical

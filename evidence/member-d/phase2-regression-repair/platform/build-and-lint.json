@@ -1,0 +1,40 @@
+{
+  "lint": {
+    "command": "./gradlew :app:lintDebug",
+    "exit": 0,
+    "result": "PASS",
+    "errors": 0,
+    "warnings": 34
+  },
+  "debugBuild": {
+    "command": "./gradlew :app:assembleDebug",
+    "exit": 0,
+    "result": "PASS"
+  },
+  "releaseBuild": {
+    "command": "./gradlew :app:assembleRelease with AGP injected disposable test signing",
+    "exit": 0,
+    "result": "PASS",
+    "apk": "android/app/build/outputs/apk/release/app-release.apk",
+    "apkSha256": "da3731be444fd73d7eff8ef90ed92d305bef907f2d0967c6381cb5f1c58da15b",
+    "apkBytes": 41759877,
+    "certificateDn": "CN=Member D Phase2 Regression Test, OU=Test Only, O=Local, C=VN",
+    "certificateSha256": "eedb308fe66d3cc3f20b71e99f08d89d3da2b4831a303bdc426753593bc01a08",
+    "r8": "optimization.enable=true; mapping.txt, configuration.txt, seeds.txt, usage.txt present"
+  },
+  "startupSmoke": {
+    "command": "adb shell am start -W -n dev.ridehailing.mobile/.MainActivity",
+    "launchState": "COLD",
+    "totalTimeMs": 801,
+    "processAlive": true,
+    "uiTexts": [
+      "Ride-Hailing Mobile",
+      "Auth Shell",
+      "Account Identifier",
+      "Sign In"
+    ],
+    "crashScanLines": 0,
+    "screenshot": "platform/release-startup.png",
+    "r8FullRuntime": "PARTIAL (startup Auth Shell only; authenticated Rider/Driver, DataStore/session, notifications, production FGS, offer/trip/UNKNOWN not exercised)"
+  }
+}

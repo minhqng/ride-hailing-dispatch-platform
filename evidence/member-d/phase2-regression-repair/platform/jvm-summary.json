@@ -1,0 +1,40 @@
+{
+  "command": "./gradlew :domain:test :data:test :presentation:test :app:test --rerun-tasks --no-build-cache",
+  "exitCode": 0,
+  "modules": {
+    "domain": {
+      "tests": 62,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 12
+    },
+    "data": {
+      "tests": 218,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 29
+    },
+    "presentation": {
+      "tests": 437,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 44
+    },
+    "app": {
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 3
+    }
+  },
+  "totals": {
+    "tests": 745,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

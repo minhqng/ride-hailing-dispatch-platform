@@ -1,0 +1,10 @@
+== baseline ==
+Physical size: 1080x1920
+Physical density: 420
+    init=1080x1920 420dpi mMinSizeOfResizeableTaskDp=220 cur=1080x1920 app=1080x1920 rng=1080x1080-1920x1920
+== legacy target 1080x2400 (old targetSize output on 1080x1920) ==
+Physical size: 1080x1920
+Override size: 1080x2400
+    init=1080x1920 420dpi mMinSizeOfResizeableTaskDp=220 base=1080x2400 420dpi cur=1080x2400 app=1080x2400 rng=1080x1080-2400x2400
+== restored ==
+Physical size: 1080x1920

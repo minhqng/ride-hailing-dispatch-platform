@@ -1,0 +1,209 @@
+{
+  "note": "Regression-repair evidence only. The historical Phase 2 manifest and the previous repair manifest are preserved unchanged and keep their own scope.",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "size": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "accept-liveness.md",
+      "size": 6536,
+      "sha256": "ca42b1ddda8c767cbca8a7bb29f81c6a19963dcf7c6d738f87fcb4d001202f11"
+    },
+    {
+      "path": "contrast-regression.md",
+      "size": 3381,
+      "sha256": "9d2d4356ea4efc27a53e7b4194905294f3527e41b0677000ec58e699c47dcb93"
+    },
+    {
+      "path": "evidence-and-validator.md",
+      "size": 3312,
+      "sha256": "9aab31afde2df1ce6f2734aee35bef460212164c881ba6ec9b3c29c1f9c8de5c"
+    },
+    {
+      "path": "historical-correction-addendum.md",
+      "size": 5355,
+      "sha256": "1a893f623a3da2cc04b2b11be0d3b5561cf377ffed02d7039c1e848b59794e8e"
+    },
+    {
+      "path": "historical-restoration-ledger.json",
+      "size": 251291,
+      "sha256": "3594b8f3f69ee8c131f35573f47dbbc85d76593c6127e5a35e835a4af67d9c02"
+    },
+    {
+      "path": "historical-restoration.md",
+      "size": 4083,
+      "sha256": "4239305acbd949abd66adebc58057a8ccb282608889440a459b41f61aca4eac5"
+    },
+    {
+      "path": "platform/a11y-focused-1080x1920-420/login-empty.xml",
+      "size": 661,
+      "sha256": "6d9e2183af8dd8a4c1e3eba05a999e07193eea1955065dba3921f8595b100072"
+    },
+    {
+      "path": "platform/a11y-focused-1080x1920-420/login-enabled.xml",
+      "size": 663,
+      "sha256": "b5de262230cf718514d0e06f1676dc1ddd2f1ffb263095941a73ae2e8e79165d"
+    },
+    {
+      "path": "platform/a11y-focused-1080x1920-420/login-recovering.xml",
+      "size": 666,
+      "sha256": "564cebbe6e2160319c1454640e154e8e338e5691ecaa68cd5e30fcbc9a4b4776"
+    },
+    {
+      "path": "platform/a11y-focused-1080x1920-420/trip-unverified.xml",
+      "size": 665,
+      "sha256": "372e4d44e18940f36bdd35d7acb7cac6c9ab17ea9e0da20349e5d6ad655238e8"
+    },
+    {
+      "path": "platform/a11y-focused-1080x1920-420/trip-verified.xml",
+      "size": 663,
+      "sha256": "aa29d6ce3c05acf0cd8c62b2604b7b10d19c05508988d3c53520aecfe7c734f9"
+    },
+    {
+      "path": "platform/app-connected-6of6.xml",
+      "size": 1675,
+      "sha256": "5d75e029234ce862417f783557c07f2337322812ecc48afd11bd22e5676b8176"
+    },
+    {
+      "path": "platform/app-connected-final.xml",
+      "size": 1675,
+      "sha256": "0087980aba02f0da28efe6d5d28397fe3d05933cfed7598251fb63c5e2ebbfbb"
+    },
+    {
+      "path": "platform/build-and-lint.json",
+      "size": 1435,
+      "sha256": "1916a13316b25a96fae97a317f45917e5777c79816069b578f936de5b1e21cdd"
+    },
+    {
+      "path": "platform/evidence-validator-tests.txt",
+      "size": 1100,
+      "sha256": "6d8ae5674109c2cf5158b448e6dc1669d4e5d6c2b3d6aedbd1bd9a371ccb2fb6"
+    },
+    {
+      "path": "platform/historical-reconciliation.txt",
+      "size": 687,
+      "sha256": "e25b509fc120e1a01afeb7a04e4aa62beb839dd30c137d0ab09789def2b82bc3"
+    },
+    {
+      "path": "platform/jvm-summary.json",
+      "size": 763,
+      "sha256": "3f8fec22aa0fa87ab8236f522fad5c4d9faec551b89314be241fc06e82726778"
+    },
+    {
+      "path": "platform/lint-results-debug.txt",
+      "size": 15188,
+      "sha256": "96ff05cccc56cb9a8085d7c47220ad964f49fc271d9580455565c666cce0ce2a"
+    },
+    {
+      "path": "platform/presentation-connected-full.xml",
+      "size": 41737,
+      "sha256": "c6c2de265d98a32c720cca9cdcdcc99adc3f6d41b4370b7854129d6b0a137604"
+    },
+    {
+      "path": "platform/presentation-connected-metrics.txt",
+      "size": 5683,
+      "sha256": "0f5e30b2c642bddc0355f6a72460ec0c88a811b25da9c4f510cde6ffd40be31e"
+    },
+    {
+      "path": "platform/presentation-connected-profile.txt",
+      "size": 219,
+      "sha256": "25472d4082df23e39a5eb8152ac9f1649571ff2a481a31386f8698c7bf551415"
+    },
+    {
+      "path": "platform/presentation-connected-summary.json",
+      "size": 319,
+      "sha256": "77f524aa5a68484e25224d011f30e2348ec312d6e63af242919f80f221bfa9e4"
+    },
+    {
+      "path": "platform/recovery-oracle.txt",
+      "size": 174,
+      "sha256": "4a80fa677972dbf197c483721ea7c0c9cb4a93447de940a599ad054e57b16e30"
+    },
+    {
+      "path": "platform/recovery-scenarios.json",
+      "size": 1386,
+      "sha256": "cd9f899a448e4d6c436f793a2f4e44be5ddf6a0ab22ff242e6e88637ff554bf0"
+    },
+    {
+      "path": "platform/release-apksigner.txt",
+      "size": 341,
+      "sha256": "58f557e0379e549421d4d35b2525eb1ae011b412d1ea4b1bf24ca3994037d583"
+    },
+    {
+      "path": "platform/release-crash-scan.txt",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "platform/release-startup-ui-check.txt",
+      "size": 106,
+      "sha256": "dbeaf0de18dbc7826568f11c94fa8b7d89a45777e21449d754ecbb1b74dc8ba1"
+    },
+    {
+      "path": "platform/release-startup.png",
+      "size": 65165,
+      "sha256": "1fa883a4c8d403fcd589a75922f3b70bdb58bd28e68cbf7bd2eef6b3d398a6bb"
+    },
+    {
+      "path": "platform/release-startup.txt",
+      "size": 183,
+      "sha256": "04dd55b2c5e7061bfb92a775c0a2c24b05d3ad91e625595a398da879956523a7"
+    },
+    {
+      "path": "platform/resize-1080x1920-420.xml",
+      "size": 1024,
+      "sha256": "84064c5695a043d352d8c301c976034980fc51f3acc8e1c20e29a6c205846024"
+    },
+    {
+      "path": "platform/resize-1920x720-320.xml",
+      "size": 1024,
+      "sha256": "7c37f9cc478fdee574ecfb74c46b4234133e4f1065eaef01c0d04e4197279467"
+    },
+    {
+      "path": "platform/resize-metrics-1080x1920-420.txt",
+      "size": 250,
+      "sha256": "bbdef85497ea877b985bfa51eb23775950d252ae06431fe45776532d44c22924"
+    },
+    {
+      "path": "platform/resize-metrics-1920x720-320.txt",
+      "size": 962,
+      "sha256": "174937f791ddd27d9e9f3778cb884690054d47ddf6601aabff3aecdd00ba2ad5"
+    },
+    {
+      "path": "platform/resize-root-cause-observation.txt",
+      "size": 464,
+      "sha256": "e2c55f94849e70c6918e32d4d2c74f42a04cc6b474f0aa8494e904c388f93300"
+    },
+    {
+      "path": "platform/wrapper-contracts.txt",
+      "size": 1472,
+      "sha256": "face6efcde88ecaca620044845ccc48084c90642d94d47dc202b9e55be09b7c3"
+    },
+    {
+      "path": "regression-closure.md",
+      "size": 5425,
+      "sha256": "7154da155911173f4cee8fe7da8a2ce53d6921f581e0c54f5a0a14ed7c156914"
+    },
+    {
+      "path": "resize-regression.md",
+      "size": 3930,
+      "sha256": "a831f259ef9296bbc1eeaa892020a0db5aa5c745629e4990fc24a21fcdf5f660"
+    }
+  ],
+  "fileCount": 38,
+  "external": [],
+  "repositoryReferences": [
+    "../../../android/scripts/reconcile-member-d-historical-evidence.py",
+    "../../../android/scripts/validate-member-d-evidence.py",
+    "../../../android/scripts/test/test-member-d-evidence-validator.py",
+    "../../../android/scripts/driver-recovery-navigation-proof.py",
+    "../../../android/scripts/test/test-driver-recovery-oracle.py",
+    "../../../android/scripts/w09-process-kill-proof.ps1",
+    "../w12-w13-acceptance-closure/evidence-manifest.json",
+    "../w12-w13-acceptance-closure/validation/validation-summary.json",
+    "../phase2-review-repair/historical-phase2-original-bytes.zip",
+    "../phase2-review-repair/evidence-manifest.json"
+  ]
+}
