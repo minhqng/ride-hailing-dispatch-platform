@@ -21,7 +21,7 @@ import org.junit.Test
  * receipt, history and earnings. No socket is opened and no token is printed.
  */
 class ToiParityApisTest {
-    private val pickup = GeoPoint(latitude = 21.0287, longitude = 105.8524)
+    private val pickup = GeoPoint(latitude = 21.0285, longitude = 105.8538)
     private val dropoff = GeoPoint(latitude = 21.0313, longitude = 105.8128)
 
     @Test
@@ -104,7 +104,7 @@ class ToiParityApisTest {
             }
             assertEquals("GET", snapshotRequest.method)
             assertEquals("Bearer driver-jwt", snapshotRequest.headers["Authorization"])
-            assertFalse(state.driverPickupLabel.contains("21.0287"))
+            assertFalse(state.driverPickupLabel.contains("21.0285"))
         }
 
     @Test
@@ -387,7 +387,7 @@ class ToiParityApisTest {
           "tripId": "$TRIP_ID",
           "state": "$state",
           "statusVersion": 5,
-          "pickup": { "latitude": 21.0287, "longitude": 105.8524 },
+          "pickup": { "latitude": 21.0285, "longitude": 105.8538 },
           "dropoff": { "latitude": 21.0313, "longitude": 105.8128 },
           "fare": { "amountMinor": 64000, "currency": "VND", "priceVersion": "p0-v1-large-car" },
           "matchingRound": 1,
@@ -499,7 +499,7 @@ class ToiParityApisTest {
               "state": "COMPLETED",
               "serviceTier": "LARGE_CAR",
               "paymentMethod": "WALLET",
-              "pickup": { "latitude": 21.0287, "longitude": 105.8524 },
+              "pickup": { "latitude": 21.0285, "longitude": 105.8538 },
               "dropoff": { "latitude": 21.0313, "longitude": 105.8128 },
               "distanceKm": 4.3,
               "fare": {
@@ -534,7 +534,7 @@ class ToiParityApisTest {
                   "statusVersion": 9,
                   "serviceTier": "LARGE_CAR",
                   "paymentMethod": "WALLET",
-                  "pickup": { "latitude": 21.0287, "longitude": 105.8524 },
+                  "pickup": { "latitude": 21.0285, "longitude": 105.8538 },
                   "dropoff": { "latitude": 21.0313, "longitude": 105.8128 },
                   "fare": { "amountMinor": 64000, "currency": "VND", "priceVersion": "p0-v1-large-car" },
                   "createdAt": "2026-11-27T09:00:00Z",

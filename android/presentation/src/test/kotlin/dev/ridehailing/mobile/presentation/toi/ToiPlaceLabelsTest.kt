@@ -11,8 +11,13 @@ class ToiPlaceLabelsTest {
     fun `known pickup resolves to the Hoan Kiem label`() {
         assertEquals(
             "Hồ Hoàn Kiếm, Quận Hoàn Kiếm",
-            ToiPlaceLabels.pickupLabel(21.0287, 105.8524),
+            ToiPlaceLabels.pickupLabel(21.0285, 105.8538),
         )
+    }
+
+    @Test
+    fun `old in-water pickup is no longer a known demo place`() {
+        assertNull(ToiPlaceLabels.labelFor(21.0287, 105.8524))
     }
 
     @Test
@@ -45,6 +50,6 @@ class ToiPlaceLabelsTest {
 
     @Test
     fun `point outside tolerance does not match a known place`() {
-        assertNull(ToiPlaceLabels.labelFor(21.0287 + 0.01, 105.8524))
+        assertNull(ToiPlaceLabels.labelFor(21.0285 + 0.01, 105.8538))
     }
 }
