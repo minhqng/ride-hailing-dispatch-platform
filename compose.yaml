@@ -157,28 +157,6 @@ services:
         ASSEMBLY_NAME: Identity
     ports:
       - "127.0.0.1:${IDENTITY_PORT:-8081}:8080"
-    depends_on:
-      postgres: { condition: service_healthy }
-    environment:
-      # The anchor environment is intentionally repeated: a service-level
-      # `environment` map replaces the merge-key value rather than merging it.
-      ASPNETCORE_ENVIRONMENT: Development
-      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
-      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
-      # Identity-owned database only. The identity_app role and identity_db
-      # database are created by infra/postgres/init/01-roles.sh; the password
-      # arrives from the untracked .env and is never committed.
-      ConnectionStrings__IdentityDatabase: "Host=postgres;Database=${POSTGRES_DB_IDENTITY:-identity_db};Username=identity_app;Password=${IDENTITY_DB_PASSWORD:?set in .env}"
-      # Production slice is off by default in this local compose file.
-      # Enabling it fails startup unless the issuer/audience/signing key,
-      # admin key and MFA encryption key are also supplied.
-      Identity__Production__Enabled: ${IDENTITY_PRODUCTION_ENABLED:-false}
-      Identity__Database__MigrateOnStartup: ${IDENTITY_DB_MIGRATE_ON_STARTUP:-false}
-      Authentication__Issuer: ${IDENTITY_AUTH_ISSUER:-}
-      Authentication__Audience: ${IDENTITY_AUTH_AUDIENCE:-}
-      Authentication__SigningKey: ${IDENTITY_AUTH_SIGNING_KEY:-}
-      Identity__Production__AdminKey: ${IDENTITY_ADMIN_KEY:-}
-      Identity__Production__MfaEncryptionKey: ${IDENTITY_MFA_ENCRYPTION_KEY:-}
 
   driver:
     <<: *backend
