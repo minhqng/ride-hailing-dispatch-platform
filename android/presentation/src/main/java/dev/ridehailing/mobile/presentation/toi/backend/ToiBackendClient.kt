@@ -51,6 +51,45 @@ data class ToiBackendFare(
 )
 
 /**
+ * Advisory fare preview; mirrors RideQuoteDto. A quote is never a reservation
+ * or price lock and is not sent back to CreateRide by this client.
+ */
+@Serializable
+data class ToiBackendQuote(
+    val quoteId: String,
+    val fare: ToiBackendFare,
+    val distanceKm: Double,
+    val etaMinutes: Int,
+    val expiresAt: String? = null,
+    val quoteVersion: String? = null,
+)
+
+/**
+ * One anonymous nearby cell. Deliberately models no driver id, plate,
+ * reservation or raw coordinate: unknown wire fields are ignored.
+ */
+@Serializable
+data class ToiBackendNearbyCell(
+    val cellId: String? = null,
+    val count: Int = 0,
+    val distanceBucket: String? = null,
+)
+
+/** Privacy-limited nearby projection; only cells and anonymous buckets. */
+@Serializable
+data class ToiBackendNearbyDrivers(
+    val asOf: String? = null,
+    val radiusMeters: Int = 0,
+    val quantizationMeters: Int = 0,
+    val minimumCellCount: Int = 0,
+    val countBucket: String? = null,
+    val cells: List<ToiBackendNearbyCell> = emptyList(),
+    val truncated: Boolean = false,
+    val hintOnly: Boolean = true,
+    val projection: String? = null,
+)
+
+/**
  * Canonical Trip snapshot subset used by the demo. Unknown fields are ignored
  * so newer Trip slices cannot break the debug screen.
  */
@@ -150,6 +189,14 @@ private data class ToiBackendCreateRideBody(
 )
 
 @Serializable
+private data class ToiBackendQuoteBody(
+    val pickup: ToiBackendGeo,
+    val dropoff: ToiBackendGeo,
+    val serviceTier: String? = null,
+    val paymentMethod: String? = null,
+)
+
+@Serializable
 private data class ToiBackendCancelBody(
     val expectedVersion: Long,
 )
@@ -197,6 +244,63 @@ private data class ToiBackendGoOfflineBody(
     val sessionEpoch: Long,
 )
 
+/** One request handed to a [ToiBackendTransport]; header values are never logged. */
+data class ToiBackendRequest(
+    val method: String,
+    val url: String,
+    val body: String? = null,
+    val headers: Map<String, String> = emptyMap(),
+    val connectTimeoutMillis: Int,
+    val readTimeoutMillis: Int,
+) {
+    /** Redacts header values so accidental logging cannot leak a token. */
+    override fun toString(): String =
+        "ToiBackendRequest(method=$method, url=$url, headerNames=${headers.keys})"
+}
+
+/** Raw HTTP status/body; non-2xx bodies stay unparsed until error mapping. */
+data class ToiBackendResponse(
+    val statusCode: Int,
+    val body: String,
+)
+
+/**
+ * HTTP seam used by [ToiBackendClient]. Production uses
+ * [HttpUrlConnectionToiBackendTransport]; unit tests substitute a fake so no
+ * socket is opened.
+ */
+fun interface ToiBackendTransport {
+    fun execute(request: ToiBackendRequest): ToiBackendResponse
+}
+
+/** Default [HttpURLConnection] transport. */
+object HttpUrlConnectionToiBackendTransport : ToiBackendTransport {
+    override fun execute(request: ToiBackendRequest): ToiBackendResponse {
+        val connection = URL(request.url).openConnection() as HttpURLConnection
+        return try {
+            connection.requestMethod = request.method
+            connection.connectTimeout = request.connectTimeoutMillis
+            connection.readTimeout = request.readTimeoutMillis
+            request.headers.forEach { (name, value) ->
+                connection.setRequestProperty(name, value)
+            }
+            if (request.body != null) {
+                connection.doOutput = true
+                connection.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream
+                ?.bufferedReader(Charsets.UTF_8)
+                ?.use { it.readText() }
+                .orEmpty()
+            ToiBackendResponse(statusCode = status, body = body)
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
+
 /** Stable, non-secret backend failure surfaced to the debug UI. */
 class ToiBackendException(
     val code: String,
@@ -235,6 +339,7 @@ class ToiBackendClient(
     private val session: ToiBackendSession,
     private val connectTimeoutMillis: Int = DEFAULT_TIMEOUT_MILLIS,
     private val readTimeoutMillis: Int = DEFAULT_TIMEOUT_MILLIS,
+    private val transport: ToiBackendTransport = HttpUrlConnectionToiBackendTransport,
 ) {
     private val baseUrl = session.gateway.trim().trimEnd('/')
     private val sequenceNo = AtomicLong(0L)
@@ -263,6 +368,54 @@ class ToiBackendClient(
             idempotencyKey = idempotencyKey,
         )
         decode<ToiBackendTrip>(response)
+    }
+
+    /**
+     * Advisory fare preview for the same pickup/dropoff. Failures are returned,
+     * never thrown; the caller keeps its local fare. No quoteId is ever fed
+     * back into [createRide].
+     */
+    suspend fun getQuote(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        serviceTier: String? = null,
+        paymentMethod: String? = null,
+    ): Result<ToiBackendQuote> = execute {
+        val body = json.encodeToString(
+            ToiBackendQuoteBody(
+                pickup = ToiBackendGeo(pickup.latitude, pickup.longitude),
+                dropoff = ToiBackendGeo(dropoff.latitude, dropoff.longitude),
+                serviceTier = serviceTier?.takeIf { it.isNotBlank() },
+                paymentMethod = paymentMethod?.takeIf { it.isNotBlank() },
+            ),
+        )
+        decode<ToiBackendQuote>(
+            request(
+                method = "POST",
+                path = "/quotes",
+                token = session.riderToken,
+                body = body,
+                timeoutMillis = QUOTE_TIMEOUT_MILLIS,
+            ),
+        )
+    }
+
+    /** Anonymous nearby cells; the projection carries no driver identity. */
+    suspend fun getNearbyDrivers(
+        pickup: GeoPoint,
+        radiusMeters: Int = DEFAULT_NEARBY_RADIUS_METERS,
+    ): Result<ToiBackendNearbyDrivers> = execute {
+        val radius = radiusMeters.coerceIn(MIN_NEARBY_RADIUS_METERS, MAX_NEARBY_RADIUS_METERS)
+        val path = "/nearby-drivers?lat=${pickup.latitude}&lon=${pickup.longitude}" +
+            "&radiusMeters=$radius"
+        decode<ToiBackendNearbyDrivers>(
+            request(
+                method = "GET",
+                path = path,
+                token = session.riderToken,
+                timeoutMillis = NEARBY_TIMEOUT_MILLIS,
+            ),
+        )
     }
 
     /** Returns null when the rider has no active trip (404 ACTIVE_TRIP_NOT_FOUND). */
@@ -470,36 +623,26 @@ class ToiBackendClient(
         token: String,
         body: String? = null,
         idempotencyKey: String? = null,
+        timeoutMillis: Int? = null,
     ): ToiBackendResponse {
         require(token.isNotBlank()) { "Authenticated token is required" }
-        val connection = URL(baseUrl + path).openConnection() as HttpURLConnection
-        return try {
-            connection.requestMethod = method
-            connection.connectTimeout = connectTimeoutMillis
-            connection.readTimeout = readTimeoutMillis
-            connection.setRequestProperty("Authorization", "Bearer $token")
-            connection.setRequestProperty("Accept", "application/json")
-            if (idempotencyKey != null) {
-                connection.setRequestProperty("Idempotency-Key", idempotencyKey)
-            }
-            if (body != null) {
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            }
-            val status = connection.responseCode
-            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            ToiBackendResponse(status, text)
-        } finally {
-            connection.disconnect()
+        val headers = buildMap {
+            put("Authorization", "Bearer $token")
+            put("Accept", "application/json")
+            if (idempotencyKey != null) put("Idempotency-Key", idempotencyKey)
+            if (body != null) put("Content-Type", "application/json; charset=utf-8")
         }
+        return transport.execute(
+            ToiBackendRequest(
+                method = method,
+                url = baseUrl + path,
+                body = body,
+                headers = headers,
+                connectTimeoutMillis = timeoutMillis ?: connectTimeoutMillis,
+                readTimeoutMillis = timeoutMillis ?: readTimeoutMillis,
+            ),
+        )
     }
-
-    private class ToiBackendResponse(
-        val statusCode: Int,
-        val body: String,
-    )
 
     private fun ToiBackendResponse.requireSuccess(json: Json): String {
         if (statusCode in 200..299) return body
@@ -538,6 +681,11 @@ class ToiBackendClient(
 
     private companion object {
         const val DEFAULT_TIMEOUT_MILLIS = 9_000
+        const val QUOTE_TIMEOUT_MILLIS = 4_000
+        const val NEARBY_TIMEOUT_MILLIS = 3_000
+        const val DEFAULT_NEARBY_RADIUS_METERS = 1_000
+        const val MIN_NEARBY_RADIUS_METERS = 200
+        const val MAX_NEARBY_RADIUS_METERS = 5_000
         const val HTTP_NOT_FOUND = 404
         const val CODE_ACTIVE_TRIP_NOT_FOUND = "ACTIVE_TRIP_NOT_FOUND"
         const val DEMO_DRIVER_LAT = 21.0245

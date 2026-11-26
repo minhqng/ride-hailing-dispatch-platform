@@ -93,6 +93,11 @@ fun ToiBookingConfirmScreen(
         state.refreshRoute()
     }
 
+    // Non-blocking advisory quote; a failure simply leaves the local fare.
+    LaunchedEffect(state.pickupLabel, state.dropoffLabel, state.selectedServiceIndex) {
+        state.refreshQuote()
+    }
+
     // Give the sheet more room on short screens so the fixed CTA and the
     // payment row stay reachable while the content above remains scrollable.
     val compact = LocalConfiguration.current.screenHeightDp < 640
@@ -277,6 +282,18 @@ fun ToiBookingConfirmScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
+                    val quoteFare = state.quoteFareLabel
+                    val quoteDistance = state.quoteDistanceLabel
+                    val quoteEta = state.quoteEtaLabel
+                    if (quoteFare != null && quoteDistance != null && quoteEta != null) {
+                        QuoteAdvisoryCard(
+                            fareLabel = quoteFare,
+                            distanceLabel = quoteDistance,
+                            etaLabel = quoteEta
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+
                     FareSummary(
                         serviceTitle = state.selectedService.title,
                         baseFare = state.selectedService.baseFare,
@@ -429,6 +446,54 @@ private fun PromoRow(
                 contentDescription = null,
                 tint = if (applied) ToiBrand.Teal else ToiBrand.Muted,
                 modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuoteAdvisoryCard(
+    fareLabel: String,
+    distanceLabel: String,
+    etaLabel: String
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = ToiBrand.Mint.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, ToiBrand.Teal.copy(alpha = 0.30f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Payments,
+                contentDescription = null,
+                tint = ToiBrand.Teal,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp)
+            ) {
+                Text(
+                    text = "Giá tham khảo",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted
+                )
+                Text(
+                    text = "$distanceLabel · $etaLabel",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Navy
+                )
+            }
+            Text(
+                text = fareLabel,
+                style = MaterialTheme.typography.titleMedium,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.ExtraBold
             )
         }
     }

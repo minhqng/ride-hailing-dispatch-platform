@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +44,11 @@ fun ToiRiderHomeScreen(
         Icons.Rounded.LocalTaxi,
         Icons.Rounded.DirectionsCar
     )
+
+    // One fetch per home entry; ToiDemoState hides it on auth/503 and never retries.
+    LaunchedEffect(Unit) {
+        state.refreshNearbyDrivers()
+    }
 
     Column(
         modifier = modifier
@@ -100,6 +106,16 @@ fun ToiRiderHomeScreen(
                     onClick = {
                         state.navigate(ToiDemoScreen.DestinationSearch)
                     }
+                )
+            }
+
+            state.nearbyAdvisory?.let { advisory ->
+                ToiInfoChip(
+                    icon = Icons.Rounded.DirectionsCar,
+                    text = advisory,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 16.dp)
                 )
             }
 

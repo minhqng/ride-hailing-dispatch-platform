@@ -11,7 +11,9 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendClient
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendException
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendGeo
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendNearbyDrivers
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendOffer
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendQuote
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendSession
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendTrip
 import dev.ridehailing.mobile.presentation.toi.backend.isValidToiPickupPin
@@ -112,6 +114,67 @@ internal fun resolveToiRoute(
         )
     },
 )
+
+/** Lifecycle of the advisory booking quote. `Fallback` means "use local fare". */
+enum class ToiQuoteState { Idle, Loading, Ready, Fallback }
+
+/** Validated quote fields safe to render; never a reservation or price lock. */
+data class ToiQuotePreview(
+    val amountMinor: Long,
+    val currency: String,
+    val distanceKm: Double,
+    val etaMinutes: Int,
+    val priceVersion: String? = null,
+)
+
+/** Rejects a malformed quote so the screen keeps its local estimate. */
+internal fun toiQuotePreview(quote: ToiBackendQuote): ToiQuotePreview? {
+    if (quote.fare.amountMinor <= 0L) return null
+    if (quote.fare.currency.isBlank()) return null
+    if (!quote.distanceKm.isFinite() || quote.distanceKm < 0.0) return null
+    if (quote.etaMinutes < 0) return null
+    return ToiQuotePreview(
+        amountMinor = quote.fare.amountMinor,
+        currency = quote.fare.currency,
+        distanceKm = quote.distanceKm,
+        etaMinutes = quote.etaMinutes,
+        priceVersion = quote.fare.priceVersion,
+    )
+}
+
+internal fun toiQuoteDistanceLabel(preview: ToiQuotePreview): String =
+    String.format(Locale.US, "%.1f km", preview.distanceKm)
+
+internal fun toiQuoteEtaLabel(preview: ToiQuotePreview): String =
+    "${preview.etaMinutes} phút"
+
+internal fun toiQuoteFareLabel(preview: ToiQuotePreview): String =
+    if (preview.currency.equals("VND", ignoreCase = true)) {
+        formatVnd(preview.amountMinor)
+    } else {
+        "${preview.amountMinor} ${preview.currency}"
+    }
+
+/**
+ * Anonymous advisory label. Known server buckets are rendered verbatim so an
+ * unknown or hostile field can never leak driver identity into the UI.
+ */
+internal fun toiNearbyAdvisoryLabel(response: ToiBackendNearbyDrivers): String? {
+    val bucket = response.countBucket?.trim()?.lowercase(Locale.US)
+    return when (bucket) {
+        null, "", "0" -> null
+        "fewer-than-3" -> "1–2 tài xế gần đây"
+        "3-5" -> "3–5 tài xế gần đây"
+        "6-10" -> "6–10 tài xế gần đây"
+        "11-20" -> "11–20 tài xế gần đây"
+        "21-50" -> "21–50 tài xế gần đây"
+        "51+" -> "Trên 50 tài xế gần đây"
+        else -> {
+            val total = response.cells.sumOf { it.count.coerceAtLeast(0) }
+            total.takeIf { it > 0 }?.let { "$it tài xế gần đây" }
+        }
+    }
+}
 
 /**
  * Routing base for the Gateway that already serves the demo's Trip/Driver
@@ -268,12 +331,16 @@ class ToiDemoState(
     private val scope: CoroutineScope? = null,
     routingBaseUrl: String? = null,
     routingMode: ToiRoutingMode = ToiRoutingMode.Gateway,
+    backendClient: ToiBackendClient? = null,
 ) {
     private val routingSession: ToiBackendSession? = backendSession
         ?.takeIf { it.isConfigured }
 
-    private val backend: ToiBackendClient? = routingSession
-        ?.let { ToiBackendClient(it) }
+    private val backend: ToiBackendClient? = when {
+        routingSession == null -> null
+        backendClient != null -> backendClient
+        else -> ToiBackendClient(routingSession)
+    }
 
     /**
      * Built once from the launch configuration, never per recomposition. The
@@ -330,6 +397,20 @@ class ToiDemoState(
         private set
 
     private var routeRequestInFlight = false
+
+    /** Advisory quote shown on BookingConfirm; null means "use local fare". */
+    var quoteState by mutableStateOf(ToiQuoteState.Idle)
+        private set
+    var quotePreview by mutableStateOf<ToiQuotePreview?>(null)
+        private set
+    private var quoteRequestInFlight = false
+
+    /** Anonymous nearby advisory on RiderHome; null hides the chip. */
+    var nearbyAdvisory by mutableStateOf<String?>(null)
+        private set
+    private var nearbyRequestInFlight = false
+    private var nearbySuppressed = false
+    private var nearbyLastKey: String? = null
 
     var tripStage by mutableStateOf(ToiTripStage.Idle)
         private set
@@ -449,6 +530,14 @@ class ToiDemoState(
     val fareLabel: String
         get() = formatVnd(fareAmount)
 
+    /** Advisory quote labels; all null until a valid backend quote arrives. */
+    val quoteFareLabel: String?
+        get() = quotePreview?.let(::toiQuoteFareLabel)
+    val quoteDistanceLabel: String?
+        get() = quotePreview?.let(::toiQuoteDistanceLabel)
+    val quoteEtaLabel: String?
+        get() = quotePreview?.let(::toiQuoteEtaLabel)
+
     /** Assigned pickup from the backend snapshot when one exists. */
     val driverPickupLabel: String
         get() = backendTrip?.pickup?.let(::formatBackendPoint) ?: pickupLabel
@@ -498,6 +587,71 @@ class ToiDemoState(
             if (routeState == ToiRouteState.Loading) {
                 routeState = ToiRouteState.Fallback
             }
+        }
+    }
+
+    /**
+     * Fetches the advisory quote once per screen entry/tier change. Failures,
+     * timeouts and malformed payloads leave [quotePreview] null and flag
+     * [ToiQuoteState.Fallback], so the existing local fare renders unchanged.
+     * The quote is never sent back with CreateRide.
+     */
+    suspend fun refreshQuote() {
+        if (!isBackend) return
+        val client = backend ?: return
+        if (quoteRequestInFlight) return
+        val serviceIndex = selectedServiceIndex
+        quoteRequestInFlight = true
+        quoteState = ToiQuoteState.Loading
+        quotePreview = null
+        try {
+            val result = client.getQuote(
+                pickup = ToiDemoData.pickup,
+                dropoff = ToiDemoData.dropoff,
+                serviceTier = toiQuoteServiceTier(serviceIndex),
+                paymentMethod = toiQuotePaymentMethod(paymentMethod),
+            )
+            if (selectedServiceIndex != serviceIndex) return
+            val preview = result.getOrNull()?.let(::toiQuotePreview)
+            quotePreview = preview
+            quoteState = if (preview != null) ToiQuoteState.Ready else ToiQuoteState.Fallback
+        } finally {
+            quoteRequestInFlight = false
+            if (quoteState == ToiQuoteState.Loading) {
+                quoteState = ToiQuoteState.Fallback
+            }
+        }
+    }
+
+    /**
+     * Loads the anonymous nearby advisory once per pickup location. Auth and
+     * dependency failures (401/403/503) hide it for the rest of the session so
+     * the screen never retries in a loop.
+     */
+    suspend fun refreshNearbyDrivers() {
+        if (!isBackend || nearbySuppressed) return
+        val client = backend ?: return
+        if (nearbyRequestInFlight) return
+        val key = "${ToiDemoData.pickup.latitude},${ToiDemoData.pickup.longitude}"
+        if (nearbyLastKey == key) return
+        nearbyRequestInFlight = true
+        try {
+            val result = client.getNearbyDrivers(ToiDemoData.pickup)
+            val error = result.exceptionOrNull()
+            if (error is ToiBackendException && error.statusCode in NEARBY_HIDDEN_STATUSES) {
+                nearbySuppressed = true
+                nearbyAdvisory = null
+                return
+            }
+            val response = result.getOrNull()
+            if (response == null) {
+                nearbyAdvisory = null
+                return
+            }
+            nearbyLastKey = key
+            nearbyAdvisory = toiNearbyAdvisoryLabel(response)
+        } finally {
+            nearbyRequestInFlight = false
         }
     }
 
@@ -992,6 +1146,13 @@ class ToiDemoState(
         routeDurationSeconds = 0.0
         routeState = ToiRouteState.Idle
         routeSource = "demo"
+        quoteState = ToiQuoteState.Idle
+        quotePreview = null
+        quoteRequestInFlight = false
+        nearbyAdvisory = null
+        nearbyRequestInFlight = false
+        nearbySuppressed = false
+        nearbyLastKey = null
         tripStage = ToiTripStage.Idle
         driverOnline = true
         lastTip = 0L
@@ -1485,6 +1646,20 @@ class ToiDemoState(
     private fun formatBackendPoint(point: ToiBackendGeo): String =
         String.format(Locale.US, "%.5f, %.5f", point.latitude, point.longitude)
 
+    /** Demo service cards map to the commercial tier names accepted by /quotes. */
+    private fun toiQuoteServiceTier(index: Int): String = when (index) {
+        0 -> "MOTORBIKE"
+        1 -> "CAR"
+        2 -> "LARGE_CAR"
+        else -> "CAR"
+    }
+
+    private fun toiQuotePaymentMethod(method: String): String = when (method) {
+        "Thẻ ngân hàng" -> "CARD"
+        "Ví TỚI" -> "WALLET"
+        else -> "CASH"
+    }
+
     private fun addHistory(
         completed: Boolean = true,
         tip: Long = 0L,
@@ -1515,6 +1690,7 @@ class ToiDemoState(
 
     private companion object {
         const val POLL_INTERVAL_MILLIS = 1_500L
+        val NEARBY_HIDDEN_STATUSES = setOf(401, 403, 503)
         val POLLED_SCREENS = setOf(
             ToiDemoScreen.Matching,
             ToiDemoScreen.ActiveTrip,
