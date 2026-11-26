@@ -20,10 +20,30 @@ builder.Services.AddOpenTelemetry()
     });
 builder.Services.AddHttpClient("trace-sample");
 builder.Services.AddConfiguredRideBearer(builder.Configuration);
+builder.Services.AddAuthorization(options =>
+{
+    // Same Rider/Driver identity gate as the mobile authority routes. Service
+    // identities are not accepted: routing is a user-facing edge, not an
+    // internal service API.
+    options.AddPolicy(RoutingRoutes.ClientPolicy, policy => policy
+        .RequireAuthenticatedUser()
+        .RequireRole("Rider", "Driver")
+        .RequireAssertion(context => RuntimeAuthentication.Subject(context.User) is not null));
+});
 builder.Services.AddHttpClient("MobileProxy").ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+// The per-request deadline is owned by RoutingRoutes; the client itself must
+// not impose a second, different timeout.
+builder.Services.AddHttpClient<ValhallaTransport>(client => client.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton(_ => new RoutingResponseCache(
+    Math.Max(1, builder.Configuration.GetValue("Routing:Cache:MaxEntries", 256)),
+    Math.Max(1, builder.Configuration.GetValue("Routing:Cache:MaxBytes", 32 * 1024 * 1024)),
+    TimeSpan.FromSeconds(Math.Max(1, builder.Configuration.GetValue("Routing:Cache:TtlSeconds", 300)))));
 var app = builder.Build();
 app.UseAuthentication();
+app.UseAuthorization();
 app.MapMobileAuthorityRoutes();
+app.MapRoutingRoutes();
 
 var gatewayActivitySource = new ActivitySource("RideHailing.Gateway");
 

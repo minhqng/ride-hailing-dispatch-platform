@@ -143,6 +143,8 @@ services:
       Authentication__SigningKey: ${INTEGRATION_AUTH_SIGNING_KEY:?set in .env}
       Services__TripBaseUrl: http://trip:8080
       Services__DriverBaseUrl: http://driver:8080
+      # Same external Valhalla host as the base stack; not started here.
+      Routing__ValhallaBaseUrl: ${VALHALLA_BASE_URL:-http://valhalla:8002}
     depends_on:
       trip: { condition: service_healthy }
       driver: { condition: service_healthy }
