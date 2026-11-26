@@ -1,5 +1,17 @@
 # Ride-Hailing & Dispatch Platform
 
+> **Current `main` (2026-11-27):** the v1.1.0 production baseline is intact, and
+> `main` additionally contains the **TỚI v2 debug demo** (coral/ink UI, 16
+> rider/driver screens, animations, Dynamic Island-style trip pill), a
+> **backend-backed demo mode** wired to real Trip/Driver services, a
+> **self-hosted Valhalla** routing service (route/matrix/map-matching), and an
+> **iOS SwiftUI + Live Activity scaffold**. The demo is debug-only: it does not
+> change production APIs, release manifests or business authority. See
+> `docs/DEMO-READINESS-2026-11-26.md`, `docs/TOI-BACKEND-MODE.md` and
+> `docs/BACKLOG.md`. On-device backend-mode E2E, backend product parity
+> (tier/payment/rating/history/earnings), realtime, production identity/FCM and
+> iOS signing remain open.
+
 > **v1.1.0 release (tag `v1.1.0`; tested code `e9a0d7a`).** v1.1.0 adds twelve integration
 > commits above `v1.0.0` (`ba89548`): a Development-only identity demo,
 > server-authoritative current-offer/reject/expiry with the real Android offer
@@ -148,6 +160,14 @@ contract, overlay details and teardown.
 
 ## Open gates (not claimed)
 
+- **TỚI v2 backend demo on-device**: the debug UI backend mode is compile/unit
+  tested; the create → offer → accept → PIN → start → complete path was proven
+  at the API layer, not yet on a device. Live two-device rehearsal remains open.
+- **TỚI v2 backend product parity**: service tier/payment/promo in CreateRide,
+  fare quote, rating/receipt/history/earnings APIs, canonical Arrived, nearby
+  drivers, realtime and the Valhalla gateway proxy are not implemented.
+- **iOS**: SwiftUI/Live Activity scaffold only; no Xcode build, signing or
+  Dynamic Island device proof. A Mac or cloud macOS account is required.
 - **Core Gate / M0 / M2 / M3 / production release**: a live authenticated
   two-device journey (Offer → Accept → Pickup PIN → Start → Complete) has not
   been executed.
@@ -173,15 +193,22 @@ contract, overlay details and teardown.
 
 ## Documentation and evidence
 
-- `docs/` — canonical contracts 00–05D (read in order; do not rewrite).
-- `docs/03-verification-demo.md` — verification and milestone gates.
+- `docs/` - canonical contracts 00-05D (read in order; do not rewrite).
+- `docs/03-verification-demo.md` - verification and milestone gates.
+- `docs/DEMO-READINESS-2026-11-26.md` - TỚI v2 demo gap matrix and checklist.
+- `docs/TOI-BACKEND-MODE.md` - run the v2 UI against real Trip/Driver tokens.
+- `docs/AUDIT-2026-11-27.md` - documentation audit and stale-doc findings.
+- `docs/BACKLOG.md` - remaining demo/backend/release work and acceptance criteria.
+- `docs/UI-OVERHAUL-v1.2.md` - superseded navy/teal v1 shell (history only).
+- `infra/routing/valhalla/README.md` - self-hosted route/matrix/map-matching.
+- `ios/ToiDemo/README.md` - SwiftUI Live Activity scaffold; not built here.
 - `docs/INTEGRATION-2026-11-26.md` - v1.0.0 integrated baseline, provenance notes and review boundary.
 - `docs/INTEGRATION-2026-11-26-V1.1.0.md` - v1.1.0 identity/offer/FCM/IME integration baseline.
 - `docs/RELEASE-NOTES-v1.1.0.md` - v1.1.0 release notes.
-- `evidence/member-a/`, `evidence/member-c/`, `evidence/member-d/` — proof artifacts
+- `evidence/member-a/`, `evidence/member-c/`, `evidence/member-d/` - proof artifacts
   and review checklists.
-- `evidence/member-d/phase2-regression-repair/review-findings.md` — D R-01–R-07 verdict.
-- `CONTRIBUTING.md` — branch/review workflow.
+- `evidence/member-d/phase2-regression-repair/review-findings.md` - D R-01-R-07 verdict.
+- `CONTRIBUTING.md` - branch/review workflow.
 
 ## Team workflow
 

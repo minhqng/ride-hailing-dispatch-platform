@@ -1,6 +1,13 @@
 # UI overhaul v1.2 - navy/teal product shell
 
-Status: design system foundation implemented; screen restyle in progress.
+> **SUPERSEDED (2026-11-27).** This document describes the rejected navy/teal
+> v1 shell and its in-progress restyle. The delivered TỚI v2 direction is
+> coral/ink/cream with 16 rider+driver demo screens, a Dynamic Island-style
+> trip pill, and a backend demo mode. Keep this file for history; do not use it
+> as the current design source. See `DEMO-READINESS-2026-11-26.md`,
+> `TOI-BACKEND-MODE.md` and `AUDIT-2026-11-27.md`.
+
+Status: historical - replaced by TỚI v2.
 
 This branch changes presentation only. Domain/data/backend contracts, navigation
 graphs and business state machines stay untouched.
