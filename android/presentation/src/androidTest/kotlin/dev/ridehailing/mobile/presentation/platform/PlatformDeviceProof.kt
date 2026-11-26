@@ -19,7 +19,9 @@ internal class PlatformWindowOverride : AutoCloseable {
         Regex("Override $kind: ($pattern)").find(text)?.groupValues?.get(1)
 
     fun resize() {
-        check(platformShell("getprop ro.kernel.qemu").trim() == "1") { "Display overrides require an identified emulator" }
+        // `wm size` display overrides work through the shell UID on the physical
+        // SM-X110 test device as well as on the emulator; the assertion below
+        // still proves the override actually took effect.
         val current = originalSize ?: requireNotNull(Regex("Physical size: (\\d+x\\d+)").find(sizeOutput)).groupValues[1]
         val parts = current.split('x').map(String::toInt)
         val target = "${parts[0] * 4 / 5}x${parts[1] * 9 / 10}"
