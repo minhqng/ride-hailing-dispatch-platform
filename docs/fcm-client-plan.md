@@ -1,6 +1,7 @@
 # FCM client token registration plan
 
-Status: transport slice implemented; Firebase client integration blocked.
+Status: transport + token-source/coordinator slice implemented; Firebase client
+integration blocked.
 
 Scope: Android data-layer registration of a push token for this installation with
 the Notification authority. This slice deliberately adds **no Firebase SDK**.
@@ -35,6 +36,13 @@ Client implementation in this branch:
   `HttpClientFactory` (correlation + credential interceptors), two attempts
   total, fixed 200 ms backoff, retry only `IOException`, 5xx, 408, 429.
   400/401/403/409 are never retried; all failures return `Result.failure`.
+- `data/notification/PushTokenSource.kt` — suspend `currentToken()` seam; no
+  Firebase type.
+- `data/notification/PushTokenRegistrationCoordinator.kt` — serialized
+  register/refresh/unregister; duplicate token is a local no-op, failed
+  registration is retried, missing token is a no-op.
+- `data/src/debug/.../FakePushTokenSource.kt` — debug/local source only; absent
+  from release.
 
 ## Required Firebase project and configuration
 
@@ -90,3 +98,137 @@ Client implementation in this branch:
   locally, so end-to-end delivery remains unproven.
 - Evidence for this slice is HTTP-contract only (MockWebServer); no live Firebase
   delivery is claimed.
+
+## Appendix A — exact Firebase project/config/OAuth steps and remaining blocker
+
+Added 2026-11-26 with the `PushTokenSource`/coordinator slice. None of these
+steps were executed here; they require credentials this environment does not
+have.
+
+### A.1 Create the Firebase project and Android app
+
+Console path:
+
+1. Firebase console → Add project → create `<project-id>`.
+2. Project settings → Your apps → Add app → Android, package
+   `dev.ridehailing.mobile`. SHA-1 is optional and not required for FCM token
+   issuance.
+3. Download `google-services.json` for that app.
+4. Enable the Firebase Cloud Messaging API for the project.
+
+CLI equivalent (requires authenticated `gcloud` and `firebase-tools`):
+
+```sh
+gcloud projects create <project-id> --name="Ride Hailing"
+firebase projects:addfirebase <project-id>
+firebase apps:create android "Ride Hailing Android" \
+  --package-name dev.ridehailing.mobile --project <project-id>
+firebase apps:list --project <project-id>          # note the Android app id
+firebase apps:sdkconfig android <app-id> --project <project-id> \
+  > android/app/google-services.json
+gcloud services enable fcm.googleapis.com --project <project-id>
+```
+
+Place `android/app/google-services.json` through the untracked config/secret
+process. **It is not currently matched by `.gitignore`** (verified with
+`git check-ignore`), so add `android/app/google-services.json` to `.gitignore`
+before provisioning. Never commit it or any service-account key.
+
+### A.2 Android build wiring (parent/shared build, not this branch)
+
+1. Pin the current stable `com.google.gms.google-services` plugin and Firebase
+   BOM in `android/gradle/libs.versions.toml`.
+2. Apply the plugin in `android/app/build.gradle.kts` and add
+   `implementation(platform(libs.firebase.bom))` plus
+   `implementation("com.google.firebase:firebase-messaging")`.
+3. Add a `FirebaseMessagingService` subclass whose `onNewToken(token)` forwards
+   to `PushTokenRegistrationCoordinator.onTokenRefresh(token)` without logging
+   the token, and register it in the manifest with the
+   `com.google.firebase.MESSAGING_EVENT` intent filter. `onNewToken` is not
+   guaranteed after process death; call `register()` at login as well.
+4. Implement a real `PushTokenSource` using `FirebaseMessaging.getInstance()`
+   token lookup and keep the fake out of release source sets.
+
+### A.3 Backend OAuth token (`Fcm__AccessTokenFile`)
+
+The Notification worker only reads the bearer token file on every send
+(`FcmSender`); it does not mint or refresh OAuth tokens. Deployment must:
+
+```sh
+gcloud iam service-accounts create fcm-notification \
+  --project <project-id> --display-name="FCM notification sender"
+gcloud projects add-iam-policy-binding <project-id> \
+  --member="serviceAccount:fcm-notification@<project-id>.iam.gserviceaccount.com" \
+  --role="roles/firebasecloudmessaging.admin"
+gcloud iam service-accounts keys create /secure/fcm-service-account.json \
+  --iam-account=fcm-notification@<project-id>.iam.gserviceaccount.com
+```
+
+Grant the principal `cloudmessaging.messages.create` (the role above, or a
+custom least-privilege role). Mint an access token with the
+`https://www.googleapis.com/auth/firebase.messaging` scope; one local option:
+
+```sh
+gcloud auth activate-service-account --key-file=/secure/fcm-service-account.json
+gcloud auth print-access-token \
+  --scopes=https://www.googleapis.com/auth/firebase.messaging \
+  > /secure/fcm/access-token.tmp
+chmod 0400 /secure/fcm/access-token.tmp
+mv /secure/fcm/access-token.tmp /secure/fcm/access-token   # atomic rotation
+```
+
+Tokens expire after about one hour. Rotate atomically before expiry and set
+`FCM_SECRET_DIRECTORY` to the containing directory. `FcmSender` treats 401/403
+as retryable, so a stale token degrades delivery (bounded retries) rather than
+silently claiming success.
+
+### A.4 Opt-in run
+
+```sh
+export FCM_PROJECT_ID=<project-id>
+export FCM_SECRET_DIRECTORY=/secure/fcm
+export AUTH_ISSUER=... AUTH_AUDIENCE=... AUTH_SIGNING_KEY=...
+export RABBITMQ_PASSWORD=...
+docker compose -f compose.notification.yaml up
+```
+
+The container receives `Fcm__ProjectId`, `Fcm__AccessTokenFile`,
+`Registration__Enabled`, `Messaging__Enabled` and `Auth__*`; `FCM_PROJECT_ID`
+and `FCM_SECRET_DIRECTORY` are host-side Compose variables.
+
+### A.5 Parent wiring (not done in this branch)
+
+Add a `:data` factory that constructs the coordinator with the app-owned
+installation UUID and credential provider, for example:
+
+```kotlin
+fun createPushTokenRegistrationCoordinator(
+    installationId: String,
+    config: TransportConfig,
+    tokenSource: PushTokenSource,
+    credentials: RequestCredentialProvider = NoOpRequestCredentialProvider()
+): PushTokenRegistrationCoordinator = PushTokenRegistrationCoordinator(
+    installationId = installationId,
+    tokenSource = tokenSource,
+    registrar = HttpDeviceTokenRegistrar(config, credentials)
+)
+```
+
+Then expose it from `AppContainer` and call `register()` after login and
+`unregister()` before clearing the session on logout. The installation UUID
+must be created once and persisted (DataStore) across process restarts. In
+debug builds the wiring may use `FakePushTokenSource`; release must use the real
+Firebase adapter, so `AppContainer` must not reference the debug-only fake.
+
+### A.6 Remaining blocker
+
+- No Firebase project, `google-services.json`, service account, OAuth token
+  file, Google Services plugin, `firebase-messaging` dependency, or
+  `FirebaseMessagingService` exists in this repository/environment. A real FCM
+  token still cannot be minted or refreshed.
+- Consequently there is no live token, no `PUT` with a real token, and no
+  end-to-end FCM delivery proof. Tests cover only the HTTP contract and
+  coordinator behavior with `FakePushTokenSource` and MockWebServer.
+- The OAuth token lifecycle (mint/rotate) is deployment-owned; the backend has
+  no refresh loop.
+
