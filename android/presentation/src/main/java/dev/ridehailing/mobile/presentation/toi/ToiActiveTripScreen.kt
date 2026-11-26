@@ -49,6 +49,37 @@ import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.designsystem.components.RouteStops
 import dev.ridehailing.mobile.presentation.map.RideMap
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendTrip
+
+/**
+ * Points handed to the active-trip map. A backend Trip is authoritative; the
+ * demo pair is used only when no Trip snapshot exists, and its fallback is
+ * flagged so the UI can say "Bản đồ demo". The Trip contract carries no driver
+ * coordinate, so no driver marker is drawn.
+ */
+internal data class ToiActiveTripMapPoints(
+    val pickup: GeoPoint,
+    val dropoff: GeoPoint,
+    val driver: GeoPoint?,
+    val usesDemoFallback: Boolean,
+)
+
+internal fun toiActiveTripMapPoints(trip: ToiBackendTrip?): ToiActiveTripMapPoints {
+    if (trip == null) {
+        return ToiActiveTripMapPoints(
+            pickup = ToiDemoData.pickup,
+            dropoff = ToiDemoData.dropoff,
+            driver = null,
+            usesDemoFallback = true,
+        )
+    }
+    return ToiActiveTripMapPoints(
+        pickup = trip.pickup.toGeoPoint(),
+        dropoff = trip.dropoff.toGeoPoint(),
+        driver = null,
+        usesDemoFallback = false,
+    )
+}
 
 @Composable
 fun ToiActiveTripScreen(
@@ -57,13 +88,19 @@ fun ToiActiveTripScreen(
 ) {
     var showPaymentDialog by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
+    val mapPoints = toiActiveTripMapPoints(state.backendTrip)
 
     LaunchedEffect(Unit) {
         if (state.isBackend) state.ensureBackendPolling()
     }
 
-    LaunchedEffect(state.pickupLabel, state.dropoffLabel) {
-        if (state.routeState == ToiRouteState.Idle || state.routeState == ToiRouteState.Fallback) {
+    LaunchedEffect(mapPoints.pickup, mapPoints.dropoff) {
+        val routeMatchesPoints = state.route.firstOrNull() == mapPoints.pickup &&
+            state.route.lastOrNull() == mapPoints.dropoff
+        if (!routeMatchesPoints ||
+            state.routeState == ToiRouteState.Idle ||
+            state.routeState == ToiRouteState.Fallback
+        ) {
             state.refreshRoute()
         }
     }
@@ -117,19 +154,26 @@ fun ToiActiveTripScreen(
                 .weight(1f)
         ) {
             RideMap(
-                pickup = ToiDemoData.pickup,
-                dropoff = ToiDemoData.dropoff,
+                pickup = mapPoints.pickup,
+                dropoff = mapPoints.dropoff,
                 onMapTap = {},
                 contentDescription = "Bản đồ hành trình TỚI",
                 route = state.route,
-                driver = ToiDemoData.driver,
-                initialCenter = GeoPoint(
-                    latitude = 21.0364,
-                    longitude = 105.8326
-                ),
+                driver = mapPoints.driver,
+                initialCenter = mapPoints.pickup,
                 initialZoom = 12.2,
                 modifier = Modifier.fillMaxSize()
             )
+
+            if (mapPoints.usesDemoFallback) {
+                ToiInfoChip(
+                    icon = Icons.Rounded.Place,
+                    text = "Bản đồ demo",
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 16.dp)
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -184,7 +228,7 @@ fun ToiActiveTripScreen(
                     .align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = 16.dp),
                 onRecenter = {
-                    state.showNotice("Đã về vị trí hiện tại")
+                    state.showNotice("Đã căn giữa điểm đón hiện tại.")
                 }
             )
         }

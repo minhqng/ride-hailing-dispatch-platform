@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,9 +56,12 @@ import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiDemoCatalog
 import dev.ridehailing.mobile.presentation.toi.ToiDemoData
 import dev.ridehailing.mobile.presentation.toi.ToiDemoState
+import dev.ridehailing.mobile.presentation.toi.ToiDestinationSearchState
 import dev.ridehailing.mobile.presentation.toi.ToiPlace
 import dev.ridehailing.mobile.presentation.toi.ToiPlaceRow
 import dev.ridehailing.mobile.presentation.toi.ToiSheet
+import dev.ridehailing.mobile.presentation.toi.geocode.ToiGeocodePlace
+import kotlinx.coroutines.delay
 
 @Composable
 fun ToiDestinationSearchScreen(
@@ -65,20 +70,19 @@ fun ToiDestinationSearchScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
 
-    val searchablePlaces = remember {
-        (ToiDemoCatalog.savedPlaces +
-            ToiDemoCatalog.recentPlaces +
-            ToiDemoCatalog.nearbySuggestions).distinctBy { it.title }
+    val fallbackPlaces = remember {
+        (ToiDemoCatalog.savedPlaces + ToiDemoCatalog.recentPlaces).distinctBy { it.title }
     }
-    val filteredPlaces = remember(query, searchablePlaces) {
+
+    // Debounced OpenStreetMap lookup; cancelling the effect cancels the previous
+    // query. Blank input returns to the saved-place suggestions.
+    LaunchedEffect(query) {
         val text = query.trim()
         if (text.isBlank()) {
-            emptyList()
+            state.searchDestinations("")
         } else {
-            searchablePlaces.filter { place ->
-                place.title.contains(text, ignoreCase = true) ||
-                    place.subtitle.contains(text, ignoreCase = true)
-            }
+            delay(500)
+            state.searchDestinations(text)
         }
     }
 
@@ -88,12 +92,12 @@ fun ToiDestinationSearchScreen(
             .background(ToiBrand.Sand)
     ) {
         RideMap(
-            pickup = ToiDemoData.currentLocation,
+            pickup = state.pickup,
             dropoff = null,
             onMapTap = {},
             contentDescription = "Bản đồ chọn điểm đến TỚI",
             nearbyDrivers = ToiDemoData.nearbyCars,
-            initialCenter = ToiDemoData.currentLocation,
+            initialCenter = state.pickup,
             initialZoom = 14.2,
             modifier = Modifier.fillMaxSize()
         )
@@ -210,7 +214,7 @@ fun ToiDestinationSearchScreen(
                     ) {
                         if (query.isBlank()) {
                             item {
-                                PlaceSectionLabel(text = "Địa điểm đã lưu")
+                                PlaceSectionLabel(text = "Địa điểm gợi ý")
                             }
                             items(ToiDemoCatalog.savedPlaces) { place ->
                                 SavedPlaceRow(
@@ -232,21 +236,67 @@ fun ToiDestinationSearchScreen(
                                     onClick = { state.chooseDestination(place) }
                                 )
                             }
-                        } else if (filteredPlaces.isEmpty()) {
-                            item {
-                                EmptySearch(query = query)
-                            }
                         } else {
-                            item {
-                                PlaceSectionLabel(text = "Kết quả tìm kiếm")
-                            }
-                            items(filteredPlaces) { place ->
-                                ToiPlaceRow(
-                                    icon = Icons.Rounded.Search,
-                                    title = place.title,
-                                    subtitle = place.subtitle,
-                                    onClick = { state.chooseDestination(place) }
-                                )
+                            when (state.destinationSearchState) {
+                                ToiDestinationSearchState.Loading -> item {
+                                    SearchLoading()
+                                }
+
+                                ToiDestinationSearchState.Results -> {
+                                    item {
+                                        PlaceSectionLabel(text = "Kết quả từ OpenStreetMap")
+                                    }
+                                    items(state.destinationSearchResults) { place ->
+                                        OsmPlaceRow(
+                                            place = place,
+                                            onClick = { state.chooseSearchDestination(place) }
+                                        )
+                                    }
+                                }
+
+                                ToiDestinationSearchState.Empty -> {
+                                    item { EmptySearch(query = query) }
+                                    item {
+                                        PlaceSectionLabel(
+                                            text = "Địa điểm gợi ý",
+                                            topPadding = 12.dp
+                                        )
+                                    }
+                                    items(fallbackPlaces) { place ->
+                                        SavedPlaceRow(
+                                            place = place,
+                                            onClick = { state.chooseDestination(place) }
+                                        )
+                                    }
+                                }
+
+                                ToiDestinationSearchState.Error -> {
+                                    item { SearchFallbackNotice() }
+                                    item {
+                                        PlaceSectionLabel(
+                                            text = "Địa điểm gợi ý",
+                                            topPadding = 12.dp
+                                        )
+                                    }
+                                    items(fallbackPlaces) { place ->
+                                        SavedPlaceRow(
+                                            place = place,
+                                            onClick = { state.chooseDestination(place) }
+                                        )
+                                    }
+                                }
+
+                                ToiDestinationSearchState.Idle -> {
+                                    item {
+                                        PlaceSectionLabel(text = "Địa điểm gợi ý")
+                                    }
+                                    items(fallbackPlaces) { place ->
+                                        SavedPlaceRow(
+                                            place = place,
+                                            onClick = { state.chooseDestination(place) }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -266,6 +316,51 @@ private fun SavedPlaceRow(
         title = place.title,
         subtitle = place.subtitle,
         onClick = onClick
+    )
+}
+
+@Composable
+private fun OsmPlaceRow(
+    place: ToiGeocodePlace,
+    onClick: () -> Unit
+) {
+    ToiPlaceRow(
+        icon = Icons.Rounded.Place,
+        title = place.displayName,
+        subtitle = "OpenStreetMap · ${place.coordinateLabel}",
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun SearchLoading() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CircularProgressIndicator(
+            color = ToiBrand.Teal,
+            strokeWidth = 2.dp,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            text = "Đang tìm trên OpenStreetMap…",
+            style = MaterialTheme.typography.bodySmall,
+            color = ToiBrand.Muted,
+            modifier = Modifier.padding(start = 10.dp)
+        )
+    }
+}
+
+@Composable
+private fun SearchFallbackNotice() {
+    Text(
+        text = "Không tìm được trên OpenStreetMap. Chọn một địa điểm gợi ý bên dưới.",
+        style = MaterialTheme.typography.bodySmall,
+        color = ToiBrand.Muted,
+        modifier = Modifier.padding(vertical = 10.dp)
     )
 }
 
