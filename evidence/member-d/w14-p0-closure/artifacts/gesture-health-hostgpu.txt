@@ -1,0 +1,289 @@
+
+
+<WORKTREE>\android>if "Windows_NT" == "Windows_NT" setlocal
+
+
+
+<WORKTREE>\android>set DIRNAME=<WORKTREE>\android\
+
+
+
+<WORKTREE>\android>if "<WORKTREE>\android\" == "" set DIRNAME=.
+
+
+
+<WORKTREE>\android>set APP_BASE_NAME=gradlew
+
+
+
+<WORKTREE>\android>set APP_HOME=<WORKTREE>\android\
+
+
+
+<WORKTREE>\android>set DEFAULT_JVM_OPTS=
+
+
+
+<WORKTREE>\android>if defined JAVA_HOME goto findJavaFromJavaHome
+
+
+
+<WORKTREE>\android>set JAVA_HOME=<JDK_HOME>
+
+
+
+<WORKTREE>\android>set JAVA_EXE=<JDK_HOME>/bin/java.exe
+
+
+
+<WORKTREE>\android>if exist "<JDK_HOME>/bin/java.exe" goto init
+
+
+
+<WORKTREE>\android>if not "Windows_NT" == "Windows_NT" goto win9xME_args
+
+
+
+<WORKTREE>\android>set CMD_LINE_ARGS=
+
+
+
+<WORKTREE>\android>set _SKIP=2
+
+
+
+<WORKTREE>\android>if "x:presentation:connectedDebugAndroidTest" == "x" goto execute
+
+
+
+<WORKTREE>\android>set CMD_LINE_ARGS=:presentation:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest#riderGestureBackPopsActiveTripWithoutCancellation --no-daemon --max-workers=2 --console=plain
+
+
+
+<WORKTREE>\android>set CLASSPATH=<WORKTREE>\android\\gradle\wrapper\gradle-wrapper.jar
+
+
+
+<WORKTREE>\android>"<JDK_HOME>/bin/java.exe"    "-Dorg.gradle.appname=gradlew" -classpath "<WORKTREE>\android\\gradle\wrapper\gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain :presentation:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest#riderGestureBackPopsActiveTripWithoutCancellation --no-daemon --max-workers=2 --console=plain
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+
+Daemon will be stopped at the end of the build
+
+Calculating task graph as configuration cache cannot be reused because file 'gradle\libs.versions.toml' has changed.
+
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+> Task :domain:processResources NO-SOURCE
+
+> Task :presentation:preBuild UP-TO-DATE
+
+> Task :presentation:preDebugBuild UP-TO-DATE
+
+> Task :presentation:generateDebugResources
+
+> Task :presentation:packageDebugResources
+
+> Task :presentation:processDebugNavigationResources
+
+> Task :presentation:parseDebugLocalResources
+
+> Task :presentation:generateDebugRFile
+
+> Task :presentation:javaPreCompileDebug
+
+> Task :presentation:preDebugAndroidTestBuild UP-TO-DATE
+
+> Task :presentation:generateDebugAndroidTestResources FROM-CACHE
+
+> Task :presentation:packageDebugAndroidTestResources
+
+> Task :presentation:processDebugAndroidTestNavigationResources FROM-CACHE
+
+> Task :presentation:parseDebugAndroidTestLocalResources FROM-CACHE
+
+> Task :presentation:generateDebugAndroidTestRFile
+
+> Task :presentation:javaPreCompileDebugAndroidTest FROM-CACHE
+
+> Task :presentation:generateDebugAndroidTestAssets UP-TO-DATE
+
+> Task :presentation:generateDebugAssets UP-TO-DATE
+
+> Task :presentation:mergeDebugAssets
+
+> Task :domain:compileKotlin
+
+> Task :domain:compileJava NO-SOURCE
+
+> Task :domain:classes UP-TO-DATE
+
+> Task :domain:jar UP-TO-DATE
+
+> Task :presentation:mergeDebugAndroidTestAssets
+
+> Task :presentation:compressDebugAndroidTestAssets
+
+> Task :presentation:generateDebugAndroidTestGlobalSynthetics
+
+> Task :presentation:checkDebugAndroidTestDuplicateClasses
+
+> Task :presentation:desugarDebugAndroidTestFileDependencies
+
+> Task :presentation:compileDebugKotlin
+
+w: file:///<WORKTREE>/android/presentation/src/main/java/dev/ridehailing/mobile/presentation/driver/home/DriverHomeViewModel.kt:574:43 Condition is always 'true'.
+
+w: file:///<WORKTREE>/android/presentation/src/main/java/dev/ridehailing/mobile/presentation/rider/activetrip/RiderActiveTripViewModel.kt:112:82 Unnecessary non-null assertion (!!) on a non-null receiver of type 'RiderActiveTripUiState.Canonical'.
+
+
+
+> Task :presentation:compileDebugJavaWithJavac NO-SOURCE
+
+> Task :presentation:bundleLibCompileToJarDebug
+
+> Task :presentation:mergeExtDexDebugAndroidTest
+
+
+
+> Task :presentation:compileDebugAndroidTestKotlin
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/a11y/CompactRecoveryActionTest.kt:35:29 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/a11y/CoreScreenAccessibilityTest.kt:45:29 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/a11y/W14AccessibilityFindingsSmokeTest.kt:47:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/a11y/W14AccessibilityNegativeControlTest.kt:37:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/auth/LoginScreenTest.kt:22:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/designsystem/ResilienceComponentsTest.kt:20:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/home/DriverHomeMutationOutcomeScreenTest.kt:31:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/home/DriverHomePermissionScreenTest.kt:31:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/home/DriverTrackingRecoveryScreenTest.kt:32:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/trip/DriverTripScreenTest.kt:23:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/trip/PickupPinEntryRecreationTest.kt:30:19 'fun createEmptyComposeRule(effectContext: CoroutineContext = ...): ComposeTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createEmptyComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/trip/PickupPinEntryTest.kt:58:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/platform/PlatformNavigationBehaviorTest.kt:37:29 'fun createEmptyComposeRule(effectContext: CoroutineContext = ...): ComposeTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createEmptyComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/activetrip/RiderActiveTripScreenTest.kt:24:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/booking/BookingActivityRecreationTest.kt:24:29 'fun createEmptyComposeRule(effectContext: CoroutineContext = ...): ComposeTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createEmptyComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/booking/BookingCompactLayoutTest.kt:26:29 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/booking/RiderBookingMapScreenTest.kt:40:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/booking/RiderBookingScreenTest.kt:22:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/history/RiderTripHistoryScreenTest.kt:20:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/home/RiderHomeActivityRecreationTest.kt:35:19 'fun createEmptyComposeRule(effectContext: CoroutineContext = ...): ComposeTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createEmptyComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/home/RiderHomeLogoutEntryTest.kt:21:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/home/RiderHomeWindowResizeTest.kt:56:19 'fun createEmptyComposeRule(effectContext: CoroutineContext = ...): ComposeTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createEmptyComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+w: file:///<WORKTREE>/android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/visual/W14VisualBaselineTest.kt:60:27 'fun createComposeRule(effectContext: CoroutineContext = ...): ComposeContentTestRule' is deprecated. Use `androidx.compose.ui.test.junit4.v2.createComposeRule` instead. The v2 APIs use StandardTestDispatcher instead of UnconfinedTestDispatcher, which aligns with standard coroutine behavior by queuing tasks rather than executing them immediately. Tests relying on immediate execution may require explicit synchronization. Please refer to the migration guide for more details.
+
+
+
+> Task :presentation:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+
+> Task :presentation:processDebugAndroidTestJavaRes
+
+> Task :presentation:processDebugJavaRes
+
+> Task :presentation:mergeDebugAndroidTestJavaResource
+
+> Task :presentation:bundleLibRuntimeToDirDebug
+
+> Task :presentation:mergeLibDexDebugAndroidTest
+
+> Task :presentation:writeDebugAarMetadata
+
+> Task :presentation:checkDebugAndroidTestAarMetadata
+
+> Task :presentation:mapDebugAndroidTestSourceSetPaths
+
+> Task :presentation:compileDebugAndroidTestNavigationResources
+
+> Task :presentation:mapDebugSourceSetPaths
+
+> Task :presentation:compileDebugLibraryResources
+
+> Task :presentation:mergeDebugAndroidTestResources
+
+> Task :presentation:extractDeepLinksDebug
+
+> Task :presentation:processDebugManifest
+
+> Task :presentation:mergeDebugAndroidTestManifest
+
+> Task :presentation:processDebugAndroidTestManifest
+
+> Task :presentation:processDebugAndroidTestResources
+
+> Task :presentation:dexBuilderDebugAndroidTest
+
+> Task :presentation:mergeProjectDexDebugAndroidTest
+
+> Task :presentation:mergeDebugJniLibFolders
+
+> Task :presentation:mergeDebugNativeLibs NO-SOURCE
+
+> Task :presentation:copyDebugJniLibsProjectOnly
+
+> Task :presentation:mergeDebugAndroidTestJniLibFolders
+
+> Task :presentation:mergeDebugAndroidTestNativeLibs
+
+
+
+> Task :presentation:stripDebugAndroidTestDebugSymbols
+
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libjniMaplibreNativeC.so, libmaplibre-native-c.so. Run with --info option to learn more.
+
+
+
+> Task :presentation:validateSigningDebugAndroidTest
+
+> Task :presentation:writeDebugAndroidTestSigningConfigVersions
+
+> Task :presentation:packageDebugAndroidTest
+
+> Task :presentation:createDebugAndroidTestApkListingFileRedirect
+
+
+
+> Task :presentation:connectedDebugAndroidTest
+
+Running tests on devices: W14_API36(AVD) - 16
+
+
+
+[Incubating] Problems report is available at: file:///<WORKTREE>/android/build/reports/problems/problems-report.html
+
+
+
+BUILD SUCCESSFUL in 2m 19s
+
+53 actionable tasks: 48 executed, 4 from cache, 1 up-to-date
+
+Configuration cache entry stored.
+
+
+
+<WORKTREE>\android>if "0" == "0" goto mainEnd
+
+
+
+<WORKTREE>\android>if "Windows_NT" == "Windows_NT" endlocal

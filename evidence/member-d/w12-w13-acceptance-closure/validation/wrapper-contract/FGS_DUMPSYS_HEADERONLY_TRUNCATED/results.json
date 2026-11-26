@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_DUMPSYS_HEADERONLY_TRUNCATED",
+    "Expected":  "header-only body after truncation is MALFORMED_OUTPUT, never absence",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.45,
+    "Detail":  ""
+}

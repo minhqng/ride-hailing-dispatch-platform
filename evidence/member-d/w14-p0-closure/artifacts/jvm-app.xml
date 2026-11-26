@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="28" failures="0" errors="0" skipped="0"><testsuite name="dev.ridehailing.mobile.AppContainerWiringTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:06.424Z" time="0.564">
+  <properties />
+  <testcase name="transportConfig constructor defaults to isDebug false for fail-closed security" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.006" />
+  <testcase name="release build NEVER binds fixtures even if useFixtures is true" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.273" />
+  <testcase name="debug build with useFixtures true binds FixtureDriverRepository and FixtureDriverLocationUploader" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.002" />
+  <testcase name="custom TransportConfig preserves explicit isDebug setting" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.001" />
+  <testcase name="debug build with useFixtures false binds RealDriverRepository and RealDriverLocationUploader" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.01" />
+  <testcase name="AppContainer interface declares driverOfferRepository property" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.004" />
+  <testcase name="production driver repository factory without durable lifecycle store fails closed" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.002" />
+  <testcase name="auth repository provides fail-closed session contract" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.08" />
+  <testcase name="logout invalidates the durable driver lifecycle generation" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.132" />
+  <testcase name="debug build with useFixtures false binds RealTripRepository" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.006" />
+  <testcase name="default TransportConfig binds RealTripRepository by default" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.002" />
+  <testcase name="release build NEVER binds FixtureTripRepository even if useFixtures is true" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.002" />
+  <testcase name="debug build with useFixtures true binds FixtureTripRepository" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.003" />
+  <testcase name="default TransportConfig binds real driver repository and uploader by default" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.003" />
+  <testcase name="logout clears device global recovery hints through the single auth owner" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.029" />
+  <testcase name="production driver location source factory without durable lifecycle store fails closed" classname="dev.ridehailing.mobile.AppContainerWiringTest" time="0.004" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.navigation.ForegroundTrackingActionTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:06.999Z" time="0.007">
+  <properties />
+  <testcase name="non-running tracking releases a service that outlived it" classname="dev.ridehailing.mobile.navigation.ForegroundTrackingActionTest" time="0.006" />
+  <testcase name="Running starts the service only when it is not already running" classname="dev.ridehailing.mobile.navigation.ForegroundTrackingActionTest" time="0.0" />
+  <testcase name="Starting never starts or stops the foreground service" classname="dev.ridehailing.mobile.navigation.ForegroundTrackingActionTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:07.055Z" time="0.159">
+  <properties />
+  <testcase name="restored graph hint cannot authorize a role rejected by current session" classname="dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest" time="0.046" />
+  <testcase name="missing trusted session does not trust role hint or marker" classname="dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest" time="0.011" />
+  <testcase name="restored driver graph is replaced when startup authority is Rider" classname="dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest" time="0.011" />
+  <testcase name="recreation after login validates restored graph instead of replaying initial authentication" classname="dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest" time="0.013" />
+  <testcase name="activity recreation reuses pending and resolved startup without another read" classname="dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest" time="0.016" />
+  <testcase name="logout after resolution invalidates plan at navigation apply" classname="dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest" time="0.013" />
+  <testcase name="driver cold start validates state and enters graph without tracking commands" classname="dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest" time="0.012" />
+  <testcase name="cold start waits for canonical trip and routes using server identity" classname="dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest" time="0.015" />
+  <testcase name="new process lifetime resolves again with new viewmodel store" classname="dev.ridehailing.mobile.navigation.StartupRecoveryIntegrationTest" time="0.021" />
+  <system-out />
+  <system-err />
+</testsuite></testsuites>

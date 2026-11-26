@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "DRIVER_ACTIVE_FGS_MULTI_SELECTED",
+    "Expected":  "active-FGS harness: pre-kill presence, post-kill absence, selected serial",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  0,
+    "Seconds":  34.08,
+    "Detail":  ""
+}

@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "DRIVER_FGS_MULTI_SELECTED",
+    "Expected":  "full driver harness incl. dumpsys scoped to the selected serial",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  0,
+    "Seconds":  31.89,
+    "Detail":  ""
+}

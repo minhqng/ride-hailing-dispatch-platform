@@ -1,0 +1,1193 @@
+{
+  "scenario": "DRIVER_MARKERLESS_ASSIGNMENT",
+  "fixtureAuthority": true,
+  "authenticatedBackend": false,
+  "before": {
+    "complete": true,
+    "adb": "device",
+    "pid": 8766,
+    "startup": {
+      "kind": "startup",
+      "launch": 1,
+      "pid": 8766,
+      "phase": "startup",
+      "fixtureAuthority": true,
+      "plan": "DriverDefault(driverStateValidated=true, assignedTripId=628d8c54-e138-40b4-83d5-282e1f8028b0)",
+      "driverReads": 1,
+      "tripReads": 0,
+      "role": "DRIVER",
+      "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349"
+    },
+    "home": {
+      "kind": "navigation",
+      "launch": 1,
+      "pid": 8766,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "route": "DriverHome",
+      "tripArgument": null,
+      "acceptDispatches": 0,
+      "mutations": {
+        "start": 0,
+        "complete": 0,
+        "unable": 0,
+        "online": 0,
+        "offline": 0
+      },
+      "tracking": "Stopped",
+      "texts": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "Contract fixture ? production navigation; not authenticated backend",
+        "",
+        "",
+        "",
+        "Driver Dashboard",
+        "",
+        "",
+        "Driver Reserved",
+        "",
+        "Active Trip",
+        "Trip: 628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "",
+        "View Trip Details",
+        "",
+        "",
+        "Dispatch & Driver State",
+        "Driver Authority: RESERVED",
+        "Dispatch Connected \u2014 Reserved",
+        "",
+        "Location Permission",
+        "Not Requested",
+        "Location access is required to receive ride orders.",
+        "",
+        "Grant Location Access",
+        "",
+        "",
+        "Device Location Setting",
+        "System Location Enabled"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "enabled": true,
+          "bounds": "[105,645][975,771]",
+          "clickable": true
+        },
+        {
+          "text": "",
+          "enabled": true,
+          "bounds": "[105,1410][975,1536]",
+          "clickable": true
+        }
+      ],
+      "activeTrip": true
+    },
+    "driver": {
+      "kind": "driverRead",
+      "launch": 1,
+      "pid": 8766,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+      "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+      "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+      "version": 4,
+      "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349",
+      "epoch": 2,
+      "role": "DRIVER"
+    },
+    "action": "View Trip Details",
+    "afterAction": {
+      "kind": "navigation",
+      "launch": 1,
+      "pid": 8766,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "route": "DriverTrip",
+      "tripArgument": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+      "acceptDispatches": 0,
+      "mutations": {
+        "start": 0,
+        "complete": 0,
+        "unable": 0,
+        "online": 0,
+        "offline": 0
+      },
+      "tracking": "Stopped",
+      "texts": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "Contract fixture ? production navigation; not authenticated backend",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "Driver Accepted",
+        "Waiting for payment authorization",
+        "",
+        "Trip: 628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "Pickup: Lat 0.0, Lon 0.0",
+        "Dropoff: Lat 0.0, Lon 0.0",
+        "Fare: 100 VND",
+        "Payment: Pending Authorization",
+        "",
+        "Pickup Verification",
+        "",
+        "",
+        "Unverified",
+        "Pickup verification is currently unavailable. Start Trip stays unavailable until server verification is available.",
+        "",
+        "Start Ride (Waiting for Auth)",
+        "",
+        "",
+        "Unable to Pick Up",
+        ""
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "enabled": false,
+          "bounds": "[111,1270][970,1396]",
+          "clickable": true
+        },
+        {
+          "text": "",
+          "enabled": true,
+          "bounds": "[111,1418][970,1544]",
+          "clickable": true
+        }
+      ]
+    },
+    "trip": {
+      "kind": "tripRead",
+      "launch": 1,
+      "pid": 8766,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "requestedTripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+      "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+      "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+      "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+      "round": 3,
+      "version": 12,
+      "state": "DRIVER_ACCEPTED"
+    },
+    "offerReads": 0,
+    "acceptDispatches": 0,
+    "mutations": {
+      "start": 0,
+      "complete": 0,
+      "unable": 0,
+      "online": 0,
+      "offline": 0
+    },
+    "fgs": "ABSENT_VERIFIED",
+    "events": [
+      {
+        "kind": "acceptDispatch",
+        "launch": 1,
+        "pid": 8766,
+        "phase": "startup",
+        "fixtureAuthority": true,
+        "count": 0
+      },
+      {
+        "kind": "driverRead",
+        "launch": 1,
+        "pid": 8766,
+        "phase": "startup",
+        "fixtureAuthority": true,
+        "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+        "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+        "version": 4,
+        "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349",
+        "epoch": 2,
+        "role": "DRIVER"
+      },
+      {
+        "kind": "startup",
+        "launch": 1,
+        "pid": 8766,
+        "phase": "startup",
+        "fixtureAuthority": true,
+        "plan": "DriverDefault(driverStateValidated=true, assignedTripId=628d8c54-e138-40b4-83d5-282e1f8028b0)",
+        "driverReads": 1,
+        "tripReads": 0,
+        "role": "DRIVER",
+        "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349"
+      },
+      {
+        "kind": "navigation",
+        "launch": 1,
+        "pid": 8766,
+        "phase": "navigation",
+        "fixtureAuthority": true,
+        "route": "DriverHome",
+        "tripArgument": null,
+        "acceptDispatches": 0,
+        "mutations": {
+          "start": 0,
+          "complete": 0,
+          "unable": 0,
+          "online": 0,
+          "offline": 0
+        },
+        "tracking": "Stopped"
+      },
+      {
+        "kind": "driverRead",
+        "launch": 1,
+        "pid": 8766,
+        "phase": "navigation",
+        "fixtureAuthority": true,
+        "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+        "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+        "version": 4,
+        "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349",
+        "epoch": 2,
+        "role": "DRIVER"
+      },
+      {
+        "kind": "navigation",
+        "launch": 1,
+        "pid": 8766,
+        "phase": "navigation",
+        "fixtureAuthority": true,
+        "route": "DriverTrip",
+        "tripArgument": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "acceptDispatches": 0,
+        "mutations": {
+          "start": 0,
+          "complete": 0,
+          "unable": 0,
+          "online": 0,
+          "offline": 0
+        },
+        "tracking": "Stopped"
+      },
+      {
+        "kind": "driverRead",
+        "launch": 1,
+        "pid": 8766,
+        "phase": "navigation",
+        "fixtureAuthority": true,
+        "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+        "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+        "version": 4,
+        "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349",
+        "epoch": 2,
+        "role": "DRIVER"
+      },
+      {
+        "kind": "tripRead",
+        "launch": 1,
+        "pid": 8766,
+        "phase": "navigation",
+        "fixtureAuthority": true,
+        "requestedTripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+        "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+        "round": 3,
+        "version": 12,
+        "state": "DRIVER_ACCEPTED"
+      }
+    ]
+  },
+  "absence": "TRANSPORT_CONFIRMED",
+  "after": {
+    "complete": true,
+    "adb": "device",
+    "pid": 8905,
+    "startup": {
+      "kind": "startup",
+      "launch": 2,
+      "pid": 8905,
+      "phase": "startup",
+      "fixtureAuthority": true,
+      "plan": "DriverDefault(driverStateValidated=true, assignedTripId=628d8c54-e138-40b4-83d5-282e1f8028b0)",
+      "driverReads": 1,
+      "tripReads": 0,
+      "role": "DRIVER",
+      "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349"
+    },
+    "home": {
+      "kind": "navigation",
+      "launch": 2,
+      "pid": 8905,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "route": "DriverHome",
+      "tripArgument": null,
+      "acceptDispatches": 0,
+      "mutations": {
+        "start": 0,
+        "complete": 0,
+        "unable": 0,
+        "online": 0,
+        "offline": 0
+      },
+      "tracking": "Stopped",
+      "texts": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "Contract fixture ? production navigation; not authenticated backend",
+        "",
+        "",
+        "",
+        "Driver Dashboard",
+        "",
+        "",
+        "Driver Reserved",
+        "",
+        "Active Trip",
+        "Trip: 628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "",
+        "View Trip Details",
+        "",
+        "",
+        "Dispatch & Driver State",
+        "Driver Authority: RESERVED",
+        "Dispatch Connected \u2014 Reserved",
+        "",
+        "Location Permission",
+        "Not Requested",
+        "Location access is required to receive ride orders.",
+        "",
+        "Grant Location Access",
+        "",
+        "",
+        "Device Location Setting",
+        "System Location Enabled"
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "enabled": true,
+          "bounds": "[105,645][975,771]",
+          "clickable": true
+        },
+        {
+          "text": "",
+          "enabled": true,
+          "bounds": "[105,1410][975,1536]",
+          "clickable": true
+        }
+      ],
+      "activeTrip": true
+    },
+    "driver": {
+      "kind": "driverRead",
+      "launch": 2,
+      "pid": 8905,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+      "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+      "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+      "version": 4,
+      "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349",
+      "epoch": 2,
+      "role": "DRIVER"
+    },
+    "action": "View Trip Details",
+    "afterAction": {
+      "kind": "navigation",
+      "launch": 2,
+      "pid": 8905,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "route": "DriverTrip",
+      "tripArgument": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+      "acceptDispatches": 0,
+      "mutations": {
+        "start": 0,
+        "complete": 0,
+        "unable": 0,
+        "online": 0,
+        "offline": 0
+      },
+      "tracking": "Stopped",
+      "texts": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "Contract fixture ? production navigation; not authenticated backend",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "Driver Accepted",
+        "Waiting for payment authorization",
+        "",
+        "Trip: 628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "Pickup: Lat 0.0, Lon 0.0",
+        "Dropoff: Lat 0.0, Lon 0.0",
+        "Fare: 100 VND",
+        "Payment: Pending Authorization",
+        "",
+        "Pickup Verification",
+        "",
+        "",
+        "Unverified",
+        "Pickup verification is currently unavailable. Start Trip stays unavailable until server verification is available.",
+        "",
+        "Start Ride (Waiting for Auth)",
+        "",
+        "",
+        "Unable to Pick Up",
+        ""
+      ],
+      "buttons": [
+        {
+          "text": "",
+          "enabled": false,
+          "bounds": "[111,1270][970,1396]",
+          "clickable": true
+        },
+        {
+          "text": "",
+          "enabled": true,
+          "bounds": "[111,1418][970,1544]",
+          "clickable": true
+        }
+      ]
+    },
+    "trip": {
+      "kind": "tripRead",
+      "launch": 2,
+      "pid": 8905,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "requestedTripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+      "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+      "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+      "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+      "round": 3,
+      "version": 12,
+      "state": "DRIVER_ACCEPTED"
+    },
+    "offerReads": 0,
+    "acceptDispatches": 0,
+    "mutations": {
+      "start": 0,
+      "complete": 0,
+      "unable": 0,
+      "online": 0,
+      "offline": 0
+    },
+    "fgs": "ABSENT_VERIFIED",
+    "events": [
+      {
+        "kind": "acceptDispatch",
+        "launch": 2,
+        "pid": 8905,
+        "phase": "startup",
+        "fixtureAuthority": true,
+        "count": 0
+      },
+      {
+        "kind": "driverRead",
+        "launch": 2,
+        "pid": 8905,
+        "phase": "startup",
+        "fixtureAuthority": true,
+        "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+        "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+        "version": 4,
+        "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349",
+        "epoch": 2,
+        "role": "DRIVER"
+      },
+      {
+        "kind": "startup",
+        "launch": 2,
+        "pid": 8905,
+        "phase": "startup",
+        "fixtureAuthority": true,
+        "plan": "DriverDefault(driverStateValidated=true, assignedTripId=628d8c54-e138-40b4-83d5-282e1f8028b0)",
+        "driverReads": 1,
+        "tripReads": 0,
+        "role": "DRIVER",
+        "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349"
+      },
+      {
+        "kind": "navigation",
+        "launch": 2,
+        "pid": 8905,
+        "phase": "navigation",
+        "fixtureAuthority": true,
+        "route": "DriverHome",
+        "tripArgument": null,
+        "acceptDispatches": 0,
+        "mutations": {
+          "start": 0,
+          "complete": 0,
+          "unable": 0,
+          "online": 0,
+          "offline": 0
+        },
+        "tracking": "Stopped"
+      },
+      {
+        "kind": "driverRead",
+        "launch": 2,
+        "pid": 8905,
+        "phase": "navigation",
+        "fixtureAuthority": true,
+        "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+        "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+        "version": 4,
+        "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349",
+        "epoch": 2,
+        "role": "DRIVER"
+      },
+      {
+        "kind": "navigation",
+        "launch": 2,
+        "pid": 8905,
+        "phase": "navigation",
+        "fixtureAuthority": true,
+        "route": "DriverTrip",
+        "tripArgument": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "acceptDispatches": 0,
+        "mutations": {
+          "start": 0,
+          "complete": 0,
+          "unable": 0,
+          "online": 0,
+          "offline": 0
+        },
+        "tracking": "Stopped"
+      },
+      {
+        "kind": "driverRead",
+        "launch": 2,
+        "pid": 8905,
+        "phase": "navigation",
+        "fixtureAuthority": true,
+        "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+        "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+        "version": 4,
+        "sessionId": "1c495bf6-a9d1-4ce1-b1fd-2ea4a0242349",
+        "epoch": 2,
+        "role": "DRIVER"
+      },
+      {
+        "kind": "tripRead",
+        "launch": 2,
+        "pid": 8905,
+        "phase": "navigation",
+        "fixtureAuthority": true,
+        "requestedTripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "tripId": "628d8c54-e138-40b4-83d5-282e1f8028b0",
+        "driverId": "fixture-6001207b-8ebf-403f-a507-e24376cda34f",
+        "reservationId": "2a9f85ec-5a22-48d9-9c3a-eecf4964b204",
+        "round": 3,
+        "version": 12,
+        "state": "DRIVER_ACCEPTED"
+      }
+    ]
+  },
+  "result": "PASS",
+  "adbCalls": [
+    {
+      "args": [
+        "get-state"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "getprop",
+        "ro.build.version.sdk"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "am",
+        "force-stop",
+        "dev.ridehailing.mobile"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-c"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "am",
+        "start",
+        "-n",
+        "dev.ridehailing.mobile/.debug.DriverRecoveryProbeActivity",
+        "--ez",
+        "seed",
+        "true",
+        "--es",
+        "scenario",
+        "MARKERLESS_ASSIGNMENT"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "uiautomator",
+        "dump",
+        "/sdcard/d-phase2-proof.xml"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "exec-out",
+        "cat",
+        "/sdcard/d-phase2-proof.xml"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "input",
+        "tap",
+        "540",
+        "708"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "uiautomator",
+        "dump",
+        "/sdcard/d-phase2-proof.xml"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "exec-out",
+        "cat",
+        "/sdcard/d-phase2-proof.xml"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "dumpsys",
+        "activity",
+        "services",
+        "dev.ridehailing.mobile"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "get-state"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "pidof",
+        "dev.ridehailing.mobile"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "am",
+        "force-stop",
+        "dev.ridehailing.mobile"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "pidof",
+        "dev.ridehailing.mobile"
+      ],
+      "exit": 1,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "get-state"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-c"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "am",
+        "start",
+        "-n",
+        "dev.ridehailing.mobile/.debug.DriverRecoveryProbeActivity"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "uiautomator",
+        "dump",
+        "/sdcard/d-phase2-proof.xml"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "exec-out",
+        "cat",
+        "/sdcard/d-phase2-proof.xml"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "input",
+        "tap",
+        "540",
+        "708"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "uiautomator",
+        "dump",
+        "/sdcard/d-phase2-proof.xml"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "exec-out",
+        "cat",
+        "/sdcard/d-phase2-proof.xml"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "logcat",
+        "-d",
+        "-s",
+        "DriverNavigationProof:I",
+        "*:S"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "dumpsys",
+        "activity",
+        "services",
+        "dev.ridehailing.mobile"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "get-state"
+      ],
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "args": [
+        "shell",
+        "pidof",
+        "dev.ridehailing.mobile"
+      ],
+      "exit": 0,
+      "stderr": ""
+    }
+  ]
+}

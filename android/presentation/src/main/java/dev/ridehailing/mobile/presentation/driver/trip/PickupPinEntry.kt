@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,9 +58,13 @@ fun PickupPinEntry(
     require(expectedLength > 0) { "expectedLength must come from the challenge contract and be positive" }
 
     var pin by remember(resetKey) { mutableStateOf("") }
+    // A repeated tap on the same completed PIN cannot emit concurrent submissions.
+    // Editing the PIN or changing the assignment/session key re-arms the action.
+    var dispatchedPin by remember(resetKey, enabled) { mutableStateOf<String?>(null) }
 
     fun submitIfComplete() {
-        if (enabled && pin.length == expectedLength) {
+        if (enabled && pin.length == expectedLength && pin != dispatchedPin) {
+            dispatchedPin = pin
             onSubmit(pin)
         }
     }
@@ -71,11 +77,17 @@ fun PickupPinEntry(
             value = pin,
             onValueChange = { input ->
                 pin = input.filter { it in '0'..'9' }.take(expectedLength)
+                if (pin != dispatchedPin) dispatchedPin = null
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("pickup_pin_input"),
             enabled = enabled,
+            colors = OutlinedTextFieldDefaults.colors(
+                disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
             label = { Text("Pickup PIN") },
             supportingText = {
                 Text(errorMessage ?: "Enter the $expectedLength-digit pickup PIN shown by the rider.")
@@ -99,8 +111,11 @@ fun PickupPinEntry(
             horizontalArrangement = Arrangement.spacedBy(Spacing.small)
         ) {
             TextButton(
-                onClick = { pin = "" },
+                onClick = { pin = ""; dispatchedPin = null },
                 enabled = enabled && pin.isNotEmpty(),
+                colors = ButtonDefaults.textButtonColors(
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 modifier = Modifier
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .testTag("pickup_pin_clear")

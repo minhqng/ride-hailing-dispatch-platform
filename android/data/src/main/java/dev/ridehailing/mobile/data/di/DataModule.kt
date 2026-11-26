@@ -39,6 +39,7 @@ private val Context.recoveryPreferencesDataStore: DataStore<Preferences> by pref
 private val Context.driverLifecyclePreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "driver_lifecycle_session"
 )
+private val Context.driverAcceptPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "driver_accept")
 
 /**
  * Data layer factory boundary (docs/02 §2.6).
@@ -46,6 +47,25 @@ private val Context.driverLifecyclePreferencesDataStore: DataStore<Preferences> 
  * :app and :presentation do not import transport or network libraries directly.
  */
 object DataModule {
+    fun createDriverAcceptCommands(
+        context: Context,
+        config: TransportConfig,
+        sessionProvider: dev.ridehailing.mobile.domain.auth.SessionProvider,
+        store: DriverLifecycleSessionStore,
+        drivers: DriverRepository,
+        trips: TripRepository,
+        credentials: dev.ridehailing.mobile.data.remote.client.RequestCredentialProvider =
+            dev.ridehailing.mobile.data.remote.client.NoOpRequestCredentialProvider()
+    ): dev.ridehailing.mobile.domain.driver.offer.DriverAcceptCommands {
+        val client = HttpClientFactory.createOkHttpClient(config).newBuilder().retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false).build()
+        val api = HttpClientFactory.createRetrofit(config, client).create(DriverApiService::class.java)
+        return dev.ridehailing.mobile.data.driver.offer.RealDriverAcceptCommands(
+            api, dev.ridehailing.mobile.data.driver.offer.LifecycleDriverAcceptAuthority(sessionProvider, store, credentials),
+            dev.ridehailing.mobile.data.driver.offer.DataStoreDriverAcceptAttemptStore(context.driverAcceptPreferencesDataStore),
+            drivers, trips
+        )
+    }
+
 
     fun createAuthRepository(
         lifecycleSessionStore: DriverLifecycleSessionStore,

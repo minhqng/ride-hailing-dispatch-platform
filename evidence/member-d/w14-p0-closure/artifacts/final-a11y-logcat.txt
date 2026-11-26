@@ -1,0 +1,185 @@
+--------- beginning of main
+
+11-25 08:38:05.567  4880  4895 I W14A11y : [login-empty] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:05.567  4880  4895 I W14A11y : [login-empty] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-login-empty.txt
+
+11-25 08:38:06.392  4880  4895 I W14A11y : [login-enabled] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:06.392  4880  4895 I W14A11y : [login-enabled] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-login-enabled.txt
+
+11-25 08:38:07.174  4880  4895 I W14A11y : [login-loading] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:07.174  4880  4895 I W14A11y : [login-loading] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-login-loading.txt
+
+11-25 08:38:07.984  4880  4895 I W14A11y : [login-recovering] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:07.984  4880  4895 I W14A11y : [login-recovering] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-login-recovering.txt
+
+11-25 08:38:08.707  4880  4895 I W14A11y : [login-error] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:08.707  4880  4895 I W14A11y : [login-error] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-login-error.txt
+
+11-25 08:38:10.650  4880  4895 I W14A11y : [booking-editing] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:10.650  4880  4895 I W14A11y : [booking-editing] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-booking-editing.txt
+
+11-25 08:38:11.471  4880  4895 I W14A11y : [booking-loading] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:11.471  4880  4895 I W14A11y : [booking-loading] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-booking-loading.txt
+
+11-25 08:38:12.208  4880  4895 I W14A11y : [booking-unknown] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:12.208  4880  4895 I W14A11y : [booking-unknown] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-booking-unknown.txt
+
+11-25 08:38:12.994  4880  4895 I W14A11y : [booking-offline] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:12.994  4880  4895 I W14A11y : [booking-offline] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-booking-offline.txt
+
+11-25 08:38:13.801  4880  4895 I W14A11y : [booking-invalid] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:13.801  4880  4895 I W14A11y : [booking-invalid] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-booking-invalid.txt
+
+11-25 08:38:14.706  4880  4895 I W14A11y : [matching-normal] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:14.706  4880  4895 I W14A11y : [matching-normal] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-matching-normal.txt
+
+11-25 08:38:15.466  4880  4895 I W14A11y : [matching-loading] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:15.467  4880  4895 I W14A11y : [matching-loading] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-matching-loading.txt
+
+11-25 08:38:16.369  4880  4895 I W14A11y : [matching-recovering] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:16.369  4880  4895 I W14A11y : [matching-recovering] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-matching-recovering.txt
+
+11-25 08:38:17.214  4880  4895 I W14A11y : [matching-offline] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:17.214  4880  4895 I W14A11y : [matching-offline] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-matching-offline.txt
+
+11-25 08:38:17.949  4880  4895 I W14A11y : [matching-unknown] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:17.949  4880  4895 I W14A11y : [matching-unknown] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-matching-unknown.txt
+
+11-25 08:38:18.742  4880  4895 I W14A11y : [matching-conflict] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:18.742  4880  4895 I W14A11y : [matching-conflict] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-matching-conflict.txt
+
+11-25 08:38:19.573  4880  4895 I W14A11y : [home-available] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:19.573  4880  4895 I W14A11y : [home-available] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-home-available.txt
+
+11-25 08:38:20.300  4880  4895 I W14A11y : [home-loading] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:20.300  4880  4895 I W14A11y : [home-loading] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-home-loading.txt
+
+11-25 08:38:21.062  4880  4895 I W14A11y : [home-error] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:21.062  4880  4895 I W14A11y : [home-error] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-home-error.txt
+
+11-25 08:38:21.911  4880  4895 I W14A11y : [home-unknown] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:21.911  4880  4895 I W14A11y : [home-unknown] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-home-unknown.txt
+
+11-25 08:38:22.677  4880  4895 I W14A11y : [home-offline] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:22.677  4880  4895 I W14A11y : [home-offline] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-home-offline.txt
+
+11-25 08:38:23.421  4880  4895 I W14A11y : [offer-ready] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:23.421  4880  4895 I W14A11y : [offer-ready] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-offer-ready.txt
+
+11-25 08:38:24.202  4880  4895 I W14A11y : [offer-loading] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:24.202  4880  4895 I W14A11y : [offer-loading] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-offer-loading.txt
+
+11-25 08:38:24.946  4880  4895 I W14A11y : [offer-empty] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:24.946  4880  4895 I W14A11y : [offer-empty] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-offer-empty.txt
+
+11-25 08:38:25.693  4880  4895 I W14A11y : [offer-error] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:25.694  4880  4895 I W14A11y : [offer-error] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-offer-error.txt
+
+11-25 08:38:26.493  4880  4895 I W14A11y : [offer-conflict] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:26.494  4880  4895 I W14A11y : [offer-conflict] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-offer-conflict.txt
+
+11-25 08:38:27.197  4880  4895 I W14A11y : [offer-refreshing] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:27.197  4880  4895 I W14A11y : [offer-refreshing] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-offer-refreshing.txt
+
+11-25 08:38:27.940  4880  4895 I W14A11y : [pin-empty] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:27.940  4880  4895 I W14A11y : [pin-empty] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-pin-empty.txt
+
+11-25 08:38:29.251  4880  4895 I W14A11y : [pin-filled] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:29.251  4880  4895 I W14A11y : [pin-filled] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-pin-filled.txt
+
+11-25 08:38:30.285  4880  4895 I W14A11y : [pin-disabled] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:30.285  4880  4895 I W14A11y : [pin-disabled] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-pin-disabled.txt
+
+11-25 08:38:31.055  4880  4895 I W14A11y : [pin-error] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:31.055  4880  4895 I W14A11y : [pin-error] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-pin-error.txt
+
+11-25 08:38:31.865  4880  4895 I W14A11y : [trip-unverified] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:31.865  4880  4895 I W14A11y : [trip-unverified] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-unverified.txt
+
+11-25 08:38:32.729  4880  4895 I W14A11y : [trip-verified] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:32.729  4880  4895 I W14A11y : [trip-verified] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-verified.txt
+
+11-25 08:38:33.399  4880  4895 I W14A11y : [trip-loading] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:33.399  4880  4895 I W14A11y : [trip-loading] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-loading.txt
+
+11-25 08:38:34.151  4880  4895 I W14A11y : [trip-unknown] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:34.151  4880  4895 I W14A11y : [trip-unknown] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-unknown.txt
+
+11-25 08:38:34.896  4880  4895 I W14A11y : [trip-error] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:34.896  4880  4895 I W14A11y : [trip-error] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-error.txt
+
+11-25 08:38:39.546  4880  4895 I W14A11y : [trip-conflict] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:39.547  4880  4895 I W14A11y : [trip-conflict] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-conflict.txt
+
+11-25 08:38:40.632  4880  4895 I W14A11y : [trip-superseded] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:40.633  4880  4895 I W14A11y : [trip-superseded] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-superseded.txt
+
+11-25 08:38:41.792  4880  4895 I W14A11y : [trip-progress] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:41.792  4880  4895 I W14A11y : [trip-progress] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-trip-progress.txt
+
+11-25 08:38:42.776  4880  4895 I W14A11y : [detail-placeholder] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:42.776  4880  4895 I W14A11y : [detail-placeholder] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/core/a11y-detail-placeholder.txt
+
+11-25 08:38:43.897  4880  4895 I W14A11y : [pickup-pin-entry] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:43.898  4880  4895 I W14A11y : [pickup-pin-entry] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/smoke/a11y-pickup-pin-entry.txt
+
+11-25 08:38:45.243  4880  4895 I W14A11y : [rider-booking-editing] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:45.244  4880  4895 I W14A11y : [rider-booking-editing] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/smoke/a11y-rider-booking-editing.txt
+
+11-25 08:38:46.449  4880  4895 I W14A11y : [driver-home-available] RESULT: CHECK_EXECUTED_AND_PASSED
+
+11-25 08:38:46.449  4880  4895 I W14A11y : [driver-home-available] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/smoke/a11y-driver-home-available.txt
+
+11-25 08:38:47.651  4880  4895 I W14A11y : [negative-control-24dp-unlabeled-clickable] RESULT: CHECK_EXECUTED_WITH_VIOLATIONS
+
+11-25 08:38:47.651  4880  4895 I W14A11y : VIOLATION_REPORT:
+
+11-25 08:38:47.651  4880  4895 I W14A11y : There were 2 accessibility results:
+
+11-25 08:38:47.651  4880  4895 I W14A11y : View with bounds: [0,0][48,48]: This item may not have a label readable by screen readers. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.SpeakableTextPresentCheck,
+
+11-25 08:38:47.651  4880  4895 I W14A11y : View with bounds: [0,0][48,48]: This item's size is 24dp x 24dp. Consider making this touch target 32dp wide and 32dp high or larger. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
+
+11-25 08:38:47.651  4880  4895 I W14A11y : [negative-control-24dp-unlabeled-clickable] evidence-file: /storage/emulated/0/Android/data/dev.ridehailing.mobile.presentation.test/files/w14-a11y/negative-control/a11y-negative-control-24dp-unlabeled-clickable.txt

@@ -3,6 +3,7 @@ package dev.ridehailing.mobile.presentation.rider.home
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import org.junit.Assert.assertEquals
@@ -33,7 +34,7 @@ class RiderHomeLogoutEntryTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Sign Out").assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Sign Out").performScrollTo().assertIsDisplayed().performClick()
 
         composeTestRule.runOnIdle {
             assertEquals(listOf<RiderHomeUiAction>(RiderHomeUiAction.EndSession), actions)
@@ -56,7 +57,7 @@ class RiderHomeLogoutEntryTest {
 
         composeTestRule.onNodeWithText("Sign-out could not finish. Retry Sign Out.")
             .assertIsDisplayed()
-        composeTestRule.onNodeWithText("Sign Out").performClick()
+        composeTestRule.onNodeWithText("Sign Out").performScrollTo().assertIsDisplayed().performClick()
         composeTestRule.runOnIdle {
             assertEquals(listOf<RiderHomeUiAction>(RiderHomeUiAction.EndSession), actions)
         }

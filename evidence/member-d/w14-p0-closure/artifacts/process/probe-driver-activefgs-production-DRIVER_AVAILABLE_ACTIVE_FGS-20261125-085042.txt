@@ -1,0 +1,35 @@
+W09 Process-Kill Probe
+
+Mode: production_session (fail-closed)
+
+PID: 4265
+
+Launch: 3
+
+Session: Unauthenticated
+
+Marker before: null
+
+Plan: RequireAuthentication
+
+Canonical trip: null
+
+Marker after: null
+
+Fixture trip: null
+
+Fixture state: IN_PROGRESS
+
+Refetched state: not fetched
+
+Mutation calls: create=0 cancel=0
+
+Tracking: Stopped
+
+FGS started: false
+
+Fixture source: local SharedPreferences (non-authoritative; not a live backend)
+
+Recorded at: 2026-11-25T01:50:58.793410Z
+
+PROBE_COMPLETE

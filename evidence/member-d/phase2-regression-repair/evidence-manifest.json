@@ -1,0 +1,91 @@
+{
+  "fileCount": 15,
+  "files": [
+    {
+      "path": "accept/recovery-policy.md",
+      "size": 4151,
+      "sha256": "e777d631f2c31baedac3cdd9a9272a1f957881b12997091a8d22d4719d680710"
+    },
+    {
+      "path": "accessibility/contrast-before-after.md",
+      "size": 1064,
+      "sha256": "2cc3a2ca6476c87f01ed19e94d04bfdd8148537afa54ff742d01f02fec44fd9a"
+    },
+    {
+      "path": "historical/correction-addendum.md",
+      "size": 8041,
+      "sha256": "44a883f37378f8e03cab78947fa4fc2c2b503b3919874c23b625db2108c19847"
+    },
+    {
+      "path": "historical/dual-hash-ledger.json",
+      "size": 401347,
+      "sha256": "f8960b3dac150f4dcfcea3dd25d1e52a609ea5701a8b8cf8a29c311f5027b89b"
+    },
+    {
+      "path": "historical/ignored-receipts-ledger.json",
+      "size": 20766,
+      "sha256": "1a2811cc65921b777061d3d8f347b607d137899625ecec031a7e4e38c7948871"
+    },
+    {
+      "path": "historical/original-blob-restoration.json",
+      "size": 6509,
+      "sha256": "079fbcf4c86d7f6b3fe342100def29b11d5b7245f2bbe55bd4e2985d0ed5c5f8"
+    },
+    {
+      "path": "independent-review.md",
+      "size": 2734,
+      "sha256": "87903295af0b1674799edfd3d6c546ac59fc1bc30901b5aa0abdca62471a2b11"
+    },
+    {
+      "path": "project-review.md",
+      "size": 3118,
+      "sha256": "6a050ec72cfb37e56204703ba814c8fdaaac3a97375fd468c378aedfee08bcd2"
+    },
+    {
+      "path": "resize/deterministic-resize-proof.md",
+      "size": 1163,
+      "sha256": "438f2395af531c421feb2e944cfdaaac75ba85229f848fc272ec1e51f59f1434"
+    },
+    {
+      "path": "review-findings.md",
+      "size": 3938,
+      "sha256": "16b0e9dd590aa54e5421a55e3e6b87203f1e18cafdeae4c5b44b5d93d3c7bf41"
+    },
+    {
+      "path": "validation/connected-evidence.md",
+      "size": 3292,
+      "sha256": "17f20dbc05f5230f3be8a11dcdd57581e37adb365d9807dc68a2467133605f54"
+    },
+    {
+      "path": "validation/connected-summary.json",
+      "size": 1755,
+      "sha256": "2e16619922accd9fbc477c18142b6d08949b1bd3f9e6feaed5621594251ef83b"
+    },
+    {
+      "path": "validation/jvm-summary.json",
+      "size": 1671,
+      "sha256": "7f0c8e8d0cc904378cf3ea6ba6984e3bffd09b163ad961b45428de0155c2ab37"
+    },
+    {
+      "path": "validation/negative-controls.md",
+      "size": 1175,
+      "sha256": "84b7a32b91981d8288fd6b8d639b3a9b7394b54b5c841a8251c6c7f69af6c7d4"
+    },
+    {
+      "path": "validation/r8-startup-smoke.md",
+      "size": 1489,
+      "sha256": "6eb2d17772272f5fb912dddf15df541bdd7a4bd5e55ee2f80a51249d1666a869"
+    }
+  ],
+  "repositoryReferences": [
+    "../../../android/data/src/main/java/dev/ridehailing/mobile/data/driver/offer/RealDriverAcceptCommands.kt",
+    "../../../android/data/src/main/java/dev/ridehailing/mobile/data/driver/offer/DriverAcceptAuthority.kt",
+    "../../../android/data/src/main/java/dev/ridehailing/mobile/data/remote/api/DriverApiService.kt",
+    "../../../android/data/src/test/java/dev/ridehailing/mobile/data/driver/offer/RealDriverAcceptCommandsTest.kt",
+    "../../../android/scripts/run-gradle-with-receipt.py",
+    "../../../backend/src/Services/Driver/Application/QueryDriverOperationsService.cs",
+    "../../../backend/src/Services/Driver/Api/DriverRuntimeEndpoints.cs",
+    "../../../backend/tests/Driver.Tests/QueryDriverOperationsTests.cs",
+    "../../../docs/05D-member-d-driver-location-android.md"
+  ]
+}

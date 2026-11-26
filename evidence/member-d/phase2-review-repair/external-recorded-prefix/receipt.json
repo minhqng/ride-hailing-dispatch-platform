@@ -1,0 +1,11 @@
+{
+  "source": "D:/d-w12-w13-session-raw/emulator-5556-platform.log",
+  "recovery": "strict prefix recovered from current file",
+  "recordedManifestSize": 15040,
+  "recordedManifestSha256": "6f1dd7326b87cb95a615a50a8dcb09fe4f7f862df15aa9d7cd452d97c085681c",
+  "recoveredSize": 15040,
+  "recoveredSha256": "6f1dd7326b87cb95a615a50a8dcb09fe4f7f862df15aa9d7cd452d97c085681c",
+  "currentSize": 18393,
+  "currentSha256": "2da71e92bc74815da0ace48cd85d0a4c3fe4ebabebc60c97b000da73bfb68b84",
+  "classification": "append-only drift after manifest hash; recorded bytes recoverable and verified"
+}

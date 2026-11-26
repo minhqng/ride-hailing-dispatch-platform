@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityViewCheckException
+import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityValidator
+import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult.AccessibilityCheckResultType
 import java.io.File
 import java.time.Instant
 
@@ -47,7 +49,8 @@ sealed interface W14AccessibilityCheckOutcome {
  *
  * - `enableAccessibilityChecks()` registers an ATF espresso-integration
  *   `AccessibilityValidator` (defaults: latest preset, `setRunChecksFromRootView(true)`,
- *   throw-on-ERROR) as the rule's `ComposeAccessibilityValidator`.
+ *   explicitly configured here to throw on WARNING and ERROR) as the rule's
+ *   `ComposeAccessibilityValidator`.
  * - When a check finds a violation, the resolved ATF validator throws
  *   `AccessibilityViewCheckException` carrying the full check report. It maps to
  *   [W14AccessibilityCheckOutcome.CheckExecutedWithViolations] with the report
@@ -62,7 +65,11 @@ sealed interface W14AccessibilityCheckOutcome {
 fun ComposeTestRule.executeW14AccessibilityChecks(): W14AccessibilityCheckOutcome {
     return try {
         waitForIdle()
-        enableAccessibilityChecks()
+        enableAccessibilityChecks(
+            AccessibilityValidator()
+                .setRunChecksFromRootView(true)
+                .setThrowExceptionFor(AccessibilityCheckResultType.WARNING)
+        )
         executeAccessibilityCheck {
             onRoot().tryPerformAccessibilityChecks()
         }

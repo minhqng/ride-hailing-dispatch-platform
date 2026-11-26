@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_DUMPSYS_MALFORMED_EMPTY",
+    "Expected":  "exit 0 with empty body is MALFORMED_OUTPUT, never absence",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.43,
+    "Detail":  ""
+}

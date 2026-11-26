@@ -1,0 +1,61 @@
+--------- beginning of main
+
+11-25 08:51:20.720  4422  4422 I ehailing.mobile: Using CollectorTypeCMC GC.
+
+11-25 08:51:20.721  4422  4422 W ehailing.mobile: Unexpected CPU variant for x86: x86_64.
+
+11-25 08:51:20.721  4422  4422 W ehailing.mobile: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+
+11-25 08:51:20.722  4422  4422 E ehailing.mobile: Not starting debugger since process cannot load the jdwp agent.
+
+11-25 08:51:20.728  4422  4422 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+
+11-25 08:51:20.748  4422  4422 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+
+11-25 08:51:20.748  4422  4422 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+
+11-25 08:51:20.749  4422  4422 D nativeloader: Configuring clns-9 for other apk /data/app/~~DhLnRzqpMhhs9-NykB7lBg==/dev.ridehailing.mobile-wkb9n2LqYfB_VaB21LzgGw==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~DhLnRzqpMhhs9-NykB7lBg==/dev.ridehailing.mobile-wkb9n2LqYfB_VaB21LzgGw==/lib/x86_64:/data/app/~~DhLnRzqpMhhs9-NykB7lBg==/dev.ridehailing.mobile-wkb9n2LqYfB_VaB21LzgGw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/dev.ridehailing.mobile
+
+11-25 08:51:20.751  4422  4422 I ehailing.mobile: AssetManager2(0x7bdeb74ac778) locale list changing from [] to [en-US]
+
+11-25 08:51:20.754  4422  4422 V GraphicsEnvironment: Currently set values for:
+
+11-25 08:51:20.754  4422  4422 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+
+11-25 08:51:20.754  4422  4422 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+
+11-25 08:51:20.754  4422  4422 V GraphicsEnvironment: dev.ridehailing.mobile is not listed in per-application setting
+
+11-25 08:51:20.754  4422  4422 V GraphicsEnvironment: ANGLE allowlist from config: com.dreamgames.royalmatch com.dts.freefiremax com.dxx.firenow com.gramgames.mergedragons com.ludo.king com.mojang.minecraftpe com.my.defense com.nintendo.zaka com.os.airforce com.playrix.fishdomdd.gplay io.teslatech.callbreak jp.konami.prospia net.peakgames.toonblast
+
+11-25 08:51:20.754  4422  4422 V GraphicsEnvironment: dev.ridehailing.mobile is not listed in ANGLE allowlist or settings, returning default
+
+11-25 08:51:20.754  4422  4422 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+
+11-25 08:51:20.830  4422  4422 I ehailing.mobile: AssetManager2(0x7bdeb749e038) locale list changing from [] to [en-US]
+
+11-25 08:51:20.843  4422  4422 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+
+11-25 08:51:20.848  4422  4422 D CompatChangeReporter: Compat change id reported: 377864165; UID 10221; state: ENABLED
+
+11-25 08:51:20.849  4422  4422 D DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
+
+--------- beginning of system
+
+11-25 08:51:20.884  4422  4422 I DisplayManager: Implicitly registering for refresh rate
+
+11-25 08:51:20.892  4422  4422 W HWUI    : Unknown dataspace 0
+
+11-25 08:51:21.659  4422  4434 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+
+11-25 08:51:21.659  4422  4434 I EGL_emulation: Opening libGLESv2_emulation.so
+
+11-25 08:51:21.663  4422  4434 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+
+11-25 08:51:21.664  4422  4434 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+
+11-25 08:51:22.243  4422  4422 D InsetsController: hide(ime(), fromIme=false)
+
+11-25 08:51:22.243  4422  4422 I ImeTracker: dev.ridehailing.mobile:1602ce80: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+
+11-25 08:51:26.440  4422  4494 D ProfileInstaller: Installing profile for dev.ridehailing.mobile

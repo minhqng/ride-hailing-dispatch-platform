@@ -107,6 +107,7 @@ if (driverDbConfigured)
     builder.Services.AddScoped<GoOnlineService>();
     builder.Services.AddScoped<DriverStateReader>();
     builder.Services.AddScoped<QueryReservationOutcomeService>();
+    builder.Services.AddScoped<QueryDriverOperationsService>();
 }
 
 builder.AddDriverIsolatedRelay(driverDbConfigured);

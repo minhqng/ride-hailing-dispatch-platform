@@ -1,0 +1,23 @@
+{
+  "case": "fgs_stopped",
+  "permissions": {
+    "ACCESS_FINE_LOCATION": true,
+    "ACCESS_COARSE_LOCATION": true,
+    "POST_NOTIFICATIONS": true
+  },
+  "location_mode": "3",
+  "pid": "6936",
+  "fgs": {
+    "service_record": false,
+    "foreground": false
+  },
+  "texts": [
+    "3. Location Services (GPS/Provider)",
+    "Status: Enabled",
+    "Open Location Settings",
+    "4. Location Foreground Service",
+    "FGS Running: false",
+    "Start FGS",
+    "Stop FGS"
+  ]
+}

@@ -1,0 +1,9 @@
+--------- beginning of main
+
+11-25 08:50:21.805  3670  3690 I TrackingResizeProof: recreated=true serviceIdentity=a062505 lastStartId=1 width=823->658 sw=658 collectors=1 mutations=0 activitySame=false vmSame=true
+
+11-25 08:50:22.417  3670  3690 I TrackingResizeProof: restored size=2160x1920 density=physical serviceRunning=false
+
+11-25 08:50:24.122  3670  3690 I TrackingResizeProof: recreated=false serviceIdentity=7030aa5 lastStartId=1 width=823->658 sw=658 collectors=1 mutations=0 activitySame=true vmSame=true
+
+11-25 08:50:24.866  3670  3690 I TrackingResizeProof: restored size=2160x1920 density=physical serviceRunning=false

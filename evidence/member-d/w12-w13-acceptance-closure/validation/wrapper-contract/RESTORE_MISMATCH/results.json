@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "RESTORE_MISMATCH",
+    "Expected":  "harness exit 2; successful command, wrong readback",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  2,
+    "Seconds":  19.92,
+    "Detail":  ""
+}

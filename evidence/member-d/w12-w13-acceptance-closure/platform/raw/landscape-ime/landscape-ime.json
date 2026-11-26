@@ -1,0 +1,218 @@
+{
+  "device": {
+    "size": "Physical size: 1080x1920\nOverride size: 1920x720",
+    "density": "Physical density: 420\nOverride density: 320",
+    "navigation_mode": "2"
+  },
+  "gboard": {
+    "before": {
+      "texts": [
+        "Ride-Hailing Mobile",
+        "Auth Shell",
+        "Single APK \u00b7 Role-governed navigation entry",
+        "Account Identifier",
+        "Sign In"
+      ],
+      "edit_bounds": [
+        48,
+        342,
+        1872,
+        470
+      ],
+      "root_bounds": [
+        0,
+        0,
+        1920,
+        720
+      ]
+    },
+    "focused": {
+      "texts": [
+        "Account Identifier",
+        "Enter account ID"
+      ],
+      "edit_bounds": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "root_bounds": [
+        0,
+        0,
+        1920,
+        492
+      ]
+    },
+    "ime": {
+      "input_method": [
+        "mImeWindowVis=3",
+        "mInputShown=true",
+        "Configuration={1.0 310mcc260mnc [en_US] ldltr sw360dp w960dp h360dp 320dpi nrml long land finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 720) mAppBounds=Rect(0, 0 - 1920, 720) mMaxBounds=Rect(0, 0 - 1920, 720) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.20 fontWeightAdjustment=0}",
+        "mIsInputViewShown=true mStatusIcon=0",
+        "{1.0 310mcc260mnc [en_US] ldltr sw360dp w960dp h360dp 320dpi nrml long land finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 720) mAppBounds=Rect(0, 0 - 1920, 720) mMaxBounds=Rect(0, 0 - 1920, 720) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.20 fontWeightAdjustment=0}",
+        "Notification: lua{appConfiguration={1.0 310mcc260mnc [en_US] ldltr sw360dp w960dp h360dp 320dpi nrml long land finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 720) mAppBounds=Rect(0, 0 - 1920, 720) mMaxBounds=Rect(0, 0 - 1920, 720) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.20 fontWeightAdjustment=0}, serviceConfiguration={1.0 310mcc260mnc [en_US] ldltr sw360dp w960dp h360dp 320dpi nrml long land finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 720) mAppBounds=Rect(0, 0 - 1920, 720) mMaxBounds=Rect(0, 0 - 1920, 720) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.20 fontWeightAdjustment=0}}",
+        "enable_entity_extraction: \"true\"",
+        "enable_entity_extraction : [dcy@ea3b268]",
+        "avoid_fullscreen_mode_in_apps{type=String, finalValue=-, PHENOTYPE=-}",
+        "enable_clipboard_entity_extraction{type=Boolean, finalValue=true, DEFAULT=false, PHENOTYPE=true}"
+      ],
+      "ime_window": [
+        "Window #7 Window{d1d967b u0 InputMethod}:",
+        "mLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0xee2d39a mAnimationType=insets_animation",
+        "ControlAdapter mCapturedLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0xee2d39a",
+        "WindowStateAnimator{14c6396 InputMethod}:",
+        "mSurface=Surface(name=InputMethod)/@0xda384a8",
+        "mInputMethodWindow=Window{d1d967b u0 InputMethod}",
+        "Window #3: WindowStateAnimator{14c6396 InputMethod}",
+        "mControl=InsetsSourceControl mId=3 mType=ime mLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0xee2d39a mInitiallyVisible=false mSurfacePosition=Point(0, 48) mInsetsHint=Insets{left=0, top=0, right=0, bottom=478} mSkipAnimationOnce=false mImeStatsToken=android.view.inputmethod.ImeTracker$Token@c50a8ec(tag: system_server:126e6690)",
+        "mWindowContainer=Window{d1d967b u0 InputMethod}",
+        "mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0xee2d39a",
+        "Window #7 Window{d1d967b u0 InputMethod}:",
+        "mLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0xee2d39a mAnimationType=insets_animation",
+        "ControlAdapter mCapturedLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0xee2d39a",
+        "WindowStateAnimator{14c6396 InputMethod}:"
+      ]
+    },
+    "typed": {
+      "texts": [
+        "rider.phase2@example.test",
+        "Account Identifier"
+      ],
+      "edit_bounds": [
+        48,
+        80,
+        1872,
+        194
+      ],
+      "root_bounds": [
+        0,
+        0,
+        1920,
+        720
+      ]
+    },
+    "after_back": {
+      "texts": [
+        "Auth Shell",
+        "Single APK \u00b7 Role-governed navigation entry",
+        "rider.phase2@example.test",
+        "Account Identifier",
+        "Sign In",
+        "Single APK \u00b7 Role-governed authentication"
+      ],
+      "edit_bounds": [
+        48,
+        272,
+        1872,
+        400
+      ],
+      "root_bounds": [
+        0,
+        0,
+        1920,
+        720
+      ]
+    },
+    "after_back_ime": {
+      "input_method": [
+        "mImeWindowVis=0",
+        "mInputShown=false",
+        "Configuration={1.0 310mcc260mnc [en_US] ldltr sw360dp w960dp h360dp 320dpi nrml long land finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 720) mAppBounds=Rect(0, 0 - 1920, 720) mMaxBounds=Rect(0, 0 - 1920, 720) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.20 fontWeightAdjustment=0}",
+        "mIsInputViewShown=true mStatusIcon=0",
+        "{1.0 310mcc260mnc [en_US] ldltr sw360dp w960dp h360dp 320dpi nrml long land finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 720) mAppBounds=Rect(0, 0 - 1920, 720) mMaxBounds=Rect(0, 0 - 1920, 720) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.20 fontWeightAdjustment=0}",
+        "Notification: lua{appConfiguration={1.0 310mcc260mnc [en_US] ldltr sw360dp w960dp h360dp 320dpi nrml long land finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 720) mAppBounds=Rect(0, 0 - 1920, 720) mMaxBounds=Rect(0, 0 - 1920, 720) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.20 fontWeightAdjustment=0}, serviceConfiguration={1.0 310mcc260mnc [en_US] ldltr sw360dp w960dp h360dp 320dpi nrml long land finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 720) mAppBounds=Rect(0, 0 - 1920, 720) mMaxBounds=Rect(0, 0 - 1920, 720) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.20 fontWeightAdjustment=0}}",
+        "enable_entity_extraction: \"true\"",
+        "enable_entity_extraction : [dcy@ea3b268]",
+        "avoid_fullscreen_mode_in_apps{type=String, finalValue=-, PHENOTYPE=-}",
+        "enable_clipboard_entity_extraction{type=Boolean, finalValue=true, DEFAULT=false, PHENOTYPE=true}"
+      ],
+      "ime_window": [
+        "Window #7 Window{d1d967b u0 InputMethod}:",
+        "mLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0x46a0195 mAnimationType=insets_animation",
+        "ControlAdapter mCapturedLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0x46a0195",
+        "WindowStateAnimator{14c6396 InputMethod}:",
+        "mInputMethodWindow=Window{d1d967b u0 InputMethod}",
+        "Window #3: WindowStateAnimator{14c6396 InputMethod}",
+        "mControl=InsetsSourceControl mId=3 mType=ime mLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0x46a0195 mInitiallyVisible=false mSurfacePosition=Point(0, 48) mInsetsHint=Insets{left=0, top=0, right=0, bottom=478} mSkipAnimationOnce=false mImeStatsToken=null",
+        "mWindowContainer=Window{d1d967b u0 InputMethod}",
+        "mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0x46a0195",
+        "Window #7 Window{d1d967b u0 InputMethod}:",
+        "mLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0x46a0195 mAnimationType=insets_animation",
+        "ControlAdapter mCapturedLeash=Surface(name=Surface(name=d1d967b InputMethod)/@0x15accf1 - animation-leash of insets_animation)/@0x46a0195",
+        "WindowStateAnimator{14c6396 InputMethod}:"
+      ]
+    }
+  },
+  "voice_ime": {
+    "before": {
+      "texts": [
+        "Auth Shell",
+        "Single APK \u00b7 Role-governed navigation entry",
+        "rider.phase2@example.test",
+        "Account Identifier",
+        "Sign In",
+        "Single APK \u00b7 Role-governed authentication"
+      ],
+      "edit_bounds": [
+        48,
+        272,
+        1872,
+        400
+      ],
+      "root_bounds": [
+        0,
+        0,
+        1920,
+        720
+      ]
+    },
+    "focused": {
+      "texts": [
+        "Auth Shell",
+        "Single APK \u00b7 Role-governed navigation entry",
+        "rider.phase2@example.test",
+        "Account Identifier",
+        "Sign In",
+        "Single APK \u00b7 Role-governed authentication"
+      ],
+      "edit_bounds": [
+        48,
+        272,
+        1872,
+        400
+      ],
+      "root_bounds": [
+        0,
+        0,
+        1920,
+        720
+      ]
+    },
+    "ime": {
+      "input_method": [
+        "mImeWindowVis=1",
+        "mInputShown=true",
+        "Configuration={1.0 310mcc260mnc [en_US] ldltr sw360dp w960dp h360dp 320dpi nrml long land finger qwerty/v/v dpad/v winConfig={ mBounds=Rect(0, 0 - 1920, 720) mAppBounds=Rect(0, 0 - 1920, 720) mMaxBounds=Rect(0, 0 - 1920, 720) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=undefined mAlwaysOnTop=undefined mRotation=ROTATION_0} s.20 fontWeightAdjustment=0}",
+        "mIsInputViewShown=false mStatusIcon=0"
+      ],
+      "ime_window": [
+        "Window #8 Window{71d81c3 u0 InputMethod}:",
+        "mLeash=Surface(name=Surface(name=71d81c3 InputMethod)/@0x26b9d79 - animation-leash of insets_animation)/@0xa6e083d mAnimationType=insets_animation",
+        "ControlAdapter mCapturedLeash=Surface(name=Surface(name=71d81c3 InputMethod)/@0x26b9d79 - animation-leash of insets_animation)/@0xa6e083d",
+        "WindowStateAnimator{c8c2983 InputMethod}:",
+        "mInputMethodWindow=Window{71d81c3 u0 InputMethod}",
+        "Window #3: WindowStateAnimator{c8c2983 InputMethod}",
+        "mControl=InsetsSourceControl mId=3 mType=ime mLeash=Surface(name=Surface(name=71d81c3 InputMethod)/@0x26b9d79 - animation-leash of insets_animation)/@0xa6e083d mInitiallyVisible=false mSurfacePosition=Point(820, 624) mInsetsHint=Insets{left=0, top=0, right=0, bottom=478} mSkipAnimationOnce=false mImeStatsToken=null",
+        "mWindowContainer=Window{71d81c3 u0 InputMethod}",
+        "mAdapter=ControlAdapter mCapturedLeash=Surface(name=Surface(name=71d81c3 InputMethod)/@0x26b9d79 - animation-leash of insets_animation)/@0xa6e083d",
+        "Window #8 Window{71d81c3 u0 InputMethod}:",
+        "mLeash=Surface(name=Surface(name=71d81c3 InputMethod)/@0x26b9d79 - animation-leash of insets_animation)/@0xa6e083d mAnimationType=insets_animation",
+        "ControlAdapter mCapturedLeash=Surface(name=Surface(name=71d81c3 InputMethod)/@0x26b9d79 - animation-leash of insets_animation)/@0xa6e083d",
+        "WindowStateAnimator{c8c2983 InputMethod}:"
+      ]
+    }
+  },
+  "form_preserved_on_back": true,
+  "no_unintended_submission": true
+}

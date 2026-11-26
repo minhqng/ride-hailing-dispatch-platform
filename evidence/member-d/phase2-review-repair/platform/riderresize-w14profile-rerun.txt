@@ -1,0 +1,8 @@
+
+dev.ridehailing.mobile.presentation.rider.home.RiderHomeWindowResizeTest:..
+
+Time: 83.67
+
+OK (2 tests)
+
+

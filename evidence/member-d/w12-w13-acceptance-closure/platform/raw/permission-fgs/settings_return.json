@@ -1,0 +1,23 @@
+{
+  "case": "settings_return",
+  "permissions": {
+    "ACCESS_FINE_LOCATION": true,
+    "ACCESS_COARSE_LOCATION": true,
+    "POST_NOTIFICATIONS": true
+  },
+  "location_mode": "3",
+  "pid": "7779",
+  "fgs": {
+    "service_record": false,
+    "foreground": false
+  },
+  "texts": [
+    "Driver Platform Harness",
+    "Debug tool for testing Member D Week 4 platform layer interactions (OS permissions, location services, and foreground service).",
+    "1. Location Permission",
+    "Status: Granted",
+    "Precision: PRECISE",
+    "Request Permission",
+    "App Settings"
+  ]
+}

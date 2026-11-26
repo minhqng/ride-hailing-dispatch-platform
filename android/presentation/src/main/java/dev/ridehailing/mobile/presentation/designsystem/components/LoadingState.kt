@@ -12,6 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
@@ -28,12 +31,15 @@ fun LoadingState(
         modifier = modifier
             .fillMaxSize()
             .padding(Spacing.medium)
-            .semantics { contentDescription = message ?: "Loading" },
+            .semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+                if (message == null) contentDescription = "Loading"
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(48.dp).clearAndSetSemantics {},
             color = MaterialTheme.colorScheme.primary,
             strokeWidth = 4.dp
         )

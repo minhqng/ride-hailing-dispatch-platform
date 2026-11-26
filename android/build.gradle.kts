@@ -4,3 +4,15 @@ plugins {
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.kotlin.jvm) apply false
 }
+
+// The bundled host listener can lose concurrently completed test results.
+// Pin the fixed engine/listener together; neither belongs to the APK runtime.
+val androidTestEngineVersion = libs.versions.androidTestEngine.get()
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.force(
+            "com.android.tools.androidtest:android-test-engine:$androidTestEngineVersion",
+            "com.android.tools.androidtest:android-test-engine-result-listener:$androidTestEngineVersion",
+        )
+    }
+}

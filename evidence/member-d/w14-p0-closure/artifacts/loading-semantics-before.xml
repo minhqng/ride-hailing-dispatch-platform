@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="5" failures="2" errors="0" skipped="0" time="0.000" timestamp="2026-11-21T15:05:09">
+  <testsuite name="dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest" tests="5" failures="2" errors="0" skipped="0" time="5.754" timestamp="2026-11-21T15:05:09">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="loadingMessageIsOnePoliteStatusAnnouncement" classname="dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest" time="2.325">
+      <failure>java.lang.AssertionError: Failed to assert the following: (LiveRegion = 'Polite')
+Semantics of the node:
+Node #4 at (l=860.0, t=408.0, r=1060.0, b=441.0)px
+Text = '[Rechecking trip]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+Has 1 sibling
+Selector used: (Text + InputText + EditableText contains 'Rechecking trip' (ignoreCase: false))
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:293)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:283)
+	at dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest.loadingMessageIsOnePoliteStatusAnnouncement(ResilienceComponentsTest.kt:46)
+</failure>
+    </testcase>
+    <testcase name="loadingButtonRetainsActionNameAndDisabledProgressState" classname="dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest" time="0.929">
+      <failure>java.lang.AssertionError: Failed to assert the following: (is not enabled)
+Reason: Expected exactly '1' node but could not find any node that satisfies: (ContentDescription = 'Request ride' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:291)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:283)
+	at androidx.compose.ui.test.AssertionsKt.assertIsNotEnabled(Assertions.kt:67)
+	at dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest.loadingButtonRetainsActionNameAndDisabledProgressState(ResilienceComponentsTest.kt:36)
+</failure>
+    </testcase>
+    <testcase name="conflictStateView_displaysConflictAndInvokesRefresh" classname="dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest" time="0.981" />
+    <testcase name="checkingStatusIndicator_displaysCheckingMessage" classname="dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest" time="0.762" />
+    <testcase name="offlineBanner_displaysOfflineMessage" classname="dev.ridehailing.mobile.presentation.designsystem.ResilienceComponentsTest" time="0.757" />
+  </testsuite>
+</testsuites>

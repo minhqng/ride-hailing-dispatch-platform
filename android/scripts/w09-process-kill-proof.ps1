@@ -1,4 +1,4 @@
-﻿# D-W09-09 process-kill recovery proof (debug-only harness), extended for the
+# D-W09-09 process-kill recovery proof (debug-only harness), extended for the
 # D-W13 rider-state scenarios (02: MATCHING, 03: RECOVERING).
 #
 # What this proves:
@@ -55,7 +55,15 @@
 param(
     [string]$Adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe",
     [switch]$SkipBuild,
-    [ValidateSet("IN_PROGRESS", "MATCHING", "RECOVERING", "DRIVER_AVAILABLE", "DRIVER_AVAILABLE_ACTIVE_FGS")]
+    [ValidateSet(
+        "IN_PROGRESS", "MATCHING", "RECOVERING",
+        "DRIVER_AVAILABLE", "DRIVER_AVAILABLE_ACTIVE_FGS",
+        "DRIVER_OFFER", "DRIVER_OFFER_UNAVAILABLE",
+        "DRIVER_ACCEPTED", "DRIVER_READY_TO_START", "DRIVER_IN_PROGRESS",
+        "DRIVER_SUPERSEDED", "DRIVER_MISSING_MARKER", "DRIVER_UNKNOWN_READ",
+        "DRIVER_WRONG_ROLE", "DRIVER_MARKERLESS_ASSIGNMENT", "DRIVER_CHANGED_IDENTITY",
+        "DRIVER_REFETCH_SKIPPED", "DRIVER_TERMINAL", "DRIVER_CANONICAL_CHANGE"
+    )]
     [string]$Scenario = "IN_PROGRESS",
     [string]$AdbSerial = "",
     [string]$EvidencePath = ""
@@ -444,6 +452,8 @@ function Invoke-DriverAvailableProof {
     # reboots cannot silently re-target later comparisons.
     $DeviceModel = (Invoke-Adb shell getprop ro.product.model).Trim()
     $WmSize = (Invoke-Adb shell wm size).Trim()
+    $WmDensity = (Invoke-Adb shell wm density).Trim()
+    $NavMode = (Invoke-Adb shell settings get secure navigation_mode).Trim()
     Write-Host "D-W13-04 driver-AVAILABLE process-death proof (scenario $Scenario)"
     Write-Host "Seed launch (DRIVER fixture session, status AVAILABLE)..."
 
@@ -570,6 +580,8 @@ function Invoke-DriverAvailableProof {
 - ADB serial: $AdbSerial
 - DEVICE_MODEL: $DeviceModel
 - WM_SIZE: $WmSize
+- WM_DENSITY: $WmDensity
+- NAVIGATION_MODE: $NavMode
 - Package: $Package
 - Probe component: $Probe
 - Scenario: $Scenario (driver AVAILABLE process death)
@@ -657,6 +669,8 @@ function Invoke-DriverAvailableActiveFgsProof {
     $DriverId = "driver-fixture-d-w13-04"
     $DeviceModel = (Invoke-Adb shell getprop ro.product.model).Trim()
     $WmSize = (Invoke-Adb shell wm size).Trim()
+    $WmDensity = (Invoke-Adb shell wm density).Trim()
+    $NavMode = (Invoke-Adb shell settings get secure navigation_mode).Trim()
     Write-Host "D-W13-04 driver-AVAILABLE ACTIVE-FGS boundary proof (scenario $Scenario)"
     Write-Host "Granting while-in-use location permissions for the DEBUG fixture session..."
     foreach ($perm in $script:DriverFixturePermissions) {
@@ -777,6 +791,8 @@ function Invoke-DriverAvailableActiveFgsProof {
 - ADB serial: $AdbSerial
 - DEVICE_MODEL: $DeviceModel
 - WM_SIZE: $WmSize
+- WM_DENSITY: $WmDensity
+- NAVIGATION_MODE: $NavMode
 - Package: $Package
 - Probe component: $Probe
 - Scenario: $Scenario (driver AVAILABLE with an ACTIVE location FGS before force-stop)
@@ -826,6 +842,66 @@ $line3
     # every asserted logline remains in evidence for independent re-verification.
     $fullLog = Get-ProbeLog
     $fullLog | Set-Content -Encoding UTF8 (Join-Path $EvidenceDir "probe-log-$Scenario-$Stamp.txt")
+    $script:PrimaryProofPassed = $true
+}
+
+function Wait-ProbeFocused {
+    param([int]$TimeoutSeconds = 20)
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $last = ""
+    while ($watch.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
+        $focus = (Invoke-Adb shell dumpsys window | Select-String -Pattern "mCurrentFocus" | Select-Object -First 1)
+        $last = if ($null -eq $focus) { "" } else { $focus.ToString() }
+        if ($last -match [regex]::Escape($Package)) { return }
+        Invoke-Adb shell input keyevent KEYCODE_WAKEUP | Out-Null
+        Start-Sleep -Milliseconds 500
+    }
+    throw "Probe activity never became the focused window within ${TimeoutSeconds}s; last focus: $last"
+}
+
+function Get-UiEditTextCenter {
+    param([string]$UiXmlPath)
+    $xml = Get-Content -Raw -LiteralPath $UiXmlPath
+    $node = [regex]::Match($xml, '<node[^>]*class="android\.widget\.EditText"[^>]*>')
+    if (-not $node.Success) { throw "PIN EditText not present in UI dump $UiXmlPath" }
+    $bounds = [regex]::Match($node.Value, 'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+    if (-not $bounds.Success) { throw "PIN EditText bounds not found in $UiXmlPath" }
+    $left = [int]$bounds.Groups[1].Value
+    $top = [int]$bounds.Groups[2].Value
+    $right = [int]$bounds.Groups[3].Value
+    $bottom = [int]$bounds.Groups[4].Value
+    return @{ X = [int](($left + $right) / 2); Y = [int](($top + $bottom) / 2) }
+}
+
+<#
+.SYNOPSIS
+    D-W13-05A/05B/06/07 Driver Trip and Offer process-death proofs.
+
+.DESCRIPTION
+    Uses the debug-only DriverRecoveryProbeActivity, which runs the REAL
+    DriverTripViewModel / DriverOfferViewModel / StartupRecoveryCoordinator
+    against a persisted local fixture that models canonical authority.
+
+    Per scenario:
+      1. Seed launch: clear fixture, seed scenario, record PID/plan/state.
+      2. Optional READY_TO_START: enter a deterministic synthetic PIN into
+         the production PickupPinEntry component (6 of 6 digits).
+      3. `am force-stop`, then a transport-confirmed NOT_RUNNING observation.
+      4. Relaunch in a NEW PID: the production coordinator refetches Driver
+         and Trip state; the ViewModel state is asserted and all business
+         mutation counters must stay zero.
+      5. Negative controls: SUPERSEDED, MISSING_MARKER, UNKNOWN_READ and
+         WRONG_ROLE must fail closed or be rejected as recovery.
+
+    Limitations recorded in the summary: fixture authority, NOT system LMK,
+    NOT authenticated backend, no Accept/Reject wire.
+#>
+function Invoke-DriverTripRecoveryProof {
+    # The production-navigation oracle owns Driver scenario decisions. This wrapper
+    # retains serial/API selection, bounded ADB observation and cleanup contracts.
+    $runDirectory = Join-Path $EvidenceDir "navigation-$Scenario-$Stamp"
+    & python (Join-Path $PSScriptRoot 'driver-recovery-navigation-proof.py') --adb $Adb --serial $AdbSerial --scenario $Scenario --evidence $runDirectory
+    if ($LASTEXITCODE -ne 0) { throw "PRODUCTION_NAVIGATION_PROOF_FAILED: $Scenario; receipts: $runDirectory" }
     $script:PrimaryProofPassed = $true
 }
 
@@ -956,6 +1032,15 @@ try {
         Invoke-DriverAvailableProof
         # Same summary contract as the rider flow: the shared cleanup tail is
         # the single writer of the cleanup-result line.
+        $summaryPath = Join-Path $EvidenceDir "process-kill-summary-$Scenario-$Stamp.md"
+        return
+    }
+
+    if ($Scenario -like "DRIVER_*" -and $Scenario -notin @("DRIVER_AVAILABLE", "DRIVER_AVAILABLE_ACTIVE_FGS")) {
+        # D-W13-05A/05B/06/07 use the Driver Trip/Offer recovery probe.
+        $LogTag = "W13DriverRecoveryProbe"
+        $Probe = "$Package/.debug.DriverRecoveryProbeActivity"
+        Invoke-DriverTripRecoveryProof
         $summaryPath = Join-Path $EvidenceDir "process-kill-summary-$Scenario-$Stamp.md"
         return
     }

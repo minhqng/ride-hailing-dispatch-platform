@@ -1,0 +1,3 @@
+--------- beginning of main
+11-25 23:59:30.594 24966 24966 I BackgroundFgsProof: launched pid=24966
+11-25 23:59:45.625 24966 24966 I BackgroundFgsProof: osRejection=ForegroundServiceStartNotAllowedException pid=24966

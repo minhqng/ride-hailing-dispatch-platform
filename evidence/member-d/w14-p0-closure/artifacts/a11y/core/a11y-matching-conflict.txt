@@ -1,0 +1,4 @@
+SCREEN: matching-conflict
+DEVICE: api=36 widthDp=960 heightDp=360 fontScale=1.0 densityDpi=320
+TIMESTAMP: 2026-11-25T01:38:18.742259Z
+RESULT: CHECK_EXECUTED_AND_PASSED

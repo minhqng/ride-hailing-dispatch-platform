@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_PRESENT_BODY",
+    "Expected":  "target location ServiceRecord is FGS_PRESENT",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.1,
+    "Detail":  ""
+}

@@ -1,0 +1,2712 @@
+{
+  "source": {
+    "tested_checkpoint": "3ef54c239ae656059e7f9cc18d9b54d5d8eb2c01",
+    "tested_tree": "5cdb3e29bd11d3e7b62c0315629a815dfd1ee320",
+    "branch": "feature/D-W12-W13-acceptance-closure",
+    "base_reviewed_head": "ac6456ecb60cf2d10b3f7dff4cb9579faa0e0148",
+    "base_main": "f32aa6b14c441650242d603b039bf1f096861bd8",
+    "commits_above_main": 23
+  },
+  "note": "Tested checkpoint is the commit checked out when final validations ran. The final delivery is its evidence-only child; exact HEAD/tree in the delivery message. External raw files are not committed.",
+  "files": [
+    {
+      "path": "f1-navigation-reproduction.md",
+      "area": "root",
+      "size": 2493,
+      "sha256": "11ddff30fef10518b7673ef2eb174adf4c2fa6278dfca1606b41339d9780433b"
+    },
+    {
+      "path": "f1-negative-control.md",
+      "area": "root",
+      "size": 928,
+      "sha256": "2a800111b7a6265055e56efc33514daf213f7aa21d2f9ee1ea2a2bc8c662692e"
+    },
+    {
+      "path": "final-report.md",
+      "area": "root",
+      "size": 13649,
+      "sha256": "6aba3cd635122d04e6e9f84b2d354cd0a6c6da9e16ca05af895ab067dccec6fe"
+    },
+    {
+      "path": "integration/team-dependency-packet.md",
+      "area": "integration",
+      "size": 10436,
+      "sha256": "24146213e2974806e1a6d1907372951f2c60e69e6dc71565cde89d4a0f1fbdac"
+    },
+    {
+      "path": "integration/two-device-acceptance-runbook.md",
+      "area": "integration",
+      "size": 5981,
+      "sha256": "569005d2a659309afdae26aa4a0ebecd5a2ae367b91dfc64b38989e906c729b1"
+    },
+    {
+      "path": "navigation-stabilization.md",
+      "area": "root",
+      "size": 4924,
+      "sha256": "3168f0950052ab9583d9ff03c246bb4d3e189d1d76a700461e76fc84193bddcb"
+    },
+    {
+      "path": "phase2-task-matrix.md",
+      "area": "root",
+      "size": 5291,
+      "sha256": "7d604e35da79d38adeb46fecde96e8c87f48db640be03308bd37864907392427"
+    },
+    {
+      "path": "platform/api36-platform-matrix.md",
+      "area": "platform",
+      "size": 3576,
+      "sha256": "288b44a4de9fa1c7fd31590a43ca753f785ad4c55afcce567422fb17f6fb4815"
+    },
+    {
+      "path": "platform/driver-regression.md",
+      "area": "platform",
+      "size": 1731,
+      "sha256": "881cce930940a6e53f1d803f02ea10370d287e9b7f9398caf9f1ba65c99d2322"
+    },
+    {
+      "path": "platform/fgs-lifecycle.md",
+      "area": "platform",
+      "size": 1858,
+      "sha256": "9baf378c1c13d10e584fbfab29d7fcd964c038c2cdcd403d422f546983dcd51b"
+    },
+    {
+      "path": "platform/landscape-ime.md",
+      "area": "platform",
+      "size": 2084,
+      "sha256": "96712c5d370106c599cd2cae2fd452580fd6ba45873a5161f591b6ba49e3c732"
+    },
+    {
+      "path": "platform/permission-matrix.md",
+      "area": "platform",
+      "size": 2371,
+      "sha256": "7f5c8a0d6a9142e2d662327c20e1526233beb0111d48a2b82cbb5ab0267fb14b"
+    },
+    {
+      "path": "platform/pin-ime-stabilization.md",
+      "area": "platform",
+      "size": 1532,
+      "sha256": "9d1739a87c2bca49cc12bd24eeedc186a6563f3839a582e3713314cfea2fc6fe"
+    },
+    {
+      "path": "platform/r8-runtime-status.md",
+      "area": "platform",
+      "size": 2890,
+      "sha256": "4d9aad210d2c78791dc09823c2794fe9072db8c3cb7a2ab136fa267a38a50428"
+    },
+    {
+      "path": "platform/raw/landscape-ime/gboard-back.png",
+      "area": "platform",
+      "size": 44684,
+      "sha256": "e20704b0b319b0202de27398d5406291d791bda5859cb41836a49d65b12d591b"
+    },
+    {
+      "path": "platform/raw/landscape-ime/gboard-before.png",
+      "area": "platform",
+      "size": 39461,
+      "sha256": "a9a62e8d63d65dd86bd1445e6cb4260338c49d5eeea55341e99d85bc53d0e14e"
+    },
+    {
+      "path": "platform/raw/landscape-ime/gboard-focused.png",
+      "area": "platform",
+      "size": 55428,
+      "sha256": "1de63acfa187f05d4890d3d29c739b3aaecd3fca2a69dc93b52c6179ee4aea69"
+    },
+    {
+      "path": "platform/raw/landscape-ime/gboard-typed.png",
+      "area": "platform",
+      "size": 65119,
+      "sha256": "e251fb2f224d410723d5fae2eab47b3f13712f639aee3ddefe86cb440925bcf8"
+    },
+    {
+      "path": "platform/raw/landscape-ime/landscape-ime.json",
+      "area": "platform",
+      "size": 11983,
+      "sha256": "b4def16056c64513289cb53f3a610225ca67d5e187c11a8a0fd6244037ecd662"
+    },
+    {
+      "path": "platform/raw/landscape-ime/voice-before.png",
+      "area": "platform",
+      "size": 44808,
+      "sha256": "792434e22e2ee13f6eeccc926dd019f5a8167490c422b2e47bc3879fcde3bc3b"
+    },
+    {
+      "path": "platform/raw/landscape-ime/voice-focused.png",
+      "area": "platform",
+      "size": 46033,
+      "sha256": "9d402627a6445367deba07da499b8cf7c63638021420107d8123dd9ddf94d0e0"
+    },
+    {
+      "path": "platform/raw/permission-fgs/coarse_only.json",
+      "area": "platform",
+      "size": 598,
+      "sha256": "82f8e73aef73ca409a737bd3e7f84fcc7c7f3866f2f647d6910a1937ed9a452e"
+    },
+    {
+      "path": "platform/raw/permission-fgs/coarse_only.png",
+      "area": "platform",
+      "size": 68549,
+      "sha256": "f5279470c18bac4124460dd03e8260668580c65bd34ed1beea449bd3ca5b2735"
+    },
+    {
+      "path": "platform/raw/permission-fgs/denied.json",
+      "area": "platform",
+      "size": 633,
+      "sha256": "4c057fc48057d97935fb74bfaae8e7e66cc48c03d8a05c96c70a3a07d12c0c8d"
+    },
+    {
+      "path": "platform/raw/permission-fgs/denied.png",
+      "area": "platform",
+      "size": 71602,
+      "sha256": "57504ecb631867ea01a7cea1db84065abfb03ccee1dedf2ec80afab4830ac3e1"
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_background.json",
+      "area": "platform",
+      "size": 420,
+      "sha256": "64a28d46adf114fb68fd049fb9b5be6cd06a9872ff1c0f87e11003989d93c967"
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_background.png",
+      "area": "platform",
+      "size": 760893,
+      "sha256": "d65f0c5dbd1a9bc140d400242cd4224b21988698b62d95d4bb0f90c8137344ad"
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_background_return.json",
+      "area": "platform",
+      "size": 501,
+      "sha256": "119a8c78b7501f65e3cd79447ef1f2fa9b99792c82b721aaa875dec215f4ae90"
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_background_return.png",
+      "area": "platform",
+      "size": 52165,
+      "sha256": "44f2b32cde9069bee66f77e282d367f6663f5bc1bbe05625cedc7076feaa97e0"
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_before.png",
+      "area": "platform",
+      "size": 46589,
+      "sha256": "d04beb5dcfaa1646780b4433b361e05928eb0a566834fe1112f6592058cfc5c3"
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_running.json",
+      "area": "platform",
+      "size": 491,
+      "sha256": "cb53c87e819e089a97c21b2543dd37e503fa2d640bfe04526c4ebebd4b3a3808"
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_running.png",
+      "area": "platform",
+      "size": 51077,
+      "sha256": "f05ff5993a02e3bd652cad70327842a8e748c3d2a3ec58c194bb80d98612d288"
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_stopped.json",
+      "area": "platform",
+      "size": 494,
+      "sha256": "eb95d2a8236c2ac1ae9c11bf2a69ead457a2c86ec8cc4d728e788141e272c0d5"
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_stopped.png",
+      "area": "platform",
+      "size": 51498,
+      "sha256": "9b437ecb5ac835d6d3db98e46e59a7b53bd144eeaf267cb60a9f6d0c86ef5070"
+    },
+    {
+      "path": "platform/raw/permission-fgs/no_permission.json",
+      "area": "platform",
+      "size": 640,
+      "sha256": "87e5c1fd419182c89ce1781b0fb53ab8d5c204e2787ebdfa78a6dadfba21f00b"
+    },
+    {
+      "path": "platform/raw/permission-fgs/no_permission.png",
+      "area": "platform",
+      "size": 71039,
+      "sha256": "f8a6deb543955c18efba6bdacb38e03f62ba905d0f56ff34d6e07d658d6ed91b"
+    },
+    {
+      "path": "platform/raw/permission-fgs/permission-fgs-matrix.json",
+      "area": "platform",
+      "size": 6590,
+      "sha256": "66c82ed86f0becd02af4ab3a1234d910cf136e5fffc8e810b5a5e43e96cb37a4"
+    },
+    {
+      "path": "platform/raw/permission-fgs/precise.json",
+      "area": "platform",
+      "size": 589,
+      "sha256": "d253c021ee7f6b62217337ecaa5d418074857f96d3f9997a4130f8629c22d20f"
+    },
+    {
+      "path": "platform/raw/permission-fgs/precise.png",
+      "area": "platform",
+      "size": 67110,
+      "sha256": "96f98ff78a0ef71315f1324a807487f6f1f06ccefc37926be18e0225e72c8f6b"
+    },
+    {
+      "path": "platform/raw/permission-fgs/revoke_active_after.json",
+      "area": "platform",
+      "size": 425,
+      "sha256": "18df812fab274de70f1176d3f93b860afeb9ab1b37e976be1055569a6f4c028e"
+    },
+    {
+      "path": "platform/raw/permission-fgs/revoke_active_after.png",
+      "area": "platform",
+      "size": 759167,
+      "sha256": "060c86aa11462cf833f5d5b26edc43d7e2715eb321a816c87f5d493be8538a1a"
+    },
+    {
+      "path": "platform/raw/permission-fgs/revoke_active_before.png",
+      "area": "platform",
+      "size": 50941,
+      "sha256": "d95ff5f929378c1c567a92f1500ac06ee36275ab433f13713084f44d0727fb96"
+    },
+    {
+      "path": "platform/raw/permission-fgs/scrollprobe.png",
+      "area": "platform",
+      "size": 50941,
+      "sha256": "d95ff5f929378c1c567a92f1500ac06ee36275ab433f13713084f44d0727fb96"
+    },
+    {
+      "path": "platform/raw/permission-fgs/services_off.json",
+      "area": "platform",
+      "size": 477,
+      "sha256": "5fe25396790e512f1951e0a148d98fe68ee54d2cf7828826055beb24664a5145"
+    },
+    {
+      "path": "platform/raw/permission-fgs/services_off.png",
+      "area": "platform",
+      "size": 48280,
+      "sha256": "8007d221d8bd192fdb92c30e693e113ddb4dee83363e84063e73dac262f25160"
+    },
+    {
+      "path": "platform/raw/permission-fgs/settings_return.json",
+      "area": "platform",
+      "size": 596,
+      "sha256": "410aca89d101a5881341059514fd0d11f07033738ab4c6c42805c546f03c009b"
+    },
+    {
+      "path": "platform/raw/permission-fgs/settings_return.png",
+      "area": "platform",
+      "size": 67041,
+      "sha256": "0de830ae6201d4c2e39507010c4d1df402b1e2a61d1b013b7cc36ac7f7ba9be3"
+    },
+    {
+      "path": "platform/raw/r8/release-facts.txt",
+      "area": "platform",
+      "size": 1112,
+      "sha256": "a086a4e3714bf3b1b38f339cf2c53f47b6ce179eac32b7d5376888a725e4926e"
+    },
+    {
+      "path": "platform/raw/r8/release-runtime.json",
+      "area": "platform",
+      "size": 639,
+      "sha256": "720359f5632ca3e0dfb8bf3b77d459e913c5743061a990d4899b2ca2fdbf1206"
+    },
+    {
+      "path": "platform/talkback-status.md",
+      "area": "platform",
+      "size": 1976,
+      "sha256": "388d19b365988a154f6ec24a0f8340ec86e0070bad47b07c7596f2f435710a27"
+    },
+    {
+      "path": "README.md",
+      "area": "root",
+      "size": 1739,
+      "sha256": "338feb93eec1f0d2750880cbd17298bc89bbd09bc7f814a5502cf5790e66cd5a"
+    },
+    {
+      "path": "validation/connected/app-connected.xml",
+      "area": "validation",
+      "size": 766,
+      "sha256": "d8685c5afdc4119ecef9bf9419fc2d33ee993fc951a3c6aa159aec3363361469"
+    },
+    {
+      "path": "validation/connected/ledger-A-final.xml",
+      "area": "validation",
+      "size": 41053,
+      "sha256": "62367a57b939570bb9ffcaca5e2002092154ce13e9579614912b3b75d536fd1a"
+    },
+    {
+      "path": "validation/connected/ledger-B-final.xml",
+      "area": "validation",
+      "size": 41055,
+      "sha256": "717c28be909d66a5f7ca89f458ef47de182f3dc1f3446e55867fbac9bbe0dbee"
+    },
+    {
+      "path": "validation/connected/ledger-C-final.xml",
+      "area": "validation",
+      "size": 41054,
+      "sha256": "58b528b7d7f1c2d297721e8301d8b9a6409ca610237d3bcabcda52bd2c0fd4a2"
+    },
+    {
+      "path": "validation/connected-failures/failed-pin-display.xml",
+      "area": "validation",
+      "size": 41454,
+      "sha256": "bbb6784c1d589609004fc276c946e4c7b1602bd912eb20a9bedcba160f3bc411"
+    },
+    {
+      "path": "validation/connected-failures/failed-pin-ime-settle.xml",
+      "area": "validation",
+      "size": 41431,
+      "sha256": "54d4f1973eec51d66d5d44dd9ca2458fd487e0d95b9a5e4207ee5a847736c1ed"
+    },
+    {
+      "path": "validation/connected-failures/failed-pin-oscillation.xml",
+      "area": "validation",
+      "size": 41452,
+      "sha256": "059e5a50f1924a44e23994c758e897c6678dd3ebab100561032552b924eb727a"
+    },
+    {
+      "path": "validation/connected-failures/failed-superseded.xml",
+      "area": "validation",
+      "size": 682,
+      "sha256": "863257b5a525a391563c787d3ecb5d242167ae98dd04ff5ffead8fcf140c6022"
+    },
+    {
+      "path": "validation/platformproof/platformproof-ledger-A.txt",
+      "area": "validation",
+      "size": 10843,
+      "sha256": "96b64b74347b818b9b47aab24c2e94f24aecbba36deaff56d59420081c1b5f60"
+    },
+    {
+      "path": "validation/platformproof/platformproof-ledger-B.txt",
+      "area": "validation",
+      "size": 10843,
+      "sha256": "cd97f66d75dbb2773a7e20725d678bf4b6f5ec1f97cc1ce37f8cbb11bf55983a"
+    },
+    {
+      "path": "validation/platformproof/platformproof-ledger-C.txt",
+      "area": "validation",
+      "size": 10843,
+      "sha256": "0fbb0f64903e64db79b67c6fc876907059c3373816c1a644d27613f4e1b7d070"
+    },
+    {
+      "path": "validation/validation-summary.json",
+      "area": "validation",
+      "size": 5327,
+      "sha256": "e0b8eaaa38fa22ddf76ff3eedb419acd737891eb8ed8ccc2dde16f72a0f9f2f6"
+    },
+    {
+      "path": "validation/wrapper-contract/ADB_OFFLINE/ADB_OFFLINE/argv.log",
+      "area": "validation",
+      "size": 33,
+      "sha256": "e1716c87bedb76dcc33b166f3a9268cce2fe956c1e0325e52b8e3870ef121a76"
+    },
+    {
+      "path": "validation/wrapper-contract/ADB_OFFLINE/ADB_OFFLINE/argv.log.jsonl",
+      "area": "validation",
+      "size": 41,
+      "sha256": "3b7a9cc8311188fb0b56557573830d4181f53dc45f09fc4b66fb6717bef4a992"
+    },
+    {
+      "path": "validation/wrapper-contract/ADB_OFFLINE/ADB_OFFLINE/state.json",
+      "area": "validation",
+      "size": 174,
+      "sha256": "728e773ce200b3aa17fedf12eabdaf90ab05173b0d5d6522b68bfe999f62fb84"
+    },
+    {
+      "path": "validation/wrapper-contract/ADB_OFFLINE/results.json",
+      "area": "validation",
+      "size": 191,
+      "sha256": "2cb538a8db821939f734f23529c4e2bf72f7ad9bba0f40ab8775f4e0c54e4ab3"
+    },
+    {
+      "path": "validation/wrapper-contract/ADB_OFFLINE/results.md",
+      "area": "validation",
+      "size": 290,
+      "sha256": "d23a90ec12ca1fff2bdd701fc60c36d23af1d1b9e556f95a7bd5665df4b18733"
+    },
+    {
+      "path": "validation/wrapper-contract/ARGUMENT_SPACE/ARGUMENT_SPACE/argv.log",
+      "area": "validation",
+      "size": 111,
+      "sha256": "9328f647f5ad431fe37a3f0f106acd05ac3d7cb5747c982bcdd449f0440f8f4f"
+    },
+    {
+      "path": "validation/wrapper-contract/ARGUMENT_SPACE/ARGUMENT_SPACE/argv.log.jsonl",
+      "area": "validation",
+      "size": 125,
+      "sha256": "c708054bc9e9efd01396e89004a4a1c859391d839e5964eaef33d2cee340fb46"
+    },
+    {
+      "path": "validation/wrapper-contract/ARGUMENT_SPACE/results.json",
+      "area": "validation",
+      "size": 237,
+      "sha256": "48a4efbc1873ca938c1811b520d47827906e3c6ea5b451dabb27bcc93edb65a4"
+    },
+    {
+      "path": "validation/wrapper-contract/ARGUMENT_SPACE/results.md",
+      "area": "validation",
+      "size": 336,
+      "sha256": "2c085a7600643966021fb1dd984243afef4ce0459e3dc4ab83d85d302202a14f"
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/argv.log",
+      "area": "validation",
+      "size": 2667,
+      "sha256": "583c979cc87c3b134a7bdfd3f7a48625d0424855c115b60a3e26e2146f72efaa"
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/argv.log.jsonl",
+      "area": "validation",
+      "size": 3157,
+      "sha256": "2c19c00d5e0586e36c8c2ff9f75446e9584393e2e2575656f3faefa1936977f3"
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/harness-output.log",
+      "area": "validation",
+      "size": 4787,
+      "sha256": "f283f5176b4864c82d4fbb35f57ca9404d8b7bd83fad062f8d8db9e37b6b02e5"
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/state.json",
+      "area": "validation",
+      "size": 139,
+      "sha256": "b8a6dba8c9e941f7ddf28bb539c99b21f52038b7b0b05af87ab8585173414c17"
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/results.json",
+      "area": "validation",
+      "size": 221,
+      "sha256": "f46ce9b6bca1354ea164910058422d5f84b1b82f13579d3e35965829207ecc70"
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/results.md",
+      "area": "validation",
+      "size": 324,
+      "sha256": "561f0de26fbc6e8e3b7ecfcc10e91faf8feb53806e8364a278ad7b372b1ea73a"
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/argv.log",
+      "area": "validation",
+      "size": 58,
+      "sha256": "aba13ee582d7b2bb7c7b60c3ba3d47974d4e39aeed2ca548a2b3b1eb2a4a498b"
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/argv.log.jsonl",
+      "area": "validation",
+      "size": 70,
+      "sha256": "866ca2fc6baf7668b57a7f56055126fdda6d46ceda6c79a3d55d41c71375a012"
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/state.json",
+      "area": "validation",
+      "size": 174,
+      "sha256": "728e773ce200b3aa17fedf12eabdaf90ab05173b0d5d6522b68bfe999f62fb84"
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/state.json.result.json",
+      "area": "validation",
+      "size": 406,
+      "sha256": "db44f1a7e9281aa33c441770a89ab24c80b9af226706a2db390c692b31547451"
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/results.json",
+      "area": "validation",
+      "size": 219,
+      "sha256": "d91d226d55ee7e7e65587697502d2d37ab738c236c5530675391c68c8eb87717"
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/results.md",
+      "area": "validation",
+      "size": 322,
+      "sha256": "cab3e12ba7f5df77551f5cd66d1b17d7489d211727bdccbb5b950dd8157cc4e8"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/argv.log",
+      "area": "validation",
+      "size": 5167,
+      "sha256": "f20ce6c6a28936a1d4a3108681cf6becf9e3b39d49b1dfb88a14853a3f222ef8"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/argv.log.jsonl",
+      "area": "validation",
+      "size": 6157,
+      "sha256": "6b5f3c355e021c17ac7b56d9de25c980eb28a053b7eb298841ead2b966e0f1f2"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/harness-output.log",
+      "area": "validation",
+      "size": 2159,
+      "sha256": "b5f93ad6e072c3680825e02916590742c58c245f0da71e9d16a7585e1130756f"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/state.json",
+      "area": "validation",
+      "size": 140,
+      "sha256": "6d6c517c4fdfb79fe02ef0d8a6f04e518dfca2cc5b9a43aa57692d6da9a9cc18"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/results.json",
+      "area": "validation",
+      "size": 250,
+      "sha256": "a3fdb56e256eaf214027b259d2b02f81406f91a3deb5fef93a99740c78f82337"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/results.md",
+      "area": "validation",
+      "size": 353,
+      "sha256": "30fe3a1ae747e3ea92510e6f703588c3a5feededfd7543e1834e47a8555bb2b7"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/argv.log",
+      "area": "validation",
+      "size": 4001,
+      "sha256": "5c804ef673e89c89fb1584a2a3205f4b6f01a85d6152301a6982661bf63787b8"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/argv.log.jsonl",
+      "area": "validation",
+      "size": 4663,
+      "sha256": "66acddb5fe298a2ee192c744d857fb4a3d94d2596db0ddc63629e6ab310d7b1c"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/harness-output.log",
+      "area": "validation",
+      "size": 5963,
+      "sha256": "d02bbe4b5ddaa79e530f2b3f3eb42e0232032c9e77104688b6da01a4f336d7df"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/state.json",
+      "area": "validation",
+      "size": 140,
+      "sha256": "e7e3510e601865a4b3f76cd1e15b8d9e038c68d232491a4c33d809227d44dc0f"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/results.json",
+      "area": "validation",
+      "size": 274,
+      "sha256": "7bf52c50c6d878a7df8fe12af7cb1edc9b686bea0224f7f5872f6fc74f8a8925"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/results.md",
+      "area": "validation",
+      "size": 377,
+      "sha256": "813477d66af473867dcbe693c036f002cd0a1697de5a39b04b16909edfe787b7"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/argv.log",
+      "area": "validation",
+      "size": 3360,
+      "sha256": "99f1810e39ba97076d1f0c9c7e5d9ea8cce6e98ca6e0a559038661de7e51810c"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/argv.log.jsonl",
+      "area": "validation",
+      "size": 4018,
+      "sha256": "61135ac5d07f7fd9c5ba972ace25a5b2823bcf2e3cf910e088e56e5ad0438ba6"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/harness-output.log",
+      "area": "validation",
+      "size": 1783,
+      "sha256": "fd242780d7009fe52228896a9b1a2d15c9701dfb136104515a4712f04249999a"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/state.json",
+      "area": "validation",
+      "size": 140,
+      "sha256": "9c7a6bae085cbfe127b7c1a07a3802033bcfa53d89097f2a5db2dac12c55dea7"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/results.json",
+      "area": "validation",
+      "size": 263,
+      "sha256": "e53539610e039e3062829fe1ad25a02cb68da99c2227a9bd394bc814c81a24ef"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/results.md",
+      "area": "validation",
+      "size": 366,
+      "sha256": "0b7463095c231dd80313de422121292fdf93b381b9b706b0bbde7ac533801c9f"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/argv.log",
+      "area": "validation",
+      "size": 3009,
+      "sha256": "0dae2402923b78dc4c2ad6daaf0eaac9428d80d2ae89cbb8383991543baf6b60"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/argv.log.jsonl",
+      "area": "validation",
+      "size": 3519,
+      "sha256": "2d7134f1f494df787fdc3d93455ad5657f9478bc6bbf79e13fe242bd8faa6627"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/harness-output.log",
+      "area": "validation",
+      "size": 1588,
+      "sha256": "403e47d6ee2fb039e36c31bec076471f58bf4ecfa3fca693080b552e80201483"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/state.json",
+      "area": "validation",
+      "size": 140,
+      "sha256": "67f425d6452fb83ae9e3c042e4f6775b6e117979367798eca57f0fafe9702cca"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/results.json",
+      "area": "validation",
+      "size": 256,
+      "sha256": "0078818ace4926babe1de1adea686e237824578e548970b56528c97735a1257d"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/results.md",
+      "area": "validation",
+      "size": 359,
+      "sha256": "071e66787d4cf1103c523940db5bac9548d9a8b075d61938874835e4f70bc523"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/argv.log",
+      "area": "validation",
+      "size": 3058,
+      "sha256": "0cf4a0f6cba56c783fb5e8a287219e3112cc5b8be97b3287f8fca6b333f6fcf9"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/argv.log.jsonl",
+      "area": "validation",
+      "size": 3586,
+      "sha256": "4fb6b9fe0c7e99a0dba416b3d37396efedf04ba7a445f15dcae8c264a8a591f6"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/harness-output.log",
+      "area": "validation",
+      "size": 4261,
+      "sha256": "dab34bc5a1978c30f5e08096e267608c5deb6b5f50f2fec6ed172e2033015816"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/state.json",
+      "area": "validation",
+      "size": 140,
+      "sha256": "af0d7e3c7bf2ac9cc05c11f493badf20590182ef95658988c94ccf090944e3b4"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/results.json",
+      "area": "validation",
+      "size": 257,
+      "sha256": "c5c13b224afa391b7941ab3534beef2bc1939f8a30657daada94904951a616da"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/results.md",
+      "area": "validation",
+      "size": 360,
+      "sha256": "80d47da73dc600eccdfe3f5bcba78a4218a11dc52284f00315be1dc1cc2ab17c"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/argv.log",
+      "area": "validation",
+      "size": 2985,
+      "sha256": "3deb866b54a04173206bc9e3a43a8d58f16123a7225bb7f253dbc482a766fc2d"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/argv.log.jsonl",
+      "area": "validation",
+      "size": 3495,
+      "sha256": "8dc8266c152dc3c599ea6556a7f4dc07d8b6727d34c54ae28170232d885ada7b"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/harness-output.log",
+      "area": "validation",
+      "size": 1510,
+      "sha256": "03e6bdbaa0c26a8d9f031b0cf5bf344ef1c91dabdd0d3423492272a87d58369b"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/state.json",
+      "area": "validation",
+      "size": 140,
+      "sha256": "67f425d6452fb83ae9e3c042e4f6775b6e117979367798eca57f0fafe9702cca"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/results.json",
+      "area": "validation",
+      "size": 256,
+      "sha256": "39d8e5aba4ad225e0a4d79fe1a690855fa70493d39ed3c341808cd9f0466e687"
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/results.md",
+      "area": "validation",
+      "size": 359,
+      "sha256": "48cb2dfa420d3696dc0ca12c7ac2427c68b7b03e409a3e3ad3725739953ac932"
+    },
+    {
+      "path": "validation/wrapper-contract/EMPTY_EXIT_ZERO/EMPTY_EXIT_ZERO/argv.log",
+      "area": "validation",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "validation/wrapper-contract/EMPTY_EXIT_ZERO/EMPTY_EXIT_ZERO/argv.log.jsonl",
+      "area": "validation",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "validation/wrapper-contract/EMPTY_EXIT_ZERO/EMPTY_EXIT_ZERO/state.json",
+      "area": "validation",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "validation/wrapper-contract/EMPTY_EXIT_ZERO/results.json",
+      "area": "validation",
+      "size": 202,
+      "sha256": "ef2097cb21e5102e880e935d1c8e5263f80003f57cd1a2648c2632dc36720bcc"
+    },
+    {
+      "path": "validation/wrapper-contract/EMPTY_EXIT_ZERO/results.md",
+      "area": "validation",
+      "size": 301,
+      "sha256": "bfe6fdef0c3bd58e32f70cfcaefb8957786cc5b68f9ddd7741d201d052c7407b"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_ABSENT_BODY/results.json",
+      "area": "validation",
+      "size": 228,
+      "sha256": "2583842a9c3a1ae702172f077a7ef786bdc8e4ca5b55e6fe44ad82c008a28d85"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_ABSENT_BODY/results.md",
+      "area": "validation",
+      "size": 327,
+      "sha256": "7bb6cac416050fbbaf7f1100e206e6e96cc23a4e0fe09c02c36309b45b308d8a"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/FGS_DUMPSYS_EXIT_NONZERO/argv.log",
+      "area": "validation",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/FGS_DUMPSYS_EXIT_NONZERO/argv.log.jsonl",
+      "area": "validation",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/results.json",
+      "area": "validation",
+      "size": 250,
+      "sha256": "8f7570c0abfa49c6c0fc440582beee4086c6ce218b9e3a0f6e7f0568c59423c0"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/results.md",
+      "area": "validation",
+      "size": 349,
+      "sha256": "6fac02740f7fc7849232055b372ef4124fb644f1c43def8d4e39a7eae8c9401f"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/FGS_DUMPSYS_HEADERONLY_TRUNCATED/argv.log",
+      "area": "validation",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/FGS_DUMPSYS_HEADERONLY_TRUNCATED/argv.log.jsonl",
+      "area": "validation",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/results.json",
+      "area": "validation",
+      "size": 271,
+      "sha256": "50f2b5a79b32ab7ab2416aeb55c56409bf63c27ab6f6bd9b16483ca3d0ed2b86"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/results.md",
+      "area": "validation",
+      "size": 370,
+      "sha256": "69413269e76a368f42444c13b5cbbd0792742c385363ddab452f4b818546ff72"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/FGS_DUMPSYS_INCOMPLETE/argv.log",
+      "area": "validation",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/FGS_DUMPSYS_INCOMPLETE/argv.log.jsonl",
+      "area": "validation",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/results.json",
+      "area": "validation",
+      "size": 247,
+      "sha256": "566c15ff451d5d135e5c134190a3bef31d654d3fc80f3c23c1bdc83034d4879b"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/results.md",
+      "area": "validation",
+      "size": 346,
+      "sha256": "ff56301ed286f7ca31c63599379a86f021b947a4b360708a7fe1cfa7442f5ec2"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/FGS_DUMPSYS_MALFORMED_EMPTY/argv.log",
+      "area": "validation",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/FGS_DUMPSYS_MALFORMED_EMPTY/argv.log.jsonl",
+      "area": "validation",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/results.json",
+      "area": "validation",
+      "size": 255,
+      "sha256": "e62180a71a89b49a56db41338c9d72d2a1683230b7f3845622621af5f24367d9"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/results.md",
+      "area": "validation",
+      "size": 354,
+      "sha256": "26ce986dd921b2d079e96a77d11143ec2a53bbe78869b0d25579a4994d503111"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/FGS_DUMPSYS_MALFORMED_PAYLOAD/argv.log",
+      "area": "validation",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/FGS_DUMPSYS_MALFORMED_PAYLOAD/argv.log.jsonl",
+      "area": "validation",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/results.json",
+      "area": "validation",
+      "size": 254,
+      "sha256": "10fcbd54dcf9c6fd720c55ab47022b9e23d640ef60b55215454ef785375d2d5b"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/results.md",
+      "area": "validation",
+      "size": 353,
+      "sha256": "4054a3d8deb5fb83d1518401d9a93524cee407630141e973e66940f014b7880e"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_OFFLINE/FGS_DUMPSYS_OFFLINE/argv.log",
+      "area": "validation",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_OFFLINE/FGS_DUMPSYS_OFFLINE/argv.log.jsonl",
+      "area": "validation",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_OFFLINE/results.json",
+      "area": "validation",
+      "size": 246,
+      "sha256": "4d60f73b0550ec826d8d5c295168415ded950e60814df6c582b6db9b4b8ba9ca"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_OFFLINE/results.md",
+      "area": "validation",
+      "size": 345,
+      "sha256": "e72e9cc0b5bd1480f0ed0b59ba4b4d3120eca29f47c92e29c764c74672bc5e0b"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_TIMEOUT/FGS_DUMPSYS_TIMEOUT/argv.log",
+      "area": "validation",
+      "size": 78,
+      "sha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_TIMEOUT/FGS_DUMPSYS_TIMEOUT/argv.log.jsonl",
+      "area": "validation",
+      "size": 94,
+      "sha256": "7aaa191a10b022f757e48852dfb872fca2c9fc526dcb5a255ad76c9194ace71e"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_TIMEOUT/results.json",
+      "area": "validation",
+      "size": 238,
+      "sha256": "c0a83df24336445d15fea07991dd0fd26fdf5dc384041340384cf2e8ae8ae29f"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_TIMEOUT/results.md",
+      "area": "validation",
+      "size": 337,
+      "sha256": "b41455df5ac4bfc6487f0d92a8e791b29fe0410a59ba18a56a72e7dbe1e2aa96"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_HEADERLESS/results.json",
+      "area": "validation",
+      "size": 244,
+      "sha256": "a76b057081c6580ce29f492dd415d5f776f27591adb5a9d4db874036f5b4e631"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_HEADERLESS/results.md",
+      "area": "validation",
+      "size": 343,
+      "sha256": "9357d94568e8ebd7830458a197dc3fabe2d15cb2d97ced63b8191ed7005bcff0"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_NON_FOREGROUND/results.json",
+      "area": "validation",
+      "size": 269,
+      "sha256": "ad99af04f2e6c49fa24838e74e8d6168fb0750aebc91ec82ecfe480f88cb2fe8"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_NON_FOREGROUND/results.md",
+      "area": "validation",
+      "size": 368,
+      "sha256": "39c9f12f07ed1b0c686865c9a4fe3dae5ed2304d6c6002088f97f55a27f81a4a"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_PRESENT/results.json",
+      "area": "validation",
+      "size": 261,
+      "sha256": "5040f12b69bd69fbb513e4635c10423ab8f694ad95fde888f89964b75584bc23"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_PRESENT/results.md",
+      "area": "validation",
+      "size": 360,
+      "sha256": "8cd6ec9bf52b1b7f180b2314c18e84e6295d1d25be0948090a0deb795b096ae4"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_WRONG_TYPE/results.json",
+      "area": "validation",
+      "size": 247,
+      "sha256": "21bd3dc4960282fafce9b406b40c96341cf0272d6efc9535873f88b579a5e358"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_WRONG_TYPE/results.md",
+      "area": "validation",
+      "size": 346,
+      "sha256": "bd47c17beb41c00b40531947fb89fd1db71ea0d02c5f5587a31e099fa3139329"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_PRESENT_BODY/results.json",
+      "area": "validation",
+      "size": 231,
+      "sha256": "007e8feb4cf51e3a4b02a3b22cee70aacd425b5b1afe7278da2c3ad2275a2fa0"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_PRESENT_BODY/results.md",
+      "area": "validation",
+      "size": 330,
+      "sha256": "c4ae2226d2fea7f03499fdd6d2061c640c2978ea7fcdc462c92a483fbd1ce1ad"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_UNRELATED_PROCESSRECORD/results.json",
+      "area": "validation",
+      "size": 254,
+      "sha256": "e852298afabbd96352677658fd938c2a96266c61a2d507a64fb9dbe5920050ed"
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_UNRELATED_PROCESSRECORD/results.md",
+      "area": "validation",
+      "size": 353,
+      "sha256": "222ec8321697faca95e5b8803696e2f49e777f85f3ab7708ebea252256a028bb"
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/HAPPY/argv.log",
+      "area": "validation",
+      "size": 2637,
+      "sha256": "2ec58531cbf1e45ccb12014f23228057951183fceb8b1279a855d3a4888f4bae"
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/HAPPY/argv.log.jsonl",
+      "area": "validation",
+      "size": 3127,
+      "sha256": "05274b69f13e8ee847322e1b2f72855491f69d9f35629741bfc22912309aec17"
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/HAPPY/harness-output.log",
+      "area": "validation",
+      "size": 4614,
+      "sha256": "548de68fd3928aabfca1e1593ff083f9c4e6bb8e76fb7d7c17d12d73264d3851"
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/HAPPY/state.json",
+      "area": "validation",
+      "size": 140,
+      "sha256": "af0d7e3c7bf2ac9cc05c11f493badf20590182ef95658988c94ccf090944e3b4"
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/results.json",
+      "area": "validation",
+      "size": 222,
+      "sha256": "6cc3fe3f3c94220cca4baad1bfd49b574b4c27dae4783ce12fea1117c68dfb5c"
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/results.md",
+      "area": "validation",
+      "size": 325,
+      "sha256": "35f415ad2a84a33bb5740d43f6bdca02a26afc371527f5dc71c6e7488d5781a5"
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/argv.log",
+      "area": "validation",
+      "size": 58,
+      "sha256": "aba13ee582d7b2bb7c7b60c3ba3d47974d4e39aeed2ca548a2b3b1eb2a4a498b"
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/argv.log.jsonl",
+      "area": "validation",
+      "size": 70,
+      "sha256": "866ca2fc6baf7668b57a7f56055126fdda6d46ceda6c79a3d55d41c71375a012"
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/state.json",
+      "area": "validation",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/state.json.result.json",
+      "area": "validation",
+      "size": 430,
+      "sha256": "307237cef32d9905f9ba334962e0efc08e8f00170a2961f910c58a6c580a44a2"
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/results.json",
+      "area": "validation",
+      "size": 240,
+      "sha256": "4bffed4ef610aaac872a744b352134ad1cddcf1b2110c9c77a645f10d9e4eb77"
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/results.md",
+      "area": "validation",
+      "size": 343,
+      "sha256": "02271b67711d7469fc7b2c4acfd12f6e0c03a9994039e3338e9322619d28dfb5"
+    },
+    {
+      "path": "validation/wrapper-contract/INSTALL_SERIAL/INSTALL_SERIAL/argv.log",
+      "area": "validation",
+      "size": 61,
+      "sha256": "15ed8b398c891a0378c8296787b9dee7f43d985175157bbfb4f380b3ea98cf9e"
+    },
+    {
+      "path": "validation/wrapper-contract/INSTALL_SERIAL/INSTALL_SERIAL/argv.log.jsonl",
+      "area": "validation",
+      "size": 74,
+      "sha256": "fe54bcd23d2a9dbb8885ff1147f5ac8088de83ceaa22cf8517525d531eae6046"
+    },
+    {
+      "path": "validation/wrapper-contract/INSTALL_SERIAL/results.json",
+      "area": "validation",
+      "size": 241,
+      "sha256": "f44e10acf82f1fe3c8e8b4a48182a6beb9d5bf5dea33583d84b511b0af3a0a8c"
+    },
+    {
+      "path": "validation/wrapper-contract/INSTALL_SERIAL/results.md",
+      "area": "validation",
+      "size": 340,
+      "sha256": "b3438b46dc09c50b45105040a9af3cdbbcdb432ec3e9a72189ca4e2470af2f76"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_DELAYED/LOGCAT_DELAYED/argv.log",
+      "area": "validation",
+      "size": 164,
+      "sha256": "ea64033e424b979f7ea5ee3d065274febbcfa6a20ce4ed3f61999bfdcea0112d"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_DELAYED/LOGCAT_DELAYED/argv.log.jsonl",
+      "area": "validation",
+      "size": 206,
+      "sha256": "4b585e15cfc44e0e246c29edd34a3c70ec9c724353876e29e1633ca673b1be34"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_DELAYED/LOGCAT_DELAYED/state.json",
+      "area": "validation",
+      "size": 139,
+      "sha256": "ad1aa75338fc8b08cbf124db1a034149b3ea47e360f0ef53feca1da2311ea057"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_DELAYED/results.json",
+      "area": "validation",
+      "size": 225,
+      "sha256": "d5383540307249ef12904d708fab375b3f7ae473ad3444887ca42d71309cabc7"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_DELAYED/results.md",
+      "area": "validation",
+      "size": 324,
+      "sha256": "e88488dc9598f818762ce9882e157b5a13999625467e369906bc55fad1ccc5f7"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_EMPTY/LOGCAT_EMPTY/argv.log",
+      "area": "validation",
+      "size": 164,
+      "sha256": "ea64033e424b979f7ea5ee3d065274febbcfa6a20ce4ed3f61999bfdcea0112d"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_EMPTY/LOGCAT_EMPTY/argv.log.jsonl",
+      "area": "validation",
+      "size": 206,
+      "sha256": "4b585e15cfc44e0e246c29edd34a3c70ec9c724353876e29e1633ca673b1be34"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_EMPTY/LOGCAT_EMPTY/state.json",
+      "area": "validation",
+      "size": 139,
+      "sha256": "ad1aa75338fc8b08cbf124db1a034149b3ea47e360f0ef53feca1da2311ea057"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_EMPTY/results.json",
+      "area": "validation",
+      "size": 213,
+      "sha256": "77b327cea67de79638359632b2a56633d43be4bc5572c5fda5da8ce8bd8cc324"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_EMPTY/results.md",
+      "area": "validation",
+      "size": 312,
+      "sha256": "af882bb50a3a2f7507fb74b1a043f2aa62f26481eb6e9d69f07c6b539e4b045a"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_TIMEOUT/LOGCAT_TIMEOUT/argv.log",
+      "area": "validation",
+      "size": 58,
+      "sha256": "41c2547a1ea4f775a93b1f068620b7498bac1eb0db6b3c72e9bf86eb71a60043"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_TIMEOUT/LOGCAT_TIMEOUT/argv.log.jsonl",
+      "area": "validation",
+      "size": 72,
+      "sha256": "0dcfd9bcdbbe5200862185ef266ca7fb28b09ce92f03f919f2f3a2e98ce22e26"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_TIMEOUT/LOGCAT_TIMEOUT/state.json",
+      "area": "validation",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_TIMEOUT/results.json",
+      "area": "validation",
+      "size": 199,
+      "sha256": "c440ef77c08d4e91614b3b9df7078521a8c2ae760f634530e850a91157640d9b"
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_TIMEOUT/results.md",
+      "area": "validation",
+      "size": 298,
+      "sha256": "467b7a4193699ca0b2d6add3fd94677dd8c9698c6c08fa463194a66f3866bf7d"
+    },
+    {
+      "path": "validation/wrapper-contract/MALFORMED_PID/MALFORMED_PID/argv.log",
+      "area": "validation",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "validation/wrapper-contract/MALFORMED_PID/MALFORMED_PID/argv.log.jsonl",
+      "area": "validation",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "validation/wrapper-contract/MALFORMED_PID/MALFORMED_PID/state.json",
+      "area": "validation",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "validation/wrapper-contract/MALFORMED_PID/results.json",
+      "area": "validation",
+      "size": 200,
+      "sha256": "3e85e32224bf3be6c39e08c51824e51f517aa52f328b02a6dd03c80a0d3c3912"
+    },
+    {
+      "path": "validation/wrapper-contract/MALFORMED_PID/results.md",
+      "area": "validation",
+      "size": 299,
+      "sha256": "ec801138f20c67838d99610dd50c33296273c135dfe44d4fdee75f64470ed671"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/argv.log",
+      "area": "validation",
+      "size": 14,
+      "sha256": "59ff887e478f2d6790ba1d10d81b942d084a33a1fe1a5468058ce76cb68fd5d7"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/argv.log.jsonl",
+      "area": "validation",
+      "size": 18,
+      "sha256": "d298f3af400e7dc151445f5dc0704922b30ad15639986e2d410c5bf4633e1e2a"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/harness-output.log",
+      "area": "validation",
+      "size": 699,
+      "sha256": "2b76902ca0f559f7bb2a1d55b9927a50eb036a91db576c0f97560b44810b2cc1"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_AMBIGUOUS/results.json",
+      "area": "validation",
+      "size": 218,
+      "sha256": "2aa435d4759fd6a88f74c5e87cf6f0a786739411976bb57daf62ba1c6a928297"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_AMBIGUOUS/results.md",
+      "area": "validation",
+      "size": 321,
+      "sha256": "342dbf005dd86ecdade156166a94f60937b4d5f684d79ad6309892aeb3585754"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/argv.log",
+      "area": "validation",
+      "size": 2681,
+      "sha256": "46f1557e20fd70393b8eb3da2f3a48aa77bb39f76fc6a33293c9e4a16d22732a"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/argv.log.jsonl",
+      "area": "validation",
+      "size": 3175,
+      "sha256": "2d8ed5c42d31321c87b46506a84850017c39819f635704e271218c722f3c6d23"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/harness-output.log",
+      "area": "validation",
+      "size": 4632,
+      "sha256": "2ef0ef1048b257ce7a45f20d5bb9e9bf54f777eccd45125853c8b3b9c4b0c313"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/state.json",
+      "area": "validation",
+      "size": 140,
+      "sha256": "af0d7e3c7bf2ac9cc05c11f493badf20590182ef95658988c94ccf090944e3b4"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/results.json",
+      "area": "validation",
+      "size": 233,
+      "sha256": "c00882998f471abca74c7c9317f9a88a8d17fc328beb84708dfff9544336ac42"
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/results.md",
+      "area": "validation",
+      "size": 336,
+      "sha256": "9dee05f8ef69feafdb4876ad33fdbad8a7e0da923587d1b11620ac3ae47fd2bf"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_FOUND/PID_FOUND/argv.log",
+      "area": "validation",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_FOUND/PID_FOUND/argv.log.jsonl",
+      "area": "validation",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_FOUND/PID_FOUND/state.json",
+      "area": "validation",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_FOUND/results.json",
+      "area": "validation",
+      "size": 199,
+      "sha256": "8f53adab75743193fa3531aef6782ceb441c0a5d11f8882a9a6bd8de947483f1"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_FOUND/results.md",
+      "area": "validation",
+      "size": 298,
+      "sha256": "0e96e988ffab32959be0604b5dffeedd71f6b6c2fd5d20b8d7fd3b3c47936ef4"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_NOT_FOUND/PID_NOT_FOUND/argv.log",
+      "area": "validation",
+      "size": 114,
+      "sha256": "bc170543a2bc30435bf373df2e6043025f1b952527d5c42c5422e8fb3095429d"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_NOT_FOUND/PID_NOT_FOUND/argv.log.jsonl",
+      "area": "validation",
+      "size": 142,
+      "sha256": "34785ced96f4fe31c346f5b8b114e7fa4c9cc24b20d8769f371bae47c277830f"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_NOT_FOUND/results.json",
+      "area": "validation",
+      "size": 229,
+      "sha256": "19d768e99c6cf5e70924c68cf9a541180dd171bafd3c377ee9963f36e6d48c20"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_NOT_FOUND/results.md",
+      "area": "validation",
+      "size": 328,
+      "sha256": "2e6058f5b9a8cf21360091e9a1bace261daf0cf30210d491d0d2aaa339dee062"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_STDERR/PID_STDERR/argv.log",
+      "area": "validation",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_STDERR/PID_STDERR/argv.log.jsonl",
+      "area": "validation",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_STDERR/PID_STDERR/state.json",
+      "area": "validation",
+      "size": 174,
+      "sha256": "a16be0cf63351ca83de2843efafa69de58aad8bf97cfaf623f90d6d2f62fae1a"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_STDERR/results.json",
+      "area": "validation",
+      "size": 222,
+      "sha256": "216efe9c0f843b9170a1de2f57de682eb8aaba854c1c55241df9d408ce11d34a"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_STDERR/results.md",
+      "area": "validation",
+      "size": 321,
+      "sha256": "6c054aa55118ce953b331ad4d79096e888aac83f11a848f4ff859157f5530a23"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_TIMEOUT/PID_TIMEOUT/argv.log",
+      "area": "validation",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_TIMEOUT/PID_TIMEOUT/argv.log.jsonl",
+      "area": "validation",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_TIMEOUT/PID_TIMEOUT/state.json",
+      "area": "validation",
+      "size": 174,
+      "sha256": "728e773ce200b3aa17fedf12eabdaf90ab05173b0d5d6522b68bfe999f62fb84"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_TIMEOUT/results.json",
+      "area": "validation",
+      "size": 220,
+      "sha256": "755be7a2ad752cc63009df3e6912e672c5cb76acfcf40b555144ae243d797761"
+    },
+    {
+      "path": "validation/wrapper-contract/PID_TIMEOUT/results.md",
+      "area": "validation",
+      "size": 319,
+      "sha256": "729f33f4ee98cddc28ab2f6546b7ff4ee84119f56fccf2719d092e2c4722ed4e"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/argv.log",
+      "area": "validation",
+      "size": 2604,
+      "sha256": "1133abf54119d983bde2d508ec78d1049267c4a396097c9043689f31204a3c6e"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/argv.log.jsonl",
+      "area": "validation",
+      "size": 3078,
+      "sha256": "a8b16de69374e355b249fd540165777933dd95084d98cf5681cad18487c96ead"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/harness-output.log",
+      "area": "validation",
+      "size": 4785,
+      "sha256": "d539d587ca69f74bdec11c8b80627ac20cc5453d6c81cf5563a3551a09b84ca2"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/state.json",
+      "area": "validation",
+      "size": 137,
+      "sha256": "75f3bce12d04def36464c893007674430ebaa7c3f3ef11ed16b4487504814d9a"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/results.json",
+      "area": "validation",
+      "size": 221,
+      "sha256": "2c7d27b15121fb1e99faa71fd89bfab544eb7ef98a08bfb8c19d94ef36a27757"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/results.md",
+      "area": "validation",
+      "size": 324,
+      "sha256": "dd59a94e6b9179bff4ad9f15c9e6b0986be5ef20fbeda6e10b07b97b95d3b74b"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/argv.log",
+      "area": "validation",
+      "size": 2670,
+      "sha256": "663d454e7b43c4fd7e7b0311a549714924bd4be7d2faac01482b1dd704a5a460"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/argv.log.jsonl",
+      "area": "validation",
+      "size": 3160,
+      "sha256": "6d28c0c6579dc99f41848b1596b3f7d37805719530bade8c91c13e899ff3d7aa"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/harness-output.log",
+      "area": "validation",
+      "size": 4833,
+      "sha256": "b8db789ea356796e99702158dd2e0b0cd547196a3e09590f5d17e9e079a997f1"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/state.json",
+      "area": "validation",
+      "size": 137,
+      "sha256": "aa0c6a49991e5a81791b03e4deb5d57fbc53211068774e6fcd2a329752e6a79d"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/results.json",
+      "area": "validation",
+      "size": 235,
+      "sha256": "af5873b8dc5bd41bab63e629f5e73512a8a9a131170c75e08a81f82fcc536d76"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/results.md",
+      "area": "validation",
+      "size": 338,
+      "sha256": "b485e95c5707a46020cedb56368efcd8c2b1940e399271c6bf2dc40224e21253"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/RESTORE_ONE/argv.log",
+      "area": "validation",
+      "size": 2461,
+      "sha256": "c94489a60f060d2030901e2ab96ab2c9b535f51822f710bd1a428a5878d420f9"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/RESTORE_ONE/argv.log.jsonl",
+      "area": "validation",
+      "size": 2901,
+      "sha256": "e795c6b808267286d5f0100fa9584b4671ced34fac2066aa40626fc0564af435"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/RESTORE_ONE/harness-output.log",
+      "area": "validation",
+      "size": 4553,
+      "sha256": "d04bb46a4a2e966350063bcaed21cfc2c6b5bf5176446f9ddd0ebe744bee6f6c"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/RESTORE_ONE/state.json",
+      "area": "validation",
+      "size": 137,
+      "sha256": "41ff9b9c51689f94753053b418949096ebefa789dc96f0e351b0b7e181ca3d2d"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/results.json",
+      "area": "validation",
+      "size": 220,
+      "sha256": "25818dd41ceace57efd7680d05c53ad724b86038be24a1e056cdea0465f95f95"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/results.md",
+      "area": "validation",
+      "size": 323,
+      "sha256": "ffe26912b14a5259d4b53d22ddb04da4e11c2be481c6926978bd336a40923148"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/argv.log",
+      "area": "validation",
+      "size": 2657,
+      "sha256": "0a4548e7f7ce877e63c5ff81b85967330184b59cd39378f15ada9053f016a1ba"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/argv.log.jsonl",
+      "area": "validation",
+      "size": 3149,
+      "sha256": "ee4ac53e517b0f104fb57b8b394e7ec09e7c7a65e5a8740c17f09672737e51ca"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/harness-output.log",
+      "area": "validation",
+      "size": 4625,
+      "sha256": "b9640e6fc60e72cad674b11e127046aa70d30b14a1fa48db8db3defa2bc88f48"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/state.json",
+      "area": "validation",
+      "size": 137,
+      "sha256": "7e4a976d0b11f23212b0266e995145744e22c9c98f9d2c111388f4ff41f9a8ad"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/results.json",
+      "area": "validation",
+      "size": 223,
+      "sha256": "dc42448f1f86c177b8771a63dacc750ae3ab96fa16150c921d9883a88008b671"
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/results.md",
+      "area": "validation",
+      "size": 326,
+      "sha256": "8fa005d05cc16af1314c0098dcd7a52fe68d3fc4a9c7d10e00fd1cad2e996c2e"
+    },
+    {
+      "path": "validation/wrapper-contract/results.json",
+      "area": "validation",
+      "size": 12088,
+      "sha256": "8926f3cebdf042f468744cbb165faef0922fff3253371195521597f6fc23cc03"
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/results.json",
+      "area": "validation",
+      "size": 245,
+      "sha256": "c44146991bc63983ca34fcf887922621a21a7ba8765716a45ca612f80a6eb600"
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/results.md",
+      "area": "validation",
+      "size": 348,
+      "sha256": "5257732927319b8f66ada95da5c41c7fe2c024b6a8a5c3459c541c93e4193025"
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/argv.log",
+      "area": "validation",
+      "size": 380,
+      "sha256": "5da35a1cb5aa0eb42e1a671fdbca51108a08eecc2c14bfb0bb21ca9f72a3a0b7"
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/argv.log.jsonl",
+      "area": "validation",
+      "size": 476,
+      "sha256": "d535a3bf513e4a65698ce219ac8e6d510c8927706581447f7faebee65ccec73b"
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/harness-output.log",
+      "area": "validation",
+      "size": 935,
+      "sha256": "a84848f69cf7839d50220dcd4fb5797d812a1f5af8949b00fa8c0f93be1725c0"
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/state.json",
+      "area": "validation",
+      "size": 140,
+      "sha256": "78260dbc90ea5d3dc027c08a4290a7cf52c19eb43e37981efbdf11976686aa8b"
+    },
+    {
+      "path": "validation/wrapper-contract/SMOKE/results.json",
+      "area": "validation",
+      "size": 214,
+      "sha256": "01ca2e189d3cb7bf4ec587be25485a1b4474a8cceda7d1e62932469426385677"
+    },
+    {
+      "path": "validation/wrapper-contract/SMOKE/results.md",
+      "area": "validation",
+      "size": 317,
+      "sha256": "2489e01a1c9583e2c80c84086b50e656b9baf9a9e9cb3a0edc27a0cc92cde9c1"
+    },
+    {
+      "path": "validation/wrapper-contract/SMOKE/SMOKE/argv.log",
+      "area": "validation",
+      "size": 264,
+      "sha256": "43d95d6d2cc3bd19270a1886a7a9edf685cb30657cdc614b0503e8f98c062c7f"
+    },
+    {
+      "path": "validation/wrapper-contract/SMOKE/SMOKE/argv.log.jsonl",
+      "area": "validation",
+      "size": 322,
+      "sha256": "23437564da0bbd87dc58e1cb8c05edef8f9bf483fffe29d7d7f770a55bbf6331"
+    },
+    {
+      "path": "validation/wrapper-contract/SMOKE/SMOKE/state.json",
+      "area": "validation",
+      "size": 139,
+      "sha256": "1623121f7bd00c7315e04b1d2819c6cbea36d9c29397e2b263f6e443457f1ed9"
+    },
+    {
+      "path": "validation/wrapper-contract/UNEXPECTED_EXIT/results.json",
+      "area": "validation",
+      "size": 210,
+      "sha256": "a59f477a37f0b5d2e70085d77c7680f422c695fa3399c6c818f020dfdd58b413"
+    },
+    {
+      "path": "validation/wrapper-contract/UNEXPECTED_EXIT/results.md",
+      "area": "validation",
+      "size": 309,
+      "sha256": "8ef2ba2cef35bdfd742fe5c3ac411e02b891b58ebd59554893c6968a3e8aa56d"
+    },
+    {
+      "path": "validation/wrapper-contract/UNEXPECTED_EXIT/UNEXPECTED_EXIT/argv.log",
+      "area": "validation",
+      "size": 86,
+      "sha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878"
+    },
+    {
+      "path": "validation/wrapper-contract/UNEXPECTED_EXIT/UNEXPECTED_EXIT/argv.log.jsonl",
+      "area": "validation",
+      "size": 106,
+      "sha256": "d00acc34bf4ce7f8563efca22562da4d7d472abd15e93614e045caed95a54c0e"
+    },
+    {
+      "path": "validation/wrapper-contract/UNEXPECTED_EXIT/UNEXPECTED_EXIT/state.json",
+      "area": "validation",
+      "size": 174,
+      "sha256": "728e773ce200b3aa17fedf12eabdaf90ab05173b0d5d6522b68bfe999f62fb84"
+    },
+    {
+      "path": "w12/canonical-acceptance-matrix.md",
+      "area": "w12",
+      "size": 1810,
+      "sha256": "4d4abeeb130a062a4d52de06256e11b7144c205496f2e547897e7606ad3b17ca"
+    },
+    {
+      "path": "w12/contract-feasibility.md",
+      "area": "w12",
+      "size": 3559,
+      "sha256": "5b0bb86d29f82dbc9edbe2d649b6d4c64b0b401789ae6390ea3f785097d974db"
+    },
+    {
+      "path": "w12/pin-process-death-proof.md",
+      "area": "w12",
+      "size": 1165,
+      "sha256": "e1604631105c8fa155dff6ab6a468688e8f43628744d7eb33b5853c4c833b4cc"
+    },
+    {
+      "path": "w12/privacy-audit.md",
+      "area": "w12",
+      "size": 3857,
+      "sha256": "3eb3b2790b1052862ae5d333a9d336b33577e940988bbb6725f4efdf5b4ba99f"
+    },
+    {
+      "path": "w12/verification-state-proof.md",
+      "area": "w12",
+      "size": 3920,
+      "sha256": "1f691387683f6353017e93d85257d3e82d91fcd61c6b83017d93d2579ddc78f4"
+    },
+    {
+      "path": "w13/driver-accepted-process-proof.md",
+      "area": "w13",
+      "size": 1687,
+      "sha256": "c2732f2a723205dab11d8f909635fac5604056f09b91359a704e2901a61360b6"
+    },
+    {
+      "path": "w13/driver-in-progress-process-proof.md",
+      "area": "w13",
+      "size": 1581,
+      "sha256": "adf80cb0daa927710dbae1a3c06f8b452c7ad3ade45c6d623976173abb0eeaea"
+    },
+    {
+      "path": "w13/driver-offer-process-proof.md",
+      "area": "w13",
+      "size": 1745,
+      "sha256": "7cda4a186e8c60d197fdb34416b214538d6680ce70aee8109cab1b2de3080e3f"
+    },
+    {
+      "path": "w13/driver-ready-to-start-process-proof.md",
+      "area": "w13",
+      "size": 1690,
+      "sha256": "fe1ec2e7f69ae07ce32571634c7b12877f9d63848447cff53ceeca1f32d51acd"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_ACCEPTED-after-20261125-102046.txt",
+      "area": "w13",
+      "size": 955,
+      "sha256": "8b452a4c5fd6149173ec11e0a9ca80878dc99fc59cbebca7bebfa56468010a3e"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_ACCEPTED-after-20261125-102046.xml",
+      "area": "w13",
+      "size": 10583,
+      "sha256": "ca6bb3ac3996be45b730517fe67f9796a25b8a180d988ba939cf94a7b7401ee0"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_ACCEPTED-before-20261125-102046.txt",
+      "area": "w13",
+      "size": 955,
+      "sha256": "b540eafd466a21124cf76928af6f4350015799a1339e13668cd07379347a235f"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_ACCEPTED-before-20261125-102046.xml",
+      "area": "w13",
+      "size": 10583,
+      "sha256": "85e7d55deec7fed71d65995b5c92c0dd72752e6f47c20372a970ad34052ba030"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_IN_PROGRESS-after-20261125-102322.txt",
+      "area": "w13",
+      "size": 959,
+      "sha256": "b29756c7bc53f0057fc1fb2a7335f553a5254fd1c7908ef5f0cb622f7cb6cb17"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_IN_PROGRESS-after-20261125-102322.xml",
+      "area": "w13",
+      "size": 10587,
+      "sha256": "e3239011a61aa8afa4c1e7c94aa345a133c1768e1e5fd826ed3549da93dcea7b"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_IN_PROGRESS-before-20261125-102322.txt",
+      "area": "w13",
+      "size": 959,
+      "sha256": "c17456dd8e9b592062d6f8c8977a0e57a435a6978ce8eec377df00fefff6b324"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_IN_PROGRESS-before-20261125-102322.xml",
+      "area": "w13",
+      "size": 10587,
+      "sha256": "7ae5ffe4beed8ae828c233a0ccb19d35c69e632dac620192457928cc69e0cb04"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_MISSING_MARKER-after-20261125-102401.txt",
+      "area": "w13",
+      "size": 901,
+      "sha256": "92ff14da1f28b7ed73dda3bb1f6deffbe92708761c21cdd6de2f82a418065680"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_MISSING_MARKER-after-20261125-102401.xml",
+      "area": "w13",
+      "size": 10528,
+      "sha256": "77cea59dd3e9420632359730084add73c7c5c3b1a71c1d73f6a33a9aa8775fee"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_MISSING_MARKER-before-20261125-102401.txt",
+      "area": "w13",
+      "size": 901,
+      "sha256": "21b55d0ab99fdfabba04ddf51cac114bef63917924a56eb7ef9351fcccbbe7ef"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_MISSING_MARKER-before-20261125-102401.xml",
+      "area": "w13",
+      "size": 10528,
+      "sha256": "f06477383ad1a9003aa0b0fb429bef62ff25aa3c5134fd62fa824d4da2a45941"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-101901.txt",
+      "area": "w13",
+      "size": 312,
+      "sha256": "4c30894b21d50fdf7c032b099ce73db448559c4d265c1626647c772ae4ed8a42"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-101901.xml",
+      "area": "w13",
+      "size": 6422,
+      "sha256": "c25aae236742c56a84a48c8a3c1edec7abb6ae8817be3e15304353c6f6140e4f"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-102003.txt",
+      "area": "w13",
+      "size": 836,
+      "sha256": "58b05d847930d941ed9cdac366493b6894beaf8130c6b785e5c5229070d46669"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-102003.xml",
+      "area": "w13",
+      "size": 10461,
+      "sha256": "2b67a9ae7c58fd572ae65f776d39dc451e1afa5d3e1fbf7af728f3c8cc23e19a"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-102027.txt",
+      "area": "w13",
+      "size": 836,
+      "sha256": "5aa9000e6bd944e1f340fd9546e43f40b770e827643f8033d8319957c18acd19"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-102027.xml",
+      "area": "w13",
+      "size": 10461,
+      "sha256": "66d671efd9cedde309ac1f196200291eb57028a0864e4b919bd9c9ead3cef67c"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101805.txt",
+      "area": "w13",
+      "size": 382,
+      "sha256": "edd0389bf519f5d2d6451631d579eb84a4b8ace4dee0cfccc0e56d52600bfd07"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101805.xml",
+      "area": "w13",
+      "size": 6493,
+      "sha256": "f9fd697f2d529422a8036e9443ec54614dad93b6bf8a6fc9a13ed72c7f147fd2"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101847.txt",
+      "area": "w13",
+      "size": 312,
+      "sha256": "109dd8b378edc6d25ad2c8449c0ac06a95919993ef8f8adaa5d34785076a5bd5"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101847.xml",
+      "area": "w13",
+      "size": 6422,
+      "sha256": "c997a272d9e2cf526d3ef19d77fc2d6b304d7d5585f7df126434c12312dbef4b"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101901.txt",
+      "area": "w13",
+      "size": 312,
+      "sha256": "063b72007be7d49afdd0bf1bd922c812685626c4f07b72885eae0a3e19dbf64a"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101901.xml",
+      "area": "w13",
+      "size": 6422,
+      "sha256": "6b96545f1b2382ad47ae2846dbda02b6938f1f3d850cca0551620d5d00fd242c"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-102003.txt",
+      "area": "w13",
+      "size": 836,
+      "sha256": "15d981fb92ada2dbcb3913600286dfc08546f93dffd804ffca070976b2ebcb6a"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-102003.xml",
+      "area": "w13",
+      "size": 10461,
+      "sha256": "152ad824ea2f0d3ee605350ef6ced8d209d1e2f3da6ad2e9bdcedf5b25a86b81"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-102027.txt",
+      "area": "w13",
+      "size": 836,
+      "sha256": "72d96f966989daf3d17e385aea6341d645cd9103ffd96f1c648382a22062a474"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-102027.xml",
+      "area": "w13",
+      "size": 10461,
+      "sha256": "f873d939bac12c7f22d48300623b494c6886ab4237606f56f1fc4a1e2490a335"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER_UNAVAILABLE-after-20261125-102447.txt",
+      "area": "w13",
+      "size": 838,
+      "sha256": "0fc52b447edd53b37f9c55820249d095a669b94c24a79577db62f25c913f9107"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER_UNAVAILABLE-after-20261125-102447.xml",
+      "area": "w13",
+      "size": 10463,
+      "sha256": "49d93e2363cf04f731b31173dc64e57933761420bedff841a561ad7b2ea14d2f"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER_UNAVAILABLE-before-20261125-102447.txt",
+      "area": "w13",
+      "size": 838,
+      "sha256": "15444ccbb3ba8c0d1c965828d9ebf822b46164e1063f4b352ca4d5ae5f041b15"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER_UNAVAILABLE-before-20261125-102447.xml",
+      "area": "w13",
+      "size": 10463,
+      "sha256": "817789456ad31bdf5704bd55e3f517214e21f1331f48961254a167890bc322a8"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-after-20261125-102252.txt",
+      "area": "w13",
+      "size": 675,
+      "sha256": "175f0e6a60ce5833da3f67a6aa85e60fcd1dbdae83d5ebfbb234ebc1b7bb46b9"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-after-20261125-102252.xml",
+      "area": "w13",
+      "size": 9877,
+      "sha256": "944057f34270621b488ae10284632a7976a3d93704ea575db99641bc8b434415"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-after-20261125-130050.txt",
+      "area": "w13",
+      "size": 675,
+      "sha256": "e90a5d404d35c06fb70d3fe98dc58409d920578a07682917fb696dabcab03aa2"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-after-20261125-130050.xml",
+      "area": "w13",
+      "size": 9877,
+      "sha256": "46ee0d0422610620de4357b0e310054a100beb9dbce399e75586957fbeefb63c"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-102104.txt",
+      "area": "w13",
+      "size": 672,
+      "sha256": "e21553865b3f077c0e1765eab5169515926436eb8489d35ed47882e18baef665"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-102104.xml",
+      "area": "w13",
+      "size": 9938,
+      "sha256": "2f10e5b31d27d0ed84b6dec2eb303891bbfe34b9085d521c426abd96f2dd0078"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-102252.txt",
+      "area": "w13",
+      "size": 672,
+      "sha256": "e881d531193b85547d5fa016c1924714cb2e3313a0e2bb9f6fdc30db9bbd876c"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-102252.xml",
+      "area": "w13",
+      "size": 9874,
+      "sha256": "7da5c88cae8efcc2bbc1f986832dd0e6b2ce5003c3526a9c9d244f933c795efa"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-130050.txt",
+      "area": "w13",
+      "size": 672,
+      "sha256": "ecdd691223dcd3a62d3a12d87b919a32e4628a703aa207ee267116bdb968563d"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-130050.xml",
+      "area": "w13",
+      "size": 9938,
+      "sha256": "49ebf7bd0a790f4bb16935921f35f075dd53c316e9a1b7295c3937835b203f0c"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-102104.txt",
+      "area": "w13",
+      "size": 716,
+      "sha256": "9dfa81910911ec10a030a824ea6a6dc420ad867cc0e251bab7521cfef98eb7ec"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-102104.xml",
+      "area": "w13",
+      "size": 9892,
+      "sha256": "6772bc00f10c9e80563f78862d9dd3d5f2f3d286455b072c93aa9411506cdc88"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-102252.txt",
+      "area": "w13",
+      "size": 716,
+      "sha256": "dce7dbc63ab76996db139790168ceded0a03eafa52d6d6c7a93b4b99df2e37be"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-102252.xml",
+      "area": "w13",
+      "size": 9906,
+      "sha256": "c236afe9329565b68bc3d01dc6999e547a99a01463130153312f0b2107bbb721"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-130050.txt",
+      "area": "w13",
+      "size": 716,
+      "sha256": "a0de7f13e192698cfa89d794a5bf250f605cbfcd13d286c2892e2ab75e0e8642"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-130050.xml",
+      "area": "w13",
+      "size": 9906,
+      "sha256": "9000a4b8cd1f5b557a0b5d292d42c7d935863154c32efdd7a19f179b0c314e95"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_SUPERSEDED-after-20261125-102343.txt",
+      "area": "w13",
+      "size": 900,
+      "sha256": "7dd93bea150ffb828ea1927be203ec32981ee13ff5fb4d8e478157c17ee63367"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_SUPERSEDED-after-20261125-102343.xml",
+      "area": "w13",
+      "size": 10527,
+      "sha256": "94bb86a7fa5cd93de27aa6fead8c6d091814f1f62139c5966f433b60ed7e7029"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_SUPERSEDED-before-20261125-102343.txt",
+      "area": "w13",
+      "size": 900,
+      "sha256": "18345138b35a08553280704b2cc9c6082940ed2e9563e98ab028d4fc47819d8e"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_SUPERSEDED-before-20261125-102343.xml",
+      "area": "w13",
+      "size": 10527,
+      "sha256": "c7e8305985780f9f8bf3de8adaac0657a130f5899a277f539b3ab025d686b41d"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_UNKNOWN_READ-after-20261125-102420.txt",
+      "area": "w13",
+      "size": 902,
+      "sha256": "d9f28a1b11348a49d157252dbd0a6be10a981bece7db1c79fbbb2afbb9ecbd44"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_UNKNOWN_READ-after-20261125-102420.xml",
+      "area": "w13",
+      "size": 10529,
+      "sha256": "eced48dae819e69439b898404c8acd2734704d3126c792ecc4b2ee2b593bec63"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_UNKNOWN_READ-before-20261125-102420.txt",
+      "area": "w13",
+      "size": 902,
+      "sha256": "062558f224b395543e3d8d53e764bcda9de3b3112c4384628680a9256a6af7f3"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_UNKNOWN_READ-before-20261125-102420.xml",
+      "area": "w13",
+      "size": 10529,
+      "sha256": "b42358ff89a4a1c9bd15f295777bef293c43192de8e3ce3f756ec7c1f295dfd4"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-after-20261125-102558.txt",
+      "area": "w13",
+      "size": 871,
+      "sha256": "2b67a7817ff9f617607254f0de33b067635ca267a66226d3f33913d98b868a2d"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-after-20261125-102558.xml",
+      "area": "w13",
+      "size": 10498,
+      "sha256": "22fbda2ab97d7d6c211606184a950746e4fe4633f05a806067da484e8dcfd98a"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102439.txt",
+      "area": "w13",
+      "size": 870,
+      "sha256": "d64452c45a8ee6d6b1dfa9addf55cb12c94f0ba689ce71401262637250efb68a"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102439.xml",
+      "area": "w13",
+      "size": 10497,
+      "sha256": "d92ce738a168299781f37bc8e373ea3ad9771e870f88107311fdc6dbb8e6f75a"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102511.txt",
+      "area": "w13",
+      "size": 870,
+      "sha256": "98a0ffa411f067463abb628ba2f35e27d389dabdafe40c1b53335d6f469d5798"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102511.xml",
+      "area": "w13",
+      "size": 10497,
+      "sha256": "fa7d26614a9f98134ad293ac7e49ad18111daa679be5abf36453ac23dac25ec5"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102530.txt",
+      "area": "w13",
+      "size": 870,
+      "sha256": "fd8427aa4b77ea76888b41eeba31df480f66693daad892c435dfb93a247bac49"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102530.xml",
+      "area": "w13",
+      "size": 10497,
+      "sha256": "37654337b305305c9f5307c7152e2747df4236b3d1a683daa7a112410e7e2ba8"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102545.txt",
+      "area": "w13",
+      "size": 871,
+      "sha256": "16906569c88fec6d9b6358de6fceeba45da86861d849a066ff3111ade4268f65"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102545.xml",
+      "area": "w13",
+      "size": 10498,
+      "sha256": "b3532261af5b7b598f334ef85b8439dfca94344f301b04df5e5f0a1f31aca245"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102558.txt",
+      "area": "w13",
+      "size": 871,
+      "sha256": "fa71fbd707b56c1feb3ec71135a5e7671be553f5c433ddabb0351185a34384e1"
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102558.xml",
+      "area": "w13",
+      "size": 10498,
+      "sha256": "f099ed58a9d2414711f2883938bd0e8a9c4089f65bf79b6c1d7fb792bfd893c2"
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_ACCEPTED-20261125-102046.txt",
+      "area": "w13",
+      "size": 2014,
+      "sha256": "45b89c2f61e1e72f8acc5acad16c806a72191332451eabd5e6d8c71d228aab83"
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_IN_PROGRESS-20261125-102322.txt",
+      "area": "w13",
+      "size": 2002,
+      "sha256": "97f28070a9991366a8700ab8db9c516e9b15a73258af1fef19487047ce2c79ea"
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_MISSING_MARKER-20261125-102401.txt",
+      "area": "w13",
+      "size": 1842,
+      "sha256": "a062a8fe4c4aeafddc733d79ad92f0029de1db17bca1812e4b872268f9b4745c"
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_OFFER-20261125-102027.txt",
+      "area": "w13",
+      "size": 1612,
+      "sha256": "013bae57a5fb45b80d079194095f7b0053d2bb6097eed50977140f3ff1973697"
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_OFFER_UNAVAILABLE-20261125-102447.txt",
+      "area": "w13",
+      "size": 1616,
+      "sha256": "ac1702d50ab36f386b2b24b07b29c4e4a0e1b1dfc8014ad1c28c23d1126c9850"
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_READY_TO_START-20261125-102252.txt",
+      "area": "w13",
+      "size": 2028,
+      "sha256": "a614a252b9768b1fc8cfa2dd09a9240da493c1f83ba228d0f374a86982aff135"
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_READY_TO_START-20261125-130050.txt",
+      "area": "w13",
+      "size": 2028,
+      "sha256": "63c3f3138fb8b950fd87ee4c3f2c0df9edc053912711e24559a12edfce6fce9e"
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_SUPERSEDED-20261125-102343.txt",
+      "area": "w13",
+      "size": 1820,
+      "sha256": "7099e3877e7056b8f30e4a1b7abf70e5da38857da8c620b8d18663c5219abb26"
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_UNKNOWN_READ-20261125-102420.txt",
+      "area": "w13",
+      "size": 1824,
+      "sha256": "b0a3e6c273d3a01e9b66f87985b471050e56b39d8b8cd4bd4a258f3473eb7bc1"
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_WRONG_ROLE-20261125-102558.txt",
+      "area": "w13",
+      "size": 1742,
+      "sha256": "a8bac4de0a84f074656310dc05797a5200a0d667ac7ce6c8f64d46a271478e30"
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_ACCEPTED-20261125-102046.md",
+      "area": "w13",
+      "size": 3853,
+      "sha256": "b1b1eccaf5ec47b903109d184e47f516ab6d36005ac9641184260a6f0c2ce53c"
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_IN_PROGRESS-20261125-102322.md",
+      "area": "w13",
+      "size": 3843,
+      "sha256": "027627c4838fd544970d759ad6f7561c7ea270c70023f750d0c814d9d8eb1a43"
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_MISSING_MARKER-20261125-102401.md",
+      "area": "w13",
+      "size": 3704,
+      "sha256": "bed5971620890738a6659e056d92b9c853b415c09768b2f3474c616fc93afdd3"
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_OFFER-20261125-102027.md",
+      "area": "w13",
+      "size": 3345,
+      "sha256": "dbe79b8df0a992613b1415f651a9892841a8a0ecab355221c41ce0b9303a501c"
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_OFFER_UNAVAILABLE-20261125-102447.md",
+      "area": "w13",
+      "size": 3397,
+      "sha256": "077a9eba50454b67f6f796211644723dd5d9604ba1c9091e236b7bac50cc7efe"
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_READY_TO_START-20261125-102252.md",
+      "area": "w13",
+      "size": 4006,
+      "sha256": "2c3d116554fc75ed221eee3f7f581b98eb86651e553461191c45d8c098490542"
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_READY_TO_START-20261125-130050.md",
+      "area": "w13",
+      "size": 4197,
+      "sha256": "755611463a0bf46273ad7fc202bc27a50446d77632a230bbcc5061dc8cdcc136"
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_SUPERSEDED-20261125-102343.md",
+      "area": "w13",
+      "size": 3668,
+      "sha256": "0c7994078ccf8e6cff9afb642fb372073e03b5f3ddfc5684816612e234a25173"
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_UNKNOWN_READ-20261125-102420.md",
+      "area": "w13",
+      "size": 3671,
+      "sha256": "6afd7fbb8f129cb73dde4ab4a2f721cee5d4826d04ebefc506200237c7bb0ecd"
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_WRONG_ROLE-20261125-102558.md",
+      "area": "w13",
+      "size": 3579,
+      "sha256": "c0378d85ec4788bee98eae101c7dd47a62630486cb8f8085f7780d47652ef0a1"
+    },
+    {
+      "path": "w13/harness-contract-validation.md",
+      "area": "w13",
+      "size": 3543,
+      "sha256": "2d26c54b51c37ae09f57cc3cafa9d30a18f02e362614550fdcf98a04f483a975"
+    }
+  ],
+  "external_raw": [
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/app-connected.xml",
+      "size": 766,
+      "sha256": "d8685c5afdc4119ecef9bf9419fc2d33ee993fc951a3c6aa159aec3363361469"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/failed-pin-display.xml",
+      "size": 41454,
+      "sha256": "bbb6784c1d589609004fc276c946e4c7b1602bd912eb20a9bedcba160f3bc411"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/failed-pin-ime-settle.xml",
+      "size": 41431,
+      "sha256": "54d4f1973eec51d66d5d44dd9ca2458fd487e0d95b9a5e4207ee5a847736c1ed"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/failed-pin-oscillation.xml",
+      "size": 41452,
+      "sha256": "059e5a50f1924a44e23994c758e897c6678dd3ebab100561032552b924eb727a"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/failed-superseded.xml",
+      "size": 682,
+      "sha256": "863257b5a525a391563c787d3ecb5d242167ae98dd04ff5ffead8fcf140c6022"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/ledger-A-final.xml",
+      "size": 41053,
+      "sha256": "62367a57b939570bb9ffcaca5e2002092154ce13e9579614912b3b75d536fd1a"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/ledger-B-final.xml",
+      "size": 41055,
+      "sha256": "717c28be909d66a5f7ca89f458ef47de182f3dc1f3446e55867fbac9bbe0dbee"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/ledger-C-final.xml",
+      "size": 41054,
+      "sha256": "58b528b7d7f1c2d297721e8301d8b9a6409ca610237d3bcabcda52bd2c0fd4a2"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/run1-final.xml",
+      "size": 41081,
+      "sha256": "12d83317a3083eb019ec8e718ecc3062bf5dff89419fe7d7f4cf5c84f18d2122"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/run1-pre-w12.xml",
+      "size": 40389,
+      "sha256": "fdf58323257529bb762ca54b4c09a571727eb775100102f9f12870969dc628e5"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/superseded-isolated-1.xml",
+      "size": 682,
+      "sha256": "b8f063994a4151fc396cc06b6bb9e766cc69ebb0903b4aed86eae216ceb3c605"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/superseded-isolated-2.xml",
+      "size": 682,
+      "sha256": "5441435578c6aaf637ed15bf41afb714b80d7c6ec82f2c300b15c71049157e9f"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/superseded-isolated-3.xml",
+      "size": 680,
+      "sha256": "8635f8223b40e3d96104227a6c678303c5595885c357ea9c5092be9ee84b2783"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/superseded-isolated-4.xml",
+      "size": 682,
+      "sha256": "5c804728339494b546865eeacaf22a29c9d9686e0880cb64a9b84340f43962af"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected/superseded-isolated-5.xml",
+      "size": 682,
+      "sha256": "863257b5a525a391563c787d3ecb5d242167ae98dd04ff5ffead8fcf140c6022"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/app-connected.log",
+      "size": 8410,
+      "sha256": "26c5376b00e320b483252fc240b44ca8343ed7473b34f196e0491a7335f8503d"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/app-connected2.log",
+      "size": 7698,
+      "sha256": "2468ce7c7eb750a89dcd2775205d07639c6ee8680fc36ddbd3e6159ec3dc7251"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/app-connected3.log",
+      "size": 7047,
+      "sha256": "ceafc4367db672dee9b86ad69de037368c7fc9007b1f26db033febaa2a616139"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-coldA-failed.log",
+      "size": 5043,
+      "sha256": "ea8c5bf3bc6942d7c675938759e0b99ffc20e688e2b977205baa89bc7dd73576"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-coldA-failed.xml",
+      "size": 41454,
+      "sha256": "bbb6784c1d589609004fc276c946e4c7b1602bd912eb20a9bedcba160f3bc411"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-final1.log",
+      "size": 4370,
+      "sha256": "6fc8defab109d990971263465c95e934ba162a1ac938c8995f3b5a6186364273"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-final2.log",
+      "size": 4256,
+      "sha256": "d15fdf78943dc9c5a9063ee11f69445bcc7e06b4c474f3867ddd7f104631c925"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-ledger-A-failed.log",
+      "size": 5043,
+      "sha256": "bd538a5df02b87ca029c3a05aa8f808e7d868101f2cda3e31b12dc3f24bdf145"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-ledger-A-failed.xml",
+      "size": 41431,
+      "sha256": "54d4f1973eec51d66d5d44dd9ca2458fd487e0d95b9a5e4207ee5a847736c1ed"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-ledger-A-retry-failed.log",
+      "size": 5044,
+      "sha256": "2ab521b19d5460572e4ddedd16ae28d8b35c8722f0e1c83ac1050a4cc05cbf48"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-ledger-A-retry-failed.xml",
+      "size": 682,
+      "sha256": "863257b5a525a391563c787d3ecb5d242167ae98dd04ff5ffead8fcf140c6022"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-ledger-A-retry.log",
+      "size": 5044,
+      "sha256": "2ab521b19d5460572e4ddedd16ae28d8b35c8722f0e1c83ac1050a4cc05cbf48"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-ledger-A.log",
+      "size": 5043,
+      "sha256": "bd538a5df02b87ca029c3a05aa8f808e7d868101f2cda3e31b12dc3f24bdf145"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-ledger-finalA-failed.log",
+      "size": 5043,
+      "sha256": "69df313745d0f5edc19fb2136261e081107437bbecc2c912d32cd24733e026c9"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-ledger-finalA-failed.xml",
+      "size": 41452,
+      "sha256": "059e5a50f1924a44e23994c758e897c6678dd3ebab100561032552b924eb727a"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-run1.log",
+      "size": 4369,
+      "sha256": "bba5a162712d1d8aa1b879868537bd395f81ff74f52b0ce70aa89981487221bd"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/connected-run2-attempt1-hang.log",
+      "size": 4256,
+      "sha256": "d15fdf78943dc9c5a9063ee11f69445bcc7e06b4c474f3867ddd7f104631c925"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/emulator-5556-ledger.log",
+      "size": 15258,
+      "sha256": "fabdb7fb4c7dfc5fc95c8a02aae627e7c31bf30f67827b096037037ec72567be"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/emulator-5556-ledger2.log",
+      "size": 15261,
+      "sha256": "1a927cb3d83f1adc20e65187cf0ceb6a3612c8ccad95adfac618154fced2893b"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/emulator-5556-ledger3.log",
+      "size": 15440,
+      "sha256": "0dbf9f7ec10254b143d23621796adca81a43d9f085eb8f4483e80a326bedf642"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/emulator-5556-ledgerB.log",
+      "size": 15147,
+      "sha256": "0b3b9d65e75399fca852c06748b96fdcfaf32ed30fd959cf182a0579491c2c82"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/emulator-5556-ledgerC.log",
+      "size": 11689,
+      "sha256": "b61ceb18668b25fbe9032b27fb4b758b00be44330d1d0635f9abb2f110eebac6"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/emulator-5556-platform.log",
+      "size": 15040,
+      "sha256": "6f1dd7326b87cb95a615a50a8dcb09fe4f7f862df15aa9d7cd452d97c085681c"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/emulator-5556-restart.log",
+      "size": 2547,
+      "sha256": "f45164af534a4159b1c5d25333111cad39571577719fa1c96cbe1091b95f7c14"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/emulator-5556-restart2.log",
+      "size": 15261,
+      "sha256": "63272e746d77bf32c3909eadfe460fe60932192cbf08e052d7789dc9eb3f99b1"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/emulator-5556.log",
+      "size": 40314437,
+      "sha256": "26267753c2c445ae022cd281216810a7e42456042baadd10c5fc210f8bb10ab7"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/final-jvm-lint-release.log",
+      "size": 13342,
+      "sha256": "a2a6ddf5b923c31fec18809a30d511a3b720e70459363eb2973647213fa54125"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/harness-DRIVER_MISSING_MARKER.log",
+      "size": 4648,
+      "sha256": "cd9b242f6710d52ac626de1de6c247408ce977994cf9ff3ef7de888817bf9aaa"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/harness-DRIVER_OFFER_UNAVAILABLE.log",
+      "size": 4344,
+      "sha256": "f379c9531736372d3ba4d1364d260945bdeba3a3ccc2827211e59d49aaf1617d"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/harness-DRIVER_SUPERSEDED.log",
+      "size": 4596,
+      "sha256": "7ed4286fcc81c9e9287d4951237a6277be5c6e8977c96534e859611cec45a006"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/harness-DRIVER_UNKNOWN_READ.log",
+      "size": 4607,
+      "sha256": "674885c9453b4b6a359d1ecb57156c46dac9ca9954136c48070d401e65c8956b"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/harness-DRIVER_WRONG_ROLE.log",
+      "size": 2955,
+      "sha256": "4f3dbec452a5a522fc6803d1d379d3e6bada11a31d177676b2a9323945067a1c"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/harness-ready-final.log",
+      "size": 5204,
+      "sha256": "4fe4900f17c79273a86aa2883e2d152a6ad3233a19a8dd74da4305076fcf26e1"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/jvm-and-build.log",
+      "size": 13083,
+      "sha256": "d6d3bced7295a99fd8655f5c3dd25f86a5c41910663f05c152c2b75839374f65"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/jvm-and-build2.log",
+      "size": 8780,
+      "sha256": "3b89600124522d612f6f7adf42538fe9885ee45eb01757a91ad08b80b928aa3f"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/landscape-ime-scroll.json",
+      "size": 148,
+      "sha256": "583f07f73f0b51fcef8a0262dbca2a49a3de7dfb06b5e9d65d5a5b92d11794e0"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/landscape_ime_probe.py",
+      "size": 4827,
+      "sha256": "7ec7ff983f7094d5ab751f81994411dfb2dc64dc9b46a40df4308289ba2e787a"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/ledger-A-final.log",
+      "size": 4369,
+      "sha256": "eb4e6a58c922755116d383e8b3d9cbd2e661759ec0c81bb59f8c4b05a61737fc"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/ledger-B-final.log",
+      "size": 4368,
+      "sha256": "6c71c9f0131bd84e5daf1ac5610563eb5965b81d6d738e8d44ba259eae4a3d71"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/ledger-C-final.log",
+      "size": 4369,
+      "sha256": "d7d0bf9c7902ebddbe5bc8a114b3b8a51393b24a184b11eb909db77604f46a59"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/ledger-cold-A.log",
+      "size": 5043,
+      "sha256": "ea8c5bf3bc6942d7c675938759e0b99ffc20e688e2b977205baa89bc7dd73576"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/ledger-final-A.log",
+      "size": 5043,
+      "sha256": "69df313745d0f5edc19fb2136261e081107437bbecc2c912d32cd24733e026c9"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/login-ime-before-scroll.xml",
+      "size": 7628,
+      "sha256": "4ae7bdbc651bd7f80a35b2012da0a08ab823264adb9cf46cd0307c64039f6a84"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/login-ime-scrolled.xml",
+      "size": 4754,
+      "sha256": "7e556cf55d6cc1e9fa8ed3f8bd551327a9efd5c25040c98bf5c578719f1baa7d"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/login-ime-typed.xml",
+      "size": 4751,
+      "sha256": "6166421d17000c270f5f93ca47a590223c76de329ea2df1705df145ec2eca3b2"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/make_validation_summary.py",
+      "size": 3171,
+      "sha256": "4db67621e8cb046cc30c70e3e257a7797129790cd08c787f0aaeb4aa7875717f"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/permission_fgs_matrix.py",
+      "size": 6606,
+      "sha256": "b957e0fcdb955d0a52fafcfdeb90f8d51a102cd07824d82dc0acb544f02c3430"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-isolated-1.log",
+      "size": 4333,
+      "sha256": "625386eb9b55bf20e88f150aaf50e10fe32b21d4ef5caa53b4e3c2de6d97ed6e"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-isolated-2.log",
+      "size": 4366,
+      "sha256": "55dc9eba9e710a529ea92421985e99f056188d712959cf6529863a63b9260f19"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-isolated-3.log",
+      "size": 4366,
+      "sha256": "6bbbc0c10a6d34528e56d1ff1f6cf0c7aceeef350f8bbf3f6221bc658bc7dfce"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-isolated-4.log",
+      "size": 4366,
+      "sha256": "a189da26cbf10940c556b37d1bd14741e546e65bf71d45f478ee46b54c5eec50"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-isolated-5.log",
+      "size": 4366,
+      "sha256": "94016bd54486503b11ec24a344c9119e4254cfb27bb943054b358ae48b04ce04"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-stable-1.log",
+      "size": 4333,
+      "sha256": "a0a5acf3657eeecc54cc425892096cfed7b5caf8e43fbf387a722231089add49"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-stable-10.log",
+      "size": 4366,
+      "sha256": "fa1dc2bc5823dfa3e043b9aea70bfa2de8b3f46e1231d5a938ec93bd9207c012"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-stable-2.log",
+      "size": 4366,
+      "sha256": "adea9b6244f338baa9181cae1b0fd18abe1c55572932cc1cb05e5a721c20cc1b"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-stable-3.log",
+      "size": 4366,
+      "sha256": "ef60a789eac8b32284de22447eb9cedda5e395fac4a752dc3ac83e41229faa84"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-stable-4.log",
+      "size": 4366,
+      "sha256": "a5c3365ee390526f70fbc98c4995ad4c683b5ce5808a499d0bcb14f60d4da3f0"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-stable-5.log",
+      "size": 4366,
+      "sha256": "826cdd9fda1758d43b9ddf9a9727585eff563c880f22f7ad813ba87c5b416bd5"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-stable-6.log",
+      "size": 4366,
+      "sha256": "55dc9eba9e710a529ea92421985e99f056188d712959cf6529863a63b9260f19"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-stable-7.log",
+      "size": 4366,
+      "sha256": "94016bd54486503b11ec24a344c9119e4254cfb27bb943054b358ae48b04ce04"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-stable-8.log",
+      "size": 4366,
+      "sha256": "55dc9eba9e710a529ea92421985e99f056188d712959cf6529863a63b9260f19"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/pin-stable-9.log",
+      "size": 4366,
+      "sha256": "11cf68af558948a050c43ade38275f514bff5843acd2d98bef77737b38c4dbad"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/platformproof-ledger-A.txt",
+      "size": 10843,
+      "sha256": "96b64b74347b818b9b47aab24c2e94f24aecbba36deaff56d59420081c1b5f60"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/platformproof-ledger-B.txt",
+      "size": 10843,
+      "sha256": "cd97f66d75dbb2773a7e20725d678bf4b6f5ec1f97cc1ce37f8cbb11bf55983a"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/platformproof-ledger-C.txt",
+      "size": 10843,
+      "sha256": "0fbb0f64903e64db79b67c6fc876907059c3373816c1a644d27613f4e1b7d070"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/platformproof-run1.txt",
+      "size": 10843,
+      "sha256": "f5ad98c9efc649bba4b9031f72333151c8833383e42222d42d1323f72f9fa9e7"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/release-back.xml",
+      "size": 7636,
+      "sha256": "8cb86ec986dfc00c6efee4844b478e99c655b22189a691de2ae3767344da9b7e"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/release-login.xml",
+      "size": 7590,
+      "sha256": "11eaea61d889fc2ae4415df1c152aa7416e6b7e9fafe5bec0602309f28d98a83"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/release-runtime.json",
+      "size": 639,
+      "sha256": "720359f5632ca3e0dfb8bf3b77d459e913c5743061a990d4899b2ca2fdbf1206"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/release-startup.png",
+      "size": 39505,
+      "sha256": "d7be565f8562c4dcee53608a0ec51492c6895cf216c952370139cc9f42070ab8"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/release-typed.xml",
+      "size": 4714,
+      "sha256": "5a7d88fe7fff784dcfdd99a595f2b9c977ad977372f8e2206312d15db59f4637"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/run2-attempt1-testrunner.txt",
+      "size": 62803,
+      "sha256": "75c2ba40362a28808507f2cb389060fc8a4897b7412dc9bce4d9abe9b15921f4"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/superseded-isolated-1.log",
+      "size": 4333,
+      "sha256": "3f2d0198c60bfb3f4f0202035665ebebf478a6042d9a061da413c3b5d92e869b"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/superseded-isolated-2.log",
+      "size": 4366,
+      "sha256": "d825a9c43c01aa7c96739e4514b6a39f77be2c00bf00e412735a27134bc37598"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/superseded-isolated-3.log",
+      "size": 4366,
+      "sha256": "e43bd9f8e9e92932eb8e7f5b8a5605b4dcb16fc491099c540b2d74f8f8964b44"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/superseded-isolated-4.log",
+      "size": 4366,
+      "sha256": "4392d89a6019967c4012f3e24bc85d6a9564e6ebf52ff95453f636098a04ac51"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/superseded-isolated-5.log",
+      "size": 4366,
+      "sha256": "7dedb866da5e5d752c07a16798ba274df691f77bb103955b695df93ec71226cc"
+    },
+    {
+      "path": "D:/d-w12-w13-session-raw/test-release.keystore",
+      "size": 2678,
+      "sha256": "34e13c056c9680f9466fb37a7b6c9e506b070755746bb882e73960af78a14be5"
+    }
+  ]
+}

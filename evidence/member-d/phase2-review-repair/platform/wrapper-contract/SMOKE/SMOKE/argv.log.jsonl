@@ -1,0 +1,6 @@
+﻿["-s","emulator-5554","devices"]
+["-s","emulator-5554","shell","am","start","-n","dev.ridehailing.mobile/.debug.ProcessKillRecoveryProbeActivity"]
+["-s","emulator-5554","logcat","-d","-s","W09ProcessKillProbe:I"]
+["-s","emulator-5554","get-state"]
+["-s","emulator-5554","shell","pidof","dev.ridehailing.mobile"]
+

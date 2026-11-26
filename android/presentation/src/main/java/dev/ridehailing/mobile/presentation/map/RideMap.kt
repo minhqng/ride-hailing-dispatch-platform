@@ -49,9 +49,9 @@ import org.maplibre.spatialk.geojson.Position
  *   and structure, never by color alone (pickup: solid disc with casing;
  *   dropoff: ring with a white core).
  *
- * Camera position is restoration-handled by the library's own saveable map
- * state; selection values themselves live in the trip ViewModel, so a freshly
- * constructed map can never erase a chosen point.
+ * Selection values live in the trip ViewModel and survive Activity recreation.
+ * Camera continuity across renderer disposal/retry is not guaranteed; a new
+ * renderer may use the initial camera. Style readiness is not tile completion.
  */
 @Composable
 public fun RideMap(

@@ -1,0 +1,2 @@
+--------- beginning of main
+11-25 23:59:10.466 24762 24762 I PickupPinProof: submit observed (value not logged)

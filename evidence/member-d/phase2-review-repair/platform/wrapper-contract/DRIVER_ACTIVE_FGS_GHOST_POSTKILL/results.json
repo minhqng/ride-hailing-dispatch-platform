@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "DRIVER_ACTIVE_FGS_GHOST_POSTKILL",
+    "Expected":  "post-kill ghost FGS fails the gate as FGS_PRESENT",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  1,
+    "Seconds":  54.3,
+    "Detail":  ""
+}

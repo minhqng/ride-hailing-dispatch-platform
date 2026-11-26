@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS",
+    "Expected":  "wedged dumpsys fails the driver gate as COMMAND_TIMEOUT",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  1,
+    "Seconds":  49.62,
+    "Detail":  ""
+}

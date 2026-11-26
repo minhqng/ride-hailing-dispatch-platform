@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_DUMPSYS_MALFORMED_PAYLOAD",
+    "Expected":  "exit 0 without the services header is MALFORMED_OUTPUT",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.87,
+    "Detail":  ""
+}

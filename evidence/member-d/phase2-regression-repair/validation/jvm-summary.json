@@ -1,0 +1,44 @@
+{
+  "testedHead": "526552500ed9b555b82784123a9fc8457b1189d2",
+  "testedTree": "0ae997ecc41e0a0812a45f3354bd7f996de17e25",
+  "command": "gradlew.bat test lint :app:assembleDebug :app:assembleRelease --rerun-tasks --no-build-cache --no-daemon --console=plain",
+  "gradleExitCode": 0,
+  "jvm": {
+    "started": 740,
+    "passed": 740,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "jvmByModule": {
+    "app": 28,
+    "data": 215,
+    "domain": 62,
+    "presentation": 435
+  },
+  "targeted": {
+    "acceptAdapter": "25/25",
+    "acceptInteraction": "10/10",
+    "contrast": "4/4",
+    "backendOperationQuery": "7/7 pure unit tests"
+  },
+  "lint": "PASS",
+  "debugBuild": "PASS",
+  "optimizedReleaseBuild": "PASS (unsigned APK; R8 startup smoke PASS)",
+  "xmlFiles": 88,
+  "localReceipt": "android/build/test-receipts/20261126T031733Z-64fa8ea9",
+  "receiptSha256": "68802149fe0384388dcdcda34548ef7526336312f8455d63fbd6eb6c05428c8",
+  "gradleLogSha256": "2d8edc0e532f887115e8c925c855cc228bb01eb50ce9983df73988763c29a229",
+  "releaseApkSha256": "8d2bd202de01c092687f87fd73d3781cf3bcd462eca907ddc5b941ae9fecbb67",
+  "receiptTrackedInGit": false,
+  "connectedPresentation": "PASS 196/196 at android/build/test-receipts/20261126T032030Z-57c57740",
+  "connectedApp": "PASS 6/6 at android/build/test-receipts/20261126T032952Z-8eb77912",
+  "r8StartupSmoke": {
+    "status": "PASS",
+    "signedApkSha256": "83713d49ac667e1e7a6443744a3ccfe73e2339b1188939cd58805ded4903b23f",
+    "startStatus": "Status: ok; LaunchState: COLD; TotalTime: 1030",
+    "pidAliveAfter5s": true,
+    "topResumedActivity": "dev.ridehailing.mobile/.MainActivity",
+    "fatalExceptionCount": 0
+  }
+}

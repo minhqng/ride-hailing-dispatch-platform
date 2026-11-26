@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -296,7 +297,8 @@ fun DriverTripScreenContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
-                        .padding(Spacing.large),
+                        .padding(Spacing.large)
+                        .verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -389,6 +391,7 @@ private fun DriverTripDetailContent(
 
         if (pickupVerification != null) {
             Spacer(modifier = Modifier.height(Spacing.medium))
+            val verification = pickupVerification.toPresentation()
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors()
@@ -400,21 +403,29 @@ private fun DriverTripDetailContent(
                     )
                     Spacer(modifier = Modifier.height(Spacing.extraSmall))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val (verChip, verStyle) = if (pickupVerification.isVerified) {
-                            "Verified" to StatusStyle.SUCCESS
-                        } else {
-                            "Unverified" to StatusStyle.WARNING
+                        val verStyle = when (verification.status) {
+                            PickupVerificationUiStatus.VERIFIED -> StatusStyle.SUCCESS
+                            PickupVerificationUiStatus.WRONG,
+                            PickupVerificationUiStatus.EXPIRED,
+                            PickupVerificationUiStatus.REVOKED -> StatusStyle.ERROR
+                            PickupVerificationUiStatus.SUBMITTING,
+                            PickupVerificationUiStatus.REFRESHING -> StatusStyle.NEUTRAL
+                            PickupVerificationUiStatus.EDITING -> StatusStyle.WARNING
                         }
-                        StatusChip(label = verChip, style = verStyle)
-                    }
-
-                    if (!pickupVerification.isVerified) {
-                        Spacer(modifier = Modifier.height(Spacing.small))
-                        Text(
-                            text = "Pickup verification is not available yet. You cannot start this ride until it is verified.",
-                            style = MaterialTheme.typography.bodySmall
+                        StatusChip(
+                            label = verification.chipLabel,
+                            style = verStyle,
+                            modifier = Modifier.testTag("pickup_verification_status")
                         )
                     }
+                    Spacer(modifier = Modifier.height(Spacing.small))
+                    Text(
+                        text = if (pickupVerification == PickupVerificationState.Unverified)
+                            "Pickup verification is currently unavailable. Start Trip stays unavailable until server verification is available."
+                        else verification.supportingText,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("pickup_verification_message")
+                    )
                 }
             }
         }
@@ -434,6 +445,9 @@ private fun DriverTripDetailContent(
             OutlinedButton(
                 onClick = onUnableClick,
                 enabled = canReportUnable,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 modifier = Modifier
                     .fillMaxWidth(0.9f)
                     .testTag("driver_trip_unable_button")

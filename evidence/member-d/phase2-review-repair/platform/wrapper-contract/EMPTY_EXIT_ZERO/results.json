@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "EMPTY_EXIT_ZERO",
+    "Expected":  "MALFORMED_OUTPUT",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  1.21,
+    "Detail":  ""
+}

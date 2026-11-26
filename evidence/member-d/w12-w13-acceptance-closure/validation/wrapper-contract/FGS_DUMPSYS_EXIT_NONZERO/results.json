@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_DUMPSYS_EXIT_NONZERO",
+    "Expected":  "nonzero dumpsys exit is ADB_ERROR with the code visible",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.43,
+    "Detail":  ""
+}

@@ -80,9 +80,15 @@ fun NavGraphBuilder.driverNavGraph(
         }
         composable<TripDetail> { backStackEntry ->
             val route = backStackEntry.toRoute<TripDetail>()
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Trip Detail: ${route.tripId}")
-            }
+            TripDetailContent(route.tripId)
         }
+    }
+}
+
+/** Existing detail destination content; no Trip authority is inferred from the route. */
+@androidx.compose.runtime.Composable
+internal fun TripDetailContent(tripId: String) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(text = "Trip Detail: $tripId")
     }
 }

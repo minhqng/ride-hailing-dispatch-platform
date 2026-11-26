@@ -1,0 +1,378 @@
+{
+  "historicalArchiveSha256": "ef38f4f1721452b1babaf48969db4fba50f23672d3e0a3178b1e9058e5dd44b1",
+  "classification": "present in the original worktree ZIP and manifest, absent from Git at both checkpoints",
+  "count": 53,
+  "files": [
+    {
+      "relativePath": "validation/wrapper-contract/ADB_OFFLINE/ADB_OFFLINE/argv.log",
+      "manifestSha256": "e1716c87bedb76dcc33b166f3a9268cce2fe956c1e0325e52b8e3870ef121a76",
+      "originalWorktreeSha256": "e1716c87bedb76dcc33b166f3a9268cce2fe956c1e0325e52b8e3870ef121a76",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/ARGUMENT_SPACE/ARGUMENT_SPACE/argv.log",
+      "manifestSha256": "9328f647f5ad431fe37a3f0f106acd05ac3d7cb5747c982bcdd449f0440f8f4f",
+      "originalWorktreeSha256": "9328f647f5ad431fe37a3f0f106acd05ac3d7cb5747c982bcdd449f0440f8f4f",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/argv.log",
+      "manifestSha256": "583c979cc87c3b134a7bdfd3f7a48625d0424855c115b60a3e26e2146f72efaa",
+      "originalWorktreeSha256": "583c979cc87c3b134a7bdfd3f7a48625d0424855c115b60a3e26e2146f72efaa",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/harness-output.log",
+      "manifestSha256": "f283f5176b4864c82d4fbb35f57ca9404d8b7bd83fad062f8d8db9e37b6b02e5",
+      "originalWorktreeSha256": "f283f5176b4864c82d4fbb35f57ca9404d8b7bd83fad062f8d8db9e37b6b02e5",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/argv.log",
+      "manifestSha256": "aba13ee582d7b2bb7c7b60c3ba3d47974d4e39aeed2ca548a2b3b1eb2a4a498b",
+      "originalWorktreeSha256": "aba13ee582d7b2bb7c7b60c3ba3d47974d4e39aeed2ca548a2b3b1eb2a4a498b",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/argv.log",
+      "manifestSha256": "f20ce6c6a28936a1d4a3108681cf6becf9e3b39d49b1dfb88a14853a3f222ef8",
+      "originalWorktreeSha256": "f20ce6c6a28936a1d4a3108681cf6becf9e3b39d49b1dfb88a14853a3f222ef8",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/harness-output.log",
+      "manifestSha256": "b5f93ad6e072c3680825e02916590742c58c245f0da71e9d16a7585e1130756f",
+      "originalWorktreeSha256": "b5f93ad6e072c3680825e02916590742c58c245f0da71e9d16a7585e1130756f",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/argv.log",
+      "manifestSha256": "5c804ef673e89c89fb1584a2a3205f4b6f01a85d6152301a6982661bf63787b8",
+      "originalWorktreeSha256": "5c804ef673e89c89fb1584a2a3205f4b6f01a85d6152301a6982661bf63787b8",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/harness-output.log",
+      "manifestSha256": "d02bbe4b5ddaa79e530f2b3f3eb42e0232032c9e77104688b6da01a4f336d7df",
+      "originalWorktreeSha256": "d02bbe4b5ddaa79e530f2b3f3eb42e0232032c9e77104688b6da01a4f336d7df",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/argv.log",
+      "manifestSha256": "99f1810e39ba97076d1f0c9c7e5d9ea8cce6e98ca6e0a559038661de7e51810c",
+      "originalWorktreeSha256": "99f1810e39ba97076d1f0c9c7e5d9ea8cce6e98ca6e0a559038661de7e51810c",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/harness-output.log",
+      "manifestSha256": "fd242780d7009fe52228896a9b1a2d15c9701dfb136104515a4712f04249999a",
+      "originalWorktreeSha256": "fd242780d7009fe52228896a9b1a2d15c9701dfb136104515a4712f04249999a",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/argv.log",
+      "manifestSha256": "0dae2402923b78dc4c2ad6daaf0eaac9428d80d2ae89cbb8383991543baf6b60",
+      "originalWorktreeSha256": "0dae2402923b78dc4c2ad6daaf0eaac9428d80d2ae89cbb8383991543baf6b60",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/harness-output.log",
+      "manifestSha256": "403e47d6ee2fb039e36c31bec076471f58bf4ecfa3fca693080b552e80201483",
+      "originalWorktreeSha256": "403e47d6ee2fb039e36c31bec076471f58bf4ecfa3fca693080b552e80201483",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/argv.log",
+      "manifestSha256": "0cf4a0f6cba56c783fb5e8a287219e3112cc5b8be97b3287f8fca6b333f6fcf9",
+      "originalWorktreeSha256": "0cf4a0f6cba56c783fb5e8a287219e3112cc5b8be97b3287f8fca6b333f6fcf9",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/harness-output.log",
+      "manifestSha256": "dab34bc5a1978c30f5e08096e267608c5deb6b5f50f2fec6ed172e2033015816",
+      "originalWorktreeSha256": "dab34bc5a1978c30f5e08096e267608c5deb6b5f50f2fec6ed172e2033015816",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/argv.log",
+      "manifestSha256": "3deb866b54a04173206bc9e3a43a8d58f16123a7225bb7f253dbc482a766fc2d",
+      "originalWorktreeSha256": "3deb866b54a04173206bc9e3a43a8d58f16123a7225bb7f253dbc482a766fc2d",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/harness-output.log",
+      "manifestSha256": "03e6bdbaa0c26a8d9f031b0cf5bf344ef1c91dabdd0d3423492272a87d58369b",
+      "originalWorktreeSha256": "03e6bdbaa0c26a8d9f031b0cf5bf344ef1c91dabdd0d3423492272a87d58369b",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/EMPTY_EXIT_ZERO/EMPTY_EXIT_ZERO/argv.log",
+      "manifestSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalWorktreeSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/FGS_DUMPSYS_EXIT_NONZERO/argv.log",
+      "manifestSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalWorktreeSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/FGS_DUMPSYS_HEADERONLY_TRUNCATED/argv.log",
+      "manifestSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalWorktreeSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/FGS_DUMPSYS_INCOMPLETE/argv.log",
+      "manifestSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalWorktreeSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/FGS_DUMPSYS_MALFORMED_EMPTY/argv.log",
+      "manifestSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalWorktreeSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/FGS_DUMPSYS_MALFORMED_PAYLOAD/argv.log",
+      "manifestSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalWorktreeSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/FGS_DUMPSYS_OFFLINE/FGS_DUMPSYS_OFFLINE/argv.log",
+      "manifestSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalWorktreeSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/FGS_DUMPSYS_TIMEOUT/FGS_DUMPSYS_TIMEOUT/argv.log",
+      "manifestSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalWorktreeSha256": "46703d48eab69288704dab1c7148f96a2f27544dd5d6dbf88510687129b398f1",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/HAPPY/HAPPY/argv.log",
+      "manifestSha256": "2ec58531cbf1e45ccb12014f23228057951183fceb8b1279a855d3a4888f4bae",
+      "originalWorktreeSha256": "2ec58531cbf1e45ccb12014f23228057951183fceb8b1279a855d3a4888f4bae",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/HAPPY/HAPPY/harness-output.log",
+      "manifestSha256": "548de68fd3928aabfca1e1593ff083f9c4e6bb8e76fb7d7c17d12d73264d3851",
+      "originalWorktreeSha256": "548de68fd3928aabfca1e1593ff083f9c4e6bb8e76fb7d7c17d12d73264d3851",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/argv.log",
+      "manifestSha256": "aba13ee582d7b2bb7c7b60c3ba3d47974d4e39aeed2ca548a2b3b1eb2a4a498b",
+      "originalWorktreeSha256": "aba13ee582d7b2bb7c7b60c3ba3d47974d4e39aeed2ca548a2b3b1eb2a4a498b",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/INSTALL_SERIAL/INSTALL_SERIAL/argv.log",
+      "manifestSha256": "15ed8b398c891a0378c8296787b9dee7f43d985175157bbfb4f380b3ea98cf9e",
+      "originalWorktreeSha256": "15ed8b398c891a0378c8296787b9dee7f43d985175157bbfb4f380b3ea98cf9e",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/LOGCAT_DELAYED/LOGCAT_DELAYED/argv.log",
+      "manifestSha256": "ea64033e424b979f7ea5ee3d065274febbcfa6a20ce4ed3f61999bfdcea0112d",
+      "originalWorktreeSha256": "ea64033e424b979f7ea5ee3d065274febbcfa6a20ce4ed3f61999bfdcea0112d",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/LOGCAT_EMPTY/LOGCAT_EMPTY/argv.log",
+      "manifestSha256": "ea64033e424b979f7ea5ee3d065274febbcfa6a20ce4ed3f61999bfdcea0112d",
+      "originalWorktreeSha256": "ea64033e424b979f7ea5ee3d065274febbcfa6a20ce4ed3f61999bfdcea0112d",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/LOGCAT_TIMEOUT/LOGCAT_TIMEOUT/argv.log",
+      "manifestSha256": "41c2547a1ea4f775a93b1f068620b7498bac1eb0db6b3c72e9bf86eb71a60043",
+      "originalWorktreeSha256": "41c2547a1ea4f775a93b1f068620b7498bac1eb0db6b3c72e9bf86eb71a60043",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/MALFORMED_PID/MALFORMED_PID/argv.log",
+      "manifestSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalWorktreeSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/argv.log",
+      "manifestSha256": "59ff887e478f2d6790ba1d10d81b942d084a33a1fe1a5468058ce76cb68fd5d7",
+      "originalWorktreeSha256": "59ff887e478f2d6790ba1d10d81b942d084a33a1fe1a5468058ce76cb68fd5d7",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/harness-output.log",
+      "manifestSha256": "2b76902ca0f559f7bb2a1d55b9927a50eb036a91db576c0f97560b44810b2cc1",
+      "originalWorktreeSha256": "2b76902ca0f559f7bb2a1d55b9927a50eb036a91db576c0f97560b44810b2cc1",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/argv.log",
+      "manifestSha256": "46f1557e20fd70393b8eb3da2f3a48aa77bb39f76fc6a33293c9e4a16d22732a",
+      "originalWorktreeSha256": "46f1557e20fd70393b8eb3da2f3a48aa77bb39f76fc6a33293c9e4a16d22732a",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/harness-output.log",
+      "manifestSha256": "2ef0ef1048b257ce7a45f20d5bb9e9bf54f777eccd45125853c8b3b9c4b0c313",
+      "originalWorktreeSha256": "2ef0ef1048b257ce7a45f20d5bb9e9bf54f777eccd45125853c8b3b9c4b0c313",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/PID_FOUND/PID_FOUND/argv.log",
+      "manifestSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalWorktreeSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/PID_NOT_FOUND/PID_NOT_FOUND/argv.log",
+      "manifestSha256": "bc170543a2bc30435bf373df2e6043025f1b952527d5c42c5422e8fb3095429d",
+      "originalWorktreeSha256": "bc170543a2bc30435bf373df2e6043025f1b952527d5c42c5422e8fb3095429d",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/PID_STDERR/PID_STDERR/argv.log",
+      "manifestSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalWorktreeSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/PID_TIMEOUT/PID_TIMEOUT/argv.log",
+      "manifestSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalWorktreeSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/argv.log",
+      "manifestSha256": "1133abf54119d983bde2d508ec78d1049267c4a396097c9043689f31204a3c6e",
+      "originalWorktreeSha256": "1133abf54119d983bde2d508ec78d1049267c4a396097c9043689f31204a3c6e",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/harness-output.log",
+      "manifestSha256": "d539d587ca69f74bdec11c8b80627ac20cc5453d6c81cf5563a3551a09b84ca2",
+      "originalWorktreeSha256": "d539d587ca69f74bdec11c8b80627ac20cc5453d6c81cf5563a3551a09b84ca2",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/argv.log",
+      "manifestSha256": "663d454e7b43c4fd7e7b0311a549714924bd4be7d2faac01482b1dd704a5a460",
+      "originalWorktreeSha256": "663d454e7b43c4fd7e7b0311a549714924bd4be7d2faac01482b1dd704a5a460",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/harness-output.log",
+      "manifestSha256": "b8db789ea356796e99702158dd2e0b0cd547196a3e09590f5d17e9e079a997f1",
+      "originalWorktreeSha256": "b8db789ea356796e99702158dd2e0b0cd547196a3e09590f5d17e9e079a997f1",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/RESTORE_ONE/RESTORE_ONE/argv.log",
+      "manifestSha256": "c94489a60f060d2030901e2ab96ab2c9b535f51822f710bd1a428a5878d420f9",
+      "originalWorktreeSha256": "c94489a60f060d2030901e2ab96ab2c9b535f51822f710bd1a428a5878d420f9",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/RESTORE_ONE/RESTORE_ONE/harness-output.log",
+      "manifestSha256": "d04bb46a4a2e966350063bcaed21cfc2c6b5bf5176446f9ddd0ebe744bee6f6c",
+      "originalWorktreeSha256": "d04bb46a4a2e966350063bcaed21cfc2c6b5bf5176446f9ddd0ebe744bee6f6c",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/argv.log",
+      "manifestSha256": "0a4548e7f7ce877e63c5ff81b85967330184b59cd39378f15ada9053f016a1ba",
+      "originalWorktreeSha256": "0a4548e7f7ce877e63c5ff81b85967330184b59cd39378f15ada9053f016a1ba",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/harness-output.log",
+      "manifestSha256": "b9640e6fc60e72cad674b11e127046aa70d30b14a1fa48db8db3defa2bc88f48",
+      "originalWorktreeSha256": "b9640e6fc60e72cad674b11e127046aa70d30b14a1fa48db8db3defa2bc88f48",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/argv.log",
+      "manifestSha256": "5da35a1cb5aa0eb42e1a671fdbca51108a08eecc2c14bfb0bb21ca9f72a3a0b7",
+      "originalWorktreeSha256": "5da35a1cb5aa0eb42e1a671fdbca51108a08eecc2c14bfb0bb21ca9f72a3a0b7",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/harness-output.log",
+      "manifestSha256": "a84848f69cf7839d50220dcd4fb5797d812a1f5af8949b00fa8c0f93be1725c0",
+      "originalWorktreeSha256": "a84848f69cf7839d50220dcd4fb5797d812a1f5af8949b00fa8c0f93be1725c0",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/SMOKE/SMOKE/argv.log",
+      "manifestSha256": "43d95d6d2cc3bd19270a1886a7a9edf685cb30657cdc614b0503e8f98c062c7f",
+      "originalWorktreeSha256": "43d95d6d2cc3bd19270a1886a7a9edf685cb30657cdc614b0503e8f98c062c7f",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    },
+    {
+      "relativePath": "validation/wrapper-contract/UNEXPECTED_EXIT/UNEXPECTED_EXIT/argv.log",
+      "manifestSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalWorktreeSha256": "55fed485a8234ff06e729fb88a61d74c720d3d1ca2501cc1dbdd4e3c1e52a878",
+      "originalArtifactAvailable": true,
+      "manifestMatchesOriginal": true
+    }
+  ]
+}

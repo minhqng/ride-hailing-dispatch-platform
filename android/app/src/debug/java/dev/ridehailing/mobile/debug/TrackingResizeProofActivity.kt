@@ -40,7 +40,7 @@ class TrackingResizeProofActivity : ComponentActivity() {
 }
 
 /** Isolates platform lifecycle proof from live dispatch and physical location telemetry. */
-class TrackingResizeFixture(base: AppContainer) {
+class TrackingResizeFixture(base: AppContainer, sessionGrants: DriverSessionGrants? = null) {
     val activityCreations = AtomicInteger()
     val collectors = AtomicInteger()
     val mutations = AtomicInteger()
@@ -55,7 +55,7 @@ class TrackingResizeFixture(base: AppContainer) {
         override fun enqueueSample(sample: LocationSample) = false
         override fun clearSamples() = Unit
     }
-    val grants = object : DriverSessionGrants {
+    val grants = sessionGrants ?: object : DriverSessionGrants {
         override suspend fun persistedSessionEpoch() = 1L
         override suspend fun retiredSessionEpochs() = emptySet<Long>()
     }

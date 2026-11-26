@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "ARGUMENT_SPACE",
+    "Expected":  "pull local path with spaces remains one argv element",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.48,
+    "Detail":  ""
+}

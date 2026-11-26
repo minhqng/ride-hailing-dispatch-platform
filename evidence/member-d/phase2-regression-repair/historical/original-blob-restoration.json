@@ -1,0 +1,98 @@
+{
+  "originalCheckpoint": "bb34a69dac1b6c037c531ddf3fd718b52df28aaa",
+  "preRegressionRepairCheckpoint": "fcef9766863177b87c5ec80211598990f8f88b81",
+  "status": "10 path-scoped restores committed at 2996372ef68fe8b15f3e8759c998ee61caf61fe5",
+  "allOriginalBlobsRestored": true,
+  "files": [
+    {
+      "relativePath": "final-report.md",
+      "originalGitBlobId": "b588de6ae6ebef6e64871bd34f130108f1d843db",
+      "preRegressionRepairGitBlobId": "1f865b54ad32cc6b7fa777bc71a73f8284a7df77",
+      "restoredWorkingTreeGitBlobId": "b588de6ae6ebef6e64871bd34f130108f1d843db",
+      "originalGitBlobSha256": "6aba3cd635122d04e6e9f84b2d354cd0a6c6da9e16ca05af895ab067dccec6fe",
+      "preRegressionRepairGitBlobSha256": "5b513c446fa82b17810a2c8e0934932149a4fa309ab1a5ab7b549c3c7f05157d",
+      "restoredWorkingTreeGitBlobSha256": "6aba3cd635122d04e6e9f84b2d354cd0a6c6da9e16ca05af895ab067dccec6fe"
+    },
+    {
+      "relativePath": "navigation-stabilization.md",
+      "originalGitBlobId": "2bd675e1f0cc984faa327e458e15706498471342",
+      "preRegressionRepairGitBlobId": "25c640094531e3246e603850d5a7da1de99e3639",
+      "restoredWorkingTreeGitBlobId": "2bd675e1f0cc984faa327e458e15706498471342",
+      "originalGitBlobSha256": "3168f0950052ab9583d9ff03c246bb4d3e189d1d76a700461e76fc84193bddcb",
+      "preRegressionRepairGitBlobSha256": "8638a070befd9c914a08339e67c515b82bcd23c1c21087207490e40e07da3fab",
+      "restoredWorkingTreeGitBlobSha256": "3168f0950052ab9583d9ff03c246bb4d3e189d1d76a700461e76fc84193bddcb"
+    },
+    {
+      "relativePath": "phase2-task-matrix.md",
+      "originalGitBlobId": "ff30f986b8d265735206af59f09f4755d601595a",
+      "preRegressionRepairGitBlobId": "c764a62ef6f18c6ac6457ac435c37329caf745aa",
+      "restoredWorkingTreeGitBlobId": "ff30f986b8d265735206af59f09f4755d601595a",
+      "originalGitBlobSha256": "7d604e35da79d38adeb46fecde96e8c87f48db640be03308bd37864907392427",
+      "preRegressionRepairGitBlobSha256": "473755466c0cee7ed83228098ade22a7f5a6cd4454314438b4504a9827b0a8d6",
+      "restoredWorkingTreeGitBlobSha256": "7d604e35da79d38adeb46fecde96e8c87f48db640be03308bd37864907392427"
+    },
+    {
+      "relativePath": "platform/api36-platform-matrix.md",
+      "originalGitBlobId": "f3203eb089930633c8e82bf84e9443ff3339f226",
+      "preRegressionRepairGitBlobId": "8218e174429f6d224e68b0ba885de52ef82e57d9",
+      "restoredWorkingTreeGitBlobId": "f3203eb089930633c8e82bf84e9443ff3339f226",
+      "originalGitBlobSha256": "288b44a4de9fa1c7fd31590a43ca753f785ad4c55afcce567422fb17f6fb4815",
+      "preRegressionRepairGitBlobSha256": "1923bda0502bf72d8bbcc343c4ed881a411a0a6f3a6392d118e5b8d6261e6df2",
+      "restoredWorkingTreeGitBlobSha256": "288b44a4de9fa1c7fd31590a43ca753f785ad4c55afcce567422fb17f6fb4815"
+    },
+    {
+      "relativePath": "platform/driver-regression.md",
+      "originalGitBlobId": "f56d543ddb80300f47d49fff6c4fea220d5e84fc",
+      "preRegressionRepairGitBlobId": "4b55866ac8569a638fb2b3d2a227d8cd671d4455",
+      "restoredWorkingTreeGitBlobId": "f56d543ddb80300f47d49fff6c4fea220d5e84fc",
+      "originalGitBlobSha256": "881cce930940a6e53f1d803f02ea10370d287e9b7f9398caf9f1ba65c99d2322",
+      "preRegressionRepairGitBlobSha256": "0270ea88f5afcafaf18903a99464d543625cba0bda6ae9d17e0b77749e78d2ac",
+      "restoredWorkingTreeGitBlobSha256": "881cce930940a6e53f1d803f02ea10370d287e9b7f9398caf9f1ba65c99d2322"
+    },
+    {
+      "relativePath": "platform/pin-ime-stabilization.md",
+      "originalGitBlobId": "a21d06e561a1d6608afba492ccd8ed659726dd8a",
+      "preRegressionRepairGitBlobId": "2ebd93df4de0db46d70f107ed939dd1923d4e74c",
+      "restoredWorkingTreeGitBlobId": "a21d06e561a1d6608afba492ccd8ed659726dd8a",
+      "originalGitBlobSha256": "9d1739a87c2bca49cc12bd24eeedc186a6563f3839a582e3713314cfea2fc6fe",
+      "preRegressionRepairGitBlobSha256": "9b1f4274c1116e33bdeacdc4b2e384f9330345fb081efb6d86d2f6c2f520cbf5",
+      "restoredWorkingTreeGitBlobSha256": "9d1739a87c2bca49cc12bd24eeedc186a6563f3839a582e3713314cfea2fc6fe"
+    },
+    {
+      "relativePath": "platform/r8-runtime-status.md",
+      "originalGitBlobId": "88305c495a792a49713648c216d1516f25a975d7",
+      "preRegressionRepairGitBlobId": "655a68d21a9d4c4ae74bc3422530be654bb222a2",
+      "restoredWorkingTreeGitBlobId": "88305c495a792a49713648c216d1516f25a975d7",
+      "originalGitBlobSha256": "4d9aad210d2c78791dc09823c2794fe9072db8c3cb7a2ab136fa267a38a50428",
+      "preRegressionRepairGitBlobSha256": "41279bef1e8a4304f06848a27195eefa38ceac02ef48b1587b0bcd3884060eb2",
+      "restoredWorkingTreeGitBlobSha256": "4d9aad210d2c78791dc09823c2794fe9072db8c3cb7a2ab136fa267a38a50428"
+    },
+    {
+      "relativePath": "w12/verification-state-proof.md",
+      "originalGitBlobId": "d86374e7e760cec422479d3760ee0f9721f99b90",
+      "preRegressionRepairGitBlobId": "bb5c7990dc652b5a87fe949db689a403dbf678f0",
+      "restoredWorkingTreeGitBlobId": "d86374e7e760cec422479d3760ee0f9721f99b90",
+      "originalGitBlobSha256": "1f691387683f6353017e93d85257d3e82d91fcd61c6b83017d93d2579ddc78f4",
+      "preRegressionRepairGitBlobSha256": "bfa6435983cbd568619c2d83b55c32a8b6bbf83a0aa2914c9f901c1f522dcead",
+      "restoredWorkingTreeGitBlobSha256": "1f691387683f6353017e93d85257d3e82d91fcd61c6b83017d93d2579ddc78f4"
+    },
+    {
+      "relativePath": "w13/driver-accepted-process-proof.md",
+      "originalGitBlobId": "fd9cf5484e5a3f77438a440c87a851ae332b8b06",
+      "preRegressionRepairGitBlobId": "4e3d59d274609ff490c12c000011d505d31e2bf6",
+      "restoredWorkingTreeGitBlobId": "fd9cf5484e5a3f77438a440c87a851ae332b8b06",
+      "originalGitBlobSha256": "c2732f2a723205dab11d8f909635fac5604056f09b91359a704e2901a61360b6",
+      "preRegressionRepairGitBlobSha256": "c82f28c7719036c6545efa27479023af861bba59fb03b2977eae25a35370e2be",
+      "restoredWorkingTreeGitBlobSha256": "c2732f2a723205dab11d8f909635fac5604056f09b91359a704e2901a61360b6"
+    },
+    {
+      "relativePath": "w13/driver-in-progress-process-proof.md",
+      "originalGitBlobId": "86b88455e6e7fe77036d590749ab19d0b815e7b6",
+      "preRegressionRepairGitBlobId": "4d6bc9a9ce1920b93d724a58eaf3dc5299b72223",
+      "restoredWorkingTreeGitBlobId": "86b88455e6e7fe77036d590749ab19d0b815e7b6",
+      "originalGitBlobSha256": "adf80cb0daa927710dbae1a3c06f8b452c7ad3ade45c6d623976173abb0eeaea",
+      "preRegressionRepairGitBlobSha256": "19382bcb7e2beb75fdac5da1bd50d857df5777a103611d702f1287ce04a3869e",
+      "restoredWorkingTreeGitBlobSha256": "adf80cb0daa927710dbae1a3c06f8b452c7ad3ade45c6d623976173abb0eeaea"
+    }
+  ]
+}

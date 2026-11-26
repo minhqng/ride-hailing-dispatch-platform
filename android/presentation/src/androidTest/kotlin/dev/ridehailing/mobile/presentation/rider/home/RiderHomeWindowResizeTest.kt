@@ -68,6 +68,16 @@ class RiderHomeWindowResizeTest {
     private var originalOverride: String? = null
 
     @Test
+    fun ineffectiveResizeIsRejectedWithoutChangingTheDisplay() {
+        val before = shell("wm size")
+        originalOverride = parseOverride(before)
+        val effective = parseOverride(before) ?: physicalSize()
+        val failure = runCatching { applyWindowSize(effective) }.exceptionOrNull()
+        assertTrue("An unchanged physical width must not count as a resize", failure is IllegalStateException)
+        assertEquals("The negative control must leave the display alone", before, shell("wm size"))
+    }
+
+    @Test
     fun defaultResizeRecreatesActivityAndKeepsCanonicalRecoveryState() {
         originalOverride = parseOverride(shell("wm size"))
         val target = targetSize()
@@ -349,10 +359,18 @@ class RiderHomeWindowResizeTest {
 
         fun targetSize(): String {
             val base = parseOverride(shell("wm size")) ?: physicalSize()
-            return if (base == "1080x2400") "1200x2000" else "1080x2400"
+            val (width, height) = requireNotNull(Regex("^(\\d+)x(\\d+)$").matchEntire(base)) {
+                "Unexpected display size: $base"
+            }.destructured
+            val currentWidth = width.toInt()
+            val targetWidth = if (currentWidth >= 800) currentWidth * 3 / 4 else currentWidth * 5 / 4
+            check(targetWidth != currentWidth) { "No measurable display-width transition from $base" }
+            return "${targetWidth}x$height"
         }
 
         fun applyWindowSize(size: String) {
+            val effective = parseOverride(shell("wm size")) ?: physicalSize()
+            check(size != effective) { "Ineffective resize request: $size is already active" }
             val output = shell("wm size $size")
             check(parseOverride(shell("wm size")) == size) {
                 "wm size did not apply $size: $output"
@@ -372,7 +390,7 @@ class RiderHomeWindowResizeTest {
                     return
                 }
             }
-            Log.e(LOG_TAG, "window size cleanup did not converge: ${shell("wm size")}")
+            error("Window size cleanup did not converge: ${shell("wm size")}")
         }
     }
 }

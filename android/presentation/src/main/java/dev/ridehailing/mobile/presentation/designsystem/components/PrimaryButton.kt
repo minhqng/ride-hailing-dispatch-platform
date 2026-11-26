@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -34,21 +35,24 @@ fun PrimaryButton(
             .defaultMinSize(minHeight = 48.dp)
             .semantics {
                 if (isLoading) {
+                    contentDescription = text
                     stateDescription = "In progress"
                 }
             },
         enabled = enabled && !isLoading,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
         )
     ) {
         if (isLoading) {
             CircularProgressIndicator(
                 modifier = Modifier
                     .size(24.dp)
-                    .semantics { contentDescription = "Loading" },
-                color = MaterialTheme.colorScheme.onPrimary,
+                    .clearAndSetSemantics {},
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 strokeWidth = 2.5.dp
             )
         } else {

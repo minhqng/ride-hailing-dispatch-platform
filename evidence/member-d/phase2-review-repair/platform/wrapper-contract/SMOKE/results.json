@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "SMOKE",
+    "Expected":  "devices/start/state/logcat/pidof coherent",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  0,
+    "Seconds":  2.62,
+    "Detail":  ""
+}

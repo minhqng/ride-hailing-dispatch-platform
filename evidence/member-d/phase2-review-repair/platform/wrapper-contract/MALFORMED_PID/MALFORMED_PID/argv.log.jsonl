@@ -1,0 +1,3 @@
+﻿["-s","emulator-5554","get-state"]
+["-s","emulator-5554","shell","pidof","dev.ridehailing.mobile"]
+

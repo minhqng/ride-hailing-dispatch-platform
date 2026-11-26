@@ -1,0 +1,15 @@
+﻿{
+    "Arguments":  "-s emulator-5554 shell pidof dev.ridehailing.mobile",
+    "CompletedWithinDeadline":  false,
+    "TimedOut":  true,
+    "KilledByHarness":  true,
+    "TerminatedAfterKill":  true,
+    "TerminationError":  "",
+    "ExitCode":  1,
+    "ExitCodeUsable":  false,
+    "Stdout":  "",
+    "Stderr":  "",
+    "StdoutOutcome":  "Captured",
+    "StderrOutcome":  "Captured"
+}
+

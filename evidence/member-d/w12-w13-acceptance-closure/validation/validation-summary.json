@@ -1,0 +1,193 @@
+{
+  "generated_at": "2026-11-25T06:21:30.195555+00:00",
+  "source": {
+    "repository": "minhqng/ride-hailing-dispatch-platform (local only; no push)",
+    "branch": "feature/D-W12-W13-acceptance-closure",
+    "tested_checkpoint": "3ef54c239ae656059e7f9cc18d9b54d5d8eb2c01",
+    "tested_tree": "5cdb3e29bd11d3e7b62c0315629a815dfd1ee320",
+    "base_reviewed_head": "ac6456ecb60cf2d10b3f7dff4cb9579faa0e0148",
+    "base_main": "f32aa6b14c441650242d603b039bf1f096861bd8",
+    "commits_above_main": 23,
+    "new_commits": [
+      "d6efe0a",
+      "8723320",
+      "1eecce6",
+      "3ef54c2"
+    ]
+  },
+  "device": {
+    "avd": "W14_REVIEW",
+    "model": "sdk_gphone64_x86_64",
+    "api": 36,
+    "target_sdk": 36,
+    "size_override": "1920x720",
+    "density": 320,
+    "window_dp": "960x360",
+    "navigation_mode": 2,
+    "cold_boot_per_ledger_run": true
+  },
+  "jvm": {
+    "domain": {
+      "tests": 62,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "data": {
+      "tests": 190,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "presentation": {
+      "tests": 421,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "app": {
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "total": {
+      "tests": 701,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "connected": {
+    "ledger": [
+      {
+        "run": "A",
+        "tests": 192,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "62367a57b939570bb9ffcaca5e2002092154ce13e9579614912b3b75d536fd1a",
+        "file": "ledger-A-final.xml",
+        "duration": "8m30s"
+      },
+      {
+        "run": "B",
+        "tests": 192,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "717c28be909d66a5f7ca89f458ef47de182f3dc1f3446e55867fbac9bbe0dbee",
+        "file": "ledger-B-final.xml",
+        "duration": "9m08s"
+      },
+      {
+        "run": "C",
+        "tests": 192,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "58b528b7d7f1c2d297721e8301d8b9a6409ca610237d3bcabcda52bd2c0fd4a2",
+        "file": "ledger-C-final.xml",
+        "duration": "9m20s"
+      }
+    ],
+    "pre_ledger": [
+      {
+        "name": "f1_only_before_w12",
+        "tests": 190,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "fdf58323257529bb762ca54b4c09a571727eb775100102f9f12870969dc628e5",
+        "file": "run1-pre-w12.xml",
+        "duration": "8m31s"
+      },
+      {
+        "name": "final_source_before_ledger",
+        "tests": 192,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "sha256": "12d83317a3083eb019ec8e718ecc3062bf5dff89419fe7d7f4cf5c84f18d2122",
+        "file": "run1-final.xml",
+        "duration": "25m26s"
+      }
+    ],
+    "failed_attempts": [
+      {
+        "name": "pin_ime_settle",
+        "xml": {
+          "tests": 192,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "54d4f1973eec51d66d5d44dd9ca2458fd487e0d95b9a5e4207ee5a847736c1ed",
+          "file": "failed-pin-ime-settle.xml"
+        },
+        "log": "connected-ledger-A-failed.log"
+      },
+      {
+        "name": "superseded_gesture_no_commit",
+        "xml": "overwritten_by_isolated_reruns",
+        "log": "connected-ledger-A-retry-failed.log"
+      },
+      {
+        "name": "pin_display_settle",
+        "xml": {
+          "tests": 192,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "bbb6784c1d589609004fc276c946e4c7b1602bd912eb20a9bedcba160f3bc411",
+          "file": "failed-pin-display.xml"
+        },
+        "log": "connected-coldA-failed.log"
+      },
+      {
+        "name": "pin_ime_oscillation",
+        "xml": {
+          "tests": 192,
+          "failures": 1,
+          "errors": 0,
+          "skipped": 0,
+          "sha256": "059e5a50f1924a44e23994c758e897c6678dd3ebab100561032552b924eb727a",
+          "file": "failed-pin-oscillation.xml"
+        },
+        "log": "connected-ledger-finalA-failed.log"
+      }
+    ],
+    "app_connected": {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "d8685c5afdc4119ecef9bf9419fc2d33ee993fc951a3c6aa159aec3363361469",
+      "file": "app-connected.xml"
+    }
+  },
+  "r8": {
+    "build": "PASS",
+    "startup": "PASS",
+    "full_runtime": "PARTIAL",
+    "signed_sha256": "588e1f2b70451d79c83d0be3110ec16545f2e6f00e071f3878f8255f60225615",
+    "unsigned_sha256": "a3cfe06554df040027428dfe5189d91b8bd268b820bcac0c4e70ae4e5d086cd1",
+    "debug_sha256": "9cd8ce0225da5966f929586bcf3c1ff39aad30df37015b1a355ae1f1998c4d12"
+  },
+  "harness": {
+    "driver_scenarios": [
+      "DRIVER_OFFER",
+      "DRIVER_ACCEPTED",
+      "DRIVER_READY_TO_START",
+      "DRIVER_IN_PROGRESS"
+    ],
+    "negative_controls": [
+      "DRIVER_SUPERSEDED",
+      "DRIVER_MISSING_MARKER",
+      "DRIVER_UNKNOWN_READ",
+      "DRIVER_WRONG_ROLE",
+      "DRIVER_OFFER_UNAVAILABLE"
+    ],
+    "wrapper_contracts": 45,
+    "wrapper_contracts_failed": 0
+  }
+}

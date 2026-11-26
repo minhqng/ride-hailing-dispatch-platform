@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_DUMPSYS_OFFLINE",
+    "Expected":  "offline transport on dumpsys is ADB_ERROR, never absence",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.45,
+    "Detail":  ""
+}

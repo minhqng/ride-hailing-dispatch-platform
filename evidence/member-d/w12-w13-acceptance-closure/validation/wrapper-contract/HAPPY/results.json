@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "HAPPY",
+    "Expected":  "harness exit 0, process restart and cleanup PASS",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  0,
+    "Seconds":  19.83,
+    "Detail":  ""
+}

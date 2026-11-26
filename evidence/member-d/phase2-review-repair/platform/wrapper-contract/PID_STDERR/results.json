@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "PID_STDERR",
+    "Expected":  "ADB_ERROR despite exit 0 / numeric stdout",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  1.46,
+    "Detail":  ""
+}
