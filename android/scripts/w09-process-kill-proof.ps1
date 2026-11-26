@@ -367,7 +367,11 @@ function Wait-ProbeLaunch {
     $lastEmpty = $true
     $lastRead = ""
     while ($watch.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
-        $remaining = [Math]::Max(1, [Math]::Ceiling($TimeoutSeconds - $watch.Elapsed.TotalSeconds))
+        # A one-second floor is shorter than a cold PowerShell-hosted adb spawn on
+        # Windows, which turns the final empty-poll deadline into a false
+        # COMMAND_TIMEOUT. Commands keep their own deadline; the poll may overshoot
+        # the requested total by at most one command budget.
+        $remaining = [Math]::Max(2, [Math]::Ceiling($TimeoutSeconds - $watch.Elapsed.TotalSeconds))
         $log = Get-ProbeLog -TimeoutSeconds ([Math]::Min(20, $remaining))
         if ($log -match "launch=$Launch\s") { return $log }
         if ($log -ne "") { $lastEmpty = $false; $lastRead = $log }
