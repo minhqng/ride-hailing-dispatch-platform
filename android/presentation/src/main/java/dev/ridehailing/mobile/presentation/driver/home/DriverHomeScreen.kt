@@ -9,13 +9,23 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,8 +35,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -51,7 +68,12 @@ import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButt
 import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
+import dev.ridehailing.mobile.presentation.designsystem.theme.CardShape
+import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
+import dev.ridehailing.mobile.presentation.designsystem.theme.OnStatusSuccessContainer
+import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccessContainer
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
+import dev.ridehailing.mobile.presentation.toi.ToiBrand
 
 /**
  * Driver Home screen platform layer (D-W04-08, docs/02 §2.4).
@@ -65,6 +87,10 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
  * - Displays 4 separate dimensions: backend status, permission state, location service state, tracking state.
  * - Free of internal milestone text or temporary schedule placeholders.
  * - Prevents starting tracking when backend dispatch service is unavailable.
+ *
+ * Visual layer: TỚI v2 (cream paper, green primary, ink type, rounded elevated
+ * cards). Only the presentation changes; ViewModel, actions and navigation are
+ * untouched. Light scheme is scoped to this screen.
  */
 @Composable
 fun DriverHomeScreen(
@@ -211,295 +237,456 @@ fun DriverHomeScreenContent(
     onNavigateToTrip: (String) -> Unit = {},
     onNavigateToOffer: () -> Unit = {}
 ) {
-    AppScaffold(modifier = modifier) { contentPadding ->
-        when (uiState) {
-            is DriverHomeUiState.Loading -> {
-                LoadingState(
-                    message = "Đang tải bảng điều khiển…",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                )
-            }
-            is DriverHomeUiState.Error -> {
-                ErrorState(
-                    title = "Không thể tải bảng điều khiển",
-                    message = uiState.message,
-                    retryText = "Thử lại",
-                    onRetryClick = { onAction(DriverHomeUiAction.Refresh) },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                )
-            }
-            is DriverHomeUiState.Content -> {
-                val driverStatus = uiState.driverState?.status
-                val (chipLabel, chipStyle) = when {
-                    uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
-                        "Đang kiểm tra" to StatusStyle.WARNING
-                    uiState.isSessionActionRequired ->
-                        "Cần đăng nhập" to StatusStyle.ERROR
-                    uiState.isAccountPermissionRequired ->
-                        "Cần quyền tài khoản" to StatusStyle.ERROR
-                    uiState.isDriverStateStale -> "Trạng thái cũ" to StatusStyle.WARNING
-                    driverStatus == DriverStatus.AVAILABLE -> "Đang trực tuyến" to StatusStyle.SUCCESS
-                    driverStatus == DriverStatus.OFFLINE -> "Đang ngoại tuyến" to StatusStyle.WARNING
-                    driverStatus == DriverStatus.RESERVED -> "Đã giữ chuyến" to StatusStyle.NEUTRAL
-                    driverStatus == DriverStatus.ON_TRIP -> "Đang chở khách" to StatusStyle.SUCCESS
-                    uiState.isBackendAvailable -> "Đã kết nối điều phối" to StatusStyle.NEUTRAL
-                    !uiState.hasStatusCheckCompleted -> "Chưa kiểm tra trạng thái" to StatusStyle.NEUTRAL
-                    else -> "Điều phối không khả dụng" to StatusStyle.WARNING
-                }
-
-                val heroHeadline = when {
-                    uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
-                        "Đang đồng bộ trạng thái"
-                    uiState.isSessionActionRequired -> "Cần khôi phục phiên"
-                    uiState.isAccountPermissionRequired -> "Tài khoản chưa đủ quyền"
-                    uiState.isDriverStateStale -> "Trạng thái cần làm mới"
-                    driverStatus == DriverStatus.AVAILABLE -> "Sẵn sàng nhận chuyến"
-                    driverStatus == DriverStatus.OFFLINE -> "Chưa nhận chuyến"
-                    driverStatus == DriverStatus.RESERVED -> "Đang giữ chuyến"
-                    driverStatus == DriverStatus.ON_TRIP -> "Đang phục vụ chuyến"
-                    !uiState.hasStatusCheckCompleted -> "Chưa có trạng thái"
-                    uiState.isBackendAvailable -> "Kết nối điều phối ổn định"
-                    else -> "Điều phối chưa sẵn sàng"
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                        .padding(horizontal = Spacing.screenHorizontal)
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = Spacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-                ) {
-                    ScreenHeader(
-                        eyebrow = "Tài xế",
-                        title = "Bảng điều khiển",
-                        subtitle = "Quản lý trạng thái nhận chuyến."
+    MaterialTheme(colorScheme = ToiHomeColorScheme) {
+        AppScaffold(modifier = modifier) { contentPadding ->
+            when (uiState) {
+                is DriverHomeUiState.Loading -> {
+                    LoadingState(
+                        message = "Đang tải bảng điều khiển…",
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding)
                     )
+                }
+                is DriverHomeUiState.Error -> {
+                    ErrorState(
+                        title = "Không thể tải bảng điều khiển",
+                        message = uiState.message,
+                        retryText = "Thử lại",
+                        onRetryClick = { onAction(DriverHomeUiAction.Refresh) },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding)
+                    )
+                }
+                is DriverHomeUiState.Content -> {
+                    val driverStatus = uiState.driverState?.status
+                    val (chipLabel, chipStyle) = when {
+                        uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
+                            "Đang kiểm tra" to StatusStyle.WARNING
+                        uiState.isSessionActionRequired ->
+                            "Cần đăng nhập" to StatusStyle.ERROR
+                        uiState.isAccountPermissionRequired ->
+                            "Cần quyền tài khoản" to StatusStyle.ERROR
+                        uiState.isDriverStateStale -> "Trạng thái cũ" to StatusStyle.WARNING
+                        driverStatus == DriverStatus.AVAILABLE -> "Đang trực tuyến" to StatusStyle.SUCCESS
+                        driverStatus == DriverStatus.OFFLINE -> "Đang ngoại tuyến" to StatusStyle.WARNING
+                        driverStatus == DriverStatus.RESERVED -> "Đã giữ chuyến" to StatusStyle.NEUTRAL
+                        driverStatus == DriverStatus.ON_TRIP -> "Đang chở khách" to StatusStyle.SUCCESS
+                        uiState.isBackendAvailable -> "Đã kết nối điều phối" to StatusStyle.NEUTRAL
+                        !uiState.hasStatusCheckCompleted -> "Chưa kiểm tra trạng thái" to StatusStyle.NEUTRAL
+                        else -> "Điều phối không khả dụng" to StatusStyle.WARNING
+                    }
 
-                    SectionCard(
-                        title = "Trạng thái nhận chuyến",
-                        subtitle = "Bật nhận chuyến khi bạn sẵn sàng.",
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    val heroHeadline = when {
+                        uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
+                            "Đang đồng bộ trạng thái"
+                        uiState.isSessionActionRequired -> "Cần khôi phục phiên"
+                        uiState.isAccountPermissionRequired -> "Tài khoản chưa đủ quyền"
+                        uiState.isDriverStateStale -> "Trạng thái cần làm mới"
+                        driverStatus == DriverStatus.AVAILABLE -> "Sẵn sàng nhận chuyến"
+                        driverStatus == DriverStatus.OFFLINE -> "Chưa nhận chuyến"
+                        driverStatus == DriverStatus.RESERVED -> "Đang giữ chuyến"
+                        driverStatus == DriverStatus.ON_TRIP -> "Đang phục vụ chuyến"
+                        !uiState.hasStatusCheckCompleted -> "Chưa có trạng thái"
+                        uiState.isBackendAvailable -> "Kết nối điều phối ổn định"
+                        else -> "Điều phối chưa sẵn sàng"
+                    }
+
+                    val heroIsOnline = driverStatus == DriverStatus.AVAILABLE
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(contentPadding)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = Spacing.screenHorizontal)
+                            .padding(top = Spacing.large, bottom = Spacing.extraLarge),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.medium)
                     ) {
-                        StatusChip(label = chipLabel, style = chipStyle)
-                        Text(
-                            text = heroHeadline,
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        if (driverStatus == DriverStatus.AVAILABLE) {
-                            PrimaryButton(
-                                text = "Tắt nhận chuyến",
-                                onClick = { onAction(DriverHomeUiAction.GoOffline) },
-                                enabled = uiState.canGoOffline
-                            )
-                            if (!uiState.canGoOffline) {
-                                Text(
-                                    text = "Không thể tắt nhận chuyến: ${goOfflineReason(uiState)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        } else {
-                            PrimaryButton(
-                                text = "Bật nhận chuyến",
-                                onClick = { onAction(DriverHomeUiAction.GoOnline) },
-                                enabled = uiState.canGoOnline
-                            )
-                            if (!uiState.canGoOnline) {
-                                Text(
-                                    text = "Không thể bật nhận chuyến: ${goOnlineReason(uiState)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
-                    }
+                        ToiBrandBar()
 
-                    uiState.errorMessage?.let { message ->
-                        SectionCard(title = "Thông báo") {
+                        ScreenHeader(
+                            eyebrow = "Tài xế",
+                            title = "Bảng điều khiển",
+                            subtitle = "Quản lý trạng thái nhận chuyến."
+                        )
+
+                        SectionCard(
+                            modifier = Modifier.toiCard(elevation = 12.dp),
+                            title = "Trạng thái nhận chuyến",
+                            subtitle = "Bật nhận chuyến khi bạn sẵn sàng.",
+                            containerColor = if (heroIsOnline) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerLowest
+                            }
+                        ) {
+                            StatusChip(label = chipLabel, style = chipStyle)
                             Text(
-                                text = message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-
-                    val activeTripId = uiState.driverState?.currentTripId
-                    if (activeTripId != null) {
-                        SectionCard(title = "Chuyến đi hiện tại") {
-                            InfoRow(label = "Mã chuyến", value = activeTripId)
-                            PrimaryButton(
-                                text = "Xem chuyến đi",
-                                onClick = { onNavigateToTrip(activeTripId) }
-                            )
-                        }
-                    }
-
-                    SectionCard(title = "Chuyến mời hiện tại") {
-                        PrimaryButton(
-                            text = "Xem chuyến mời",
-                            onClick = onNavigateToOffer
-                        )
-                    }
-
-                    val (permissionLabel, permissionDescription) =
-                        permissionCopy(uiState.permissionState)
-                    SectionCard(title = "Quyền vị trí") {
-                        InfoRow(
-                            label = "Trạng thái",
-                            value = permissionLabel,
-                            valueColor = if (uiState.permissionState is PermissionState.Granted) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            }
-                        )
-                        Text(
-                            text = permissionDescription,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        when (uiState.permissionState) {
-                            is PermissionState.NotDetermined,
-                            is PermissionState.Denied -> {
-                                PrimaryButton(
-                                    text = "Cấp quyền vị trí",
-                                    onClick = onGrantLocationAccess
-                                )
-                            }
-                            is PermissionState.PermanentlyDenied -> {
-                                PrimaryButton(
-                                    text = "Mở cài đặt ứng dụng",
-                                    onClick = onOpenAppSettings
-                                )
-                            }
-                            is PermissionState.Granted -> Unit
-                        }
-                    }
-
-                    val locationEnabled =
-                        uiState.locationServiceState is LocationServiceState.Enabled
-                    SectionCard(title = "Vị trí thiết bị") {
-                        InfoRow(
-                            label = "Trạng thái",
-                            value = if (locationEnabled) {
-                                "Đã bật vị trí hệ thống"
-                            } else {
-                                "Đã tắt vị trí hệ thống"
-                            },
-                            valueColor = if (locationEnabled) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            }
-                        )
-                        if (!locationEnabled) {
-                            Text(
-                                text = "Công tắc vị trí trên thiết bị đang tắt.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            PrimaryButton(
-                                text = "Bật vị trí trong Cài đặt",
-                                onClick = onOpenLocationSettings
-                            )
-                        }
-                    }
-
-                    SectionCard(title = "Theo dõi vị trí") {
-                        Text(
-                            text = trackingCopy(uiState.trackingState),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (uiState.trackingState is TrackingState.Running) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                        if (uiState.isMutatingState || uiState.isReconciling) {
-                            Text(
-                                text = if (uiState.isReconciling) {
-                                    "Đang xác nhận trạng thái điều phối…"
+                                text = heroHeadline,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (heroIsOnline) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
                                 } else {
-                                    "Đang cập nhật trạng thái điều phối…"
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                            if (driverStatus == DriverStatus.AVAILABLE) {
+                                PrimaryButton(
+                                    text = "Tắt nhận chuyến",
+                                    onClick = { onAction(DriverHomeUiAction.GoOffline) },
+                                    enabled = uiState.canGoOffline
+                                )
+                                if (!uiState.canGoOffline) {
+                                    Text(
+                                        text = "Không thể tắt nhận chuyến: ${goOfflineReason(uiState)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (heroIsOnline) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+                            } else {
+                                PrimaryButton(
+                                    text = "Bật nhận chuyến",
+                                    onClick = { onAction(DriverHomeUiAction.GoOnline) },
+                                    enabled = uiState.canGoOnline
+                                )
+                                if (!uiState.canGoOnline) {
+                                    Text(
+                                        text = "Không thể bật nhận chuyến: ${goOnlineReason(uiState)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        uiState.errorMessage?.let { message ->
+                            SectionCard(
+                                modifier = Modifier.toiCard(),
+                                title = "Thông báo"
+                            ) {
+                                Text(
+                                    text = message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+
+                        val activeTripId = uiState.driverState?.currentTripId
+                        if (activeTripId != null) {
+                            ToiDriverTripCard(
+                                tripId = activeTripId,
+                                onOpenTrip = { onNavigateToTrip(activeTripId) }
                             )
                         }
-                    }
 
-                    PrimaryButton(
-                        text = "Khôi phục phiên tài xế",
-                        onClick = { onAction(DriverHomeUiAction.RecoverSession) },
-                        enabled = uiState.canRecoverSession
-                    )
+                        SectionCard(
+                            modifier = Modifier.toiCard(),
+                            title = "Chuyến mời hiện tại"
+                        ) {
+                            PrimaryButton(
+                                text = "Xem chuyến mời",
+                                onClick = onNavigateToOffer
+                            )
+                        }
 
-                    val authorityFenced = uiState.isReconciling ||
-                        uiState.isMutationOutcomeUnconfirmed ||
-                        uiState.isSessionActionRequired ||
-                        uiState.isAccountPermissionRequired ||
-                        uiState.isDriverStateStale
-                    SectionCard(
-                        title = "Chi tiết kỹ thuật",
-                        subtitle = "Thông tin chẩn đoán dành cho hỗ trợ.",
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        Text(
-                            text = "Driver Authority: ${driverAuthorityText(uiState)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (!authorityFenced && uiState.driverState != null) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                        Text(
-                            text = uiState.backendStatusText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        uiState.backendNotice?.let { notice ->
+                        val (permissionLabel, permissionDescription) =
+                            permissionCopy(uiState.permissionState)
+                        SectionCard(
+                            modifier = Modifier.toiCard(),
+                            title = "Quyền vị trí"
+                        ) {
+                            InfoRow(
+                                label = "Trạng thái",
+                                value = permissionLabel,
+                                valueColor = if (uiState.permissionState is PermissionState.Granted) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
                             Text(
-                                text = notice,
+                                text = permissionDescription,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            when (uiState.permissionState) {
+                                is PermissionState.NotDetermined,
+                                is PermissionState.Denied -> {
+                                    PrimaryButton(
+                                        text = "Cấp quyền vị trí",
+                                        onClick = onGrantLocationAccess
+                                    )
+                                }
+                                is PermissionState.PermanentlyDenied -> {
+                                    PrimaryButton(
+                                        text = "Mở cài đặt ứng dụng",
+                                        onClick = onOpenAppSettings
+                                    )
+                                }
+                                is PermissionState.Granted -> Unit
+                            }
+                        }
+
+                        val locationEnabled =
+                            uiState.locationServiceState is LocationServiceState.Enabled
+                        SectionCard(
+                            modifier = Modifier.toiCard(),
+                            title = "Vị trí thiết bị"
+                        ) {
+                            InfoRow(
+                                label = "Trạng thái",
+                                value = if (locationEnabled) {
+                                    "Đã bật vị trí hệ thống"
+                                } else {
+                                    "Đã tắt vị trí hệ thống"
+                                },
+                                valueColor = if (locationEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                            if (!locationEnabled) {
+                                Text(
+                                    text = "Công tắc vị trí trên thiết bị đang tắt.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                PrimaryButton(
+                                    text = "Bật vị trí trong Cài đặt",
+                                    onClick = onOpenLocationSettings
+                                )
+                            }
+                        }
+
+                        SectionCard(
+                            modifier = Modifier.toiCard(),
+                            title = "Theo dõi vị trí"
+                        ) {
+                            Text(
+                                text = trackingCopy(uiState.trackingState),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (uiState.trackingState is TrackingState.Running) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                            if (uiState.isMutatingState || uiState.isReconciling) {
+                                Text(
+                                    text = if (uiState.isReconciling) {
+                                        "Đang xác nhận trạng thái điều phối…"
+                                    } else {
+                                        "Đang cập nhật trạng thái điều phối…"
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+
+                        PrimaryButton(
+                            text = "Khôi phục phiên tài xế",
+                            onClick = { onAction(DriverHomeUiAction.RecoverSession) },
+                            enabled = uiState.canRecoverSession
+                        )
+
+                        val authorityFenced = uiState.isReconciling ||
+                            uiState.isMutationOutcomeUnconfirmed ||
+                            uiState.isSessionActionRequired ||
+                            uiState.isAccountPermissionRequired ||
+                            uiState.isDriverStateStale
+                        SectionCard(
+                            modifier = Modifier.toiCard(elevation = 4.dp),
+                            title = "Chi tiết kỹ thuật",
+                            subtitle = "Thông tin chẩn đoán dành cho hỗ trợ.",
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Text(
+                                text = "Driver Authority: ${driverAuthorityText(uiState)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (!authorityFenced && uiState.driverState != null) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                            Text(
+                                text = uiState.backendStatusText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            uiState.backendNotice?.let { notice ->
+                                Text(
+                                    text = notice,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                text = "Telemetry Upload Health",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = uploadCopy(uiState.uploadState),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Text(
-                            text = "Telemetry Upload Health",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+
+                        SecondaryButton(
+                            text = "Làm mới trạng thái",
+                            onClick = { onAction(DriverHomeUiAction.Refresh) }
                         )
-                        Text(
-                            text = uploadCopy(uiState.uploadState),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+
+                        SecondaryButton(
+                            text = "Đăng xuất",
+                            onClick = { onAction(DriverHomeUiAction.EndSession) },
+                            enabled = true,
+                            modifier = Modifier.padding(top = Spacing.small)
                         )
+
+                        // AppScaffold's safeDrawing padding clears the system
+                        // navigation bar; this spacer keeps the last action
+                        // visibly above the inset on tall and compact screens.
+                        Spacer(modifier = Modifier.height(Spacing.large))
                     }
-
-                    SecondaryButton(
-                        text = "Làm mới trạng thái",
-                        onClick = { onAction(DriverHomeUiAction.Refresh) }
-                    )
-
-                    SecondaryButton(
-                        text = "Đăng xuất",
-                        onClick = { onAction(DriverHomeUiAction.EndSession) },
-                        enabled = true
-                    )
                 }
             }
         }
     }
 }
+
+@Composable
+private fun ToiBrandBar(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.primary,
+            shadowElevation = 4.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = ToiBrand.WORDMARK,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.4).sp,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(start = 6.dp)
+                        .size(5.dp)
+                        .background(ToiBrand.Amber, CircleShape)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = ToiBrand.TAGLINE,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun ToiDriverTripCard(
+    tripId: String,
+    onOpenTrip: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .toiCard(elevation = 12.dp),
+        shape = CardShape,
+        color = ToiBrand.Navy,
+        contentColor = Color.White
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(ToiBrand.OnlineBright, CircleShape)
+                )
+                Text(
+                    text = "Chuyến đi hiện tại",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    modifier = Modifier.padding(start = Spacing.small)
+                )
+            }
+            Text(
+                text = "Mã chuyến",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.65f)
+            )
+            Text(
+                text = tripId,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            PrimaryButton(
+                text = "Xem chuyến đi",
+                onClick = onOpenTrip,
+                modifier = Modifier.padding(top = Spacing.small)
+            )
+        }
+    }
+}
+
+private fun Modifier.toiCard(elevation: Dp = 8.dp): Modifier =
+    shadow(elevation = elevation, shape = CardShape, clip = false)
+
+/**
+ * Light-only TỚI home scheme. Theme files are owned by the design-system
+ * integrator, so the green/cream/ink remap is scoped to the two home screens.
+ */
+private val ToiHomeColorScheme = LightColorScheme.copy(
+    primary = Color(0xFF0F7A4A),
+    onPrimary = Color.White,
+    primaryContainer = StatusSuccessContainer,
+    onPrimaryContainer = OnStatusSuccessContainer,
+    secondary = Color(0xFF0F7A4A),
+    onSecondary = Color.White,
+    secondaryContainer = StatusSuccessContainer,
+    onSecondaryContainer = OnStatusSuccessContainer,
+    background = ToiBrand.Sand,
+    onBackground = ToiBrand.Navy,
+    surface = Color.White,
+    onSurface = ToiBrand.Navy,
+    surfaceVariant = Color(0xFFF1ECE4),
+    onSurfaceVariant = Color(0xFF5B6069),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color(0xFFF4EFE8),
+    surfaceContainerHigh = Color(0xFFEDE6DD),
+    surfaceContainerHighest = Color(0xFFE6DED3),
+    outline = ToiBrand.Muted,
+    outlineVariant = ToiBrand.Line
+)
 
 private fun permissionCopy(permissionState: PermissionState): Pair<String, String> =
     when (permissionState) {
