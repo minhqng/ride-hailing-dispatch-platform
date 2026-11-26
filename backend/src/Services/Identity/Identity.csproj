@@ -8,8 +8,17 @@
 
   <ItemGroup>
     <!-- Identity depends on BuildingBlocks only; Security owns the shared
-         bearer baseline used to validate the Development demo token. -->
+         bearer baseline used to validate demo and production tokens. -->
     <ProjectReference Include="../../BuildingBlocks/Security/Security.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
 
 </Project>
