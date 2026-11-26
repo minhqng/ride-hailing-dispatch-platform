@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Logout
@@ -166,6 +167,13 @@ fun ToiAccountScreen(
                     title = "Chuyển sang tài xế",
                     value = "Mở giao diện dành cho tài xế",
                     onClick = { state.switchToDriver() }
+                )
+                AccountDivider()
+                AccountRow(
+                    icon = Icons.Rounded.Home,
+                    title = "Đặt lại phiên demo",
+                    value = "Xoá chuyến đang chạy, giữ lịch sử",
+                    onClick = { state.resetDemoSession() }
                 )
             }
 

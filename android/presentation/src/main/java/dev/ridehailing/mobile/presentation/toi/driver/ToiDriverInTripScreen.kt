@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -60,6 +61,10 @@ fun ToiDriverInTripScreen(
 ) {
     val route = state.route.ifEmpty { ToiDemoData.route }
     val routeMidpoint = route.getOrNull(route.size / 2) ?: ToiDemoData.driver
+
+    LaunchedEffect(Unit) {
+        if (state.isBackend) state.ensureBackendPolling()
+    }
 
     Column(
         modifier = modifier
@@ -125,8 +130,8 @@ fun ToiDriverInTripScreen(
                 ToiDynamicIsland(
                     stage = ToiTripStage.InTrip,
                     eta = "12 phút",
-                    pickup = state.pickupLabel,
-                    dropoff = state.dropoffLabel,
+                    pickup = state.driverPickupLabel,
+                    dropoff = state.driverDropoffLabel,
                     modifier = Modifier.align(Alignment.TopCenter)
                 )
             }
@@ -152,10 +157,17 @@ fun ToiDriverInTripScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Đến ${state.dropoffLabel}",
+                            text = "Đến ${state.driverDropoffLabel}",
                             style = MaterialTheme.typography.bodySmall,
                             color = ToiBrand.Muted
                         )
+                        if (state.isBackend) {
+                            Text(
+                                text = state.backendStatus ?: "Đang đồng bộ chuyến…",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ToiBrand.Muted
+                            )
+                        }
                     }
                     ToiInfoChip(
                         icon = Icons.Rounded.DirectionsCar,
@@ -173,9 +185,9 @@ fun ToiDriverInTripScreen(
                         ToiPlaceRow(
                             icon = Icons.Rounded.MyLocation,
                             title = "Điểm đón",
-                            subtitle = state.pickupLabel,
+                            subtitle = state.driverPickupLabel,
                             onClick = {
-                                state.showNotice("Điểm đón: ${state.pickupLabel}")
+                                state.showNotice("Điểm đón: ${state.driverPickupLabel}")
                             }
                         )
                         Box(
@@ -187,9 +199,9 @@ fun ToiDriverInTripScreen(
                         ToiPlaceRow(
                             icon = Icons.Rounded.Place,
                             title = "Điểm trả",
-                            subtitle = state.dropoffLabel,
+                            subtitle = state.driverDropoffLabel,
                             onClick = {
-                                state.showNotice("Điểm trả: ${state.dropoffLabel}")
+                                state.showNotice("Điểm trả: ${state.driverDropoffLabel}")
                             }
                         )
                     }
@@ -239,8 +251,10 @@ fun ToiDriverInTripScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
+                val backendReady = !state.isBackend || state.backendTrip?.state == "IN_PROGRESS"
                 Button(
                     onClick = { state.completeDriverTrip() },
+                    enabled = backendReady && !state.backendBusy,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp),
@@ -256,10 +270,21 @@ fun ToiDriverInTripScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "Hoàn thành chuyến", fontWeight = FontWeight.Bold)
+                    Text(
+                        text = if (state.isBackend && state.backendBusy) {
+                            "Đang hoàn thành…"
+                        } else {
+                            "Hoàn thành chuyến"
+                        },
+                        fontWeight = FontWeight.Bold
+                    )
                 }
                 Text(
-                    text = "Hoàn thành sau khi khách xuống xe tại điểm trả.",
+                    text = if (state.isBackend && !backendReady) {
+                        "Chờ backend chuyển chuyến sang IN_PROGRESS."
+                    } else {
+                        "Hoàn thành sau khi khách xuống xe tại điểm trả."
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = ToiBrand.Muted,
                     modifier = Modifier.padding(top = 8.dp)

@@ -134,7 +134,7 @@ fun ToiDriverAccountScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "4.9",
+                                    text = String.format(java.util.Locale.US, "%.1f", state.driverRating),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = Color.White,
                                     modifier = Modifier.padding(start = 2.dp)

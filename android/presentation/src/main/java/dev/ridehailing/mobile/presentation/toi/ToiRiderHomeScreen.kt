@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.LocalTaxi
@@ -126,6 +128,13 @@ fun ToiRiderHomeScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = ToiBrand.Muted
                         )
+                    }
+                    if (state.isBackend) {
+                        ToiInfoChip(
+                            icon = Icons.Rounded.Cloud,
+                            text = "Backend"
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
                     }
                     Box(
                         modifier = Modifier

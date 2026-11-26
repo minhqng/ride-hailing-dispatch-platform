@@ -4,9 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.rememberCoroutineScope
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import dev.ridehailing.mobile.presentation.toi.ToiDemoApp
 import dev.ridehailing.mobile.presentation.toi.ToiDemoState
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendSession
 import dev.ridehailing.mobile.presentation.toi.seedToiDemo
 
 /**
@@ -15,23 +17,72 @@ import dev.ridehailing.mobile.presentation.toi.seedToiDemo
  * screen = home | search | booking | matching | trip | complete | history | promos |
  *          account | driver | driver-offer | driver-pickup | driver-trip |
  *          driver-complete | driver-trips | driver-income | driver-account
+ *
+ * Optional backend mode (both tokens required):
+ * --es gateway http://10.0.2.2:8080
+ * --es riderToken <Rider JWT>
+ * --es driverToken <Driver JWT>
+ * --es driverId driver-a
+ * --es driverSessionEpoch 1
+ * --es driverSessionId <session id>
+ *
+ * Tokens are held only for this Activity process and are never logged.
  */
 class ToiDemoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val screen = intent.getStringExtra("screen")
+        val gateway = intent.getStringExtra("gateway")
+            ?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_GATEWAY
+        val riderToken = intent.getStringExtra("riderToken").orEmpty()
+        val driverToken = intent.getStringExtra("driverToken").orEmpty()
+        val driverId = intent.getStringExtra("driverId").orEmpty()
+        val sessionEpoch = intent.getLongExtra("driverSessionEpoch", -1L)
+            .takeIf { it >= 0L }
+            ?: intent.getStringExtra("driverSessionEpoch")?.toLongOrNull()
+            ?: 0L
+        val sessionId = intent.getStringExtra("driverSessionId").orEmpty()
+        val backendSession = if (riderToken.isNotBlank() && driverToken.isNotBlank()) {
+            ToiBackendSession(
+                gateway = gateway,
+                riderToken = riderToken,
+                driverToken = driverToken,
+                driverId = driverId,
+                driverSessionEpoch = sessionEpoch,
+                driverSessionId = sessionId,
+            )
+        } else {
+            null
+        }
+
         setContent {
-            val state = rememberToiDemoState(screen)
+            val coroutineScope = rememberCoroutineScope()
+            val state = rememberToiDemoState(
+                screen = screen,
+                backendSession = backendSession,
+                coroutineScope = coroutineScope,
+            )
             RideHailingTheme(darkTheme = false) {
                 ToiDemoApp(state = state)
             }
         }
     }
+
+    private companion object {
+        const val DEFAULT_GATEWAY = "http://10.0.2.2:8080"
+    }
 }
 
 @androidx.compose.runtime.Composable
-private fun rememberToiDemoState(screen: String?): ToiDemoState =
-    androidx.compose.runtime.remember {
-        ToiDemoState().also { seedToiDemo(it, screen) }
-    }
+private fun rememberToiDemoState(
+    screen: String?,
+    backendSession: ToiBackendSession?,
+    coroutineScope: kotlinx.coroutines.CoroutineScope,
+): ToiDemoState = androidx.compose.runtime.remember(backendSession) {
+    ToiDemoState(
+        backendSession = backendSession,
+        scope = coroutineScope,
+    ).also { seedToiDemo(it, screen) }
+}

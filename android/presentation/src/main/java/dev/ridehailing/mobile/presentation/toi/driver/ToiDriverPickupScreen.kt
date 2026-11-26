@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LocalTaxi
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Phone
@@ -30,21 +32,30 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiDemoData
 import dev.ridehailing.mobile.presentation.toi.ToiDemoState
+import dev.ridehailing.mobile.presentation.toi.backend.isValidToiPickupPin
 import dev.ridehailing.mobile.presentation.toi.ToiDynamicIsland
 import dev.ridehailing.mobile.presentation.toi.ToiInfoChip
 import dev.ridehailing.mobile.presentation.toi.ToiMapControls
@@ -67,6 +78,11 @@ fun ToiDriverPickupScreen(
     modifier: Modifier = Modifier
 ) {
     val arrived = state.tripStage == ToiTripStage.ArrivedPickup
+    var pinInput by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        if (state.isBackend) state.ensureBackendPolling()
+    }
 
     Column(
         modifier = modifier
@@ -132,8 +148,8 @@ fun ToiDriverPickupScreen(
                 ToiDynamicIsland(
                     stage = if (arrived) ToiTripStage.ArrivedPickup else ToiTripStage.DriverAssigned,
                     eta = ToiDemoData.ETA,
-                    pickup = state.pickupLabel,
-                    dropoff = state.dropoffLabel,
+                    pickup = state.driverPickupLabel,
+                    dropoff = state.driverDropoffLabel,
                     modifier = Modifier.align(Alignment.TopCenter)
                 )
             }
@@ -159,7 +175,9 @@ fun ToiDriverPickupScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = if (arrived) {
+                            text = if (state.isBackend) {
+                                state.backendStatus ?: "Đang đồng bộ chuyến…"
+                            } else if (arrived) {
                                 "Khách đang ra — sẵn sàng bắt đầu chuyến"
                             } else {
                                 "Cách khách 2,4 km · ${state.selectedService.title}"
@@ -175,6 +193,21 @@ fun ToiDriverPickupScreen(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 ToiTripProgress(currentStep = if (arrived) 1 else 0)
+                if (state.isBackend) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    BackendPickupPinCard(
+                        pin = pinInput,
+                        onPinChange = { value ->
+                            if (value.length <= 6 && value.all { it.isDigit() }) {
+                                pinInput = value
+                            }
+                        },
+                        verified = state.pinVerified,
+                        verifying = state.pinVerifying,
+                        error = state.backendError,
+                        onVerify = { state.verifyPin(pinInput) }
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 Surface(
                     shape = RoundedCornerShape(20.dp),
@@ -184,9 +217,9 @@ fun ToiDriverPickupScreen(
                         ToiPlaceRow(
                             icon = Icons.Rounded.MyLocation,
                             title = "Điểm đón",
-                            subtitle = state.pickupLabel,
+                            subtitle = state.driverPickupLabel,
                             onClick = {
-                                state.showNotice("Điểm đón: ${state.pickupLabel}")
+                                state.showNotice("Điểm đón: ${state.driverPickupLabel}")
                             }
                         )
                         Box(
@@ -198,9 +231,9 @@ fun ToiDriverPickupScreen(
                         ToiPlaceRow(
                             icon = Icons.Rounded.Place,
                             title = "Điểm trả",
-                            subtitle = state.dropoffLabel,
+                            subtitle = state.driverDropoffLabel,
                             onClick = {
-                                state.showNotice("Điểm trả: ${state.dropoffLabel}")
+                                state.showNotice("Điểm trả: ${state.driverDropoffLabel}")
                             }
                         )
                     }
@@ -250,43 +283,171 @@ fun ToiDriverPickupScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = {
-                        if (arrived) {
-                            state.startDriverTrip()
-                        } else {
-                            state.arrivePickup()
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ToiBrand.Teal,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Icon(
-                        imageVector = if (arrived) Icons.Rounded.LocalTaxi else Icons.Rounded.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                if (state.isBackend) {
+                    val ready = state.backendTrip?.state == "READY_TO_START"
+                    val startEnabled = state.pinVerified && ready && !state.backendBusy
+                    Button(
+                        onClick = { state.startDriverTrip() },
+                        enabled = startEnabled,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ToiBrand.Teal,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocalTaxi,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (state.backendBusy) "Đang bắt đầu…" else "Bắt đầu chuyến",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     Text(
-                        text = if (arrived) "Bắt đầu chuyến" else "Đã đến điểm đón",
+                        text = when {
+                            state.pinVerifying -> "Đang xác thực PIN với backend…"
+                            !state.pinVerified -> "Xác thực PIN do khách cung cấp để mở khoá."
+                            !ready -> "Chờ backend chuyển chuyến sang READY_TO_START."
+                            else -> "PIN đã xác thực — sẵn sàng bắt đầu chuyến."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Muted,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                } else {
+                    Button(
+                        onClick = {
+                            if (arrived) {
+                                state.startDriverTrip()
+                            } else {
+                                state.arrivePickup()
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ToiBrand.Teal,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(
+                            imageVector = if (arrived) Icons.Rounded.LocalTaxi else Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (arrived) "Bắt đầu chuyến" else "Đã đến điểm đón",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        text = if (arrived) {
+                            "Xác nhận khách đã lên xe trước khi bắt đầu chuyến."
+                        } else {
+                            "Khi tới điểm hẹn, bấm “Đã đến điểm đón” để báo khách."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Muted,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackendPickupPinCard(
+    pin: String,
+    onPinChange: (String) -> Unit,
+    verified: Boolean,
+    verifying: Boolean,
+    error: String?,
+    onVerify: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.Key,
+                    contentDescription = null,
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = "Xác thực PIN điểm đón",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                if (verified) {
+                    Text(
+                        text = "Đã xác thực",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Online,
                         fontWeight = FontWeight.Bold
                     )
                 }
+            }
+            Text(
+                text = "Hỏi khách mã 6 chữ số trên màn hình của họ.",
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Muted,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = pin,
+                onValueChange = onPinChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("PIN 6 chữ số") },
+                singleLine = true,
+                enabled = !verified && !verifying,
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onVerify,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                enabled = isValidToiPickupPin(pin) && !verified && !verifying,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, ToiBrand.Teal.copy(alpha = 0.5f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = ToiBrand.Teal)
+            ) {
                 Text(
-                    text = if (arrived) {
-                        "Xác nhận khách đã lên xe trước khi bắt đầu chuyến."
-                    } else {
-                        "Khi tới điểm hẹn, bấm “Đã đến điểm đón” để báo khách."
+                    text = when {
+                        verifying -> "Đang xác thực…"
+                        verified -> "PIN đã xác thực"
+                        else -> "Xác thực PIN"
                     },
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            if (error != null && !verified) {
+                Text(
+                    text = error,
                     style = MaterialTheme.typography.labelSmall,
-                    color = ToiBrand.Muted,
-                    modifier = Modifier.padding(top = 8.dp)
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 6.dp)
                 )
             }
         }

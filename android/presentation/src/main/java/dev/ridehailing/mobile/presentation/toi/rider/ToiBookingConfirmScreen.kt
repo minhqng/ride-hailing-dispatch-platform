@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.LocalOffer
@@ -193,6 +194,13 @@ fun ToiBookingConfirmScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ToiBrand.Muted
                             )
+                            if (state.isBackend) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                ToiInfoChip(
+                                    icon = Icons.Rounded.Cloud,
+                                    text = "Backend · điểm đón demo"
+                                )
+                            }
                         }
                         Text(
                             text = "Sửa điểm đến",

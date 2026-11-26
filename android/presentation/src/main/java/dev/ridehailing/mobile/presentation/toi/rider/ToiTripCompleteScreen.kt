@@ -223,6 +223,13 @@ fun ToiTripCompleteScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                     }
 
+                    if (selectedTip > 0L) {
+                        ReceiptLine(
+                            label = "Tip cho tài xế",
+                            value = "+${formatVnd(selectedTip)}"
+                        )
+                    }
+
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "Tổng cộng",
@@ -232,7 +239,7 @@ fun ToiTripCompleteScreen(
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Text(
-                            text = state.fareLabel,
+                            text = formatVnd(state.fareAmount + selectedTip),
                             style = MaterialTheme.typography.titleLarge,
                             color = ToiBrand.Navy,
                             fontWeight = FontWeight.ExtraBold
@@ -360,7 +367,10 @@ fun ToiTripCompleteScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             Button(
-                onClick = { state.switchToRider() },
+                onClick = {
+                    state.submitTripFeedback(rating = rating, tip = selectedTip)
+                    state.switchToRider()
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
