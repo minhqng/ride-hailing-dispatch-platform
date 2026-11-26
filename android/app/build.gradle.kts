@@ -16,9 +16,16 @@ android {
         applicationId = "dev.ridehailing.mobile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1-foundation"
+        versionCode = 2
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Development-only identity demo password. Not a production credential;
+        // override with -PidentityDemoPassword=<local> or an untracked gradle property.
+        buildConfigField(
+            "String",
+            "IDENTITY_DEMO_PASSWORD",
+            "\"${project.findProperty("identityDemoPassword") ?: "ride-demo-local"}\""
+        )
     }
 
     buildTypes {
@@ -40,7 +47,7 @@ android {
     buildFeatures {
         compose = true
         aidl = false
-        buildConfig = false
+        buildConfig = true
         shaders = false
     }
 
