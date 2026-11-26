@@ -29,14 +29,18 @@ as PermanentFailure jobs. Operator redrive must reuse notification identity afte
 No active device at intake means no delivery job; canonical app refetch is the recovery mechanism.
 
 FCM payload contains ONLY eventType/resourceType/resourceId/notificationId. No business status, account,
-fare, driver assignment or PIN. The HTTP v1 adapter uses short-lived OAuth via an externally rotated
-Fcm:AccessTokenFile, read on every send. Use a secret mount; mint tokens with Firebase messaging scope
-using deployment's Google credentials. The Compose override mounts FCM_SECRET_DIRECTORY as a
-directory; rotate its access-token file atomically (a single-file bind mount would retain the old inode). Never put credentials in app config or this repository.
+fare, driver assignment or PIN. The HTTP v1 adapter gets OAuth through `IFcmAccessTokenProvider`.
+Preferred: `Fcm:ServiceAccountFile` (`FCM_SERVICE_ACCOUNT_FILE`) reads a Google service-account JSON
+from the secret mount, signs an RS256 assertion, exchanges it for a Firebase-messaging-scope access
+token, and caches it until 60 seconds before expiry; the file is re-read on every refresh. Fallback:
+the externally rotated `Fcm:AccessTokenFile` is read on every send. The Compose override mounts
+FCM_SECRET_DIRECTORY as a directory; rotate files atomically (a single-file bind mount would retain
+the old inode). Never put credentials in app config or this repository.
 UNREGISTERED deactivates only the exact token used; concurrent refresh remains active. Auth/rate/server
 errors retry; INVALID_ARGUMENT alone is not interpreted as proof the token is invalid.
-Credential-file I/O failures use the same bounded retry policy; caller cancellation still
-propagates. Invalid project configuration and credential permission failures remain errors.
+Missing/invalid credential files are retryable failures and never result in an unauthenticated send;
+the durable job keeps its bounded retry policy and caller cancellation still propagates. Invalid
+project configuration remains an error. Token and private-key values are never logged.
 
 A crash after FCM accepted but before the local delivered marker can resend a SIGNAL. This is
 at-least-once delivery, not exactly-once FCM. Android must dedup presentation if needed and refetch the

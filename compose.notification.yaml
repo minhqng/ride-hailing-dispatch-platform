@@ -1,4 +1,4 @@
-# Opt-in local W11 integration. OAuth file is supplied/rotated by deployment, never committed.
+# Opt-in local W11 integration. Credentials are supplied/rotated by deployment, never committed.
 services:
   notification:
     environment:
@@ -12,7 +12,12 @@ services:
       Messaging__Username: ${RABBITMQ_USER:-ride}
       Messaging__Password: ${RABBITMQ_PASSWORD:?set broker password}
       Fcm__ProjectId: ${FCM_PROJECT_ID:?set Firebase project}
-      Fcm__AccessTokenFile: /run/secrets/fcm/access-token
+      # Preferred: service-account JSON mounted read-only; the worker mints and
+      # refreshes its own OAuth token. Set FCM_SERVICE_ACCOUNT_FILE= (empty) to
+      # use the legacy access-token file instead.
+      Fcm__ServiceAccountFile: ${FCM_SERVICE_ACCOUNT_FILE-/run/secrets/fcm/service-account.json}
+      # Fallback only: externally rotated short-lived OAuth token, read per send.
+      Fcm__AccessTokenFile: ${FCM_ACCESS_TOKEN_FILE:-/run/secrets/fcm/access-token}
     volumes:
       - type: bind
         source: ${FCM_SECRET_DIRECTORY:?supply secret directory outside repository}
