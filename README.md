@@ -1,11 +1,17 @@
 # Ride-Hailing & Dispatch Platform
 
-> **Integrated W12-W16 delivery candidate.** The A/B/C/D streams are merged on
-> `main`. The Android, backend and evidence gates below were executed locally
-> and on an API 36 emulator. This is **not** a production or Core Gate claim:
-> live authenticated two-device acceptance, production Driver Offer/identity
-> wiring, the Android FCM client, full R8 runtime acceptance and manual TalkBack
-> remain open (see **Open gates** and `docs/INTEGRATION-2026-11-26.md`).
+> **v1.1.0 release candidate (`7b065e4`).** v1.1.0 adds six integration commits
+> and one regression fix above `v1.0.0` (`ba89548`): a Development-only identity
+> demo, server-authoritative current-offer/reject/expiry with the real Android
+> offer repository, an FCM device-token registrar, and R8/IME release fixes.
+> Android JVM, backend build, Identity, Offer policy and FCM registrar gates
+> pass locally; the landscape-IME release check and connected suites are
+> pending final confirmation. This is **not** a production or Core Gate claim:
+> live authenticated two-device acceptance, production identity credentials,
+> the Android FCM client, UI reject/expiry wiring, full R8 runtime acceptance
+> and manual TalkBack remain open (see **Open gates** and
+> `docs/INTEGRATION-2026-11-26-V1.1.0.md`). v1.1.0 supersedes `v1.0.0`; the tag
+> is created only after final confirmation.
 
 A two-sided Android ride-hailing application (one APK, Rider + Driver) built
 around a complete ride lifecycle that stays coherent when drivers move, requests
@@ -37,7 +43,15 @@ recovery IDs · no local authority        Payment(simulator) · Notification wor
 - Trip lifecycle with payment authorization, Pickup PIN challenge/verify/lockout,
   and an API Start guard that rejects unverified pickup with `412 PICKUP_VERIFICATION_REQUIRED`.
 - Progressive matching, reservation identity fencing and rescue/replacement
-  backend proofs; production Offer query/Reject/expiry remains an open B/D gate.
+  backend proofs; server-authoritative current-offer/Reject/expiry wire with the
+  Android `RealDriverOfferRepository` (production identity/credential and UI
+  reject/expiry wiring remain open).
+- Development-only identity demo: backend Identity login/session/logout and
+  Android dev auth/credential wiring, enabled only in debug (not production).
+- FCM device-token registrar against the Notification installation contract;
+  the Firebase client/config is still required.
+- Login landscape IME fix: the submit action is an IME-aware bottom bar and
+  remains reachable above the keyboard.
 - Driver Accept transport with a durable reservation-scoped ledger, session
   fencing, explicit same-operation retry, and server-authoritative retirement of
   stale old-session operations (`POST /driver/runtime-operations/query`).
@@ -52,11 +66,14 @@ recovery IDs · no local authority        Payment(simulator) · Notification wor
 
 | Gate | Result |
 | --- | --- |
-| Android JVM (`domain + data + presentation + app`) | **763/763 pass**, 0 failures |
-| Presentation connected (API 36, 1080×1920@420) | **197/197 pass** |
-| App connected (FGS fencing + real resize) | **6/6 pass** |
+| Android JVM (`domain + data + presentation + app`) | **783/783 pass**, 0 failures (app 28, data 240, domain 62, presentation 453) |
+| Presentation connected (API 36, 1080×1920@420) | **197/197 pass** on v1.0.0; v1.1.0 re-run pending final confirmation |
+| App connected (FGS fencing + real resize) | **6/6 pass** on v1.0.0; v1.1.0 re-run pending final confirmation |
 | Backend `RideHailing.Backend.slnx -c Release` | **Build succeeded, 0 errors** |
-| D R8 startup smoke (test-signed release APK) | **PASS** — COLD 1030 ms, PID alive, 0 FATAL |
+| Identity development demo | **10/10 tests** |
+| Offer policy / FCM registrar | **5/5 / 7/7 tests** |
+| R8 release startup (v1.1.0, test-signed) | **PASS** — COLD 1537 ms, PID alive, 0 FATAL |
+| Landscape IME (v1.1.0) | debug **PASS**; release confirmation pending |
 | D server-authoritative operation query | **7/7 pure unit tests**; adapter 25/25, interaction 10/10 |
 
 CI checks on pull requests are currently **billing-blocked** on GitHub Actions
@@ -91,27 +108,32 @@ config/local properties, never hardcoded IPs.
 - **Core Gate / M0 / M2 / M3 / production release**: a live authenticated
   two-device journey (Offer → Accept → Pickup PIN → Start → Complete) has not
   been executed.
-- **Production Driver Offer on Android**: release wiring still binds
-  `UnavailableDriverOfferRepository`; the B-owned offer query/reject/expiry wire
-  is not mapped to the Android production repository.
-- **Identity/credentials**: `NoOpRequestCredentialProvider` remains the default;
-  a full identity platform is a C non-goal/external dependency.
-- **Android FCM/deep-link client**: backend notification delivery exists; the
-  Android Firebase client/deep-link routing is not integrated.
-- **Full R8 runtime acceptance (issue #98)**: startup smoke PASS only;
-  Rider/Driver navigation, authenticated serialization/Retrofit/ViewModel,
-  DataStore/session, notification/deeplink and live Offer/Trip paths are not executed.
-- **Manual TalkBack** and **landscape IME** full acceptance.
+- **Production Driver Offer**: server-authoritative current-offer/Reject/expiry
+  wire and the Android `RealDriverOfferRepository` are implemented; production
+  identity/credentials and UI reject/expiry wiring remain.
+- **Production Identity/credentials**: the debug-only demo is not a production
+  issuer; production accounts, refresh, MFA and credential provisioning remain
+  external.
+- **Android FCM/deep-link client**: the device-token registrar exists; the
+  Firebase project/google-services configuration and deep-link routing remain.
+- **Full R8 runtime acceptance (issue #98)**: startup and the landscape-IME
+  submit path are fixed; authenticated navigation, serialization/Retrofit/
+  ViewModel, DataStore/session, notification/deeplink and live Offer/Trip paths
+  remain unproven.
+- **Manual TalkBack** full walkthrough; the landscape-IME release confirmation
+  is pending the final connected run.
 - **Docker/Testcontainers** backend integration suites (Docker absent on the
   verification workstation); B Matching 33/33 and D query 7/7 unit-level checks passed.
-- **W15 performance/Baseline Profile** and a final integrated release tag; the
-  integrated `v1.0.0` tag is created with this README.
+- **W15 performance/Baseline Profile** and the final `v1.1.0` tag; v1.0.0 is
+  superseded by this release candidate.
 
 ## Documentation and evidence
 
 - `docs/` — canonical contracts 00–05D (read in order; do not rewrite).
 - `docs/03-verification-demo.md` — verification and milestone gates.
-- `docs/INTEGRATION-2026-11-26.md` — integrated baseline, provenance notes and review boundary.
+- `docs/INTEGRATION-2026-11-26.md` - v1.0.0 integrated baseline, provenance notes and review boundary.
+- `docs/INTEGRATION-2026-11-26-V1.1.0.md` - v1.1.0 identity/offer/FCM/IME integration baseline.
+- `docs/RELEASE-NOTES-v1.1.0.md` - v1.1.0 release notes.
 - `evidence/member-a/`, `evidence/member-c/`, `evidence/member-d/` — proof artifacts
   and review checklists.
 - `evidence/member-d/phase2-regression-repair/review-findings.md` — D R-01–R-07 verdict.
