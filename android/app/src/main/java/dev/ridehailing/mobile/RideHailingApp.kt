@@ -2,6 +2,7 @@ package dev.ridehailing.mobile
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import com.google.firebase.messaging.FirebaseMessaging
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.di.AppContainer
 import dev.ridehailing.mobile.di.DefaultAppContainer
@@ -24,5 +25,10 @@ class RideHailingApp : Application() {
                 isDebug = isDebug
             )
         )
+        if (isDebug) {
+            // Local QA topic: lets a Firebase Console/FCM v1 smoke test reach
+            // the debug app without extracting a device token.
+            FirebaseMessaging.getInstance().subscribeToTopic("toi-demo")
+        }
     }
 }

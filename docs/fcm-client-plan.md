@@ -232,3 +232,25 @@ Firebase adapter, so `AppContainer` must not reference the debug-only fake.
 - The OAuth token lifecycle (mint/rotate) is deployment-owned; the backend has
   no refresh loop.
 
+
+## Implementation update (2026-11-27)
+
+Android FCM is now wired for the debug/demo build:
+
+- Firebase project `ride-hailing-5451b`, Android app
+  `dev.ridehailing.mobile`, `google-services.json` supplied locally (untracked).
+- `com.google.gms.google-services` 4.6.0 is applied only when
+  `android/app/google-services.json` exists; Firebase BOM 35.2.0 and
+  `firebase-messaging` are in the app graph.
+- `ToiFirebaseMessagingService` handles `onNewToken` and foreground notification
+  rendering; channel `toi_updates`; Android 13 runtime permission requested.
+- Debug builds subscribe to topic `toi-demo` for smoke tests without extracting
+  a token. Token values are never logged or persisted.
+- Verified FCM v1 `/messages:send` returns 200 and both the Xiaomi 2211133C and
+  Samsung SM-X110 post the notification record.
+- Backend FCM service-account JSON and a short-lived `access-token` exist only
+  outside the repository (`D:\trainfactory`). The Notification compose profile
+  is not started/validated yet.
+- Still pending: backend `FCM_PROJECT_ID`/secret mount, token registration
+  coordinator call on login, token unregister on logout, and a backend-origin
+  notification test. Production credentials/Firebase project are separate.
