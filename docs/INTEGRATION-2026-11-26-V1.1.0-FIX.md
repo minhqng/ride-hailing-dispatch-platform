@@ -6,13 +6,15 @@ This note records verification of the v1.1.0 release fix on
 `leader/integration-v1.1` at `7b065e40cfe121d87a4e8f47fbf836eb282f22ac`
 (tree `877ec44f3214afe4e828c3a3887e4244efe2d678`). The fix commit is titled
 `fix(android): keep release bridges and expose login submit above the IME`.
+The copy regression found at that head was fixed by `b78e34b`; the final green
+connected runs were taken at `e9a0d7a` and are recorded below.
 
 The work was verification and evidence only:
 
 - no application or test code was edited;
-- no commit was pushed, tagged or merged;
-- the only commit made by this work is the local evidence/docs commit on
-  `leader/integration-v1.1`.
+- at verification time no release push, tag or merge had been performed;
+- the evidence/docs commit is `114ac5d`; the release tag/push/merge was
+  performed afterwards and is recorded in `docs/RELEASE-NOTES-v1.1.0.md`.
 
 Artifact and device identity:
 
@@ -31,11 +33,12 @@ Artifact and device identity:
 | Release landscape-IME, run 1 | **PASS** - `Sign In` text `[904,268][1017,311]`, button `[63,226][1857,352]`, IME top 394, field `r8probe` |
 | Release landscape-IME, run 2 | **PASS** - identical bounds and IME top |
 | Release startup, 3 cold runs | **PASS** - 591 / 531 / 604 ms, COLD, PID alive, 0 FATAL / 0 ANR / 0 `ClassCastException` |
-| `:app:connectedDebugAndroidTest` | **PASS** - 6/6, receipt `20261126T082912Z-03789619` |
-| `:presentation:connectedDebugAndroidTest` | **196/197**, receipt `20261126T082025Z-c8b01901` |
+| `:app:connectedDebugAndroidTest` | **PASS** - 6/6, receipt `20261126T121330Z-99170fd4` (final, head `e9a0d7a`) |
+| `:presentation:connectedDebugAndroidTest` | **PASS** - 197/197, receipt `20261126T120823Z-4c1b92b2` (final, head `e9a0d7a`; historical 196/197 at `7b065e4` below) |
 
-Both connected receipts were produced from head `7b065e4`, tree `877ec44`, with
-`dirty: false`.
+The final connected receipts were produced from head `e9a0d7a`, tree `cf2de82`,
+with `dirty: false`. The earlier `7b065e4` receipts remain under `connected/`
+as history.
 
 ### Landscape-IME detail
 
@@ -52,22 +55,22 @@ rotation 1 from the earlier repro, so changing `settings put system
 user_rotation` alone did not rotate. Verification used
 `wm user-rotation lock 0` / `lock 1`.
 
-### Connected-test regression at HEAD
+### Final connected state
 
-The single presentation failure is:
+The single presentation failure at `7b065e4` was a copy regression in
+`dev.ridehailing.mobile.presentation.auth.LoginScreenTest#loginScreen_loadingState_showsProgressIndicator`:
+`LoginScreen.kt` rendered `"Verifying session."` (U+002E full stop) while the
+test asserted `"Verifying session…"` (U+2026 ellipsis), so Compose found no
+matching node. Commit `b78e34b` restored the ellipsis, and the final runs at
+head `e9a0d7a` with a clean tree passed:
 
-`dev.ridehailing.mobile.presentation.auth.LoginScreenTest#loginScreen_loadingState_showsProgressIndicator`
+- `:presentation:connectedDebugAndroidTest` - **197/197**, receipt
+  `20261126T120823Z-4c1b92b2`;
+- `:app:connectedDebugAndroidTest` - **6/6**, receipt
+  `20261126T121330Z-99170fd4`.
 
-- `LoginScreen.kt` now renders `"Verifying session."` (U+002E full stop).
-- `LoginScreenTest.kt` still asserts `"Verifying session…"` (U+2026 ellipsis).
-- Compose therefore finds no matching node.
-
-The `7b065e4` diff changed the loading copy but not the assertion. This is
-deterministic and isolated; the other 196 presentation tests and all 6 app tests
-pass. `docs/INTEGRATION-2026-11-26.md` recorded presentation 197/197 at the
-prior integrated baseline `bd01832`, so the failure is introduced by this fix
-commit rather than pre-existing. It does not affect release startup or the
-landscape fix, but it blocks a claim that the connected board is fully green.
+Receipt summaries and JUnit XMLs for both suites are in
+`evidence/integration-2026-11-26/r8-runtime/fix-v1.1.0/connected/final/`.
 
 ## Evidence
 
@@ -77,8 +80,11 @@ landscape fix, but it blocks a claim that the connected board is fully green.
   with screenshots, uiautomator XML, insets excerpts and parsed assertions.
 - `evidence/integration-2026-11-26/r8-runtime/fix-v1.1.0/startup/` - three
   `am start -W` outputs, PID captures and FATAL/ANR checks.
-- `evidence/integration-2026-11-26/r8-runtime/fix-v1.1.0/connected/` - receipt
-  summaries, result XMLs, the failure case, grants and reproduction commands.
+- `evidence/integration-2026-11-26/r8-runtime/fix-v1.1.0/connected/` - historical
+  `7b065e4` receipt summaries, result XMLs, the failure case, grants and
+  reproduction commands.
+- `evidence/integration-2026-11-26/r8-runtime/fix-v1.1.0/connected/final/` -
+  final `e9a0d7a` 197/197 and 6/6 receipt summaries and JUnit result XMLs.
 
 ## Boundary
 
@@ -88,7 +94,3 @@ connected runner afterwards. The signed release identity is recorded from the
 installed `base.apk` before uninstall. `ACCESS_BACKGROUND_LOCATION` is not
 declared by the merged debug manifest; the grant attempt has no effect and no
 test required it.
-
-Recommended follow-up (not applied here): align the loading copy and the test
-assertion in a separate code change, then re-run the presentation connected
-suite.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Scoped teardown for the LOCAL W10 integration overlay.
+# Scoped teardown for the LOCAL W10 integration/demo overlay.
 #
 # This script never runs a global prune and never targets the normal local
 # project. It verifies the exact Compose project labels and resource names
@@ -39,7 +39,7 @@ if [ -n "${COMPOSE_PROJECT_NAME:-}" ] && [ "${COMPOSE_PROJECT_NAME}" != "${INTEG
 fi
 COMPOSE=(docker compose -p "${INTEGRATION_PROJECT_NAME}")
 if [ -n "${COMPOSE_ENV_FILE:-}" ]; then COMPOSE+=(--env-file "${COMPOSE_ENV_FILE}"); fi
-COMPOSE+=(-f compose.yaml -f compose.integration.yaml)
+COMPOSE+=(-f compose.yaml -f compose.integration.yaml -f compose.demo.yaml)
 
 configured_project="$("${COMPOSE[@]}" config --format json |
   python3 -c 'import json,sys; print(json.load(sys.stdin).get("name", ""))')"
@@ -54,7 +54,7 @@ normal_volumes_before="$(docker volume ls -q --filter "label=com.docker.compose.
 integration_containers="$(docker ps -aq --filter "label=com.docker.compose.project=${INTEGRATION_PROJECT_NAME}")"
 integration_volumes="$(docker volume ls -q --filter "label=com.docker.compose.project=${INTEGRATION_PROJECT_NAME}")"
 
-expected_services="postgres redis rabbitmq trip payment driver gateway"
+expected_services="postgres redis rabbitmq trip payment driver gateway identity matching"
 for container in ${integration_containers}; do
   service="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "${container}")"
   printf '%s\n' ${expected_services} | grep -qx "${service}" ||

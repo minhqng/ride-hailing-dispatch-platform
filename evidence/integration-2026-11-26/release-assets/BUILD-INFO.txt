@@ -1,0 +1,31 @@
+Ride Hailing v1.1.0 - APK BUILD INFO (TEST ONLY)
+================================================
+
+Source:       HEAD 114ac5d859bf4589a227e49ac7d7287e6a11b879
+              branch leader/integration-v1.1
+Version:      versionName 1.1.0, versionCode 2
+Package:      dev.ridehailing.mobile
+Built with:   Gradle wrapper, JDK 17 (Android Studio JBR), Android SDK build-tools 37.0.0
+              :app:assembleDebug   BUILD SUCCESSFUL in 29s (wall 30.3s), ended 2026-11-26T21:08:13+07:00
+              :app:assembleRelease BUILD SUCCESSFUL in 2m 4s (wall 124.4s), ended 2026-11-26T21:10:21+07:00
+Staged:       2026-11-26T21:11:02+07:00
+
+Artifacts (bytes):
+  app-debug.apk                  55,979,783
+  app-release-test-signed.apk    41,811,128
+  app-release-mapping.txt        51,725,813
+
+Signing certificate (DISPOSABLE TEST KEY - NOT FOR PRODUCTION):
+  DN:        CN=Ride Hailing v1.1.0 Test, OU=Test Only, O=Local, C=VN
+  SHA-256:   4eb946f3ace9e35e4cb895069f403e2b3fdf7941fd109834bf025e683f0fc2d6
+  Key:       RSA 2048, validity 3650 days
+  Schemes:   APK Signature Scheme v2 + v3 (v1 false), zipalign 4-byte verified
+  Keystore:  C:\Users\leanh\AppData\Local\Temp\opencode\release-v110-signing\test-release.keystore
+             (kept outside the repo; password ride-test-v110)
+
+WARNING: The release APK is signed with a self-signed, throwaway test key.
+It is intended only for local/manual QA installation. Do not upload to
+Google Play or distribute as a production build.
+
+Demo login password: ride-demo-local (debug/development-only default;
+override with -PidentityDemoPassword; never a production credential).
