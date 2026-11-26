@@ -1,0 +1,8 @@
+# Release startup: three cold "am start -W" runs
+# Package dev.ridehailing.mobile 1.1.0 (versionCode 2); portrait, wm user-rotation lock 0.
+
+run 1: Status: ok | LaunchState: COLD | TotalTime: 591 | WaitTime: 598 | run 1 pid=20654
+run 2: Status: ok | LaunchState: COLD | TotalTime: 531 | WaitTime: 532 | run 2 pid=20699
+run 3: Status: ok | LaunchState: COLD | TotalTime: 604 | WaitTime: 609 | run 3 pid=20743
+
+All three runs: Status ok, LaunchState COLD, PID alive after 3 s, 0 FATAL/ANR.

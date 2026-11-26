@@ -1,0 +1,30 @@
+# Artifact and device identity
+
+Captured: 2026-11-26T15:33:30.4353530+07:00
+Branch: leader/integration-v1.1
+HEAD: 7b065e40cfe121d87a4e8f47fbf836eb282f22ac
+Tree: 877ec44f3214afe4e828c3a3887e4244efe2d678
+Receipt source dirty flags: false (clean worktree at run time; this evidence directory was written afterwards)
+
+## Release APK
+Unsigned artifact: android/app/build/outputs/apk/release/app-release-unsigned.apk
+sha256: 989fdf7e71c277039ab14533e47bafa4bc7c99968495e1c5bb44751428a11ddb
+Installed base.apk: /data/app/~~oZ45o5nT8Cc57ljl3Ob8aQ==/dev.ridehailing.mobile-cKI4e-z5C-ru_R3kpeOwSg==/base.apk
+sha256: 0947d63370bea5161f3c4656500abb6ace878e7feb05f3fbfbda0a4df04e5d55
+package: dev.ridehailing.mobile versionName=1.1.0 versionCode=2
+
+## Debug APK (connected tests)
+Installed for the suites (assembled 15:26): sha256 b72b6618a4963f7afe1fbb57f3a3f2775fdc03283fac3537017c321f092de075
+Current artifact after receipt reruns rebuilt it at 15:30 (55,963,351 bytes): sha256 2eefbf983b9deb7434172d7c74d002d96850bb8058b72472fd59a40bc8c6dcf0
+Debug APK rebuilds are not byte-identical; the release identity above is authoritative for 1.1.0.
+
+## Device
+serial: emulator-5554
+ro.build.fingerprint: google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys
+ro.product.model: sdk_gphone64_x86_64
+ro.build.version.release: 16
+ro.build.version.sdk: 36
+ro.product.cpu.abi: x86_64
+display: 1080x1920 @ 420 dpi
+renderer: skiagl
+navigation mode: 2 (gesture)

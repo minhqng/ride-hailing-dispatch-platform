@@ -1,0 +1,56 @@
+# Reproduction commands
+
+ADB=C:\Users\leanh\Android\Sdk\platform-tools\adb.exe
+REPO=C:\Users\leanh\AppData\Local\Temp\opencode\leader-integration
+
+## Landscape-IME (per run; repeat for run 2)
+%ADB% -s emulator-5554 shell am force-stop dev.ridehailing.mobile
+%ADB% -s emulator-5554 shell wm user-rotation lock 0
+Start-Sleep 2
+%ADB% -s emulator-5554 shell am start -W -n dev.ridehailing.mobile/.MainActivity
+Start-Sleep 5
+%ADB% -s emulator-5554 shell wm user-rotation lock 1
+Start-Sleep 3
+%ADB% -s emulator-5554 shell uiautomator dump /sdcard/pre-tap.xml
+%ADB% -s emulator-5554 shell input tap 1028 532
+Start-Sleep 1
+%ADB% -s emulator-5554 shell input text r8probe
+Start-Sleep 3
+%ADB% -s emulator-5554 shell uiautomator dump /sdcard/after-ime.xml
+%ADB% -s emulator-5554 exec-out screencap -p > after-ime.png
+%ADB% -s emulator-5554 shell dumpsys window > dumpsys-window.txt
+%ADB% -s emulator-5554 shell dumpsys window displays > dumpsys-window-displays.txt
+
+Note: the window manager was locked to user rotation 1 by the earlier bug repro.
+`wm user-rotation lock 0|1` is authoritative here and was used instead of
+`settings put system user_rotation`, which had no effect while the WM lock was set.
+
+## Startup (3x)
+%ADB% -s emulator-5554 shell am force-stop dev.ridehailing.mobile
+%ADB% -s emulator-5554 logcat -c
+%ADB% -s emulator-5554 shell am start -W -n dev.ridehailing.mobile/.MainActivity
+Start-Sleep 3
+%ADB% -s emulator-5554 shell pidof dev.ridehailing.mobile
+%ADB% -s emulator-5554 logcat -d > logcat.txt
+
+## Connected tests
+%ADB% -s emulator-5554 uninstall dev.ridehailing.mobile
+set ANDROID_HOME=C:\Users\leanh\Android\Sdk
+set ANDROID_SDK_ROOT=C:\Users\leanh\Android\Sdk
+cd /d %REPO%\android
+gradlew.bat :app:assembleDebug --console=plain
+%ADB% -s emulator-5554 install -r app\build\outputs\apk\debug\app-debug.apk
+%ADB% -s emulator-5554 shell pm grant dev.ridehailing.mobile android.permission.ACCESS_COARSE_LOCATION
+%ADB% -s emulator-5554 shell pm grant dev.ridehailing.mobile android.permission.ACCESS_FINE_LOCATION
+%ADB% -s emulator-5554 shell pm grant dev.ridehailing.mobile android.permission.POST_NOTIFICATIONS
+%ADB% -s emulator-5554 shell pm grant dev.ridehailing.mobile android.permission.ACCESS_BACKGROUND_LOCATION
+cd /d %REPO%
+python android\scripts\run-gradle-with-receipt.py --task :presentation:connectedDebugAndroidTest --adb C:\Users\leanh\Android\Sdk\platform-tools\adb.exe --serial emulator-5554
+python android\scripts\run-gradle-with-receipt.py --task :app:connectedDebugAndroidTest --adb C:\Users\leanh\Android\Sdk\platform-tools\adb.exe --serial emulator-5554
+
+Notes:
+- ACCESS_BACKGROUND_LOCATION is not declared by the merged debug manifest; the
+  grant command has no effect. No connected test required it.
+- The brief named scripts/run-gradle-with-receipt.py; on this branch the wrapper
+  lives at android/scripts/run-gradle-with-receipt.py (ANDROID=android,
+  REPO=repo root). The same command was run with the path corrected.

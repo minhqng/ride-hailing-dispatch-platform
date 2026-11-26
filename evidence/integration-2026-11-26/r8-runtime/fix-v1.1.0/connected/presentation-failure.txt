@@ -1,0 +1,30 @@
+# Presentation connected failure detail
+
+Receipt: 20261126T082025Z-c8b01901
+Test: dev.ridehailing.mobile.presentation.auth.LoginScreenTest#loginScreen_loadingState_showsProgressIndicator
+
+<testcase name="loginScreen_loadingState_showsProgressIndicator" classname="dev.ridehailing.mobile.presentation.auth.LoginScreenTest" time="1.539">
+      <failure>java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'Verifying session…' (ignoreCase: false))
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:178)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists(SemanticsNodeInteraction.kt:125)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists$default(SemanticsNodeInteraction.kt:124)
+	at dev.ridehailing.mobile.presentation.auth.LoginScreenTest.loginScreen_loadingState_showsProgressIndicator(LoginScreenTest.kt:74)
+</failure>
+    </testcase>
+
+# Static cause
+
+Production string (LoginScreen.kt): message = "Verifying session.",
+Test assertion (LoginScreenTest.kt): composeTestRule.onNodeWithText("Verifying session…").assertExists()
+Production terminator: U+002E FULL STOP
+Test terminator: U+2026 HORIZONTAL ELLIPSIS
+
+The 7b065e4 fix changed the loading copy from U+2026 to U+002E without updating the test assertion.
+This is the only presentation failure: 196 of 197 passed.
+
+Prior integrated baseline docs/INTEGRATION-2026-11-26.md records 197/197 presentation
+at bd01832, so this is a regression introduced by the v1.1.0 fix commit, not a pre-existing failure.
+No app/test code was edited by this verification.
