@@ -198,6 +198,7 @@ app.MapGet("/health/ready", () => messagingEnabled && !app.Services.GetRequiredS
 app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundation" }));
 
 app.MapTripEndpoints();
+app.MapRideQuoteEndpoints();
 app.MapDriverTripEndpoints();
 app.MapPickupChallengeEndpoints();
 app.MapDriverRideEndpoints();

@@ -1,0 +1,195 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Xunit;
+
+namespace Trip.Tests.Integration;
+
+// HTTP proofs for POST /quotes on the REAL Trip Program entrypoint. These
+// tests use the test-auth WAF host only: no PostgreSQL, no containers. The
+// quote path must work without a Trip database because it is read-only and
+// never creates a Trip row.
+public sealed class RideQuoteApiTests : IClassFixture<TripApiFactory>
+{
+    private readonly TripApiFactory _factory;
+
+    public RideQuoteApiTests(TripApiFactory factory)
+    {
+        _factory = factory;
+    }
+
+    private static string Rider() => "rider-quote-" + Guid.NewGuid().ToString("N");
+
+    private HttpClient RiderClient(string? role = "Rider")
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Sub", Rider());
+        if (role is not null)
+        {
+            client.DefaultRequestHeaders.Add("X-Test-Role", role);
+        }
+
+        return client;
+    }
+
+    private static HttpRequestMessage Quote(
+        double pickupLat, double pickupLon, double dropoffLat, double dropoffLon) =>
+        new(HttpMethod.Post, "/quotes")
+        {
+            Content = JsonContent.Create(new
+            {
+                pickup = new { latitude = pickupLat, longitude = pickupLon },
+                dropoff = new { latitude = dropoffLat, longitude = dropoffLon },
+            }),
+        };
+
+    private static async Task<JsonElement> BodyAsync(HttpResponseMessage response)
+    {
+        var text = await response.Content.ReadAsStringAsync();
+        return JsonDocument.Parse(text).RootElement;
+    }
+
+    private static string Str(JsonElement el, string name) =>
+        el.TryGetProperty(name, out var v) ? v.GetString() ?? string.Empty : string.Empty;
+
+    [Fact]
+    public async Task ValidQuote_ReturnsOkContract_WithSharedFareVersion()
+    {
+        using var client = RiderClient();
+        using var response = await client.SendAsync(
+            Quote(10.772, 106.698, 10.818, 106.652));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await BodyAsync(response);
+
+        Assert.True(Guid.TryParse(Str(body, "quoteId"), out _));
+        Assert.Equal("quote-v1", Str(body, "quoteVersion"));
+
+        Assert.True(body.TryGetProperty("fare", out var fare));
+        Assert.Equal(101000, fare.GetProperty("amountMinor").GetInt64());
+        Assert.Equal("VND", fare.GetProperty("currency").GetString());
+        Assert.Equal("p0-v1", fare.GetProperty("priceVersion").GetString());
+
+        Assert.True(body.GetProperty("distanceKm").GetDouble() > 7.0);
+        Assert.True(body.GetProperty("etaMinutes").GetInt32() >= 1);
+
+        var frozenAt = fare.GetProperty("frozenAt").GetDateTime();
+        var expiresAt = body.GetProperty("expiresAt").GetDateTime();
+        Assert.Equal(TimeSpan.FromMinutes(5), expiresAt - frozenAt);
+    }
+
+    [Fact]
+    public async Task Quote_IsDeterministic_ForSamePoints()
+    {
+        using var client = RiderClient();
+        using var first = await client.SendAsync(
+            Quote(10.772, 106.698, 10.818, 106.652));
+        using var second = await client.SendAsync(
+            Quote(10.772, 106.698, 10.818, 106.652));
+
+        var a = await BodyAsync(first);
+        var b = await BodyAsync(second);
+
+        Assert.Equal(
+            a.GetProperty("fare").GetProperty("amountMinor").GetInt64(),
+            b.GetProperty("fare").GetProperty("amountMinor").GetInt64());
+        Assert.Equal(
+            a.GetProperty("fare").GetProperty("priceVersion").GetString(),
+            b.GetProperty("fare").GetProperty("priceVersion").GetString());
+        Assert.Equal(
+            a.GetProperty("distanceKm").GetDouble(),
+            b.GetProperty("distanceKm").GetDouble());
+        Assert.Equal(
+            a.GetProperty("etaMinutes").GetInt32(),
+            b.GetProperty("etaMinutes").GetInt32());
+    }
+
+    [Theory]
+    [InlineData(91.0, 0.0, 10.0, 0.0)]
+    [InlineData(10.0, 181.0, 10.0, 0.0)]
+    [InlineData(10.0, 0.0, -91.0, 0.0)]
+    public async Task InvalidCoordinates_Returns400Envelope(
+        double pickupLat, double pickupLon, double dropoffLat, double dropoffLon)
+    {
+        using var client = RiderClient();
+        using var response = await client.SendAsync(
+            Quote(pickupLat, pickupLon, dropoffLat, dropoffLon));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Equal("VALIDATION_FAILED", Str(body, "code"));
+        Assert.Equal("DO_NOT_RETRY", Str(body, "retryDirective"));
+    }
+
+    [Fact]
+    public async Task MissingDropoff_Returns400Envelope()
+    {
+        using var client = RiderClient();
+        using var response = await client.PostAsJsonAsync("/quotes", new
+        {
+            pickup = new { latitude = 10.772, longitude = 106.698 },
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("VALIDATION_FAILED", Str(await BodyAsync(response), "code"));
+    }
+
+    [Fact]
+    public async Task MissingCoordinateField_Returns400Envelope()
+    {
+        using var client = RiderClient();
+        using var response = await client.PostAsJsonAsync("/quotes", new
+        {
+            pickup = new { longitude = 106.698 },
+            dropoff = new { latitude = 10.818, longitude = 106.652 },
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Equal("VALIDATION_FAILED", Str(body, "code"));
+        Assert.Equal("DO_NOT_RETRY", Str(body, "retryDirective"));
+    }
+
+    [Theory]
+    [InlineData("{\"pickup\":{\"latitude\":NaN,\"longitude\":106.698},\"dropoff\":{\"latitude\":10.818,\"longitude\":106.652}}")]
+    [InlineData("{\"pickup\":{\"latitude\":1e400,\"longitude\":106.698},\"dropoff\":{\"latitude\":10.818,\"longitude\":106.652}}")]
+    [InlineData("{\"pickup\":{\"latitude\":10.772,\"longitude\":106.698},")]
+    public async Task MalformedOrNonFiniteJson_Returns400Envelope(string json)
+    {
+        using var client = RiderClient();
+        using var response = await client.PostAsync("/quotes",
+            new StringContent(json, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Equal("VALIDATION_FAILED", Str(body, "code"));
+        Assert.Equal("DO_NOT_RETRY", Str(body, "retryDirective"));
+    }
+
+    [Fact]
+    public async Task Unauthenticated_Returns401Envelope()
+    {
+        using var client = _factory.CreateClient();
+        using var response = await client.SendAsync(
+            Quote(10.772, 106.698, 10.818, 106.652));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Equal("UNAUTHENTICATED", Str(body, "code"));
+        Assert.Equal("REAUTH_OR_USER_ACTION", Str(body, "retryDirective"));
+    }
+
+    [Fact]
+    public async Task WrongRole_Returns403Envelope()
+    {
+        using var client = RiderClient(role: "Driver");
+        using var response = await client.SendAsync(
+            Quote(10.772, 106.698, 10.818, 106.652));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Equal("FORBIDDEN", Str(body, "code"));
+        Assert.Equal("REAUTH_OR_USER_ACTION", Str(body, "retryDirective"));
+    }
+}
