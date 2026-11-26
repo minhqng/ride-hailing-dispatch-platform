@@ -31,5 +31,10 @@ data class TripSnapshot(
     val pickupChallengeId: String? = null,
     val pickupVerificationState: String? = null,
     val pickupPinExpiresAt: String? = null,
-    val paymentReceiptState: PaymentReceiptState = PaymentReceiptState.Unavailable
+    val paymentReceiptState: PaymentReceiptState = PaymentReceiptState.Unavailable,
+    /** Server-persisted commercial contract; null on pre-parity payloads. */
+    val serviceTier: String? = null,
+    val paymentMethod: String? = null,
+    val arrivedAt: String? = null,
+    val completedAt: String? = null
 )

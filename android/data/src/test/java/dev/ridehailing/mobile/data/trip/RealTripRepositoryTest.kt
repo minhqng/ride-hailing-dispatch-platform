@@ -26,7 +26,7 @@ class RealTripRepositoryTest {
         server.start()
         val config = TransportConfig(gatewayBaseUrl = server.url("/").toString(), isDebug = true)
         val retrofit = HttpClientFactory.createRetrofit(config, HttpClientFactory.createOkHttpClient(config))
-        repository = RealTripRepository(retrofit.create(TripApiService::class.java)) { true }
+        repository = RealTripRepository(retrofit.create(TripApiService::class.java), isDriverSession = { true })
     }
     @After fun tearDown() { server.shutdown() }
 

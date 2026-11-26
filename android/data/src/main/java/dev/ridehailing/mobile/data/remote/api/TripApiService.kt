@@ -2,6 +2,10 @@ package dev.ridehailing.mobile.data.remote.api
 
 import dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto
 import dev.ridehailing.mobile.data.remote.dto.PickupChallengeDto
+import dev.ridehailing.mobile.data.remote.dto.RateRideRequestDto
+import dev.ridehailing.mobile.data.remote.dto.RideHistoryPageDto
+import dev.ridehailing.mobile.data.remote.dto.RideRatingDto
+import dev.ridehailing.mobile.data.remote.dto.RideReceiptDto
 import dev.ridehailing.mobile.data.remote.dto.TripSnapshotDto
 import retrofit2.Response
 import retrofit2.http.Body
@@ -9,6 +13,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * Retrofit service boundary for Trip endpoints matching Member A's published contract (A-W04 CreateRideEndpoints.cs).
@@ -42,6 +47,9 @@ interface TripApiService {
 
     @POST("driver/rides/{tripId}/complete")
     suspend fun completeDriverTrip(@Path("tripId") tripId: String, @Body body: DriverTripCommandDto): Response<TripSnapshotDto>
+
+    @POST("driver/rides/{tripId}/arrived")
+    suspend fun arrivedDriverTrip(@Path("tripId") tripId: String, @Body body: DriverTripCommandDto): Response<TripSnapshotDto>
     @POST("rides/{tripId}/cancel")
     suspend fun cancelTrip(@Path("tripId") tripId: String,
         @Body body: CancelTripRequestDto): Response<TripSnapshotDto>
@@ -67,4 +75,22 @@ interface TripApiService {
         @Path("tripId") tripId: String,
         @Body body: UnableToPickupRequestDto
     ): Response<TripSnapshotDto>
+
+    /** Rider product parity: keyset history, newest first. */
+    @GET("rides")
+    suspend fun getRideHistory(
+        @Query("limit") limit: Int,
+        @Query("cursor") cursor: String?
+    ): Response<RideHistoryPageDto>
+
+    /** Rider product parity: terminal-Trip receipt. */
+    @GET("rides/{tripId}/receipt")
+    suspend fun getRideReceipt(@Path("tripId") tripId: String): Response<RideReceiptDto>
+
+    /** Rider product parity: one rating per COMPLETED owned Trip. */
+    @POST("rides/{tripId}/rating")
+    suspend fun rateRide(
+        @Path("tripId") tripId: String,
+        @Body body: RateRideRequestDto
+    ): Response<RideRatingDto>
 }

@@ -14,6 +14,7 @@ import dev.ridehailing.mobile.data.remote.api.TripApiService
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
 import dev.ridehailing.mobile.data.trip.FixtureTripRepository
 import dev.ridehailing.mobile.data.trip.RealTripRepository
+import dev.ridehailing.mobile.data.trip.TripEventClient
 import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
 import dev.ridehailing.mobile.data.driver.RealDriverRepository
 import dev.ridehailing.mobile.data.driver.UnavailableDriverRepository
@@ -103,11 +104,11 @@ object DataModule {
             val okHttpClient = HttpClientFactory.createOkHttpClient(config, credentialProvider = credentials)
             val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
             val tripApi = retrofit.create(TripApiService::class.java)
-            RealTripRepository(tripApi) {
+            RealTripRepository(tripApi, {
                 val state = sessionProvider?.getSessionState()
                 state is dev.ridehailing.mobile.domain.auth.SessionState.Authenticated &&
                     state.role == dev.ridehailing.mobile.domain.auth.UserRole.DRIVER
-            }
+            }, TripEventClient(okHttpClient, config.gatewayBaseUrl))
         }
     }
 

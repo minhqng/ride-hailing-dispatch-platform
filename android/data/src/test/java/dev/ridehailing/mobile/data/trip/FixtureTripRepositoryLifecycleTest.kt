@@ -163,12 +163,16 @@ class FixtureTripRepositoryLifecycleTest {
                 retrofit2.Response.error(503, okhttp3.ResponseBody.create(null, "{\"code\":\"UNKNOWN_OUTCOME\",\"message\":\"Refetch Trip\",\"retryDirective\":\"RECONCILE_EXISTING\"}"))
             override suspend fun startDriverTrip(tripId: String, body: dev.ridehailing.mobile.data.remote.api.DriverTripCommandDto) = getDriverTripById(tripId)
             override suspend fun completeDriverTrip(tripId: String, body: dev.ridehailing.mobile.data.remote.api.DriverTripCommandDto) = getDriverTripById(tripId)
+            override suspend fun arrivedDriverTrip(tripId: String, body: dev.ridehailing.mobile.data.remote.api.DriverTripCommandDto) = getDriverTripById(tripId)
             override suspend fun cancelTrip(tripId: String, body: dev.ridehailing.mobile.data.remote.api.CancelTripRequestDto) = throw NotImplementedError()
             override suspend fun getActiveTrip() = throw NotImplementedError()
             override suspend fun getTripById(tripId: String) = throw NotImplementedError()
             override suspend fun getPickupChallenge(tripId: String) = throw NotImplementedError()
             override suspend fun createRide(idempotencyKey: String, body: dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto) = throw NotImplementedError()
             override suspend fun reportUnableToPickup(tripId: String, body: dev.ridehailing.mobile.data.remote.api.UnableToPickupRequestDto) = throw NotImplementedError()
+            override suspend fun getRideHistory(limit: Int, cursor: String?) = throw NotImplementedError()
+            override suspend fun getRideReceipt(tripId: String) = throw NotImplementedError()
+            override suspend fun rateRide(tripId: String, body: dev.ridehailing.mobile.data.remote.dto.RateRideRequestDto) = throw NotImplementedError()
         }
         val realRepo = RealTripRepository(mockService)
 

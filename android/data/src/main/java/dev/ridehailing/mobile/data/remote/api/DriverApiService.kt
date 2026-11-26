@@ -13,8 +13,11 @@ import retrofit2.http.Path
 import dev.ridehailing.mobile.data.remote.dto.SessionGrantDto
 import dev.ridehailing.mobile.data.remote.dto.SessionRecoveryRequestDto
 import dev.ridehailing.mobile.data.remote.dto.CurrentDriverOfferResponseDto
+import dev.ridehailing.mobile.data.remote.dto.DriverDailyEarningsDto
+import dev.ridehailing.mobile.data.remote.dto.DriverEarningsSummaryDto
 import dev.ridehailing.mobile.data.remote.dto.DriverOfferRejectRequestDto
 import dev.ridehailing.mobile.data.remote.dto.DriverOfferRejectResponseDto
+import retrofit2.http.Query
 
 /**
  * Retrofit service boundary for Driver endpoints matching the backend W05 contract
@@ -65,4 +68,11 @@ interface DriverApiService {
 
     @POST("driver/location")
     suspend fun uploadLocation(@Body body: LocationUploadRequestDto): Response<LocationUploadResponseDto>
+
+    /** Trip-owned gross earnings projection (Driver policy). */
+    @GET("driver/earnings/summary")
+    suspend fun getEarningsSummary(@Query("days") days: Int): Response<DriverEarningsSummaryDto>
+
+    @GET("driver/earnings/daily")
+    suspend fun getDailyEarnings(@Query("days") days: Int): Response<DriverDailyEarningsDto>
 }

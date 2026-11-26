@@ -7,7 +7,11 @@ import dev.ridehailing.mobile.data.remote.dto.SessionRecoveryRequestDto
 import dev.ridehailing.mobile.data.remote.dto.SessionGrantDto
 import dev.ridehailing.mobile.data.remote.mapper.DriverStateMapper
 import dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapper
+import dev.ridehailing.mobile.data.remote.mapper.RideProductMapper
 import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
+import dev.ridehailing.mobile.domain.driver.DriverDailyEarnings
+import dev.ridehailing.mobile.domain.driver.DriverEarningsRepository
+import dev.ridehailing.mobile.domain.driver.DriverEarningsSummary
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
@@ -40,7 +44,7 @@ class RealDriverRepository(
     private val messageIdFactory: () -> String = { UUID.randomUUID().toString() },
     private val clock: () -> Instant = Instant::now,
     private val fixTimeoutMs: Long = 10_000L
-) : DriverRepository {
+) : DriverRepository, DriverEarningsRepository {
 
     // Fixture and legacy callers without the production session store retain
     // their existing in-process monotonic behavior. Production never relies
@@ -407,5 +411,53 @@ class RealDriverRepository(
             isMutating = isMutating
         )
         return AppErrorException(appError)
+    }
+
+    override suspend fun getEarningsSummary(days: Int): Result<DriverEarningsSummary> {
+        return try {
+            val response = driverApiService.getEarningsSummary(days.coerceIn(1, 365))
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(RideProductMapper.toDomain(body))
+            } else if (!response.isSuccessful && response.code() == 404) {
+                Result.failure(UnsupportedOperationException("Driver earnings are not available on this backend."))
+            } else {
+                Result.failure(mappedError(
+                    if (response.isSuccessful) 503 else response.code(),
+                    response.errorBody()?.string(),
+                    isMutating = false
+                ))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getDailyEarnings(days: Int): Result<DriverDailyEarnings> {
+        return try {
+            val response = driverApiService.getDailyEarnings(days.coerceIn(1, 365))
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(RideProductMapper.toDomain(body))
+            } else if (!response.isSuccessful && response.code() == 404) {
+                Result.failure(UnsupportedOperationException("Driver earnings are not available on this backend."))
+            } else {
+                Result.failure(mappedError(
+                    if (response.isSuccessful) 503 else response.code(),
+                    response.errorBody()?.string(),
+                    isMutating = false
+                ))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 }

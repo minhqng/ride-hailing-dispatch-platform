@@ -14,6 +14,10 @@ sealed interface RiderBookingUiAction {
     data class DropoffLatitudeChanged(val value: String) : RiderBookingUiAction
     data class DropoffLongitudeChanged(val value: String) : RiderBookingUiAction
 
+    /** Commercial parity selection; the server remains pricing authority. */
+    data class ServiceTierChanged(val value: String) : RiderBookingUiAction
+    data class PaymentMethodChanged(val value: String) : RiderBookingUiAction
+
     /**
      * W14 map slice: one point was selected (or re-selected) on the map.
      * Carries an already-validated [GeoPoint]; the ViewModel formats it into

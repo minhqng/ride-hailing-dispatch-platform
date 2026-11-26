@@ -58,7 +58,10 @@ object RiderActiveTripMapper {
             createdAt = snapshot.createdAt,
             lastUpdatedAt = snapshot.lastUpdatedAt,
             matchingStage = snapshot.matchingStage,
-            matchingStatus = snapshot.matchingStatus
+            matchingStatus = snapshot.matchingStatus,
+            serviceTier = snapshot.serviceTier,
+            paymentMethod = snapshot.paymentMethod,
+            arrivedAt = snapshot.arrivedAt
         )
         return when (snapshot.state) {
             "MATCHING" -> RiderActiveTripUiState.Matching(info)
@@ -68,6 +71,9 @@ object RiderActiveTripMapper {
             "DRIVER_ACCEPTED" ->
                 if (hasAssignment(snapshot)) RiderActiveTripUiState.Accepted(info)
                 else inconsistent(snapshot, "DRIVER_ACCEPTED")
+            "DRIVER_ARRIVED" ->
+                if (hasAssignment(snapshot)) RiderActiveTripUiState.Accepted(info)
+                else inconsistent(snapshot, "DRIVER_ARRIVED")
             "READY_TO_START" ->
                 if (hasAssignment(snapshot)) RiderActiveTripUiState.ReadyToStart(info)
                 else inconsistent(snapshot, "READY_TO_START")

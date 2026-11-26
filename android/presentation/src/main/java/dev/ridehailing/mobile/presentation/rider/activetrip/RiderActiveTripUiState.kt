@@ -41,7 +41,10 @@ sealed interface RiderActiveTripUiState {
         val createdAt: String = "",
         val lastUpdatedAt: String = "",
         val matchingStage: String? = null,
-        val matchingStatus: String? = null
+        val matchingStatus: String? = null,
+        val serviceTier: String? = null,
+        val paymentMethod: String? = null,
+        val arrivedAt: String? = null
     )
 
     data class CancelConfirm(val lastKnown: Canonical) : RiderActiveTripUiState

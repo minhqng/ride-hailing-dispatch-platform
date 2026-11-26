@@ -30,7 +30,11 @@ sealed interface DriverTripUiState {
         val pickup: GeoPoint,
         val dropoff: GeoPoint,
         val createdAt: String,
-        val lastUpdatedAt: String
+        val lastUpdatedAt: String,
+        val serviceTier: String? = null,
+        val paymentMethod: String? = null,
+        val arrivedAt: String? = null,
+        val completedAt: String? = null
     ) {
         companion object {
             fun fromDomain(trip: TripSnapshot): ActiveDriverTripInfo = ActiveDriverTripInfo(
@@ -46,7 +50,11 @@ sealed interface DriverTripUiState {
                 pickup = trip.pickup,
                 dropoff = trip.dropoff,
                 createdAt = trip.createdAt,
-                lastUpdatedAt = trip.lastUpdatedAt
+                lastUpdatedAt = trip.lastUpdatedAt,
+                serviceTier = trip.serviceTier,
+                paymentMethod = trip.paymentMethod,
+                arrivedAt = trip.arrivedAt,
+                completedAt = trip.completedAt
             )
         }
     }
@@ -57,7 +65,10 @@ sealed interface DriverTripUiState {
         val trip: ActiveDriverTripInfo,
         val pickupVerificationState: PickupVerificationState = PickupVerificationState.Unverified,
         val isRefreshing: Boolean = false,
-        val showUnableConfirmation: Boolean = false
+        val showUnableConfirmation: Boolean = false,
+        /** DRIVER_ARRIVED is rendered as Accepted plus this server-confirmed flag. */
+        val hasArrived: Boolean = false,
+        val isArriving: Boolean = false
     ) : DriverTripUiState
 
     data class ReadyToStart(
