@@ -53,19 +53,48 @@ class DriverOfferViewModel(
             try {
                 val current = acceptContextRepository?.currentContext()
                 val result = if (current != ready.context) DriverAcceptResult.ContextUnavailable else commands.submit(current)
-                if (generation == sessionGeneration.get()) {
-                    _acceptState.value = DriverAcceptUiState.Outcome(result)
-                    if (result is DriverAcceptResult.Acknowledged || result is DriverAcceptResult.Unknown) {
-                        val reconciled = commands.reconcile()
-                        if (generation == sessionGeneration.get()) _acceptState.value = DriverAcceptUiState.Outcome(
-                            if (result is DriverAcceptResult.Acknowledged && reconciled is DriverAcceptResult.Unknown) result else reconciled
-                        )
-                    }
-                }
+                settle(commands, result, generation)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) {
                 if (generation == sessionGeneration.get()) _acceptState.value = DriverAcceptUiState.Unavailable
             } finally { commandLock.unlock() }
+        }
+    }
+
+    /**
+     * Explicit same-operation recovery for an uncertain Accept. The command layer
+     * reconciles canonical state first and refuses to resend unless the original
+     * reservation, round, Driver version and session authority still permit it.
+     */
+    fun retryAccept() {
+        val commands = acceptCommands ?: return
+        val outcome = _acceptState.value as? DriverAcceptUiState.Outcome ?: return
+        val attempt = (outcome.result as? DriverAcceptResult.Unknown)?.attempt ?: return
+        if (!commandLock.tryLock()) return
+        val generation = sessionGeneration.get()
+        _acceptState.value = DriverAcceptUiState.Submitting
+        viewModelScope.launch {
+            try {
+                settle(commands, commands.retryPending(attempt.context), generation)
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) {
+                if (generation == sessionGeneration.get()) _acceptState.value = DriverAcceptUiState.Unavailable
+            } finally { commandLock.unlock() }
+        }
+    }
+
+    private suspend fun settle(
+        commands: DriverAcceptCommands,
+        result: DriverAcceptResult,
+        generation: Long
+    ) {
+        if (generation != sessionGeneration.get()) return
+        _acceptState.value = DriverAcceptUiState.Outcome(result)
+        if (result is DriverAcceptResult.Acknowledged || result is DriverAcceptResult.Unknown) {
+            val reconciled = commands.reconcile()
+            if (generation == sessionGeneration.get()) _acceptState.value = DriverAcceptUiState.Outcome(
+                if (result is DriverAcceptResult.Acknowledged && reconciled is DriverAcceptResult.Unknown) result else reconciled
+            )
         }
     }
 

@@ -41,7 +41,7 @@ fun DriverOfferScreen(
     val acceptState by viewModel.acceptState.collectAsStateWithLifecycle()
 
     DriverOfferScreenContent(uiState, viewModel::refresh, viewModel::retry, modifier,
-        acceptState, viewModel::accept, viewModel::reconcileAccept)
+        acceptState, viewModel::accept, viewModel::reconcileAccept, viewModel::retryAccept)
 }
 
 @Composable
@@ -53,6 +53,7 @@ internal fun DriverOfferScreenContent(
     acceptState: DriverAcceptUiState = DriverAcceptUiState.Unavailable,
     onAccept: () -> Unit = {},
     onReconcile: () -> Unit = {},
+    onRetryAccept: () -> Unit = {},
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (val state = uiState) {
@@ -85,7 +86,7 @@ internal fun DriverOfferScreenContent(
                             )
                         }
                     }
-                    DriverAcceptStatus(acceptState, onAccept, onReconcile)
+                    DriverAcceptStatus(acceptState, onAccept, onReconcile, onRetryAccept)
                     PrimaryButton(
                         text = "Refresh",
                         onClick = onRefresh,
@@ -126,7 +127,12 @@ internal fun DriverOfferScreenContent(
 }
 
 @Composable
-private fun DriverAcceptStatus(state: DriverAcceptUiState, onAccept: () -> Unit, onReconcile: () -> Unit) {
+private fun DriverAcceptStatus(
+    state: DriverAcceptUiState,
+    onAccept: () -> Unit,
+    onReconcile: () -> Unit,
+    onRetryAccept: () -> Unit
+) {
     when (state) {
         DriverAcceptUiState.Unavailable -> Text("Accept is unavailable until the current offer and session are confirmed.")
         is DriverAcceptUiState.Ready -> PrimaryButton(text = "Accept offer", onClick = onAccept)
@@ -140,11 +146,17 @@ private fun DriverAcceptStatus(state: DriverAcceptUiState, onAccept: () -> Unit,
                 dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.SessionChanged -> "Session changed. Sign in again and refresh the current offer."
                 dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Conflict -> "The offer or assignment changed. Refresh to check the current state."
                 dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Rejected -> "Accept was rejected. Refresh to check access and the current offer."
+                dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.LedgerUnavailable -> "Pending Accept records are unreadable or full. No new Accept was sent."
                 else -> "No confirmed Accept is available. Refresh the current offer."
             })
             if (state.result is dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Unknown ||
                 state.result is dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Acknowledged) {
                 PrimaryButton(text = "Check Accept status", onClick = onReconcile)
+            }
+            if (state.result is dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult.Unknown) {
+                // Explicit recovery only: the command layer revalidates canonical state
+                // and resends this exact operation identity, never a new one.
+                PrimaryButton(text = "Retry exact Accept request", onClick = onRetryAccept)
             }
         }
     }

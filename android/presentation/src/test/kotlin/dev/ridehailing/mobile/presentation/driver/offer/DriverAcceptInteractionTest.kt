@@ -22,6 +22,8 @@ class DriverAcceptInteractionTest {
     private val attempt = DriverAcceptAttempt(UUID.randomUUID().toString(), context)
     private var next: DriverAcceptResult = DriverAcceptResult.Unknown(attempt)
     private var pending: DriverAcceptResult = DriverAcceptResult.NoPendingOperation
+    private var retryCount = 0
+    private var retryResult: DriverAcceptResult = DriverAcceptResult.NoPendingOperation
     private val commands = object : DriverAcceptCommands {
         override val dispatchCount = MutableStateFlow(0)
         override suspend fun submit(context: DriverAcceptContext): DriverAcceptResult {
@@ -29,6 +31,11 @@ class DriverAcceptInteractionTest {
             hold?.await()
             pending = next
             return next
+        }
+        override suspend fun retryPending(context: DriverAcceptContext): DriverAcceptResult {
+            retryCount++
+            dispatchCount.value++
+            return retryResult
         }
         override suspend fun reconcile() = pending
         override fun addSessionInvalidationListener(listener: () -> Unit): () -> Unit {
@@ -96,6 +103,21 @@ class DriverAcceptInteractionTest {
         next = DriverAcceptResult.Acknowledged(attempt, 7, false)
         val vm = viewModel(); advanceUntilIdle(); vm.accept(); advanceUntilIdle()
         assertTrue((vm.acceptState.value as DriverAcceptUiState.Outcome).result is DriverAcceptResult.Acknowledged)
+    }
+    @Test fun explicitRetryResendsTheSamePendingOperationAndSettlesCanonically() = runTest {
+        val vm = viewModel(); advanceUntilIdle(); vm.accept(); advanceUntilIdle()
+        assertEquals(DriverAcceptUiState.Outcome(DriverAcceptResult.Unknown(attempt)), vm.acceptState.value)
+        retryResult = DriverAcceptResult.Acknowledged(attempt, 7, true)
+        pending = DriverAcceptResult.Confirmed(attempt)
+        vm.retryAccept(); advanceUntilIdle()
+        assertEquals(1, retryCount)
+        assertEquals(DriverAcceptUiState.Outcome(DriverAcceptResult.Confirmed(attempt)), vm.acceptState.value)
+    }
+    @Test fun retryWithoutAnUncertainPendingOperationDoesNothing() = runTest {
+        val vm = viewModel(); advanceUntilIdle()
+        vm.retryAccept(); advanceUntilIdle()
+        assertEquals(0, retryCount)
+        assertEquals(0, commands.dispatchCount.value)
     }
     @Test fun queryOnlyOfferWithDifferentTripCannotEnableAccept() = runTest {
         offer = DriverOfferRef(UUID.randomUUID().toString())
