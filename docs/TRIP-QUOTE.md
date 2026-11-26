@@ -13,18 +13,24 @@ traffic, surge, tier, payment method, promo or a routing provider.
 
 A quote is **not authority**:
 
-- no Trip row is created and no database write occurs (the endpoint works on
-  a Trip host with no database provider configured);
-- `quoteId` is an opaque correlation value only and is never accepted by
-  CreateRide;
-- `expiresAt` is a client caching/display hint, not a server-enforced
-  reservation (nothing is stored to enforce it);
-- `POST /rides` remains the authoritative operation: it re-validates the
-  points, re-prices using `P0FarePolicy` and freezes a fresh `FareSnapshot`
-  in the Trip. A quote is not a price lock.
+- no Trip row is created. When a Trip database is configured the quote is
+  recorded in `trip_quotes` only for optional redemption; on a Trip host with
+  no database provider the endpoint still returns a preview and the quote
+  simply cannot be redeemed;
+- `quoteId` is optional input to CreateRide. When supplied, it must belong to
+  the Rider, be unexpired and match the pickup/dropoff, tier and payment
+  method; otherwise CreateRide rejects it with `QUOTE_EXPIRED` or
+  `QUOTE_INVALID`;
+- `expiresAt` is server-enforced for redemption (5-minute TTL) but is not a
+  reservation or price lock;
+- `POST /rides` remains the authoritative operation: after a matching quote it
+  re-prices using `P0FarePolicy` and freezes a fresh `FareSnapshot` in the
+  Trip.
 
 Repeated quote calls are safe and may return a new `quoteId`; only CreateRide
-is idempotent.
+is idempotent. Optional `serviceTier` (`MOTORBIKE|CAR|LARGE_CAR`) and
+`paymentMethod` (`CASH|CARD|WALLET`) preview the tier price without changing
+the quote response shape. See `docs/TRIP-PRODUCT-PARITY.md`.
 
 ## Endpoint
 
@@ -104,9 +110,14 @@ test-auth WAF host with no PostgreSQL/Testcontainers.
 dotnet test backend/tests/Trip.Tests/Trip.Tests.csproj -c Release --nologo
 ```
 
+## Related
+
+- Tier/payment preview and optional `quoteId` redemption are documented in
+  `docs/TRIP-PRODUCT-PARITY.md`, together with the additive
+  `AddCommercialContract` migration (`trip_quotes`).
+
 ## Not in scope
 
 - Android/UI wiring (follow-up; no client changes in this slice).
-- Tier, payment method, promo, surge or routing-backed ETA.
-- Quote persistence, redemption or CreateRide acceptance of `quoteId`.
-- Schema migration (none required).
+- Promo, surge or routing-backed ETA.
+- Treating a quote as a reservation or price lock.

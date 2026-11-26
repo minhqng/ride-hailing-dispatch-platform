@@ -229,6 +229,36 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         Assert.False(await db.DriverOperations.AnyAsync(x => x.TripId == resource.TripId));
     }
 
+    [Fact]
+    public async Task Arrival_is_current_assignment_session_guarded_and_exposed_in_snapshot()
+    {
+        var (resource, reservation) = await SeedAsync(ready: true);
+        var body = new DriverTripEndpoints.CommandBody(
+            Guid.NewGuid(), reservation, 0, resource.Version);
+        var route = $"driver/rides/{resource.TripId}";
+
+        using var arrived = await trip.PostAsJsonAsync(route + "/arrived", body);
+        Assert.Equal(HttpStatusCode.OK, arrived.StatusCode);
+        Assert.Equal("Applied", arrived.Headers.GetValues("X-Operation-Outcome").Single());
+        var bodyJson = await arrived.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("DRIVER_ARRIVED", bodyJson.GetProperty("state").GetString());
+        Assert.Equal(JsonValueKind.String, bodyJson.GetProperty("arrivedAt").ValueKind);
+
+        using var replay = await trip.PostAsJsonAsync(route + "/arrived", body);
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        Assert.Equal("Replay", replay.Headers.GetValues("X-Operation-Outcome").Single());
+
+        using var stale = await trip.PostAsJsonAsync(route + "/arrived",
+            body with { OperationId = Guid.NewGuid(), ExpectedVersion = resource.Version });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+
+        trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(driverId, "Rider"));
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await trip.PostAsJsonAsync(route + "/arrived",
+                body with { OperationId = Guid.NewGuid(), ExpectedVersion = body.ExpectedVersion + 1 })).StatusCode);
+        trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(driverId));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

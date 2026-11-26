@@ -1,0 +1,404 @@
+using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Trip.Application;
+using Trip.Domain;
+using Trip.Infrastructure.Persistence;
+
+namespace Trip.Api;
+
+// Rider product-parity read/write surface:
+//   POST /rides/{tripId}/rating  - one rating per COMPLETED owned Trip
+//   GET  /rides/{tripId}/receipt - terminal Trip receipt projection
+//   GET  /rides?limit&cursor     - Rider-scoped paginated history
+//   GET  /driver/ratings/summary - Driver aggregate over Trip-owned ratings
+// All endpoints use the existing auth policies and error envelope. Receipts
+// expose client-facing facts only, never reservation/payment operation keys.
+public static class RiderProductEndpoints
+{
+    private const long MaxTipMinor = 10_000_000;
+    private const int DefaultHistoryLimit = 20;
+    private const int MaxHistoryLimit = 100;
+
+    public static void MapRiderProductEndpoints(this WebApplication app)
+    {
+        app.MapPost("/rides/{tripId:guid}/rating", HandleRateAsync).RequireAuthorization("Rider");
+        app.MapGet("/rides/{tripId:guid}/receipt", HandleReceiptAsync).RequireAuthorization("Rider");
+        app.MapGet("/rides", HandleHistoryAsync).RequireAuthorization("Rider");
+        app.MapGet("/driver/ratings/summary", HandleDriverRatingSummaryAsync).RequireAuthorization("Driver");
+    }
+
+    public sealed record RateRideBody(int Stars, long? TipMinor);
+
+    public sealed record RideRatingDto(
+        Guid TripId, int Stars, long TipMinor, string DriverId, DateTime CreatedAt);
+
+    public sealed record ReceiptFareDto(
+        long FareMinor, long TipMinor, long DiscountMinor, long TotalMinor,
+        long ChargedMinor, string Currency);
+
+    public sealed record ReceiptPaymentDto(string Method, bool Authorized, string Status);
+
+    public sealed record TripReceiptDto(
+        Guid TripId,
+        string State,
+        string ServiceTier,
+        string PaymentMethod,
+        GeoDto Pickup,
+        GeoDto Dropoff,
+        double DistanceKm,
+        ReceiptFareDto Fare,
+        ReceiptPaymentDto Payment,
+        string? DriverId,
+        DateTime RequestedAt,
+        DateTime? ArrivedAt,
+        DateTime? CompletedAt,
+        RideRatingDto? Rating);
+
+    public sealed record RideHistoryItemDto(
+        Guid TripId,
+        string State,
+        long StatusVersion,
+        string ServiceTier,
+        string PaymentMethod,
+        GeoDto Pickup,
+        GeoDto Dropoff,
+        FareDto Fare,
+        DateTime CreatedAt,
+        DateTime LastUpdatedAt,
+        DateTime? ArrivedAt,
+        DateTime? CompletedAt);
+
+    public sealed record RideHistoryPageDto(
+        IReadOnlyList<RideHistoryItemDto> Items,
+        string? NextCursor);
+
+    public sealed record DriverRatingBucketDto(int Stars, int Count);
+
+    public sealed record DriverRatingSummaryDto(
+        string DriverId,
+        int RatingCount,
+        double AverageStars,
+        long TipTotalMinor,
+        IReadOnlyList<DriverRatingBucketDto> Distribution);
+
+    private static async Task<IResult> HandleRateAsync(
+        Guid tripId, RateRideBody? body, HttpContext http, TripDbContext db, CancellationToken ct)
+    {
+        if (!RiderIdentity.TryGetAuthenticatedRiderId(http.User, out var riderId))
+            return Unauthorized(http, ErrorCodes.Unauthenticated, "Authentication is required.");
+        if (!RiderIdentity.IsInRiderRole(http.User))
+            return Forbidden(http, ErrorCodes.Forbidden, "The Rider role is required.");
+        if (body is null)
+            return BadRequest(http, ErrorCodes.ValidationFailed, "A rating body is required.");
+        if (body.Stars is < 1 or > 5)
+            return BadRequest(http, ErrorCodes.ValidationFailed, "Stars must be between 1 and 5.");
+        var tipMinor = body.TipMinor ?? 0;
+        if (tipMinor < 0 || tipMinor > MaxTipMinor)
+            return BadRequest(http, ErrorCodes.ValidationFailed,
+                $"TipMinor must be between 0 and {MaxTipMinor}.");
+
+        try
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var record = (await db.Trips.FromSqlInterpolated(
+                $"SELECT * FROM trips WHERE trip_id = {tripId} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
+            if (record is null || !string.Equals(record.RiderId, riderId, StringComparison.Ordinal))
+                return NotFound(http);
+
+            if (record.State != "COMPLETED")
+                return Conflict(http, "RATING_NOT_ALLOWED",
+                    "Only a completed ride can be rated.", tripId, RetryDirectives.DoNotRetry);
+            if (string.IsNullOrWhiteSpace(record.AssignedDriverId))
+                return Conflict(http, "RATING_NOT_ALLOWED",
+                    "The completed ride has no Driver to rate.", tripId, RetryDirectives.DoNotRetry);
+
+            var existing = await db.Ratings.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.TripId == tripId, ct);
+            if (existing is not null)
+            {
+                if (existing.Stars == body.Stars && existing.TipMinor == tipMinor)
+                {
+                    return Results.Ok(ToDto(existing));
+                }
+
+                return Conflict(http, "RATING_CONFLICT",
+                    "This ride already has a different rating.", tripId, RetryDirectives.DoNotRetry);
+            }
+
+            var rating = TripRating.Create(
+                tripId, riderId, record.AssignedDriverId, body.Stars, tipMinor, DateTime.UtcNow);
+            db.Ratings.Add(rating);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return Results.Created($"/rides/{tripId}/rating", ToDto(rating));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(http, "RATING_CONFLICT",
+                "This ride already has a rating.", tripId, RetryDirectives.RefreshResource);
+        }
+        catch (Exception ex) when (IsUnavailable(ex, ct))
+        {
+            return InfrastructureFailure(http);
+        }
+    }
+
+    private static async Task<IResult> HandleReceiptAsync(
+        Guid tripId, HttpContext http, TripDbContext db, CancellationToken ct)
+    {
+        if (!RiderIdentity.TryGetAuthenticatedRiderId(http.User, out var riderId))
+            return Unauthorized(http, ErrorCodes.Unauthenticated, "Authentication is required.");
+        if (!RiderIdentity.IsInRiderRole(http.User))
+            return Forbidden(http, ErrorCodes.Forbidden, "The Rider role is required.");
+
+        try
+        {
+            var record = await db.Trips.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.TripId == tripId, ct);
+            if (record is null || !string.Equals(record.RiderId, riderId, StringComparison.Ordinal))
+                return NotFound(http);
+
+            // Terminal only: active rides have no receipt truth yet.
+            if (record.State is not ("COMPLETED" or "CANCELLED" or "MATCH_FAILED"))
+                return Conflict(http, "RECEIPT_NOT_AVAILABLE",
+                    "The ride is not terminal; a receipt is not available yet.",
+                    tripId, RetryDirectives.RefreshResource);
+
+            var rating = await db.Ratings.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.TripId == tripId, ct);
+            var saga = await db.Sagas.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.TripId == tripId && x.MatchingRound == record.MatchingRound, ct);
+
+            var domain = TripMapper.ToDomain(record);
+            var tip = rating?.TipMinor ?? 0;
+            const long discount = 0;
+            var total = domain.Fare.AmountMinor + tip - discount;
+            var completed = record.State == "COMPLETED";
+            var captureResolved = completed && saga?.CaptureResolved == true;
+            var paymentStatus = captureResolved ? "CAPTURED" :
+                record.IsPaymentAuthorized ? "AUTHORIZED" :
+                completed ? "NOT_AUTHORIZED" : "NOT_CHARGED";
+
+            var distanceKm = P0FarePolicy.HaversineMeters(
+                domain.Pickup.Latitude, domain.Pickup.Longitude,
+                domain.Dropoff.Latitude, domain.Dropoff.Longitude) / 1000.0;
+
+            return Results.Ok(new TripReceiptDto(
+                domain.TripId,
+                TripStateRules.ToCanonicalName(domain.State),
+                domain.ServiceTier,
+                domain.PaymentMethod,
+                new GeoDto(domain.Pickup.Latitude, domain.Pickup.Longitude),
+                new GeoDto(domain.Dropoff.Latitude, domain.Dropoff.Longitude),
+                distanceKm,
+                new ReceiptFareDto(
+                    domain.Fare.AmountMinor, tip, discount, total,
+                    completed ? total : 0, domain.Fare.Currency),
+                new ReceiptPaymentDto(domain.PaymentMethod, domain.IsPaymentAuthorized, paymentStatus),
+                domain.AssignedDriverId,
+                domain.CreatedAt,
+                domain.ArrivedAt,
+                domain.CompletedAt,
+                rating is null ? null : ToDto(rating)));
+        }
+        catch (TripDataException)
+        {
+            return InfrastructureFailure(http);
+        }
+        catch (Exception ex) when (IsUnavailable(ex, ct))
+        {
+            return InfrastructureFailure(http);
+        }
+    }
+
+    private static async Task<IResult> HandleHistoryAsync(
+        HttpContext http, TripDbContext db, CancellationToken ct,
+        int? limit = null, string? cursor = null)
+    {
+        if (!RiderIdentity.TryGetAuthenticatedRiderId(http.User, out var riderId))
+            return Unauthorized(http, ErrorCodes.Unauthenticated, "Authentication is required.");
+        if (!RiderIdentity.IsInRiderRole(http.User))
+            return Forbidden(http, ErrorCodes.Forbidden, "The Rider role is required.");
+
+        var pageSize = limit ?? DefaultHistoryLimit;
+        if (pageSize is < 1 or > MaxHistoryLimit)
+            return BadRequest(http, ErrorCodes.ValidationFailed,
+                $"limit must be between 1 and {MaxHistoryLimit}.");
+
+        DateTime? cursorAt = null;
+        Guid? cursorId = null;
+        if (!string.IsNullOrWhiteSpace(cursor))
+        {
+            if (!TryDecodeCursor(cursor, out var at, out var id))
+                return BadRequest(http, ErrorCodes.ValidationFailed, "cursor is invalid.");
+            cursorAt = at;
+            cursorId = id;
+        }
+
+        try
+        {
+            List<TripRecord> rows;
+            if (cursorAt is { } afterAt && cursorId is { } afterId)
+            {
+                rows = await db.Trips.FromSqlInterpolated($"""
+                    SELECT * FROM trips
+                    WHERE rider_id = {riderId}
+                      AND (created_at < {afterAt} OR (created_at = {afterAt} AND trip_id < {afterId}))
+                    ORDER BY created_at DESC, trip_id DESC
+                    LIMIT {pageSize + 1}
+                    """).AsNoTracking().ToListAsync(ct);
+            }
+            else
+            {
+                rows = await db.Trips.FromSqlInterpolated($"""
+                    SELECT * FROM trips
+                    WHERE rider_id = {riderId}
+                    ORDER BY created_at DESC, trip_id DESC
+                    LIMIT {pageSize + 1}
+                    """).AsNoTracking().ToListAsync(ct);
+            }
+
+            var hasMore = rows.Count > pageSize;
+            if (hasMore) rows = rows.Take(pageSize).ToList();
+
+            var items = new List<RideHistoryItemDto>(rows.Count);
+            foreach (var row in rows)
+            {
+                var domain = TripMapper.ToDomain(row);
+                items.Add(new RideHistoryItemDto(
+                    domain.TripId,
+                    TripStateRules.ToCanonicalName(domain.State),
+                    domain.Version,
+                    domain.ServiceTier,
+                    domain.PaymentMethod,
+                    new GeoDto(domain.Pickup.Latitude, domain.Pickup.Longitude),
+                    new GeoDto(domain.Dropoff.Latitude, domain.Dropoff.Longitude),
+                    new FareDto(domain.Fare.AmountMinor, domain.Fare.Currency,
+                        domain.Fare.PriceVersion, domain.Fare.FrozenAt),
+                    domain.CreatedAt,
+                    domain.UpdatedAt,
+                    domain.ArrivedAt,
+                    domain.CompletedAt));
+            }
+
+            var next = hasMore && rows.Count > 0
+                ? EncodeCursor(rows[^1].CreatedAt, rows[^1].TripId)
+                : null;
+            return Results.Ok(new RideHistoryPageDto(items, next));
+        }
+        catch (TripDataException)
+        {
+            return InfrastructureFailure(http);
+        }
+        catch (Exception ex) when (IsUnavailable(ex, ct))
+        {
+            return InfrastructureFailure(http);
+        }
+    }
+
+    private static async Task<IResult> HandleDriverRatingSummaryAsync(
+        HttpContext http, TripDbContext db, CancellationToken ct)
+    {
+        var driverId = RideHailing.Security.RuntimeAuthentication.Subject(http.User);
+        if (string.IsNullOrWhiteSpace(driverId))
+            return Unauthorized(http, ErrorCodes.Unauthenticated, "Authentication is required.");
+
+        try
+        {
+            var rows = await db.Ratings.AsNoTracking()
+                .Where(x => x.DriverId == driverId)
+                .Select(x => new { x.Stars, x.TipMinor })
+                .ToListAsync(ct);
+            var distribution = Enumerable.Range(1, 5)
+                .Select(stars => new DriverRatingBucketDto(stars, rows.Count(x => x.Stars == stars)))
+                .ToList();
+            return Results.Ok(new DriverRatingSummaryDto(
+                driverId,
+                rows.Count,
+                rows.Count == 0 ? 0 : rows.Average(x => x.Stars),
+                rows.Sum(x => x.TipMinor),
+                distribution));
+        }
+        catch (Exception ex) when (IsUnavailable(ex, ct))
+        {
+            return InfrastructureFailure(http);
+        }
+    }
+
+    private static RideRatingDto ToDto(TripRating rating) => new(
+        rating.TripId, rating.Stars, rating.TipMinor, rating.DriverId, rating.CreatedAt);
+
+    private static string EncodeCursor(DateTime createdAtUtc, Guid tripId)
+    {
+        var raw = $"{createdAtUtc.Ticks:D}|{tripId:D}";
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(raw))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    }
+
+    private static bool TryDecodeCursor(string cursor, out DateTime createdAtUtc, out Guid tripId)
+    {
+        createdAtUtc = default;
+        tripId = default;
+        try
+        {
+            var padded = cursor.Replace('-', '+').Replace('_', '/');
+            padded += new string('=', (4 - padded.Length % 4) % 4);
+            var raw = Encoding.UTF8.GetString(Convert.FromBase64String(padded));
+            var parts = raw.Split('|');
+            if (parts.Length != 2 ||
+                !long.TryParse(parts[0], out var ticks) ||
+                !Guid.TryParse(parts[1], out tripId))
+                return false;
+            createdAtUtc = new DateTime(ticks, DateTimeKind.Utc);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsUnavailable(Exception ex, CancellationToken ct) =>
+        !ct.IsCancellationRequested &&
+        (ex is Npgsql.NpgsqlException or DbUpdateException or InvalidOperationException or
+         TimeoutException);
+
+    private static IResult NotFound(HttpContext http) =>
+        Results.NotFound(new ErrorEnvelope(
+            ErrorCodes.ActiveTripNotFound,
+            "The Trip does not exist for the Rider.",
+            RetryDirectives.DoNotRetry,
+            null,
+            http.TraceIdentifier));
+
+    private static IResult BadRequest(HttpContext http, string code, string message) =>
+        Results.BadRequest(new ErrorEnvelope(
+            code, message, RetryDirectives.DoNotRetry, null, http.TraceIdentifier));
+
+    private static IResult Conflict(
+        HttpContext http, string code, string message, Guid tripId, string retry) =>
+        Results.Conflict(new ErrorEnvelope(code, message, retry, tripId, http.TraceIdentifier));
+
+    private static IResult Unauthorized(HttpContext http, string code, string message) =>
+        Results.Json(new ErrorEnvelope(
+            code, message, RetryDirectives.ReauthOrUserAction, null, http.TraceIdentifier),
+            statusCode: StatusCodes.Status401Unauthorized);
+
+    private static IResult Forbidden(HttpContext http, string code, string message) =>
+        Results.Json(new ErrorEnvelope(
+            code, message, RetryDirectives.ReauthOrUserAction, null, http.TraceIdentifier),
+            statusCode: StatusCodes.Status403Forbidden);
+
+    private static IResult InfrastructureFailure(HttpContext http) =>
+        Results.Json(new ErrorEnvelope(
+            ErrorCodes.InfrastructureError,
+            "The operation could not be completed.",
+            RetryDirectives.RetrySameCommand,
+            null,
+            http.TraceIdentifier), statusCode: StatusCodes.Status500InternalServerError);
+}

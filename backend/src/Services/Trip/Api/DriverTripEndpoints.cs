@@ -17,6 +17,7 @@ public static class DriverTripEndpoints
     {
         app.MapGet("/driver/rides/active", (HttpContext h, TripDbContext db, DriverAuthorityClient driver, CancellationToken ct) => ReadAsync(null, h, db, driver, ct)).RequireAuthorization("Driver");
         app.MapGet("/driver/rides/{tripId:guid}", (Guid tripId, HttpContext h, TripDbContext db, DriverAuthorityClient driver, CancellationToken ct) => ReadAsync(tripId, h, db, driver, ct)).RequireAuthorization("Driver");
+        app.MapPost("/driver/rides/{tripId:guid}/arrived", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, CancellationToken ct) => ArrivedAsync(tripId, body, h, db, driver, ct)).RequireAuthorization("Driver");
         app.MapPost("/driver/rides/{tripId:guid}/start", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, PickupChallengeService pickup, CancellationToken ct) => CommandAsync(tripId, body, h, db, driver, pickup, true, ct)).RequireAuthorization("Driver");
         app.MapPost("/driver/rides/{tripId:guid}/complete", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, PickupChallengeService pickup, CancellationToken ct) => CommandAsync(tripId, body, h, db, driver, pickup, false, ct)).RequireAuthorization("Driver");
         app.MapPost("/internal/trip/driver-authority", AuthorityAsync).RequireAuthorization("DriverService");
@@ -120,6 +121,76 @@ public static class DriverTripEndpoints
             return Results.Ok(await SnapshotAsync(db, row, ct));
         }
         catch (Exception ex) when (Unavailable(ex, ct)) { return Error(h, 503, "UNKNOWN_OUTCOME", RetryDirectives.ReconcileExisting, tripId); }
+    }
+
+    private static async Task<IResult> ArrivedAsync(Guid tripId, CommandBody body, HttpContext h,
+        TripDbContext db, DriverAuthorityClient driver, CancellationToken ct)
+    {
+        var actor = RuntimeAuthentication.Subject(h.User);
+        if (actor is null) return Error(h, 401, "UNAUTHENTICATED", RetryDirectives.ReauthOrUserAction);
+        if (body.OperationId == Guid.Empty || body.ReservationId == Guid.Empty ||
+            body.ExpectedVersion < 1 || body.MatchingRound < 0)
+            return Error(h, 400, "VALIDATION_FAILED", RetryDirectives.DoNotRetry);
+        try
+        {
+            var assignment = await driver.AssignmentAsync(actor, ct);
+            if (assignment is null || !RuntimeAuthentication.SessionMatches(h.User, assignment.SessionEpoch, assignment.SessionId))
+                return Error(h, 403, "DRIVER_SESSION_INVALID", RetryDirectives.ReauthOrUserAction);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({body.OperationId.ToString()}, 0))", ct);
+            var row = (await db.Trips.FromSqlInterpolated(
+                $"SELECT * FROM trips WHERE trip_id = {tripId} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
+            if (row is null || row.AssignedDriverId != actor)
+                return Error(h, 404, "ACTIVE_TRIP_NOT_FOUND", RetryDirectives.DoNotRetry);
+            if (row.ReservationId != body.ReservationId || row.MatchingRound != body.MatchingRound)
+                return Error(h, 409, "STALE_ASSIGNMENT", RetryDirectives.RefreshResource);
+
+            var prior = await db.DriverOperations.FindAsync(["Arrived", body.OperationId], ct);
+            if (prior is not null)
+            {
+                if (prior.TripId != tripId || prior.DriverId != actor ||
+                    prior.ReservationId != body.ReservationId || prior.ExpectedTripVersion != body.ExpectedVersion)
+                    return Error(h, 409, "IDEMPOTENCY_CONFLICT", RetryDirectives.DoNotRetry);
+                h.Response.Headers["X-Operation-Outcome"] = "Replay";
+                return Results.Ok(await SnapshotAsync(db, row, ct));
+            }
+
+            if (row.Version != body.ExpectedVersion)
+                return Error(h, 409, "STALE_VERSION", RetryDirectives.RefreshResource);
+            if (assignment.TripId != tripId || assignment.ReservationId != body.ReservationId ||
+                assignment.MatchingRound != body.MatchingRound || assignment.Status != "RESERVED")
+                return Error(h, 409, "STALE_ASSIGNMENT", RetryDirectives.RefreshResource);
+
+            var trip = TripMapper.ToDomain(row);
+            var now = DateTime.UtcNow;
+            if (trip.State is not (TripState.DriverAccepted or TripState.ReadyToStart or TripState.DriverArrived))
+                return Error(h, 409, "ARRIVAL_CONFLICT", RetryDirectives.RefreshResource);
+
+            var command = new DriverRuntimeCommand(body.OperationId, tripId, actor, body.ReservationId,
+                body.MatchingRound, assignment.Version, tripId.ToString("D"));
+            db.DriverOperations.Add(new()
+            {
+                OperationId = body.OperationId,
+                TripId = tripId,
+                Kind = "Arrived",
+                DriverId = actor,
+                ReservationId = body.ReservationId,
+                ExpectedTripVersion = body.ExpectedVersion,
+                CommandJson = JsonSerializer.Serialize(command),
+                CreatedAt = now,
+                NextAttemptAt = now,
+            });
+            trip.RecordDriverArrived(actor, body.ReservationId, body.MatchingRound, now);
+            await new TripRepository(db).SaveAsync(trip, ct);
+            await tx.CommitAsync(ct);
+            h.Response.Headers["X-Operation-Outcome"] = "Applied";
+            return Results.Ok(await SnapshotAsync(db, row, ct));
+        }
+        catch (Exception ex) when (Unavailable(ex, ct))
+        {
+            return Error(h, 503, "UNKNOWN_OUTCOME", RetryDirectives.ReconcileExisting, tripId);
+        }
     }
 
     private static async Task<IResult> AuthorityAsync(DriverTripAuthorityQuery query, TripDbContext db, CancellationToken ct)

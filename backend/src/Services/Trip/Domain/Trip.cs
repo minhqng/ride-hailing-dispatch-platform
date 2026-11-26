@@ -14,9 +14,9 @@ namespace Trip.Domain;
 //     state; Trip.Tests exercises it through a test-only reflection helper
 //     (no production test hook).
 //   W05 intent methods — StartMatching, RecordDriverReservation,
-//     RecordDriverAccepted, ReturnToMatchingAfterGuardedRelease,
-//     MarkPaymentAuthorized, StartTrip, CompleteTrip, CancelBeforeStart,
-//     MarkMatchingFailed. Each validates ALL guards before mutating anything;
+//     RecordDriverAccepted, RecordDriverArrived,
+//     ReturnToMatchingAfterGuardedRelease, MarkPaymentAuthorized, StartTrip,
+//     CompleteTrip, CancelBeforeStart, MarkMatchingFailed. Each validates ALL guards before mutating anything;
 //     Applied advances N -> N+1, replay returns false without mutation, and
 //     business rejections throw InvalidOperationException without mutation.
 //   W11 rescue intents — StartRescue (DRIVER_ACCEPTED/READY_TO_START ->
@@ -41,10 +41,11 @@ namespace Trip.Domain;
 //   a stale/different reservation never overwrites the current assignment.
 //
 // Payment ordering (docs/01 §3.2, §6.11; RHI-022): MarkPaymentAuthorized is
-// legal only from DRIVER_ACCEPTED with the current assignment and a trusted
-// operationKey supplied by the future Payment integration. Trip never invents
-// Payment truth; it records the trusted result. StartTrip requires
-// READY_TO_START (hence authorized) plus the current assignment. Pickup PIN
+// legal from DRIVER_ACCEPTED or DRIVER_ARRIVED with the current assignment and
+// a trusted operationKey supplied by the future Payment integration. Trip never
+// invents Payment truth; it records the trusted result. StartTrip requires
+// payment authorization (READY_TO_START, or DRIVER_ARRIVED after a late
+// arrival) plus the current assignment. Pickup PIN
 // verification arrives W12 and is NOT enforced here (explicit W12 dependency).
 public sealed class Trip
 {
@@ -109,6 +110,20 @@ public sealed class Trip
 
     public string? PaymentOperationKey { get; private set; }
 
+    // Rider-selected commercial contract (product parity). Legacy rows created
+    // before these columns existed rehydrate as MOTORBIKE/CASH, which is the
+    // only safe interpretation of the original fare policy.
+    public string ServiceTier { get; }
+
+    public string PaymentMethod { get; }
+
+    // Canonical physical progress facts. ArrivedAt is set by the guarded
+    // current-assignment arrival intent; CompletedAt by CompleteTrip. Legacy
+    // terminal rows may have null CompletedAt and remain readable.
+    public DateTime? ArrivedAt { get; private set; }
+
+    public DateTime? CompletedAt { get; private set; }
+
     // Persisted cause of a pre-start cancellation. Null for non-cancelled
     // Trips and for legacy CANCELLED rows created before this fact existed.
     public string? CancellationReason { get; private set; }
@@ -146,11 +161,23 @@ public sealed class Trip
         string? paymentOperationKey,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
         int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
-        string? cancellationReason = null, Guid? currentPickupChallengeId = null)
+        string? cancellationReason = null, Guid? currentPickupChallengeId = null,
+        string serviceTier = TripServiceTier.Default,
+        string paymentMethod = TripPaymentMethod.Default,
+        DateTime? arrivedAtUtc = null,
+        DateTime? completedAtUtc = null)
     {
         TripId = tripId;
         RiderId = riderId;
         State = state;
+        ServiceTier = serviceTier;
+        PaymentMethod = paymentMethod;
+        ArrivedAt = arrivedAtUtc is { } arrived
+            ? DateTime.SpecifyKind(arrived, DateTimeKind.Utc)
+            : null;
+        CompletedAt = completedAtUtc is { } completed
+            ? DateTime.SpecifyKind(completed, DateTimeKind.Utc)
+            : null;
         MatchingRound = matchingRound;
         Version = version;
         PersistedVersion = version;
@@ -192,7 +219,9 @@ public sealed class Trip
         GeoPoint pickup,
         GeoPoint dropoff,
         FareSnapshot fare,
-        DateTime createdAtUtc)
+        DateTime createdAtUtc,
+        string serviceTier = TripServiceTier.Default,
+        string paymentMethod = TripPaymentMethod.Default)
     {
         if (tripId == Guid.Empty)
         {
@@ -209,13 +238,24 @@ public sealed class Trip
             throw new ArgumentException("Rider id must be at most 128 characters.", nameof(riderId));
         }
 
+        if (!TripServiceTier.TryNormalize(serviceTier, out var normalizedTier))
+        {
+            throw new ArgumentException("Service tier is invalid.", nameof(serviceTier));
+        }
+
+        if (!TripPaymentMethod.TryNormalize(paymentMethod, out var normalizedPayment))
+        {
+            throw new ArgumentException("Payment method is invalid.", nameof(paymentMethod));
+        }
+
         var createdAt = DateTime.SpecifyKind(createdAtUtc, DateTimeKind.Utc);
 
         return new Trip(
             tripId, riderId, TripState.Matching, matchingRound: 0, version: 1,
             pickup, dropoff, fare, createdAt, createdAt,
             assignedDriverId: null, reservationId: null,
-            isPaymentAuthorized: false, paymentOperationKey: null);
+            isPaymentAuthorized: false, paymentOperationKey: null,
+            serviceTier: normalizedTier, paymentMethod: normalizedPayment);
     }
 
     // Persistence reconstruction of an existing authoritative Trip. Preserves
@@ -238,7 +278,11 @@ public sealed class Trip
         string? paymentOperationKey = null,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
         int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
-        string? cancellationReason = null, Guid? currentPickupChallengeId = null)
+        string? cancellationReason = null, Guid? currentPickupChallengeId = null,
+        string serviceTier = TripServiceTier.Default,
+        string paymentMethod = TripPaymentMethod.Default,
+        DateTime? arrivedAtUtc = null,
+        DateTime? completedAtUtc = null)
     {
         if (tripId == Guid.Empty)
         {
@@ -283,6 +327,15 @@ public sealed class Trip
         if (cancellationReason is not null &&
             (state != TripState.Cancelled || !TripCancellationReason.IsKnown(cancellationReason)))
             throw new ArgumentException("Persisted cancellation reason is corrupted.");
+        if (!TripServiceTier.TryNormalize(serviceTier, out var normalizedTier))
+            throw new ArgumentException("Persisted service tier is corrupted.");
+        if (!TripPaymentMethod.TryNormalize(paymentMethod, out var normalizedPayment))
+            throw new ArgumentException("Persisted payment method is corrupted.");
+        if (completedAtUtc is not null && state != TripState.Completed)
+            throw new ArgumentException("Persisted completion time requires COMPLETED state.");
+        if (arrivedAtUtc is not null &&
+            state is TripState.Matching or TripState.DriverReserved or TripState.MatchFailed)
+            throw new ArgumentException("Persisted arrival time is incompatible with the state.");
 
         return new Trip(
             tripId, riderId, state, matchingRound, version,
@@ -291,7 +344,8 @@ public sealed class Trip
             DateTime.SpecifyKind(updatedAtUtc, DateTimeKind.Utc),
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
-            rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId);
+            rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId,
+            normalizedTier, normalizedPayment, arrivedAtUtc, completedAtUtc);
     }
 
     // Structural state transition + Version discipline shared by all intent
@@ -562,6 +616,7 @@ public sealed class Trip
         AssignedDriverId = null;
         ReservationId = null;
         CurrentPickupChallengeId = null;
+        ArrivedAt = null;
         TransitionTo(TripState.Matching, now);
         return true;
     }
@@ -613,6 +668,7 @@ public sealed class Trip
         AssignedDriverId = null;
         ReservationId = null;
         CurrentPickupChallengeId = null;
+        ArrivedAt = null;
         MatchingRound = matchingRound + 1;
         MatchingStage = null;
         MatchingStatus = null;
@@ -665,7 +721,65 @@ public sealed class Trip
         return true;
     }
 
-    // W05-01e/02 MarkPaymentAuthorized: DRIVER_ACCEPTED -> READY_TO_START.
+    // Canonical Driver arrival fact for the current assignment.
+    //   Sources: DRIVER_ACCEPTED (usual order) or READY_TO_START (a late
+    //     arrival fact after payment authorization already advanced state).
+    //   Target: DRIVER_ARRIVED with ArrivedAt set. Payment authorization is
+    //     NOT required: arrival may precede payment. StartTrip still requires
+    //     payment authorization, so this state cannot bypass RHI-022.
+    //   Replay: already DRIVER_ARRIVED with the SAME assignment -> false.
+    //   Rejection: terminal/other sources, stale or foreign assignment throw
+    //     without mutation (RHI-010/RHI-028).
+    public bool RecordDriverArrived(
+        string driverId,
+        Guid reservationId,
+        int matchingRound,
+        DateTime nowUtc)
+    {
+        ValidateDriverId(driverId);
+        ValidateReservationId(reservationId);
+        ValidateMatchingRound(matchingRound);
+        var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+
+        if (State == TripState.DriverArrived)
+        {
+            if (IsCurrentAssignment(driverId, reservationId, matchingRound))
+            {
+                return false;
+            }
+
+            throw new InvalidOperationException(
+                "Arrival from a different assignment cannot advance an arrived Trip (RHI-028).");
+        }
+
+        if (TripStateRules.IsTerminal(State))
+        {
+            throw new InvalidOperationException(
+                $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
+                "cannot record arrival (RHI-004).");
+        }
+
+        if (State is not (TripState.DriverAccepted or TripState.ReadyToStart))
+        {
+            throw new InvalidOperationException(
+                $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot record arrival; " +
+                "only DRIVER_ACCEPTED or READY_TO_START may become DRIVER_ARRIVED.");
+        }
+
+        if (!IsCurrentAssignment(driverId, reservationId, matchingRound))
+        {
+            throw new InvalidOperationException(
+                "Arrival must reference the current assignment; stale or foreign arrival " +
+                "is rejected without mutation (RHI-010/RHI-028).");
+        }
+
+        ArrivedAt = now;
+        TransitionTo(TripState.DriverArrived, now);
+        return true;
+    }
+
+    // W05-01e/02 MarkPaymentAuthorized: DRIVER_ACCEPTED/DRIVER_ARRIVED ->
+    // READY_TO_START.
     //   Source: DRIVER_ACCEPTED with a current assignment.
     //   Required: current (driverId, reservationId, round) PLUS a trusted
     //     operationKey (non-empty, <=128) supplied by the future Payment
@@ -689,7 +803,8 @@ public sealed class Trip
         ValidateOperationKey(operationKey);
         var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
 
-        if (State == TripState.ReadyToStart)
+        if (State == TripState.ReadyToStart ||
+            (State == TripState.DriverArrived && IsPaymentAuthorized))
         {
             if (IsCurrentAssignment(driverId, reservationId, matchingRound) &&
                 string.Equals(PaymentOperationKey, operationKey, StringComparison.Ordinal))
@@ -709,11 +824,11 @@ public sealed class Trip
                 "cannot authorize payment (RHI-004).");
         }
 
-        if (State != TripState.DriverAccepted)
+        if (State is not (TripState.DriverAccepted or TripState.DriverArrived))
         {
             throw new InvalidOperationException(
                 $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot authorize payment; " +
-                "only DRIVER_ACCEPTED may become READY_TO_START.");
+                "only DRIVER_ACCEPTED or DRIVER_ARRIVED may become READY_TO_START.");
         }
 
         if (!IsCurrentAssignment(driverId, reservationId, matchingRound))
@@ -783,11 +898,12 @@ public sealed class Trip
                 "cannot start (RHI-004).");
         }
 
-        if (State != TripState.ReadyToStart)
+        if (State is not (TripState.ReadyToStart or TripState.DriverArrived))
         {
             throw new InvalidOperationException(
                 $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot start; " +
-                "only READY_TO_START may start (RHI-022: payment authorization prerequisite).");
+                "only READY_TO_START or a payment-authorized DRIVER_ARRIVED may start " +
+                "(RHI-022: payment authorization prerequisite).");
         }
 
         if (!IsCurrentAssignment(driverId, reservationId, matchingRound))
@@ -859,6 +975,7 @@ public sealed class Trip
                 "is rejected without mutation (RHI-028).");
         }
 
+        CompletedAt = now;
         TransitionTo(TripState.Completed, now);
         return true;
     }
@@ -892,7 +1009,7 @@ public sealed class Trip
         }
 
         if (State is not (TripState.Matching or TripState.DriverReserved or TripState.DriverAccepted or
-            TripState.ReadyToStart or TripState.Recovering))
+            TripState.DriverArrived or TripState.ReadyToStart or TripState.Recovering))
         {
             throw new InvalidOperationException(
                 $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot be cancelled " +
@@ -985,11 +1102,11 @@ public sealed class Trip
                 "cannot enter recovery (RHI-004).");
         }
 
-        if (State is not (TripState.DriverAccepted or TripState.ReadyToStart))
+        if (State is not (TripState.DriverAccepted or TripState.DriverArrived or TripState.ReadyToStart))
         {
             throw new InvalidOperationException(
                 $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot report unable-to-pickup; " +
-                "rescue is legal only from DRIVER_ACCEPTED or READY_TO_START before start.");
+                "rescue is legal only from DRIVER_ACCEPTED, DRIVER_ARRIVED or READY_TO_START before start.");
         }
 
         if (!IsCurrentAssignment(driverId, reservationId, matchingRound))
@@ -1151,6 +1268,7 @@ public sealed class Trip
         AssignedDriverId = null;
         ReservationId = null;
         CurrentPickupChallengeId = null;
+        ArrivedAt = null;
         MatchingRound = matchingRound + 1;
         MatchingStage = null;
         MatchingStatus = null;

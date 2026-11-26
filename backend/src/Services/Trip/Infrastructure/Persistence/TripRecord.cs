@@ -69,6 +69,16 @@ public sealed class TripRecord
 
     public string? PaymentOperationKey { get; private set; }
 
+    // Rider-selected commercial contract. Defaults preserve pre-parity rows.
+    public string ServiceTier { get; private set; } = "MOTORBIKE";
+
+    public string PaymentMethod { get; private set; } = "CASH";
+
+    // Canonical physical progress facts. Nullable for legacy rows.
+    public DateTime? ArrivedAt { get; private set; }
+
+    public DateTime? CompletedAt { get; private set; }
+
     // Persisted cause of a pre-start cancellation (W11 RESCUE_NO_DRIVER or
     // Rider cancellation). Null for non-cancelled and legacy rows.
     public string? CancellationReason { get; private set; }
@@ -107,9 +117,19 @@ public sealed class TripRecord
         string? paymentOperationKey = null,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
         int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
-        string? cancellationReason = null, Guid? currentPickupChallengeId = null)
+        string? cancellationReason = null, Guid? currentPickupChallengeId = null,
+        string serviceTier = "MOTORBIKE", string paymentMethod = "CASH",
+        DateTime? arrivedAtUtc = null, DateTime? completedAtUtc = null)
     {
         State = state;
+        ServiceTier = serviceTier;
+        PaymentMethod = paymentMethod;
+        ArrivedAt = arrivedAtUtc is { } arrived
+            ? DateTime.SpecifyKind(arrived, DateTimeKind.Utc)
+            : null;
+        CompletedAt = completedAtUtc is { } completed
+            ? DateTime.SpecifyKind(completed, DateTimeKind.Utc)
+            : null;
         MatchingRound = matchingRound;
         Version = version;
         PickupLatitude = pickupLatitude;
@@ -158,7 +178,9 @@ public sealed class TripRecord
         string? paymentOperationKey = null,
         string? matchingStage = null, string? matchingStatus = null, long matchingProgressVersion = 0,
         int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
-        string? cancellationReason = null, Guid? currentPickupChallengeId = null)
+        string? cancellationReason = null, Guid? currentPickupChallengeId = null,
+        string serviceTier = "MOTORBIKE", string paymentMethod = "CASH",
+        DateTime? arrivedAtUtc = null, DateTime? completedAtUtc = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
@@ -176,7 +198,8 @@ public sealed class TripRecord
             fareAmountMinor, fareCurrency, farePriceVersion, fareFrozenAtUtc, updatedAtUtc,
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
-            rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId);
+            rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId,
+            serviceTier, paymentMethod, arrivedAtUtc, completedAtUtc);
 
         return record;
     }

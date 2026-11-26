@@ -32,7 +32,11 @@ public sealed record TripSnapshotDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CancellationReason = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? PickupChallengeId = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PickupVerificationState = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? PickupPinExpiresAt = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? PickupPinExpiresAt = null,
+    string ServiceTier = Trip.Domain.TripServiceTier.Default,
+    string PaymentMethod = Trip.Domain.TripPaymentMethod.Default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? ArrivedAt = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? CompletedAt = null)
 {
     public static TripSnapshotDto FromDomain(Domain.Trip trip) => new(
         trip.TripId,
@@ -48,10 +52,19 @@ public sealed record TripSnapshotDto(
         trip.CreatedAt,
         trip.UpdatedAt, trip.MatchingStage, trip.MatchingStatus,
         CancellationReason: trip.CancellationReason,
-        PickupChallengeId: trip.CurrentPickupChallengeId);
+        PickupChallengeId: trip.CurrentPickupChallengeId,
+        ServiceTier: trip.ServiceTier,
+        PaymentMethod: trip.PaymentMethod,
+        ArrivedAt: trip.ArrivedAt,
+        CompletedAt: trip.CompletedAt);
 }
 
-public sealed record CreateRideBody(GeoDto? Pickup, GeoDto? Dropoff);
+public sealed record CreateRideBody(
+    GeoDto? Pickup,
+    GeoDto? Dropoff,
+    string? ServiceTier = null,
+    string? PaymentMethod = null,
+    Guid? QuoteId = null);
 
 // Stable error envelope: code drives client behavior, message is
 // human-readable only. No constraint names, SQL, connection strings, stack
@@ -84,5 +97,7 @@ public static class ErrorCodes
     public const string RescueConflict = "RESCUE_CONFLICT";
     public const string RescueLimitReached = "RESCUE_LIMIT_REACHED";
     public const string RescueUnknown = "RESCUE_UNKNOWN";
+    public const string QuoteInvalid = "QUOTE_INVALID";
+    public const string QuoteExpired = "QUOTE_EXPIRED";
     public const string InfrastructureError = "INFRASTRUCTURE_ERROR";
 }

@@ -29,7 +29,8 @@ public sealed class CancelTripHandler(DbContextOptions<TripDbContext> options)
                 return new(CancelTripStatus.Conflict, trip);
             }
             if (trip.State is not (TripState.Matching or TripState.DriverReserved or
-                TripState.DriverAccepted or TripState.ReadyToStart or TripState.Recovering or TripState.Cancelled))
+                TripState.DriverAccepted or TripState.DriverArrived or TripState.ReadyToStart or
+                TripState.Recovering or TripState.Cancelled))
             {
                 TripTelemetry.RecordTransitionRejected("state_conflict");
                 return new(CancelTripStatus.Conflict, trip);

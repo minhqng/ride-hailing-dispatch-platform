@@ -8,10 +8,11 @@ namespace Trip.Application;
 //
 // Distinguishes "same key + same logical request" (replay) from "same key +
 // conflicting request" (conflict). The canonical logical input is the parsed
-// pickup/dropoff coordinate pair only: server-generated tripId/timestamps,
-// computed fare, HTTP formatting and JSON property order are NOT part of the
-// fingerprint. If there is no client quote identity, the server FareSnapshot
-// is not part of the client's logical request.
+// pickup/dropoff coordinate pair plus any non-default commercial choice
+// (serviceTier/paymentMethod) and an optional client quoteId: server-generated
+// tripId/timestamps, computed fare, HTTP formatting and JSON property order are
+// NOT part of the fingerprint. Omitted/default commercial fields append
+// nothing, so old clients keep their exact pre-parity identity.
 //
 // Canonicalization: parsed double values formatted with G17 invariant (so
 // 21, 21.0 and 21.000 compare equal), joined deterministically, then SHA-256
@@ -19,7 +20,23 @@ namespace Trip.Application;
 // tool only, never a secret/credential/authorization token.
 public static class CreateRideFingerprint
 {
-    public static string Compute(double pickupLat, double pickupLon, double dropoffLat, double dropoffLon)
+    public static string Compute(double pickupLat, double pickupLon, double dropoffLat, double dropoffLon,
+        string serviceTier = Trip.Domain.TripServiceTier.Default,
+        string paymentMethod = Trip.Domain.TripPaymentMethod.Default,
+        Guid? quoteId = null)
+    {
+        var canonical = CanonicalPreview(
+            pickupLat, pickupLon, dropoffLat, dropoffLon, serviceTier, paymentMethod, quoteId);
+
+        var bytes = Encoding.UTF8.GetBytes(canonical);
+        var hash = SHA256.HashData(bytes);
+        return Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
+    public static string CanonicalPreview(double pickupLat, double pickupLon, double dropoffLat, double dropoffLon,
+        string serviceTier = Trip.Domain.TripServiceTier.Default,
+        string paymentMethod = Trip.Domain.TripPaymentMethod.Default,
+        Guid? quoteId = null)
     {
         var canonical = string.Join('|',
             pickupLat.ToString("G17", CultureInfo.InvariantCulture),
@@ -27,15 +44,23 @@ public static class CreateRideFingerprint
             dropoffLat.ToString("G17", CultureInfo.InvariantCulture),
             dropoffLon.ToString("G17", CultureInfo.InvariantCulture));
 
-        var bytes = Encoding.UTF8.GetBytes(canonical);
-        var hash = SHA256.HashData(bytes);
-        return Convert.ToHexString(hash).ToLowerInvariant();
-    }
+        // Only non-default commercial inputs extend the identity, so an old
+        // client's same-key retry keeps replaying across the upgrade.
+        if (!string.Equals(serviceTier, Trip.Domain.TripServiceTier.Default, StringComparison.Ordinal))
+        {
+            canonical += "|tier:" + serviceTier;
+        }
 
-    public static string CanonicalPreview(double pickupLat, double pickupLon, double dropoffLat, double dropoffLon) =>
-        string.Join('|',
-            pickupLat.ToString("G17", CultureInfo.InvariantCulture),
-            pickupLon.ToString("G17", CultureInfo.InvariantCulture),
-            dropoffLat.ToString("G17", CultureInfo.InvariantCulture),
-            dropoffLon.ToString("G17", CultureInfo.InvariantCulture));
+        if (!string.Equals(paymentMethod, Trip.Domain.TripPaymentMethod.Default, StringComparison.Ordinal))
+        {
+            canonical += "|pay:" + paymentMethod;
+        }
+
+        if (quoteId is { } id)
+        {
+            canonical += "|quote:" + id.ToString("D");
+        }
+
+        return canonical;
+    }
 }

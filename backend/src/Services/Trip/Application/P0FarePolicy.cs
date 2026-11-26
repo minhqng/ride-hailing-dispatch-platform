@@ -8,12 +8,13 @@ namespace Trip.Application;
 // deterministic/simple, no surge, frozen into Trip. The exact formula is NOT
 // frozen by canonical docs, so this file freezes the implementation baseline:
 //
-//   policy  = "p0-v1"
+//   policy  = "p0-v1" (MOTORBIKE), "p0-v1-car", "p0-v1-large-car"
 //   currency = "VND" (matches existing TripSnapshot fixtures; not canonical)
-//   inputs  = validated pickup + dropoff GeoPoints only
+//   inputs  = validated pickup + dropoff GeoPoints + service tier
 //   distance = Haversine meters, earth radius 6_371_000 m
 //   raw      = 15_000 + distanceKm * 12_000
-//   amount   = round(raw / 1000) * 1000, AwayFromZero, minor units (dong)
+//   priced   = raw * tier multiplier (1.0 / 1.5 / 2.0)
+//   amount   = round(priced / 1000) * 1000, AwayFromZero, minor units (dong)
 //
 // Properties: same pickup/dropoff + same policy version -> same amount;
 // zero distance -> base fare; no external map/route/ETA provider; no surge.
@@ -21,7 +22,14 @@ namespace Trip.Application;
 // never recomputes this policy.
 public static class P0FarePolicy
 {
+    // MOTORBIKE keeps the original version/amount so existing clients and
+    // persisted snapshots remain byte-compatible. CAR/LARGE_CAR are additive
+    // deterministic multipliers with their own price versions.
     public const string PriceVersion = "p0-v1";
+
+    public const string CarPriceVersion = "p0-v1-car";
+
+    public const string LargeCarPriceVersion = "p0-v1-large-car";
 
     public const string Currency = "VND";
 
@@ -31,20 +39,46 @@ public static class P0FarePolicy
 
     public const double EarthRadiusMeters = 6_371_000;
 
-    public static FareSnapshot Freeze(GeoPoint pickup, GeoPoint dropoff, DateTime nowUtc)
+    public const double CarMultiplier = 1.5;
+
+    public const double LargeCarMultiplier = 2.0;
+
+    public static FareSnapshot Freeze(GeoPoint pickup, GeoPoint dropoff, DateTime nowUtc) =>
+        Freeze(pickup, dropoff, nowUtc, TripServiceTier.Motorbike);
+
+    public static FareSnapshot Freeze(
+        GeoPoint pickup, GeoPoint dropoff, DateTime nowUtc, string serviceTier)
     {
         ArgumentNullException.ThrowIfNull(pickup);
         ArgumentNullException.ThrowIfNull(dropoff);
+        if (!TripServiceTier.TryNormalize(serviceTier, out var tier))
+        {
+            throw new ArgumentException("Unknown service tier.", nameof(serviceTier));
+        }
 
         var distanceMeters = HaversineMeters(
             pickup.Latitude, pickup.Longitude,
             dropoff.Latitude, dropoff.Longitude);
 
         var raw = BaseFareMinor + (distanceMeters / 1000.0) * PerKilometerMinor;
-        var rounded = Math.Round(raw / 1000.0, MidpointRounding.AwayFromZero) * 1000;
+        var multiplier = tier switch
+        {
+            TripServiceTier.Car => CarMultiplier,
+            TripServiceTier.LargeCar => LargeCarMultiplier,
+            _ => 1.0,
+        };
+        var priced = raw * multiplier;
+        var rounded = Math.Round(priced / 1000.0, MidpointRounding.AwayFromZero) * 1000;
         var amount = (long)rounded;
 
-        return new FareSnapshot(amount, Currency, PriceVersion, nowUtc);
+        var priceVersion = tier switch
+        {
+            TripServiceTier.Car => CarPriceVersion,
+            TripServiceTier.LargeCar => LargeCarPriceVersion,
+            _ => PriceVersion,
+        };
+
+        return new FareSnapshot(amount, Currency, priceVersion, nowUtc);
     }
 
     public static double HaversineMeters(double lat1, double lon1, double lat2, double lon2)
