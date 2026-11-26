@@ -198,7 +198,8 @@ fun DriverHomeScreen(
                 }
             )
         },
-        onNavigateToTrip = onNavigateToTrip
+        onNavigateToTrip = onNavigateToTrip,
+        onNavigateToOffer = onNavigateToOffer
     )
 }
 
@@ -210,7 +211,8 @@ fun DriverHomeScreenContent(
     onGrantLocationAccess: () -> Unit = { onAction(DriverHomeUiAction.RequestPermission) },
     onOpenAppSettings: () -> Unit = { onAction(DriverHomeUiAction.OpenSettings) },
     onOpenLocationSettings: () -> Unit = { onAction(DriverHomeUiAction.EnableLocationServices) },
-    onNavigateToTrip: (String) -> Unit = {}
+    onNavigateToTrip: (String) -> Unit = {},
+    onNavigateToOffer: () -> Unit = {}
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (uiState) {
