@@ -1,7 +1,9 @@
 # v1.1.0 release fix verification - 2026-11-26
 
-Status: **release landscape-IME PASS, startup PASS, app connected PASS,
-presentation connected 196/197 (one deterministic copy/test regression at HEAD)**.
+Status: **v1.1.0 final - presentation connected 197/197, app connected 6/6,
+landscape-IME PASS, startup PASS.** The 196/197 result below is retained as
+history at `7b065e4`; the copy regression was fixed by `b78e34b` and the green
+re-run at `e9a0d7a` is recorded under `connected/final/`.
 
 This package verifies the v1.1.0 release artifact and the `leader/integration-v1.1`
 HEAD after the keep-rule and IME fix. No application or test code was edited. No
@@ -76,7 +78,7 @@ All runs also have 0 `E AndroidRuntime` and 0 `ClassCastException`. Raw
 `am start -W` outputs and PID captures are in `startup/`; grep counts are in
 `startup/logcat-checks.txt`.
 
-## Connected tests (debug, integration branch)
+## Connected tests at 7b065e4 (historical)
 
 Release was uninstalled. Debug APK was assembled, installed, and granted
 `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` and `POST_NOTIFICATIONS`.
@@ -88,7 +90,24 @@ grant command is a no-op and no test required it (`connected/grants.txt`).
 | `:presentation:connectedDebugAndroidTest` | `20261126T082025Z-c8b01901` | 197 | 196 | 1 | 0 | 0 | head `7b065e4`, tree `877ec44`, dirty false |
 | `:app:connectedDebugAndroidTest` | `20261126T082912Z-03789619` | 6 | 6 | 0 | 0 | 0 | head `7b065e4`, tree `877ec44`, dirty false |
 
-### The one presentation failure is a text/copy regression at HEAD
+### Final v1.1.0 connected confirmation at e9a0d7a
+
+An intermediate re-run produced 12 false failures because the emulator showed
+`System UI isn't responding`; injected back gestures and IME focus never
+reached the app. The emulator was rebooted (`sys.boot_completed=1`), gesture
+navigation mode 2 was confirmed, rotation was locked to 0 and animations were
+disabled. Both suites then passed with a clean tree:
+
+| Suite | Receipt | Started | Passed | Failed | Errors | Skipped | Source |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `:presentation:connectedDebugAndroidTest` | `20261126T120823Z-4c1b92b2` | 197 | 197 | 0 | 0 | 0 | head `e9a0d7a`, tree `cf2de82`, dirty false |
+| `:app:connectedDebugAndroidTest` | `20261126T121330Z-99170fd4` | 6 | 6 | 0 | 0 | 0 | head `e9a0d7a`, tree `cf2de82`, dirty false |
+
+Summaries and result XMLs are under `connected/final/`. The tag commit that
+carries this record changes only docs/evidence; the tested application tree is
+`e9a0d7a`.
+
+### The one presentation failure is a text/copy regression at 7b065e4
 
 `dev.ridehailing.mobile.presentation.auth.LoginScreenTest#loginScreen_loadingState_showsProgressIndicator`
 
@@ -124,9 +143,8 @@ the failure is reported as a blocker for a fully green connected board.
 - Release landscape-IME bug: **fixed and verified twice** (PASS, same bounds).
 - Release startup and runtime keep rules: **PASS** (3/3 cold, 0 FATAL/ANR/CCE).
 - App connected: **PASS** 6/6.
-- Presentation connected: **196/197**; the single failure is a deterministic
-  copy/test mismatch introduced by `7b065e4`. It does not affect release startup
-  or the landscape fix, but it blocks a claim of a fully green connected suite.
+- Presentation connected: **196/197 at `7b065e4`**; the single failure was fixed
+  by `b78e34b`, and the final v1.1.0 run at `e9a0d7a` is **197/197**
+  (`connected/final/`).
 
-No push, tag or merge was performed. Evidence commit is local to
-`leader/integration-v1.1`.
+The tag `v1.1.0` and the branch push are recorded after this evidence update.

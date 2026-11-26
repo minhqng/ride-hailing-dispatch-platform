@@ -1,17 +1,17 @@
 # Ride-Hailing & Dispatch Platform
 
-> **v1.1.0 release candidate (`7b065e4`).** v1.1.0 adds six integration commits
-> and one regression fix above `v1.0.0` (`ba89548`): a Development-only identity
-> demo, server-authoritative current-offer/reject/expiry with the real Android
-> offer repository, an FCM device-token registrar, and R8/IME release fixes.
-> Android JVM, backend build, Identity, Offer policy and FCM registrar gates
-> pass locally; the landscape-IME release check and connected suites are
-> pending final confirmation. This is **not** a production or Core Gate claim:
-> live authenticated two-device acceptance, production identity credentials,
-> the Android FCM client, UI reject/expiry wiring, full R8 runtime acceptance
-> and manual TalkBack remain open (see **Open gates** and
-> `docs/INTEGRATION-2026-11-26-V1.1.0.md`). v1.1.0 supersedes `v1.0.0`; the tag
-> is created only after final confirmation.
+> **v1.1.0 release (`e9a0d7a` / tag `v1.1.0`).** v1.1.0 adds twelve integration
+> commits above `v1.0.0` (`ba89548`): a Development-only identity demo,
+> server-authoritative current-offer/reject/expiry with the real Android offer
+> repository and UI actions, an FCM device-token registrar plus push-token
+> coordinator, and R8/IME release fixes. Android JVM, backend build, Identity,
+> Offer policy/sweeper, FCM registrar/coordinator, R8 startup, landscape IME
+> and the v1.1.0 connected suites pass locally (presentation **197/197**,
+> app **6/6**; receipts in `docs/INTEGRATION-2026-11-26-V1.1.0.md`). This is
+> **not** a production or Core Gate claim: live authenticated two-device
+> acceptance, production identity credentials, the Android FCM client, full R8
+> runtime acceptance and manual TalkBack remain open (see **Open gates** and
+> `docs/INTEGRATION-2026-11-26-V1.1.0.md`). v1.1.0 supersedes `v1.0.0`.
 
 A two-sided Android ride-hailing application (one APK, Rider + Driver) built
 around a complete ride lifecycle that stays coherent when drivers move, requests
@@ -67,14 +67,14 @@ recovery IDs · no local authority        Payment(simulator) · Notification wor
 
 | Gate | Result |
 | --- | --- |
-| Android JVM (`domain + data + presentation + app`) | **783/783 pass**, 0 failures (app 28, data 240, domain 62, presentation 453) |
-| Presentation connected (API 36, 1080×1920@420) | **197/197 pass** on v1.0.0; v1.1.0 re-run pending final confirmation |
-| App connected (FGS fencing + real resize) | **6/6 pass** on v1.0.0; v1.1.0 re-run pending final confirmation |
-| Backend `RideHailing.Backend.slnx -c Release` | **Build succeeded, 0 errors** |
+| Android JVM (`domain + data + presentation + app`) | **802/802 pass**, 0 failures (app 28, data 246, domain 62, presentation 466) |
+| Presentation connected (API 36, 1080×1920@420) | **197/197 pass** on v1.1.0, head `e9a0d7a`, receipt `20261126T120823Z-4c1b92b2` |
+| App connected (FGS fencing + real resize) | **6/6 pass** on v1.1.0, head `e9a0d7a`, receipt `20261126T121330Z-99170fd4` |
+| Backend `RideHailing.Backend.slnx -c Release` | **Build succeeded, 0 errors** (17 existing warnings) |
 | Identity development demo | **10/10 tests** |
-| Offer policy / FCM registrar | **5/5 / 7/7 tests** |
-| R8 release startup (v1.1.0, test-signed) | **PASS** — COLD 1537 ms, PID alive, 0 FATAL |
-| Landscape IME (v1.1.0) | debug **PASS**; release confirmation pending |
+| Offer policy + expiry sweeper / FCM registrar + coordinator | **10/10 / 13/13 tests** |
+| R8 release startup (v1.1.0, test-signed) | **PASS** — COLD 591/531/604 ms, PID alive, 0 FATAL |
+| Landscape IME (v1.1.0) | release **PASS 2/2**, `Sign In` above the IME |
 | D server-authoritative operation query | **7/7 pure unit tests**; adapter 25/25, interaction 10/10 |
 
 CI checks on pull requests are currently **billing-blocked** on GitHub Actions

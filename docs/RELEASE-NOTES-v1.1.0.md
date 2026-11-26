@@ -29,8 +29,10 @@ registrar and push-token coordinator, and two release-blocking fixes.
 - R8 release startup: COLD 591/531/604 ms, PID alive, 0 FATAL (test-signed APK
   only).
 - Landscape IME: release PASS 2/2 with `Sign In` above the IME.
-- Presentation/app connected: v1.0.0 197/197 and 6/6; v1.1.0 re-run pending
-  final confirmation.
+- Presentation/app connected: v1.1.0 **197/197** (receipt
+  `20261126T120823Z-4c1b92b2`) and **6/6** (receipt
+  `20261126T121330Z-99170fd4`) at head `e9a0d7a`, tree clean; v1.0.0 remains
+  recorded as 197/197 and 6/6.
 
 ## Not claimed
 

@@ -66,8 +66,8 @@ notes remain valid for their baseline.
 | FCM registrar/coordinator | 13/13 |
 | R8 release startup | PASS - COLD 591/531/604 ms, PID alive, 0 FATAL |
 | Landscape IME (release) | PASS 2/2 - `Sign In` above IME (IME top 394) |
-| Presentation connected | v1.0.0 197/197; v1.1.0 re-run pending final confirmation |
-| App connected | v1.0.0 6/6; v1.1.0 re-run pending final confirmation |
+| Presentation connected | **197/197** on v1.1.0, head `e9a0d7a`, receipt `20261126T120823Z-4c1b92b2` |
+| App connected | **6/6** on v1.1.0, head `e9a0d7a`, receipt `20261126T121330Z-99170fd4` |
 
 CI checks remain billing-blocked; no branch ruleset is active. Local receipts
 are the executed evidence for this candidate.
@@ -81,5 +81,5 @@ restoration claim is made. See the README open gates.
 
 ## Release
 
-v1.1.0 supersedes v1.0.0 once the final connected/release confirmation is
-recorded. The v1.0.0 tag remains as history; v1.1.0 is the release of record.
+v1.1.0 supersedes v1.0.0; the final connected/release confirmation is recorded
+above. The v1.0.0 tag remains as history; v1.1.0 is the release of record.
