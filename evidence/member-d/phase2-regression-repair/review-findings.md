@@ -15,3 +15,25 @@ Base candidate: `fcef9766863177b87c5ec80211598990f8f88b81`, 30 commits above `ma
 Full Android JVM regression, lint, debug build and optimized release build pass at `5265525` (740/740; see [jvm-summary](validation/jvm-summary.json)). The connected presentation 196/196 and app 6/6 pass on API 36 1080×1920@420 with retained receipts; see [connected-summary](validation/connected-summary.json) and [connected-evidence](validation/connected-evidence.md). R8 startup smoke PASS; see [r8-startup-smoke](validation/r8-startup-smoke.md). Manual TalkBack and live authenticated two-device acceptance remain open team/human gates.
 
 **Verdict: `D_PHASE2_LOCAL_REPAIR_GREEN`.** For the D-owned repair scope, R-01–R-07 and the specified connected profile are resolved locally with retained receipts. This is not a Core Gate, M2/M3, W15 performance or production-release claim: manual TalkBack, live authenticated two-device acceptance, and the integrated A/B/C/D stack remain team/human gates.
+
+## Integrated verification note (2026-11-26)
+
+The figures and verdict above are the D repair checkpoint at `5265525`
+(740/740 JVM, 196/196 presentation connected, 6/6 app connected). The integrated
+`main` `ba89548` (code tree `bd01832`) re-ran the combined Android suite:
+**763/763 JVM** (domain 62, data 220, presentation 453, app 28) and
+**197/197 presentation connected** on API 36 1080x1920@420, plus 6/6 app
+connected. That is 23 more JVM tests and one more presentation connected test
+than the D checkpoint; the difference reflects the integrated tree's combined
+A/B/C/D suites, not a reclassification of the D results. The D
+server-authoritative operation query is merged in `bd01832`.
+
+Receipts (local Gradle output, not committed):
+`android/build/test-receipts/20261126T064742Z-88786476` (presentation
+connected, identical tree `8103255`) and
+`android/build/test-receipts/20261126T065825Z-ae48d5f6` (app connected). See
+`docs/INTEGRATION-2026-11-26.md`.
+
+This note records the integrated re-run only. The
+`D_PHASE2_LOCAL_REPAIR_GREEN` verdict and its open human/live gates remain
+unchanged; no Core Gate, M2/M3, performance or production claim is added.

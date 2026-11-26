@@ -4,31 +4,36 @@ Branch: `feature/B-W16-final-validation-defense`
 Worktree: `D:/ride-hailing-b-w16`
 Parent: W15 `2dd0cf07f5dc5078c6e22d264d07d8e211f2d1df`
 (tree `cfc2b297020dff70c3bb558202fd0a14bba773a9`); source `e97dbaa`
-(tree `5271ebf`). Stacked on the unmerged PR #101 reviewed head `8d4f596`.
+(tree `5271ebf`). Stacked on the reviewed PR #101 head `8d4f596`; PR #101 is
+merged, with its delivery content integrated as `e4cd079`.
 
-No remote mutation. No release tag exists or was created.
+No remote mutation by this package. No B release tag exists or was created.
 
 ## Status
 
 ```text
-B_W16_CON01_RELEASE: PENDING_RELEASE_COMMIT (preliminary local PASS)
-B_W16_UNKNOWN_RELEASE: PENDING_RELEASE_COMMIT (preliminary local PASS)
-B_W16_STALE_RELEASE: PENDING_RELEASE_COMMIT (preliminary local PASS)
-B_W16_PROGRESSIVE_FIXTURE: PENDING_RELEASE_COMMIT (preliminary local PASS)
+B_W16_CON01_RELEASE: NOT_RERUN_AT_ba89548 (preliminary local PASS at the B checkpoint)
+B_W16_UNKNOWN_RELEASE: NOT_RERUN_AT_ba89548 (preliminary local PASS at the B checkpoint)
+B_W16_STALE_RELEASE: NOT_RERUN_AT_ba89548 (preliminary local PASS at the B checkpoint)
+B_W16_PROGRESSIVE_FIXTURE: NOT_RERUN_AT_ba89548 (preliminary local PASS at the B checkpoint)
 B_W16_CONTENTION_REHEARSALS_3X: PASS (automated) / human NOT_RUN
 B_W16_UNKNOWN_REHEARSALS_3X: PASS (automated) / human NOT_RUN
 B_W16_MOBILE_WALKTHROUGH: PASS (contract) / TEAM_DEPENDENCY
 B_W16_DEFENSE_MATERIAL: PASS / human oral PENDING
 B_W16_PERFORMANCE_BUNDLE: PASS
-B_W16_CONTRIBUTION_AND_TAG: VERIFIED (tag pending)
+B_W16_CONTRIBUTION_AND_TAG: VERIFIED (no B tag; delivery merged)
 B_W16_BACKUP: PASS
 B_W16_B_PACKAGE_READY: YES
 TEAM_M3: NOT_PROVEN
 ```
 
-Release baseline gate: no team release commit/tag; PR #101 OPEN/unmerged; D
-PRs #102–#104 open/unmerged; production source diff since the reviewed head is
-empty (test/harness/evidence only). Release-specific reruns remain pending.
+Release baseline gate (2026-11-26): the integrated baseline is `main`
+`ba89548` (code tree `bd01832`), tagged `v1.0.0`; no B tag exists. PR #101
+(W12-W13) and PR #105 (W14-W16) are merged; their delivery content is integrated
+as `e4cd079` and `a9c4a2c`; no PR is open. B W16 introduced no production source
+change beyond the reviewed head (test/harness/evidence only). The four
+release-specific reruns were not re-executed at `ba89548`; they remain
+preliminary checkpoint evidence, not an integrated-baseline PASS.
 
 ## Result highlights
 
@@ -77,6 +82,7 @@ W13_COMMIT=e97dbaa… W13_EVIDENCE_DIR=<dir> dotnet test \
 
 ## Boundaries
 
-No release tag, no merge, no deployment, no production relay. No 3-node quorum,
-physical device, A/C/D approval or human rehearsal is claimed. Remote CI is
-`WAIVED_DUE_TO_BILLING`.
+This package created no release tag and performed no merge, deployment or
+production relay; the leader integrated the reviewed delivery into `ba89548`.
+No 3-node quorum, physical device, A/C/D approval or human rehearsal is claimed.
+Remote CI is `WAIVED_DUE_TO_BILLING`.
