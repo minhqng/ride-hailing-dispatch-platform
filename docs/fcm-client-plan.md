@@ -372,3 +372,104 @@ mount read-only, and do not print the file or token in shell traces. Minting is
 tested with a generated ephemeral key, a fake clock and a fake HTTP handler;
 no live Google/FCM network call is made by the test suite, and live
 backend-origin delivery remains unproven.
+
+## Backend-origin FCM smoke runbook (2026-11-27)
+
+Script: `scripts/demo/fcm-backend-smoke.ps1` (new; no backend/Android/compose
+product files changed). It starts/reconciles only the `notification` compose
+service with `--no-deps`, mounts the service-account directory read-only, mints
+a short Rider JWT with `scripts/local-integration/mint-token.py`, exercises the
+real registration API, then creates one isolated Rider Trip so Trip's real
+outbox emits `NotificationRequested`. It never prints JWTs, FCM tokens, broker
+passwords or service-account contents.
+
+### Commands
+
+```powershell
+# Default main-stack gate: http://127.0.0.1:8080/health/ready
+pwsh -NoProfile -File scripts/demo/fcm-backend-smoke.ps1
+
+# If the integration gateway is mapped elsewhere (for example GATEWAY_PORT=8090):
+pwsh -NoProfile -File scripts/demo/fcm-backend-smoke.ps1 `
+  -GatewayBaseUrl http://127.0.0.1:8090
+
+# Full delivery proof using a connected debuggable app (token never printed):
+pwsh -NoProfile -File scripts/demo/fcm-backend-smoke.ps1 `
+  -GatewayBaseUrl http://127.0.0.1:8090 `
+  -UseDeviceTokenFromAdb -DeviceSerial fa9ccb21 -RequireDelivery
+
+# No containers/APIs touched; validates the compose overlay and reports health:
+pwsh -NoProfile -File scripts/demo/fcm-backend-smoke.ps1 -WhatIf
+```
+
+`-DeviceToken <token>` also accepts an explicit real FCM token without adb.
+Without either, the script registers a synthetic token and reports `PARTIAL`:
+the backend-origin FCM call is still attempted, but FCM rejects the synthetic
+token with `INVALID_ARGUMENT`, so no delivery is claimed. Use `-RequireDelivery`
+to make a non-`Delivered` outcome fail.
+
+### Credentials, mount and env
+
+- `FCM_PROJECT_ID=ride-hailing-5451b`.
+- `FCM_SECRET_DIRECTORY=<host directory containing the JSON>`; Compose mounts
+  it read-only at `/run/secrets/fcm`.
+- `FCM_SERVICE_ACCOUNT_FILE=/run/secrets/fcm/<actual JSON filename>`; the
+  script uses the real filename because the product mount is a directory (the
+  README requires a directory for atomic rotation). If the deployment names the
+  file `service-account.json`, the Compose default path applies.
+- `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_SIGNING_KEY` are mapped from
+  `INTEGRATION_AUTH_*` in `.env`; `RABBITMQ_*` and DB passwords come from `.env`.
+- Fallback only: if the JSON is unavailable, the script selects
+  `FCM_ACCESS_TOKEN_FILE` by setting `FCM_SERVICE_ACCOUNT_FILE` to an explicit
+  empty value and mounts the access-token directory read-only.
+
+Secret rule: never copy the service-account JSON, access token, JWTs or FCM
+tokens into the worktree, a chat, a command line, or logs. The JSON remains in
+`D:\trainfactory` and is only bind-mounted read-only. `-UseDeviceTokenFromAdb`
+reads a debug app's Firebase token via `run-as`; it is debug-only and must not
+be used on release devices.
+
+### Expected registration codes
+
+| Step | Expected |
+| --- | --- |
+| `PUT /notifications/installations/{guid}` with Rider JWT | 204 |
+| `DELETE` same installation with Rider JWT | 204 |
+| `PUT` without `Authorization` | 401 |
+| Re-`PUT` (left active for the send) | 204 |
+
+The Notification registration API is served on the opt-in loopback port 8086
+(`compose.notification.yaml`). The Gateway does not route `/notifications`.
+
+### Backend-origin producer (no test-send endpoint)
+
+There is no `POST /notifications/test-send` or equivalent product route. The
+only backend-origin producer is Trip:
+`TripDbContext.StageTripIntents` adds one `NotificationRequested` outbox row per
+Trip version (`notify/{version}`); the Trip relay publishes it to
+`notification.commands.v1`; `NotificationPipeline.EnqueueAsync` fans it out to
+active `device_registrations`; `FcmSender` sends to each registered token. The
+script creates a Trip through `POST /rides` (201) and polls
+`notification_jobs` for the result. Direct FCM v1 topic `toi-demo` 200 proves
+project credentials and client rendering only; it is not backend-origin.
+
+### Observed result (2026-11-27)
+
+Against the integration project with the gateway on host port 8090 and the
+Notification worker on 8086:
+
+- Registration: PUT 204, DELETE 204, anonymous PUT 401, re-PUT 204.
+- Backend-origin with a real debug-device token: `notification_jobs.state=Delivered`,
+  attempts 1. `Delivered` means FCM accepted the v1 send (HTTP 200); the
+  Notification payload is data-only, so the app's notification-display path is
+  not exercised. This is the full backend-origin proof.
+- Synthetic-token control: `PermanentFailure`, attempts 1 (FCM
+  `INVALID_ARGUMENT`), no delivery claim. A retryable state would instead
+  indicate service-account/OAuth/network failure.
+- The default 8080 check failed because the running integration gateway was
+  mapped to 8090; pass `-GatewayBaseUrl` when the stack uses another host port.
+
+The test creates one isolated `fcm-smoke-*` Rider Trip and cancels it
+(best-effort, bounded retries); it can briefly appear as an offer to an online
+demo driver. It does not recreate or stop postgres, rabbitmq, trip, driver,
+matching or gateway and does not reset their data.
