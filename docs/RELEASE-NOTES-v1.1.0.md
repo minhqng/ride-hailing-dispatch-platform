@@ -2,16 +2,20 @@
 
 v1.1.0 supersedes v1.0.0. It integrates the Development-only identity demo,
 server-authoritative current-offer/reject/expiry with the real Android offer
-repository, the FCM device-token registrar, and two release-blocking fixes.
+repository and UI actions, an abandoned-offer sweeper, the FCM device-token
+registrar and push-token coordinator, and two release-blocking fixes.
 
 ## Highlights
 
 - Development-only Identity demo: login/session/logout and Android bearer
   credential wiring; enabled only in debug and clearly not production.
 - Server-authoritative current offer, explicit reject and expiry, with the
-  Android `RealDriverOfferRepository`; the production identity/credentials and
-  reject/expiry UI remain open.
-- FCM device-token registrar with bounded retry; Firebase client/config is
+  Android `RealDriverOfferRepository`; the Driver Offer screen exposes
+  Reject/Expire with explicit server outcomes, and a bounded sweeper concludes
+  abandoned offers through the same durable release path. Production
+  identity/credentials remain open.
+- FCM device-token registrar with bounded retry plus an idempotent
+  `PushTokenSource`/registration coordinator; the Firebase client/config is
   still required.
 - R8 release startup fixed: keep rules for the identity/token bridges prevent
   the removed-class `ClassCastException`.
@@ -20,11 +24,11 @@ repository, the FCM device-token registrar, and two release-blocking fixes.
 
 ## Verified
 
-- Android JVM 783/783; backend Release build 0 errors; Identity 10/10; Offer
-  policy 5/5; FCM registrar 7/7.
-- R8 release startup: COLD 1537 ms, PID alive, 0 FATAL (test-signed APK only).
-- Landscape IME: debug PASS; release confirmation recorded in the final
-  evidence.
+- Android JVM 802/802; backend Release build 0 errors; Identity 10/10; Offer
+  policy + sweeper 10/10; FCM registrar/coordinator 13/13.
+- R8 release startup: COLD 591/531/604 ms, PID alive, 0 FATAL (test-signed APK
+  only).
+- Landscape IME: release PASS 2/2 with `Sign In` above the IME.
 - Presentation/app connected: v1.0.0 197/197 and 6/6; v1.1.0 re-run pending
   final confirmation.
 
@@ -32,8 +36,8 @@ repository, the FCM device-token registrar, and two release-blocking fixes.
 
 Core Gate/M0/M2/M3, production identity/credentials, live authenticated
 two-device acceptance, Android Firebase client/deep links, full R8 runtime,
-manual TalkBack, Docker/Testcontainers suites, W15 performance and CI-billing
-restoration.
+manual TalkBack, an integrated Docker/Testcontainers rerun, W15 performance and
+CI-billing restoration.
 
 ## Notes
 
