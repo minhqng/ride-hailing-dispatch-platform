@@ -53,6 +53,20 @@
             android:label="TỚI Demo"
             android:theme="@style/Theme.RideHailing"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden|navigation" />
+        <!-- Debug-only launcher entry for the TỚI demo. The activity restores
+             its persisted backend session, so this works after USB/adb reverse
+             is gone. MainActivity stays the normal launcher. -->
+        <activity-alias
+            android:name=".demo.ToiDemoLauncherAlias"
+            android:targetActivity=".demo.ToiDemoActivity"
+            android:exported="true"
+            android:label="TỚI Demo"
+            android:icon="@mipmap/ic_launcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <!-- Debug-only host for the isolated PIN component persistence proof. -->
         <activity
             android:name=".debug.PickupPinPersistenceProbeActivity"
