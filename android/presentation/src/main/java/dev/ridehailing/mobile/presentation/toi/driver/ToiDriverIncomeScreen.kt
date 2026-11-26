@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +52,7 @@ import dev.ridehailing.mobile.presentation.toi.ToiDemoState
 import dev.ridehailing.mobile.presentation.toi.ToiInfoChip
 import dev.ridehailing.mobile.presentation.toi.ToiStatusPill
 import dev.ridehailing.mobile.presentation.toi.formatVnd
+import dev.ridehailing.mobile.presentation.toi.toiEarningsBars
 
 private val IncomePeriods = listOf("Hôm nay", "Tuần này", "Tháng này")
 
@@ -61,22 +63,37 @@ fun ToiDriverIncomeScreen(
 ) {
     var period by rememberSaveable { mutableStateOf(0) }
     val periodLabel = IncomePeriods[period]
-    val total = when (period) {
+    val windowDays = when (period) {
+        0 -> 1
+        1 -> 7
+        else -> 30
+    }
+    LaunchedEffect(period, state.isBackend) {
+        if (state.isBackend) state.refreshDriverEarnings(windowDays)
+    }
+    val backendSummary = state.earningsSummary?.takeIf { state.earningsDays == windowDays }
+    val total = backendSummary?.totalMinor ?: when (period) {
         1 -> state.driverIncomeToday + 6_450_000L
         2 -> state.driverIncomeToday + 24_800_000L
         else -> state.driverIncomeToday
     }
-    val trips = when (period) {
+    val trips = backendSummary?.completedTrips ?: when (period) {
         1 -> state.driverTripsToday + 60
         2 -> state.driverTripsToday + 274
         else -> state.driverTripsToday
     }
-    val chartTitle = when (period) {
-        1 -> "Thu nhập theo ngày"
-        2 -> "Thu nhập theo tuần"
+    val backendBars = state.earningsDaily
+        ?.takeIf { state.earningsDays == windowDays }
+        ?.days
+        ?.let { toiEarningsBars(it) }
+        ?.takeIf { it.isNotEmpty() }
+    val chartTitle = when {
+        backendBars != null -> "Thu nhập theo ngày"
+        period == 1 -> "Thu nhập theo ngày"
+        period == 2 -> "Thu nhập theo tuần"
         else -> "Thu nhập theo khung giờ"
     }
-    val bars = when (period) {
+    val bars = backendBars ?: when (period) {
         1 -> listOf(
             "T2" to 0.55f,
             "T3" to 0.70f,

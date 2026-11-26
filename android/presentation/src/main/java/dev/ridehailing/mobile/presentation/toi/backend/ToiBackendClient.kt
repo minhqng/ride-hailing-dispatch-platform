@@ -114,10 +114,146 @@ data class ToiBackendTrip(
     val pickupChallengeId: String? = null,
     val pickupVerificationState: String? = null,
     val pickupPinExpiresAt: String? = null,
+    val serviceTier: String? = null,
+    val paymentMethod: String? = null,
+    val arrivedAt: String? = null,
+    val completedAt: String? = null,
 ) {
     val resolvedFare: ToiBackendFare?
         get() = fare ?: fareSnapshot
 }
+
+/** Trip rating; mirrors RiderProductEndpoints.RideRatingDto. */
+@Serializable
+data class ToiBackendRating(
+    val tripId: String? = null,
+    val stars: Int = 0,
+    val tipMinor: Long = 0L,
+    val driverId: String? = null,
+    val createdAt: String? = null,
+)
+
+/** Receipt fare projection; totalMinor already includes the tip. */
+@Serializable
+data class ToiBackendReceiptFare(
+    val fareMinor: Long = 0L,
+    val tipMinor: Long = 0L,
+    val discountMinor: Long = 0L,
+    val totalMinor: Long = 0L,
+    val chargedMinor: Long = 0L,
+    val currency: String = "VND",
+)
+
+/** Receipt payment projection; never contains operation keys. */
+@Serializable
+data class ToiBackendReceiptPayment(
+    val method: String? = null,
+    val authorized: Boolean = false,
+    val status: String? = null,
+)
+
+/** Terminal receipt; mirrors RiderProductEndpoints.TripReceiptDto. */
+@Serializable
+data class ToiBackendReceipt(
+    val tripId: String,
+    val state: String,
+    val serviceTier: String? = null,
+    val paymentMethod: String? = null,
+    val pickup: ToiBackendGeo? = null,
+    val dropoff: ToiBackendGeo? = null,
+    val distanceKm: Double = 0.0,
+    val fare: ToiBackendReceiptFare = ToiBackendReceiptFare(),
+    val payment: ToiBackendReceiptPayment = ToiBackendReceiptPayment(),
+    val driverId: String? = null,
+    val requestedAt: String? = null,
+    val arrivedAt: String? = null,
+    val completedAt: String? = null,
+    val rating: ToiBackendRating? = null,
+)
+
+/** One Rider-scoped history row; mirrors RideHistoryItemDto. */
+@Serializable
+data class ToiBackendHistoryItem(
+    val tripId: String,
+    val state: String,
+    val statusVersion: Long = 0L,
+    val serviceTier: String? = null,
+    val paymentMethod: String? = null,
+    val pickup: ToiBackendGeo? = null,
+    val dropoff: ToiBackendGeo? = null,
+    val fare: ToiBackendFare? = null,
+    val createdAt: String? = null,
+    val lastUpdatedAt: String? = null,
+    val arrivedAt: String? = null,
+    val completedAt: String? = null,
+)
+
+@Serializable
+data class ToiBackendHistoryPage(
+    val items: List<ToiBackendHistoryItem> = emptyList(),
+    val nextCursor: String? = null,
+)
+
+/** Driver earnings aggregate; mirrors DriverEarningsEndpoints. */
+@Serializable
+data class ToiBackendTierEarnings(
+    val serviceTier: String? = null,
+    val trips: Int = 0,
+    val grossFareMinor: Long = 0L,
+    val tipsMinor: Long = 0L,
+    val totalMinor: Long = 0L,
+)
+
+@Serializable
+data class ToiBackendEarningsSummary(
+    val driverId: String? = null,
+    val currency: String = "VND",
+    val from: String? = null,
+    val to: String? = null,
+    val completedTrips: Int = 0,
+    val paymentAuthorizedTrips: Int = 0,
+    val capturedTrips: Int = 0,
+    val grossFareMinor: Long = 0L,
+    val tipsMinor: Long = 0L,
+    val totalMinor: Long = 0L,
+    val byServiceTier: List<ToiBackendTierEarnings> = emptyList(),
+)
+
+@Serializable
+data class ToiBackendDailyEarnings(
+    val date: String? = null,
+    val trips: Int = 0,
+    val paymentAuthorizedTrips: Int = 0,
+    val capturedTrips: Int = 0,
+    val grossFareMinor: Long = 0L,
+    val tipsMinor: Long = 0L,
+    val totalMinor: Long = 0L,
+)
+
+@Serializable
+data class ToiBackendDriverDailyEarnings(
+    val driverId: String? = null,
+    val currency: String = "VND",
+    val from: String? = null,
+    val to: String? = null,
+    val days: List<ToiBackendDailyEarnings> = emptyList(),
+)
+
+/** Driver rating aggregate; mirrors DriverRatingSummaryDto. */
+@Serializable
+data class ToiBackendRatingBucket(
+    val stars: Int = 0,
+    val count: Int = 0,
+)
+
+@Serializable
+data class ToiBackendDriverRatingSummary(
+    val driverId: String? = null,
+    val ratingCount: Int = 0,
+    val averageStars: Double = 0.0,
+    val tipTotalMinor: Long = 0L,
+    val distribution: List<ToiBackendRatingBucket> = emptyList(),
+)
 
 /** Current driver offer; mirrors Trip DriverOfferDto. */
 @Serializable
@@ -186,6 +322,14 @@ private data class ToiBackendErrorEnvelope(
 private data class ToiBackendCreateRideBody(
     val pickup: ToiBackendGeo,
     val dropoff: ToiBackendGeo,
+    val serviceTier: String? = null,
+    val paymentMethod: String? = null,
+)
+
+@Serializable
+private data class ToiBackendRatingBody(
+    val stars: Int,
+    val tipMinor: Long,
 )
 
 @Serializable
@@ -352,12 +496,16 @@ class ToiBackendClient(
         pickup: GeoPoint,
         dropoff: GeoPoint,
         idempotencyKey: String = UUID.randomUUID().toString(),
+        serviceTier: String? = null,
+        paymentMethod: String? = null,
     ): Result<ToiBackendTrip> = execute {
         require(idempotencyKey.isNotBlank()) { "Idempotency key is required" }
         val body = json.encodeToString(
             ToiBackendCreateRideBody(
                 pickup = ToiBackendGeo(pickup.latitude, pickup.longitude),
                 dropoff = ToiBackendGeo(dropoff.latitude, dropoff.longitude),
+                serviceTier = serviceTier?.takeIf { it.isNotBlank() },
+                paymentMethod = paymentMethod?.takeIf { it.isNotBlank() },
             ),
         )
         val response = request(
@@ -448,6 +596,70 @@ class ToiBackendClient(
         require(tripId.isNotBlank()) { "tripId is required" }
         decode<ToiBackendPickupChallenge>(
             request("GET", "/rides/$tripId/pickup-challenge", session.riderToken),
+        )
+    }
+
+    /**
+     * One rating per COMPLETED owned Trip. The server answers 200 for an
+     * identical replay and 409 RATING_CONFLICT for a different rating; this
+     * client never retries automatically.
+     */
+    suspend fun rateRide(
+        tripId: String,
+        stars: Int,
+        tipMinor: Long = 0L,
+    ): Result<ToiBackendRating> = execute {
+        require(tripId.isNotBlank()) { "tripId is required" }
+        require(stars in 1..5) { "stars must be between 1 and 5" }
+        require(tipMinor >= 0L) { "tipMinor must not be negative" }
+        val body = json.encodeToString(ToiBackendRatingBody(stars = stars, tipMinor = tipMinor))
+        decode<ToiBackendRating>(
+            request("POST", "/rides/$tripId/rating", session.riderToken, body),
+        )
+    }
+
+    /** Terminal Trip receipt; active rides answer 409 RECEIPT_NOT_AVAILABLE. */
+    suspend fun getReceipt(tripId: String): Result<ToiBackendReceipt> = execute {
+        require(tripId.isNotBlank()) { "tripId is required" }
+        decode<ToiBackendReceipt>(
+            request("GET", "/rides/$tripId/receipt", session.riderToken),
+        )
+    }
+
+    /** Rider-scoped history page; cursor is an opaque server token. */
+    suspend fun getHistory(
+        limit: Int = DEFAULT_HISTORY_LIMIT,
+        cursor: String? = null,
+    ): Result<ToiBackendHistoryPage> = execute {
+        val pageSize = limit.coerceIn(1, MAX_HISTORY_LIMIT)
+        val query = buildString {
+            append("/rides?limit=").append(pageSize)
+            cursor?.takeIf { it.isNotBlank() }?.let { append("&cursor=").append(it) }
+        }
+        decode<ToiBackendHistoryPage>(
+            request("GET", query, session.riderToken),
+        )
+    }
+
+    suspend fun getEarningsSummary(days: Int = DEFAULT_EARNINGS_DAYS): Result<ToiBackendEarningsSummary> =
+        execute {
+            val window = days.coerceIn(1, MAX_EARNINGS_DAYS)
+            decode<ToiBackendEarningsSummary>(
+                request("GET", "/driver/earnings/summary?days=$window", session.driverToken),
+            )
+        }
+
+    suspend fun getEarningsDaily(days: Int = DEFAULT_EARNINGS_DAYS): Result<ToiBackendDriverDailyEarnings> =
+        execute {
+            val window = days.coerceIn(1, MAX_EARNINGS_DAYS)
+            decode<ToiBackendDriverDailyEarnings>(
+                request("GET", "/driver/earnings/daily?days=$window", session.driverToken),
+            )
+        }
+
+    suspend fun getDriverRatingSummary(): Result<ToiBackendDriverRatingSummary> = execute {
+        decode<ToiBackendDriverRatingSummary>(
+            request("GET", "/driver/ratings/summary", session.driverToken),
         )
     }
 
@@ -551,6 +763,20 @@ class ToiBackendClient(
             request("POST", "/driver/rides/$tripId/pickup/verify", session.driverToken, body),
         )
     }
+
+    /** Records DRIVER_ACCEPTED/READY_TO_START -> DRIVER_ARRIVED. */
+    suspend fun arrive(
+        tripId: String,
+        reservationId: String,
+        matchingRound: Int,
+        expectedVersion: Long,
+    ): Result<ToiBackendTrip> = lifecycle(
+        kind = "arrived",
+        tripId = tripId,
+        reservationId = reservationId,
+        matchingRound = matchingRound,
+        expectedVersion = expectedVersion,
+    )
 
     suspend fun start(
         tripId: String,
@@ -688,6 +914,10 @@ class ToiBackendClient(
         const val MAX_NEARBY_RADIUS_METERS = 5_000
         const val HTTP_NOT_FOUND = 404
         const val CODE_ACTIVE_TRIP_NOT_FOUND = "ACTIVE_TRIP_NOT_FOUND"
+        const val DEFAULT_HISTORY_LIMIT = 20
+        const val MAX_HISTORY_LIMIT = 100
+        const val DEFAULT_EARNINGS_DAYS = 30
+        const val MAX_EARNINGS_DAYS = 365
         const val DEMO_DRIVER_LAT = 21.0245
         const val DEMO_DRIVER_LON = 105.8490
         const val DEMO_ACCURACY_METERS = 8.0
