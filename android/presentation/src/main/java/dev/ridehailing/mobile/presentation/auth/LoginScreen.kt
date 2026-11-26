@@ -2,14 +2,11 @@ package dev.ridehailing.mobile.presentation.auth
 
 import android.app.Activity
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -47,9 +43,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -62,7 +55,6 @@ import dev.ridehailing.mobile.domain.auth.UserRole
 import dev.ridehailing.mobile.presentation.R
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
-import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 
@@ -265,97 +257,6 @@ private fun LoginTopBar() {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
             )
-        }
-    }
-}
-
-@Composable
-private fun BrandRouteCard() {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 20.dp),
-        shape = RoundedCornerShape(26.dp),
-        color = ToiBrand.Navy,
-    ) {
-        Box(modifier = Modifier.height(154.dp)) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val route = Path().apply {
-                    moveTo(size.width * 0.62f, size.height * 0.24f)
-                    cubicTo(
-                        size.width * 0.74f,
-                        size.height * 0.40f,
-                        size.width * 0.84f,
-                        size.height * 0.58f,
-                        size.width * 0.90f,
-                        size.height * 0.82f,
-                    )
-                }
-                drawPath(
-                    path = route,
-                    color = ToiBrand.Coral.copy(alpha = 0.55f),
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
-                )
-                drawCircle(
-                    color = ToiBrand.Coral,
-                    radius = 6.dp.toPx(),
-                    center = androidx.compose.ui.geometry.Offset(
-                        size.width * 0.62f,
-                        size.height * 0.24f,
-                    ),
-                )
-                drawCircle(
-                    color = Color.White,
-                    radius = 4.dp.toPx(),
-                    center = androidx.compose.ui.geometry.Offset(
-                        size.width * 0.90f,
-                        size.height * 0.82f,
-                    ),
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column {
-                    Text(
-                        text = "TỚI đồng hành",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.62f),
-                        letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified,
-                    )
-                    Text(
-                        text = "Tới nơi, đúng hẹn.",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 3.dp),
-                    )
-                    Text(
-                        text = "Đặt xe nhanh · Tài xế xác thực · Giá rõ ràng",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(top = 3.dp),
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.Place,
-                        contentDescription = null,
-                        tint = ToiBrand.Coral,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Text(
-                        text = "Hà Nội và các tỉnh thành",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.65f),
-                        modifier = Modifier.padding(start = 5.dp),
-                    )
-                }
-            }
         }
     }
 }

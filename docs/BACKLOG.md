@@ -1,7 +1,14 @@
 # Backlog after the TỚI v2 demo
 
-Status: 2026-11-27, `main` at the audit merge. Ordered by demo/release risk.
-No item is claimed done unless its acceptance evidence exists.
+Status: 2026-11-27, after the login-redesign and Android FCM client commits.
+Ordered by demo/release risk. No item is claimed done unless its acceptance
+evidence exists.
+
+Delivered since the audit (debug/demo scope, not release evidence): the TỚI
+login redesign (photo backdrop, large wordmark, banking-style form card, no
+route box) and the Android FCM client project/config plus a two-device
+notification smoke test. The open gates below are unchanged; the FCM smoke test
+is not a ride E2E.
 
 ## P0 - demo and truth preservation
 
@@ -19,6 +26,7 @@ No item is claimed done unless its acceptance evidence exists.
    - Rider and Driver on separate devices/emulators; prove assignment, PIN and
      completion without manual DB edits.
    - Acceptance: recorded E2E, backend logs, no stale assignment/rescue defect.
+     The FCM notification smoke test on two devices does not satisfy this item.
 
 ## P1 - backend product parity (schema + contracts)
 
@@ -42,7 +50,9 @@ No item is claimed done unless its acceptance evidence exists.
    - Read-only, privacy-limited projection from Matching; no raw driver
      locations to the rider.
 7. **Realtime**
-   - SSE/WebSocket or push-driven invalidation; polling remains fallback.
+   - SSE/WebSocket or validated push-driven invalidation; polling remains
+     fallback. The Android client now receives FCM notifications, but
+     backend-origin send and token registration are unproven.
 8. **Routing through the gateway**
    - Proxy Valhalla `/route`, `/sources_to_targets`, `/trace_route`; auth, quota,
      cache by origin/destination, timeout/fallback; no direct public `:8002`.
@@ -52,7 +62,10 @@ No item is claimed done unless its acceptance evidence exists.
 ## P1 - platform/release
 
 - Production Identity merge (refresh/MFA/disable) and credential provisioning.
-- Live FCM project, `google-services.json`, deep-link routing and delivery proof.
+- FCM remaining work: backend `FCM_PROJECT_ID`/secret mount and backend-origin
+  send; token register on login and unregister on logout validation; deep-link
+  routing; production Firebase project. Android project/config and the
+  two-device smoke test are done in debug scope.
 - iOS: build/sign via Mac or cloud macOS; device-test Live Activity/Dynamic
   Island; free-provisioning expiry documented.
 - W15 Baseline Profile runtime acceptance (ART rejection remains), TalkBack
