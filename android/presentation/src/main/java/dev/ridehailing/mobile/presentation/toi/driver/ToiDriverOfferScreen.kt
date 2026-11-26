@@ -187,7 +187,7 @@ fun ToiDriverOfferScreen(
                         )
                         Text(
                             text = if (state.isBackend) {
-                                "Chuyến thật từ backend"
+                                "${state.driverServiceTitle} · Chuyến thật từ backend"
                             } else {
                                 "${state.selectedService.title} · ${offerDistanceLabel(state.distanceKm)} km"
                             },
@@ -300,9 +300,9 @@ fun ToiDriverOfferScreen(
                         ToiPlaceRow(
                             icon = Icons.Rounded.MyLocation,
                             title = "Điểm đón",
-                            subtitle = state.pickupLabel,
+                            subtitle = state.driverPickupLabel,
                             onClick = {
-                                state.showNotice("Điểm đón: ${state.pickupLabel}")
+                                state.showNotice("Điểm đón: ${state.driverPickupLabel}")
                             }
                         )
                         Box(
@@ -314,9 +314,9 @@ fun ToiDriverOfferScreen(
                         ToiPlaceRow(
                             icon = Icons.Rounded.Place,
                             title = "Điểm trả",
-                            subtitle = state.dropoffLabel,
+                            subtitle = state.driverDropoffLabel,
                             onClick = {
-                                state.showNotice("Điểm trả: ${state.dropoffLabel}")
+                                state.showNotice("Điểm trả: ${state.driverDropoffLabel}")
                             }
                         )
                     }
@@ -349,7 +349,7 @@ fun ToiDriverOfferScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Thanh toán · ${state.paymentMethod}",
+                            text = "Thanh toán · ${state.driverPaymentLabel}",
                             style = MaterialTheme.typography.bodySmall,
                             color = ToiBrand.Muted
                         )

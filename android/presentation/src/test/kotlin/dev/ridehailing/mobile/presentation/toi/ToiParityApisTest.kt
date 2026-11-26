@@ -48,6 +48,87 @@ class ToiParityApisTest {
     }
 
     @Test
+    fun `reserved active trip with a CURRENT offer opens DriverOffer`() = runBlocking {
+        val transport = FakeTransport { request ->
+            when {
+                request.url.endsWith("/driver/rides/active") ->
+                    ToiBackendResponse(200, activeTrip("DRIVER_RESERVED"))
+                request.url.endsWith("/driver-offers/current") ->
+                    ToiBackendResponse(200, OFFER_REPLY_FIXTURE)
+                else -> ToiBackendResponse(404, ERROR_FIXTURE)
+            }
+        }
+        val state = backendState(transport)
+        state.seedScreen(ToiDemoScreen.DriverHome)
+
+        state.refreshBackendTrip()
+        awaitUntil { state.screen == ToiDemoScreen.DriverOffer }
+
+        assertEquals(ToiDemoScreen.DriverOffer, state.screen)
+        assertEquals(ToiRole.Driver, state.role)
+        assertEquals(TRIP_ID, state.backendOffer?.tripId)
+        assertEquals("Có chuyến mới", state.backendStatus)
+    }
+
+    @Test
+    fun `current offer hydrates pickup dropoff fare tier and payment from the driver snapshot`() =
+        runBlocking {
+            val transport = FakeTransport { request ->
+                when {
+                    request.url.endsWith("/driver/rides/active") ->
+                        ToiBackendResponse(200, activeTrip("DRIVER_RESERVED"))
+                    request.url.endsWith("/driver/rides/$TRIP_ID") ->
+                        ToiBackendResponse(200, activeTrip("DRIVER_RESERVED"))
+                    request.url.endsWith("/driver-offers/current") ->
+                        ToiBackendResponse(200, OFFER_REPLY_FIXTURE)
+                    else -> ToiBackendResponse(404, ERROR_FIXTURE)
+                }
+            }
+            val state = backendState(transport)
+            state.seedScreen(ToiDemoScreen.DriverHome)
+
+            state.refreshBackendTrip()
+            awaitUntil {
+                state.screen == ToiDemoScreen.DriverOffer &&
+                    state.backendTrip?.tripId == TRIP_ID
+            }
+
+            assertEquals("Hồ Hoàn Kiếm, Quận Hoàn Kiếm", state.driverPickupLabel)
+            assertEquals("Lotte Center, Quận Ba Đình", state.driverDropoffLabel)
+            assertEquals(64_000L, state.fareAmount)
+            assertEquals(formatVnd(64_000L), state.fareLabel)
+            assertEquals("Xe lớn", state.driverServiceTitle)
+            assertEquals("Ví TỚI", state.driverPaymentLabel)
+            val snapshotRequest = transport.requests.first {
+                it.url.endsWith("/driver/rides/$TRIP_ID")
+            }
+            assertEquals("GET", snapshotRequest.method)
+            assertEquals("Bearer driver-jwt", snapshotRequest.headers["Authorization"])
+            assertFalse(state.driverPickupLabel.contains("21.0287"))
+        }
+
+    @Test
+    fun `reserved active trip does not clear the current offer on the offer screen`() = runBlocking {
+        val transport = FakeTransport { request ->
+            when {
+                request.url.endsWith("/driver/rides/active") ->
+                    ToiBackendResponse(200, activeTrip("DRIVER_RESERVED"))
+                request.url.endsWith("/driver-offers/current") ->
+                    ToiBackendResponse(200, OFFER_REPLY_FIXTURE)
+                else -> ToiBackendResponse(404, ERROR_FIXTURE)
+            }
+        }
+        val state = backendState(transport)
+        state.seedScreen(ToiDemoScreen.DriverOffer)
+
+        state.refreshBackendTrip()
+        awaitUntil { state.backendOffer != null }
+
+        assertEquals(ToiDemoScreen.DriverOffer, state.screen)
+        assertEquals(TRIP_ID, state.backendOffer?.tripId)
+    }
+
+    @Test
     fun `driver home follows an assigned active ride to pickup`() = runBlocking {
         val transport = FakeTransport { request ->
             when {
