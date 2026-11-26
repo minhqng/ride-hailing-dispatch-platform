@@ -93,7 +93,7 @@ fun LoginScreenContent(
         when (uiState) {
             is AuthUiState.Loading -> {
                 LoadingState(
-                    message = "Verifying session.",
+                    message = "Verifying session…",
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
