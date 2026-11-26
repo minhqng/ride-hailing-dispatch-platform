@@ -23,8 +23,8 @@ param(
     [string]$Role = 'Both',
     [string]$DriverId = 'driver-demo',
     [string]$RiderSubject = 'rider-demo',
-    [ValidateRange(1, 60)]
-    [int]$TokenMinutes = 60,
+    [ValidateRange(1, 10080)]
+    [int]$TokenMinutes = 10080,
     [string]$WslDistro = 'CodexDocker',
     [string]$ProjectName = 'ride-hailing-mobile-integration',
     [string]$GatewayBaseUrl = 'http://127.0.0.1:8090/',
@@ -48,6 +48,11 @@ $script:WslDistro = $WslDistro
 $script:DriverId = $DriverId
 $script:RiderSubject = $RiderSubject
 $script:TokenMinutes = $TokenMinutes
+$script:TokenLifetimeText = if ($TokenMinutes -ge 1440) {
+    "{0:0.#} days" -f ($TokenMinutes / 1440.0)
+} else {
+    "$TokenMinutes min"
+}
 $script:RiderSerial = $RiderSerial
 $script:DriverSerial = $DriverSerial
 $script:GatewayUrl = $GatewayBaseUrl.TrimEnd('/')
@@ -596,7 +601,7 @@ function Invoke-Bootstrap {
         Write-Host "  Compose       : docker compose -p $ProjectName -f compose.yaml -f compose.integration.yaml -f <temp TTL overlay> up -d$(if ($needBuild) { ' --build' }) postgres redis rabbitmq trip payment driver matching gateway"
         Write-Host "  Offer TTL     : 300 s on trip and driver (temporary overlay outside the repo)"
         Write-Host "  Driver        : $DriverId (seed if absent; recover session when epoch=0; go online at 21.0245, 105.8490)"
-        Write-Host "  Tokens        : Rider ('$RiderSubject') + Driver ('$DriverId'), $TokenMinutes min, never printed"
+        Write-Host "  Tokens        : Rider ('$RiderSubject') + Driver ('$DriverId'), $($script:TokenLifetimeText), never printed"
         Write-Host "  ADB reverse   : tcp:8090 and tcp:8081 on both devices"
         if ($SkipBuild) {
             Write-Host "  APK           : reuse the existing app-debug.apk (-SkipBuild)"
@@ -908,7 +913,7 @@ ON CONFLICT (driver_id) DO NOTHING;
     }
     Write-Ok "Driver '$DriverId' is AVAILABLE (epoch $epoch)"
 
-    Write-Step "Minting the $TokenMinutes-minute Rider token"
+    Write-Step "Minting the $($script:TokenLifetimeText) Rider token"
     $script:RiderToken = New-Token -RoleName 'Rider' -Subject $RiderSubject -Minutes $TokenMinutes
     Write-Ok "Rider token minted for '$RiderSubject'"
 
@@ -934,7 +939,7 @@ ON CONFLICT (driver_id) DO NOTHING;
     Write-Host "  APK          : $($script:ApkPath)"
     Write-Host "  Backend      : $($script:GatewayUrl) (health ready; offer TTL 300 s)"
     Write-Host "  Driver       : $DriverId (AVAILABLE, session epoch $epoch, near Hồ Hoàn Kiếm)"
-    Write-Host "  Tokens       : Rider '$RiderSubject' + Driver '$DriverId', $TokenMinutes min (expire around $expires; not printed)"
+    Write-Host "  Tokens       : Rider '$RiderSubject' + Driver '$DriverId', $($script:TokenLifetimeText) (expire around $expires; not printed)"
     if ($SkipBuild) { Write-Host "  Note         : reused an existing APK (-SkipBuild)" }
     if ($SkipInstall) { Write-Host "  Note         : APK install skipped (-SkipInstall)" }
     if ($NoLaunch) { Write-Host "  Note         : app launch skipped (-NoLaunch)" }
