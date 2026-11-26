@@ -59,12 +59,17 @@ if (registrationEnabled) {
 }
 if (builder.Configuration.GetValue<bool>("Messaging:Enabled")) {
     if (string.IsNullOrWhiteSpace(notificationConnectionString)) throw new InvalidOperationException("Messaging requires durable storage.");
-    var project = builder.Configuration["Fcm:ProjectId"] ?? throw new InvalidOperationException("FCM project required.");
-    var tokenFile = builder.Configuration["Fcm:AccessTokenFile"] ?? throw new InvalidOperationException("FCM OAuth token file required.");
-    // Deployment supplies a short-lived OAuth token via an atomically rotated secret file.
-    // Read on every send; credentials never enter delivery records, responses or logs.
+    var project = builder.Configuration["Fcm:ProjectId"]
+        ?? Environment.GetEnvironmentVariable("FCM_PROJECT_ID")
+        ?? throw new InvalidOperationException("FCM project required.");
+    // Preferred: a Google service-account JSON mounted read-only. The provider
+    // mints/caches OAuth tokens and refreshes before expiry. Fallback: the
+    // externally rotated short-lived access-token file, read on every send.
+    // Credentials never enter delivery records, responses or logs.
+    var tokenProvider = FcmAccessTokenProviderFactory.Create(
+        builder.Configuration, new HttpClient { Timeout = TimeSpan.FromSeconds(10) });
     builder.Services.AddSingleton<INotificationSender>(_ => new FcmSender(
-        new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, project, ct => File.ReadAllTextAsync(tokenFile, ct)));
+        new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, project, tokenProvider));
     builder.Services.AddHostedService<NotificationMessageWorker>();
 }
 var app = builder.Build();

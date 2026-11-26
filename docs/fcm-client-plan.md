@@ -323,3 +323,52 @@ Expected output: `200`. On Windows run this in Git Bash with
 Remaining backend-origin step: start the profile above, register a real
 Rider/Driver installation (PUT 204, DELETE 204), then trigger a Notification
 worker send and confirm delivery. Backend-origin FCM delivery is still unproven.
+
+## Service-account authentication (backend, 2026-11-27)
+
+The Notification worker no longer depends on an externally rotated access-token
+file. `IFcmAccessTokenProvider` has two implementations selected at startup:
+
+- `Fcm:ServiceAccountFile` / `FCM_SERVICE_ACCOUNT_FILE` (preferred) reads a
+  Google service-account JSON from the read-only secret mount, signs an RS256
+  assertion for `https://www.googleapis.com/auth/firebase.messaging`, exchanges
+  it at the service account's `token_uri`, and caches the access token until
+  60 seconds before expiry. The JSON is re-read on every refresh, so replacing
+  the file rotates the signing key without a restart.
+- `Fcm:AccessTokenFile` / `FCM_ACCESS_TOKEN_FILE` remains the fallback: a
+  short-lived token file read on every send and rotated atomically by
+  deployment, exactly as before.
+- If both are configured, the service account wins. If neither is configured,
+  startup fails instead of sending unauthenticated requests.
+- A missing, unreadable, empty or invalid credential file, or a token-endpoint
+  failure, is a retryable delivery outcome: the durable job keeps its bounded
+  retries and no FCM request is made. Caller cancellation still propagates.
+  Token and private-key values are never logged, recorded or returned.
+- The existing `FcmSender` payload, error classification, metrics and
+  `UNREGISTERED` handling are unchanged.
+
+### Compose/env for the opt-in stack
+
+```sh
+export FCM_PROJECT_ID=ride-hailing-5451b
+export FCM_SERVICE_ACCOUNT_FILE=/run/secrets/fcm/service-account.json
+export FCM_SECRET_DIRECTORY=/secure/fcm       # mounted at /run/secrets/fcm
+export AUTH_ISSUER=... AUTH_AUDIENCE=... AUTH_SIGNING_KEY=...
+export RABBITMQ_PASSWORD=...
+docker compose -f compose.notification.yaml up
+```
+
+`compose.notification.yaml` maps `FCM_SERVICE_ACCOUNT_FILE` to
+`Fcm__ServiceAccountFile`, defaulting to the container path above, and
+`FCM_ACCESS_TOKEN_FILE` to `Fcm__AccessTokenFile`. To use the legacy fallback
+instead, set `FCM_SERVICE_ACCOUNT_FILE=` (explicitly empty) and place
+`access-token` in `FCM_SECRET_DIRECTORY`.
+
+The service-account JSON and any access token exist only outside the repository
+and must never be copied into the worktree or committed. Prefer a
+least-privilege service account with only `cloudmessaging.messages.create`
+(e.g. `roles/firebasecloudmessaging.admin` is broader than necessary), keep the
+mount read-only, and do not print the file or token in shell traces. Minting is
+tested with a generated ephemeral key, a fake clock and a fake HTTP handler;
+no live Google/FCM network call is made by the test suite, and live
+backend-origin delivery remains unproven.
