@@ -38,6 +38,12 @@ public sealed class TripDbContext : DbContext
     // pointer on trips).
     public DbSet<TripPickupChallenge> PickupChallenges => Set<TripPickupChallenge>();
 
+    // Optional CreateRide quote redemption. Advisory only; never a price lock.
+    public DbSet<TripQuote> Quotes => Set<TripQuote>();
+
+    // At most one Rider rating per Trip.
+    public DbSet<TripRating> Ratings => Set<TripRating>();
+
     // Stage durable invalidation intents before EF opens its atomic SaveChanges
     // transaction (or inside the caller's larger transaction). No network IO here.
     private void StageTripIntents()
@@ -147,6 +153,30 @@ public sealed class TripDbContext : DbContext
             entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+        modelBuilder.Entity<TripQuote>(entity =>
+        {
+            entity.ToTable("trip_quotes");
+            entity.HasKey(x => x.QuoteId);
+            entity.Property(x => x.RiderId).IsRequired().HasMaxLength(128);
+            entity.Property(x => x.ServiceTier).IsRequired().HasMaxLength(16);
+            entity.Property(x => x.PaymentMethod).IsRequired().HasMaxLength(16);
+            entity.Property(x => x.FareCurrency).IsRequired().HasMaxLength(8);
+            entity.Property(x => x.FarePriceVersion).IsRequired().HasMaxLength(32);
+            entity.HasIndex(x => new { x.RiderId, x.ExpiresAt });
+        });
+        modelBuilder.Entity<TripRating>(entity =>
+        {
+            entity.ToTable("trip_ratings");
+            entity.HasKey(x => x.TripId);
+            entity.Property(x => x.RiderId).IsRequired().HasMaxLength(128);
+            entity.Property(x => x.DriverId).IsRequired().HasMaxLength(128);
+            entity.Property(x => x.Stars);
+            entity.Property(x => x.TipMinor);
+            entity.Property(x => x.CreatedAt);
+            entity.HasIndex(x => new { x.DriverId, x.CreatedAt });
+            entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<TripMessageReceipt>(entity =>
         {
             entity.ToTable("trip_message_receipts");
@@ -209,6 +239,14 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.PickupContextRevokedAt).HasColumnName("pickup_context_revoked_at");
             entity.Property(r => r.CurrentPickupChallengeId).HasColumnName("current_pickup_challenge_id");
             entity.Property(r => r.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(32);
+            // Commercial contract. Non-null with legacy defaults: an existing
+            // MOTORBIKE/CASH client sees exactly its old fare policy.
+            entity.Property(r => r.ServiceTier).HasColumnName("service_tier").IsRequired().HasMaxLength(16)
+                .HasDefaultValue("MOTORBIKE");
+            entity.Property(r => r.PaymentMethod).HasColumnName("payment_method").IsRequired().HasMaxLength(16)
+                .HasDefaultValue("CASH");
+            entity.Property(r => r.ArrivedAt).HasColumnName("arrived_at");
+            entity.Property(r => r.CompletedAt).HasColumnName("completed_at");
 
             // Slice-2 one-active-Rider defense (RHI-031): the database is the
             // final authority, not the application pre-check. A partial unique

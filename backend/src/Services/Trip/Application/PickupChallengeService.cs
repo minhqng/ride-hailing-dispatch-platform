@@ -37,7 +37,7 @@ public sealed class PickupChallengeService(DbContextOptions<TripDbContext> optio
         var trip = await db.Trips.AsNoTracking().SingleOrDefaultAsync(x => x.TripId == tripId, ct);
         if (trip is null || !string.Equals(trip.RiderId, riderId, StringComparison.Ordinal))
             return new(PickupPinReadStatus.NotFound);
-        if (trip.State is not ("DRIVER_RESERVED" or "DRIVER_ACCEPTED" or "READY_TO_START"))
+        if (trip.State is not ("DRIVER_RESERVED" or "DRIVER_ACCEPTED" or "DRIVER_ARRIVED" or "READY_TO_START"))
             return new(PickupPinReadStatus.Inactive);
         if (trip.CurrentPickupChallengeId is not { } challengeId)
             return new(PickupPinReadStatus.NotFound);

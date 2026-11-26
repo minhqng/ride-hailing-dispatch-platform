@@ -49,6 +49,9 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
         double dropoffLat,
         double dropoffLon,
         DateTime nowUtc,
+        string? serviceTier = null,
+        string? paymentMethod = null,
+        Guid? quoteId = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(riderId) || riderId.Length > 128)
@@ -73,8 +76,16 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
             return CreateRideResult.Invalid(ex.Message);
         }
 
+        if (!TripServiceTier.TryNormalize(serviceTier, out var normalizedTier))
+            return CreateRideResult.Invalid("Service tier must be MOTORBIKE, CAR or LARGE_CAR.");
+        if (!TripPaymentMethod.TryNormalize(paymentMethod, out var normalizedPayment))
+            return CreateRideResult.Invalid("Payment method must be CASH, CARD or WALLET.");
+        if (quoteId == Guid.Empty)
+            return CreateRideResult.Invalid("quoteId must not be empty.");
+
         var fingerprint = CreateRideFingerprint.Compute(
-            pickup.Latitude, pickup.Longitude, dropoff.Latitude, dropoff.Longitude);
+            pickup.Latitude, pickup.Longitude, dropoff.Latitude, dropoff.Longitude,
+            normalizedTier, normalizedPayment, quoteId);
         var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
 
         // Fast path (no transaction): an already-committed claim decides
@@ -116,11 +127,41 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
 
         // Server-owned frozen fare: computed once for the winning attempt.
         // Replays return the stored FareSnapshot and never recompute.
-        var fare = P0FarePolicy.Freeze(pickup, dropoff, now);
+        var fare = P0FarePolicy.Freeze(pickup, dropoff, now, normalizedTier);
+
+        // Optional quote redemption. Malformed/expired quotes are rejected
+        // before any write; a matching quote never becomes the price authority
+        // (the fare above is still the server's fresh freeze).
+        if (quoteId is { } requestedQuoteId)
+        {
+            TripQuote? quote;
+            try
+            {
+                quote = await repository.FindQuoteAsync(requestedQuoteId, riderId, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return CreateRideResult.Failure();
+            }
+
+            if (!TryValidateQuote(quote, pickup, dropoff, normalizedTier, normalizedPayment, fare, now,
+                    out var quoteCode, out var quoteMessage))
+            {
+                return CreateRideResult.QuoteRejected(quoteCode, quoteMessage);
+            }
+        }
+
         Domain.Trip trip;
         try
         {
-            trip = Domain.Trip.Create(Guid.NewGuid(), riderId, pickup, dropoff, fare, now);
+            trip = Domain.Trip.Create(
+                Guid.NewGuid(), riderId, pickup, dropoff, fare, now,
+                normalizedTier, normalizedPayment);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {
@@ -278,6 +319,59 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
         // Committed claim without its Trip: atomicity broken durably. Never
         // invent a Trip; surface infrastructure failure.
         return trip is null ? CreateRideResult.Failure() : CreateRideResult.Replay(trip);
+    }
+
+    private static bool TryValidateQuote(
+        TripQuote? quote,
+        GeoPoint pickup,
+        GeoPoint dropoff,
+        string serviceTier,
+        string paymentMethod,
+        FareSnapshot currentFare,
+        DateTime now,
+        out string code,
+        out string message)
+    {
+        const double coordinateTolerance = 1e-9;
+
+        if (quote is null)
+        {
+            code = "QUOTE_INVALID";
+            message = "The quote does not exist for the Rider.";
+            return false;
+        }
+
+        if (now >= quote.ExpiresAt)
+        {
+            code = "QUOTE_EXPIRED";
+            message = "The quote has expired; request a fresh quote.";
+            return false;
+        }
+
+        if (Math.Abs(quote.PickupLatitude - pickup.Latitude) > coordinateTolerance ||
+            Math.Abs(quote.PickupLongitude - pickup.Longitude) > coordinateTolerance ||
+            Math.Abs(quote.DropoffLatitude - dropoff.Latitude) > coordinateTolerance ||
+            Math.Abs(quote.DropoffLongitude - dropoff.Longitude) > coordinateTolerance ||
+            !string.Equals(quote.ServiceTier, serviceTier, StringComparison.Ordinal) ||
+            !string.Equals(quote.PaymentMethod, paymentMethod, StringComparison.Ordinal))
+        {
+            code = "QUOTE_INVALID";
+            message = "The quote does not match this ride request.";
+            return false;
+        }
+
+        if (quote.FareAmountMinor != currentFare.AmountMinor ||
+            !string.Equals(quote.FareCurrency, currentFare.Currency, StringComparison.Ordinal) ||
+            !string.Equals(quote.FarePriceVersion, currentFare.PriceVersion, StringComparison.Ordinal))
+        {
+            code = "QUOTE_INVALID";
+            message = "The quoted fare is no longer valid; request a fresh quote.";
+            return false;
+        }
+
+        code = string.Empty;
+        message = string.Empty;
+        return true;
     }
 
     private async Task<CreateRideResult> ResolveExistingClaimAsync(

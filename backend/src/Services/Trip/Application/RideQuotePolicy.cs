@@ -17,14 +17,23 @@ namespace Trip.Application;
 // new quoteId; only CreateRide is idempotent.
 //
 // ETA is a deterministic P0 estimate, not a routing promise. No map, traffic,
-// surge, tier, payment method or promo input exists in this policy.
+// surge or promo input exists in this policy. Optional tier/payment context
+// extends the additive commercial contract without changing the response shape
+// or making the quote authoritative.
 public sealed record RideQuote(
     Guid QuoteId,
     FareSnapshot Fare,
     double DistanceKm,
     int EtaMinutes,
     DateTime ExpiresAt,
-    string QuoteVersion);
+    string QuoteVersion)
+{
+    // Additive commercial context. Defaults keep the original advisory quote
+    // contract for clients that omit these fields entirely.
+    public string ServiceTier { get; init; } = TripServiceTier.Default;
+
+    public string PaymentMethod { get; init; } = TripPaymentMethod.Default;
+}
 
 public static class RideQuotePolicy
 {
@@ -44,10 +53,35 @@ public static class RideQuotePolicy
         double? dropoffLongitude,
         DateTime nowUtc,
         out RideQuote quote,
+        out string? validationError) =>
+        TryCreate(pickupLatitude, pickupLongitude, dropoffLatitude, dropoffLongitude,
+            nowUtc, null, null, out quote, out validationError);
+
+    public static bool TryCreate(
+        double? pickupLatitude,
+        double? pickupLongitude,
+        double? dropoffLatitude,
+        double? dropoffLongitude,
+        DateTime nowUtc,
+        string? serviceTier,
+        string? paymentMethod,
+        out RideQuote quote,
         out string? validationError)
     {
         quote = null!;
         validationError = null;
+
+        if (!TripServiceTier.TryNormalize(serviceTier, out var tier))
+        {
+            validationError = "Unknown service tier.";
+            return false;
+        }
+
+        if (!TripPaymentMethod.TryNormalize(paymentMethod, out var payment))
+        {
+            validationError = "Unknown payment method.";
+            return false;
+        }
 
         if (pickupLatitude is null || pickupLongitude is null ||
             dropoffLatitude is null || dropoffLongitude is null)
@@ -89,7 +123,7 @@ public static class RideQuotePolicy
         // Same fare policy/version as CreateRide: the quote previews exactly
         // what CreateRide will freeze when called with the same points and a
         // moment later (the amount does not depend on time).
-        var fare = P0FarePolicy.Freeze(pickup, dropoff, now);
+        var fare = P0FarePolicy.Freeze(pickup, dropoff, now, tier);
 
         var etaMinutes = (int)Math.Ceiling(
             distanceKm / AssumedAverageSpeedKmPerHour * 60.0);
@@ -104,7 +138,11 @@ public static class RideQuotePolicy
             distanceKm,
             etaMinutes,
             now.Add(Ttl),
-            QuoteVersion);
+            QuoteVersion)
+        {
+            ServiceTier = tier,
+            PaymentMethod = payment,
+        };
         return true;
     }
 }

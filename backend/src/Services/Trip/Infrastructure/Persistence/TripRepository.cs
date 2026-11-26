@@ -142,6 +142,18 @@ public sealed class TripRepository(TripDbContext db)
             .ConfigureAwait(false);
     }
 
+    // Optional quote redemption identity for CreateRide. A quote row is
+    // advisory evidence only; the caller decides expiry/mismatch policy.
+    public async Task<TripQuote?> FindQuoteAsync(
+        Guid quoteId, string riderId, CancellationToken cancellationToken = default)
+    {
+        return await db.Quotes
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                q => q.QuoteId == quoteId && q.RiderId == riderId, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     // The canonical active Trip for one Rider, if any. Application pre-check
     // only: under race both contenders can observe none, so the partial
     // unique index remains final authority (see TryCreateWithClaimAsync).

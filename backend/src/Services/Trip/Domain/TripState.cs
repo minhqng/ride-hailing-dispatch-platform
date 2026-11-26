@@ -16,6 +16,9 @@ public enum TripState
     Completed = 6,
     Cancelled = 7,
     MatchFailed = 8,
+    // Added after the original numeric members so persisted/existing values
+    // and wire names remain stable; storage is canonical text.
+    DriverArrived = 9,
 }
 
 // Structural Trip-state policy owned by Slice 1 (docs/01 §3.2, RHI-004).
@@ -40,6 +43,7 @@ public static class TripStateRules
         TripState.Completed => "COMPLETED",
         TripState.Cancelled => "CANCELLED",
         TripState.MatchFailed => "MATCH_FAILED",
+        TripState.DriverArrived => "DRIVER_ARRIVED",
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "Unknown TripState."),
     };
 
@@ -55,6 +59,7 @@ public static class TripStateRules
         "COMPLETED" => TripState.Completed,
         "CANCELLED" => TripState.Cancelled,
         "MATCH_FAILED" => TripState.MatchFailed,
+        "DRIVER_ARRIVED" => TripState.DriverArrived,
         _ => throw new InvalidOperationException($"Unknown persisted Trip state '{name}'."),
     };
 }

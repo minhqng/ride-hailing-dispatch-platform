@@ -44,14 +44,28 @@ public sealed class CreateRideMigrationTests
             Assert.Contains(applied, m => m.Contains("InitialTrip"));
             Assert.Contains(applied, m => m.Contains("AddTripAuthorityFoundation"));
             Assert.Contains(applied, m => m.Contains("AddCreateRideSafety"));
+            Assert.Contains(applied, m => m.Contains("AddCommercialContract"));
+            Assert.Contains(applied, m => m.Contains("AddArrivalAndCompletion"));
+            Assert.Contains(applied, m => m.Contains("AddTripRating"));
 
             var tables = await db.Database.SqlQueryRaw<string>(
                 """
                 SELECT table_name FROM information_schema.tables
-                WHERE table_schema = 'public' AND table_name IN ('trips', 'ride_create_keys')
+                WHERE table_schema = 'public' AND table_name IN
+                  ('trips', 'ride_create_keys', 'trip_quotes', 'trip_ratings')
                 """).ToListAsync();
             Assert.Contains("trips", tables);
             Assert.Contains("ride_create_keys", tables);
+            Assert.Contains("trip_quotes", tables);
+            Assert.Contains("trip_ratings", tables);
+
+            var commercialColumns = await db.Database.SqlQueryRaw<string>(
+                """
+                SELECT column_name FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'trips'
+                  AND column_name IN ('service_tier', 'payment_method', 'arrived_at', 'completed_at')
+                """).ToListAsync();
+            Assert.Equal(4, commercialColumns.Count);
 
             // Idempotency uniqueness: composite PK on (rider_id, idempotency_key).
             var pkCols = await db.Database.SqlQueryRaw<string>(
@@ -110,8 +124,8 @@ public sealed class CreateRideMigrationTests
         var terminal = new[] { "COMPLETED", "CANCELLED", "MATCH_FAILED" };
         var all = new[]
         {
-            "MATCHING", "DRIVER_RESERVED", "DRIVER_ACCEPTED", "READY_TO_START",
-            "RECOVERING", "IN_PROGRESS", "COMPLETED", "CANCELLED", "MATCH_FAILED",
+            "MATCHING", "DRIVER_RESERVED", "DRIVER_ACCEPTED", "DRIVER_ARRIVED",
+            "READY_TO_START", "RECOVERING", "IN_PROGRESS", "COMPLETED", "CANCELLED", "MATCH_FAILED",
         };
         foreach (var state in all)
         {

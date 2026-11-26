@@ -93,7 +93,7 @@ public static class TripWorkflow
         var saga = await FindAsync(db, trip.TripId, trip.MatchingRound, ct);
         if (saga is null && trip.State == TripState.Cancelled)
             saga = await FindAsync(db, trip.TripId, ct);
-        if (saga is null && trip.State == TripState.DriverAccepted &&
+        if (saga is null && trip.State is (TripState.DriverAccepted or TripState.DriverArrived) &&
             await HasSupersededAuthorizationLineageAsync(db, trip.TripId, trip.MatchingRound, ct))
         {
             // A late result for the superseded assignment may be settling its
@@ -144,7 +144,7 @@ public static class TripWorkflow
         // A successful Trip-level authorization survives Ride Rescue. When the
         // replacement Driver accepts, bind the same trusted result to that exact
         // assignment and advance without issuing another Payment command.
-        if (trip.State == TripState.DriverAccepted && trip.IsPaymentAuthorized &&
+        if (trip.State is (TripState.DriverAccepted or TripState.DriverArrived) && trip.IsPaymentAuthorized &&
             saga.AuthorizationResolved && saga.AuthorizationSucceeded &&
             string.Equals(trip.PaymentOperationKey, saga.AuthorizationKey, StringComparison.Ordinal))
         {
@@ -170,7 +170,7 @@ public static class TripWorkflow
                 saga.CancelRequested = true;
             }
         }
-        if (saga.CancelRequested && trip.State is (TripState.Cancelled or TripState.DriverAccepted) &&
+        if (saga.CancelRequested && trip.State is (TripState.Cancelled or TripState.DriverAccepted or TripState.DriverArrived) &&
             saga.CurrentStep != CancelledStep)
         {
             await RequireReleaseAsync(db, trip, saga, now, ct);
@@ -252,7 +252,7 @@ public static class TripWorkflow
             return rescue;
         }
 
-        if (trip.State == TripState.DriverAccepted)
+        if (trip.State is (TripState.DriverAccepted or TripState.DriverArrived))
         {
             var saga = NewSaga(trip, now);
             db.Sagas.Add(saga);
@@ -458,7 +458,8 @@ public static class TripWorkflow
                 return "Applied";
             }
 
-            if (saga.AuthorizationSucceeded && !saga.CancelRequested && trip.State == TripState.DriverAccepted)
+            if (saga.AuthorizationSucceeded && !saga.CancelRequested &&
+                trip.State is (TripState.DriverAccepted or TripState.DriverArrived))
             {
                 // Only the exact current assignment may advance to pickup. A
                 // mismatched assignment is reconciled for review; compensating
@@ -476,7 +477,7 @@ public static class TripWorkflow
                     return "Applied";
                 }
             }
-            else if (trip.State is TripState.DriverAccepted or TripState.Cancelled)
+            else if (trip.State is TripState.DriverAccepted or TripState.DriverArrived or TripState.Cancelled)
             {
                 saga.CancelRequested = true;
                 saga.Move(CompensationPending, CompensationPending, null, now,
@@ -769,7 +770,7 @@ public static class TripWorkflow
         }
         var stillOwnsCurrentAssignment = trip.AssignedDriverId == saga.DriverId &&
             trip.ReservationId == saga.ReservationId && trip.MatchingRound == saga.MatchingRound;
-        if (trip.State == TripState.DriverAccepted && stillOwnsCurrentAssignment)
+        if (trip.State is (TripState.DriverAccepted or TripState.DriverArrived) && stillOwnsCurrentAssignment)
             trip.CancelBeforeStart(now);
 
         // A late result from a superseded assignment may settle this Saga's

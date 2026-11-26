@@ -11,6 +11,7 @@ public enum CreateRideStatus
     ValidationFailure,
     IdempotencyConflict,
     ActiveTripConflict,
+    QuoteRejected,
     InfrastructureFailure,
 }
 
@@ -20,6 +21,9 @@ public sealed record CreateRideResult(
     Guid? ConflictingTripId,
     string? ValidationMessage)
 {
+    // Stable machine code for QuoteRejected (QUOTE_INVALID/QUOTE_EXPIRED).
+    public string? ErrorCode { get; init; }
+
     public static CreateRideResult Created(Domain.Trip trip) =>
         new(CreateRideStatus.Created, trip, null, null);
 
@@ -34,6 +38,9 @@ public sealed record CreateRideResult(
 
     public static CreateRideResult ActiveConflict(Guid activeTripId) =>
         new(CreateRideStatus.ActiveTripConflict, null, activeTripId, null);
+
+    public static CreateRideResult QuoteRejected(string code, string message) =>
+        new(CreateRideStatus.QuoteRejected, null, null, message) { ErrorCode = code };
 
     public static CreateRideResult Failure() =>
         new(CreateRideStatus.InfrastructureFailure, null, null, null);

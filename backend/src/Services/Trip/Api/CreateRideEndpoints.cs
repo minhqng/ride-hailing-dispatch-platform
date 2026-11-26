@@ -76,7 +76,8 @@ public static class CreateRideEndpoints
             key ?? string.Empty,
             body.Pickup.Latitude, body.Pickup.Longitude,
             body.Dropoff.Latitude, body.Dropoff.Longitude,
-            DateTime.UtcNow, ct).ConfigureAwait(false);
+            DateTime.UtcNow, body.ServiceTier, body.PaymentMethod, body.QuoteId,
+            ct).ConfigureAwait(false);
 
         return result.Status switch
         {
@@ -86,6 +87,9 @@ public static class CreateRideEndpoints
                 Results.Ok(TripSnapshotDto.FromDomain(result.Trip)),
             CreateRideStatus.ValidationFailure =>
                 BadRequest(http, ErrorCodes.ValidationFailed, result.ValidationMessage ?? "The request is invalid."),
+            CreateRideStatus.QuoteRejected =>
+                BadRequest(http, result.ErrorCode ?? ErrorCodes.QuoteInvalid,
+                    result.ValidationMessage ?? "The quote is invalid."),
             CreateRideStatus.IdempotencyConflict =>
                 Results.Conflict(new ErrorEnvelope(
                     ErrorCodes.IdempotencyConflict,

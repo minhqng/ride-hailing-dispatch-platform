@@ -90,7 +90,7 @@ public sealed class RescueTripHandler(DbContextOptions<TripDbContext> options)
             if (!string.Equals(trip.AssignedDriverId, driverId, StringComparison.Ordinal))
                 return new(RescueTripStatus.Rejected, trip);
 
-            if (trip.State is not (TripState.DriverAccepted or TripState.ReadyToStart))
+            if (trip.State is not (TripState.DriverAccepted or TripState.DriverArrived or TripState.ReadyToStart))
                 return new(RescueTripStatus.Rejected, trip);
 
             if (expectedTripVersion is { } expected && trip.Version != expected)

@@ -15,7 +15,7 @@ public sealed class TripWorkflowRecovery(DbContextOptions<TripDbContext> options
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var rows = await db.Trips.FromSqlRaw("""
             SELECT t.* FROM trips t
-            WHERE (t.state IN ('DRIVER_ACCEPTED', 'READY_TO_START', 'IN_PROGRESS', 'COMPLETED')
+            WHERE (t.state IN ('DRIVER_ACCEPTED', 'DRIVER_ARRIVED', 'READY_TO_START', 'IN_PROGRESS', 'COMPLETED')
                 AND NOT EXISTS (SELECT 1 FROM trip_sagas s WHERE s."TripId" = t.trip_id))
                 OR EXISTS (SELECT 1 FROM trip_cleanup_intents c WHERE c."TripId" = t.trip_id
                     AND c."ExecutorState" = 2 AND c."CompletedUtc" IS NOT NULL AND c."ConfirmedAt" IS NULL)
