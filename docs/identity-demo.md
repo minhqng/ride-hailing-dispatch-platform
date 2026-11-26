@@ -227,7 +227,9 @@ override val sessionProvider: SessionProvider = authRepository
 ## What this is not
 
 - Not a production identity provider, registration system, SSO, KYC, password
-  policy, refresh-token flow, MFA, or account-recovery flow.
+  policy, refresh-token flow, MFA, or account-recovery flow. This document
+  describes the demo only; a separate opt-in production slice exists under
+  `/auth` (see below).
 - Not durable: sessions and revocations are process memory only.
 - Not a production role source: accounts are static configuration and a single
   shared demo password exists only for local demonstration.
@@ -238,14 +240,16 @@ override val sessionProvider: SessionProvider = authRepository
 
 ## Tests
 
-Backend (no Docker, in-process host):
+Backend demo/health tests use an in-process host and need no Docker. The
+production-slice tests in the same project use Testcontainers PostgreSQL:
 
 ```powershell
-dotnet test backend/tests/Identity.Tests/Identity.Tests.csproj --nologo
+dotnet test backend/tests/Identity.Tests/Identity.Tests.csproj -c Release --nologo
 ```
 
-Covers role issuance, JWT claims, wrong/unknown credentials, session lookup,
-logout revocation, missing token, disabled flag, and non-Development mapping.
+Demo coverage: role issuance, JWT claims, wrong/unknown credentials, session
+lookup, logout revocation, missing token, disabled flag, and non-Development
+mapping. Production coverage is listed in `backend/src/Services/Identity/PRODUCTION.md`.
 
 Android (JVM MockWebServer):
 
@@ -257,3 +261,38 @@ cd android
 Covers login, server-derived role, bearer attachment, session reconciliation,
 logout revocation/header, credential clearing, rejected login, revoked session,
 and expiry.
+
+## Production identity slice (separate, fail-closed)
+
+The production slice is opt-in with `Identity__Production__Enabled=true`
+(default `false`). When disabled, its `/auth/login`, `/auth/refresh`,
+`/auth/session`, `/auth/logout`, `/auth/mfa/*` and admin routes are not mapped
+(404). Enabling it without the required configuration stops Identity at startup
+instead of issuing unverifiable tokens. Demo routes under `/auth/demo` remain
+independent and still require the Development host plus
+`Identity__DevelopmentDemo__Enabled=true`.
+
+Compose passes the following variables through the untracked `.env`; no value
+is committed:
+
+| Compose/env variable | Configuration key | Required when production is enabled |
+| --- | --- | --- |
+| `IDENTITY_DB_PASSWORD` | `ConnectionStrings__IdentityDatabase` (password) | yes (also required by the base Postgres service) |
+| `IDENTITY_AUTH_ISSUER` | `Authentication__Issuer` | yes |
+| `IDENTITY_AUTH_AUDIENCE` | `Authentication__Audience` | yes |
+| `IDENTITY_AUTH_SIGNING_KEY` | `Authentication__SigningKey` | yes (HS256, at least 32 bytes) |
+| `IDENTITY_ADMIN_KEY` | `Identity__Production__AdminKey` | yes (at least 16 characters) |
+| `IDENTITY_MFA_ENCRYPTION_KEY` | `Identity__Production__MfaEncryptionKey` | yes (base64 for exactly 32 bytes) |
+| `IDENTITY_PRODUCTION_ENABLED` | `Identity__Production__Enabled` | set to `true` to map `/auth` |
+| `IDENTITY_DB_MIGRATE_ON_STARTUP` | `Identity__Database__MigrateOnStartup` | optional; applies the EF migration at startup |
+
+The database role `identity_app` and database `identity_db` are created by
+`infra/postgres/init/01-roles.sh`; the compose connection string uses
+`Host=postgres;Database=identity_db;Username=identity_app`. Apply migrations
+with `IDENTITY_DB_MIGRATE_ON_STARTUP=true` or `dotnet ef database update`.
+
+Demo password: the direct-run/demo host uses
+`Identity__DevelopmentDemo__DemoPassword`; the integration demo overlay fixes
+the non-secret local value `ride-demo-local`. Never reuse it outside the local
+Development demo. See `backend/src/Services/Identity/PRODUCTION.md` for the
+production endpoint contract, schema and security boundaries.
