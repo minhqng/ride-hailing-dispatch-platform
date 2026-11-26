@@ -1,0 +1,48 @@
+{
+  "derivedFrom": "android\\build\\test-receipts\\20261126T120823Z-4c1b92b2",
+  "note": "Final v1.1.0 connected confirmation; raw receipt and logcat remain under android/build/test-receipts (gitignored)",
+  "receiptVersion": 1,
+  "runId": "20261126T120823Z-4c1b92b2",
+  "source": {
+    "head": "e9a0d7a757479a17736a7844ea14657b25cd31d3",
+    "tree": "cf2de82584d373b4a367a437b33dde1a3fa9f637",
+    "dirty": false
+  },
+  "gradleCommand": [
+    "C:\\Users\\leanh\\AppData\\Local\\Temp\\opencode\\leader-integration\\android\\gradlew.bat",
+    ":presentation:connectedDebugAndroidTest",
+    "--rerun-tasks",
+    "--no-build-cache",
+    "--no-daemon",
+    "--console=plain"
+  ],
+  "device": {
+    "serial": "emulator-5554",
+    "online": true,
+    "observations": {
+      "api": "36",
+      "renderer": "skiagl",
+      "density": "Physical density: 420",
+      "display": "Physical size: 1080x1920",
+      "navigationMode": "2",
+      "fontScale": "1.0"
+    }
+  },
+  "startedUtc": "2026-11-26T19:08:23.888374+07:00",
+  "endedUtc": "2026-11-26T19:13:15.429474+07:00",
+  "xml": [
+    {
+      "path": "xml/presentation/build/outputs/androidTest-results/connected/debug/TEST-api36-1080x1920(AVD) - 16.xml",
+      "sha256": "efa32e542a062961692b8a2bbea073ee877a9a80c10e27f748f54773889c65a5",
+      "size": 41918
+    }
+  ],
+  "testSummary": {
+    "started": 197,
+    "passed": 197,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "parseErrors": []
+  }
+}
