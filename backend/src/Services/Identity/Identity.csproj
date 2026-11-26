@@ -6,4 +6,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Identity depends on BuildingBlocks only; Security owns the shared
+         bearer baseline used to validate the Development demo token. -->
+    <ProjectReference Include="../../BuildingBlocks/Security/Security.csproj" />
+  </ItemGroup>
+
 </Project>

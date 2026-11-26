@@ -21,4 +21,5 @@ never records unexecuted evidence as PASS.
    governance, capacity, risk register.
 6. `05A/05B/05C/05D-member-*.md` — individual playbooks (subordinate to 00–04).
 
-Supporting: `../README.md` (foundation status), `../CONTRIBUTING.md` (workflow).
+Supporting: `../README.md` (foundation status), `../CONTRIBUTING.md` (workflow),
+`identity-demo.md` (Development-only local identity/session slice; not production).
