@@ -1,0 +1,43 @@
+workflows:
+  ios-unsigned-ipa:
+    name: TỚI iOS unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+      vars:
+        XCODE_SCHEME: ToiDemo
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          cd ios/ToiDemo
+          xcodegen generate
+      - name: Build unsigned device app
+        script: |
+          cd ios/ToiDemo
+          xcodebuild \
+            -project ToiDemo.xcodeproj \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package unsigned IPA
+        script: |
+          cd ios/ToiDemo
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "ToiDemo.app" -type d | head -1)
+          test -n "$APP_PATH"
+          rm -rf Payload ToiDemo-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry ToiDemo-unsigned.ipa Payload
+          ls -lh ToiDemo-unsigned.ipa
+    artifacts:
+      - ios/ToiDemo/ToiDemo-unsigned.ipa
+      - ios/ToiDemo/build/Build/Products/Release-iphoneos/*.app

@@ -167,3 +167,35 @@ ios/ToiDemo/
 - **“Untrusted Developer”** → trust the developer certificate in Settings, as above.
 - **App stops launching after a week** → free provisioning expired; run from Xcode again.
 - **XcodeGen generated a project that will not open** → use the manual fallback; the Swift sources are independent of XcodeGen.
+
+## No-Mac path on Windows (cloud macOS + sideload)
+
+A native iOS app still needs the Apple macOS/Xcode toolchain. There is no iOS
+compiler or simulator that runs on Android or Windows. The practical no-Mac
+route is:
+
+1. **Build unsigned on a cloud Mac.** This repository includes `codemagic.yaml`
+   with the `ios-unsigned-ipa` workflow. Create a free Codemagic account, connect
+   this repository, and run that workflow. It generates the project with
+   XcodeGen, builds an arm64 device app with code signing disabled, packages
+   `Payload/ToiDemo.app` as `ToiDemo-unsigned.ipa`, and uploads it as an artifact.
+   A 45-minute macOS build consumes free-tier minutes.
+2. **Sign and install from Windows.** Connect the iPhone to Windows, install
+   Apple's iTunes/Apple Devices drivers and Sideloadly, drag the unsigned IPA
+   into Sideloadly, enter your Apple ID, and let it sign and install. A free
+   Apple ID produces a 7-day provisioning profile; reinstall weekly. Sideloadly
+   requires the iPhone passcode and "Trust this computer".
+3. Open the app and book a ride. For the system Dynamic Island, use an iPhone
+   14 Pro/Pro Max or any iPhone 15+ on iOS 17+. Other iPhones get the Lock Screen
+   Live Activity and the in-app fallback island.
+
+Caveats:
+
+- An unsigned IPA is **not installable** until a signing service signs it.
+- This cannot be done from an Android phone alone; it needs a Windows/macOS
+  computer with USB access to the iPhone and an Apple ID.
+- GitHub Actions macOS is also configured (`.github/workflows/ios.yml`), but this
+  private repository currently fails to start jobs because of GitHub billing
+  limits. Codemagic is the free fallback.
+- No Swift compile, Codemagic build, signing, or device install has been verified
+  from this Windows environment yet.
