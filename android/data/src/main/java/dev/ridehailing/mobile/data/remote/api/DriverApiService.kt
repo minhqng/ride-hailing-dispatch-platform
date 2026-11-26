@@ -20,6 +20,19 @@ import dev.ridehailing.mobile.data.remote.dto.SessionRecoveryRequestDto
  * routing to the Driver service remains a platform dependency (same as Trip today).
  */
 interface DriverApiService {
+    @POST("driver/trips/{tripId}/accept")
+    suspend fun acceptTrip(
+        @Path("tripId") tripId: String,
+        @retrofit2.http.Header("Authorization") authorization: String,
+        @Body body: dev.ridehailing.mobile.data.remote.dto.DriverAcceptRequestDto
+    ): Response<dev.ridehailing.mobile.data.remote.dto.DriverAcceptResponseDto>
+
+    @POST("driver/runtime-operations/query")
+    suspend fun queryRuntimeOperations(
+        @retrofit2.http.Header("Authorization") authorization: String,
+        @Body body: dev.ridehailing.mobile.data.remote.dto.DriverOperationsQueryRequestDto
+    ): Response<dev.ridehailing.mobile.data.remote.dto.DriverOperationsQueryResponseDto>
+
     @POST("driver/session-recoveries")
     suspend fun recoverSession(@Body body: SessionRecoveryRequestDto): Response<SessionGrantDto>
 

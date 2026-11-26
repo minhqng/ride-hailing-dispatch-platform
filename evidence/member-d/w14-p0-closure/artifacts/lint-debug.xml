@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='utf-8'?>
+<issues format="6" by="lint 9.4.1">
+
+    <issue id="EmptySuperCall" severity="Warning" message="No need to call `super.onCleared`; the super method is defined to be empty" category="Correctness" priority="9" summary="Calling an empty super method" explanation="For methods annotated with `@EmptySuper`, overriding methods should not also call the super implementation, either because it is empty, or perhaps it contains code not intended to be run when the method is overridden." errorLine1="        super.onCleared()" errorLine2="              ~~~~~~~~~">
+        <location file="&lt;WORKTREE&gt;\android\presentation\src\main\java\dev\ridehailing\mobile\presentation\driver\home\DriverHomeViewModel.kt" line="671" column="15" />
+    </issue>
+
+    <issue id="EmptySuperCall" severity="Warning" message="No need to call `super.onCleared`; the super method is defined to be empty" category="Correctness" priority="9" summary="Calling an empty super method" explanation="For methods annotated with `@EmptySuper`, overriding methods should not also call the super implementation, either because it is empty, or perhaps it contains code not intended to be run when the method is overridden." errorLine1="        super.onCleared()" errorLine2="              ~~~~~~~~~">
+        <location file="&lt;WORKTREE&gt;\android\presentation\src\main\java\dev\ridehailing\mobile\presentation\driver\trip\DriverTripViewModel.kt" line="553" column="15" />
+    </issue>
+
+    <issue id="ModifierParameter" severity="Warning" message="Modifier parameter should be the first optional parameter" category="Correctness" priority="3" summary="Guidelines for Modifier parameters in a Composable function" explanation="The first (or only) Modifier parameter in a Composable function should follow the following rules:&#10;- Be named `modifier`&#10;- Have a type of `Modifier`&#10;- Either have no default value, or have a default value of `Modifier`&#10;- If optional, be the first optional parameter in the parameter list" errorLine1="    modifier: Modifier = Modifier," errorLine2="    ~~~~~~~~">
+        <location file="&lt;WORKTREE&gt;\android\presentation\src\main\java\dev\ridehailing\mobile\presentation\rider\booking\RiderBookingScreen.kt" line="79" column="5" />
+    </issue>
+
+    <issue id="ModifierParameter" severity="Warning" message="Modifier parameter should be the first optional parameter" category="Correctness" priority="3" summary="Guidelines for Modifier parameters in a Composable function" explanation="The first (or only) Modifier parameter in a Composable function should follow the following rules:&#10;- Be named `modifier`&#10;- Have a type of `Modifier`&#10;- Either have no default value, or have a default value of `Modifier`&#10;- If optional, be the first optional parameter in the parameter list" errorLine1="    modifier: Modifier = Modifier" errorLine2="    ~~~~~~~~">
+        <location file="&lt;WORKTREE&gt;\android\presentation\src\main\java\dev\ridehailing\mobile\presentation\rider\home\RiderHomeScreen.kt" line="81" column="5" />
+    </issue>
+
+    <issue id="ModifierParameter" severity="Warning" message="Modifier parameter should be the first optional parameter" category="Correctness" priority="3" summary="Guidelines for Modifier parameters in a Composable function" explanation="The first (or only) Modifier parameter in a Composable function should follow the following rules:&#10;- Be named `modifier`&#10;- Have a type of `Modifier`&#10;- Either have no default value, or have a default value of `Modifier`&#10;- If optional, be the first optional parameter in the parameter list" errorLine1="    modifier: Modifier = Modifier" errorLine2="    ~~~~~~~~">
+        <location file="&lt;WORKTREE&gt;\android\presentation\src\main\java\dev\ridehailing\mobile\presentation\designsystem\components\StatusChip.kt" line="39" column="5" />
+    </issue>
+
+    <issue id="AutoboxingStateCreation" severity="Hint" message="Prefer `mutableIntStateOf` instead of `mutableStateOf`" category="Performance" priority="3" summary="`State&lt;T&gt;` will autobox values assigned to this state. Use a specialized state type instead." explanation="Calling `mutableStateOf&lt;T&gt;()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information." errorLine1="    var mapAttempt by rememberSaveable { mutableStateOf(0) }" errorLine2="                                         ~~~~~~~~~~~~~~">
+        <location file="&lt;WORKTREE&gt;\android\presentation\src\main\java\dev\ridehailing\mobile\presentation\rider\booking\MapFirstBookingForm.kt" line="80" column="42" />
+    </issue>
+
+</issues>

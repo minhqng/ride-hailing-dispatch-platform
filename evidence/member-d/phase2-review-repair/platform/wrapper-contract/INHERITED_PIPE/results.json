@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "INHERITED_PIPE",
+    "Expected":  "completed child; incomplete stdout/stderr; unusable result",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  0,
+    "Seconds":  0.91,
+    "Detail":  ""
+}

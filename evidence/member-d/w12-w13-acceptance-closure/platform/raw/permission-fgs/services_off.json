@@ -1,0 +1,21 @@
+{
+  "case": "services_off",
+  "permissions": {
+    "ACCESS_FINE_LOCATION": false,
+    "ACCESS_COARSE_LOCATION": false,
+    "POST_NOTIFICATIONS": false
+  },
+  "location_mode": "0",
+  "pid": "6680",
+  "fgs": {
+    "service_record": false,
+    "foreground": false
+  },
+  "texts": [
+    "Request Notification Permission",
+    "3. Location Services (GPS/Provider)",
+    "Status: Disabled",
+    "Open Location Settings",
+    "4. Location Foreground Service"
+  ]
+}

@@ -3,6 +3,8 @@ package dev.ridehailing.mobile.presentation.driver.trip
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.domain.map.GeoPoint
@@ -56,7 +58,7 @@ class DriverTripScreenTest {
 
         composeTestRule.onNodeWithText("Ready to Start").assertExists()
         composeTestRule.onNodeWithText("Trip: trip-w10-proof").assertExists()
-        composeTestRule.onNodeWithText("Start Ride").assertExists().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Start Ride").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         assertEquals(listOf(DriverTripUiAction.StartRide), actions)
     }
 
@@ -79,7 +81,7 @@ class DriverTripScreenTest {
         composeTestRule.onNodeWithText("Ride In Progress").assertExists()
         composeTestRule.onNodeWithText("Tracking: Active").assertExists()
         composeTestRule.onNodeWithText("Foreground location tracking is actively capturing.").assertExists()
-        composeTestRule.onNodeWithText("Complete Ride").assertExists().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Complete Ride").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         assertEquals(listOf(DriverTripUiAction.CompleteRide), actions)
     }
 
@@ -123,7 +125,7 @@ class DriverTripScreenTest {
 
         composeTestRule.onNodeWithText("Completed").assertExists()
         composeTestRule.onNodeWithText("Payment: Pending Review").assertExists()
-        composeTestRule.onNodeWithText("Go Offline & Finish").assertExists().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Go Offline & Finish").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         assertEquals(1, actions.size)
         val action = actions[0] as DriverTripUiAction.DriverGoOffline
         action.onComplete.invoke()
@@ -148,7 +150,7 @@ class DriverTripScreenTest {
 
         composeTestRule.onNodeWithText("Unknown Outcome").assertExists()
         composeTestRule.onNodeWithText("Network timeout during start").assertExists()
-        composeTestRule.onNodeWithText("Reconcile Status").assertExists().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Reconcile Status").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         assertEquals(listOf(DriverTripUiAction.ReconcileUnknown), actions)
     }
 
@@ -169,7 +171,7 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Unable to Pick Up").assertExists().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Unable to Pick Up").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         assertEquals(listOf(DriverTripUiAction.RequestUnableToPickup), actions)
     }
 
@@ -245,7 +247,7 @@ class DriverTripScreenTest {
         composeTestRule.onNodeWithText("Complete Ride").assertDoesNotExist()
         composeTestRule.onNodeWithText("Unable to Pick Up").assertDoesNotExist()
 
-        composeTestRule.onNodeWithText("Return to Dashboard").assertExists().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Return to Dashboard").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         assertEquals(1, actions.size)
         val action = actions[0] as DriverTripUiAction.AcknowledgeSuperseded
         action.onComplete.invoke()

@@ -1,0 +1,123 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="40" failures="7" errors="0" skipped="0" time="0.000" timestamp="2026-11-21T15:02:25">
+  <testsuite name="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" tests="40" failures="7" errors="0" skipped="0" time="33.276" timestamp="2026-11-21T15:02:25">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[login-empty]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="2.749">
+      <failure>java.lang.AssertionError: Strict acceptance for login-empty: CheckExecutedWithViolations(report=There was 1 accessibility result:
+View with bounds: [915,550][1005,583]: The item's text contrast ratio is 1.86. This ratio is based on an estimated foreground color of #A5A6AB and an estimated background color of #E0E1E4. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck) expected:&lt;CheckExecutedAndPassed&gt; but was:&lt;CheckExecutedWithViolations(report=There was 1 accessibility result:
+View with bounds: [915,550][1005,583]: The item's text contrast ratio is 1.86. This ratio is based on an estimated foreground color of #A5A6AB and an estimated background color of #E0E1E4. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck)&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest.productionSurfaceHasNoAccessibilityFindings(CoreScreenAccessibilityTest.kt:55)
+</failure>
+    </testcase>
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[login-enabled]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.962" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[login-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.654" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[login-recovering]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.669">
+      <failure>java.lang.AssertionError: Strict acceptance for login-recovering: CheckExecutedWithViolations(report=There was 1 accessibility result:
+View with bounds: [915,550][1005,583]: The item's text contrast ratio is 1.86. This ratio is based on an estimated foreground color of #A5A6AB and an estimated background color of #E0E1E4. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck) expected:&lt;CheckExecutedAndPassed&gt; but was:&lt;CheckExecutedWithViolations(report=There was 1 accessibility result:
+View with bounds: [915,550][1005,583]: The item's text contrast ratio is 1.86. This ratio is based on an estimated foreground color of #A5A6AB and an estimated background color of #E0E1E4. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck)&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest.productionSurfaceHasNoAccessibilityFindings(CoreScreenAccessibilityTest.kt:55)
+</failure>
+    </testcase>
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[login-error]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.590" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[booking-editing]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.072" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[booking-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.705" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[booking-unknown]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.622" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[booking-offline]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.818" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[booking-invalid]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.865" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-normal]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.808" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.584" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-recovering]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.712" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-offline]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.619" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-unknown]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.749" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[matching-conflict]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.767" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[home-available]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.859" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[home-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.763" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[home-error]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.664" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[home-unknown]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.785">
+      <failure>java.lang.AssertionError: Strict acceptance for home-unknown: CheckExecutedWithViolations(report=There was 1 accessibility result:
+View with bounds: [80,409][445,442]: The item's text contrast ratio is 3.86. This ratio is based on an estimated foreground color of #D32F2F and an estimated background color of #E1E2EC. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck) expected:&lt;CheckExecutedAndPassed&gt; but was:&lt;CheckExecutedWithViolations(report=There was 1 accessibility result:
+View with bounds: [80,409][445,442]: The item's text contrast ratio is 3.86. This ratio is based on an estimated foreground color of #D32F2F and an estimated background color of #E1E2EC. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck)&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest.productionSurfaceHasNoAccessibilityFindings(CoreScreenAccessibilityTest.kt:55)
+</failure>
+    </testcase>
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[home-offline]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.801">
+      <failure>java.lang.AssertionError: Strict acceptance for home-offline: CheckExecutedWithViolations(report=There were 2 accessibility results:
+View with bounds: [80,363][709,401]: The item's text contrast ratio is 3.86. This ratio is based on an estimated foreground color of #D32F2F and an estimated background color of #E1E2EC. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [80,409][445,442]: The item's text contrast ratio is 3.86. This ratio is based on an estimated foreground color of #D32F2F and an estimated background color of #E1E2EC. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck) expected:&lt;CheckExecutedAndPassed&gt; but was:&lt;CheckExecutedWithViolations(report=There were 2 accessibility results:
+View with bounds: [80,363][709,401]: The item's text contrast ratio is 3.86. This ratio is based on an estimated foreground color of #D32F2F and an estimated background color of #E1E2EC. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [80,409][445,442]: The item's text contrast ratio is 3.86. This ratio is based on an estimated foreground color of #D32F2F and an estimated background color of #E1E2EC. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck)&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest.productionSurfaceHasNoAccessibilityFindings(CoreScreenAccessibilityTest.kt:55)
+</failure>
+    </testcase>
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-ready]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.597" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.646" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-empty]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.574" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-error]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.699" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-conflict]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.513" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[offer-refreshing]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.857" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[pin-empty]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.839">
+      <failure>java.lang.AssertionError: Strict acceptance for pin-empty: CheckExecutedWithViolations(report=There were 2 accessibility results:
+View with bounds: [24,260][91,300]: The item's text contrast ratio is 1.94. This ratio is based on an estimated foreground color of #B5B6B9 and an estimated background color of #FAFAFA. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [953,264][1098,297]: The item's text contrast ratio is 1.87. This ratio is based on an estimated foreground color of #A6A7AA and an estimated background color of #E3E3E3. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck) expected:&lt;CheckExecutedAndPassed&gt; but was:&lt;CheckExecutedWithViolations(report=There were 2 accessibility results:
+View with bounds: [24,260][91,300]: The item's text contrast ratio is 1.94. This ratio is based on an estimated foreground color of #B5B6B9 and an estimated background color of #FAFAFA. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [953,264][1098,297]: The item's text contrast ratio is 1.87. This ratio is based on an estimated foreground color of #A6A7AA and an estimated background color of #E3E3E3. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck)&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest.productionSurfaceHasNoAccessibilityFindings(CoreScreenAccessibilityTest.kt:55)
+</failure>
+    </testcase>
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[pin-filled]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="1.248" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[pin-disabled]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.902">
+      <failure>java.lang.AssertionError: Strict acceptance for pin-disabled: CheckExecutedWithViolations(report=There were 4 accessibility results:
+View with bounds: [32,48][199,96]: The item's text contrast ratio is 2.34. This ratio is based on an estimated foreground color of #A5A6A6 and an estimated background color of #FAFAFA. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [32,136][567,168]: The item's text contrast ratio is 2.34. This ratio is based on an estimated foreground color of #A5A6A6 and an estimated background color of #FAFAFA. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [24,260][91,300]: The item's text contrast ratio is 1.94. This ratio is based on an estimated foreground color of #B5B6B9 and an estimated background color of #FAFAFA. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [953,264][1098,297]: The item's text contrast ratio is 1.87. This ratio is based on an estimated foreground color of #A6A7AA and an estimated background color of #E3E3E3. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck) expected:&lt;CheckExecutedAndPassed&gt; but was:&lt;CheckExecutedWithViolations(report=There were 4 accessibility results:
+View with bounds: [32,48][199,96]: The item's text contrast ratio is 2.34. This ratio is based on an estimated foreground color of #A5A6A6 and an estimated background color of #FAFAFA. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [32,136][567,168]: The item's text contrast ratio is 2.34. This ratio is based on an estimated foreground color of #A5A6A6 and an estimated background color of #FAFAFA. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [24,260][91,300]: The item's text contrast ratio is 1.94. This ratio is based on an estimated foreground color of #B5B6B9 and an estimated background color of #FAFAFA. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [953,264][1098,297]: The item's text contrast ratio is 1.87. This ratio is based on an estimated foreground color of #A6A7AA and an estimated background color of #E3E3E3. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck)&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest.productionSurfaceHasNoAccessibilityFindings(CoreScreenAccessibilityTest.kt:55)
+</failure>
+    </testcase>
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[pin-error]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.802">
+      <failure>java.lang.AssertionError: Strict acceptance for pin-error: CheckExecutedWithViolations(report=There were 2 accessibility results:
+View with bounds: [24,260][91,300]: The item's text contrast ratio is 1.94. This ratio is based on an estimated foreground color of #B5B6B9 and an estimated background color of #FAFAFA. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [953,264][1098,297]: The item's text contrast ratio is 1.87. This ratio is based on an estimated foreground color of #A6A7AA and an estimated background color of #E3E3E3. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck) expected:&lt;CheckExecutedAndPassed&gt; but was:&lt;CheckExecutedWithViolations(report=There were 2 accessibility results:
+View with bounds: [24,260][91,300]: The item's text contrast ratio is 1.94. This ratio is based on an estimated foreground color of #B5B6B9 and an estimated background color of #FAFAFA. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck,
+View with bounds: [953,264][1098,297]: The item's text contrast ratio is 1.87. This ratio is based on an estimated foreground color of #A6A7AA and an estimated background color of #E3E3E3. Consider using colors that result in a contrast ratio greater than 4.50 for small text, or 3.00 for large text. This item may be obscured by other on-screen content. Consider manually testing this item's contrast. Reported by com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck)&gt;
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest.productionSurfaceHasNoAccessibilityFindings(CoreScreenAccessibilityTest.kt:55)
+</failure>
+    </testcase>
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-unverified]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.700" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-verified]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.885" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-loading]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.766" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-unknown]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.685" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-error]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.894" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-conflict]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.753" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-superseded]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.653" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[trip-progress]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.868" />
+    <testcase name="productionSurfaceHasNoAccessibilityFindings[detail-placeholder]" classname="dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest" time="0.578" />
+  </testsuite>
+</testsuites>

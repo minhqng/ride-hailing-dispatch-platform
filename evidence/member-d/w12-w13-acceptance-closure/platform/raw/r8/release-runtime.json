@@ -1,0 +1,30 @@
+{
+  "startup_texts": [
+    "Ride-Hailing Mobile",
+    "Auth Shell",
+    "Single APK \u00b7 Role-governed navigation entry",
+    "Account Identifier",
+    "Sign In"
+  ],
+  "edit_bounds": [
+    "48",
+    "342",
+    "1872",
+    "470"
+  ],
+  "typed_texts": [
+    "release.probe@example.test",
+    "Account Identifier"
+  ],
+  "after_back_texts": [
+    "Auth Shell",
+    "Single APK \u00b7 Role-governed navigation entry",
+    "release.probe@example.test",
+    "Account Identifier",
+    "Sign In",
+    "Single APK \u00b7 Role-governed authentication"
+  ],
+  "text_preserved": true,
+  "pid": "8513",
+  "crashes": []
+}

@@ -1,0 +1,23 @@
+{
+  "case": "coarse_only",
+  "permissions": {
+    "ACCESS_FINE_LOCATION": false,
+    "ACCESS_COARSE_LOCATION": true,
+    "POST_NOTIFICATIONS": false
+  },
+  "location_mode": "3",
+  "pid": "6362",
+  "fgs": {
+    "service_record": false,
+    "foreground": false
+  },
+  "texts": [
+    "Driver Platform Harness",
+    "Debug tool for testing Member D Week 4 platform layer interactions (OS permissions, location services, and foreground service).",
+    "1. Location Permission",
+    "Status: Granted",
+    "Precision: APPROXIMATE",
+    "Request Permission",
+    "App Settings"
+  ]
+}

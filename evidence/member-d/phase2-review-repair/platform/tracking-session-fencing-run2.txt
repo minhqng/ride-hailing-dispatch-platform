@@ -1,0 +1,8 @@
+
+dev.ridehailing.mobile.TrackingSessionFencingTest:....
+
+Time: 17.512
+
+OK (4 tests)
+
+

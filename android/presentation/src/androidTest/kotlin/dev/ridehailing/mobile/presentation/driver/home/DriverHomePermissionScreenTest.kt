@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import dev.ridehailing.mobile.domain.driver.LocationPrecision
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
@@ -66,8 +67,8 @@ class DriverHomePermissionScreenTest {
         )
 
         composeTestRule.onNodeWithText("Grant Location Access").assertExists()
-        composeTestRule.onNodeWithText("Grant Location Access").performClick()
-        assert(granted) { "Grant tap must reach the production permission launcher path." }
+        composeTestRule.onNodeWithText("Grant Location Access").performScrollTo().assertIsDisplayed().performClick()
+        org.junit.Assert.assertTrue("Grant tap must reach the production permission launcher path.", granted)
     }
 
     @Test
@@ -82,10 +83,9 @@ class DriverHomePermissionScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Grant Location Access").performClick()
-        assert(actions.contains(DriverHomeUiAction.RequestPermission)) {
-            "Default wiring must record the permission request initiation."
-        }
+        composeTestRule.onNodeWithText("Grant Location Access").performScrollTo().assertIsDisplayed().performClick()
+        org.junit.Assert.assertTrue("Default wiring must record the permission request initiation.",
+            actions.contains(DriverHomeUiAction.RequestPermission))
     }
 
     @Test
@@ -109,8 +109,8 @@ class DriverHomePermissionScreenTest {
         )
 
         composeTestRule.onNodeWithText("Open App Settings").assertExists()
-        composeTestRule.onNodeWithText("Open App Settings").performClick()
-        assert(opened) { "Permanently denied must offer the system settings path, never a request loop." }
+        composeTestRule.onNodeWithText("Open App Settings").performScrollTo().assertIsDisplayed().performClick()
+        org.junit.Assert.assertTrue("Permanently denied must offer the system settings path, never a request loop.", opened)
     }
 
     @Test
@@ -122,8 +122,8 @@ class DriverHomePermissionScreenTest {
         )
 
         composeTestRule.onNodeWithText("Enable Location in Settings").assertExists()
-        composeTestRule.onNodeWithText("Enable Location in Settings").performClick()
-        assert(opened) { "Disabled services must offer the system location settings path." }
+        composeTestRule.onNodeWithText("Enable Location in Settings").performScrollTo().assertIsDisplayed().performClick()
+        org.junit.Assert.assertTrue("Disabled services must offer the system location settings path.", opened)
     }
 
     @Test

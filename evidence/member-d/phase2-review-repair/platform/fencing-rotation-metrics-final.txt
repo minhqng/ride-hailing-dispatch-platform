@@ -1,0 +1,4 @@
+11-26 00:00:02.802 25046 25060 I SessionFgsProof: replacement=false beforeForeground=true notification=true afterForeground=false oldSampleAuthorized=false collectors=1 businessMutations=0
+11-26 00:00:05.577 25046 25060 I SessionFgsProof: replacement=true beforeForeground=true notification=true afterForeground=false oldSampleAuthorized=false collectors=1 businessMutations=0
+11-26 00:00:10.882 25046 25060 I RotationTabletProof: tablet=true before=[1, 1067, 1707, 1067] after=[1, 1067, 1707, 1067] activityCreations=1 collectors=1 businessMutations=0
+11-26 00:00:18.426 25046 25060 I RotationTabletProof: tablet=false before=[1, 411, 731, 411] after=[2, 731, 411, 411] activityCreations=1 collectors=1 businessMutations=0

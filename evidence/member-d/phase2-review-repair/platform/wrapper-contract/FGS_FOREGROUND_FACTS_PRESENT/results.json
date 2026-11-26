@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_FOREGROUND_FACTS_PRESENT",
+    "Expected":  "target ServiceRecord block confirms foreground + location type",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.09,
+    "Detail":  ""
+}

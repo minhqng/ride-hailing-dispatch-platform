@@ -1,0 +1,54 @@
+{
+  "testedHead": "526552500ed9b555b82784123a9fc8457b1189d2",
+  "testedTree": "0ae997ecc41e0a0812a45f3354bd7f996de17e25",
+  "deviceAvailable": true,
+  "device": {
+    "serial": "emulator-5554",
+    "api": "36",
+    "size": "1080x1920",
+    "density": "420",
+    "bootCompleted": true
+  },
+  "environment": {
+    "emulator": "Android SDK emulator with system-images;android-36;google_apis;x86_64",
+    "preGrantedPermissions": [
+      "android.permission.ACCESS_FINE_LOCATION",
+      "android.permission.ACCESS_COARSE_LOCATION",
+      "android.permission.POST_NOTIFICATIONS",
+      "android.permission.ACCESS_BACKGROUND_LOCATION"
+    ],
+    "note": "The app connected tests assert that the test runner granted location and notification permissions before the run; adb pm grant was used as the documented device setup."
+  },
+  "runs": [
+    {
+      "task": ":presentation:connectedDebugAndroidTest",
+      "status": "PASS",
+      "gradleExitCode": 0,
+      "xmlStatus": "PRESENT",
+      "testSummary": {
+        "started": 196,
+        "passed": 196,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "localReceipt": "android/build/test-receipts/20261126T032030Z-57c57740",
+      "receiptSha256": "90d3e25c2f60e1c4eb6c078d766d6b5938dd1bb90f662ff5f7f5923791d21db1"
+    },
+    {
+      "task": ":app:connectedDebugAndroidTest",
+      "status": "PASS",
+      "gradleExitCode": 0,
+      "xmlStatus": "PRESENT",
+      "testSummary": {
+        "started": 6,
+        "passed": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "localReceipt": "android/build/test-receipts/20261126T032952Z-8eb77912",
+      "receiptSha256": "4d8299f7535369cb4a4d28a49b27e8712335329222dfaef6bb0e4b37edcf0a75"
+    }
+  ]
+}

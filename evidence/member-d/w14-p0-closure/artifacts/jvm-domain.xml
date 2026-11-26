@@ -1,0 +1,111 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="61" failures="0" errors="0" skipped="0"><testsuite name="dev.ridehailing.mobile.domain.auth.SessionStateTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:53.822Z" time="0.033">
+  <properties />
+  <testcase name="unauthenticated session state has no role" classname="dev.ridehailing.mobile.domain.auth.SessionStateTest" time="0.015" />
+  <testcase name="authenticated session preserves authoritative role" classname="dev.ridehailing.mobile.domain.auth.SessionStateTest" time="0.015" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.driver.DriverPlatformStateTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:53.865Z" time="0.102">
+  <properties />
+  <testcase name="permissionAndTrackingDimensions_remainIndependent" classname="dev.ridehailing.mobile.domain.driver.DriverPlatformStateTest" time="0.065" />
+  <testcase name="sampleUpdate_retainsPlatformDimensions" classname="dev.ridehailing.mobile.domain.driver.DriverPlatformStateTest" time="0.022" />
+  <testcase name="defaultState_isInitializedCorrectly" classname="dev.ridehailing.mobile.domain.driver.DriverPlatformStateTest" time="0.015" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.driver.DriverStateTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:53.979Z" time="0.035">
+  <properties />
+  <testcase name="valid driverState instantiates with defaults" classname="dev.ridehailing.mobile.domain.driver.DriverStateTest" time="0.016" />
+  <testcase name="driverStatus contains only canonical business domain states" classname="dev.ridehailing.mobile.domain.driver.DriverStateTest" time="0.014" />
+  <testcase name="blank driverId throws IllegalArgumentException" classname="dev.ridehailing.mobile.domain.driver.DriverStateTest" time="0.001" />
+  <testcase name="negative version throws IllegalArgumentException" classname="dev.ridehailing.mobile.domain.driver.DriverStateTest" time="0.004" />
+  <testcase name="driverState retains trip and reservation references when provided" classname="dev.ridehailing.mobile.domain.driver.DriverStateTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.driver.offer.DriverOfferRefTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.022Z" time="0.01">
+  <properties />
+  <testcase name="constructor rejects blank tripId" classname="dev.ridehailing.mobile.domain.driver.offer.DriverOfferRefTest" time="0.01" />
+  <testcase name="constructor rejects empty tripId" classname="dev.ridehailing.mobile.domain.driver.offer.DriverOfferRefTest" time="0.0" />
+  <testcase name="constructor preserves valid tripId" classname="dev.ridehailing.mobile.domain.driver.offer.DriverOfferRefTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.error.AppErrorTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.048Z" time="0.073">
+  <properties />
+  <testcase name="network unavailable error defaults to RETRY_SAME_COMMAND directive" classname="dev.ridehailing.mobile.domain.error.AppErrorTest" time="0.023" />
+  <testcase name="auth error defaults to REAUTH_OR_USER_ACTION directive" classname="dev.ridehailing.mobile.domain.error.AppErrorTest" time="0.007" />
+  <testcase name="conflict error defaults to REFRESH_RESOURCE directive" classname="dev.ridehailing.mobile.domain.error.AppErrorTest" time="0.009" />
+  <testcase name="transient error defaults to RETRY_SAME_COMMAND directive" classname="dev.ridehailing.mobile.domain.error.AppErrorTest" time="0.008" />
+  <testcase name="unknown outcome error defaults to RECONCILE_EXISTING on mutating command failure" classname="dev.ridehailing.mobile.domain.error.AppErrorTest" time="0.008" />
+  <testcase name="terminal error defaults to SHOW_TERMINAL_RESULT directive" classname="dev.ridehailing.mobile.domain.error.AppErrorTest" time="0.009" />
+  <testcase name="validation error defaults to DO_NOT_RETRY directive" classname="dev.ridehailing.mobile.domain.error.AppErrorTest" time="0.008" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.foundation.FoundationTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.130Z" time="0.0">
+  <properties />
+  <testcase name="domain module loads and exposes its foundation marker" classname="dev.ridehailing.mobile.domain.foundation.FoundationTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.location.LocationSampleTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.144Z" time="0.021">
+  <properties />
+  <testcase name="blankIdentifiers_throwsIllegalArgumentException" classname="dev.ridehailing.mobile.domain.location.LocationSampleTest" time="0.002" />
+  <testcase name="captureConfig_validatesBounds" classname="dev.ridehailing.mobile.domain.location.LocationSampleTest" time="0.012" />
+  <testcase name="invalidLongitude_throwsIllegalArgumentException" classname="dev.ridehailing.mobile.domain.location.LocationSampleTest" time="0.004" />
+  <testcase name="validSample_instantiatesSuccessfully" classname="dev.ridehailing.mobile.domain.location.LocationSampleTest" time="0.0" />
+  <testcase name="invalidLatitude_throwsIllegalArgumentException" classname="dev.ridehailing.mobile.domain.location.LocationSampleTest" time="0.001" />
+  <testcase name="negativeSequenceNo_throwsIllegalArgumentException" classname="dev.ridehailing.mobile.domain.location.LocationSampleTest" time="0.001" />
+  <testcase name="nonPositiveTimestamp_throwsIllegalArgumentException" classname="dev.ridehailing.mobile.domain.location.LocationSampleTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.location.LocationUploadStateTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.174Z" time="0.042">
+  <properties />
+  <testcase name="negative count in Buffering throws IllegalArgumentException" classname="dev.ridehailing.mobile.domain.location.LocationUploadStateTest" time="0.016" />
+  <testcase name="locationUploadState variants instantiate correctly" classname="dev.ridehailing.mobile.domain.location.LocationUploadStateTest" time="0.025" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.map.GeoPointTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.227Z" time="0.013">
+  <properties />
+  <testcase name="latitude out of bounds throws IllegalArgumentException" classname="dev.ridehailing.mobile.domain.map.GeoPointTest" time="0.01" />
+  <testcase name="valid coordinates instantiate successfully" classname="dev.ridehailing.mobile.domain.map.GeoPointTest" time="0.001" />
+  <testcase name="longitude out of bounds throws IllegalArgumentException" classname="dev.ridehailing.mobile.domain.map.GeoPointTest" time="0.001" />
+  <testcase name="boundary coordinates are accepted" classname="dev.ridehailing.mobile.domain.map.GeoPointTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.266Z" time="0.467">
+  <properties />
+  <testcase name="ambiguous POST with active found resolves Created with canonical snapshot" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.24" />
+  <testcase name="auth failure rejects and delegates without fabricating credentials" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.024" />
+  <testcase name="fresh instance holds no pending submit after process restart" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.02" />
+  <testcase name="new key is minted only for a genuinely new submit after resolution" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.012" />
+  <testcase name="repeat ambiguous outcome with no active trip retains pending for explicit retry" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.02" />
+  <testcase name="active-trip conflict reconciles to the canonical existing trip" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.016" />
+  <testcase name="submit while unresolved returns AlreadyInProgress without new key" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.04" />
+  <testcase name="ambiguous POST with no active trip auto-retries once with the same key" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.012" />
+  <testcase name="transient same-command failure on POST reconciles before reusing the key" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.013" />
+  <testcase name="valid submit posts once and resolves Created" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.012" />
+  <testcase name="retry with no pending operation sends nothing" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.01" />
+  <testcase name="active lookup unavailable retains pending without fabricating a trip" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.011" />
+  <testcase name="validation failure rejects without retry and releases pending" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.012" />
+  <testcase name="key is generated exactly once per logical submit including internal re-attempt" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.013" />
+  <testcase name="idempotency conflict fails closed without a new key" classname="dev.ridehailing.mobile.domain.trip.CreateRideUseCaseTest" time="0.012" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.trip.TripLifecycleDomainTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.746Z" time="0.108">
+  <properties />
+  <testcase name="PaymentReceiptState models terminal capture states truthfully" classname="dev.ridehailing.mobile.domain.trip.TripLifecycleDomainTest" time="0.032" />
+  <testcase name="StartTrip preconditions guard requires ready to start, payment authorization and verified pickup" classname="dev.ridehailing.mobile.domain.trip.TripLifecycleDomainTest" time="0.039" />
+  <testcase name="PickupVerificationState contract models unverified, verifying, verified and failed" classname="dev.ridehailing.mobile.domain.trip.TripLifecycleDomainTest" time="0.02" />
+  <testcase name="TripRepository default startTrip and completeTrip fail gracefully" classname="dev.ridehailing.mobile.domain.trip.TripLifecycleDomainTest" time="0.017" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.domain.trip.TripStartGuardTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:54.864Z" time="0.001">
+  <properties />
+  <testcase name="canStart_returnsFalseWhenPaymentUnauthorized" classname="dev.ridehailing.mobile.domain.trip.TripStartGuardTest" time="0.0" />
+  <testcase name="canStart_returnsTrueOnlyWhenAllPreconditionsSatisfied" classname="dev.ridehailing.mobile.domain.trip.TripStartGuardTest" time="0.0" />
+  <testcase name="canStart_returnsFalseWhenUnverifiedPickup" classname="dev.ridehailing.mobile.domain.trip.TripStartGuardTest" time="0.0" />
+  <testcase name="canStart_returnsFalseWhenPickupVerificationVerifying" classname="dev.ridehailing.mobile.domain.trip.TripStartGuardTest" time="0.0" />
+  <testcase name="canStart_returnsFalseWhenPickupVerificationFailed" classname="dev.ridehailing.mobile.domain.trip.TripStartGuardTest" time="0.0" />
+  <testcase name="canStart_returnsFalseWhenDriverMismatched" classname="dev.ridehailing.mobile.domain.trip.TripStartGuardTest" time="0.0" />
+  <testcase name="canStart_returnsFalseWhenStateNotReadyToStart" classname="dev.ridehailing.mobile.domain.trip.TripStartGuardTest" time="0.0" />
+  <testcase name="canStart_returnsFalseWhenReservationMismatched" classname="dev.ridehailing.mobile.domain.trip.TripStartGuardTest" time="0.001" />
+  <system-out />
+  <system-err />
+</testsuite></testsuites>

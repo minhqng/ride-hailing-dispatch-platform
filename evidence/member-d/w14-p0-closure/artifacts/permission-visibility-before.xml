@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="8" failures="4" errors="0" skipped="0" time="0.000" timestamp="2026-11-25T01:35:36" hostname="localhost">
+  <testsuite name="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" tests="8" failures="4" errors="0" skipped="0" time="11.555" timestamp="2026-11-25T01:35:36" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="signOutRemainsReachableDuringRecovery" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="4.888" />
+    <testcase name="notDetermined_defaultWiringEmitsRequestPermission" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.227">
+      <failure>java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Grant Location Access' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest.notDetermined_defaultWiringEmitsRequestPermission(DriverHomePermissionScreenTest.kt:86)
+</failure>
+    </testcase>
+    <testcase name="blockedGoOnline_showsHonestReason" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.896" />
+    <testcase name="permanentlyDenied_rendersSettingsEntryPoint" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.853">
+      <failure>java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Open App Settings' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest.permanentlyDenied_rendersSettingsEntryPoint(DriverHomePermissionScreenTest.kt:113)
+</failure>
+    </testcase>
+    <testcase name="notDetermined_rendersGrantAndRoutesTapToGrantCallback" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.802">
+      <failure>java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Grant Location Access' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest.notDetermined_rendersGrantAndRoutesTapToGrantCallback(DriverHomePermissionScreenTest.kt:70)
+</failure>
+    </testcase>
+    <testcase name="disabledServices_rendersLocationSettingsEntryPoint" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.078">
+      <failure>java.lang.AssertionError: Assert failed: The component with Text + InputText + EditableText contains 'Enable Location in Settings' (ignoreCase: false) is not displayed!
+	at androidx.compose.ui.test.AssertionsKt.assertIsDisplayed(Assertions.kt:34)
+	at dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest.disabledServices_rendersLocationSettingsEntryPoint(DriverHomePermissionScreenTest.kt:126)
+</failure>
+    </testcase>
+    <testcase name="granted_hidesGrantButton" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="0.747" />
+    <testcase name="eligibleGoOnline_enablesButton" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomePermissionScreenTest" time="1.064" />
+  </testsuite>
+</testsuites>

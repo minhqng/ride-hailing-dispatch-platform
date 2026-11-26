@@ -1,0 +1,979 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-25",
+  "timezone": "Asia/Saigon",
+  "verdict": "D_W14_P0_SOURCE_READY_FOR_FRESH_REVIEW",
+  "testedSource": {
+    "sha": "7906c7030d779864535f723bdf199c3b416b5ef9",
+    "tree": "e22e2625040510d0b5ab70f86a96b95e6e5022a6",
+    "base": "1c6ad36f491ee243c8894c929bdc22be8a5ccbb7",
+    "branch": "feature/D-W14-p0-closure"
+  },
+  "originalCommits": [
+    "7151234b2a81943405acb6f3ec7495b19e7dc9b3",
+    "a212f466d2c43b8db5dcc9b408b22a1b8d644c0b",
+    "46c2a6cb38c60e0d30ea101e476c6137a7069ead",
+    "bb94f13cb4b5fb249a7c587433827ca74548aca9",
+    "753d1ae8adb0a88523c2580f928a35ef993fef74",
+    "38437652ef213c00c0aa255d1b02ea8f3f4f1e69",
+    "e9e21e65603a610b79dc2d58670d67ddfb348d9f",
+    "11bec18b4731be40f36031680aad1a47d48e2b24",
+    "7757567984d41cbe3829a371b72ebbc0007bce16",
+    "e3a20990d060c17479da883f941cc88569458626",
+    "29482737829134e7041df532479263bedad3e22c",
+    "8895453dd26c9e59a2cd9d8e8b103f0339626b34",
+    "1c6ad36f491ee243c8894c929bdc22be8a5ccbb7"
+  ],
+  "sourceFiles": [
+    {
+      "path": "android/build.gradle.kts",
+      "bytes": 743,
+      "sha256": "d7d5d500aa7f5ff53cf419cac9ea08463b6cdbfe687b8013ae1f9aae74eb89e4",
+      "gitBlob": "695e18ea30d27d2c82cba87c92f2c974437eb038"
+    },
+    {
+      "path": "android/gradle/libs.versions.toml",
+      "bytes": 4918,
+      "sha256": "c95cd6e249ff6ed5ad36243534e4158b9e055f8a9851dcd4b0ee8dd89efe74d2",
+      "gitBlob": "a867eec9607dae54a3ceca6595ce66f0f9d06b90"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/a11y/CompactRecoveryActionTest.kt",
+      "bytes": 3967,
+      "sha256": "76503c0138a3d0ac948d0d6814d802b4355f19a966ec8aafc984573783eeae47",
+      "gitBlob": "86b885a1c8d3fb1d3e2b7363ef591a80c3d21b36"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/a11y/CoreScreenAccessibilityTest.kt",
+      "bytes": 9633,
+      "sha256": "455601d5f011490f596fc4307f5ade8dc257f4dd209908f6ec94e0457d2b35bf",
+      "gitBlob": "07f7521a98fee3024c6fc9bab81ae07b11d6570f"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/a11y/W14AccessibilityCheckSupport.kt",
+      "bytes": 7556,
+      "sha256": "8507275c08bf972a90f2e13ddcf27ca561a02b7358e055a8230b7f0a73c18dd8",
+      "gitBlob": "cb2c781ee20b112093c8b52ded6786e1f73eb868"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/designsystem/ResilienceComponentsTest.kt",
+      "bytes": 3491,
+      "sha256": "41c5048df3929caa52695a63c9f791ce2766d436048b62c951db8f4951da0cb7",
+      "gitBlob": "cd14bebad68bcf8c4df116ddbda5912dc69c1220"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/home/DriverHomePermissionScreenTest.kt",
+      "bytes": 7265,
+      "sha256": "f6467843ff886ebdfdeb957d47d25021e67577b0da7c5fb230d29243cc3d243c",
+      "gitBlob": "8d597e1645a273ec34f5d20f04b485ff4ddfdab6"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/driver/trip/DriverTripScreenTest.kt",
+      "bytes": 12042,
+      "sha256": "f3730c999289bd6458b2b5558cf6896875251c7562f49ed1c99012115d6967e3",
+      "gitBlob": "8ad4a59889f5ad4da60bcf225b23fd8ae21b69c6"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/activetrip/RiderActiveTripScreenTest.kt",
+      "bytes": 9607,
+      "sha256": "a798a630f633c2205f41c187b956232f39d73630c007f4adaaac89e86018b724",
+      "gitBlob": "2e1bedf0744020b5cec9c06ac351104a3a1f3e75"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/booking/BookingActivityRecreationTest.kt",
+      "bytes": 3857,
+      "sha256": "462ddd95396db7a790cb09fec8c2584846eb51cbeb1035bcf364475cf2cad78b",
+      "gitBlob": "29e78caf46d1b31e924aef1954e0f8e98fd223b3"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/booking/BookingCompactLayoutTest.kt",
+      "bytes": 2838,
+      "sha256": "49b81152e6cf1068c6fb0143c46895e68f4f604f1506ca8b07705c3b6377d75a",
+      "gitBlob": "56f11f0c2ebd258298c097858463bf23c665c0b1"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/booking/RiderBookingMapScreenTest.kt",
+      "bytes": 7887,
+      "sha256": "42598c628c000b903e1ad1aee7cd693bcc8c10f95c1ba304f29fc361ed5ebb8b",
+      "gitBlob": "f2159965c974ba6fa49e322c0cbf661161528e60"
+    },
+    {
+      "path": "android/presentation/src/androidTest/kotlin/dev/ridehailing/mobile/presentation/rider/home/RiderHomeLogoutEntryTest.kt",
+      "bytes": 2466,
+      "sha256": "a034188fc56d92c3acabb63b81aec0c8065340dd42a5d5680424fb70ceda0dd1",
+      "gitBlob": "c57a411bc03e58cd0496dbe5e1dff640877ac95d"
+    },
+    {
+      "path": "android/presentation/src/debug/AndroidManifest.xml",
+      "bytes": 1773,
+      "sha256": "9d22d77011e89beb67f2ee89db7b5443d064679482c92c8e66b42fe914746449",
+      "gitBlob": "faa257ebb918f473e1278c5b5bbfc5630b353109"
+    },
+    {
+      "path": "android/presentation/src/debug/kotlin/dev/ridehailing/mobile/presentation/rider/booking/BookingRecreationTestActivity.kt",
+      "bytes": 2490,
+      "sha256": "c9fd81e958938e42f1317a165012e5c194e6aa1c02085e65a0563e8d675abf76",
+      "gitBlob": "d6e2e10a61936a9f14d5d3673d9ba12ffe418571"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/designsystem/components/CheckingStatusIndicator.kt",
+      "bytes": 1778,
+      "sha256": "ca3caf56e02485341239dddf639c6f7bcbdf335584b6965b45b7dd66d2bbf8dc",
+      "gitBlob": "c0dda7743cefb1f71efb858c47d1398730e7277c"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/designsystem/components/ConflictStateView.kt",
+      "bytes": 3008,
+      "sha256": "94d55de7e24b9c35232cf7b0aa6624334c7d9831eb60ad6c35b49469ea0c024e",
+      "gitBlob": "3400524324995db5221410c936500d9b1439da93"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/designsystem/components/EmptyState.kt",
+      "bytes": 2772,
+      "sha256": "a850e83dd11e0d478214f9891bbd49b44a518e80890f4f312c18cc0555b17cd8",
+      "gitBlob": "c71c89ec046ea20ef982462232a33e2939faaf8a"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/designsystem/components/ErrorState.kt",
+      "bytes": 2968,
+      "sha256": "6d7bfc1ec09cf3b5ee22d94ea3e81740b2477b221dcd0d898f24f4fbbe0503f2",
+      "gitBlob": "2ae42b8ab36bfdeeac18e11e6229f4ce7a3fe8a8"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/designsystem/components/LoadingState.kt",
+      "bytes": 2049,
+      "sha256": "2e805cebc354145d02012e073ce1bdd1c037cd359b7b1897bfb1e13b67b64042",
+      "gitBlob": "d5aade84e65a27002d1054909d56a65c30eedd29"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/designsystem/components/PrimaryButton.kt",
+      "bytes": 2270,
+      "sha256": "b60c3cf9b396bb8581d71157f769812c970152510b5ea4e305c8ead1303b066e",
+      "gitBlob": "00fb7817314550dd8f95bd79c646658d3b3aefc4"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/driver/home/DriverHomeScreen.kt",
+      "bytes": 37560,
+      "sha256": "d899acb75c6d787dbf97243386ca3173bf5a2070ff3a012f7ec8b52248362faf",
+      "gitBlob": "3574996b8849d0c5ca081ecea218cdb6da2beb7f"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/driver/offer/DriverOfferScreen.kt",
+      "bytes": 5134,
+      "sha256": "3ec3278b4b61bede4694ffa6ae0945642e24f691402a197dc5533a2b08507cdc",
+      "gitBlob": "91412cd2a96ddae7a3c21ad17ef1aba70042e5c0"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/driver/trip/DriverTripScreen.kt",
+      "bytes": 22092,
+      "sha256": "ad796a872a1480bd964538ed2839b3361676d212762022534f2aef90ae6dfe21",
+      "gitBlob": "b2a688a7c49cdd522e18938b00c08396e4d52005"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/driver/trip/PickupPinEntry.kt",
+      "bytes": 5505,
+      "sha256": "e3623513a5a50c3cc1b9bd14ca13d43bfb60237aa428438cedfa3f09b3038a61",
+      "gitBlob": "17a31f53a7124cc8d0040d49066f3361fa681cbe"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/map/RideMap.kt",
+      "bytes": 8144,
+      "sha256": "25ceb805434f01139cd32d2efea4ae29745ed53f3834036a2d2cf6d76f77655a",
+      "gitBlob": "dbd677bede88ae09ca6c71b9021815ddb5a5d99a"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/navigation/DriverGraph.kt",
+      "bytes": 4229,
+      "sha256": "d031409c1277d82c8eff8c5cf2ef4da81fbe85aea79f4264b787755efeb5cacf",
+      "gitBlob": "8ccbce0dd17ecb4d74bb7ee9aafbe44832e73167"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/rider/booking/MapFirstBookingForm.kt",
+      "bytes": 19641,
+      "sha256": "ccc3e2f4ee047277b8f5d013ca0bf3d420103e147285f1b701432e2c25af7754",
+      "gitBlob": "f0db3899de2cc8bdbc3d1da3016f6e7a2e8d3a85"
+    },
+    {
+      "path": "android/presentation/src/main/java/dev/ridehailing/mobile/presentation/rider/booking/RiderBookingScreen.kt",
+      "bytes": 10783,
+      "sha256": "f1179ca5ec6cb277497e9bc030916f8201698c5bc664fca5c754fb2ceb6139d8",
+      "gitBlob": "9111be368f2b6a15fd6faee8c905c84f84af7f9d"
+    },
+    {
+      "path": "android/presentation/src/test/kotlin/dev/ridehailing/mobile/presentation/rider/booking/BookingCoordinateSummaryTest.kt",
+      "bytes": 929,
+      "sha256": "85df5e891842e94e4d1ab813a7ea55313e1553975cedd7d7dd3e6d190c73be95",
+      "gitBlob": "5a83c846a79328f2f777cd8ac172ce06778085af"
+    }
+  ],
+  "localUncommittedBinaryArtifacts": [
+    {
+      "path": "android/app/build/outputs/apk/debug/app-debug.apk",
+      "bytes": 55832135,
+      "sha256": "4ff478ccd265829c112d513b085f9f657c7c8da5efee0b58078bcdc786a116d3"
+    },
+    {
+      "path": "android/app/build/outputs/apk/release/app-release-unsigned.apk",
+      "bytes": 41714821,
+      "sha256": "cd76805d28af725b67d412c9fcafd7cd578a36a93e569d416000790cbc2ec689"
+    },
+    {
+      "path": "android/build/w14-evidence/app-release-test-signed.apk",
+      "bytes": 41741496,
+      "sha256": "c205418a8c70eee3688e3019f57576091e215b44808d14e087decb833990add7"
+    },
+    {
+      "path": "android/presentation/build/outputs/apk/androidTest/debug/presentation-debug-androidTest.apk",
+      "bytes": 59522018,
+      "sha256": "e5c6b1bb02a2990ead05fdee41feb2fbd8d6fea9ffcfefdec6d182ec31d1f928"
+    },
+    {
+      "path": "android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+      "bytes": 1160945,
+      "sha256": "51da0c3ffce014a3fb1322bec95ceff07f4f1b921ed726e49f1ed379bb4d5b7d"
+    },
+    {
+      "path": "android/build/w14-evidence/native-layout-captured.apk",
+      "bytes": 55891336,
+      "sha256": "4b62ca44658acbb141a0a630a2fcbef4559549e096a6e6d73ca50bb853645a03"
+    },
+    {
+      "path": "android/build/w14-baseline/android/app/build/outputs/apk/debug/app-debug.apk",
+      "bytes": 55815719,
+      "sha256": "376c6e1ffb29b22f8ff5d4a14bb37372dadbdf33883eb9ec76f382aef2648686"
+    }
+  ],
+  "results": {
+    "jvm": {
+      "domain": 61,
+      "data": 190,
+      "presentation": 417,
+      "app": 28,
+      "total": 696,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "presentationConnected": {
+      "tests": 189,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "widthDp": 960,
+      "heightDp": 360,
+      "densityDpi": 320
+    },
+    "largeWindowBooking": {
+      "tests": 3,
+      "failures": 0,
+      "windowPixels": "2160x1920",
+      "densityDpi": 420
+    },
+    "appFgsResize": {
+      "tests": 2,
+      "failures": 0,
+      "widthDpBefore": 823,
+      "widthDpAfter": 658,
+      "collectors": 1,
+      "mutations": 0
+    },
+    "activeFgsForceStop": {
+      "exit": 0,
+      "cleanup": "PASS",
+      "pidBefore": 4112,
+      "pidAfter": 4201,
+      "authority": "DEBUG_ONLY_FIXTURE"
+    },
+    "r8": {
+      "build": "PASS",
+      "startup": "PASS",
+      "fullRuntime": "PARTIAL",
+      "coldStartMs": 1383,
+      "startupPid": 4422
+    },
+    "lint": {
+      "errors": 0,
+      "warnings": 5,
+      "hints": 1
+    }
+  },
+  "scopeNotes": [
+    "194 connected executions represent191 distinct cases; supplemental Booking3 repeats existing cases.",
+    "Full manual/platform/authenticated/physical gates remain open; see validation-summary.md.",
+    "Documentation descendant changes no tested build input. Final delivery SHA/tree is in delivery response.",
+    "Machine user/worktree/JDK paths redacted in committed text; raw ignored local originals are retained.",
+    "Manifest excludes itself to avoid recursive hash; SHA256 values cover actual committed evidence bytes."
+  ],
+  "evidenceFiles": [
+    {
+      "path": "evidence/member-d/w14-p0-closure/accessibility-matrix.md",
+      "bytes": 2418,
+      "sha256": "3858b1372ab2021cc24309fe7b54adb002fb7f57ad9175f27ce660aa2064649b"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/activity-recreation-proof.md",
+      "bytes": 1599,
+      "sha256": "8b7949c9a67f897d9ec84bdfcf4ffbb8678df0758bca633318a0f811312d545b"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-booking-editing.txt",
+      "bytes": 166,
+      "sha256": "b133a84283b36cf2cf0977c08ce34abf3229fba4f974aae3d28df8eaec696c78"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-booking-invalid.txt",
+      "bytes": 166,
+      "sha256": "8f46f4adcf72c6b4eb8d393d9def8f7a58b171124eca0775c79739d59dae2929"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-booking-loading.txt",
+      "bytes": 166,
+      "sha256": "83c6a42130725451f97ef394c7b2ef4bcd8cd2f22c611bfdb19edc018aa23923"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-booking-offline.txt",
+      "bytes": 166,
+      "sha256": "76f7da2157dc53aec61f2fbbaeab7297a90cabfb12bffdcfc81f7408ad9b388a"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-booking-unknown.txt",
+      "bytes": 166,
+      "sha256": "fa6ac5d85b747e260f2dea89ab64d1ac1529eb5272fe8d2458d3c18f507e0ebc"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-detail-placeholder.txt",
+      "bytes": 169,
+      "sha256": "541ea3d61f33a7399a7d1b8c2273674b3c5a43c520e8ae4d83e290c42d422dbb"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-home-available.txt",
+      "bytes": 165,
+      "sha256": "b00af8d580abf1b6c2a4ce1d78623f051d20cae48d38a08c00f82395dc3a7327"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-home-error.txt",
+      "bytes": 161,
+      "sha256": "cc6587a1853ea504e2a67abf87d95f7e4db7eb262b3d28aa68657a12523220a9"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-home-loading.txt",
+      "bytes": 163,
+      "sha256": "036480e935d098e316f5ddbb412b0386fc0b777b1dd71faf81d97c0b5f00650a"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-home-offline.txt",
+      "bytes": 163,
+      "sha256": "855c29577db0330d99927d5ecf73ca44e07c16ce67824fb3eb4ca2cadff604ca"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-home-unknown.txt",
+      "bytes": 163,
+      "sha256": "b59892e5d09e217dc6e795c967ef6beadfa4a1b88b9f80ebd1d70ced36025dca"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-login-empty.txt",
+      "bytes": 162,
+      "sha256": "390ef4b62e1049061ca277cf87d7f34eb5e7a7863df9351eebe56b822bf395a3"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-login-enabled.txt",
+      "bytes": 164,
+      "sha256": "9d4d6a7f49a5e433ef1a5e1d2f63bb5b6896e485830e07f1ee4703c42419f7a2"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-login-error.txt",
+      "bytes": 162,
+      "sha256": "10a44119d1d0bb0a72ae517645ac6cffee0c8a1c952fde3d3f1319512574a615"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-login-loading.txt",
+      "bytes": 164,
+      "sha256": "50ac2862b9bf4e15ae4c694d3ac50a3a6200d775f08665b8648cddb414c79172"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-login-recovering.txt",
+      "bytes": 167,
+      "sha256": "21a6a3cbc2e15e3b92d8e4de2a333951160f89b87de1d9c6d25955ecc3c5b58d"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-matching-conflict.txt",
+      "bytes": 168,
+      "sha256": "4994f1e1dd996134f5616071ff36b3089a7da30faee7d41536ef684a53ca73f6"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-matching-loading.txt",
+      "bytes": 167,
+      "sha256": "e8d6c56d795848f536eb64cba3ca39426446861b35068dcb34802fa62d53d1ae"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-matching-normal.txt",
+      "bytes": 166,
+      "sha256": "96edd8814068734472e9e3b1a22790b08af46e6fc1ba5bfa43fe957736c9a968"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-matching-offline.txt",
+      "bytes": 167,
+      "sha256": "091217300bb13bffb52527546e264658ccd626045a9fcbb10c8e7bdfa6ba8a51"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-matching-recovering.txt",
+      "bytes": 170,
+      "sha256": "d8fb2f01caf1040814cf0430471d8f5a744ae7423c626c5b87d6b735e4f59cc4"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-matching-unknown.txt",
+      "bytes": 167,
+      "sha256": "bd19bbd904b3d810ce5e8a111af57b11568e58d07f330c456672ea71e1c0c32a"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-offer-conflict.txt",
+      "bytes": 165,
+      "sha256": "bf1f789c9dc8ae983cc5bd056b3e82d57e94d9b2e97a70ce263bd41acc976507"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-offer-empty.txt",
+      "bytes": 162,
+      "sha256": "a747684fb661c1b17369f613891e6937e7dd8721cb1a0f95b796d116ada19c0c"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-offer-error.txt",
+      "bytes": 162,
+      "sha256": "a1816b899229c8a5eab6f8de259f7f4684d8b12b30ed461444043c769f75d377"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-offer-loading.txt",
+      "bytes": 164,
+      "sha256": "f7b35a7a1214aeabe1c36bf7d549c4110b2f87970d7831fe14c33ef622921865"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-offer-ready.txt",
+      "bytes": 162,
+      "sha256": "d29e818801329e4cf51eba961d15d781f741846931d6b37b4c8313884f603eca"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-offer-refreshing.txt",
+      "bytes": 167,
+      "sha256": "1e1d09c7bc024577ebb8c7cd0eb80c81adc6152dd1eef12ae85adf60ab627c79"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-pin-disabled.txt",
+      "bytes": 163,
+      "sha256": "1d4742f8e2a42169db1a84343f2c99e6d254d8fcd7c6e3322a64bac8933d84ad"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-pin-empty.txt",
+      "bytes": 160,
+      "sha256": "f32868a840518c5038245581d600c8566c856edea28cddcf461bddd54cf3ce53"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-pin-error.txt",
+      "bytes": 160,
+      "sha256": "7373ea09f5edc79c62565bdd6fb8aa7a87b72fc284195449bf046f698e566f7a"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-pin-filled.txt",
+      "bytes": 161,
+      "sha256": "3cdd8b6f8386feceb1489ad485707f236e1c7aa2c259e4d71f213455c5c994b4"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-trip-conflict.txt",
+      "bytes": 164,
+      "sha256": "25fa3c9f28e0fc60d6aafe0f8e8bdde35605b0ab6b665b864319968891ce9032"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-trip-error.txt",
+      "bytes": 161,
+      "sha256": "a635a45f5bc8c46af491d3106a49de19e83c5ae0a185ae2876803cd64f2768fa"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-trip-loading.txt",
+      "bytes": 163,
+      "sha256": "d1bd40ba0099ac738c752297271b89a62272e31dd4a795915cb065e81de80d2c"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-trip-progress.txt",
+      "bytes": 164,
+      "sha256": "bd23e827fdbca957ef39f0516fc9239e0870dc9f2ebefc253dc67f365e93570e"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-trip-superseded.txt",
+      "bytes": 166,
+      "sha256": "2960ce4298ca37bfa4e5ef8f95203c78041c2fdd35547e2729e21240f33c5f2c"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-trip-unknown.txt",
+      "bytes": 163,
+      "sha256": "19ac69b1a248a950f6ca1a880d1c47a6dd15d7c32094404e93c421d429a873e9"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-trip-unverified.txt",
+      "bytes": 166,
+      "sha256": "cf3421378d68b9e9e594a2f6fa1adc4b61e127abe4a1f3df2abf088c6a0df76f"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/core/a11y-trip-verified.txt",
+      "bytes": 164,
+      "sha256": "ca8dddc4db63e61b301409ac7792e9cc2ec4efe904104f746cd1cd35da3f0525"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/negative-control/a11y-negative-control-24dp-unlabeled-clickable.txt",
+      "bytes": 688,
+      "sha256": "3a1b15a984c8b15dbce8e7ddffb4d6615668bef6cda4179aaf48baf195401c55"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/smoke/a11y-driver-home-available.txt",
+      "bytes": 172,
+      "sha256": "ab4837fe77a8efeb8086b10818fe64349ae81dfc645d938b3c08d7cad40458c4"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/smoke/a11y-pickup-pin-entry.txt",
+      "bytes": 167,
+      "sha256": "a8794ceb78110a4c26d8d04cf28e46f84f8a7343853dcc8aeb73dad66aa08b0a"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/a11y/smoke/a11y-rider-booking-editing.txt",
+      "bytes": 172,
+      "sha256": "4f5a089a908f89a9b9fe5960cacb9967d71f164793c2af73e110e6e1f46bdd1d"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/api36-focused-connected.txt",
+      "bytes": 7566,
+      "sha256": "61ac84055d88c90813029928504f49c472ac21418223a1e7a522b987cbb42744"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/api36-full-connected.txt",
+      "bytes": 10300,
+      "sha256": "04dfcc4da31b57eb7d405073ff0a4ce6bd8938cf28dd1075b5e264c7921574d7"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/api36-navigation-config-failure.xml",
+      "bytes": 33551,
+      "sha256": "fae3fc3ff935e7f5c1b93f1edecbac19297a8f7ed80e2fc6732f8ccd60ba5474"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/api36-systemui-anr.xml",
+      "bytes": 1541,
+      "sha256": "d5df6f374602d3a6608f87b8979808d73d5412b1747d0186cd9ac3737d9f8630"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/api37-infrastructure-failure.xml",
+      "bytes": 345702,
+      "sha256": "4c2e1f72f0def9459323f39a0360c25ca4ceb12b92d6a40088ade49017121573"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/baseline-after-gutter-swipe.png",
+      "bytes": 106186,
+      "sha256": "2e6c1a8f2a338c5292d85e32031a1912fa3217a85b0123ad37e0ce0cee3e9a62"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/baseline-after-header-swipe.png",
+      "bytes": 915700,
+      "sha256": "988d996f2be63e3402a194c1bcc80401e9cfd48e97dc17aeaf500b19044d810a"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/baseline-after-map-swipe.png",
+      "bytes": 894383,
+      "sha256": "0b436f6ae9e76d3c0b50568c28e0d793127f9962ec9f9a1a64ce243bf5ddbe36"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/baseline-short-initial.png",
+      "bytes": 463221,
+      "sha256": "c5b74160fa26dfacb644b26d0a02bcbd45d404639d19e21b0e4b01bcc43d7679"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/compact-recovery-after.txt",
+      "bytes": 5887,
+      "sha256": "210c5870f2a7dbf9933c3c231f47c528ba910fb94e5f5ec0334c8896cbc40657"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/compact-recovery-after.xml",
+      "bytes": 1359,
+      "sha256": "3251c925c2da2353f295007dcebae003590b8d91f3637a11aec2f279194d280d"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/compact-recovery-before.txt",
+      "bytes": 7815,
+      "sha256": "f087f3440584e2738f4fcb439003009dcc7ba451b58cb0bf40e560e6c29f2728"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/compact-recovery-before.xml",
+      "bytes": 3498,
+      "sha256": "90d1c2a903758de27e24cd812d69db5cad8f65f5073911d9732f591b8147614d"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/coordinate-negative.txt",
+      "bytes": 4407,
+      "sha256": "9b78f063c37c0d83b96d4bfb7fd5dc3692cfefcb8270f09cf76c9bd17e7964c6"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/coordinate-negative.xml",
+      "bytes": 5391,
+      "sha256": "6a9d69b568618f3150ad7db11e844b06c80f006c6dc6cf9da6ec87312c8727df"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/core-strict-final.txt",
+      "bytes": 7149,
+      "sha256": "ef47f8b87b1200c0fc2380a161c62a81d7e5339a3b34effad3641afdf9f86583"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/core-warning-after.txt",
+      "bytes": 5959,
+      "sha256": "84c93324b8f3e60dff4e7b7496a9c8e16fa9224471fb1e22b59bc8f3ce5d4da4"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/core-warning-after.xml",
+      "bytes": 7541,
+      "sha256": "95c321bacb9cab74294bdfebd5941ebf60a88cec2a83ce373ac5ab9d1b5bcf9f"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/core-warning-before.xml",
+      "bytes": 23951,
+      "sha256": "56981e25c50f6cd3dd7ecdb15da85b825663e4accce0ab66dffe9b87648cef08"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/fgs-resize-final.txt",
+      "bytes": 8825,
+      "sha256": "9679b1fc6c0d5f9fa8bf7749c43e7bfaeb6bb6fc8f037a6afd85898c2b1649de"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/fgs-resize-final.xml",
+      "bytes": 765,
+      "sha256": "00b07e48e51ed28b7da73beab4f2556645b57c7c1a30df980a3074e0c1ccee6f"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/fgs-resize-logcat.txt",
+      "bytes": 634,
+      "sha256": "9f28ce96b2b83ae1fe5aa576175de7a6bfd4dbd3eb7d139e4de0d9f01c9d059c"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/final-a11y-logcat.txt",
+      "bytes": 13485,
+      "sha256": "7231000293f168471b2b57d10ca6c9549ab3167ca81751c74eaecf47344f04d3"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/final-connected-candidate.txt",
+      "bytes": 6029,
+      "sha256": "4acebe44ae8c4336cf127653247c52ea267b782da32a024a66e5caec541ee5b5"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/final-head-jvm-release-lint.txt",
+      "bytes": 18569,
+      "sha256": "7c84c0a047792a8e6a21312031eafd0c0f04e74db06c2bbf277a95091b62135a"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/final-presentation.xml",
+      "bytes": 40218,
+      "sha256": "f80a82ff01d1c3ac50e97f708d20fbbc6c9f9d3491c6a868715cc2f9c7ff9c9e"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/final-source-all-gates.txt",
+      "bytes": 34667,
+      "sha256": "6b042b6ecea9f02d475da6a5624d7af53a281010a6ad0450617baefefb25d18f"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/fixed-short-initial.png",
+      "bytes": 126876,
+      "sha256": "2e37af639fb9f77843525bc0da6528fdfc8a13ed4b8424321357f77b169ffa47"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/fixed-short-map-hidden.png",
+      "bytes": 53307,
+      "sha256": "a3dab5c5b8286a86dcb0976d6f69caf435f6a70718eba992c46d6a1f3c8ef869"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/fixed-short-submit-reachable.png",
+      "bytes": 40212,
+      "sha256": "2ea0fd88e939c000c10f99ad6662e80b203f7bcfeaa1e4d7d5853201a5810f05"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/fixed-short-summary-reachable.png",
+      "bytes": 40048,
+      "sha256": "bcb85f954fd6ae3b27c421a3b0d93e2b93347b73be48ddf14b76c3034c0cf5f1"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/focused-connected.txt",
+      "bytes": 8217,
+      "sha256": "bdea34f992f994c52328649fcbe585df0eebc74309385b2b533bc3eaadf19a48"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/full-before-visible-actions.xml",
+      "bytes": 53374,
+      "sha256": "0bedf007073b0624e53dc4ad96b2f62688401d6c5af2622968023c15998f6546"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/gesture-health-final-avd.txt",
+      "bytes": 7234,
+      "sha256": "f0c0c79f529fb9e7bf9f65291cabd4d17a05dee30b86e75b4639144e3dcc4172"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/gesture-health-final-avd.xml",
+      "bytes": 1867,
+      "sha256": "8c42db256aef82ceeb9c23413129bdcedd2fe0ff44051e0fa24dde5a0b7ecf8c"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/gesture-health-hostgpu.txt",
+      "bytes": 20903,
+      "sha256": "a4775d64bad90f6bad6038b07c37a076b8ab93e27823aabdceb873da60af934c"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/gesture-health-hostgpu.xml",
+      "bytes": 625,
+      "sha256": "542fd7fa5e21dcaf5fc3858cd84fdaebc0232533d17327c10d370518fd444799"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/jvm-app.xml",
+      "bytes": 5593,
+      "sha256": "be21b049177097c3e78a1c2155ff97d491eff442ac3c4b61cbdeedd3783f08de"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/jvm-data.xml",
+      "bytes": 52682,
+      "sha256": "7d52b1af8afcdaf3a47dec9dd813956fc6ce48bdafadaf0b225b86d6d5abda4c"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/jvm-domain.xml",
+      "bytes": 12465,
+      "sha256": "520548c1dab074fb89799b0173bb638c473bf48f546327932ebad3d544fe5548"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/jvm-presentation.xml",
+      "bytes": 88142,
+      "sha256": "b6a6464e4ad800c9cef7f54195b1f98bb14d11f425b7c53d3d161c155ae46eb0"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/jvm-source-reports.json",
+      "bytes": 25796,
+      "sha256": "b5616c8da42b6b38de909e9fb05b7994d9ff67fd57aa634130716b71ac030829"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/large-window-connected.txt",
+      "bytes": 7378,
+      "sha256": "24d3ed9d7126eb267920b07932d449ea4145f076279296a32ae6318f61418480"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/large-window-final.txt",
+      "bytes": 6149,
+      "sha256": "4b93e16d7e77a03703b6b1ef7b629f8f92d9f78c9dbcf05158f738e47eadf8df"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/large-window-final.xml",
+      "bytes": 1107,
+      "sha256": "0f8168b4da160e161b71b9f4d2b1fdd11968b58145bd9cb6b8a9d7c85eaaa4d1"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/large-window-interrupted.xml",
+      "bytes": 1189,
+      "sha256": "81928ded002be8327e9d8f3ae84308e8b79717143d64085cb3e8fd9f4eb06f4c"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/lint-debug.xml",
+      "bytes": 5222,
+      "sha256": "3f5c1df871b51068df71315e2c559bf26a29eea594611a121b46e4763d4df02f"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/loading-semantics-after.txt",
+      "bytes": 5966,
+      "sha256": "49fe9c20eb33df8b6bdeedb216aa5d9c80a2764e3dbbdc85c453974fae289333"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/loading-semantics-after.xml",
+      "bytes": 1299,
+      "sha256": "28f8d6d5620146f51354ddfb541e312a9458b3ffda0c35dc38926ace4bb2169e"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/loading-semantics-before.txt",
+      "bytes": 7867,
+      "sha256": "5b392303461a86a76719df17dc30902db2ece06ee58b8a35a26b0d678a4b6932"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/loading-semantics-before.xml",
+      "bytes": 2988,
+      "sha256": "c2ca75e37d2cf2a09447e3d53710c88c7426b6da14931d6ea87c5a907dc33135"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/offline-manual-fields.png",
+      "bytes": 32342,
+      "sha256": "f89f3cbe75d79f8002b97bc707a423607f5afe933504d95cb747ee9af04fa22d"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/offline-real-style-attempt.png",
+      "bytes": 33296,
+      "sha256": "e0737fe0c14c89ce6dee582e45a2686e0bc43520aff4c865ebb3a45a5fcc07d3"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/offline-real-style-top.png",
+      "bytes": 53709,
+      "sha256": "384c37b38a629ffec590e1f81348a9e4793915c19c6b76c315a546f6246429c0"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/permission-visibility-after.txt",
+      "bytes": 9256,
+      "sha256": "57485e5d6e69ea8ba7e014df5d1c1d25ac29cf93ef4788018d9a99ee35752bc9"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/permission-visibility-after.xml",
+      "bytes": 1847,
+      "sha256": "46111ef4c3579cd3692cd7d224b649369d3047b1dd6c225acb0eed8292cf7ea5"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/permission-visibility-before.txt",
+      "bytes": 8013,
+      "sha256": "a8ac768143ded3681eb8bf10ddbcd00a3871a7cb0128c5ddf204e520f7a7ff92"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/permission-visibility-before.xml",
+      "bytes": 3659,
+      "sha256": "f642f3f405bf2abf59bfbbaf593cefb5c6bcf6794b6cd64d7ccbcb3546924282"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process/fgs-dump-after-relaunch-DRIVER_AVAILABLE_ACTIVE_FGS-20261125-085042.txt",
+      "bytes": 67,
+      "sha256": "c011b2af9e22e81c0bb4cb06168ee5581a5d4db0dcae1b49b5fd4089eb6bb194"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process/fgs-dump-prekill-DRIVER_AVAILABLE_ACTIVE_FGS-20261125-085042.txt",
+      "bytes": 2357,
+      "sha256": "7d77de37813f922da753e7bc06647275dc90de1524753ab07476f2a30925df82"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process/probe-driver-activefgs-after-DRIVER_AVAILABLE_ACTIVE_FGS-20261125-085042.txt",
+      "bytes": 562,
+      "sha256": "0e4e9caf095139f281386bcbfa6e26a7b8c447a2740cd9c4388da9b8cfabf773"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process/probe-driver-activefgs-after-DRIVER_AVAILABLE_ACTIVE_FGS-20261125-085042.xml",
+      "bytes": 9512,
+      "sha256": "4fb1c9031531218c16c8db41a61c3fad7b4dc21e6973bdc96a0432c17d45e5be"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process/probe-driver-activefgs-before-DRIVER_AVAILABLE_ACTIVE_FGS-20261125-085042.txt",
+      "bytes": 634,
+      "sha256": "1f89a28f3644d6a7a51120f9ea7c3ea16add45d631f9c2eeafc50b4cb69d83e7"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process/probe-driver-activefgs-before-DRIVER_AVAILABLE_ACTIVE_FGS-20261125-085042.xml",
+      "bytes": 9585,
+      "sha256": "0b2f369024280daff794bfd4708bb4ff6ba87361476b1cbfaf2a5f81ea8215ee"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process/probe-driver-activefgs-production-DRIVER_AVAILABLE_ACTIVE_FGS-20261125-085042.txt",
+      "bytes": 494,
+      "sha256": "b63f65d42fda86b5597894d5cf7b61ed7cf7c0997e1f427708e9dcf8b985bace"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process/probe-driver-activefgs-production-DRIVER_AVAILABLE_ACTIVE_FGS-20261125-085042.xml",
+      "bytes": 9440,
+      "sha256": "7eb3c6d64c8165c735cd66e8c1e197707d32721a24694fee4647930822f6ae25"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process/probe-log-DRIVER_AVAILABLE_ACTIVE_FGS-20261125-085042.txt",
+      "bytes": 1781,
+      "sha256": "889897b6ac0b6717e3c34c73824c40febb80c4da38de706a28605129c1960d55"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process/process-kill-summary-DRIVER_AVAILABLE_ACTIVE_FGS-20261125-085042.md",
+      "bytes": 4413,
+      "sha256": "88dd173b9703dc34f6cb582af7dd7759f6b6c51358f1f2763b4d4449a116ca7a"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/process-final.txt",
+      "bytes": 6104,
+      "sha256": "398d78611be46587bff746f124d79585ce23cb77662716db3139d38a480506c5"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/release-logcat-final.txt",
+      "bytes": 3955,
+      "sha256": "5d77fdda5f18305cb8d7f53705651a616027ba1822e85a68a106e9616015e40d"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/release-manifest.txt",
+      "bytes": 9875,
+      "sha256": "20af8cc0a2b6b114e369676b5e0dc20a8cb2db3680c552950ae12e5a007086bd"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/release-signature-final.txt",
+      "bytes": 349,
+      "sha256": "e40f4cd48ef363e18324ddf6ffb7a3d93ea892abd007bed4728bd528d9e9edc4"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/release-startup-final.png",
+      "bytes": 66839,
+      "sha256": "5a8c201a071f8f621fc5157642ad27c1dd63b3ff792ecf2b8521bbc118c7ff7f"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/release-startup-final.txt",
+      "bytes": 196,
+      "sha256": "f0f9a1b4b8d7d4dec49759cea65cbccd50ff4fe6ff914fa749520c4553a7c90a"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/release-startup-final.xml",
+      "bytes": 8006,
+      "sha256": "0dfde60986a795a884b31139f916d2883835774e546d2c8715942e3fea93d4fd"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/artifacts/test-engine-configurations.txt",
+      "bytes": 2923,
+      "sha256": "422740ddecd7af98fdb1f079007a78e147133571b24bd51b1831b9d1ceb48500"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/compact-adaptive-matrix.md",
+      "bytes": 2808,
+      "sha256": "c605de5579a6704a3ba6a066ba3c9ec4b2d8b23288fc930d5ce39c9fc2d00d68"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/driver-regression.md",
+      "bytes": 3303,
+      "sha256": "09f49a20c7083a970740547dbdc95e9eb7bc656c0c908316c5dec5bb8dec1e43"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/findings-and-reproductions.md",
+      "bytes": 4675,
+      "sha256": "7ac650494043dcac677054aa9b6e48f132b047e9c157bed390dd9210e45be249"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/manual-talkback.md",
+      "bytes": 1596,
+      "sha256": "4c39a630f1d2faf96f87da1b250ea6b9bdb54882e5c608952e5e0f8d8fad89fd"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/map-layout-proof.md",
+      "bytes": 3463,
+      "sha256": "8f6eeca48012d98f4b0f6a836d776cf5c7d2e03a2d94ac8a104fcd0bb840f4ff"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/map-recovery-and-provider-limits.md",
+      "bytes": 3247,
+      "sha256": "dc9362999339a222bafb6ce26a2f17e42fac8ee3a2603053151a326c7207b2fb"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/permissions-fgs-matrix.md",
+      "bytes": 5196,
+      "sha256": "cce30c6af5e52630ad802d2757f233378f329df633c51fe165af906e2d14a04e"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/r8-runtime-status.md",
+      "bytes": 1799,
+      "sha256": "6a1746e320218e94b730a3c4cc85cf9bd70d3a43a32f6e6d9822c3f689ea4e9b"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/task-matrix.md",
+      "bytes": 3123,
+      "sha256": "4d85a254d91553c9ae9cfd2c97957be32a218c812df5a6ae130f65d7ed6a012c"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/test-quality-and-review.md",
+      "bytes": 3930,
+      "sha256": "39c1946eca8e411833b0183dde4d224f5fa67f3e4695e8be2a44ddffb4e3936a"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/validation-summary.md",
+      "bytes": 13061,
+      "sha256": "56f2fa34906a5f37cadc539ef3e9dd9634919558824b6013ab9a02e652e902d9"
+    },
+    {
+      "path": "evidence/member-d/w14-p0-closure/w12-w13-gap-handoff.md",
+      "bytes": 7370,
+      "sha256": "55183cad5246402f648cf45ab1943894583945812ebbc6a5347f86ff7ab42507"
+    }
+  ]
+}

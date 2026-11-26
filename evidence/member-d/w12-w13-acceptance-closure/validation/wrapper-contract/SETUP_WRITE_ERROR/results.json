@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "SETUP_WRITE_ERROR",
+    "Expected":  "harness exit 1; restoration runs after uncertain setup write",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  1,
+    "Seconds":  3.09,
+    "Detail":  ""
+}

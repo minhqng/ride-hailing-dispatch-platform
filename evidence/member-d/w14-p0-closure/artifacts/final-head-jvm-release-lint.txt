@@ -1,0 +1,711 @@
+
+
+<WORKTREE>\android>if "Windows_NT" == "Windows_NT" setlocal
+
+
+
+<WORKTREE>\android>set DIRNAME=<WORKTREE>\android\
+
+
+
+<WORKTREE>\android>if "<WORKTREE>\android\" == "" set DIRNAME=.
+
+
+
+<WORKTREE>\android>set APP_BASE_NAME=gradlew
+
+
+
+<WORKTREE>\android>set APP_HOME=<WORKTREE>\android\
+
+
+
+<WORKTREE>\android>set DEFAULT_JVM_OPTS=
+
+
+
+<WORKTREE>\android>if defined JAVA_HOME goto findJavaFromJavaHome
+
+
+
+<WORKTREE>\android>set JAVA_HOME=<JDK_HOME>
+
+
+
+<WORKTREE>\android>set JAVA_EXE=<JDK_HOME>/bin/java.exe
+
+
+
+<WORKTREE>\android>if exist "<JDK_HOME>/bin/java.exe" goto init
+
+
+
+<WORKTREE>\android>if not "Windows_NT" == "Windows_NT" goto win9xME_args
+
+
+
+<WORKTREE>\android>set CMD_LINE_ARGS=
+
+
+
+<WORKTREE>\android>set _SKIP=2
+
+
+
+<WORKTREE>\android>if "x:domain:test" == "x" goto execute
+
+
+
+<WORKTREE>\android>set CMD_LINE_ARGS=:domain:test --rerun :data:testDebugUnitTest --rerun :presentation:testDebugUnitTest --rerun :app:testDebugUnitTest --rerun :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest :presentation:lintDebug --no-daemon --max-workers=2 --console=plain
+
+
+
+<WORKTREE>\android>set CLASSPATH=<WORKTREE>\android\\gradle\wrapper\gradle-wrapper.jar
+
+
+
+<WORKTREE>\android>"<JDK_HOME>/bin/java.exe"    "-Dorg.gradle.appname=gradlew" -classpath "<WORKTREE>\android\\gradle\wrapper\gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain :domain:test --rerun :data:testDebugUnitTest --rerun :presentation:testDebugUnitTest --rerun :app:testDebugUnitTest --rerun :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest :presentation:lintDebug --no-daemon --max-workers=2 --console=plain
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+
+Daemon will be stopped at the end of the build
+
+Calculating task graph as no cached configuration is available for tasks: :domain:test --rerun :data:testDebugUnitTest --rerun :presentation:testDebugUnitTest --rerun :app:testDebugUnitTest --rerun :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest :presentation:lintDebug
+
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+> Task :domain:processResources NO-SOURCE
+
+> Task :domain:processTestResources NO-SOURCE
+
+> Task :data:preBuild UP-TO-DATE
+
+> Task :data:preDebugBuild UP-TO-DATE
+
+> Task :data:generateDebugResources UP-TO-DATE
+
+> Task :domain:compileKotlin UP-TO-DATE
+
+> Task :domain:compileJava NO-SOURCE
+
+> Task :domain:classes UP-TO-DATE
+
+> Task :data:packageDebugResources UP-TO-DATE
+
+> Task :data:processDebugNavigationResources UP-TO-DATE
+
+> Task :data:parseDebugLocalResources UP-TO-DATE
+
+> Task :domain:jar UP-TO-DATE
+
+> Task :data:generateDebugRFile UP-TO-DATE
+
+> Task :domain:compileTestKotlin UP-TO-DATE
+
+> Task :domain:compileTestJava NO-SOURCE
+
+> Task :domain:testClasses UP-TO-DATE
+
+> Task :data:compileDebugKotlin UP-TO-DATE
+
+> Task :data:javaPreCompileDebug UP-TO-DATE
+
+> Task :data:compileDebugJavaWithJavac NO-SOURCE
+
+> Task :data:bundleLibRuntimeToJarDebug UP-TO-DATE
+
+> Task :data:bundleLibCompileToJarDebug UP-TO-DATE
+
+> Task :data:preDebugUnitTestBuild UP-TO-DATE
+
+> Task :data:generateDebugUnitTestStubRFile UP-TO-DATE
+
+> Task :data:compileDebugUnitTestKotlin UP-TO-DATE
+
+> Task :data:javaPreCompileDebugUnitTest UP-TO-DATE
+
+> Task :data:compileDebugUnitTestJavaWithJavac NO-SOURCE
+
+> Task :data:processDebugJavaRes UP-TO-DATE
+
+> Task :data:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :domain:test
+
+> Task :presentation:preBuild UP-TO-DATE
+
+> Task :presentation:preDebugBuild UP-TO-DATE
+
+> Task :presentation:generateDebugResources UP-TO-DATE
+
+> Task :presentation:packageDebugResources UP-TO-DATE
+
+> Task :presentation:processDebugNavigationResources UP-TO-DATE
+
+> Task :presentation:parseDebugLocalResources UP-TO-DATE
+
+> Task :presentation:generateDebugRFile UP-TO-DATE
+
+> Task :presentation:compileDebugKotlin UP-TO-DATE
+
+> Task :presentation:javaPreCompileDebug UP-TO-DATE
+
+> Task :presentation:compileDebugJavaWithJavac NO-SOURCE
+
+> Task :presentation:bundleLibRuntimeToJarDebug UP-TO-DATE
+
+> Task :presentation:bundleLibCompileToJarDebug UP-TO-DATE
+
+> Task :presentation:preDebugUnitTestBuild UP-TO-DATE
+
+> Task :presentation:generateDebugUnitTestStubRFile UP-TO-DATE
+
+> Task :presentation:compileDebugUnitTestKotlin UP-TO-DATE
+
+> Task :presentation:javaPreCompileDebugUnitTest UP-TO-DATE
+
+> Task :presentation:compileDebugUnitTestJavaWithJavac NO-SOURCE
+
+> Task :presentation:processDebugJavaRes UP-TO-DATE
+
+> Task :presentation:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :data:testDebugUnitTest
+
+> Task :app:preBuild UP-TO-DATE
+
+> Task :app:preDebugBuild UP-TO-DATE
+
+> Task :app:generateDebugResources UP-TO-DATE
+
+> Task :app:packageDebugResources UP-TO-DATE
+
+> Task :app:processDebugNavigationResources UP-TO-DATE
+
+> Task :app:parseDebugLocalResources UP-TO-DATE
+
+> Task :app:generateDebugRFile UP-TO-DATE
+
+> Task :app:compileDebugKotlin UP-TO-DATE
+
+> Task :app:javaPreCompileDebug UP-TO-DATE
+
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+
+> Task :data:writeDebugAarMetadata UP-TO-DATE
+
+> Task :presentation:writeDebugAarMetadata UP-TO-DATE
+
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+
+> Task :app:mergeDebugResources UP-TO-DATE
+
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+
+> Task :data:extractDeepLinksDebug UP-TO-DATE
+
+> Task :data:processDebugManifest UP-TO-DATE
+
+> Task :presentation:extractDeepLinksDebug UP-TO-DATE
+
+> Task :presentation:processDebugManifest UP-TO-DATE
+
+> Task :presentation:testDebugUnitTest
+
+> Task :data:mapDebugSourceSetPaths UP-TO-DATE
+
+> Task :data:compileDebugLibraryResources UP-TO-DATE
+
+> Task :presentation:mapDebugSourceSetPaths UP-TO-DATE
+
+> Task :presentation:compileDebugLibraryResources UP-TO-DATE
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+
+> Task :app:processDebugJavaRes UP-TO-DATE
+
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+
+> Task :app:generateDebugAssets UP-TO-DATE
+
+> Task :data:generateDebugAssets UP-TO-DATE
+
+> Task :data:mergeDebugAssets UP-TO-DATE
+
+> Task :presentation:generateDebugAssets UP-TO-DATE
+
+> Task :presentation:mergeDebugAssets UP-TO-DATE
+
+> Task :app:mergeDebugAssets UP-TO-DATE
+
+> Task :app:compressDebugAssets UP-TO-DATE
+
+> Task :app:generateDebugGlobalSynthetics UP-TO-DATE
+
+> Task :app:mergeDebugJavaResource UP-TO-DATE
+
+> Task :app:processDebugMainManifest UP-TO-DATE
+
+> Task :app:processDebugManifest UP-TO-DATE
+
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+
+> Task :app:processDebugResources UP-TO-DATE
+
+> Task :app:bundleDebugClassesToRuntimeJar UP-TO-DATE
+
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+
+> Task :app:compileDebugUnitTestKotlin UP-TO-DATE
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:mergeExtDexDebug UP-TO-DATE
+
+> Task :presentation:bundleLibRuntimeToDirDebug UP-TO-DATE
+
+> Task :data:bundleLibRuntimeToDirDebug UP-TO-DATE
+
+> Task :app:mergeLibDexDebug UP-TO-DATE
+
+> Task :app:dexBuilderDebug UP-TO-DATE
+
+> Task :app:mergeProjectDexDebug UP-TO-DATE
+
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+
+> Task :data:mergeDebugJniLibFolders UP-TO-DATE
+
+> Task :data:mergeDebugNativeLibs NO-SOURCE
+
+> Task :data:copyDebugJniLibsProjectOnly UP-TO-DATE
+
+> Task :presentation:mergeDebugJniLibFolders UP-TO-DATE
+
+> Task :presentation:mergeDebugNativeLibs NO-SOURCE
+
+> Task :presentation:copyDebugJniLibsProjectOnly UP-TO-DATE
+
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+
+> Task :app:validateSigningDebug UP-TO-DATE
+
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+
+> Task :app:packageDebug UP-TO-DATE
+
+> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
+
+> Task :app:assembleDebug UP-TO-DATE
+
+> Task :app:preReleaseBuild UP-TO-DATE
+
+> Task :app:mergeReleaseJniLibFolders UP-TO-DATE
+
+> Task :data:preReleaseBuild UP-TO-DATE
+
+> Task :data:mergeReleaseJniLibFolders UP-TO-DATE
+
+> Task :data:mergeReleaseNativeLibs NO-SOURCE
+
+> Task :data:copyReleaseJniLibsProjectOnly UP-TO-DATE
+
+> Task :presentation:preReleaseBuild UP-TO-DATE
+
+> Task :presentation:mergeReleaseJniLibFolders UP-TO-DATE
+
+> Task :presentation:mergeReleaseNativeLibs NO-SOURCE
+
+> Task :presentation:copyReleaseJniLibsProjectOnly UP-TO-DATE
+
+> Task :app:mergeReleaseNativeLibs UP-TO-DATE
+
+> Task :app:stripReleaseDebugSymbols UP-TO-DATE
+
+> Task :app:extractReleaseNativeSymbolTables UP-TO-DATE
+
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+
+> Task :presentation:generateReleaseResources UP-TO-DATE
+
+> Task :presentation:packageReleaseResources UP-TO-DATE
+
+> Task :presentation:processReleaseNavigationResources UP-TO-DATE
+
+> Task :presentation:parseReleaseLocalResources UP-TO-DATE
+
+> Task :presentation:generateReleaseRFile UP-TO-DATE
+
+> Task :presentation:compileReleaseKotlin UP-TO-DATE
+
+> Task :presentation:javaPreCompileRelease UP-TO-DATE
+
+> Task :presentation:compileReleaseJavaWithJavac NO-SOURCE
+
+> Task :presentation:mergeReleaseGeneratedProguardFiles UP-TO-DATE
+
+> Task :presentation:exportReleaseConsumerProguardFiles UP-TO-DATE
+
+> Task :data:generateReleaseResources UP-TO-DATE
+
+> Task :data:packageReleaseResources UP-TO-DATE
+
+> Task :data:processReleaseNavigationResources UP-TO-DATE
+
+> Task :data:parseReleaseLocalResources UP-TO-DATE
+
+> Task :data:generateReleaseRFile UP-TO-DATE
+
+> Task :data:compileReleaseKotlin UP-TO-DATE
+
+> Task :data:javaPreCompileRelease UP-TO-DATE
+
+> Task :data:compileReleaseJavaWithJavac NO-SOURCE
+
+> Task :data:mergeReleaseGeneratedProguardFiles UP-TO-DATE
+
+> Task :data:exportReleaseConsumerProguardFiles UP-TO-DATE
+
+> Task :app:checkReleaseDuplicateClasses UP-TO-DATE
+
+> Task :app:generateReleaseResources UP-TO-DATE
+
+> Task :app:packageReleaseResources UP-TO-DATE
+
+> Task :app:processReleaseNavigationResources UP-TO-DATE
+
+> Task :app:parseReleaseLocalResources UP-TO-DATE
+
+> Task :app:generateReleaseRFile UP-TO-DATE
+
+> Task :data:bundleLibCompileToJarRelease UP-TO-DATE
+
+> Task :presentation:bundleLibCompileToJarRelease UP-TO-DATE
+
+> Task :app:compileReleaseKotlin UP-TO-DATE
+
+> Task :app:javaPreCompileRelease UP-TO-DATE
+
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
+
+> Task :data:prepareReleaseArtProfile UP-TO-DATE
+
+> Task :presentation:prepareReleaseArtProfile UP-TO-DATE
+
+> Task :app:mergeReleaseArtProfile UP-TO-DATE
+
+> Task :data:writeReleaseAarMetadata UP-TO-DATE
+
+> Task :presentation:writeReleaseAarMetadata UP-TO-DATE
+
+> Task :app:checkReleaseAarMetadata UP-TO-DATE
+
+> Task :app:mapReleaseSourceSetPaths UP-TO-DATE
+
+> Task :app:compileReleaseNavigationResources UP-TO-DATE
+
+> Task :app:mergeReleaseResources UP-TO-DATE
+
+> Task :app:createReleaseCompatibleScreenManifests UP-TO-DATE
+
+> Task :app:extractDeepLinksRelease UP-TO-DATE
+
+> Task :data:extractDeepLinksRelease UP-TO-DATE
+
+> Task :data:processReleaseManifest UP-TO-DATE
+
+> Task :presentation:extractDeepLinksRelease UP-TO-DATE
+
+> Task :presentation:processReleaseManifest UP-TO-DATE
+
+> Task :app:processReleaseMainManifest UP-TO-DATE
+
+> Task :app:processReleaseManifest UP-TO-DATE
+
+> Task :app:processReleaseManifestForPackage UP-TO-DATE
+
+> Task :data:mapReleaseSourceSetPaths UP-TO-DATE
+
+> Task :data:compileReleaseLibraryResources UP-TO-DATE
+
+> Task :presentation:mapReleaseSourceSetPaths UP-TO-DATE
+
+> Task :presentation:compileReleaseLibraryResources UP-TO-DATE
+
+> Task :app:processReleaseResources UP-TO-DATE
+
+> Task :data:bundleLibRuntimeToJarRelease UP-TO-DATE
+
+> Task :presentation:bundleLibRuntimeToJarRelease UP-TO-DATE
+
+> Task :app:expandReleaseArtProfileWildcards UP-TO-DATE
+
+> Task :app:extractProguardFiles UP-TO-DATE
+
+> Task :app:mergeReleaseGeneratedProguardFiles UP-TO-DATE
+
+> Task :app:processReleaseJavaRes UP-TO-DATE
+
+> Task :data:processReleaseJavaRes UP-TO-DATE
+
+> Task :presentation:processReleaseJavaRes UP-TO-DATE
+
+> Task :app:mergeReleaseJavaResource UP-TO-DATE
+
+> Task :app:mergeReleaseStartupProfile UP-TO-DATE
+
+> Task :app:minifyReleaseWithR8 UP-TO-DATE
+
+> Task :app:produceReleaseComposeMapping UP-TO-DATE
+
+> Task :app:reportReleaseComposeMappingErrors
+
+> Task :app:mergeReleaseComposeMapping UP-TO-DATE
+
+> Task :app:compileReleaseArtProfile UP-TO-DATE
+
+> Task :app:generateReleaseAssets UP-TO-DATE
+
+> Task :data:generateReleaseAssets UP-TO-DATE
+
+> Task :data:mergeReleaseAssets UP-TO-DATE
+
+> Task :presentation:generateReleaseAssets UP-TO-DATE
+
+> Task :presentation:mergeReleaseAssets UP-TO-DATE
+
+> Task :app:mergeReleaseAssets UP-TO-DATE
+
+> Task :app:compressReleaseAssets UP-TO-DATE
+
+> Task :app:extractReleaseVersionControlInfo UP-TO-DATE
+
+> Task :data:createFullJarRelease UP-TO-DATE
+
+> Task :data:extractProguardFiles UP-TO-DATE
+
+> Task :data:generateReleaseLintModel UP-TO-DATE
+
+> Task :data:prepareLintJarForPublish UP-TO-DATE
+
+> Task :presentation:createFullJarRelease UP-TO-DATE
+
+> Task :presentation:extractProguardFiles UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+> Task :presentation:prepareLintJarForPublish UP-TO-DATE
+
+> Task :presentation:checkReleaseAarMetadata UP-TO-DATE
+
+> Task :presentation:extractDeepLinksForAarRelease UP-TO-DATE
+
+> Task :presentation:extractReleaseAnnotations UP-TO-DATE
+
+> Task :presentation:mergeReleaseConsumerProguardFiles UP-TO-DATE
+
+> Task :presentation:mergeReleaseJavaResource UP-TO-DATE
+
+> Task :presentation:syncReleaseLibJars UP-TO-DATE
+
+> Task :presentation:bundleReleaseLocalLintAar UP-TO-DATE
+
+> Task :data:checkReleaseAarMetadata UP-TO-DATE
+
+> Task :data:extractDeepLinksForAarRelease UP-TO-DATE
+
+> Task :data:extractReleaseAnnotations UP-TO-DATE
+
+> Task :data:mergeReleaseConsumerProguardFiles UP-TO-DATE
+
+> Task :data:mergeReleaseJavaResource UP-TO-DATE
+
+> Task :data:syncReleaseLibJars UP-TO-DATE
+
+> Task :data:bundleReleaseLocalLintAar UP-TO-DATE
+
+> Task :data:lintVitalAnalyzeRelease UP-TO-DATE
+
+> Task :data:writeReleaseLintModelMetadata UP-TO-DATE
+
+> Task :presentation:lintVitalAnalyzeRelease UP-TO-DATE
+
+> Task :presentation:generateReleaseLintModel UP-TO-DATE
+
+> Task :presentation:writeReleaseLintModelMetadata UP-TO-DATE
+
+> Task :app:generateReleaseLintVitalReportModel UP-TO-DATE
+
+> Task :app:lintVitalAnalyzeRelease UP-TO-DATE
+
+> Task :data:generateReleaseLintVitalModel UP-TO-DATE
+
+> Task :app:convertShrunkResourcesToBinaryRelease UP-TO-DATE
+
+> Task :app:optimizeReleaseResources UP-TO-DATE
+
+> Task :presentation:generateReleaseLintVitalModel UP-TO-DATE
+
+> Task :app:collectReleaseDependencies UP-TO-DATE
+
+> Task :app:lintVitalReportRelease UP-TO-DATE
+
+> Task :app:sdkReleaseDependencyData UP-TO-DATE
+
+> Task :app:writeReleaseAppMetadata UP-TO-DATE
+
+> Task :app:writeReleaseSigningConfigVersions UP-TO-DATE
+
+> Task :app:preDebugAndroidTestBuild SKIPPED
+
+> Task :app:generateDebugAndroidTestResources UP-TO-DATE
+
+> Task :app:packageDebugAndroidTestResources UP-TO-DATE
+
+> Task :app:processDebugAndroidTestNavigationResources UP-TO-DATE
+
+> Task :app:parseDebugAndroidTestLocalResources UP-TO-DATE
+
+> Task :app:generateDebugAndroidTestRFile UP-TO-DATE
+
+> Task :app:lintVitalRelease
+
+> Task :app:packageRelease UP-TO-DATE
+
+> Task :app:createReleaseApkListingFileRedirect UP-TO-DATE
+
+> Task :app:assembleRelease UP-TO-DATE
+
+> Task :app:javaPreCompileDebugAndroidTest UP-TO-DATE
+
+> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
+
+> Task :app:mergeDebugAndroidTestAssets UP-TO-DATE
+
+> Task :app:compressDebugAndroidTestAssets UP-TO-DATE
+
+> Task :app:compileDebugAndroidTestKotlin UP-TO-DATE
+
+> Task :app:generateDebugAndroidTestGlobalSynthetics UP-TO-DATE
+
+> Task :app:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+
+> Task :app:processDebugAndroidTestJavaRes UP-TO-DATE
+
+> Task :app:mergeDebugAndroidTestJavaResource UP-TO-DATE
+
+> Task :app:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+
+> Task :app:checkDebugAndroidTestAarMetadata UP-TO-DATE
+
+> Task :app:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+
+> Task :app:mapDebugAndroidTestSourceSetPaths UP-TO-DATE
+
+> Task :app:mergeLibDexDebugAndroidTest UP-TO-DATE
+
+> Task :app:compileDebugAndroidTestNavigationResources UP-TO-DATE
+
+> Task :app:mergeExtDexDebugAndroidTest UP-TO-DATE
+
+> Task :app:mergeDebugAndroidTestResources UP-TO-DATE
+
+> Task :app:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
+
+> Task :app:mergeDebugAndroidTestManifest UP-TO-DATE
+
+> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
+
+> Task :app:processDebugAndroidTestManifest UP-TO-DATE
+
+> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
+
+> Task :app:validateSigningDebugAndroidTest UP-TO-DATE
+
+> Task :app:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+
+> Task :presentation:checkDebugAarMetadata UP-TO-DATE
+
+> Task :presentation:extractDebugAnnotations UP-TO-DATE
+
+> Task :presentation:extractDeepLinksForAarDebug UP-TO-DATE
+
+> Task :presentation:mergeDebugGeneratedProguardFiles UP-TO-DATE
+
+> Task :presentation:mergeDebugConsumerProguardFiles UP-TO-DATE
+
+> Task :presentation:prepareDebugArtProfile UP-TO-DATE
+
+> Task :presentation:mergeDebugJavaResource UP-TO-DATE
+
+> Task :presentation:syncDebugLibJars UP-TO-DATE
+
+> Task :presentation:bundleDebugLocalLintAar UP-TO-DATE
+
+> Task :presentation:createFullJarDebug UP-TO-DATE
+
+> Task :presentation:preDebugAndroidTestBuild UP-TO-DATE
+
+> Task :presentation:writeDebugLintModelMetadata UP-TO-DATE
+
+> Task :app:processDebugAndroidTestResources UP-TO-DATE
+
+> Task :app:dexBuilderDebugAndroidTest UP-TO-DATE
+
+> Task :app:mergeProjectDexDebugAndroidTest UP-TO-DATE
+
+> Task :app:packageDebugAndroidTest UP-TO-DATE
+
+> Task :app:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+
+> Task :app:assembleDebugAndroidTest UP-TO-DATE
+
+> Task :presentation:generateDebugLintReportModel UP-TO-DATE
+
+> Task :presentation:generateDebugUnitTestLintModel UP-TO-DATE
+
+> Task :presentation:lintAnalyzeDebug UP-TO-DATE
+
+> Task :presentation:generateDebugAndroidTestLintModel
+
+> Task :presentation:lintAnalyzeDebugUnitTest UP-TO-DATE
+
+> Task :presentation:lintAnalyzeDebugAndroidTest
+
+> Task :presentation:lintReportDebug UP-TO-DATE
+
+> Task :presentation:lintDebug
+
+
+
+BUILD SUCCESSFUL in 1m 5s
+
+262 actionable tasks: 9 executed, 253 up-to-date
+
+Configuration cache entry stored.
+
+
+
+<WORKTREE>\android>if "0" == "0" goto mainEnd
+
+
+
+<WORKTREE>\android>if "Windows_NT" == "Windows_NT" endlocal

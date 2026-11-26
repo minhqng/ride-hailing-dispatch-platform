@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="5" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-21T14:42:11">
+  <testsuite name="dev.ridehailing.mobile.presentation.a11y.CompactRecoveryActionTest" tests="5" failures="0" errors="0" skipped="0" time="10.420" timestamp="2026-11-21T14:42:11">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="recoveryActionCanBeScrolledIntoShortWindowWithLargeText[error]" classname="dev.ridehailing.mobile.presentation.a11y.CompactRecoveryActionTest" time="4.542" />
+    <testcase name="recoveryActionCanBeScrolledIntoShortWindowWithLargeText[empty]" classname="dev.ridehailing.mobile.presentation.a11y.CompactRecoveryActionTest" time="1.042" />
+    <testcase name="recoveryActionCanBeScrolledIntoShortWindowWithLargeText[conflict]" classname="dev.ridehailing.mobile.presentation.a11y.CompactRecoveryActionTest" time="1.559" />
+    <testcase name="recoveryActionCanBeScrolledIntoShortWindowWithLargeText[driver-unknown]" classname="dev.ridehailing.mobile.presentation.a11y.CompactRecoveryActionTest" time="1.716" />
+    <testcase name="recoveryActionCanBeScrolledIntoShortWindowWithLargeText[booking-offline]" classname="dev.ridehailing.mobile.presentation.a11y.CompactRecoveryActionTest" time="1.561" />
+  </testsuite>
+</testsuites>

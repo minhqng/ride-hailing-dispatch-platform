@@ -1,0 +1,3364 @@
+{
+  "candidate": "bb34a69dac1b6c037c531ddf3fd718b52df28aaa",
+  "manifestEntries": 372,
+  "trackedFilesIncludingManifest": 320,
+  "originalWorktreeFilesIncludingManifest": 373,
+  "manifestListedButUntracked": 53,
+  "allOriginalWorktreeHashesMatch": true,
+  "gitBlobHashMismatches": 231,
+  "lineEndingOnlyMismatches": 231,
+  "records": [
+    {
+      "path": "f1-navigation-reproduction.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "f1-negative-control.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "final-report.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "integration/team-dependency-packet.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "integration/two-device-acceptance-runbook.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "navigation-stabilization.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "phase2-task-matrix.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/api36-platform-matrix.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/driver-regression.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/fgs-lifecycle.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/landscape-ime.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/permission-matrix.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/pin-ime-stabilization.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/r8-runtime-status.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/landscape-ime/gboard-back.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/landscape-ime/gboard-before.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/landscape-ime/gboard-focused.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/landscape-ime/gboard-typed.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/landscape-ime/landscape-ime.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/landscape-ime/voice-before.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/landscape-ime/voice-focused.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/coarse_only.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/coarse_only.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/denied.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/denied.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_background.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_background.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_background_return.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_background_return.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_before.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_running.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_running.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_stopped.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/fgs_stopped.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/no_permission.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/no_permission.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/permission-fgs-matrix.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/precise.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/precise.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/revoke_active_after.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/revoke_active_after.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/revoke_active_before.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/scrollprobe.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/services_off.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/services_off.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/permission-fgs/settings_return.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/permission-fgs/settings_return.png",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "platform/raw/r8/release-facts.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/raw/r8/release-runtime.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "platform/talkback-status.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "README.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/connected/app-connected.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/connected/ledger-A-final.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/connected/ledger-B-final.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/connected/ledger-C-final.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/connected-failures/failed-pin-display.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/connected-failures/failed-pin-ime-settle.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/connected-failures/failed-pin-oscillation.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/connected-failures/failed-superseded.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/platformproof/platformproof-ledger-A.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/platformproof/platformproof-ledger-B.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/platformproof/platformproof-ledger-C.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/validation-summary.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/ADB_OFFLINE/ADB_OFFLINE/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/ADB_OFFLINE/ADB_OFFLINE/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/ADB_OFFLINE/ADB_OFFLINE/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/ADB_OFFLINE/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/ADB_OFFLINE/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/ARGUMENT_SPACE/ARGUMENT_SPACE/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/ARGUMENT_SPACE/ARGUMENT_SPACE/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/ARGUMENT_SPACE/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/ARGUMENT_SPACE/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/CLEANUP_FAILURE/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/CLEANUP_FAILURE/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/COMMAND_TIMEOUT/state.json.result.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/COMMAND_TIMEOUT/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_GHOST_POSTKILL/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/DRIVER_ACTIVE_FGS_MULTI_SELECTED/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_MULTI_SELECTED/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_ACTIVE_FGS_NO_PREKILL_FGS/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_DUMPSYS_TIMEOUT_FAILS/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/DRIVER_FGS_MULTI_SELECTED/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_MULTI_SELECTED/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/DRIVER_FGS_PRESENT_FAILS/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/DRIVER_FGS_PRESENT_FAILS/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/EMPTY_EXIT_ZERO/EMPTY_EXIT_ZERO/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/EMPTY_EXIT_ZERO/EMPTY_EXIT_ZERO/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/EMPTY_EXIT_ZERO/EMPTY_EXIT_ZERO/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/EMPTY_EXIT_ZERO/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/EMPTY_EXIT_ZERO/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_ABSENT_BODY/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_ABSENT_BODY/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/FGS_DUMPSYS_EXIT_NONZERO/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/FGS_DUMPSYS_EXIT_NONZERO/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_EXIT_NONZERO/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/FGS_DUMPSYS_HEADERONLY_TRUNCATED/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/FGS_DUMPSYS_HEADERONLY_TRUNCATED/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_HEADERONLY_TRUNCATED/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/FGS_DUMPSYS_INCOMPLETE/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/FGS_DUMPSYS_INCOMPLETE/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_INCOMPLETE/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/FGS_DUMPSYS_MALFORMED_EMPTY/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/FGS_DUMPSYS_MALFORMED_EMPTY/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_EMPTY/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/FGS_DUMPSYS_MALFORMED_PAYLOAD/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/FGS_DUMPSYS_MALFORMED_PAYLOAD/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_MALFORMED_PAYLOAD/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_OFFLINE/FGS_DUMPSYS_OFFLINE/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_OFFLINE/FGS_DUMPSYS_OFFLINE/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_OFFLINE/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_OFFLINE/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_TIMEOUT/FGS_DUMPSYS_TIMEOUT/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_TIMEOUT/FGS_DUMPSYS_TIMEOUT/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_TIMEOUT/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_DUMPSYS_TIMEOUT/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_HEADERLESS/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_HEADERLESS/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_NON_FOREGROUND/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_NON_FOREGROUND/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_PRESENT/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_PRESENT/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_WRONG_TYPE/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_FOREGROUND_FACTS_WRONG_TYPE/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_PRESENT_BODY/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_PRESENT_BODY/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_UNRELATED_PROCESSRECORD/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/FGS_UNRELATED_PROCESSRECORD/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/HAPPY/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/HAPPY/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/HAPPY/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/HAPPY/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/HAPPY/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/INHERITED_PIPE/state.json.result.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/INHERITED_PIPE/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/INSTALL_SERIAL/INSTALL_SERIAL/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/INSTALL_SERIAL/INSTALL_SERIAL/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/INSTALL_SERIAL/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/INSTALL_SERIAL/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_DELAYED/LOGCAT_DELAYED/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_DELAYED/LOGCAT_DELAYED/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_DELAYED/LOGCAT_DELAYED/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_DELAYED/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_DELAYED/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_EMPTY/LOGCAT_EMPTY/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_EMPTY/LOGCAT_EMPTY/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_EMPTY/LOGCAT_EMPTY/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_EMPTY/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_EMPTY/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_TIMEOUT/LOGCAT_TIMEOUT/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_TIMEOUT/LOGCAT_TIMEOUT/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_TIMEOUT/LOGCAT_TIMEOUT/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_TIMEOUT/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/LOGCAT_TIMEOUT/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MALFORMED_PID/MALFORMED_PID/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/MALFORMED_PID/MALFORMED_PID/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MALFORMED_PID/MALFORMED_PID/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MALFORMED_PID/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MALFORMED_PID/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_AMBIGUOUS/MULTI_AMBIGUOUS/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_AMBIGUOUS/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_AMBIGUOUS/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/MULTI_SELECTED/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/MULTI_SELECTED/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_FOUND/PID_FOUND/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/PID_FOUND/PID_FOUND/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_FOUND/PID_FOUND/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_FOUND/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_FOUND/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_NOT_FOUND/PID_NOT_FOUND/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/PID_NOT_FOUND/PID_NOT_FOUND/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_NOT_FOUND/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_NOT_FOUND/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_STDERR/PID_STDERR/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/PID_STDERR/PID_STDERR/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_STDERR/PID_STDERR/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_STDERR/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_STDERR/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_TIMEOUT/PID_TIMEOUT/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/PID_TIMEOUT/PID_TIMEOUT/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_TIMEOUT/PID_TIMEOUT/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_TIMEOUT/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/PID_TIMEOUT/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/RESTORE_FAILURE/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_FAILURE/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/RESTORE_MISMATCH/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_MISMATCH/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/RESTORE_ONE/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/RESTORE_ONE/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/RESTORE_ONE/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/RESTORE_ONE/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ONE/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/RESTORE_ZERO/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/RESTORE_ZERO/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/harness-output.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/SETUP_WRITE_ERROR/SETUP_WRITE_ERROR/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/SMOKE/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/SMOKE/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/SMOKE/SMOKE/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/SMOKE/SMOKE/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/SMOKE/SMOKE/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/UNEXPECTED_EXIT/results.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/UNEXPECTED_EXIT/results.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/UNEXPECTED_EXIT/UNEXPECTED_EXIT/argv.log",
+      "originalMatches": true,
+      "tracked": false,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": false
+    },
+    {
+      "path": "validation/wrapper-contract/UNEXPECTED_EXIT/UNEXPECTED_EXIT/argv.log.jsonl",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "validation/wrapper-contract/UNEXPECTED_EXIT/UNEXPECTED_EXIT/state.json",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w12/canonical-acceptance-matrix.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w12/contract-feasibility.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w12/pin-process-death-proof.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w12/privacy-audit.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w12/verification-state-proof.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/driver-accepted-process-proof.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/driver-in-progress-process-proof.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/driver-offer-process-proof.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/driver-ready-to-start-process-proof.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_ACCEPTED-after-20261125-102046.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_ACCEPTED-after-20261125-102046.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_ACCEPTED-before-20261125-102046.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_ACCEPTED-before-20261125-102046.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_IN_PROGRESS-after-20261125-102322.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_IN_PROGRESS-after-20261125-102322.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_IN_PROGRESS-before-20261125-102322.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_IN_PROGRESS-before-20261125-102322.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_MISSING_MARKER-after-20261125-102401.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_MISSING_MARKER-after-20261125-102401.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_MISSING_MARKER-before-20261125-102401.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_MISSING_MARKER-before-20261125-102401.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-101901.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-101901.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-102003.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-102003.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-102027.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-after-20261125-102027.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101805.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101805.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101847.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101847.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101901.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-101901.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-102003.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-102003.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-102027.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER-before-20261125-102027.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER_UNAVAILABLE-after-20261125-102447.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER_UNAVAILABLE-after-20261125-102447.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER_UNAVAILABLE-before-20261125-102447.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_OFFER_UNAVAILABLE-before-20261125-102447.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-after-20261125-102252.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-after-20261125-102252.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-after-20261125-130050.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-after-20261125-130050.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-102104.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-102104.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-102252.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-102252.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-130050.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-before-20261125-130050.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-102104.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-102104.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-102252.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-102252.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-130050.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_READY_TO_START-pin-20261125-130050.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_SUPERSEDED-after-20261125-102343.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_SUPERSEDED-after-20261125-102343.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_SUPERSEDED-before-20261125-102343.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_SUPERSEDED-before-20261125-102343.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_UNKNOWN_READ-after-20261125-102420.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_UNKNOWN_READ-after-20261125-102420.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_UNKNOWN_READ-before-20261125-102420.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_UNKNOWN_READ-before-20261125-102420.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-after-20261125-102558.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-after-20261125-102558.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102439.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102439.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102511.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102511.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102530.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102530.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102545.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102545.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102558.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-driver-DRIVER_WRONG_ROLE-before-20261125-102558.xml",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_ACCEPTED-20261125-102046.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_IN_PROGRESS-20261125-102322.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_MISSING_MARKER-20261125-102401.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_OFFER-20261125-102027.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_OFFER_UNAVAILABLE-20261125-102447.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_READY_TO_START-20261125-102252.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_READY_TO_START-20261125-130050.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_SUPERSEDED-20261125-102343.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_UNKNOWN_READ-20261125-102420.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/probe-log-DRIVER_WRONG_ROLE-20261125-102558.txt",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_ACCEPTED-20261125-102046.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_IN_PROGRESS-20261125-102322.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_MISSING_MARKER-20261125-102401.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_OFFER-20261125-102027.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_OFFER_UNAVAILABLE-20261125-102447.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_READY_TO_START-20261125-102252.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_READY_TO_START-20261125-130050.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_SUPERSEDED-20261125-102343.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_UNKNOWN_READ-20261125-102420.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness/process-kill-summary-DRIVER_WRONG_ROLE-20261125-102558.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": false,
+      "gitEqualsOriginalNormalizedLf": true
+    },
+    {
+      "path": "w13/harness-contract-validation.md",
+      "originalMatches": true,
+      "tracked": true,
+      "gitHashMatches": true,
+      "gitEqualsOriginalNormalizedLf": true
+    }
+  ],
+  "external": [
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/app-connected.xml",
+      "snapshotEntry": "000-app-connected.xml",
+      "recordedSha256": "d8685c5afdc4119ecef9bf9419fc2d33ee993fc951a3c6aa159aec3363361469",
+      "snapshotSha256": "d8685c5afdc4119ecef9bf9419fc2d33ee993fc951a3c6aa159aec3363361469",
+      "matchesOriginalManifest": true,
+      "size": 766
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/failed-pin-display.xml",
+      "snapshotEntry": "001-failed-pin-display.xml",
+      "recordedSha256": "bbb6784c1d589609004fc276c946e4c7b1602bd912eb20a9bedcba160f3bc411",
+      "snapshotSha256": "bbb6784c1d589609004fc276c946e4c7b1602bd912eb20a9bedcba160f3bc411",
+      "matchesOriginalManifest": true,
+      "size": 41454
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/failed-pin-ime-settle.xml",
+      "snapshotEntry": "002-failed-pin-ime-settle.xml",
+      "recordedSha256": "54d4f1973eec51d66d5d44dd9ca2458fd487e0d95b9a5e4207ee5a847736c1ed",
+      "snapshotSha256": "54d4f1973eec51d66d5d44dd9ca2458fd487e0d95b9a5e4207ee5a847736c1ed",
+      "matchesOriginalManifest": true,
+      "size": 41431
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/failed-pin-oscillation.xml",
+      "snapshotEntry": "003-failed-pin-oscillation.xml",
+      "recordedSha256": "059e5a50f1924a44e23994c758e897c6678dd3ebab100561032552b924eb727a",
+      "snapshotSha256": "059e5a50f1924a44e23994c758e897c6678dd3ebab100561032552b924eb727a",
+      "matchesOriginalManifest": true,
+      "size": 41452
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/failed-superseded.xml",
+      "snapshotEntry": "004-failed-superseded.xml",
+      "recordedSha256": "863257b5a525a391563c787d3ecb5d242167ae98dd04ff5ffead8fcf140c6022",
+      "snapshotSha256": "863257b5a525a391563c787d3ecb5d242167ae98dd04ff5ffead8fcf140c6022",
+      "matchesOriginalManifest": true,
+      "size": 682
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/ledger-A-final.xml",
+      "snapshotEntry": "005-ledger-A-final.xml",
+      "recordedSha256": "62367a57b939570bb9ffcaca5e2002092154ce13e9579614912b3b75d536fd1a",
+      "snapshotSha256": "62367a57b939570bb9ffcaca5e2002092154ce13e9579614912b3b75d536fd1a",
+      "matchesOriginalManifest": true,
+      "size": 41053
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/ledger-B-final.xml",
+      "snapshotEntry": "006-ledger-B-final.xml",
+      "recordedSha256": "717c28be909d66a5f7ca89f458ef47de182f3dc1f3446e55867fbac9bbe0dbee",
+      "snapshotSha256": "717c28be909d66a5f7ca89f458ef47de182f3dc1f3446e55867fbac9bbe0dbee",
+      "matchesOriginalManifest": true,
+      "size": 41055
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/ledger-C-final.xml",
+      "snapshotEntry": "007-ledger-C-final.xml",
+      "recordedSha256": "58b528b7d7f1c2d297721e8301d8b9a6409ca610237d3bcabcda52bd2c0fd4a2",
+      "snapshotSha256": "58b528b7d7f1c2d297721e8301d8b9a6409ca610237d3bcabcda52bd2c0fd4a2",
+      "matchesOriginalManifest": true,
+      "size": 41054
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/run1-final.xml",
+      "snapshotEntry": "008-run1-final.xml",
+      "recordedSha256": "12d83317a3083eb019ec8e718ecc3062bf5dff89419fe7d7f4cf5c84f18d2122",
+      "snapshotSha256": "12d83317a3083eb019ec8e718ecc3062bf5dff89419fe7d7f4cf5c84f18d2122",
+      "matchesOriginalManifest": true,
+      "size": 41081
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/run1-pre-w12.xml",
+      "snapshotEntry": "009-run1-pre-w12.xml",
+      "recordedSha256": "fdf58323257529bb762ca54b4c09a571727eb775100102f9f12870969dc628e5",
+      "snapshotSha256": "fdf58323257529bb762ca54b4c09a571727eb775100102f9f12870969dc628e5",
+      "matchesOriginalManifest": true,
+      "size": 40389
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/superseded-isolated-1.xml",
+      "snapshotEntry": "010-superseded-isolated-1.xml",
+      "recordedSha256": "b8f063994a4151fc396cc06b6bb9e766cc69ebb0903b4aed86eae216ceb3c605",
+      "snapshotSha256": "b8f063994a4151fc396cc06b6bb9e766cc69ebb0903b4aed86eae216ceb3c605",
+      "matchesOriginalManifest": true,
+      "size": 682
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/superseded-isolated-2.xml",
+      "snapshotEntry": "011-superseded-isolated-2.xml",
+      "recordedSha256": "5441435578c6aaf637ed15bf41afb714b80d7c6ec82f2c300b15c71049157e9f",
+      "snapshotSha256": "5441435578c6aaf637ed15bf41afb714b80d7c6ec82f2c300b15c71049157e9f",
+      "matchesOriginalManifest": true,
+      "size": 682
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/superseded-isolated-3.xml",
+      "snapshotEntry": "012-superseded-isolated-3.xml",
+      "recordedSha256": "8635f8223b40e3d96104227a6c678303c5595885c357ea9c5092be9ee84b2783",
+      "snapshotSha256": "8635f8223b40e3d96104227a6c678303c5595885c357ea9c5092be9ee84b2783",
+      "matchesOriginalManifest": true,
+      "size": 680
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/superseded-isolated-4.xml",
+      "snapshotEntry": "013-superseded-isolated-4.xml",
+      "recordedSha256": "5c804728339494b546865eeacaf22a29c9d9686e0880cb64a9b84340f43962af",
+      "snapshotSha256": "5c804728339494b546865eeacaf22a29c9d9686e0880cb64a9b84340f43962af",
+      "matchesOriginalManifest": true,
+      "size": 682
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected/superseded-isolated-5.xml",
+      "snapshotEntry": "014-superseded-isolated-5.xml",
+      "recordedSha256": "863257b5a525a391563c787d3ecb5d242167ae98dd04ff5ffead8fcf140c6022",
+      "snapshotSha256": "863257b5a525a391563c787d3ecb5d242167ae98dd04ff5ffead8fcf140c6022",
+      "matchesOriginalManifest": true,
+      "size": 682
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/app-connected.log",
+      "snapshotEntry": "015-app-connected.log",
+      "recordedSha256": "26c5376b00e320b483252fc240b44ca8343ed7473b34f196e0491a7335f8503d",
+      "snapshotSha256": "26c5376b00e320b483252fc240b44ca8343ed7473b34f196e0491a7335f8503d",
+      "matchesOriginalManifest": true,
+      "size": 8410
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/app-connected2.log",
+      "snapshotEntry": "016-app-connected2.log",
+      "recordedSha256": "2468ce7c7eb750a89dcd2775205d07639c6ee8680fc36ddbd3e6159ec3dc7251",
+      "snapshotSha256": "2468ce7c7eb750a89dcd2775205d07639c6ee8680fc36ddbd3e6159ec3dc7251",
+      "matchesOriginalManifest": true,
+      "size": 7698
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/app-connected3.log",
+      "snapshotEntry": "017-app-connected3.log",
+      "recordedSha256": "ceafc4367db672dee9b86ad69de037368c7fc9007b1f26db033febaa2a616139",
+      "snapshotSha256": "ceafc4367db672dee9b86ad69de037368c7fc9007b1f26db033febaa2a616139",
+      "matchesOriginalManifest": true,
+      "size": 7047
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-coldA-failed.log",
+      "snapshotEntry": "018-connected-coldA-failed.log",
+      "recordedSha256": "ea8c5bf3bc6942d7c675938759e0b99ffc20e688e2b977205baa89bc7dd73576",
+      "snapshotSha256": "ea8c5bf3bc6942d7c675938759e0b99ffc20e688e2b977205baa89bc7dd73576",
+      "matchesOriginalManifest": true,
+      "size": 5043
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-coldA-failed.xml",
+      "snapshotEntry": "019-connected-coldA-failed.xml",
+      "recordedSha256": "bbb6784c1d589609004fc276c946e4c7b1602bd912eb20a9bedcba160f3bc411",
+      "snapshotSha256": "bbb6784c1d589609004fc276c946e4c7b1602bd912eb20a9bedcba160f3bc411",
+      "matchesOriginalManifest": true,
+      "size": 41454
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-final1.log",
+      "snapshotEntry": "020-connected-final1.log",
+      "recordedSha256": "6fc8defab109d990971263465c95e934ba162a1ac938c8995f3b5a6186364273",
+      "snapshotSha256": "6fc8defab109d990971263465c95e934ba162a1ac938c8995f3b5a6186364273",
+      "matchesOriginalManifest": true,
+      "size": 4370
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-final2.log",
+      "snapshotEntry": "021-connected-final2.log",
+      "recordedSha256": "d15fdf78943dc9c5a9063ee11f69445bcc7e06b4c474f3867ddd7f104631c925",
+      "snapshotSha256": "d15fdf78943dc9c5a9063ee11f69445bcc7e06b4c474f3867ddd7f104631c925",
+      "matchesOriginalManifest": true,
+      "size": 4256
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-ledger-A-failed.log",
+      "snapshotEntry": "022-connected-ledger-A-failed.log",
+      "recordedSha256": "bd538a5df02b87ca029c3a05aa8f808e7d868101f2cda3e31b12dc3f24bdf145",
+      "snapshotSha256": "bd538a5df02b87ca029c3a05aa8f808e7d868101f2cda3e31b12dc3f24bdf145",
+      "matchesOriginalManifest": true,
+      "size": 5043
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-ledger-A-failed.xml",
+      "snapshotEntry": "023-connected-ledger-A-failed.xml",
+      "recordedSha256": "54d4f1973eec51d66d5d44dd9ca2458fd487e0d95b9a5e4207ee5a847736c1ed",
+      "snapshotSha256": "54d4f1973eec51d66d5d44dd9ca2458fd487e0d95b9a5e4207ee5a847736c1ed",
+      "matchesOriginalManifest": true,
+      "size": 41431
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-ledger-A-retry-failed.log",
+      "snapshotEntry": "024-connected-ledger-A-retry-failed.log",
+      "recordedSha256": "2ab521b19d5460572e4ddedd16ae28d8b35c8722f0e1c83ac1050a4cc05cbf48",
+      "snapshotSha256": "2ab521b19d5460572e4ddedd16ae28d8b35c8722f0e1c83ac1050a4cc05cbf48",
+      "matchesOriginalManifest": true,
+      "size": 5044
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-ledger-A-retry-failed.xml",
+      "snapshotEntry": "025-connected-ledger-A-retry-failed.xml",
+      "recordedSha256": "863257b5a525a391563c787d3ecb5d242167ae98dd04ff5ffead8fcf140c6022",
+      "snapshotSha256": "863257b5a525a391563c787d3ecb5d242167ae98dd04ff5ffead8fcf140c6022",
+      "matchesOriginalManifest": true,
+      "size": 682
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-ledger-A-retry.log",
+      "snapshotEntry": "026-connected-ledger-A-retry.log",
+      "recordedSha256": "2ab521b19d5460572e4ddedd16ae28d8b35c8722f0e1c83ac1050a4cc05cbf48",
+      "snapshotSha256": "2ab521b19d5460572e4ddedd16ae28d8b35c8722f0e1c83ac1050a4cc05cbf48",
+      "matchesOriginalManifest": true,
+      "size": 5044
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-ledger-A.log",
+      "snapshotEntry": "027-connected-ledger-A.log",
+      "recordedSha256": "bd538a5df02b87ca029c3a05aa8f808e7d868101f2cda3e31b12dc3f24bdf145",
+      "snapshotSha256": "bd538a5df02b87ca029c3a05aa8f808e7d868101f2cda3e31b12dc3f24bdf145",
+      "matchesOriginalManifest": true,
+      "size": 5043
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-ledger-finalA-failed.log",
+      "snapshotEntry": "028-connected-ledger-finalA-failed.log",
+      "recordedSha256": "69df313745d0f5edc19fb2136261e081107437bbecc2c912d32cd24733e026c9",
+      "snapshotSha256": "69df313745d0f5edc19fb2136261e081107437bbecc2c912d32cd24733e026c9",
+      "matchesOriginalManifest": true,
+      "size": 5043
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-ledger-finalA-failed.xml",
+      "snapshotEntry": "029-connected-ledger-finalA-failed.xml",
+      "recordedSha256": "059e5a50f1924a44e23994c758e897c6678dd3ebab100561032552b924eb727a",
+      "snapshotSha256": "059e5a50f1924a44e23994c758e897c6678dd3ebab100561032552b924eb727a",
+      "matchesOriginalManifest": true,
+      "size": 41452
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-run1.log",
+      "snapshotEntry": "030-connected-run1.log",
+      "recordedSha256": "bba5a162712d1d8aa1b879868537bd395f81ff74f52b0ce70aa89981487221bd",
+      "snapshotSha256": "bba5a162712d1d8aa1b879868537bd395f81ff74f52b0ce70aa89981487221bd",
+      "matchesOriginalManifest": true,
+      "size": 4369
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/connected-run2-attempt1-hang.log",
+      "snapshotEntry": "031-connected-run2-attempt1-hang.log",
+      "recordedSha256": "d15fdf78943dc9c5a9063ee11f69445bcc7e06b4c474f3867ddd7f104631c925",
+      "snapshotSha256": "d15fdf78943dc9c5a9063ee11f69445bcc7e06b4c474f3867ddd7f104631c925",
+      "matchesOriginalManifest": true,
+      "size": 4256
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/emulator-5556-ledger.log",
+      "snapshotEntry": "032-emulator-5556-ledger.log",
+      "recordedSha256": "fabdb7fb4c7dfc5fc95c8a02aae627e7c31bf30f67827b096037037ec72567be",
+      "snapshotSha256": "fabdb7fb4c7dfc5fc95c8a02aae627e7c31bf30f67827b096037037ec72567be",
+      "matchesOriginalManifest": true,
+      "size": 15258
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/emulator-5556-ledger2.log",
+      "snapshotEntry": "033-emulator-5556-ledger2.log",
+      "recordedSha256": "1a927cb3d83f1adc20e65187cf0ceb6a3612c8ccad95adfac618154fced2893b",
+      "snapshotSha256": "1a927cb3d83f1adc20e65187cf0ceb6a3612c8ccad95adfac618154fced2893b",
+      "matchesOriginalManifest": true,
+      "size": 15261
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/emulator-5556-ledger3.log",
+      "snapshotEntry": "034-emulator-5556-ledger3.log",
+      "recordedSha256": "0dbf9f7ec10254b143d23621796adca81a43d9f085eb8f4483e80a326bedf642",
+      "snapshotSha256": "0dbf9f7ec10254b143d23621796adca81a43d9f085eb8f4483e80a326bedf642",
+      "matchesOriginalManifest": true,
+      "size": 15440
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/emulator-5556-ledgerB.log",
+      "snapshotEntry": "035-emulator-5556-ledgerB.log",
+      "recordedSha256": "0b3b9d65e75399fca852c06748b96fdcfaf32ed30fd959cf182a0579491c2c82",
+      "snapshotSha256": "0b3b9d65e75399fca852c06748b96fdcfaf32ed30fd959cf182a0579491c2c82",
+      "matchesOriginalManifest": true,
+      "size": 15147
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/emulator-5556-ledgerC.log",
+      "snapshotEntry": "036-emulator-5556-ledgerC.log",
+      "recordedSha256": "b61ceb18668b25fbe9032b27fb4b758b00be44330d1d0635f9abb2f110eebac6",
+      "snapshotSha256": "b61ceb18668b25fbe9032b27fb4b758b00be44330d1d0635f9abb2f110eebac6",
+      "matchesOriginalManifest": true,
+      "size": 11689
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/emulator-5556-platform.log",
+      "snapshotEntry": "037-emulator-5556-platform.log",
+      "recordedSha256": "6f1dd7326b87cb95a615a50a8dcb09fe4f7f862df15aa9d7cd452d97c085681c",
+      "snapshotSha256": "2da71e92bc74815da0ace48cd85d0a4c3fe4ebabebc60c97b000da73bfb68b84",
+      "matchesOriginalManifest": false,
+      "size": 18393
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/emulator-5556-restart.log",
+      "snapshotEntry": "038-emulator-5556-restart.log",
+      "recordedSha256": "f45164af534a4159b1c5d25333111cad39571577719fa1c96cbe1091b95f7c14",
+      "snapshotSha256": "f45164af534a4159b1c5d25333111cad39571577719fa1c96cbe1091b95f7c14",
+      "matchesOriginalManifest": true,
+      "size": 2547
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/emulator-5556-restart2.log",
+      "snapshotEntry": "039-emulator-5556-restart2.log",
+      "recordedSha256": "63272e746d77bf32c3909eadfe460fe60932192cbf08e052d7789dc9eb3f99b1",
+      "snapshotSha256": "63272e746d77bf32c3909eadfe460fe60932192cbf08e052d7789dc9eb3f99b1",
+      "matchesOriginalManifest": true,
+      "size": 15261
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/emulator-5556.log",
+      "snapshotEntry": "040-emulator-5556.log",
+      "recordedSha256": "26267753c2c445ae022cd281216810a7e42456042baadd10c5fc210f8bb10ab7",
+      "snapshotSha256": "26267753c2c445ae022cd281216810a7e42456042baadd10c5fc210f8bb10ab7",
+      "matchesOriginalManifest": true,
+      "size": 40314437
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/final-jvm-lint-release.log",
+      "snapshotEntry": "041-final-jvm-lint-release.log",
+      "recordedSha256": "a2a6ddf5b923c31fec18809a30d511a3b720e70459363eb2973647213fa54125",
+      "snapshotSha256": "a2a6ddf5b923c31fec18809a30d511a3b720e70459363eb2973647213fa54125",
+      "matchesOriginalManifest": true,
+      "size": 13342
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/harness-DRIVER_MISSING_MARKER.log",
+      "snapshotEntry": "042-harness-DRIVER_MISSING_MARKER.log",
+      "recordedSha256": "cd9b242f6710d52ac626de1de6c247408ce977994cf9ff3ef7de888817bf9aaa",
+      "snapshotSha256": "cd9b242f6710d52ac626de1de6c247408ce977994cf9ff3ef7de888817bf9aaa",
+      "matchesOriginalManifest": true,
+      "size": 4648
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/harness-DRIVER_OFFER_UNAVAILABLE.log",
+      "snapshotEntry": "043-harness-DRIVER_OFFER_UNAVAILABLE.log",
+      "recordedSha256": "f379c9531736372d3ba4d1364d260945bdeba3a3ccc2827211e59d49aaf1617d",
+      "snapshotSha256": "f379c9531736372d3ba4d1364d260945bdeba3a3ccc2827211e59d49aaf1617d",
+      "matchesOriginalManifest": true,
+      "size": 4344
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/harness-DRIVER_SUPERSEDED.log",
+      "snapshotEntry": "044-harness-DRIVER_SUPERSEDED.log",
+      "recordedSha256": "7ed4286fcc81c9e9287d4951237a6277be5c6e8977c96534e859611cec45a006",
+      "snapshotSha256": "7ed4286fcc81c9e9287d4951237a6277be5c6e8977c96534e859611cec45a006",
+      "matchesOriginalManifest": true,
+      "size": 4596
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/harness-DRIVER_UNKNOWN_READ.log",
+      "snapshotEntry": "045-harness-DRIVER_UNKNOWN_READ.log",
+      "recordedSha256": "674885c9453b4b6a359d1ecb57156c46dac9ca9954136c48070d401e65c8956b",
+      "snapshotSha256": "674885c9453b4b6a359d1ecb57156c46dac9ca9954136c48070d401e65c8956b",
+      "matchesOriginalManifest": true,
+      "size": 4607
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/harness-DRIVER_WRONG_ROLE.log",
+      "snapshotEntry": "046-harness-DRIVER_WRONG_ROLE.log",
+      "recordedSha256": "4f3dbec452a5a522fc6803d1d379d3e6bada11a31d177676b2a9323945067a1c",
+      "snapshotSha256": "4f3dbec452a5a522fc6803d1d379d3e6bada11a31d177676b2a9323945067a1c",
+      "matchesOriginalManifest": true,
+      "size": 2955
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/harness-ready-final.log",
+      "snapshotEntry": "047-harness-ready-final.log",
+      "recordedSha256": "4fe4900f17c79273a86aa2883e2d152a6ad3233a19a8dd74da4305076fcf26e1",
+      "snapshotSha256": "4fe4900f17c79273a86aa2883e2d152a6ad3233a19a8dd74da4305076fcf26e1",
+      "matchesOriginalManifest": true,
+      "size": 5204
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/jvm-and-build.log",
+      "snapshotEntry": "048-jvm-and-build.log",
+      "recordedSha256": "d6d3bced7295a99fd8655f5c3dd25f86a5c41910663f05c152c2b75839374f65",
+      "snapshotSha256": "d6d3bced7295a99fd8655f5c3dd25f86a5c41910663f05c152c2b75839374f65",
+      "matchesOriginalManifest": true,
+      "size": 13083
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/jvm-and-build2.log",
+      "snapshotEntry": "049-jvm-and-build2.log",
+      "recordedSha256": "3b89600124522d612f6f7adf42538fe9885ee45eb01757a91ad08b80b928aa3f",
+      "snapshotSha256": "3b89600124522d612f6f7adf42538fe9885ee45eb01757a91ad08b80b928aa3f",
+      "matchesOriginalManifest": true,
+      "size": 8780
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/landscape-ime-scroll.json",
+      "snapshotEntry": "050-landscape-ime-scroll.json",
+      "recordedSha256": "583f07f73f0b51fcef8a0262dbca2a49a3de7dfb06b5e9d65d5a5b92d11794e0",
+      "snapshotSha256": "583f07f73f0b51fcef8a0262dbca2a49a3de7dfb06b5e9d65d5a5b92d11794e0",
+      "matchesOriginalManifest": true,
+      "size": 148
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/landscape_ime_probe.py",
+      "snapshotEntry": "051-landscape_ime_probe.py",
+      "recordedSha256": "7ec7ff983f7094d5ab751f81994411dfb2dc64dc9b46a40df4308289ba2e787a",
+      "snapshotSha256": "7ec7ff983f7094d5ab751f81994411dfb2dc64dc9b46a40df4308289ba2e787a",
+      "matchesOriginalManifest": true,
+      "size": 4827
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/ledger-A-final.log",
+      "snapshotEntry": "052-ledger-A-final.log",
+      "recordedSha256": "eb4e6a58c922755116d383e8b3d9cbd2e661759ec0c81bb59f8c4b05a61737fc",
+      "snapshotSha256": "eb4e6a58c922755116d383e8b3d9cbd2e661759ec0c81bb59f8c4b05a61737fc",
+      "matchesOriginalManifest": true,
+      "size": 4369
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/ledger-B-final.log",
+      "snapshotEntry": "053-ledger-B-final.log",
+      "recordedSha256": "6c71c9f0131bd84e5daf1ac5610563eb5965b81d6d738e8d44ba259eae4a3d71",
+      "snapshotSha256": "6c71c9f0131bd84e5daf1ac5610563eb5965b81d6d738e8d44ba259eae4a3d71",
+      "matchesOriginalManifest": true,
+      "size": 4368
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/ledger-C-final.log",
+      "snapshotEntry": "054-ledger-C-final.log",
+      "recordedSha256": "d7d0bf9c7902ebddbe5bc8a114b3b8a51393b24a184b11eb909db77604f46a59",
+      "snapshotSha256": "d7d0bf9c7902ebddbe5bc8a114b3b8a51393b24a184b11eb909db77604f46a59",
+      "matchesOriginalManifest": true,
+      "size": 4369
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/ledger-cold-A.log",
+      "snapshotEntry": "055-ledger-cold-A.log",
+      "recordedSha256": "ea8c5bf3bc6942d7c675938759e0b99ffc20e688e2b977205baa89bc7dd73576",
+      "snapshotSha256": "ea8c5bf3bc6942d7c675938759e0b99ffc20e688e2b977205baa89bc7dd73576",
+      "matchesOriginalManifest": true,
+      "size": 5043
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/ledger-final-A.log",
+      "snapshotEntry": "056-ledger-final-A.log",
+      "recordedSha256": "69df313745d0f5edc19fb2136261e081107437bbecc2c912d32cd24733e026c9",
+      "snapshotSha256": "69df313745d0f5edc19fb2136261e081107437bbecc2c912d32cd24733e026c9",
+      "matchesOriginalManifest": true,
+      "size": 5043
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/login-ime-before-scroll.xml",
+      "snapshotEntry": "057-login-ime-before-scroll.xml",
+      "recordedSha256": "4ae7bdbc651bd7f80a35b2012da0a08ab823264adb9cf46cd0307c64039f6a84",
+      "snapshotSha256": "4ae7bdbc651bd7f80a35b2012da0a08ab823264adb9cf46cd0307c64039f6a84",
+      "matchesOriginalManifest": true,
+      "size": 7628
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/login-ime-scrolled.xml",
+      "snapshotEntry": "058-login-ime-scrolled.xml",
+      "recordedSha256": "7e556cf55d6cc1e9fa8ed3f8bd551327a9efd5c25040c98bf5c578719f1baa7d",
+      "snapshotSha256": "7e556cf55d6cc1e9fa8ed3f8bd551327a9efd5c25040c98bf5c578719f1baa7d",
+      "matchesOriginalManifest": true,
+      "size": 4754
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/login-ime-typed.xml",
+      "snapshotEntry": "059-login-ime-typed.xml",
+      "recordedSha256": "6166421d17000c270f5f93ca47a590223c76de329ea2df1705df145ec2eca3b2",
+      "snapshotSha256": "6166421d17000c270f5f93ca47a590223c76de329ea2df1705df145ec2eca3b2",
+      "matchesOriginalManifest": true,
+      "size": 4751
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/make_validation_summary.py",
+      "snapshotEntry": "060-make_validation_summary.py",
+      "recordedSha256": "4db67621e8cb046cc30c70e3e257a7797129790cd08c787f0aaeb4aa7875717f",
+      "snapshotSha256": "4db67621e8cb046cc30c70e3e257a7797129790cd08c787f0aaeb4aa7875717f",
+      "matchesOriginalManifest": true,
+      "size": 3171
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/permission_fgs_matrix.py",
+      "snapshotEntry": "061-permission_fgs_matrix.py",
+      "recordedSha256": "b957e0fcdb955d0a52fafcfdeb90f8d51a102cd07824d82dc0acb544f02c3430",
+      "snapshotSha256": "b957e0fcdb955d0a52fafcfdeb90f8d51a102cd07824d82dc0acb544f02c3430",
+      "matchesOriginalManifest": true,
+      "size": 6606
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-isolated-1.log",
+      "snapshotEntry": "062-pin-isolated-1.log",
+      "recordedSha256": "625386eb9b55bf20e88f150aaf50e10fe32b21d4ef5caa53b4e3c2de6d97ed6e",
+      "snapshotSha256": "625386eb9b55bf20e88f150aaf50e10fe32b21d4ef5caa53b4e3c2de6d97ed6e",
+      "matchesOriginalManifest": true,
+      "size": 4333
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-isolated-2.log",
+      "snapshotEntry": "063-pin-isolated-2.log",
+      "recordedSha256": "55dc9eba9e710a529ea92421985e99f056188d712959cf6529863a63b9260f19",
+      "snapshotSha256": "55dc9eba9e710a529ea92421985e99f056188d712959cf6529863a63b9260f19",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-isolated-3.log",
+      "snapshotEntry": "064-pin-isolated-3.log",
+      "recordedSha256": "6bbbc0c10a6d34528e56d1ff1f6cf0c7aceeef350f8bbf3f6221bc658bc7dfce",
+      "snapshotSha256": "6bbbc0c10a6d34528e56d1ff1f6cf0c7aceeef350f8bbf3f6221bc658bc7dfce",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-isolated-4.log",
+      "snapshotEntry": "065-pin-isolated-4.log",
+      "recordedSha256": "a189da26cbf10940c556b37d1bd14741e546e65bf71d45f478ee46b54c5eec50",
+      "snapshotSha256": "a189da26cbf10940c556b37d1bd14741e546e65bf71d45f478ee46b54c5eec50",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-isolated-5.log",
+      "snapshotEntry": "066-pin-isolated-5.log",
+      "recordedSha256": "94016bd54486503b11ec24a344c9119e4254cfb27bb943054b358ae48b04ce04",
+      "snapshotSha256": "94016bd54486503b11ec24a344c9119e4254cfb27bb943054b358ae48b04ce04",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-stable-1.log",
+      "snapshotEntry": "067-pin-stable-1.log",
+      "recordedSha256": "a0a5acf3657eeecc54cc425892096cfed7b5caf8e43fbf387a722231089add49",
+      "snapshotSha256": "a0a5acf3657eeecc54cc425892096cfed7b5caf8e43fbf387a722231089add49",
+      "matchesOriginalManifest": true,
+      "size": 4333
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-stable-10.log",
+      "snapshotEntry": "068-pin-stable-10.log",
+      "recordedSha256": "fa1dc2bc5823dfa3e043b9aea70bfa2de8b3f46e1231d5a938ec93bd9207c012",
+      "snapshotSha256": "fa1dc2bc5823dfa3e043b9aea70bfa2de8b3f46e1231d5a938ec93bd9207c012",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-stable-2.log",
+      "snapshotEntry": "069-pin-stable-2.log",
+      "recordedSha256": "adea9b6244f338baa9181cae1b0fd18abe1c55572932cc1cb05e5a721c20cc1b",
+      "snapshotSha256": "adea9b6244f338baa9181cae1b0fd18abe1c55572932cc1cb05e5a721c20cc1b",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-stable-3.log",
+      "snapshotEntry": "070-pin-stable-3.log",
+      "recordedSha256": "ef60a789eac8b32284de22447eb9cedda5e395fac4a752dc3ac83e41229faa84",
+      "snapshotSha256": "ef60a789eac8b32284de22447eb9cedda5e395fac4a752dc3ac83e41229faa84",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-stable-4.log",
+      "snapshotEntry": "071-pin-stable-4.log",
+      "recordedSha256": "a5c3365ee390526f70fbc98c4995ad4c683b5ce5808a499d0bcb14f60d4da3f0",
+      "snapshotSha256": "a5c3365ee390526f70fbc98c4995ad4c683b5ce5808a499d0bcb14f60d4da3f0",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-stable-5.log",
+      "snapshotEntry": "072-pin-stable-5.log",
+      "recordedSha256": "826cdd9fda1758d43b9ddf9a9727585eff563c880f22f7ad813ba87c5b416bd5",
+      "snapshotSha256": "826cdd9fda1758d43b9ddf9a9727585eff563c880f22f7ad813ba87c5b416bd5",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-stable-6.log",
+      "snapshotEntry": "073-pin-stable-6.log",
+      "recordedSha256": "55dc9eba9e710a529ea92421985e99f056188d712959cf6529863a63b9260f19",
+      "snapshotSha256": "55dc9eba9e710a529ea92421985e99f056188d712959cf6529863a63b9260f19",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-stable-7.log",
+      "snapshotEntry": "074-pin-stable-7.log",
+      "recordedSha256": "94016bd54486503b11ec24a344c9119e4254cfb27bb943054b358ae48b04ce04",
+      "snapshotSha256": "94016bd54486503b11ec24a344c9119e4254cfb27bb943054b358ae48b04ce04",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-stable-8.log",
+      "snapshotEntry": "075-pin-stable-8.log",
+      "recordedSha256": "55dc9eba9e710a529ea92421985e99f056188d712959cf6529863a63b9260f19",
+      "snapshotSha256": "55dc9eba9e710a529ea92421985e99f056188d712959cf6529863a63b9260f19",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/pin-stable-9.log",
+      "snapshotEntry": "076-pin-stable-9.log",
+      "recordedSha256": "11cf68af558948a050c43ade38275f514bff5843acd2d98bef77737b38c4dbad",
+      "snapshotSha256": "11cf68af558948a050c43ade38275f514bff5843acd2d98bef77737b38c4dbad",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/platformproof-ledger-A.txt",
+      "snapshotEntry": "077-platformproof-ledger-A.txt",
+      "recordedSha256": "96b64b74347b818b9b47aab24c2e94f24aecbba36deaff56d59420081c1b5f60",
+      "snapshotSha256": "96b64b74347b818b9b47aab24c2e94f24aecbba36deaff56d59420081c1b5f60",
+      "matchesOriginalManifest": true,
+      "size": 10843
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/platformproof-ledger-B.txt",
+      "snapshotEntry": "078-platformproof-ledger-B.txt",
+      "recordedSha256": "cd97f66d75dbb2773a7e20725d678bf4b6f5ec1f97cc1ce37f8cbb11bf55983a",
+      "snapshotSha256": "cd97f66d75dbb2773a7e20725d678bf4b6f5ec1f97cc1ce37f8cbb11bf55983a",
+      "matchesOriginalManifest": true,
+      "size": 10843
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/platformproof-ledger-C.txt",
+      "snapshotEntry": "079-platformproof-ledger-C.txt",
+      "recordedSha256": "0fbb0f64903e64db79b67c6fc876907059c3373816c1a644d27613f4e1b7d070",
+      "snapshotSha256": "0fbb0f64903e64db79b67c6fc876907059c3373816c1a644d27613f4e1b7d070",
+      "matchesOriginalManifest": true,
+      "size": 10843
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/platformproof-run1.txt",
+      "snapshotEntry": "080-platformproof-run1.txt",
+      "recordedSha256": "f5ad98c9efc649bba4b9031f72333151c8833383e42222d42d1323f72f9fa9e7",
+      "snapshotSha256": "f5ad98c9efc649bba4b9031f72333151c8833383e42222d42d1323f72f9fa9e7",
+      "matchesOriginalManifest": true,
+      "size": 10843
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/release-back.xml",
+      "snapshotEntry": "081-release-back.xml",
+      "recordedSha256": "8cb86ec986dfc00c6efee4844b478e99c655b22189a691de2ae3767344da9b7e",
+      "snapshotSha256": "8cb86ec986dfc00c6efee4844b478e99c655b22189a691de2ae3767344da9b7e",
+      "matchesOriginalManifest": true,
+      "size": 7636
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/release-login.xml",
+      "snapshotEntry": "082-release-login.xml",
+      "recordedSha256": "11eaea61d889fc2ae4415df1c152aa7416e6b7e9fafe5bec0602309f28d98a83",
+      "snapshotSha256": "11eaea61d889fc2ae4415df1c152aa7416e6b7e9fafe5bec0602309f28d98a83",
+      "matchesOriginalManifest": true,
+      "size": 7590
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/release-runtime.json",
+      "snapshotEntry": "083-release-runtime.json",
+      "recordedSha256": "720359f5632ca3e0dfb8bf3b77d459e913c5743061a990d4899b2ca2fdbf1206",
+      "snapshotSha256": "720359f5632ca3e0dfb8bf3b77d459e913c5743061a990d4899b2ca2fdbf1206",
+      "matchesOriginalManifest": true,
+      "size": 639
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/release-startup.png",
+      "snapshotEntry": "084-release-startup.png",
+      "recordedSha256": "d7be565f8562c4dcee53608a0ec51492c6895cf216c952370139cc9f42070ab8",
+      "snapshotSha256": "d7be565f8562c4dcee53608a0ec51492c6895cf216c952370139cc9f42070ab8",
+      "matchesOriginalManifest": true,
+      "size": 39505
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/release-typed.xml",
+      "snapshotEntry": "085-release-typed.xml",
+      "recordedSha256": "5a7d88fe7fff784dcfdd99a595f2b9c977ad977372f8e2206312d15db59f4637",
+      "snapshotSha256": "5a7d88fe7fff784dcfdd99a595f2b9c977ad977372f8e2206312d15db59f4637",
+      "matchesOriginalManifest": true,
+      "size": 4714
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/run2-attempt1-testrunner.txt",
+      "snapshotEntry": "086-run2-attempt1-testrunner.txt",
+      "recordedSha256": "75c2ba40362a28808507f2cb389060fc8a4897b7412dc9bce4d9abe9b15921f4",
+      "snapshotSha256": "75c2ba40362a28808507f2cb389060fc8a4897b7412dc9bce4d9abe9b15921f4",
+      "matchesOriginalManifest": true,
+      "size": 62803
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/superseded-isolated-1.log",
+      "snapshotEntry": "087-superseded-isolated-1.log",
+      "recordedSha256": "3f2d0198c60bfb3f4f0202035665ebebf478a6042d9a061da413c3b5d92e869b",
+      "snapshotSha256": "3f2d0198c60bfb3f4f0202035665ebebf478a6042d9a061da413c3b5d92e869b",
+      "matchesOriginalManifest": true,
+      "size": 4333
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/superseded-isolated-2.log",
+      "snapshotEntry": "088-superseded-isolated-2.log",
+      "recordedSha256": "d825a9c43c01aa7c96739e4514b6a39f77be2c00bf00e412735a27134bc37598",
+      "snapshotSha256": "d825a9c43c01aa7c96739e4514b6a39f77be2c00bf00e412735a27134bc37598",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/superseded-isolated-3.log",
+      "snapshotEntry": "089-superseded-isolated-3.log",
+      "recordedSha256": "e43bd9f8e9e92932eb8e7f5b8a5605b4dcb16fc491099c540b2d74f8f8964b44",
+      "snapshotSha256": "e43bd9f8e9e92932eb8e7f5b8a5605b4dcb16fc491099c540b2d74f8f8964b44",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/superseded-isolated-4.log",
+      "snapshotEntry": "090-superseded-isolated-4.log",
+      "recordedSha256": "4392d89a6019967c4012f3e24bc85d6a9564e6ebf52ff95453f636098a04ac51",
+      "snapshotSha256": "4392d89a6019967c4012f3e24bc85d6a9564e6ebf52ff95453f636098a04ac51",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/superseded-isolated-5.log",
+      "snapshotEntry": "091-superseded-isolated-5.log",
+      "recordedSha256": "7dedb866da5e5d752c07a16798ba274df691f77bb103955b695df93ec71226cc",
+      "snapshotSha256": "7dedb866da5e5d752c07a16798ba274df691f77bb103955b695df93ec71226cc",
+      "matchesOriginalManifest": true,
+      "size": 4366
+    },
+    {
+      "source": "D:/d-w12-w13-session-raw/test-release.keystore",
+      "snapshotEntry": "092-test-release.keystore",
+      "recordedSha256": "34e13c056c9680f9466fb37a7b6c9e506b070755746bb882e73960af78a14be5",
+      "snapshotSha256": "34e13c056c9680f9466fb37a7b6c9e506b070755746bb882e73960af78a14be5",
+      "matchesOriginalManifest": true,
+      "size": 2678
+    }
+  ],
+  "externalCount": 93,
+  "externalHashMatches": 92
+}

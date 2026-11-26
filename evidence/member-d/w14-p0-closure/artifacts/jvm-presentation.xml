@@ -1,0 +1,583 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="417" failures="0" errors="0" skipped="0"><testsuite name="dev.ridehailing.mobile.presentation.platform.notification.NotificationProposedPayloadCompatibilityTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.107Z" time="0.041">
+  <properties />
+  <testcase name="C-shaped Trip signal is ignored under the empty production contract before repository access" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationProposedPayloadCompatibilityTest" time="0.026" />
+  <testcase name="C-shaped Payment signal is inert under the empty production contract" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationProposedPayloadCompatibilityTest" time="0.014" />
+  <testcase name="C-shaped broker and business extras cannot enter the routing hint" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationProposedPayloadCompatibilityTest" time="0.001" />
+  <testcase name="C-shaped Trip payload uses only the four documented routing fields" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationProposedPayloadCompatibilityTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.auth.AuthViewModelTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:57.333Z" time="0.203">
+  <properties />
+  <testcase name="submitLogin transitions to error state reflecting pending team contract" classname="dev.ridehailing.mobile.presentation.auth.AuthViewModelTest" time="0.166" />
+  <testcase name="initial state is content with empty identifier and disabled submit" classname="dev.ridehailing.mobile.presentation.auth.AuthViewModelTest" time="0.001" />
+  <testcase name="entering valid identifier enables submit button" classname="dev.ridehailing.mobile.presentation.auth.AuthViewModelTest" time="0.0" />
+  <testcase name="dismiss error restores content state" classname="dev.ridehailing.mobile.presentation.auth.AuthViewModelTest" time="0.01" />
+  <testcase name="submitLogin with authenticated session provider remains in content state" classname="dev.ridehailing.mobile.presentation.auth.AuthViewModelTest" time="0.023" />
+  <testcase name="entering blank identifier keeps submit button disabled" classname="dev.ridehailing.mobile.presentation.auth.AuthViewModelTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.designsystem.tokens.SpacingTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:57.547Z" time="0.001">
+  <properties />
+  <testcase name="spacing tokens have expected values" classname="dev.ridehailing.mobile.presentation.designsystem.tokens.SpacingTest" time="0.001" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" tests="33" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:57.614Z" time="0.616">
+  <properties />
+  <testcase name="logout fences a suspended readiness validation" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.108" />
+  <testcase name="no persisted grant blocks continuity resume" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.017" />
+  <testcase name="persisted grant plus AVAILABLE state resumes capture without recovery" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.02" />
+  <testcase name="DO_NOT_RETRY verdict refuses to spend the recovery budget" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.033" />
+  <testcase name="logout during an active assignment stops the collector" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.02" />
+  <testcase name="GET first permission then GPS resumes the existing grant without another GET" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.024" />
+  <testcase name="typed converging failure then success adopts the grant and resumes capture" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.016" />
+  <testcase name="GET first GPS then permission sync resumes exactly one collector" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.007" />
+  <testcase name="no persisted grant means epoch mismatch is never claimed as rotation" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.013" />
+  <testcase name="ON_TRIP with a valid grant resumes exactly one collector" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.015" />
+  <testcase name="ready callbacks cannot bypass retired foreign or recovery-required authority" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.024" />
+  <testcase name="late old account rotation read cannot stop new account collector" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.017" />
+  <testcase name="converging recovery failures are retried only within the attempt budget" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.014" />
+  <testcase name="new state read fences a suspended readiness validation" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.005" />
+  <testcase name="recovery success resumes an active RESERVED assignment" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.017" />
+  <testcase name="rotation while running tears down capture until the gated recovery resolves" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.018" />
+  <testcase name="OFFLINE and missing permission never resume capture" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.015" />
+  <testcase name="logout failure stays stopped reports incomplete sign out and safely retries" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.017" />
+  <testcase name="endSession stops capture clears samples and signals navigation after auth logout" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.015" />
+  <testcase name="RESERVED with a valid grant resumes exactly one collector" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.004" />
+  <testcase name="legacy zero epoch never claims a server rotation" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.013" />
+  <testcase name="changed session epoch interrupts an active assignment until recovery" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.013" />
+  <testcase name="cancelled logout does not signal successful invalidation" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.015" />
+  <testcase name="offline refetch cannot clear an unresolved recovery before readiness resumes" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.021" />
+  <testcase name="RESERVED resumes only after permission restoration" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.014" />
+  <testcase name="failed recovery restores tracking only after current authority confirms valid grant" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.013" />
+  <testcase name="logout during recovery fences its late completion" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.015" />
+  <testcase name="ON_TRIP resumes after location services restoration" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.013" />
+  <testcase name="failed recovery with unreachable authority stays visibly suspended" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.015" />
+  <testcase name="active assignments never resume without a current authorized grant" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.018" />
+  <testcase name="server-observed rotation requires explicit recovery before capture" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.015" />
+  <testcase name="endSession without bound auth repository is a complete no-op" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.014" />
+  <testcase name="logout during suspended grant validation cannot restart capture" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeSessionLifecycleTest" time="0.014" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" tests="66" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:58.287Z" time="1.007">
+  <properties />
+  <testcase name="GoOnline permission failure is distinct from a network outage" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.038" />
+  <testcase name="GoOffline invokes backend before local tracking stop" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.026" />
+  <testcase name="unknown GoOnline never emits an actionable mutation state while confirming" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.031" />
+  <testcase name="stale ui emission cannot enter GoOffline after a conflict proved state stale" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.015" />
+  <testcase name="GoOnline 401 fences the command until canonical authorization returns" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.013" />
+  <testcase name="initial state fetch success with OFFLINE marks backend available true" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="GoOffline unknown with canonical OFFLINE stops tracking only after reconciliation" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="untyped local GoOnline failure reconciles without leaking exception text" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="w7s1 foreground during active mutation starts zero queries" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="GoOnline unknown with failed reconciliation stays unconfirmed and fenced" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.015" />
+  <testcase name="account invalidation clears auth guidance from the old account" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.031" />
+  <testcase name="late 401 after account invalidation cannot fence the new account" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="w7s1 invalidated query does not swallow later refresh" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.019" />
+  <testcase name="w7s1 stale query success discarded after mutation success" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="w7s1 non-cooperative late failure cannot downgrade fresh presentation" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.016" />
+  <testcase name="GoOffline backend failure does not stop local tracking" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.015" />
+  <testcase name="initial state fetch failure does not fabricate OFFLINE" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.013" />
+  <testcase name="stale ui emission cannot enter GoOnline while outcome is unconfirmed" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="w7s1 foreground after loaded state requests reconciliation" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.015" />
+  <testcase name="w7s1 init performs exactly one driver-state read" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="w7s1 foreground during current active query adds zero calls" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="w7s1 immediate completion does not disable later foreground resume" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="GoOffline backend success preserves OFFLINE even if local tracking stop throws" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="w7s1 stale query success discarded after mutation failure" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.013" />
+  <testcase name="w7s1 post-mutation query applies normally" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.016" />
+  <testcase name="telemetry upload failure does not alter authoritative DriverState" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="known AVAILABLE with backend reachable enables canGoOffline" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.013" />
+  <testcase name="GoOnline backend success happens before tracking start" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.015" />
+  <testcase name="reachable content requires known Driver authority to go online" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.0" />
+  <testcase name="account invalidation during unknown-outcome reconciliation fences the late result" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.017" />
+  <testcase name="GoOffline 403 fences the command until canonical authorization returns" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.016" />
+  <testcase name="recovery is explicit single flight and preserves reserved authority" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.025" />
+  <testcase name="stale OFFLINE when backend becomes unreachable blocks canGoOnline" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.013" />
+  <testcase name="w7s1 driver state only comes from repository or retained state" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.013" />
+  <testcase name="401 during unknown-outcome reconciliation keeps uncertainty and gives auth guidance" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="GoOnline network unavailable before send is a definite failure without reconciliation" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.016" />
+  <testcase name="stale AVAILABLE when backend unreachable blocks canGoOffline" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="production DriverHomeUiAction only exposes GoOnline and GoOffline for tracking lifecycle" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.001" />
+  <testcase name="GoOnline backend success followed by tracking error preserves authoritative AVAILABLE" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.025" />
+  <testcase name="valid grant resumes tracking after unknown GoOnline resolves to AVAILABLE" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="manual refresh failure retains previous state as stale and disables mutations" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.013" />
+  <testcase name="uploader uploadState is strictly observed without artificial reset mutations" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="cold start before the first read does not claim disconnection" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="w7s1 non-cooperative late success after mutation completion discarded" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.022" />
+  <testcase name="w7s1 non-cooperative late success after goOffline discarded" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="w7s1 manual refresh during active query issues fenced read, foreground coalesces" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.017" />
+  <testcase name="GoOnline unknown outcome enters checking and reconciles canonical state without retrying" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.017" />
+  <testcase name="w7s1 stale query failure discarded after mutation success" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.016" />
+  <testcase name="unknown outcome with a server rejection on canonical read stays unconfirmed but reachable" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="conflict with failed canonical refresh keeps last known state visibly stale" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.015" />
+  <testcase name="logout during unknown-outcome reconciliation fences the late canonical result" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.024" />
+  <testcase name="driverState is null blocks canGoOnline even if backend reachable and prerequisites met" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="known OFFLINE with backend reachable and prerequisites met enables canGoOnline" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.013" />
+  <testcase name="GoOnline validation failure keeps current authority and dispatch reachability" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.016" />
+  <testcase name="typed read failure after a failed conflict is not reported as unreachable" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.015" />
+  <testcase name="403 during conflict reconciliation preserves permission guidance over stale state" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="manual refresh success updates authoritative state" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.011" />
+  <testcase name="w7s1 non-cooperative late success cannot overwrite fresh query" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="GoOnline conflict refreshes canonical state with a conflict-specific notice" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.013" />
+  <testcase name="stale ui emission cannot enter GoOnline during active reconciliation" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="delayed GoOnline tap after logout starts issues no command" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.013" />
+  <testcase name="GoOnline definitive rejection never starts local tracking" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="GoOnline auth failure is presented as a session action without a fake disconnect" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="ViewModel factory creates instance with non-null dependencies" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.012" />
+  <testcase name="w7s1 non-cooperative late success after failed mutation discarded" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.014" />
+  <testcase name="GoOffline unknown with failed reconciliation never claims OFFLINE and keeps tracking" classname="dev.ridehailing.mobile.presentation.driver.DriverHomeViewModelTest" time="0.015" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.driver.DriverTrackingActivityRecreationTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:59.324Z" time="0.103">
+  <properties />
+  <testcase name="account or session invalidation releases the retained owner" classname="dev.ridehailing.mobile.presentation.driver.DriverTrackingActivityRecreationTest" time="0.063" />
+  <testcase name="recreation while stopped never resurrects tracking" classname="dev.ridehailing.mobile.presentation.driver.DriverTrackingActivityRecreationTest" time="0.015" />
+  <testcase name="recreated host and surviving ViewModel share one Running coordinator" classname="dev.ridehailing.mobile.presentation.driver.DriverTrackingActivityRecreationTest" time="0.014" />
+  <testcase name="per-composition coordinator construction yields two collectors" classname="dev.ridehailing.mobile.presentation.driver.DriverTrackingActivityRecreationTest" time="0.011" />
+  <testcase name="new process session starts stopped rather than resuming composition state" classname="dev.ridehailing.mobile.presentation.driver.DriverTrackingActivityRecreationTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.driver.DriverTrackingRecoveryCompletenessTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:59.486Z" time="0.048">
+  <properties />
+  <testcase name="rotated grant while running interrupts capture and never resumes on its own" classname="dev.ridehailing.mobile.presentation.driver.DriverTrackingRecoveryCompletenessTest" time="0.017" />
+  <testcase name="explicit recovery with adopted grant rechecks canonically and resumes legally" classname="dev.ridehailing.mobile.presentation.driver.DriverTrackingRecoveryCompletenessTest" time="0.016" />
+  <testcase name="unconfirmed recovery keeps tracking interrupted and fails closed" classname="dev.ridehailing.mobile.presentation.driver.DriverTrackingRecoveryCompletenessTest" time="0.015" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:59.558Z" time="0.131">
+  <properties />
+  <testcase name="old error after new success is dropped" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest" time="0.044" />
+  <testcase name="concurrent refresh taps keep latest" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest" time="0.012" />
+  <testcase name="stale fetch after GoOffline success is dropped" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest" time="0.016" />
+  <testcase name="old OFFLINE after new AVAILABLE keeps AVAILABLE" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest" time="0.014" />
+  <testcase name="stale reconciliation result cannot overwrite a newer manual refresh" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest" time="0.018" />
+  <testcase name="old success after new error is dropped" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest" time="0.013" />
+  <testcase name="old AVAILABLE after new OFFLINE keeps OFFLINE" classname="dev.ridehailing.mobile.presentation.driver.home.DriverHomeStaleRefetchTest" time="0.013" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:59.715Z" time="0.138">
+  <properties />
+  <testcase name="revoked permission while tracking stops collection" classname="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" time="0.031" />
+  <testcase name="synced precise grant with enabled services unlocks GoOnline" classname="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" time="0.012" />
+  <testcase name="synced approximate grant with enabled services unlocks GoOnline" classname="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" time="0.011" />
+  <testcase name="requestPermission alone never fabricates Granted" classname="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" time="0.013" />
+  <testcase name="settings grant after denial recovers GoOnline eligibility" classname="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" time="0.012" />
+  <testcase name="sync without prior request preserves NotDetermined" classname="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" time="0.012" />
+  <testcase name="granted permission with disabled services keeps GoOnline unavailable" classname="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" time="0.011" />
+  <testcase name="denied permission keeps GoOnline unavailable with services enabled" classname="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" time="0.012" />
+  <testcase name="permanently denied permission keeps GoOnline unavailable" classname="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" time="0.012" />
+  <testcase name="disabled services while tracking stops collection" classname="dev.ridehailing.mobile.presentation.driver.home.DriverProductionPermissionBoundaryTest" time="0.012" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:59.867Z" time="0.004">
+  <properties />
+  <testcase name="accepting preserves exact approved DriverOfferRef" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.001" />
+  <testcase name="refreshing supports null previousOffer" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.0" />
+  <testcase name="exhaustive when covers all eight canonical variants without else branch" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.001" />
+  <testcase name="refreshing preserves non-null previous DriverOfferRef" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.0" />
+  <testcase name="loading is a DriverOfferUiState singleton" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.0" />
+  <testcase name="error preserves message and default canRetry follows convention" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.0" />
+  <testcase name="structural equality behaves correctly for payload states" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.0" />
+  <testcase name="offerReady preserves exact approved DriverOfferRef" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.0" />
+  <testcase name="rejecting preserves exact approved DriverOfferRef" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.0" />
+  <testcase name="expiredConflict accepts explicit custom message" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.0" />
+  <testcase name="noCurrentOffer is distinct from loading and error" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.001" />
+  <testcase name="expiredConflict uses approved default message" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.0" />
+  <testcase name="error supports canRetry false" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferUiStateTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelFactoryTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:59.884Z" time="0.034">
+  <properties />
+  <testcase name="provideFactory creates ViewModel bound to supplied repository" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelFactoryTest" time="0.022" />
+  <testcase name="provideFactory preserves fail-closed Error when backend unmapped" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelFactoryTest" time="0.011" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:44:59.947Z" time="0.151">
+  <properties />
+  <testcase name="refresh from OfferReady exposes Refreshing preserving previous offer while in flight" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.024" />
+  <testcase name="retry delegates to refresh and re-queries after failure" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.02" />
+  <testcase name="refresh success with null updates state to NoCurrentOffer" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.011" />
+  <testcase name="repository failure strictly never maps to NoCurrentOffer" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.009" />
+  <testcase name="refresh from Error state exposes Refreshing with null previous offer" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.013" />
+  <testcase name="refresh failure updates state to Error and preserves canRetry" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.012" />
+  <testcase name="refresh from NoCurrentOffer exposes Refreshing with null previous offer while in flight" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.01" />
+  <testcase name="concurrent refresh calls while query is in flight are ignored" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.01" />
+  <testcase name="initial query failure transitions to Error and preserves message" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.011" />
+  <testcase name="initial query with DriverOfferRef transitions to OfferReady" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.009" />
+  <testcase name="initial query with null transitions to NoCurrentOffer" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.009" />
+  <testcase name="initial failure with null message uses default fallback message" classname="dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModelTest" time="0.011" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" tests="39" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:00.116Z" time="0.681">
+  <properties />
+  <testcase name="startRide successfully advances to InProgress and updates driver state (D-W10-03, D-W10-05)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.049" />
+  <testcase name="session invalidation suppresses a late Trip response and all further commands" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.06" />
+  <testcase name="completed trip is never rolled back on payment capture delay or review (RHI-023, D-W10-08)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.011" />
+  <testcase name="initial load maps READY_TO_START to ReadyToStart state (D-W10-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.01" />
+  <testcase name="completeRide transitions InProgress to Completed with payment receipt (D-W10-06, D-W10-08)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.011" />
+  <testcase name="superseded driver cannot start ride and has mutation controls removed (D-W11-04, D-W11-08)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.01" />
+  <testcase name="session invalidation suppresses a late offline navigation callback" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.048" />
+  <testcase name="ConfirmUnableToPickup executes rescue mutation and transitions to Superseded (D-W11-03, D-W11-04)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.029" />
+  <testcase name="canReportUnableToPickup is true in pre-start states DRIVER_ACCEPTED and READY_TO_START (D-W11-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.011" />
+  <testcase name="tracking policy maintains tracking during ON_TRIP and stops on OFFLINE (D-W10-09, D-W10-10)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.013" />
+  <testcase name="verified pickup state is invalidated when the same Driver receives a different reservation (D-W12-07, RHI-029)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.012" />
+  <testcase name="ConfirmUnableToPickup immediately invalidates local pickup verification (D-W11-06)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.011" />
+  <testcase name="Rescue unknown outcome maps to UnknownOutcome and ReconcileUnknown refetches canonical state (D-W11-07)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.014" />
+  <testcase name="offlineFailureKeepsTheDriverOnTheTripScreen" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.022" />
+  <testcase name="pickup verification contract blocks start until verified (D-W10-02)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.011" />
+  <testcase name="Rescue conflict maps to Conflict state (D-W11-08)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.012" />
+  <testcase name="completed trip without payment result reports unavailable" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.011" />
+  <testcase name="verified pickup state is cleared when another Driver takes over the assignment (D-W12-07, RHI-029)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.016" />
+  <testcase name="verified pickup state is invalidated when a newer matching round supersedes the challenge (D-W12-06, D-W12-07, RHI-030)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.012" />
+  <testcase name="completeRide generates zero calls when assignedDriverId or reservationId is mismatched or null (HIGH-02)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.01" />
+  <testcase name="rescue becomes available from the authenticated Driver authority when navigation omits identity (D-W11-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.01" />
+  <testcase name="rescue uses authenticated authority when navigation supplies a driver but omits the reservation" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.01" />
+  <testcase name="start network timeout reconciles canonical state without blind retry (D-W10-04)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.01" />
+  <testcase name="canReportUnableToPickup is false in IN_PROGRESS, COMPLETED, or when identity mismatched (D-W11-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.011" />
+  <testcase name="complete duplicate replay returns canonical Completed idempotently (D-W10-07)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.009" />
+  <testcase name="start duplicate replay returns canonical InProgress idempotently (D-W10-04)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.01" />
+  <testcase name="unverified or failed pickup challenge strictly fails closed in startRide" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.01" />
+  <testcase name="canReportUnableToPickup fails closed when canonical assignedDriverId or reservationId is null (HIGH-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.01" />
+  <testcase name="completed Trip renders the server Payment review projection" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.008" />
+  <testcase name="ConfirmUnableToPickup without prior Request is a no-op and generates zero rescue calls (MEDIUM-01)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.011" />
+  <testcase name="session invalidation prevents a late identity lookup from loading another Trip" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.056" />
+  <testcase name="ConfirmUnableToPickup enforces anti-double-tap fencing (D-W11-02)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.01" />
+  <testcase name="AcknowledgeSuperseded stops tracking and invokes completion callback (D-W11-04)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.011" />
+  <testcase name="inProgress uiState dynamically reflects tracking coordinator state" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.015" />
+  <testcase name="offlineReconciliationQueriesDriverAuthority" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.025" />
+  <testcase name="refresh with unchanged assignment context retains verified pickup state (D-W12-06)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.013" />
+  <testcase name="ConfirmUnableToPickup after Dismiss is a no-op and generates zero rescue calls (MEDIUM-02)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.015" />
+  <testcase name="RequestUnableToPickup opens confirmation and Dismiss closes it without mutation (D-W11-02)" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.013" />
+  <testcase name="failed refresh retains last confirmed Trip without inventing progress" classname="dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModelTest" time="0.037" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.integration.RiderDriverViewModelLifecycleConvergenceTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:00.814Z" time="0.085">
+  <properties />
+  <testcase name="rider and driver viewmodels converge across all lifecycle stages" classname="dev.ridehailing.mobile.presentation.integration.RiderDriverViewModelLifecycleConvergenceTest" time="0.071" />
+  <testcase name="two-device Ride Rescue workflow verifies same-trip recovery across replacement Driver (D-W11-10)" classname="dev.ridehailing.mobile.presentation.integration.RiderDriverViewModelLifecycleConvergenceTest" time="0.013" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.map.MapCoordinatesTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:00.911Z" time="0.003">
+  <properties />
+  <testcase name="distinctness tolerates floating noise but not identity" classname="dev.ridehailing.mobile.presentation.map.MapCoordinatesTest" time="0.0" />
+  <testcase name="non finite input is rejected" classname="dev.ridehailing.mobile.presentation.map.MapCoordinatesTest" time="0.0" />
+  <testcase name="normalizeLongitude keeps canonical values unchanged and wraps world copies" classname="dev.ridehailing.mobile.presentation.map.MapCoordinatesTest" time="0.0" />
+  <testcase name="valid tap converts to GeoPoint preserving latitude longitude order" classname="dev.ridehailing.mobile.presentation.map.MapCoordinatesTest" time="0.001" />
+  <testcase name="latitude out of range is rejected not clamped" classname="dev.ridehailing.mobile.presentation.map.MapCoordinatesTest" time="0.0" />
+  <testcase name="longitude wraps into canonical range" classname="dev.ridehailing.mobile.presentation.map.MapCoordinatesTest" time="0.0" />
+  <testcase name="formatCoordinate uses dot decimal separator regardless of default locale" classname="dev.ridehailing.mobile.presentation.map.MapCoordinatesTest" time="0.002" />
+  <testcase name="formatPoint is always latitude then longitude" classname="dev.ridehailing.mobile.presentation.map.MapCoordinatesTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.navigation.DriverOfferNavigationWiringTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:00.926Z" time="0.007">
+  <properties />
+  <testcase name="driverNavGraph exposes offer ViewModel factory seam" classname="dev.ridehailing.mobile.presentation.navigation.DriverOfferNavigationWiringTest" time="0.007" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.navigation.NavDestinationsTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:00.943Z" time="0.001">
+  <properties />
+  <testcase name="root graph route constants are distinct and non-empty" classname="dev.ridehailing.mobile.presentation.navigation.NavDestinationsTest" time="0.001" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.navigation.NavRoutesTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:00.959Z" time="0.043">
+  <properties />
+  <testcase name="graph roots serialize cleanly" classname="dev.ridehailing.mobile.presentation.navigation.NavRoutesTest" time="0.026" />
+  <testcase name="argumentless routes serialize and deserialize cleanly" classname="dev.ridehailing.mobile.presentation.navigation.NavRoutesTest" time="0.011" />
+  <testcase name="routes with identity carry stable tripId only" classname="dev.ridehailing.mobile.presentation.navigation.NavRoutesTest" time="0.006" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.navigation.RootDestinationResolverTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.013Z" time="0.001">
+  <properties />
+  <testcase name="authenticated rider session resolves to RiderGraph" classname="dev.ridehailing.mobile.presentation.navigation.RootDestinationResolverTest" time="0.001" />
+  <testcase name="authenticated driver session resolves to DriverGraph" classname="dev.ridehailing.mobile.presentation.navigation.RootDestinationResolverTest" time="0.0" />
+  <testcase name="unauthenticated session resolves to AuthGraph" classname="dev.ridehailing.mobile.presentation.navigation.RootDestinationResolverTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.platform.notification.NotificationAbsenceRecoveryTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.026Z" time="0.066">
+  <properties />
+  <testcase name="T10 rider canonical refresh converges with no notification signal" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationAbsenceRecoveryTest" time="0.066" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" tests="25" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.162Z" time="0.642">
+  <properties />
+  <testcase name="T1 logout while canonical GET is suspended fails closed" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.043" />
+  <testcase name="T6 stale signal after same-role account switch is denied by canonical scope" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.032" />
+  <testcase name="session failure fails closed without resource access" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.017" />
+  <testcase name="T4b cancellation carried by canonical result propagates" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.027" />
+  <testcase name="T2 rider to driver switch while canonical GET is suspended never navigates rider graph" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.041" />
+  <testcase name="T5 out of order signals for one resource resolve to one destination" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.031" />
+  <testcase name="canonical id mismatch never redirects to the returned resource" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.025" />
+  <testcase name="T7 default empty contract ignores valid rider hint before repository access" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.021" />
+  <testcase name="T4 duplicate identical signal repeats only the safe GET" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.033" />
+  <testcase name="network failure after auth yields safe unavailable state" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.022" />
+  <testcase name="T3 malicious extras cannot change routing destination" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.026" />
+  <testcase name="driver role never navigates into the rider graph" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.009" />
+  <testcase name="T4 cancellation while canonical GET is suspended propagates" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.029" />
+  <testcase name="T7 unauthorized or missing canonical resource never navigates" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.028" />
+  <testcase name="T5 overlapping signals keep independent canonical resource identity" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.037" />
+  <testcase name="T6 late older canonical read stays bound to its own resource" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.04" />
+  <testcase name="unsupported signal vocabulary is ignored without resource access" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.01" />
+  <testcase name="T3 session failure after canonical GET completion fails closed" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.028" />
+  <testcase name="valid rider trip hint routes only after canonical read" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.021" />
+  <testcase name="T8 already completed trip is only read and routed to canonical readback" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.02" />
+  <testcase name="T9 cold launch without auth reads no private resource" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.01" />
+  <testcase name="assignment bearing snapshot contributes identity only" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.019" />
+  <testcase name="malformed signal is rejected before session or resource access" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.01" />
+  <testcase name="T8 typed canonical failures never navigate or expose raw errors" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.034" />
+  <testcase name="T6 old signal after account switch never reuses a previous decision" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRouteCoordinatorTest" time="0.027" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.820Z" time="0.004">
+  <properties />
+  <testcase name="T2 malformed or unbounded resource id is rejected" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.0" />
+  <testcase name="valid payload yields bounded routing identity only" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.001" />
+  <testcase name="T3 extra malicious fields never become routing state" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.0" />
+  <testcase name="T1 missing required field is rejected without guessing" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.002" />
+  <testcase name="maximum bounded identifier is accepted" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.0" />
+  <testcase name="optional notification id may be absent" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.0" />
+  <testcase name="notification id is bounded" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.0" />
+  <testcase name="categories stay opaque and are not mapped to invented enums" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.0" />
+  <testcase name="blank required and optional fields are rejected" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.0" />
+  <testcase name="rejection never echoes raw payload values" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.0" />
+  <testcase name="unbounded resource type and event type are rejected" classname="dev.ridehailing.mobile.presentation.platform.notification.NotificationRoutingPayloadParserTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.837Z" time="0.0">
+  <properties />
+  <testcase name="initial state is NotDetermined" classname="dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest" time="0.0" />
+  <testcase name="onPermissionResult denied without rationale resolves to PermanentlyDenied" classname="dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest" time="0.0" />
+  <testcase name="checkPermission after request initiated treats lack of rationale as PermanentlyDenied" classname="dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest" time="0.0" />
+  <testcase name="reset restores state to NotDetermined and clears request history" classname="dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest" time="0.0" />
+  <testcase name="onPermissionResult with coarse only resolves to APPROXIMATE" classname="dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest" time="0.0" />
+  <testcase name="checkPermission before first request does not assume permanently denied" classname="dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest" time="0.0" />
+  <testcase name="onPermissionResult with fine granted resolves to PRECISE" classname="dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest" time="0.0" />
+  <testcase name="onPermissionResult denied with rationale resolves to Denied" classname="dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinatorTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingBridgeTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.850Z" time="0.073">
+  <properties />
+  <testcase name="recreation starts stopped with bounded state" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingBridgeTest" time="0.029" />
+  <testcase name="offline stops collection with no further enqueues" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingBridgeTest" time="0.012" />
+  <testcase name="uploader unavailable never fabricates success" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingBridgeTest" time="0.011" />
+  <testcase name="online with permission starts collection and enqueues to uploader" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingBridgeTest" time="0.011" />
+  <testcase name="cannot start without permission or service" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingBridgeTest" time="0.0" />
+  <testcase name="null uploader keeps tracking without crashing" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingBridgeTest" time="0.01" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:01.936Z" time="0.088">
+  <properties />
+  <testcase name="stopTracking releases running session and drops retained sample" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest" time="0.02" />
+  <testcase name="normal finite stream completion transitions Running to Stopped after emitting samples" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest" time="0.01" />
+  <testcase name="startTracking transitions to Running and updates lastSample" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest" time="0.01" />
+  <testcase name="stream error transitions to TrackingState Error" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest" time="0.018" />
+  <testcase name="refuse startTracking while recovery required" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest" time="0.01" />
+  <testcase name="canStartTracking validates legal prerequisites" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest" time="0.0" />
+  <testcase name="stopTracking transitions deterministically to Stopped" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest" time="0.01" />
+  <testcase name="normal empty stream completion transitions Running to Stopped" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest" time="0.01" />
+  <testcase name="initial tracking state is Stopped and lastSample is null" classname="dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinatorTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:02.571Z" time="0.003">
+  <properties />
+  <testcase name="partial assignment fails closed even during recovery" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.001" />
+  <testcase name="CANCELLED maps to Cancelled" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="terminal states remain distinguishable" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="progress labels use canonical stages and unknown stays visible" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.001" />
+  <testcase name="DRIVER_RESERVED maps to Assigned" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="IN_PROGRESS maps to InProgress" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="blank driver id never produces an assignment" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="MATCH_FAILED maps to MatchFailed" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="MATCHING maps to Matching" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="assignment states without driver data map to Inconsistent" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.001" />
+  <testcase name="unknown server state maps to Inconsistent, never to Matching" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="DRIVER_ACCEPTED maps to Accepted" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="READY_TO_START maps to Ready without inventing authorization" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="RECOVERING maps to nonterminal Recovering" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="COMPLETED maps to Completed" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="fare stays server-provided and version round are preserved" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="RECOVERING preserves complete old assignment" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <testcase name="MATCHING with retained assignment fails closed" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripMapperTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:02.589Z" time="0.242">
+  <properties />
+  <testcase name="marker clear ordering stale clear never runs after newer success" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest" time="0.04" />
+  <testcase name="older success resolves late after newer success keeps newer" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest" time="0.027" />
+  <testcase name="terminal state never regresses to stale nonterminal" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest" time="0.026" />
+  <testcase name="older 404 resolution never overlays newer success" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest" time="0.036" />
+  <testcase name="concurrent refresh taps keep latest authoritative result" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest" time="0.037" />
+  <testcase name="older unauthorized never overlays newer success" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest" time="0.038" />
+  <testcase name="different trip responses out of order keep newer trip" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripStaleGenerationTest" time="0.037" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:02.844Z" time="0.301">
+  <properties />
+  <testcase name="cancelUnknownRefetchesSameTripAndNeverCreates" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.031" />
+  <testcase name="cancellationConflictShowsAdvancedCanonicalState" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.02" />
+  <testcase name="process recovery reuses marker trip id on fresh viewmodel" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.034" />
+  <testcase name="factory creates viewmodel bound to trip id" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.016" />
+  <testcase name="no marker falls back to active lookup" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.013" />
+  <testcase name="marker trip is refetched by stable id and mapped" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.014" />
+  <testcase name="network failure during refresh preserves last known assignment" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.016" />
+  <testcase name="notificationIsOnlyAScopedRefetchHint" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.016" />
+  <testcase name="no trip anywhere reports not found and clears stale marker" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.015" />
+  <testcase name="delayed older response never overwrites newer confirmed snapshot" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.016" />
+  <testcase name="dismissCancelDoesNotSendCommand" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.016" />
+  <testcase name="terminal snapshot readback renders terminal and clears marker" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.015" />
+  <testcase name="auth failure surfaces unauthorized without trip data" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.015" />
+  <testcase name="stale marker reconciles to server-confirmed active trip" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.015" />
+  <testcase name="older overlapping failure never overlays newer success" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.035" />
+  <testcase name="refresh action re-reads canonical state" classname="dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModelTest" time="0.011" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.booking.BookingCoordinateSummaryTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:03.154Z" time="0.003">
+  <properties />
+  <testcase name="manualSummaryPreservesCanonicalBoundaryAndRejectsInvalidLatitude" classname="dev.ridehailing.mobile.presentation.rider.booking.BookingCoordinateSummaryTest" time="0.003" />
+  <testcase name="manualSummaryRejectsWorldCopyLongitudeInsteadOfDisplayingAnotherPlace" classname="dev.ridehailing.mobile.presentation.rider.booking.BookingCoordinateSummaryTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelFactoryTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:03.171Z" time="0.056">
+  <properties />
+  <testcase name="factory-built ViewModel submit reaches the injected repository under one stable key" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelFactoryTest" time="0.045" />
+  <testcase name="factory refuses foreign ViewModel classes" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelFactoryTest" time="0.0" />
+  <testcase name="factory builds a wired ViewModel that enables submit on valid input" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelFactoryTest" time="0.011" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelMapSelectionTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:03.242Z" time="0.086">
+  <properties />
+  <testcase name="manual edits and map selection share one input path" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelMapSelectionTest" time="0.024" />
+  <testcase name="map-driven submit goes through the unchanged single-flight CreateRide gate" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelMapSelectionTest" time="0.022" />
+  <testcase name="reselecting pickup replaces it and keeps the dropoff" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelMapSelectionTest" time="0.011" />
+  <testcase name="map selection fills the canonical pickup field pair" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelMapSelectionTest" time="0.009" />
+  <testcase name="selecting both endpoints enables submit through the canonical input" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelMapSelectionTest" time="0.009" />
+  <testcase name="dropoff selection keeps latitude and longitude in canonical order" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelMapSelectionTest" time="0.011" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:03.361Z" time="0.247">
+  <properties />
+  <testcase name="out-of-range coordinates fail validation without network traffic" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.01" />
+  <testcase name="non-numeric input fails validation without minting a key" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.015" />
+  <testcase name="retry while pending is dropped and configuration-equivalent retention holds one key" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.016" />
+  <testcase name="active-trip conflict reconciles to the canonical existing trip" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.017" />
+  <testcase name="ambiguous timeout with no active trip retries the same key automatically once" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.019" />
+  <testcase name="server validation error returns to editable form with inputs retained" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.018" />
+  <testcase name="standalone shell without repository renders editing with submit disabled" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.015" />
+  <testcase name="ambiguous timeout reconciling to an active trip shows Created without a new key" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.016" />
+  <testcase name="unreachable server on both legs retains pending and offers same-key retry" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.016" />
+  <testcase name="valid submit transitions to Created with canonical snapshot and persists marker" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.021" />
+  <testcase name="field edits from error states return to editing with submit enabled" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.014" />
+  <testcase name="idempotency conflict fails closed with no retry and no marker write" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.021" />
+  <testcase name="replayed canonical trip preserves fare version and state" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.017" />
+  <testcase name="auth failure surfaces fail-closed without fabricating a session" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.017" />
+  <testcase name="double tap while submitting sends a single logical operation" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModelTest" time="0.015" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.booking.RiderDriverIntegrationGlueTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:03.622Z" time="0.039">
+  <properties />
+  <testcase name="A factory seam still submits once under one key with D platform present" classname="dev.ridehailing.mobile.presentation.rider.booking.RiderDriverIntegrationGlueTest" time="0.039" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryMapperTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:03.675Z" time="0.002">
+  <properties />
+  <testcase name="unknown server state fails closed to non-terminal pending" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryMapperTest" time="0.002" />
+  <testcase name="non-terminal states present a pending receipt" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryMapperTest" time="0.0" />
+  <testcase name="canonical fields pass through verbatim" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryMapperTest" time="0.0" />
+  <testcase name="canonical payment authorization passes through without becoming a receipt" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryMapperTest" time="0.0" />
+  <testcase name="terminal states present an honest receipt-unavailable state" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryMapperTest" time="0.0" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:03.701Z" time="0.197">
+  <properties />
+  <testcase name="H-A confirmed terminal pointer trip renders and survives an empty active lookup" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.071" />
+  <testcase name="empty history marker cleanup IO failure surfaces error and preserves pointer" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.012" />
+  <testcase name="live fallback marker cleanup IO failure surfaces error and preserves pointer" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.01" />
+  <testcase name="H-I standalone shell without repositories shows honest empty and never fabricates" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.01" />
+  <testcase name="H-H stale refresh result is discarded by generation fencing" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.011" />
+  <testcase name="H-C pointer and active both canonical-empty converge to honest empty and clear the pointer" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.009" />
+  <testcase name="H-G distinct pointer and live rides both render from canonical reads" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.011" />
+  <testcase name="history cleanup cancellation does not publish empty history" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.01" />
+  <testcase name="H-D CAS-refused stale clear preserves the newer pointer" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.01" />
+  <testcase name="H-F active lookup failure without pointer fails honest" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.011" />
+  <testcase name="H-E by-ID read failure fails honest and keeps the pointer" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.01" />
+  <testcase name="H-B stale pointer with a live active ride shows the live ride and clears the stale pointer" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.011" />
+  <testcase name="H-J confirmed live pointer trip renders without a redundant active lookup" classname="dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModelTest" time="0.01" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.home.RiderHomeFactoryTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:03.914Z" time="0.092">
+  <properties />
+  <testcase name="factory with no active trip never fabricates RiderTrip" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeFactoryTest" time="0.033" />
+  <testcase name="factory delivers the auth owner required for sign out navigation" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeFactoryTest" time="0.019" />
+  <testcase name="factory process recovery marker reads back canonical trip" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeFactoryTest" time="0.011" />
+  <testcase name="factory delivers canonical active trip for RiderTrip navigation" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeFactoryTest" time="0.01" />
+  <testcase name="factory transport failure surfaces honest retry not fabricated trip" classname="dev.ridehailing.mobile.presentation.rider.home.RiderHomeFactoryTest" time="0.019" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.RiderHomeLogoutTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:02.039Z" time="0.096">
+  <properties />
+  <testcase name="sign out delegates to auth owner and signals navigation only after completion" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeLogoutTest" time="0.057" />
+  <testcase name="refresh during sign out cannot repaint the old account" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeLogoutTest" time="0.01" />
+  <testcase name="failed sign out stays visible and retry succeeds" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeLogoutTest" time="0.01" />
+  <testcase name="repeated sign out taps while in flight invoke the auth owner once" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeLogoutTest" time="0.01" />
+  <testcase name="sign out without a bound auth owner is a complete no-op" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeLogoutTest" time="0.009" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:02.148Z" time="0.152">
+  <properties />
+  <testcase name="marker clear IO failure produces error and preserves pointer" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" time="0.041" />
+  <testcase name="S4-B reconciliation is bounded under an adversarial marker writer" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" time="0.016" />
+  <testcase name="S4-F reconciliation GET failure stays honest and unconfirmed" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" time="0.011" />
+  <testcase name="initially absent pointer churn remains bounded and honest" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" time="0.014" />
+  <testcase name="S4-D unchanged marker with canonical no-active still converges and clears" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" time="0.011" />
+  <testcase name="S4-A stale null after marker replacement reconciles to the newer identity" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" time="0.01" />
+  <testcase name="marker clear cancellation does not complete an empty home state" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" time="0.011" />
+  <testcase name="S4-C manual refresh resets the reconciliation budget" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" time="0.012" />
+  <testcase name="initially absent pointer replaced during empty GET reconciles newer ride" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" time="0.012" />
+  <testcase name="S4-E reconciliation superseded by refresh is discarded by generation fencing" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryConvergenceTest" time="0.013" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:02.349Z" time="0.088">
+  <properties />
+  <testcase name="S1-E network timeout and UNKNOWN never clear the recovery pointer" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest" time="0.019" />
+  <testcase name="S1-B stale failure after newer active trip cannot overwrite Trip B" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest" time="0.012" />
+  <testcase name="S1-C stale Trip A cannot reappear after newer no-active confirmation" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest" time="0.011" />
+  <testcase name="S1-A stale null after newer active trip keeps Trip B and newer marker" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest" time="0.01" />
+  <testcase name="S1-D current authoritative no-active clears stale recovery pointer" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest" time="0.011" />
+  <testcase name="S1-G stale null cannot erase a recovery identity written during the read" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest" time="0.011" />
+  <testcase name="S1-F recovery and refresh never invoke CreateRide" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeRecoveryRaceTest" time="0.014" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.rider.RiderHomeViewModelTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:02.454Z" time="0.096">
+  <properties />
+  <testcase name="initial load with no active trip produces empty content state" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeViewModelTest" time="0.047" />
+  <testcase name="initial load with active trip populates trip id and state" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeViewModelTest" time="0.014" />
+  <testcase name="initial load network failure retains recovery trip id with checking flag" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeViewModelTest" time="0.018" />
+  <testcase name="refresh action reloads active trip" classname="dev.ridehailing.mobile.presentation.rider.RiderHomeViewModelTest" time="0.016" />
+  <system-out />
+  <system-err />
+</testsuite><testsuite name="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-11-25T01:45:04.021Z" time="0.479">
+  <properties />
+  <testcase name="recovery clear IO failure keeps marker and returns honest rider default" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.064" />
+  <testcase name="S5-02 trusted rider with validated marker navigates to the canonical active trip" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.019" />
+  <testcase name="S5-07 canonical GET failure stays on Rider default and keeps the marker" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.02" />
+  <testcase name="logout during active lookup rejects stale trip and does not clear marker" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.019" />
+  <testcase name="S5-09 trusted driver startup validates state without any mutation" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.019" />
+  <testcase name="S5-10 driver assignment comes only from canonical state" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.009" />
+  <testcase name="S5-11 driver state failure yields an unvalidated Driver default" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.01" />
+  <testcase name="S5-03 canonical active trip wins over a stale marker without rewriting it" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.018" />
+  <testcase name="S5-08 rider session with driver lastRole hint never resolves to Driver" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.01" />
+  <testcase name="S5-12 repeated startup events stay independent and free of duplicate mutation" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.029" />
+  <testcase name="S5-15 standalone shell with trusted rider session lands on Rider default" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.009" />
+  <testcase name="recovery clear cancellation propagates rather than resolving a destination" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.02" />
+  <testcase name="S5-04 canonical no-active clears the observed marker and lands on Rider default" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.032" />
+  <testcase name="logout during driver lookup cannot return a driver destination" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.05" />
+  <testcase name="session lookup failure cannot authorize recovery" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.028" />
+  <testcase name="S5-06 absent marker lands on Rider default without a canonical GET" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.02" />
+  <testcase name="S5-14 server session rotation is re-observed without grant mutation" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.014" />
+  <testcase name="S5-05 CAS refusal during startup recovery preserves the newer marker" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.027" />
+  <testcase name="S5-01 unauthenticated startup requires authentication and touches nothing" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.014" />
+  <testcase name="S5-13 cancellation during pending GET leaves state untouched" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.027" />
+  <testcase name="role change during active lookup cannot navigate into stale rider trip" classname="dev.ridehailing.mobile.presentation.startup.StartupRecoveryCoordinatorTest" time="0.02" />
+  <system-out />
+  <system-err />
+</testsuite></testsuites>

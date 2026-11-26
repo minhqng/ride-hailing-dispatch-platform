@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "INSTALL_SERIAL",
+    "Expected":  "install scoped to selected serial; APK path one argument",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.46,
+    "Detail":  ""
+}

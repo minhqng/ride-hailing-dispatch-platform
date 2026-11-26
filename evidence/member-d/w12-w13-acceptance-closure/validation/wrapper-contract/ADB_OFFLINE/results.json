@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "ADB_OFFLINE",
+    "Expected":  "ADB_ERROR",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.51,
+    "Detail":  ""
+}

@@ -157,6 +157,40 @@ class PickupPinEntryTest {
     }
 
     @Test
+    fun buttonThenImeDoneInSameChallengeDispatchesOnce() {
+        val submissions = mutableListOf<String>()
+        setEntry(resetKey = "current-session-current-challenge", submissions = submissions)
+        composeTestRule.onNodeWithTag("pickup_pin_input").performTextInput(testPin)
+        composeTestRule.onNodeWithTag("pickup_pin_submit").performClick()
+        composeTestRule.onNodeWithTag("pickup_pin_input").performImeAction()
+        assertEquals(listOf(testPin), submissions)
+    }
+
+    @Test
+    fun clearAllowsSamePinRetryAfterResolvedRejection() {
+        val submissions = mutableListOf<String>()
+        setEntry(submissions = submissions)
+        composeTestRule.onNodeWithTag("pickup_pin_input").performTextInput(testPin)
+        composeTestRule.onNodeWithTag("pickup_pin_input").performImeAction()
+        composeTestRule.onNodeWithTag("pickup_pin_clear").performClick()
+        composeTestRule.onNodeWithTag("pickup_pin_input").performTextInput(testPin)
+        composeTestRule.onNodeWithTag("pickup_pin_submit").performClick()
+        assertEquals(listOf(testPin, testPin), submissions)
+    }
+
+    @Test
+    fun repeatedTap_emitsSingleSubmissionForSamePin() {
+        val submissions = mutableListOf<String>()
+        setEntry(submissions = submissions)
+
+        composeTestRule.onNodeWithTag("pickup_pin_input").performTextInput(testPin)
+        composeTestRule.onNodeWithTag("pickup_pin_submit").performClick()
+        composeTestRule.onNodeWithTag("pickup_pin_submit").performClick()
+
+        assertEquals(listOf(testPin), submissions)
+    }
+
+    @Test
     fun incompleteInput_submitDisabled() {
         val submissions = mutableListOf<String>()
         setEntry(submissions = submissions)

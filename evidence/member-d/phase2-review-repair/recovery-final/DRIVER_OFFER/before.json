@@ -1,0 +1,258 @@
+{
+  "complete": true,
+  "adb": "device",
+  "pid": 20630,
+  "startup": {
+    "kind": "startup",
+    "launch": 1,
+    "pid": 20630,
+    "phase": "startup",
+    "fixtureAuthority": true,
+    "plan": "DriverDefault(driverStateValidated=true, assignedTripId=null)",
+    "driverReads": 1,
+    "tripReads": 0,
+    "role": "DRIVER",
+    "sessionId": "4f325e3e-e29c-4a54-b26d-53062944e66e"
+  },
+  "home": {
+    "kind": "navigation",
+    "launch": 1,
+    "pid": 20630,
+    "phase": "navigation",
+    "fixtureAuthority": true,
+    "route": "DriverHome",
+    "tripArgument": null,
+    "acceptDispatches": 0,
+    "mutations": {
+      "start": 0,
+      "complete": 0,
+      "unable": 0,
+      "online": 0,
+      "offline": 0
+    },
+    "tracking": "Stopped",
+    "texts": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "Contract fixture ? production navigation; not authenticated backend",
+      "",
+      "Contract fixture: open offer",
+      "",
+      "",
+      "",
+      "",
+      "Driver Dashboard",
+      "",
+      "",
+      "Driver Online",
+      "",
+      "Dispatch & Driver State",
+      "Driver Authority: AVAILABLE",
+      "Dispatch Connected \u2014 Available",
+      "",
+      "Location Permission",
+      "Not Requested",
+      "Location access is required to receive ride orders.",
+      "",
+      "Grant Location Access",
+      "",
+      "",
+      "Device Location Setting",
+      "System Location Enabled",
+      "",
+      "Telemetry Upload Health",
+      "Upload Seam: Idle"
+    ],
+    "buttons": [
+      {
+        "text": "",
+        "enabled": true,
+        "bounds": "[0,127][507,252]",
+        "clickable": true
+      },
+      {
+        "text": "",
+        "enabled": true,
+        "bounds": "[105,1170][975,1296]",
+        "clickable": true
+      }
+    ],
+    "activeTrip": false
+  },
+  "driver": {
+    "kind": "driverRead",
+    "launch": 1,
+    "pid": 20630,
+    "phase": "navigation",
+    "fixtureAuthority": true,
+    "driverId": "fixture-6a582465-3eab-4a1e-a815-a271b0ef3fbc",
+    "tripId": null,
+    "reservationId": null,
+    "version": 4,
+    "sessionId": "4f325e3e-e29c-4a54-b26d-53062944e66e",
+    "epoch": 2,
+    "role": "DRIVER"
+  },
+  "action": "Contract fixture: open offer",
+  "afterAction": {
+    "kind": "navigation",
+    "launch": 1,
+    "pid": 20630,
+    "phase": "navigation",
+    "fixtureAuthority": true,
+    "route": "DriverOffer",
+    "tripArgument": null,
+    "acceptDispatches": 0,
+    "mutations": {
+      "start": 0,
+      "complete": 0,
+      "unable": 0,
+      "online": 0,
+      "offline": 0
+    },
+    "tracking": "Stopped",
+    "texts": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "Contract fixture ? production navigation; not authenticated backend",
+      "",
+      "Contract fixture: open offer",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "Current offer",
+      "Trip: 02da67f5-2005-44f7-9160-0d49eb09c6ce",
+      "Accept is unavailable until the current offer and session are confirmed.",
+      "",
+      "Refresh",
+      ""
+    ],
+    "buttons": [
+      {
+        "text": "",
+        "enabled": true,
+        "bounds": "[0,127][507,252]",
+        "clickable": true
+      },
+      {
+        "text": "",
+        "enabled": true,
+        "bounds": "[254,1244][826,1370]",
+        "clickable": true
+      }
+    ]
+  },
+  "trip": null,
+  "offerReads": 1,
+  "acceptDispatches": 0,
+  "mutations": {
+    "start": 0,
+    "complete": 0,
+    "unable": 0,
+    "online": 0,
+    "offline": 0
+  },
+  "fgs": "ABSENT_VERIFIED",
+  "events": [
+    {
+      "kind": "acceptDispatch",
+      "launch": 1,
+      "pid": 20630,
+      "phase": "startup",
+      "fixtureAuthority": true,
+      "count": 0
+    },
+    {
+      "kind": "driverRead",
+      "launch": 1,
+      "pid": 20630,
+      "phase": "startup",
+      "fixtureAuthority": true,
+      "driverId": "fixture-6a582465-3eab-4a1e-a815-a271b0ef3fbc",
+      "tripId": null,
+      "reservationId": null,
+      "version": 4,
+      "sessionId": "4f325e3e-e29c-4a54-b26d-53062944e66e",
+      "epoch": 2,
+      "role": "DRIVER"
+    },
+    {
+      "kind": "startup",
+      "launch": 1,
+      "pid": 20630,
+      "phase": "startup",
+      "fixtureAuthority": true,
+      "plan": "DriverDefault(driverStateValidated=true, assignedTripId=null)",
+      "driverReads": 1,
+      "tripReads": 0,
+      "role": "DRIVER",
+      "sessionId": "4f325e3e-e29c-4a54-b26d-53062944e66e"
+    },
+    {
+      "kind": "navigation",
+      "launch": 1,
+      "pid": 20630,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "route": "DriverHome",
+      "tripArgument": null,
+      "acceptDispatches": 0,
+      "mutations": {
+        "start": 0,
+        "complete": 0,
+        "unable": 0,
+        "online": 0,
+        "offline": 0
+      },
+      "tracking": "Stopped"
+    },
+    {
+      "kind": "driverRead",
+      "launch": 1,
+      "pid": 20630,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "driverId": "fixture-6a582465-3eab-4a1e-a815-a271b0ef3fbc",
+      "tripId": null,
+      "reservationId": null,
+      "version": 4,
+      "sessionId": "4f325e3e-e29c-4a54-b26d-53062944e66e",
+      "epoch": 2,
+      "role": "DRIVER"
+    },
+    {
+      "kind": "navigation",
+      "launch": 1,
+      "pid": 20630,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "route": "DriverOffer",
+      "tripArgument": null,
+      "acceptDispatches": 0,
+      "mutations": {
+        "start": 0,
+        "complete": 0,
+        "unable": 0,
+        "online": 0,
+        "offline": 0
+      },
+      "tracking": "Stopped"
+    },
+    {
+      "kind": "offerRead",
+      "launch": 1,
+      "pid": 20630,
+      "phase": "navigation",
+      "fixtureAuthority": true,
+      "count": 1
+    }
+  ]
+}

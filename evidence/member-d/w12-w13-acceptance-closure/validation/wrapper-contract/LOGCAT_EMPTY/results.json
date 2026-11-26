@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "LOGCAT_EMPTY",
+    "Expected":  "poll deadline; no false launch",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  2.87,
+    "Detail":  ""
+}

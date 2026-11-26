@@ -189,7 +189,9 @@ fun RideHailingNavHost(
             driverOfferViewModelFactory = { _ ->
                 viewModel(
                     factory = dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModel.provideFactory(
-                        driverOfferRepository = container.driverOfferRepository
+                        driverOfferRepository = container.driverOfferRepository,
+                        acceptCommands = container.driverAcceptCommands,
+                        acceptContextRepository = container.driverAcceptContextRepository
                     )
                 )
             },

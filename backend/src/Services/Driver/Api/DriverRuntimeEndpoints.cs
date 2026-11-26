@@ -12,6 +12,10 @@ public static class DriverRuntimeEndpoints
 {
     public sealed record AcceptanceBody(Guid OperationId, Guid ReservationId, int MatchingRound, int ExpectedVersion, string CorrelationId);
 
+    public sealed record OperationsQueryBody(IReadOnlyList<Guid> OperationIds);
+
+    public sealed record DriverOperationsQueryReply(IReadOnlyList<DriverOperationQueryItem> Results);
+
     public sealed record DriverReservationEvidenceReply(string Kind, string? DriverId, Guid TripId,
         Guid ReservationId, int? Version = null, DateTime? ReleasedAt = null, DateTime? CompletedAt = null,
         string? Status = null, Guid? CurrentReservationId = null, Guid? CurrentTripId = null,
@@ -23,6 +27,7 @@ public static class DriverRuntimeEndpoints
     public static void MapDriverRuntimeEndpoints(this WebApplication app)
     {
         app.MapPost("/driver/trips/{tripId:guid}/accept", AcceptAsync).RequireAuthorization("Driver");
+        app.MapPost("/driver/runtime-operations/query", QueryOperationsAsync).RequireAuthorization("Driver");
         app.MapGet("/internal/driver/{driverId}/assignment", AssignmentAsync).RequireAuthorization("TripService");
         app.MapGet("/internal/driver/reservations/{reservationId:guid}", ReservationEvidenceAsync)
             .RequireAuthorization("ReservationEvidenceReader");
@@ -88,6 +93,32 @@ public static class DriverRuntimeEndpoints
         activity?.SetTag("acceptResult", outcome.Outcome);
         activity?.SetTag("resultingVersion", outcome.Version);
         return Result(outcome.Outcome, outcome.Version);
+    }
+
+    private static async Task<IResult> QueryOperationsAsync(OperationsQueryBody? body, HttpContext http,
+        IServiceProvider services, CancellationToken ct)
+    {
+        var driverId = RideHailing.Security.RuntimeAuthentication.Subject(http.User);
+        if (string.IsNullOrWhiteSpace(driverId)) return Result("Unauthorized");
+        if (body?.OperationIds is null)
+            return Results.BadRequest(new { outcome = "ValidationFailure", reason = "operationIds is required" });
+        var query = services.GetService<QueryDriverOperationsService>();
+        if (query is null)
+            return Results.Json(new { outcome = "DependencyUnavailable" },
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        var outcome = await query.QueryAsync(new(body.OperationIds, driverId), ct);
+        return outcome switch
+        {
+            QueryDriverOperationsOutcome.Queried queried =>
+                Results.Ok(new DriverOperationsQueryReply(queried.Results)),
+            QueryDriverOperationsOutcome.ValidationFailure invalid =>
+                Results.BadRequest(new { outcome = "ValidationFailure", reason = invalid.Reason }),
+            QueryDriverOperationsOutcome.DependencyUnavailable unavailable =>
+                Results.Json(new { outcome = "DependencyUnavailable", reason = unavailable.Reason },
+                    statusCode: StatusCodes.Status503ServiceUnavailable),
+            _ => Results.Json(new { outcome = "DependencyUnavailable" },
+                statusCode: StatusCodes.Status503ServiceUnavailable)
+        };
     }
 
     private static async Task<IResult> AssignmentAsync(string driverId, IServiceProvider services, CancellationToken ct)

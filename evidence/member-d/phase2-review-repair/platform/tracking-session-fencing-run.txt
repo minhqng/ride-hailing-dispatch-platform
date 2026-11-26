@@ -1,0 +1,34 @@
+
+dev.ridehailing.mobile.TrackingSessionFencingTest:..
+Error in trueTabletSmallestWidthKeepsCriticalActionReachable(dev.ridehailing.mobile.TrackingSessionFencingTest):
+java.lang.AssertionError: uiautomator dump failed: 
+	at dev.ridehailing.mobile.TrackingSessionFencingTest.dumpUi(TrackingSessionFencingTest.kt:151)
+	at dev.ridehailing.mobile.TrackingSessionFencingTest.window(TrackingSessionFencingTest.kt:117)
+	at dev.ridehailing.mobile.TrackingSessionFencingTest.trueTabletSmallestWidthKeepsCriticalActionReachable(TrackingSessionFencingTest.kt:79)
+
+Error in explicitDisplayRotationKeepsTrackingAndCurrentResource(dev.ridehailing.mobile.TrackingSessionFencingTest):
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 20000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:901)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:500)
+	at dev.ridehailing.mobile.TrackingSessionFencingTest.window(TrackingSessionFencingTest.kt:104)
+	at dev.ridehailing.mobile.TrackingSessionFencingTest.explicitDisplayRotationKeepsTrackingAndCurrentResource(TrackingSessionFencingTest.kt:78)
+
+
+Time: 46.213
+There were 2 failures:
+1) trueTabletSmallestWidthKeepsCriticalActionReachable(dev.ridehailing.mobile.TrackingSessionFencingTest)
+java.lang.AssertionError: uiautomator dump failed: 
+	at dev.ridehailing.mobile.TrackingSessionFencingTest.dumpUi(TrackingSessionFencingTest.kt:151)
+	at dev.ridehailing.mobile.TrackingSessionFencingTest.window(TrackingSessionFencingTest.kt:117)
+	at dev.ridehailing.mobile.TrackingSessionFencingTest.trueTabletSmallestWidthKeepsCriticalActionReachable(TrackingSessionFencingTest.kt:79)
+2) explicitDisplayRotationKeepsTrackingAndCurrentResource(dev.ridehailing.mobile.TrackingSessionFencingTest)
+androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 20000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:901)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:500)
+	at dev.ridehailing.mobile.TrackingSessionFencingTest.window(TrackingSessionFencingTest.kt:104)
+	at dev.ridehailing.mobile.TrackingSessionFencingTest.explicitDisplayRotationKeepsTrackingAndCurrentResource(TrackingSessionFencingTest.kt:78)
+
+FAILURES!!!
+Tests run: 4,  Failures: 2
+
+

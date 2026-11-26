@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "FGS_FOREGROUND_FACTS_WRONG_TYPE",
+    "Expected":  "non-location FGS type never confirms legality",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  0.07,
+    "Detail":  ""
+}

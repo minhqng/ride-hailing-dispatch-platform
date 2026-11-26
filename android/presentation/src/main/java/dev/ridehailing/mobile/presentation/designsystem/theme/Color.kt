@@ -37,6 +37,8 @@ val LightColorScheme = lightColorScheme(
     onSurface = LightOnSurface,
     surfaceVariant = Color(0xFFE1E2EC),
     onSurfaceVariant = LightOnSurfaceVariant,
+    // Outlined fields use this token for supporting text on the app background.
+    outline = Color(0xFF5F6368),
     error = StatusError,
     onError = Color.White
 )

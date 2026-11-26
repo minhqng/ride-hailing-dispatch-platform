@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites tests="1" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-11-21T14:50:45">
+  <testsuite name="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" tests="1" failures="1" errors="0" skipped="0" time="33.194" timestamp="2026-11-21T14:50:45">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="riderGestureBackPopsActiveTripWithoutCancellation" classname="dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest" time="33.194">
+      <failure>androidx.compose.ui.test.ComposeTimeoutException: Condition still not satisfied after 20000 ms
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:901)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:500)
+	at dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest.visible(PlatformNavigationBehaviorTest.kt:306)
+	at dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest.riderGestureBackPopsActiveTripWithoutCancellation$lambda$0(PlatformNavigationBehaviorTest.kt:42)
+	at dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest$$ExternalSyntheticLambda1.invoke(D8$$SyntheticClass:0)
+	at dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest.withHost(PlatformNavigationBehaviorTest.kt:327)
+	at dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest.withHost$default(PlatformNavigationBehaviorTest.kt:311)
+	at dev.ridehailing.mobile.presentation.platform.PlatformNavigationBehaviorTest.riderGestureBackPopsActiveTripWithoutCancellation(PlatformNavigationBehaviorTest.kt:39)
+</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

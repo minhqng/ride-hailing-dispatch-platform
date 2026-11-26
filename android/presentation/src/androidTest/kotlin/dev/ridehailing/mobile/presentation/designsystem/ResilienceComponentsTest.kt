@@ -3,6 +3,14 @@ package dev.ridehailing.mobile.presentation.designsystem
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.LiveRegionMode
+import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
+import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatusIndicator
 import dev.ridehailing.mobile.presentation.designsystem.components.ConflictStateView
 import dev.ridehailing.mobile.presentation.designsystem.components.OfflineBanner
@@ -18,6 +26,25 @@ class ResilienceComponentsTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    @Test
+    fun loadingButtonRetainsActionNameAndDisabledProgressState() {
+        composeTestRule.setContent {
+            RideHailingTheme { PrimaryButton("Request ride", {}, isLoading = true) }
+        }
+        composeTestRule.onNodeWithContentDescription("Request ride")
+            .assertIsNotEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "In progress"))
+    }
+
+    @Test
+    fun loadingMessageIsOnePoliteStatusAnnouncement() {
+        composeTestRule.setContent {
+            RideHailingTheme { LoadingState(message = "Rechecking trip") }
+        }
+        composeTestRule.onNodeWithText("Rechecking trip")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+    }
 
     @Test
     fun offlineBanner_displaysOfflineMessage() {

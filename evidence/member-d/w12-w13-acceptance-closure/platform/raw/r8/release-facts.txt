@@ -1,0 +1,15 @@
+R8 release facts
+588e1f2b70451d79c83d0be3110ec16545f2e6f00e071f3878f8255f60225615 *android/app/build/outputs/apk/release/app-release-test.apk
+a3cfe06554df040027428dfe5189d91b8bd268b820bcac0c4e70ae4e5d086cd1 *android/app/build/outputs/apk/release/app-release-unsigned.apk
+9cd8ce0225da5966f929586bcf3c1ff39aad30df37015b1a355ae1f1998c4d12 *android/app/build/outputs/apk/debug/app-debug.apk
+android/app/build/outputs/apk/release/app-release-test.apk 41745586
+android/app/build/outputs/apk/release/app-release-unsigned.apk 41714821
+android/app/build/outputs/apk/debug/app-debug.apk 55936220
+android/app/build/outputs/mapping/release/mapping.txt 50540765
+android/app/build/outputs/mapping/release/configuration.txt 65971
+android/app/build/outputs/mapping/release/usage.txt 4737610
+signer
+Signer #1 certificate DN: CN=Member D Phase2 Test, OU=Test Only, O=Local, C=VN
+Signer #1 certificate SHA-256 digest: 77181665486e59a8546d36ba94596fa241f812fe57a29da1d49fb31f3158d8ed
+Signer #1 certificate SHA-1 digest: 5dc644d38327c8f628dcda17d5b53bdae879a67d
+Signer #1 certificate MD5 digest: 7eb3a5036b2dfb0e6bb1e9c418cb34fa

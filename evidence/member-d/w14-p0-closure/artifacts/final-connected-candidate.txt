@@ -1,0 +1,223 @@
+
+
+<WORKTREE>\android>if "Windows_NT" == "Windows_NT" setlocal
+
+
+
+<WORKTREE>\android>set DIRNAME=<WORKTREE>\android\
+
+
+
+<WORKTREE>\android>if "<WORKTREE>\android\" == "" set DIRNAME=.
+
+
+
+<WORKTREE>\android>set APP_BASE_NAME=gradlew
+
+
+
+<WORKTREE>\android>set APP_HOME=<WORKTREE>\android\
+
+
+
+<WORKTREE>\android>set DEFAULT_JVM_OPTS=
+
+
+
+<WORKTREE>\android>if defined JAVA_HOME goto findJavaFromJavaHome
+
+
+
+<WORKTREE>\android>set JAVA_HOME=<JDK_HOME>
+
+
+
+<WORKTREE>\android>set JAVA_EXE=<JDK_HOME>/bin/java.exe
+
+
+
+<WORKTREE>\android>if exist "<JDK_HOME>/bin/java.exe" goto init
+
+
+
+<WORKTREE>\android>if not "Windows_NT" == "Windows_NT" goto win9xME_args
+
+
+
+<WORKTREE>\android>set CMD_LINE_ARGS=
+
+
+
+<WORKTREE>\android>set _SKIP=2
+
+
+
+<WORKTREE>\android>if "x:presentation:connectedDebugAndroidTest" == "x" goto execute
+
+
+
+<WORKTREE>\android>set CMD_LINE_ARGS=:presentation:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --no-daemon --max-workers=2 --console=plain
+
+
+
+<WORKTREE>\android>set CLASSPATH=<WORKTREE>\android\\gradle\wrapper\gradle-wrapper.jar
+
+
+
+<WORKTREE>\android>"<JDK_HOME>/bin/java.exe"    "-Dorg.gradle.appname=gradlew" -classpath "<WORKTREE>\android\\gradle\wrapper\gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain :presentation:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --no-daemon --max-workers=2 --console=plain
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+
+Daemon will be stopped at the end of the build
+
+Calculating task graph as configuration cache cannot be reused because Gradle property 'android.injected.androidTest.leaveApksInstalledAfterRun' has changed.
+
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+> Task :domain:processResources NO-SOURCE
+
+> Task :presentation:preBuild UP-TO-DATE
+
+> Task :presentation:preDebugBuild UP-TO-DATE
+
+> Task :presentation:generateDebugResources UP-TO-DATE
+
+> Task :domain:compileKotlin UP-TO-DATE
+
+> Task :presentation:packageDebugResources UP-TO-DATE
+
+> Task :domain:compileJava NO-SOURCE
+
+> Task :presentation:processDebugNavigationResources UP-TO-DATE
+
+> Task :domain:classes UP-TO-DATE
+
+> Task :presentation:parseDebugLocalResources UP-TO-DATE
+
+> Task :domain:jar UP-TO-DATE
+
+> Task :presentation:generateDebugRFile UP-TO-DATE
+
+> Task :presentation:javaPreCompileDebug UP-TO-DATE
+
+> Task :presentation:preDebugAndroidTestBuild UP-TO-DATE
+
+> Task :presentation:generateDebugAndroidTestResources UP-TO-DATE
+
+> Task :presentation:packageDebugAndroidTestResources UP-TO-DATE
+
+> Task :presentation:processDebugAndroidTestNavigationResources UP-TO-DATE
+
+> Task :presentation:parseDebugAndroidTestLocalResources UP-TO-DATE
+
+> Task :presentation:generateDebugAndroidTestRFile UP-TO-DATE
+
+> Task :presentation:javaPreCompileDebugAndroidTest UP-TO-DATE
+
+> Task :presentation:generateDebugAndroidTestAssets UP-TO-DATE
+
+> Task :presentation:generateDebugAssets UP-TO-DATE
+
+> Task :presentation:mergeDebugAssets UP-TO-DATE
+
+> Task :presentation:compileDebugKotlin UP-TO-DATE
+
+> Task :presentation:compileDebugJavaWithJavac NO-SOURCE
+
+> Task :presentation:bundleLibCompileToJarDebug UP-TO-DATE
+
+> Task :presentation:compileDebugAndroidTestKotlin UP-TO-DATE
+
+> Task :presentation:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+
+> Task :presentation:generateDebugAndroidTestGlobalSynthetics UP-TO-DATE
+
+> Task :presentation:processDebugAndroidTestJavaRes UP-TO-DATE
+
+> Task :presentation:processDebugJavaRes UP-TO-DATE
+
+> Task :presentation:mergeDebugAndroidTestAssets UP-TO-DATE
+
+> Task :presentation:mergeDebugAndroidTestJavaResource UP-TO-DATE
+
+> Task :presentation:compressDebugAndroidTestAssets UP-TO-DATE
+
+> Task :presentation:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+
+> Task :presentation:bundleLibRuntimeToDirDebug UP-TO-DATE
+
+> Task :presentation:writeDebugAarMetadata UP-TO-DATE
+
+> Task :presentation:checkDebugAndroidTestAarMetadata UP-TO-DATE
+
+> Task :presentation:mapDebugAndroidTestSourceSetPaths UP-TO-DATE
+
+> Task :presentation:compileDebugAndroidTestNavigationResources UP-TO-DATE
+
+> Task :presentation:mapDebugSourceSetPaths UP-TO-DATE
+
+> Task :presentation:compileDebugLibraryResources UP-TO-DATE
+
+> Task :presentation:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+
+> Task :presentation:mergeDebugAndroidTestResources UP-TO-DATE
+
+> Task :presentation:mergeLibDexDebugAndroidTest UP-TO-DATE
+
+> Task :presentation:extractDeepLinksDebug UP-TO-DATE
+
+> Task :presentation:processDebugManifest UP-TO-DATE
+
+> Task :presentation:mergeExtDexDebugAndroidTest UP-TO-DATE
+
+> Task :presentation:mergeDebugJniLibFolders UP-TO-DATE
+
+> Task :presentation:mergeDebugNativeLibs NO-SOURCE
+
+> Task :presentation:copyDebugJniLibsProjectOnly UP-TO-DATE
+
+> Task :presentation:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
+
+> Task :presentation:mergeDebugAndroidTestManifest UP-TO-DATE
+
+> Task :presentation:processDebugAndroidTestManifest UP-TO-DATE
+
+> Task :presentation:mergeDebugAndroidTestNativeLibs UP-TO-DATE
+
+> Task :presentation:stripDebugAndroidTestDebugSymbols UP-TO-DATE
+
+> Task :presentation:validateSigningDebugAndroidTest UP-TO-DATE
+
+> Task :presentation:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+
+> Task :presentation:processDebugAndroidTestResources UP-TO-DATE
+
+> Task :presentation:dexBuilderDebugAndroidTest UP-TO-DATE
+
+> Task :presentation:mergeProjectDexDebugAndroidTest UP-TO-DATE
+
+> Task :presentation:packageDebugAndroidTest UP-TO-DATE
+
+> Task :presentation:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+
+
+
+> Task :presentation:connectedDebugAndroidTest
+
+Running tests on devices: W14_API36(AVD) - 16
+
+
+
+BUILD SUCCESSFUL in 5m 48s
+
+53 actionable tasks: 1 executed, 52 up-to-date
+
+Configuration cache entry stored.
+
+
+
+<WORKTREE>\android>if "0" == "0" goto mainEnd
+
+
+
+<WORKTREE>\android>if "Windows_NT" == "Windows_NT" endlocal

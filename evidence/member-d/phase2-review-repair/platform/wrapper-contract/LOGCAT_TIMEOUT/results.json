@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "LOGCAT_TIMEOUT",
+    "Expected":  "COMMAND_TIMEOUT",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  1.4,
+    "Detail":  ""
+}

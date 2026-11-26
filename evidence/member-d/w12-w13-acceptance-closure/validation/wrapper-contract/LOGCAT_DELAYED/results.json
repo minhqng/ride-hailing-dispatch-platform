@@ -1,0 +1,9 @@
+﻿{
+    "Name":  "LOGCAT_DELAYED",
+    "Expected":  "only third valid read satisfies launch=1",
+    "Result":  "PASS",
+    "TestExit":  0,
+    "ObservedCommandExit":  null,
+    "Seconds":  2.36,
+    "Detail":  ""
+}

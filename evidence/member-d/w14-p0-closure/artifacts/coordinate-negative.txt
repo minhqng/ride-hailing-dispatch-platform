@@ -1,0 +1,201 @@
+
+
+<WORKTREE>\android>if "Windows_NT" == "Windows_NT" setlocal
+
+
+
+<WORKTREE>\android>set DIRNAME=<WORKTREE>\android\
+
+
+
+<WORKTREE>\android>if "<WORKTREE>\android\" == "" set DIRNAME=.
+
+
+
+<WORKTREE>\android>set APP_BASE_NAME=gradlew
+
+
+
+<WORKTREE>\android>set APP_HOME=<WORKTREE>\android\
+
+
+
+<WORKTREE>\android>set DEFAULT_JVM_OPTS=
+
+
+
+<WORKTREE>\android>if defined JAVA_HOME goto findJavaFromJavaHome
+
+
+
+<WORKTREE>\android>set JAVA_HOME=<JDK_HOME>
+
+
+
+<WORKTREE>\android>set JAVA_EXE=<JDK_HOME>/bin/java.exe
+
+
+
+<WORKTREE>\android>if exist "<JDK_HOME>/bin/java.exe" goto init
+
+
+
+<WORKTREE>\android>if not "Windows_NT" == "Windows_NT" goto win9xME_args
+
+
+
+<WORKTREE>\android>set CMD_LINE_ARGS=
+
+
+
+<WORKTREE>\android>set _SKIP=2
+
+
+
+<WORKTREE>\android>if "x:presentation:testDebugUnitTest" == "x" goto execute
+
+
+
+<WORKTREE>\android>set CMD_LINE_ARGS=:presentation:testDebugUnitTest --tests *BookingCoordinateSummaryTest --no-daemon --console=plain
+
+
+
+<WORKTREE>\android>set CLASSPATH=<WORKTREE>\android\\gradle\wrapper\gradle-wrapper.jar
+
+
+
+<WORKTREE>\android>"<JDK_HOME>/bin/java.exe"    "-Dorg.gradle.appname=gradlew" -classpath "<WORKTREE>\android\\gradle\wrapper\gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain :presentation:testDebugUnitTest --tests *BookingCoordinateSummaryTest --no-daemon --console=plain
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+
+Daemon will be stopped at the end of the build
+
+Calculating task graph as no cached configuration is available for tasks: :presentation:testDebugUnitTest --tests *BookingCoordinateSummaryTest
+
+> Task :domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+
+> Task :presentation:preBuild UP-TO-DATE
+
+> Task :presentation:preDebugBuild UP-TO-DATE
+
+> Task :presentation:preDebugUnitTestBuild UP-TO-DATE
+
+> Task :domain:processResources NO-SOURCE
+
+> Task :presentation:generateDebugResources UP-TO-DATE
+
+> Task :presentation:javaPreCompileDebug UP-TO-DATE
+
+> Task :presentation:processDebugNavigationResources UP-TO-DATE
+
+> Task :presentation:javaPreCompileDebugUnitTest UP-TO-DATE
+
+> Task :presentation:packageDebugResources UP-TO-DATE
+
+> Task :domain:compileKotlin UP-TO-DATE
+
+> Task :presentation:parseDebugLocalResources UP-TO-DATE
+
+> Task :domain:compileJava NO-SOURCE
+
+> Task :domain:classes UP-TO-DATE
+
+> Task :presentation:generateDebugRFile UP-TO-DATE
+
+> Task :domain:jar UP-TO-DATE
+
+> Task :presentation:generateDebugUnitTestStubRFile UP-TO-DATE
+
+> Task :presentation:compileDebugKotlin
+
+> Task :presentation:compileDebugJavaWithJavac NO-SOURCE
+
+> Task :presentation:processDebugJavaRes UP-TO-DATE
+
+> Task :presentation:bundleLibCompileToJarDebug
+
+> Task :presentation:bundleLibRuntimeToJarDebug
+
+> Task :presentation:compileDebugUnitTestKotlin
+
+> Task :presentation:compileDebugUnitTestJavaWithJavac NO-SOURCE
+
+> Task :presentation:processDebugUnitTestJavaRes UP-TO-DATE
+
+
+
+> Task :presentation:testDebugUnitTest
+
+
+
+BookingCoordinateSummaryTest > manualSummaryRejectsWorldCopyLongitudeInsteadOfDisplayingAnotherPlace FAILED
+
+    java.lang.AssertionError at BookingCoordinateSummaryTest.kt:12
+
+.\gradlew.bat :
+
+At line:13 char:101
+
++ ... on android; .\gradlew.bat :presentation:testDebugUnitTest --tests '*B ...
+
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+
+    + FullyQualifiedErrorId : NativeCommandError
+
+
+
+2 tests completed, 1 failed
+
+
+
+> Task :presentation:testDebugUnitTest FAILED
+
+
+
+FAILURE: Build failed with an exception.
+
+
+
+* What went wrong:
+
+Execution failed for task ':presentation:testDebugUnitTest'.
+
+> There were failing tests. See the report at:
+
+file:///<WORKTREE>/android/presentation/build/reports/tests/testDebugUnitTest/index.html
+
+
+
+* Try:
+
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+
+
+BUILD FAILED in 34s
+
+17 actionable tasks: 5 executed, 12 up-to-date
+
+Configuration cache entry stored.
+
+
+
+<WORKTREE>\android>if "1" == "0" goto mainEnd
+
+
+
+<WORKTREE>\android>rem Set variable GRADLE_EXIT_CONSOLE if you need the _script_ return code instead of
+
+
+
+<WORKTREE>\android>rem the _cmd.exe /c_ return code!
+
+
+
+<WORKTREE>\android>if not "" == "" exit 1
+
+
+
+<WORKTREE>\android>exit /b 1

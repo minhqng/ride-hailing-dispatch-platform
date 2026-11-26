@@ -116,5 +116,25 @@ class TripStartGuardTest {
         )
         assertFalse(result)
     }
+
+    @Test
+    fun canStart_returnsFalseForExpiredRevokedOrRefreshingChallenge() {
+        val states = listOf(
+            PickupVerificationState.Expired,
+            PickupVerificationState.Revoked,
+            PickupVerificationState.Refreshing
+        )
+        for (state in states) {
+            assertFalse(
+                "Start must fail closed for $state",
+                TripStartGuard.canStart(
+                    trip = validSnapshot,
+                    driverId = "driver-test",
+                    reservationId = "res-test",
+                    pickupVerificationState = state
+                )
+            )
+        }
+    }
 }
 

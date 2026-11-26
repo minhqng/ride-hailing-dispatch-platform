@@ -1,0 +1,11 @@
+--------- beginning of main
+11-25 21:22:57.438 12306 12321 I SessionFgsProof: replacement=false beforeForeground=true notification=true afterForeground=false oldSampleAuthorized=false collectors=1 businessMutations=0
+11-25 21:23:00.559 12306 12321 I SessionFgsProof: replacement=true beforeForeground=true notification=true afterForeground=false oldSampleAuthorized=false collectors=1 businessMutations=0
+11-25 21:23:48.025 12715 12730 I SessionFgsProof: replacement=false beforeForeground=true notification=true afterForeground=false oldSampleAuthorized=false collectors=1 businessMutations=0
+11-25 21:23:51.151 12715 12730 I SessionFgsProof: replacement=true beforeForeground=true notification=true afterForeground=false oldSampleAuthorized=false collectors=1 businessMutations=0
+11-25 21:24:46.176 13213 13229 I SessionFgsProof: replacement=false beforeForeground=true notification=true afterForeground=false oldSampleAuthorized=false collectors=1 businessMutations=0
+11-25 21:24:49.203 13213 13229 I SessionFgsProof: replacement=true beforeForeground=true notification=true afterForeground=false oldSampleAuthorized=false collectors=1 businessMutations=0
+11-25 21:28:25.189 14260 14275 I SessionFgsProof: replacement=false beforeForeground=true notification=true afterForeground=false oldSampleAuthorized=false collectors=1 businessMutations=0
+11-25 21:28:27.976 14260 14275 I SessionFgsProof: replacement=true beforeForeground=true notification=true afterForeground=false oldSampleAuthorized=false collectors=1 businessMutations=0
+11-25 21:28:32.652 14260 14275 I RotationTabletProof: tablet=true before=[1, 1067, 1707, 1067] after=[1, 1067, 1707, 1067] activityCreations=1 collectors=1 businessMutations=0
+11-25 21:28:36.597 14260 14275 I RotationTabletProof: tablet=false before=[1, 411, 731, 411] after=[2, 731, 411, 411] activityCreations=1 collectors=1 businessMutations=0
