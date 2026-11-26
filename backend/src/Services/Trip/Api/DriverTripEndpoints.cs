@@ -209,7 +209,7 @@ public static class DriverTripEndpoints
             row?.State == expectedState && row.AssignedDriverId == c.DriverId && row.ReservationId == c.ReservationId && row.MatchingRound == c.MatchingRound));
     }
 
-    private static async Task<TripSnapshotDto> SnapshotAsync(TripDbContext db, TripRecord row, CancellationToken ct)
+    internal static async Task<TripSnapshotDto> SnapshotAsync(TripDbContext db, TripRecord row, CancellationToken ct)
     {
         var saga = await db.Sagas.AsNoTracking().SingleOrDefaultAsync(x => x.TripId == row.TripId, ct);
         var payment = saga is null ? "UNAVAILABLE" : saga.Status == "REQUIRES_REVIEW" ? "REQUIRES_REVIEW" :
