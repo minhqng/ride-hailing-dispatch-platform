@@ -54,15 +54,17 @@ journey. For tomorrow, demo them as two tracks and say so explicitly.
    - No rating, receipt, trip-history list, driver earnings or promotions API.
    - Payment is a message worker/simulator; no rider receipt HTTP endpoint.
    - No public nearby-driver API; discovery is internal to matching.
-3. **Live two-device journey is not proven.** Only one emulator is available
-   on this host and the integration stack is currently stopped. A real
-   rider+driver demo needs two devices/emulators, the integration compose
-   profile, and a local `.env`.
+3. **Live two-device journey is not proven.** The integration stack is
+   currently stopped, and the FCM notification smoke test on two devices did
+   not exercise the ride flow. A real rider+driver demo needs the integration
+   compose profile and a local `.env` on two devices/emulators.
 4. **`.env` is not committed.** The integration profile requires DB passwords
    plus `INTEGRATION_AUTH_SIGNING_KEY`; provision it locally before the demo.
-5. **No realtime channel.** No WebSocket/SSE. FCM is a separate branch without
-   a live Firebase project. Assignment changes rely on polling/recovery, which
-   is risky for a live two-phone demo.
+5. **No realtime channel.** No WebSocket/SSE. The Android FCM client is wired
+   and smoke-tested on both test devices, but it is debug/demo scope: no
+   backend-origin delivery and no validated token registration yet. Assignment
+   changes still rely on polling/recovery, which is risky for a live two-phone
+   demo.
 6. **Valhalla is direct-only.** Demo calls `10.0.2.2:8002`; no gateway proxy,
    auth, rate limit, cache or TLS. If WSL/dockerd stops, routing falls back to
    the bundled polyline.
@@ -75,8 +77,9 @@ journey. For tomorrow, demo them as two tracks and say so explicitly.
 - New demo lacks backend semantics: DRIVER_RESERVED vs DRIVER_ACCEPTED,
   READY_TO_START, payment authorization, PIN verification, Ride Rescue.
 - Driver "arrived" is a UI-only phase; the canonical start requires a PIN.
-- Identity production slice and FCM branch are not merged; dev login uses a
-  local demo identity.
+- Identity production slice is not merged; dev login uses a local demo
+  identity. The FCM client is merged, but token registration on login/logout
+  and backend-origin delivery are not validated.
 - New UI has no connected tests, TalkBack walkthrough or W15 performance proof.
 - CI billing blocks macOS/standard runners; only local receipts are available.
 
@@ -177,5 +180,23 @@ Since the original audit:
 
 Still open: service tier/payment method/promo fields in CreateRide, fare quote,
 rating/receipt/history-list/earnings APIs, canonical Arrived, nearby API,
-realtime channel, routing gateway, production identity/FCM, 2-device rehearsal,
-iOS build/signing. The backend UI mode has not been exercised on-device.
+realtime channel, routing gateway, production identity, FCM backend/registration,
+2-device rehearsal, iOS build/signing. The backend UI mode has not been exercised
+on-device.
+
+## Implementation update (2026-11-27: login + FCM)
+
+- **Login redesign delivered** (`6cfc365`): full-screen `toi_login_bg` photo
+  backdrop with navy gradient, large TỚI wordmark, white banking/super-app form
+  card and CTA. The old route illustration card was removed in the follow-up
+  cleanup; status-bar icon handling and the IME-safe scroll layout remain.
+  `:app:assembleDebug` passes. Login behavior is unchanged (local demo
+  identity); this is UI delivery, not identity/backend parity.
+- **Android FCM client delivered** (`721e138`): Firebase project
+  `ride-hailing-5451b`, untracked `google-services.json`, messaging service,
+  `toi_updates` channel and debug topic. FCM v1 send returned 200; notification
+  records posted on Xiaomi 2211133C and Samsung SM-X110.
+- **Still open for FCM:** backend `FCM_PROJECT_ID`/secret mount, backend-origin
+  send, token registration/unregistration validation, deep-link routing and a
+  production Firebase project. The two-device notification smoke test is not a
+  two-device ride E2E.
