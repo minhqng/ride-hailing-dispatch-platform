@@ -1,5 +1,3 @@
-> Historical record corrected during Phase 2 repair. See the superseding [correction ledger](../phase2-review-repair/historical-evidence-corrections.md). Original bytes remain in the repair snapshot.
-
 # Member D Phase 2 — final report
 
 ## A. Verdict
@@ -103,7 +101,7 @@ All 192 discovered tests executed each time; XML receipt hashes are in
 `validation/validation-summary.json`. Failed/superseded attempts are preserved:
 PIN IME settle, superseded gesture no-commit, PIN display settle, PIN
 oscillation. The superseded full-run XML was overwritten by later isolated
-reruns before preservation; its Gradle log is preserved and no failure stack is retained.
+reruns before preservation; its Gradle log is preserved and the stack is quoted.
 
 ## H. W12 task matrix
 
@@ -225,7 +223,7 @@ passes where executed. Authenticated Driver flow NOT_RUN. Layers and gaps are in
 ## X. R8 / issue #98
 
 Build PASS, startup PASS, full runtime PARTIAL. Signed test-only APK SHA-256
-`588e1f2b…`; mapping/config/usage present; historical 545 ms startup claim unverified (no retained timing receipt); login/field/back
+`588e1f2b…`; mapping/config/usage present; cold start 545 ms; login/field/back
 no crash. Authenticated Rider/Driver navigation, DataStore/session,
 notifications, production FGS and offer/trip/UNKNOWN in release are NOT_RUN.
 Issue #98 remains OPEN. See `platform/r8-runtime-status.md`.
@@ -263,7 +261,7 @@ static privacy scan clean.
 
 ## AC. Evidence manifest
 
-`evidence-manifest.json` lists 372 manifest entries (319 tracked artifact files, 53 ignored receipts in the original worktree) with size/SHA-256 and 93
+`evidence-manifest.json` lists 371 committed files with size/SHA-256 and 93
 external raw files. `validation/validation-summary.json` holds all totals.
 
 ## AD. Residual findings

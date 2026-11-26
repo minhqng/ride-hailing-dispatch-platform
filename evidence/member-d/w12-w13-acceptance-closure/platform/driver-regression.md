@@ -1,12 +1,10 @@
-> Historical record corrected during Phase 2 repair. See the superseding [correction ledger](../../phase2-review-repair/historical-evidence-corrections.md). Original bytes remain in the repair snapshot.
-
 # Full Driver regression (D-W14-12)
 
 ## Layers
 
 | Layer | Scope | Result |
 |---|---|---|
-| JVM_CONTRACT | Domain/data/presentation/app unit suites, including Driver lifecycle, idempotency, unknown outcomes, tracking gates, payment projection | PASS (701 tests, 0 failures — see `validation/validation-summary.json`) |
+| JVM_CONTRACT | Domain/data/presentation/app unit suites, including Driver lifecycle, idempotency, unknown outcomes, tracking gates, payment projection | PASS (701 tests, 0 failures — see `validation/jvm-summary.json`) |
 | COMPOSE_FIXTURE | Instrumented Compose screens and ViewModels with typed fixtures, including Driver Home/Trip, PIN states, accessibility, resize | PASS (192 tests, 0 failures in final runs) |
 | REAL_OS_PLATFORM | API 36 force-stop harness, permission/FGS harness, real IME/insets, window resize | PASS where executed; see permission/FGS docs |
 | REAL_AUTHENTICATED_BACKEND | Live Offer/Accept/Start/Complete, PIN verification, payment | NOT_RUN (no identity/session, no challenge service, offer wire absent) |

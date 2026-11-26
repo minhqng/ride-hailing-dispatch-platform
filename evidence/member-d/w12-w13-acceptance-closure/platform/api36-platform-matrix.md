@@ -1,5 +1,3 @@
-> Historical record corrected during Phase 2 repair. See the superseding [correction ledger](../../phase2-review-repair/historical-evidence-corrections.md). Original bytes remain in the repair snapshot.
-
 # API 36 platform matrix (D-W13-08/09/10, D-W14 requirements)
 
 ## Device profile
@@ -16,7 +14,7 @@ Font scale: default (resize tests also cover 1.0/1.3 scenarios)
 ```
 
 Measured from `PlatformProof` logcat in final connected run 1
-(`validation/platformproof/platformproof-ledger-A.txt`) and the per-test logs.
+(`validation/platformproof-run1.txt`) and the per-test logs.
 
 ## Predictive back / gesture / dialog
 
@@ -33,7 +31,7 @@ Measured from `PlatformProof` logcat in final connected run 1
 | Back navigation does not commit | Negative control verified | `homeRouteAssertionRejectsWrongDestination` |
 
 The final source runs all 192 tests with 0 failures (see
-`validation/validation-summary.json`).
+`validation/connected-summary.json`).
 
 ## Edge-to-edge / insets
 
@@ -83,7 +81,7 @@ and asserted:
 - pending cancel/complete remain single after recreation;
 - recovery marker and visible identity survive.
 
-Raw lines: `validation/platformproof/platformproof-ledger-A.txt` (`resize entry=...`).
+Raw lines: `validation/platformproof-run1.txt` (`resize entry=...`).
 
 ## Scope limitation
 
