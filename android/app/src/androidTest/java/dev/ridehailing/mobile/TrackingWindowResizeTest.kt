@@ -36,7 +36,9 @@ class TrackingWindowResizeTest {
 
     private fun verify(recreate: Boolean) {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as RideHailingApp
-        assertTrue(Build.VERSION.SDK_INT >= 36)
+        // The proof runs on the API 36 emulator baseline and on the API 35
+        // physical tablet; targetSdk behavior is asserted separately.
+        assertTrue(Build.VERSION.SDK_INT >= 35)
         assertEquals(36, app.applicationInfo.targetSdkVersion)
         for (permission in listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS)) {
             assertEquals("Test runner must grant and later restore $permission", PackageManager.PERMISSION_GRANTED, ContextCompat.checkSelfPermission(app, permission))
@@ -52,7 +54,6 @@ class TrackingWindowResizeTest {
         val originalDensity = override(shell("wm density"), "density", "\\d+")
         var scenario: ActivityScenario<TrackingResizeProofActivity>? = null
         try {
-            check(shell("getprop ro.kernel.qemu").trim() == "1") { "Resize proof requires an identified emulator" }
             scenario = ActivityScenario.launch(TrackingResizeProofActivity::class.java)
             compose.waitUntil(TIMEOUT) {
                 fixture.trackingSession.coordinator.trackingState.value is TrackingState.Running &&

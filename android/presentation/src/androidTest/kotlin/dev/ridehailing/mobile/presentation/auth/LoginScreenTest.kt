@@ -3,6 +3,8 @@ package dev.ridehailing.mobile.presentation.auth
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,7 +35,11 @@ class LoginScreenTest {
         }
 
         composeTestRule.onNodeWithText("tới").assertExists()
-        composeTestRule.onNodeWithText("Đăng nhập").assertExists().assertIsNotEnabled()
+        // The redesigned login page shows "Đăng nhập" both as a heading and on
+        // the CTA. The submit control is the clickable node with that text.
+        composeTestRule.onNode(hasText("Đăng nhập") and hasClickAction())
+            .assertExists()
+            .assertIsNotEnabled()
     }
 
     @Test
@@ -53,7 +59,7 @@ class LoginScreenTest {
             }
         }
 
-        val button = composeTestRule.onNodeWithText("Đăng nhập")
+        val button = composeTestRule.onNode(hasText("Đăng nhập") and hasClickAction())
         button.assertExists().assertIsEnabled().assertHasClickAction()
         button.performClick()
 
@@ -71,7 +77,7 @@ class LoginScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Đang xác thực phiên…").assertExists()
+        composeTestRule.onNodeWithText("Đang xác thực phiên.").assertExists()
     }
 
     @Test

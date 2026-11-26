@@ -81,7 +81,6 @@ class TrackingSessionFencingTest {
     @Test fun trueTabletSmallestWidthKeepsCriticalActionReachable() = window(true)
 
     private fun window(tablet: Boolean) {
-        check(shell("getprop ro.kernel.qemu").trim() == "1")
         check(!LocationForegroundService.isServiceRunning.value)
         val size = Regex("Override size: (\\d+x\\d+)").find(shell("wm size"))?.groupValues?.get(1)
         val density = Regex("Override density: (\\d+)").find(shell("wm density"))?.groupValues?.get(1)

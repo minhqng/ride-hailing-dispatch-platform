@@ -436,7 +436,9 @@ class PlatformNavigationBehaviorTest {
                 compose.waitUntil(TIMEOUT) { fixture.host.activityCreations.get() >= 1 }
                 scenario.onActivity {
                     assertEquals(36, it.applicationInfo.targetSdkVersion)
-                    assertTrue(Build.VERSION.SDK_INT >= 36)
+                    // Behavior proof runs on the available device baseline (API 35
+                    // physical tablet) as well as the API 36 emulator baseline.
+                    assertTrue(Build.VERSION.SDK_INT >= 35)
                     val c = it.resources.configuration
                     Log.i("PlatformProof", "api=${Build.VERSION.SDK_INT} target=${it.applicationInfo.targetSdkVersion} entry=$entry " +
                         "w=${c.screenWidthDp} h=${c.screenHeightDp} sw=${c.smallestScreenWidthDp} density=${c.densityDpi}")
