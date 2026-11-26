@@ -6,7 +6,8 @@ import androidx.compose.runtime.Composable
 
 /**
  * Root Material 3 theme wrapper for the Ride-Hailing application.
- * Manages color scheme and typography with dynamic system dark theme awareness.
+ * Manages the color scheme, product type scale and shape tokens with dynamic
+ * system dark theme awareness.
  */
 @Composable
 fun RideHailingTheme(
@@ -18,6 +19,7 @@ fun RideHailingTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = AppTypography,
+        shapes = AppShapes,
         content = content
     )
 }

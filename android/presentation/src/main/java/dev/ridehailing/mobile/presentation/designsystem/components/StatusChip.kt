@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -15,11 +14,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.ridehailing.mobile.presentation.designsystem.theme.PillShape
 import dev.ridehailing.mobile.presentation.designsystem.theme.StatusError
 import dev.ridehailing.mobile.presentation.designsystem.theme.StatusNeutral
 import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccess
 import dev.ridehailing.mobile.presentation.designsystem.theme.StatusWarning
-import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 
 enum class StatusStyle {
     SUCCESS,
@@ -29,8 +28,8 @@ enum class StatusStyle {
 }
 
 /**
- * Compact status chip displaying both an indicator and descriptive text.
- * Ensures state is communicated through visible text rather than color alone.
+ * Compact status pill displaying both an indicator and descriptive text.
+ * The label is always visible; color is never the only signal.
  */
 @Composable
 fun StatusChip(
@@ -47,23 +46,23 @@ fun StatusChip(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        shape = PillShape,
+        color = indicatorColor.copy(alpha = 0.14f),
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.extraSmall),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(8.dp)
+                    .size(7.dp)
                     .background(color = indicatorColor, shape = CircleShape)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(start = Spacing.small)
+                modifier = Modifier.padding(start = 8.dp)
             )
         }
     }
