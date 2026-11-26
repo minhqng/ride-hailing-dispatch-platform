@@ -79,8 +79,8 @@ the C-owned portion is proven but an external/host-dependent part is not.
 | Oral defense drill | PASS (answer key) | `oral-defense.md`; no human examiner |
 | Privacy/secret scan final | PASS | PIN CLEAN, W14 checks, secret scan |
 | Fallback evidence package | PASS | `release-manifest.json`, `checksums.sha256` |
-| Tag/checksum/contribution table | PASS | manifest + contribution table; tag created on the evidence commit |
-| A/B/D human review | OPEN | external |
+| Tag/checksum/contribution table | PASS (documented boundary) | manifest + contribution table; `member-c-w16-release` marks the audited baseline `073513d`; review-loop head `ba6464a` is post-tag. The 76-file `checksums.sha256` set is archival to `073513d`, not an integrated-tree checksum. Boundary recorded in `release-verification.md`; leader review accepted it (see `docs/INTEGRATION-2026-11-26-evidence-addendum.md`). |
+| A/B/D human review | WAIVED (leader decision) | delivery leader is primary reviewer; external A/B/D sign-off waived for this delivery (see `docs/INTEGRATION-2026-11-26-evidence-addendum.md`). |
 | Human privacy review of every structured log path | OPEN | external |
 
 ## Cross-team checklists (docs 21)
