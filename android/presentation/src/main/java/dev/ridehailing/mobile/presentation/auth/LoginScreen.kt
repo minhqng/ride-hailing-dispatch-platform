@@ -55,8 +55,21 @@ import dev.ridehailing.mobile.domain.auth.UserRole
 import dev.ridehailing.mobile.presentation.R
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
+import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
+
+/**
+ * Accessible muted ink for small copy over the white form card: 8.2:1 on white,
+ * comfortably above the 4.5:1 minimum even after anti-aliasing estimates.
+ */
+private val LoginMutedInk = Color(0xFF4A4F57)
+
+/**
+ * Deeper coral for the primary action: white copy reaches 5.2:1 (the vivid
+ * coral only reaches 3.1:1 against the white card).
+ */
+private val LoginCta = Color(0xFFC63C1B)
 
 /**
  * Auth screen shell for Member D mobile platform (D-W02-07).
@@ -68,6 +81,7 @@ import dev.ridehailing.mobile.presentation.toi.ToiWordmark
  * - Respects the IME (D-W02-10): the form scrolls and the CTA stays with it.
  * - Keeps text semantics for tests/accessibility; no testTag-only selectors.
  */
+
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
@@ -141,12 +155,16 @@ fun LoginScreenContent(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White,
                 ) {
-                    LoadingState(
-                        message = "Đang xác thực phiên.",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                    )
+                    // The card is always white, even under a dark system theme,
+                    // so the nested state copy must use the light color scheme.
+                    MaterialTheme(colorScheme = LightColorScheme) {
+                        LoadingState(
+                            message = "Đang xác thực phiên.",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                        )
+                    }
                 }
                 is AuthUiState.Error -> Surface(
                     modifier = Modifier
@@ -155,21 +173,23 @@ fun LoginScreenContent(
                     shape = RoundedCornerShape(24.dp),
                     color = Color.White,
                 ) {
-                    ErrorState(
-                        title = "Không thể đăng nhập",
-                        message = uiState.message,
-                        retryText = if (uiState.canRetry) "Thử lại" else null,
-                        onRetryClick = { onAction(AuthUiAction.Retry) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                    )
+                    MaterialTheme(colorScheme = LightColorScheme) {
+                        ErrorState(
+                            title = "Không thể đăng nhập",
+                            message = uiState.message,
+                            retryText = if (uiState.canRetry) "Thử lại" else null,
+                            onRetryClick = { onAction(AuthUiAction.Retry) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                        )
+                    }
                 }
                 is AuthUiState.Initial,
                 is AuthUiState.Recovering,
                 is AuthUiState.Content -> {
                     Text(
-                        text = "Đăng nhập",
+                        text = "Chào mừng trở lại",
                         style = MaterialTheme.typography.headlineLarge,
                         color = Color.White,
                         fontWeight = FontWeight.ExtraBold,
@@ -178,9 +198,9 @@ fun LoginScreenContent(
                             .semantics { heading() },
                     )
                     Text(
-                        text = "Chào mừng bạn quay lại TỚI.",
+                        text = "Đăng nhập để tiếp tục hành trình cùng TỚI.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.72f),
+                        color = Color.White.copy(alpha = 0.94f),
                         modifier = Modifier.padding(top = 4.dp),
                     )
 
@@ -218,7 +238,7 @@ private fun LoginBackdrop() {
                     Brush.verticalGradient(
                         colors = listOf(
                             ToiBrand.Navy.copy(alpha = 0.84f),
-                            ToiBrand.Navy.copy(alpha = 0.52f),
+                            ToiBrand.Navy.copy(alpha = 0.68f),
                             ToiBrand.Navy.copy(alpha = 0.92f),
                         ),
                     ),
@@ -241,7 +261,7 @@ private fun LoginTopBar() {
             Text(
                 text = "Tới nơi, đúng hẹn.",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.68f),
+                color = Color.White.copy(alpha = 0.86f),
                 modifier = Modifier.padding(top = 2.dp, start = 2.dp),
             )
         }
@@ -294,13 +314,17 @@ private fun LoginFormCard(
                     Icon(
                         imageVector = Icons.Rounded.Person,
                         contentDescription = null,
-                        tint = ToiBrand.Teal,
+                        tint = ToiBrand.Navy,
                     )
                 },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = ToiBrand.Teal,
                     unfocusedBorderColor = ToiBrand.Line,
                     cursorColor = ToiBrand.Teal,
+                    focusedTextColor = ToiBrand.Navy,
+                    unfocusedTextColor = ToiBrand.Navy,
+                    focusedPlaceholderColor = LoginMutedInk,
+                    unfocusedPlaceholderColor = LoginMutedInk,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -309,7 +333,7 @@ private fun LoginFormCard(
             Text(
                 text = "Dùng cùng một ứng dụng cho hành khách và tài xế.",
                 style = MaterialTheme.typography.labelSmall,
-                color = ToiBrand.Muted,
+                color = LoginMutedInk,
                 modifier = Modifier.padding(top = 8.dp),
             )
 
@@ -322,10 +346,10 @@ private fun LoginFormCard(
                     .height(54.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ToiBrand.Teal,
+                    containerColor = LoginCta,
                     contentColor = Color.White,
-                    disabledContainerColor = ToiBrand.Teal.copy(alpha = 0.28f),
-                    disabledContentColor = Color.White.copy(alpha = 0.82f),
+                    disabledContainerColor = LoginCta.copy(alpha = 0.20f),
+                    disabledContentColor = ToiBrand.Navy.copy(alpha = 0.78f),
                 ),
             ) {
                 Text(
@@ -355,7 +379,7 @@ private fun LoginFormCard(
                 Text(
                     text = "Thông tin chỉ dùng để xác thực phiên trên thiết bị này.",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ToiBrand.Muted,
+                    color = LoginMutedInk,
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
@@ -374,13 +398,13 @@ private fun LegalFooter() {
         Text(
             text = "Bằng việc tiếp tục, bạn đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của TỚI.",
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.62f),
+            color = Color.White.copy(alpha = 0.88f),
             textAlign = TextAlign.Center,
         )
         Text(
             text = "TỚI · Phiên bản 1.1.0",
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.52f),
+            color = Color.White.copy(alpha = 0.80f),
             modifier = Modifier.padding(top = 6.dp),
         )
     }
