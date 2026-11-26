@@ -11,16 +11,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 
 /**
- * Centered loading state indicator with optional accessible status message.
+ * Centered loading state indicator with an optional accessible status message.
  */
 @Composable
 fun LoadingState(
@@ -39,8 +39,11 @@ fun LoadingState(
         verticalArrangement = Arrangement.Center
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(48.dp).clearAndSetSemantics {},
-            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .size(44.dp)
+                .clearAndSetSemantics {},
+            color = MaterialTheme.colorScheme.secondary,
+            trackColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f),
             strokeWidth = 4.dp
         )
         if (message != null) {

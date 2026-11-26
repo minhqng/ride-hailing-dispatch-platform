@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.presentation.designsystem.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 
 /**
- * Centered empty state presentation with title, description, and optional action.
+ * Centered empty state presentation with title, description and optional action.
  */
 @Composable
 fun EmptyState(
@@ -43,12 +44,19 @@ fun EmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            StateBadge(
+                symbol = "↗",
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            )
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() }
+                modifier = Modifier
+                    .padding(top = Spacing.medium)
+                    .semantics { heading() }
             )
             Text(
                 text = message,
@@ -58,11 +66,13 @@ fun EmptyState(
                 modifier = Modifier.padding(top = Spacing.small, bottom = Spacing.large)
             )
             if (actionText != null && onActionClick != null) {
-                PrimaryButton(
-                    text = actionText,
-                    onClick = onActionClick,
-                    modifier = Modifier.fillMaxWidth(0.6f)
-                )
+                Box(modifier = Modifier.fillMaxWidth(0.72f)) {
+                    PrimaryButton(
+                        text = actionText,
+                        onClick = onActionClick,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }

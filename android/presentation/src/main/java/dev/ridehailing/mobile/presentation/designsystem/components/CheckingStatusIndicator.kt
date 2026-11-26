@@ -10,20 +10,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 
 /**
- * Reusable indicator for asynchronous status check / reconnection (D-W02-06).
+ * Reusable indicator for an asynchronous status check / reconnection (D-W02-06).
  */
 @Composable
 fun CheckingStatusIndicator(
     modifier: Modifier = Modifier,
-    statusText: String = "Checking status…"
+    statusText: String = "Checking status."
 ) {
     Row(
         modifier = modifier
@@ -33,9 +33,11 @@ fun CheckingStatusIndicator(
         horizontalArrangement = Arrangement.Center
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(20.dp).clearAndSetSemantics {},
+            modifier = Modifier
+                .size(18.dp)
+                .clearAndSetSemantics {},
             strokeWidth = 2.dp,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.secondary
         )
         Text(
             text = statusText,
