@@ -9,7 +9,9 @@ import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import dev.ridehailing.mobile.presentation.toi.ToiDemoApp
 import dev.ridehailing.mobile.presentation.toi.ToiDemoState
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendSession
+import dev.ridehailing.mobile.presentation.toi.routing.ToiRoutingMode
 import dev.ridehailing.mobile.presentation.toi.seedToiDemo
+import java.util.Locale
 
 /**
  * Debug-only TỚI UI demo. Launch with:
@@ -25,6 +27,12 @@ import dev.ridehailing.mobile.presentation.toi.seedToiDemo
  * --es driverId driver-a
  * --es driverSessionEpoch 1
  * --es driverSessionId <session id>
+ *
+ * Routing defaults to the backend Gateway's `/routing` prefix, so the emulator
+ * keeps 10.0.2.2 and a physical device launched with
+ * `gateway=http://127.0.0.1:8080` routes through 127.0.0.1. Override explicitly:
+ * --es routingBaseUrl http://127.0.0.1:8080/routing
+ * --es routingMode gateway|local   (local targets direct Valhalla, no auth)
  *
  * Tokens are held only for this Activity process and are never logged.
  */
@@ -44,6 +52,15 @@ class ToiDemoActivity : ComponentActivity() {
             ?: intent.getStringExtra("driverSessionEpoch")?.toLongOrNull()
             ?: 0L
         val sessionId = intent.getStringExtra("driverSessionId").orEmpty()
+        val routingBaseUrl = intent.getStringExtra("routingBaseUrl")
+            ?.takeIf { it.isNotBlank() }
+        val routingMode = when (
+            intent.getStringExtra("routingMode")?.trim()?.lowercase(Locale.US)
+        ) {
+            "local", "valhalla", "localvalhalla", "local-valhalla" ->
+                ToiRoutingMode.LocalValhalla
+            else -> ToiRoutingMode.Gateway
+        }
         val backendSession = if (riderToken.isNotBlank() && driverToken.isNotBlank()) {
             ToiBackendSession(
                 gateway = gateway,
@@ -62,6 +79,8 @@ class ToiDemoActivity : ComponentActivity() {
             val state = rememberToiDemoState(
                 screen = screen,
                 backendSession = backendSession,
+                routingBaseUrl = routingBaseUrl,
+                routingMode = routingMode,
                 coroutineScope = coroutineScope,
             )
             RideHailingTheme(darkTheme = false) {
@@ -79,10 +98,18 @@ class ToiDemoActivity : ComponentActivity() {
 private fun rememberToiDemoState(
     screen: String?,
     backendSession: ToiBackendSession?,
+    routingBaseUrl: String?,
+    routingMode: ToiRoutingMode,
     coroutineScope: kotlinx.coroutines.CoroutineScope,
-): ToiDemoState = androidx.compose.runtime.remember(backendSession) {
+): ToiDemoState = androidx.compose.runtime.remember(
+    backendSession,
+    routingBaseUrl,
+    routingMode,
+) {
     ToiDemoState(
         backendSession = backendSession,
+        routingBaseUrl = routingBaseUrl,
+        routingMode = routingMode,
         scope = coroutineScope,
     ).also { seedToiDemo(it, screen) }
 }

@@ -1,16 +1,31 @@
 # Ride-Hailing & Dispatch Platform
 
-> **Current `main` (2026-11-27):** the v1.1.0 production baseline is intact, and
-> `main` additionally contains the **TỚI v2 debug demo** (coral/ink UI, 16
-> rider/driver screens, animations, Dynamic Island-style trip pill), a
+> **Current `main` (2026-11-27, post-merge):** the v1.1.0 production baseline is
+> intact, and `main` additionally contains the **TỚI v2 debug demo**, a
 > **backend-backed demo mode** wired to real Trip/Driver services, a
-> **self-hosted Valhalla** routing service (route/matrix/map-matching), and an
-> **iOS SwiftUI + Live Activity scaffold**. The demo is debug-only: it does not
-> change production APIs, release manifests or business authority. See
-> `docs/DEMO-READINESS-2026-11-26.md`, `docs/TOI-BACKEND-MODE.md` and
-> `docs/BACKLOG.md`. On-device backend-mode E2E, backend product parity
-> (tier/payment/rating/history/earnings), realtime, production identity/FCM and
-> iOS signing remain open.
+> **self-hosted Valhalla** setup plus a **Gateway routing proxy**, and an **iOS
+> SwiftUI + Live Activity scaffold**. Today's merges also include the **login
+> redesign**, **Android FCM client/token lifecycle**, **Notification
+> service-account auth**, a **read-only fare quote** and **TỚI UI polish**.
+>
+> Status is deliberately split, and merged code is not E2E evidence:
+>
+> - **Merged code:** the items above; the demo remains debug-only and does not
+>   change production APIs, release manifests or business authority.
+> - **Build/unit evidence:** recorded for the login `assembleDebug` and the
+>   v1.1.0 baselines. Quote/routing/FCM tests were added; no consolidated
+>   post-merge run is recorded here.
+> - **Real 2-device/backend ride E2E:** **not proven**. Only an earlier API-level
+>   path is recorded.
+> - **FCM backend-origin delivery:** **pending** (the two-device topic test
+>   proves client rendering only).
+> - **Production identity:** **in progress**, not accepted.
+> - **iOS:** **skipped** (not built or signed).
+>
+> Backend product parity (tier/payment/promo, rating/receipt/history/earnings,
+> Arrived, nearby, realtime), the Android routing cutover and demo bootstrap
+> acceptance remain open. See `docs/DEMO-READINESS-2026-11-26.md`,
+> `docs/TOI-BACKEND-MODE.md` and `docs/BACKLOG.md`.
 
 > **v1.1.0 release (tag `v1.1.0`; tested code `e9a0d7a`).** v1.1.0 adds twelve integration
 > commits above `v1.0.0` (`ba89548`): a Development-only identity demo,
@@ -20,10 +35,11 @@
 > Offer policy/sweeper, FCM registrar/coordinator, R8 startup, landscape IME
 > and the v1.1.0 connected suites pass locally (presentation **197/197**,
 > app **6/6**; receipts in `docs/INTEGRATION-2026-11-26-V1.1.0.md`). This is
-> **not** a production or Core Gate claim: live authenticated two-device
-> acceptance, production identity credentials, the Android FCM client, full R8
-> runtime acceptance and manual TalkBack remain open (see **Open gates** and
-> `docs/INTEGRATION-2026-11-26-V1.1.0.md`). v1.1.0 supersedes `v1.0.0`.
+> **not** a production or Core Gate claim: at v1.1.0, live authenticated
+> two-device acceptance, production identity credentials, the Android FCM
+> client, full R8 runtime acceptance and manual TalkBack were open (see **Open
+> gates** and `docs/INTEGRATION-2026-11-26-V1.1.0.md`). v1.1.0 supersedes
+> `v1.0.0`.
 
 A two-sided Android ride-hailing application (one APK, Rider + Driver) built
 around a complete ride lifecycle that stays coherent when drivers move, requests
@@ -60,9 +76,22 @@ recovery IDs · no local authority        Payment(simulator) · Notification wor
   abandoned-offer sweeper (production identity/credentials remain open).
 - Development-only identity demo: backend Identity login/session/logout and
   Android dev auth/credential wiring, enabled only in debug (not production).
-- FCM device-token registrar and idempotent push-token registration coordinator
-  against the Notification installation contract;
-  the Firebase client/config is still required.
+- FCM device-token registrar and idempotent push-token registration coordinator,
+  wired to register on authenticated start/login and unregister on session end;
+  the debug Android Firebase client/config is supplied locally (untracked).
+- Read-only `POST /quotes` in Trip: preview fare/distance/ETA using the same
+  P0 policy as CreateRide. Backend-only; Android is not wired, `quoteId` is not
+  accepted by CreateRide, and the quote is not a price lock.
+- Gateway Valhalla proxy for authenticated `/routing/route`,
+  `/routing/sources_to_targets` and `/routing/trace_route`, with canonical
+  request caching and a 7 s deadline. Gateway mode needs the demo's session
+  token; that hand-off and live gateway verification are still in progress, and
+  without them routing falls back to the bundled polyline. No rate
+  limiting/quota is implemented.
+- Notification service-account auth: `IFcmAccessTokenProvider` mints and caches
+  a Firebase-scoped token from a mounted service-account JSON (rotated
+  access-token file remains the fallback). Live backend-origin delivery is
+  unproven.
 - Login landscape IME fix: the submit action is an IME-aware bottom bar and
   remains reachable above the keyboard.
 - Driver Accept transport with a durable reservation-scoped ledger, session
@@ -76,6 +105,10 @@ recovery IDs · no local authority        Payment(simulator) · Notification wor
   real OS resize/recreation identities.
 
 ## Verification (2026-11-26)
+
+These rows are the **v1.1.0 baseline**, not a rerun of the post-merge changes.
+The fare quote, Gateway routing and FCM service-account slices added tests, but
+no consolidated post-merge Android/backend receipt is recorded in these docs.
 
 | Gate | Result |
 | --- | --- |
@@ -158,25 +191,51 @@ to `ride-demo-local` and enables the demo only in `Development`. An Android
 This is a local demo, not E2E evidence. See `docs/identity-demo.md` for the
 contract, overlay details and teardown.
 
+## Fastest path to trustworthy demo evidence
+
+1. **Bootstrap.** Provision the untracked `.env` (`INTEGRATION_AUTH_*`), start
+   the integration stack and Valhalla, seed the driver and build the debug APK.
+   A bootstrap script is on `main` (`scripts/demo/toi-backend-bootstrap.ps1`,
+   documented in `docs/TOI-BACKEND-MODE.md`), but its clean-volume acceptance is
+   still open, so treat it as convenience, not evidence.
+2. **2-3-device E2E.** Rider and Driver on separate devices (a third observer
+   device is optional): create → offer → accept → PIN → start → complete,
+   without manual DB edits. Record the trip id, transitions and logs.
+3. **FCM backend/token.** Bring up `compose.notification.yaml`, register a real
+   installation token, trigger a Notification worker send and confirm delivery
+   to the device. The topic smoke test is not this step.
+4. **Connected tests.** Run the Android connected suites and the relevant
+   backend test projects against the merged tree; record receipts instead of
+   citing the v1.1.0 baseline.
+5. **P1 parity.** Service tier/payment/promo in CreateRide, quote wiring (and any
+   quote binding decision), rating/receipt/history/earnings, canonical Arrived,
+   nearby, realtime, and the Android Gateway token hand-off/live routing check.
+
+Do not skip from step 1 to a release or parity claim.
+
 ## Open gates (not claimed)
 
 - **TỚI v2 backend demo on-device**: the debug UI backend mode is compile/unit
   tested; the create → offer → accept → PIN → start → complete path was proven
-  at the API layer, not yet on a device. Live two-device rehearsal remains open.
+  at the API layer only. No on-device or two-device ride E2E is recorded.
 - **TỚI v2 backend product parity**: service tier/payment/promo in CreateRide,
-  fare quote, rating/receipt/history/earnings APIs, canonical Arrived, nearby
-  drivers, realtime and the Valhalla gateway proxy are not implemented.
+  rating/receipt/history/earnings APIs, canonical Arrived, nearby drivers and
+  realtime are not implemented. The fare quote is backend-only (Android not
+  wired, CreateRide does not bind it), and the Gateway routing proxy exists but
+  live gateway verification (including the demo token hand-off) and rate
+  limiting are open.
 - **iOS**: SwiftUI/Live Activity scaffold only; no Xcode build, signing or
   Dynamic Island device proof. A Mac or cloud macOS account is required.
 - **Core Gate / M0 / M2 / M3 / production release**: a live authenticated
   two-device journey (Offer → Accept → Pickup PIN → Start → Complete) has not
   been executed.
-- **Production Identity/credentials**: the debug-only demo is not a production
-  issuer; production accounts, refresh, MFA and credential provisioning remain
-  external.
-- **Android FCM/deep-link client**: the device-token registrar and
-  `PushTokenRegistrationCoordinator` exist; the Firebase project/
-  google-services configuration and deep-link routing remain.
+- **Production Identity/credentials**: in progress, not accepted. The debug-only
+  demo is not a production issuer; production accounts, refresh, MFA and
+  credential provisioning remain open.
+- **FCM backend-origin/deep links**: the Android client, token lifecycle and
+  Notification service-account auth are merged. Backend-origin delivery with a
+  registered token, live registration/unregistration validation, deep-link
+  routing and a production Firebase project remain open.
 - **Full R8 runtime acceptance (issue #98)**: startup and the landscape-IME
   submit path are fixed; authenticated navigation, serialization/Retrofit/
   ViewModel, DataStore/session, notification/deeplink and live Offer/Trip paths
@@ -187,9 +246,10 @@ contract, overlay details and teardown.
   absent on the verification workstation. B's baseline evidence includes a
   10-project clean-clone Testcontainers run (2026-11-21); D query 7/7
   unit-level checks passed.
-- **W15 performance/Baseline Profile**: Baseline Profile remains optional P1;
-  B baseline performance results exist. The final `v1.1.0` tag supersedes
-  v1.0.0.
+- **Non-blocking/optional:** W15 Baseline Profile runtime acceptance. It is not
+  a gate for this demo/release pass, and no runtime acceptance is claimed.
+
+The `v1.1.0` tag still supersedes `v1.0.0`.
 
 ## Documentation and evidence
 
@@ -197,6 +257,9 @@ contract, overlay details and teardown.
 - `docs/03-verification-demo.md` - verification and milestone gates.
 - `docs/DEMO-READINESS-2026-11-26.md` - TỚI v2 demo gap matrix and checklist.
 - `docs/TOI-BACKEND-MODE.md` - run the v2 UI against real Trip/Driver tokens.
+- `docs/TRIP-QUOTE.md` - read-only fare quote contract and its limits.
+- `docs/fcm-client-plan.md` - FCM client/token lifecycle, backend-origin
+  pending steps.
 - `docs/AUDIT-2026-11-27.md` - documentation audit and stale-doc findings.
 - `docs/BACKLOG.md` - remaining demo/backend/release work and acceptance criteria.
 - `docs/UI-OVERHAUL-v1.2.md` - superseded navy/teal v1 shell (history only).
