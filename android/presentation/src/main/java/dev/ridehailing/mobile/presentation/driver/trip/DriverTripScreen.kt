@@ -15,7 +15,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import dev.ridehailing.mobile.presentation.designsystem.components.ConflictState
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
@@ -441,15 +441,14 @@ private fun DriverTripDetailContent(
 
         if (onUnableClick != null) {
             Spacer(modifier = Modifier.height(Spacing.small))
-            OutlinedButton(
+            SecondaryButton(
+                text = "Unable to Pick Up",
                 onClick = onUnableClick,
                 enabled = canReportUnable,
                 modifier = Modifier
                     .fillMaxWidth(0.9f)
                     .testTag("driver_trip_unable_button")
-            ) {
-                Text("Unable to Pick Up")
-            }
+            )
         }
     }
 }

@@ -139,7 +139,7 @@ fun LoginScreenContent(
                     Text(
                         text = "Single APK · Role-governed authentication",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = Spacing.large)
                     )
                 }
