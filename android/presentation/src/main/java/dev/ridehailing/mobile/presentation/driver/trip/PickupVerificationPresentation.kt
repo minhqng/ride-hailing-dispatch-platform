@@ -30,50 +30,50 @@ data class PickupVerificationPresentation(
 fun PickupVerificationState.toPresentation(): PickupVerificationPresentation = when (this) {
     PickupVerificationState.Unverified -> PickupVerificationPresentation(
         status = PickupVerificationUiStatus.EDITING,
-        chipLabel = "Unverified",
-        supportingText = "Enter the rider's pickup PIN to verify before starting.",
+        chipLabel = "Chưa xác minh",
+        supportingText = "Nhập mã PIN của hành khách để xác minh trước khi bắt đầu.",
         acceptsPinEntry = true,
         isVerified = false
     )
     PickupVerificationState.Verifying -> PickupVerificationPresentation(
         status = PickupVerificationUiStatus.SUBMITTING,
-        chipLabel = "Unverified",
-        supportingText = "Verifying the pickup PIN with the dispatch service…",
+        chipLabel = "Chưa xác minh",
+        supportingText = "Đang xác minh mã PIN với dịch vụ điều phối…",
         acceptsPinEntry = false,
         isVerified = false
     )
     is PickupVerificationState.Verified -> PickupVerificationPresentation(
         status = PickupVerificationUiStatus.VERIFIED,
-        chipLabel = "Verified",
-        supportingText = "Pickup verified for the current assignment.",
+        chipLabel = "Đã xác minh",
+        supportingText = "Đã xác minh mã PIN cho chuyến hiện tại.",
         acceptsPinEntry = false,
         isVerified = true
     )
     is PickupVerificationState.Failed -> PickupVerificationPresentation(
         status = PickupVerificationUiStatus.WRONG,
-        chipLabel = "Unverified",
-        supportingText = "The pickup PIN was not accepted. Ask the rider for the current PIN.",
+        chipLabel = "Chưa xác minh",
+        supportingText = "Mã PIN không được chấp nhận. Hãy hỏi hành khách mã PIN hiện tại.",
         acceptsPinEntry = true,
         isVerified = false
     )
     PickupVerificationState.Expired -> PickupVerificationPresentation(
         status = PickupVerificationUiStatus.EXPIRED,
-        chipLabel = "Unverified",
-        supportingText = "The pickup PIN expired. Ask the rider to refresh the code.",
+        chipLabel = "Chưa xác minh",
+        supportingText = "Mã PIN đã hết hạn. Hãy đề nghị hành khách làm mới mã.",
         acceptsPinEntry = false,
         isVerified = false
     )
     PickupVerificationState.Revoked -> PickupVerificationPresentation(
         status = PickupVerificationUiStatus.REVOKED,
-        chipLabel = "Unverified",
-        supportingText = "This pickup PIN is no longer valid for the current assignment.",
+        chipLabel = "Chưa xác minh",
+        supportingText = "Mã PIN không còn hiệu lực cho chuyến hiện tại.",
         acceptsPinEntry = false,
         isVerified = false
     )
     PickupVerificationState.Refreshing -> PickupVerificationPresentation(
         status = PickupVerificationUiStatus.REFRESHING,
-        chipLabel = "Unverified",
-        supportingText = "Checking the current pickup verification status…",
+        chipLabel = "Chưa xác minh",
+        supportingText = "Đang kiểm tra trạng thái xác minh mã PIN…",
         acceptsPinEntry = false,
         isVerified = false
     )

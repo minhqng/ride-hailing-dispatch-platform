@@ -2,29 +2,28 @@ package dev.ridehailing.mobile.presentation.rider.booking
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ridehailing.mobile.presentation.designsystem.components.ActionBar
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatusIndicator
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
+import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.OfflineBanner
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.ScreenHeader
+import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
@@ -67,9 +66,10 @@ fun RiderBookingScreen(
 
 /**
  * Rider Booking screen for the A-W04 CreateRide vertical (docs/05A §8.3, A-W05).
- * W14 map slice: the Editing state is the owner-approved Calm Mobility
- * map-first booking form (real OpenFreeMap map), keeping the manual coordinate
- * fallback and every canonical CreateRide state below untouched.
+ * W14 map slice: the Editing state is the owner-approved map-first booking form
+ * (real OpenFreeMap map), keeping the manual coordinate fallback and every
+ * canonical CreateRide state below untouched. v1.2 restyle keeps the same state
+ * machine and callbacks while presenting the navy/teal product shell.
  */
 @Composable
 fun RiderBookingScreenContent(
@@ -93,85 +93,23 @@ fun RiderBookingScreenContent(
                 )
             }
             is RiderBookingUiState.Submitting -> {
-                LoadingState(
-                    message = uiState.statusMessage,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                )
+                SubmittingContent(contentPadding = contentPadding)
             }
             is RiderBookingUiState.CheckingExistingTrip -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                        .padding(Spacing.large),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    CheckingStatusIndicator(statusText = uiState.statusMessage)
-                    Text(
-                        text = "The request may already exist on the server. No duplicate will be created.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = Spacing.medium)
-                    )
-                }
+                CheckingExistingTripContent(contentPadding = contentPadding)
             }
             is RiderBookingUiState.Created -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                        .padding(Spacing.large)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Top
-                ) {
-                    BookingHeader()
-                    StatusChip(
-                        label = "Ride Created",
-                        style = StatusStyle.SUCCESS,
-                        modifier = Modifier.padding(bottom = Spacing.large)
-                    )
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Column(modifier = Modifier.padding(Spacing.medium)) {
-                            Text(
-                                text = "Trip ID: ${uiState.tripId}",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                text = "Status: ${uiState.tripState}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = Spacing.extraSmall)
-                            )
-                            Text(
-                                text = "Fare: ${uiState.fareAmountMinor} ${uiState.fareCurrency}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(top = Spacing.extraSmall)
-                            )
-                        }
-                    }
-                    PrimaryButton(
-                        text = "View active trip",
-                        onClick = { onNavigateToTrip(uiState.tripId) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = Spacing.medium)
-                    )
-                }
+                CreatedContent(
+                    uiState = uiState,
+                    onNavigateToTrip = onNavigateToTrip,
+                    contentPadding = contentPadding
+                )
             }
             is RiderBookingUiState.ValidationError -> {
                 ErrorState(
-                    title = "Check ride details",
+                    title = "Tọa độ không hợp lệ.",
                     message = uiState.message,
-                    retryText = "Edit details",
+                    retryText = "Chỉnh sửa",
                     onRetryClick = { onAction(RiderBookingUiAction.DismissError) },
                     modifier = Modifier
                         .fillMaxSize()
@@ -179,38 +117,17 @@ fun RiderBookingScreenContent(
                 )
             }
             is RiderBookingUiState.NetworkUnavailable -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    OfflineBanner(message = uiState.message)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(Spacing.large),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "Your retry resumes the same request.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = Spacing.medium)
-                        )
-                        PrimaryButton(
-                            text = "Retry request",
-                            onClick = { onAction(RiderBookingUiAction.RetryPending) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
+                NetworkUnavailableContent(
+                    uiState = uiState,
+                    onAction = onAction,
+                    contentPadding = contentPadding
+                )
             }
             is RiderBookingUiState.Failed -> {
                 ErrorState(
-                    title = "Ride request failed",
+                    title = "Không thể đặt xe",
                     message = uiState.message,
-                    retryText = "Edit details",
+                    retryText = "Chỉnh sửa",
                     onRetryClick = { onAction(RiderBookingUiAction.DismissError) },
                     modifier = Modifier
                         .fillMaxSize()
@@ -222,13 +139,162 @@ fun RiderBookingScreenContent(
 }
 
 @Composable
-private fun BookingHeader() {
-    Text(
-        text = "Rider Booking",
-        style = MaterialTheme.typography.headlineMedium,
-        color = MaterialTheme.colorScheme.onBackground,
+private fun SubmittingContent(contentPadding: PaddingValues) {
+    Column(
         modifier = Modifier
-            .semantics { heading() }
-            .padding(bottom = Spacing.medium)
+            .fillMaxSize()
+            .padding(contentPadding)
+    ) {
+        BookingScreenHeader(
+            subtitle = "Yêu cầu đặt xe đang được gửi đi."
+        )
+        LoadingState(
+            message = "Đang gửi yêu cầu đặt xe…",
+            modifier = Modifier.weight(1f)
+        )
+        ActionBar {
+            PrimaryButton(
+                text = "Đặt xe",
+                onClick = {},
+                enabled = false,
+                isLoading = true
+            )
+        }
+    }
+}
+
+@Composable
+private fun CheckingExistingTripContent(contentPadding: PaddingValues) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding)
+            .verticalScroll(rememberScrollState())
+    ) {
+        BookingScreenHeader(
+            title = "Đang kiểm tra chuyến đi",
+            subtitle = "Hệ thống kiểm tra lại trạng thái trên máy chủ trước khi cho phép thao tác."
+        )
+        SectionCard(
+            modifier = Modifier.padding(
+                horizontal = Spacing.screenHorizontal,
+                vertical = Spacing.medium
+            ),
+            title = "Đang đối chiếu chuyến đi",
+            subtitle = "Không có yêu cầu trùng lặp nào được tạo."
+        ) {
+            CheckingStatusIndicator(statusText = "Đang kiểm tra chuyến đi hiện có…")
+            Text(
+                text = "Yêu cầu đặt xe có thể đã được ghi nhận trên máy chủ. Không có yêu cầu trùng lặp nào được tạo.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun CreatedContent(
+    uiState: RiderBookingUiState.Created,
+    onNavigateToTrip: (String) -> Unit,
+    contentPadding: PaddingValues
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding)
+            .verticalScroll(rememberScrollState())
+    ) {
+        ScreenHeader(
+            title = "Chuyến đi đã tạo",
+            eyebrow = "Đặt xe",
+            subtitle = "Yêu cầu đặt xe của bạn đã được ghi nhận.",
+            modifier = Modifier.padding(
+                horizontal = Spacing.screenHorizontal,
+                vertical = Spacing.medium
+            )
+        )
+        StatusChip(
+            label = "Đã tạo chuyến",
+            style = StatusStyle.SUCCESS,
+            modifier = Modifier.padding(horizontal = Spacing.screenHorizontal)
+        )
+        SectionCard(
+            modifier = Modifier.padding(
+                horizontal = Spacing.screenHorizontal,
+                vertical = Spacing.medium
+            ),
+            title = "Thông tin chuyến đi"
+        ) {
+            InfoRow(label = "Mã chuyến", value = uiState.tripId)
+            InfoRow(
+                label = "Trạng thái",
+                value = uiState.tripState,
+                valueColor = MaterialTheme.colorScheme.primary
+            )
+            InfoRow(
+                label = "Giá cước",
+                value = "${uiState.fareAmountMinor} ${uiState.fareCurrency}"
+            )
+        }
+        PrimaryButton(
+            text = "Xem chuyến đi",
+            onClick = { onNavigateToTrip(uiState.tripId) },
+            modifier = Modifier
+                .padding(
+                    start = Spacing.screenHorizontal,
+                    end = Spacing.screenHorizontal,
+                    bottom = Spacing.large
+                )
+        )
+    }
+}
+
+@Composable
+private fun NetworkUnavailableContent(
+    uiState: RiderBookingUiState.NetworkUnavailable,
+    onAction: (RiderBookingUiAction) -> Unit,
+    contentPadding: PaddingValues
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(contentPadding)
+            .verticalScroll(rememberScrollState())
+            .padding(
+                horizontal = Spacing.screenHorizontal,
+                vertical = Spacing.medium
+            ),
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium)
+    ) {
+        OfflineBanner(message = "Không có kết nối mạng.")
+        ScreenHeader(
+            title = "Chưa thể gửi yêu cầu",
+            eyebrow = "Đặt xe",
+            subtitle = "Yêu cầu của bạn vẫn được giữ nguyên; thử lại sẽ tiếp tục đúng yêu cầu đó."
+        )
+        SectionCard(title = "Chi tiết") {
+            InfoRow(label = "Kết nối", value = uiState.message)
+            PrimaryButton(
+                text = "Thử lại",
+                onClick = { onAction(RiderBookingUiAction.RetryPending) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun BookingScreenHeader(
+    title: String = "Đi đâu hôm nay?",
+    subtitle: String? = null
+) {
+    ScreenHeader(
+        title = title,
+        eyebrow = "Đặt xe",
+        subtitle = subtitle,
+        modifier = Modifier.padding(
+            horizontal = Spacing.screenHorizontal,
+            vertical = Spacing.medium
+        )
     )
 }

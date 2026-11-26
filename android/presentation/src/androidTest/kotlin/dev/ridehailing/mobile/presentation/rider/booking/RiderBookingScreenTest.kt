@@ -3,6 +3,7 @@ package dev.ridehailing.mobile.presentation.rider.booking
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import org.junit.Rule
@@ -50,12 +51,12 @@ class RiderBookingScreenTest {
 
         composeTestRule.onNodeWithText("Đi đâu hôm nay?").assertExists()
         composeTestRule.onNodeWithText("Đặt xe").assertExists()
-        composeTestRule.onNodeWithText("Nhập tọa độ thủ công").performClick()
+        composeTestRule.onNodeWithText("Nhập tọa độ thủ công").performScrollTo().performClick()
 
-        composeTestRule.onNodeWithText("Pickup Latitude").assertExists()
-        composeTestRule.onNodeWithText("Pickup Longitude").assertExists()
-        composeTestRule.onNodeWithText("Dropoff Latitude").assertExists()
-        composeTestRule.onNodeWithText("Dropoff Longitude").assertExists()
+        composeTestRule.onNodeWithText("Vĩ độ điểm đón").assertExists()
+        composeTestRule.onNodeWithText("Kinh độ điểm đón").assertExists()
+        composeTestRule.onNodeWithText("Vĩ độ điểm đến").assertExists()
+        composeTestRule.onNodeWithText("Kinh độ điểm đến").assertExists()
         composeTestRule.onNodeWithText("Đặt xe").performClick()
         assertFalse("Disabled submit must not emit SubmitRide.", submitted)
     }
@@ -72,8 +73,8 @@ class RiderBookingScreenTest {
             mapReadinessOverride = dev.ridehailing.mobile.presentation.map.RideMapReadiness.UNAVAILABLE
         )
 
-        composeTestRule.onNodeWithText("Nhập tọa độ thủ công").performClick()
-        composeTestRule.onNodeWithText("Pickup Latitude").performTextInput("10.772")
+        composeTestRule.onNodeWithText("Nhập tọa độ thủ công").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Vĩ độ điểm đón").performScrollTo().performTextInput("10.772")
 
         assertTrue(
             "Expected PickupLatitudeChanged, got $actions.",
@@ -85,14 +86,14 @@ class RiderBookingScreenTest {
     fun submitting_rendersSubmittingStatus() {
         setContent(RiderBookingUiState.Submitting())
 
-        composeTestRule.onNodeWithText("Submitting ride request…").assertExists()
+        composeTestRule.onNodeWithText("Đang gửi yêu cầu đặt xe…").assertExists()
     }
 
     @Test
     fun checkingExistingTrip_rendersReconciliationStatus() {
         setContent(RiderBookingUiState.CheckingExistingTrip())
 
-        composeTestRule.onNodeWithText("Checking existing trip with server…").assertExists()
+        composeTestRule.onNodeWithText("Đang kiểm tra chuyến đi hiện có…").assertExists()
     }
 
     @Test
@@ -107,8 +108,8 @@ class RiderBookingScreenTest {
         )
 
         composeTestRule.onNodeWithText("Enter valid decimal coordinates.").assertExists()
-        composeTestRule.onNodeWithText("Edit details").performClick()
-        assertTrue("Edit details must emit DismissError.", dismissed)
+        composeTestRule.onNodeWithText("Chỉnh sửa").performClick()
+        assertTrue("Chỉnh sửa must emit DismissError.", dismissed)
     }
 
     @Test
@@ -123,8 +124,8 @@ class RiderBookingScreenTest {
         )
 
         composeTestRule.onNodeWithText("Network connection is unavailable.").assertExists()
-        composeTestRule.onNodeWithText("Retry request").performClick()
-        assertTrue("Retry request must emit RetryPending.", retried)
+        composeTestRule.onNodeWithText("Thử lại").performClick()
+        assertTrue("Thử lại must emit RetryPending.", retried)
     }
 
     @Test
@@ -140,9 +141,12 @@ class RiderBookingScreenTest {
             )
         )
 
-        composeTestRule.onNodeWithText("Trip ID: trip-1").assertExists()
-        composeTestRule.onNodeWithText("Status: MATCHING").assertExists()
-        composeTestRule.onNodeWithText("Fare: 185000 VND").assertExists()
+        composeTestRule.onNodeWithText("Mã chuyến").assertExists()
+        composeTestRule.onNodeWithText("trip-1").assertExists()
+        composeTestRule.onNodeWithText("Trạng thái").assertExists()
+        composeTestRule.onNodeWithText("MATCHING").assertExists()
+        composeTestRule.onNodeWithText("Giá cước").assertExists()
+        composeTestRule.onNodeWithText("185000 VND").assertExists()
     }
 
     @Test
@@ -156,8 +160,8 @@ class RiderBookingScreenTest {
             onAction = { if (it is RiderBookingUiAction.DismissError) dismissed = true }
         )
 
-        composeTestRule.onNodeWithText("Ride request failed").assertExists()
-        composeTestRule.onNodeWithText("Edit details").performClick()
-        assertTrue("Edit details must emit DismissError.", dismissed)
+        composeTestRule.onNodeWithText("Không thể đặt xe").assertExists()
+        composeTestRule.onNodeWithText("Chỉnh sửa").performClick()
+        assertTrue("Chỉnh sửa must emit DismissError.", dismissed)
     }
 }

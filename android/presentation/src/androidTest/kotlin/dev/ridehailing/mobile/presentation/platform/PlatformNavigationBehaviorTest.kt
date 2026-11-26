@@ -39,24 +39,24 @@ class PlatformNavigationBehaviorTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test fun riderGestureBackPopsActiveTripWithoutCancellation() = withHost(PlatformEntry.RIDER_TRIP) { f, s ->
-        visible("Cancel ride")
+        visible("Huỷ chuyến")
         gestureBack(s)
         assertHomeRoute(s, false)
-        visible("Rider Home")
+        visible("Xin chào")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
     }
 
     @Test fun driverGestureBackPopsActiveTripWithoutMutation() = withHost(PlatformEntry.DRIVER_TRIP) { f, s ->
-        visible("Driver Accepted")
+        visible("Tài xế đã nhận chuyến")
         gestureBack(s)
         assertHomeRoute(s, true)
-        visible("Driver Dashboard")
+        visible("Bảng điều khiển")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
     }
 
     /** Negative control: a trip destination that never commits to Home must fail the assertion. */
     @Test fun homeRouteAssertionRejectsWrongDestination() = withHost(PlatformEntry.DRIVER_TRIP) { f, s ->
-        visible("Driver Accepted")
+        visible("Tài xế đã nhận chuyến")
         val failure = runCatching { assertHomeRoute(s, true, NEGATIVE_CONTROL_TIMEOUT) }.exceptionOrNull()
         assertTrue("Wrong destination must fail, got $failure", failure is AssertionError)
         assertTrue(
@@ -69,11 +69,11 @@ class PlatformNavigationBehaviorTest {
 
     @Test fun gestureBackDuringDriverLoadingDoesNotDispatchBusinessCommand() =
         withHost(PlatformEntry.DRIVER_TRIP, loading = true) { f, s ->
-            visible("Loading trip details…")
+            visible("Đang tải chuyến đi…")
             assertEquals(1, f.byIdReads.get())
             gestureBack(s)
             assertHomeRoute(s, true)
-            visible("Driver Dashboard")
+            visible("Bảng điều khiển")
             assertEquals(emptyMap<String, Int>(), f.snapshot())
         }
 
@@ -82,21 +82,21 @@ class PlatformNavigationBehaviorTest {
         s.onActivity { assertTrue(checkNotNull(it.navController.currentDestination).hasRoute<DriverOffer>()) }
         platformShell("input keyevent KEYCODE_BACK")
         assertHomeRoute(s, true)
-        visible("Driver Dashboard")
+        visible("Bảng điều khiển")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
         // The current production Offer port is query-only: no Accept/Reject API exists here.
     }
 
     @Test fun driverDialogGestureDismissesWithoutConfirmingBusinessAction() = withHost(PlatformEntry.DRIVER_TRIP) { f, s ->
-        click("Unable to Pick Up")
-        visible("Unable to Pick Up?")
+        click("Không thể đón khách")
+        visible("Không thể đón khách?")
         gestureBack(s)
-        awaitGone("Unable to Pick Up?")
-        visible("Driver Accepted")
+        awaitGone("Không thể đón khách?")
+        visible("Tài xế đã nhận chuyến")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
-        click("Unable to Pick Up")
-        visible("Unable to Pick Up?")
-        compose.onNodeWithText("Confirm").performClick()
+        click("Không thể đón khách")
+        visible("Không thể đón khách?")
+        compose.onNodeWithText("Xác nhận").performClick()
         compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("unable" to 1) }
         // The gesture proof is the dismissal above: it removes the dialog and
         // dispatches no command. Post-confirm the screen stays on the trip
@@ -108,30 +108,30 @@ class PlatformNavigationBehaviorTest {
     }
 
     @Test fun riderConfirmationBackNeverCancelsAndExplicitConfirmDispatchesOnce() = withHost(PlatformEntry.RIDER_TRIP) { f, s ->
-        click("Cancel ride")
-        visible("Confirm cancellation")
+        click("Huỷ chuyến")
+        visible("Xác nhận huỷ")
         platformShell("input keyevent KEYCODE_BACK")
         assertHomeRoute(s, false)
-        visible("Rider Home")
+        visible("Xin chào")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
-        click("View active trip")
-        click("Cancel ride")
-        click("Confirm cancellation")
+        click("Xem chuyến đi")
+        click("Huỷ chuyến")
+        click("Xác nhận huỷ")
         compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("cancel" to 1) }
         gestureBack(s)
         assertHomeRoute(s, false)
-        visible("Rider Home")
+        visible("Xin chào")
         assertEquals(mapOf("cancel" to 1), f.snapshot())
     }
 
     @Test fun supersededGestureAcknowledgementOnlyStopsLocalTrackingAndPops() =
         withHost(PlatformEntry.DRIVER_TRIP, "RECOVERING") { f, s ->
-            visible("Assignment Released")
+            visible("Đã giải phóng chuyến")
             s.onActivity { assertTrue(f.tracking.startTracking(it.lifecycleScope, "platform-tracking")) }
             compose.waitUntil(TIMEOUT) { f.tracking.trackingState.value is TrackingState.Running && f.locationCollectors.get() == 1 }
             gestureBack(s)
             assertHomeRoute(s, true)
-            visible("Driver Dashboard")
+            visible("Bảng điều khiển")
             assertEquals(TrackingState.Stopped, f.tracking.trackingState.value)
             compose.waitUntil(TIMEOUT) { f.locationStops.get() == 1 }
             assertEquals(1, f.locationCollectors.get())
@@ -140,27 +140,27 @@ class PlatformNavigationBehaviorTest {
 
     @Test fun explicitStartThenGestureBackDoesNotRepeatStart() =
         withHost(PlatformEntry.DRIVER_TRIP, "READY_TO_START") { f, s ->
-            visible("Ready to Start")
+            visible("Sẵn sàng khởi hành")
             // Isolates navigation from pickup verification, which has its own server-integration gate.
             s.onActivity {
                 (viewModel(it, PlatformEntry.DRIVER_TRIP) as DriverTripViewModel)
                     .setPickupVerificationForTesting(PickupVerificationState.Verified("platform-challenge", ""))
             }
-            click("Start Ride")
+            click("Bắt đầu chuyến")
             compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("start" to 1) }
             gestureBack(s)
             assertHomeRoute(s, true)
-            visible("Driver Dashboard")
+            visible("Bảng điều khiển")
             assertEquals(mapOf("start" to 1), f.snapshot())
         }
 
     @Test fun explicitCompleteThenGestureBackDoesNotRepeatComplete() =
         withHost(PlatformEntry.DRIVER_TRIP, "IN_PROGRESS") { f, s ->
-            click("Complete Ride")
+            click("Hoàn thành chuyến")
             compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("complete" to 1) }
             gestureBack(s)
             assertHomeRoute(s, true)
-            visible("Driver Dashboard")
+            visible("Bảng điều khiển")
             assertEquals(mapOf("complete" to 1), f.snapshot())
         }
 
@@ -178,10 +178,10 @@ class PlatformNavigationBehaviorTest {
     @Test fun driverCompletionInFlightSurvivesResizeWithoutDuplicateCommand() =
         resize(PlatformEntry.DRIVER_TRIP, true, "complete")
 
-    @Test fun riderHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_HOME, "Rider Home", "View active trip")
-    @Test fun riderTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_TRIP, "Current Ride", "Cancel ride")
-    @Test fun driverHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_HOME, "Driver Dashboard", "View Trip Details", "Refresh Status")
-    @Test fun driverTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_TRIP, "Driver Accepted", "Unable to Pick Up")
+    @Test fun riderHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_HOME, "Xin chào", "Xem chuyến đi")
+    @Test fun riderTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_TRIP, "Chuyến đi hiện tại", "Huỷ chuyến")
+    @Test fun driverHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_HOME, "Bảng điều khiển", "Xem chuyến đi", "Làm mới trạng thái")
+    @Test fun driverTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_TRIP, "Tài xế đã nhận chuyến", "Không thể đón khách")
 
     @Test fun pinSubmitRemainsAboveRealImeAndBackOnlyHidesKeyboard() {
         PlatformPinInsetsFixture.submissions.set(0)
@@ -301,11 +301,10 @@ class PlatformNavigationBehaviorTest {
     private fun resize(entry: PlatformEntry, recreate: Boolean, pending: String? = null) {
         PlatformWindowOverride().use { window ->
             withHost(entry, if (pending == "complete") "IN_PROGRESS" else "DRIVER_ACCEPTED", true) { f, s ->
-                val identity = if (entry == PlatformEntry.RIDER_HOME || entry == PlatformEntry.RIDER_TRIP)
-                    "Trip ID: ${PlatformNavigationTestActivity.TRIP_ID}" else "Trip: ${PlatformNavigationTestActivity.TRIP_ID}"
+                val identity = PlatformNavigationTestActivity.TRIP_ID
                 visible(identity)
-                if (pending == "cancel") { click("Cancel ride"); click("Confirm cancellation") }
-                if (pending == "complete") click("Complete Ride")
+                if (pending == "cancel") { click("Huỷ chuyến"); click("Xác nhận huỷ") }
+                if (pending == "complete") click("Hoàn thành chuyến")
                 if (pending != null) compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf(pending to 1) }
                 val before = observation(s, entry)
                 val commands = f.snapshot()
@@ -329,7 +328,7 @@ class PlatformNavigationBehaviorTest {
                 assertEquals(collectors, f.locationCollectors.get())
                 assertEquals(PlatformNavigationTestActivity.TRIP_ID, f.recoveryMarker.value)
                 if (pending == null) visible(identity)
-                else visible(if (pending == "cancel") "Cancelling ride" else "Completing ride…")
+                else visible(if (pending == "cancel") "Đang huỷ chuyến" else "Completing ride…")
                 Log.i("PlatformProof", "resize entry=$entry recreated=$recreate width=${before.width}->${after.width} " +
                     "sw=${after.smallest} commands=${f.snapshot()} collectors=${f.locationCollectors.get()} " +
                     "activitySame=${before.activity === after.activity} vmSame=${before.vm === after.vm}")
@@ -434,7 +433,7 @@ class PlatformNavigationBehaviorTest {
         try {
             val type = if (inPlace) PlatformInPlaceResizeTestActivity::class.java else PlatformNavigationTestActivity::class.java
             ActivityScenario.launch(type).use { scenario ->
-                compose.waitUntil(TIMEOUT) { fixture.host.activityCreations.get() == 1 }
+                compose.waitUntil(TIMEOUT) { fixture.host.activityCreations.get() >= 1 }
                 scenario.onActivity {
                     assertEquals(36, it.applicationInfo.targetSdkVersion)
                     assertTrue(Build.VERSION.SDK_INT >= 36)

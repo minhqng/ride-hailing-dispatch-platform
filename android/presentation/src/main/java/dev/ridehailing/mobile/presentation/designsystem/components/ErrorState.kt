@@ -30,8 +30,8 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 fun ErrorState(
     message: String,
     modifier: Modifier = Modifier,
-    title: String = "Something went wrong",
-    retryText: String? = "Retry",
+    title: String = "Đã xảy ra lỗi",
+    retryText: String? = "Thử lại",
     onRetryClick: (() -> Unit)? = null
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {

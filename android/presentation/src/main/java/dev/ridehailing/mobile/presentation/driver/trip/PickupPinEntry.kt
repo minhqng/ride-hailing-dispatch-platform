@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 
 /**
@@ -73,63 +74,66 @@ fun PickupPinEntry(
         modifier = modifier.imePadding(),
         verticalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
-        OutlinedTextField(
-            value = pin,
-            onValueChange = { input ->
-                pin = input.filter { it in '0'..'9' }.take(expectedLength)
-                if (pin != dispatchedPin) dispatchedPin = null
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("pickup_pin_input"),
-            enabled = enabled,
-            colors = OutlinedTextFieldDefaults.colors(
-                disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-            label = { Text("Pickup PIN") },
-            supportingText = {
-                Text(errorMessage ?: "Enter the $expectedLength-digit pickup PIN shown by the rider.")
-            },
-            isError = errorMessage != null,
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.NumberPassword,
-                imeAction = ImeAction.Done
-            ),
-            keyboardActions = KeyboardActions(onDone = { submitIfComplete() })
-        )
-        Text(
-            text = "${pin.length} of $expectedLength digits entered",
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.testTag("pickup_pin_progress")
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.small)
-        ) {
-            TextButton(
-                onClick = { pin = ""; dispatchedPin = null },
-                enabled = enabled && pin.isNotEmpty(),
-                colors = ButtonDefaults.textButtonColors(
-                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        SectionCard(contentSpacing = Spacing.small) {
+            OutlinedTextField(
+                value = pin,
+                onValueChange = { input ->
+                    pin = input.filter { it in '0'..'9' }.take(expectedLength)
+                    if (pin != dispatchedPin) dispatchedPin = null
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("pickup_pin_input"),
+                enabled = enabled,
+                colors = OutlinedTextFieldDefaults.colors(
+                    disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .testTag("pickup_pin_clear")
-            ) {
-                Text("Clear")
-            }
-            PrimaryButton(
-                text = "Submit PIN",
-                onClick = { submitIfComplete() },
-                enabled = enabled && pin.length == expectedLength,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("pickup_pin_submit")
+                label = { Text("Mã PIN đón khách") },
+                supportingText = {
+                    Text(errorMessage ?: "Nhập mã PIN của hành khách để xác minh trước khi bắt đầu.")
+                },
+                isError = errorMessage != null,
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.NumberPassword,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { submitIfComplete() })
             )
+            Text(
+                text = "Đã nhập ${pin.length}/$expectedLength chữ số",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("pickup_pin_progress")
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+            ) {
+                TextButton(
+                    onClick = { pin = ""; dispatchedPin = null },
+                    enabled = enabled && pin.isNotEmpty(),
+                    colors = ButtonDefaults.textButtonColors(
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("pickup_pin_clear")
+                ) {
+                    Text("Xoá")
+                }
+                PrimaryButton(
+                    text = "Gửi mã PIN",
+                    onClick = { submitIfComplete() },
+                    enabled = enabled && pin.length == expectedLength,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("pickup_pin_submit")
+                )
+            }
         }
     }
 }

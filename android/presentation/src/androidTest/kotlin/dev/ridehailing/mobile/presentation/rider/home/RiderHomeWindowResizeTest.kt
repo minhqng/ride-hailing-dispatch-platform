@@ -122,7 +122,7 @@ class RiderHomeWindowResizeTest {
                 assertEquals(0, recovery.conditionalClearAttempts.get())
                 assertEquals(RECOVERY_MARKER, recovery.activeTripId.value)
 
-                compose.onNodeWithText("View active trip").performScrollTo().performClick()
+                compose.onNodeWithText("Xem chuyến đi").performScrollTo().performClick()
                 assertEquals(listOf(CANONICAL_TRIP_ID), fixture.navigationTripIds.toList())
                 Log.i(
                     LOG_TAG,
@@ -174,7 +174,7 @@ class RiderHomeWindowResizeTest {
                 assertEquals(0, recovery.conditionalClearAttempts.get())
                 assertEquals(RECOVERY_MARKER, recovery.activeTripId.value)
 
-                compose.onNodeWithText("View active trip").performScrollTo().performClick()
+                compose.onNodeWithText("Xem chuyến đi").performScrollTo().performClick()
                 assertEquals(listOf(CANONICAL_TRIP_ID), fixture.navigationTripIds.toList())
                 Log.i(
                     LOG_TAG,
@@ -234,11 +234,11 @@ class RiderHomeWindowResizeTest {
 
     private fun assertCanonicalTripDisplayed() {
         compose.waitUntil(TIMEOUT_MILLIS) {
-            compose.onAllNodesWithText("Trip ID: $CANONICAL_TRIP_ID")
+            compose.onAllNodesWithText(CANONICAL_TRIP_ID)
                 .fetchSemanticsNodes().size == 1
         }
-        compose.onNodeWithText("Trip ID: $CANONICAL_TRIP_ID").assertIsDisplayed()
-        compose.onNodeWithText("Status: MATCHING").assertIsDisplayed()
+        compose.onNodeWithText(CANONICAL_TRIP_ID).assertIsDisplayed()
+        compose.onNodeWithText("Đang tìm tài xế").assertIsDisplayed()
     }
 
     private data class Observation(

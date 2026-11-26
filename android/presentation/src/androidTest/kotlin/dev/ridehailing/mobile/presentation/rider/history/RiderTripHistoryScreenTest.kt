@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import org.junit.Rule
 import org.junit.Test
@@ -47,16 +48,16 @@ class RiderTripHistoryScreenTest {
     @Test
     fun loading_showsProgressMessage() {
         setContent(RiderTripHistoryUiState.Loading)
-        composeTestRule.onNodeWithText("Loading trip activity…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang tải lịch sử chuyến đi…").assertIsDisplayed()
     }
 
     @Test
     fun error_showsHonestMessageAndRetries() {
         val actions = mutableListOf<RiderTripHistoryUiAction>()
         setContent(RiderTripHistoryUiState.Error("The network is unavailable."), actions::add)
-        composeTestRule.onNodeWithText("Trip Activity Unavailable").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Không thể tải lịch sử chuyến đi").assertIsDisplayed()
         composeTestRule.onNodeWithText("The network is unavailable.").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Retry").performClick()
+        composeTestRule.onNodeWithText("Thử lại").performClick()
         composeTestRule.runOnIdle {
             org.junit.Assert.assertEquals(listOf<RiderTripHistoryUiAction>(RiderTripHistoryUiAction.Refresh), actions)
         }
@@ -65,7 +66,7 @@ class RiderTripHistoryScreenTest {
     @Test
     fun empty_showsServerConfirmedAbsence() {
         setContent(RiderTripHistoryUiState.Empty(message = "No rides are available for this account yet."))
-        composeTestRule.onNodeWithText("No Rides Yet").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Chưa có chuyến đi").assertIsDisplayed()
         composeTestRule.onNodeWithText("No rides are available for this account yet.").assertIsDisplayed()
     }
 
@@ -77,15 +78,15 @@ class RiderTripHistoryScreenTest {
                 notice = "Until the ride history service is connected, this view shows the rides the server can confirm for this account."
             )
         )
-        composeTestRule.onNodeWithText("Trip activity").assertIsDisplayed()
-        composeTestRule.onNodeWithText("COMPLETED").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Trip ID: trip-hist-1").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Fare: 185000 VND").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Lịch sử chuyến đi").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đã hoàn thành").assertIsDisplayed()
+        composeTestRule.onNodeWithText("trip-hist-1").assertIsDisplayed()
+        composeTestRule.onNodeWithText("185000 VND").assertIsDisplayed()
         composeTestRule.onNodeWithText(
-            "Payment authorization: recorded by the Trip service."
+            "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận."
         ).assertIsDisplayed()
         composeTestRule.onNodeWithText(
-            "Receipt will appear here once the payment service is connected."
+            "Hoá đơn sẽ xuất hiện khi dịch vụ thanh toán được kết nối."
         ).assertIsDisplayed()
     }
 
@@ -102,8 +103,8 @@ class RiderTripHistoryScreenTest {
                 )
             )
         )
-        composeTestRule.onNodeWithText("IN_PROGRESS").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Payment is pending until the ride completes.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang di chuyển").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Thanh toán đang chờ đến khi chuyến đi hoàn thành.").assertIsDisplayed()
     }
 
     @Test
@@ -114,7 +115,7 @@ class RiderTripHistoryScreenTest {
             )
         )
         composeTestRule.onNodeWithText(
-            "Payment authorization: recorded by the Trip service."
+            "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận."
         ).assertDoesNotExist()
     }
 
@@ -122,7 +123,7 @@ class RiderTripHistoryScreenTest {
     fun content_refreshActionDispatched() {
         val actions = mutableListOf<RiderTripHistoryUiAction>()
         setContent(RiderTripHistoryUiState.Content(trips = listOf(item())), actions::add)
-        composeTestRule.onNodeWithText("Refresh Activity").performClick()
+        composeTestRule.onNodeWithText("Làm mới").performClick()
         composeTestRule.runOnIdle {
             org.junit.Assert.assertEquals(listOf<RiderTripHistoryUiAction>(RiderTripHistoryUiAction.Refresh), actions)
         }

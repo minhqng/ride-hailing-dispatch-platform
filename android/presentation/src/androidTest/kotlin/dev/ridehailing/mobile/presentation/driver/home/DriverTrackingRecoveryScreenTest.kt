@@ -63,10 +63,10 @@ class DriverTrackingRecoveryScreenTest {
                 )
             }
         }
-        composeTestRule.onNodeWithText("Tracking Interrupted: $rotatedReason")
+        composeTestRule.onNodeWithText("Theo dõi bị gián đoạn: $rotatedReason")
             .performScrollTo()
             .assertIsDisplayed()
-        composeTestRule.onNodeWithText("Recover Driver Session")
+        composeTestRule.onNodeWithText("Khôi phục phiên tài xế")
             .performScrollTo()
             .assertIsEnabled()
             .performClick()
@@ -84,10 +84,10 @@ class DriverTrackingRecoveryScreenTest {
                 )
             }
         }
-        composeTestRule.onNodeWithText("Tracking Interrupted: $rotatedReason")
+        composeTestRule.onNodeWithText("Theo dõi bị gián đoạn: $rotatedReason")
             .performScrollTo()
             .assertIsDisplayed()
-        composeTestRule.onNodeWithText("Recover Driver Session")
+        composeTestRule.onNodeWithText("Khôi phục phiên tài xế")
             .performScrollTo()
             .assertIsNotEnabled()
         org.junit.Assert.assertEquals(emptyList<DriverHomeUiAction>(), actions)

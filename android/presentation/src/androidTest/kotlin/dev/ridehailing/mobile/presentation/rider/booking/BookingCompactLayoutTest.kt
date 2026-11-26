@@ -39,13 +39,14 @@ class BookingCompactLayoutTest(private val width: Int, private val height: Int, 
             }
         }
         compose.onNodeWithText("Ẩn bản đồ").performScrollTo().performClick()
-        compose.onNodeWithText("Hiện bản đồ").assertIsDisplayed()
+        compose.onNodeWithText("Hiện bản đồ").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Bản đồ tạm thời không khả dụng").assertDoesNotExist()
         compose.onNodeWithText("Xác nhận hành trình").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("0.000000, -179.000000").assertDoesNotExist()
-        compose.onNodeWithText("Pickup Longitude").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Nhập tọa độ thủ công").performScrollTo().performClick()
+        compose.onNodeWithText("Kinh độ điểm đón").performScrollTo().assertIsDisplayed()
         assertEquals(emptyList<RiderBookingUiAction>(), actions)
-        compose.onNodeWithText("Đặt xe").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Đặt xe").assertIsDisplayed().performClick()
         assertEquals(listOf(RiderBookingUiAction.SubmitRide), actions)
     }
 

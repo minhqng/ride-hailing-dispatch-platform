@@ -89,6 +89,22 @@ Use these instead of raw `Card`, `OutlinedTextField` headers and ad-hoc
   Cross-cutting tests (`PlatformNavigationBehaviorTest`,
   `W14VisualBaselineTest`) are owned by the integrator.
 
+## Verification status (2026-11-26)
+
+- `:presentation:compileDebugKotlin` and `:presentation:compileDebugAndroidTestKotlin` pass.
+- Presentation JVM suite passes (466 tests), including contrast, spacing, mapper and
+  pickup-verification unit tests.
+- Full presentation connected suite reached **197/197** before the final copy
+  sweep; after the sweep, every touched connected class passes (Booking, Driver
+  Home, Driver Trip/Pickup PIN, Platform navigation, Login, Rider Home, Active
+  Trip, History).
+- App instrumentation passes **6/6** via `am instrument` (FGS/tracking).
+- Remaining known flake: the two `RiderHomeWindowResizeTest` cases can fail when
+  the full connected suite leaves a display-size override; they pass after a
+  reboot or when run alone. This is an emulator test-isolation issue, not a
+  product-code regression.
+- Branch is not merged; v1.1.0 release remains unaffected.
+
 ## Ownership
 
 - Integrator: theme, shared components, navigation/app shell, cross-cutting

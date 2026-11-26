@@ -2,28 +2,33 @@ package dev.ridehailing.mobile.presentation.rider.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.EmptyState
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
+import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.ScreenHeader
+import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
@@ -61,7 +66,7 @@ fun RiderTripHistoryScreenContent(
         when (uiState) {
             is RiderTripHistoryUiState.Loading -> {
                 LoadingState(
-                    message = "Loading trip activity…",
+                    message = "Đang tải lịch sử chuyến đi…",
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
@@ -69,9 +74,9 @@ fun RiderTripHistoryScreenContent(
             }
             is RiderTripHistoryUiState.Error -> {
                 ErrorState(
-                    title = "Trip Activity Unavailable",
+                    title = "Không thể tải lịch sử chuyến đi",
                     message = uiState.message,
-                    retryText = "Retry",
+                    retryText = "Thử lại",
                     onRetryClick = { onAction(RiderTripHistoryUiAction.Refresh) },
                     modifier = Modifier
                         .fillMaxSize()
@@ -80,10 +85,10 @@ fun RiderTripHistoryScreenContent(
             }
             is RiderTripHistoryUiState.Empty -> {
                 EmptyState(
-                    title = "No Rides Yet",
+                    title = "Chưa có chuyến đi",
                     message = uiState.message
-                        ?: "Rides confirmed by the server will appear here.",
-                    actionText = "Refresh",
+                        ?: "Chuyến đi đã được máy chủ xác nhận sẽ xuất hiện tại đây.",
+                    actionText = "Làm mới",
                     onActionClick = { onAction(RiderTripHistoryUiAction.Refresh) },
                     modifier = Modifier
                         .fillMaxSize()
@@ -95,17 +100,25 @@ fun RiderTripHistoryScreenContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
-                        .padding(Spacing.large),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .padding(
+                            horizontal = Spacing.screenHorizontal,
+                            vertical = Spacing.large
+                        )
                 ) {
-                    Text(
-                        text = "Trip activity",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier
-                            .semantics { heading() }
-                            .padding(bottom = Spacing.medium)
+                    ScreenHeader(
+                        eyebrow = "Hoạt động",
+                        title = "Lịch sử chuyến đi",
+                        subtitle = "${uiState.trips.size} chuyến đã được máy chủ ghi nhận",
+                        trailing = {
+                            TextButton(onClick = { onAction(RiderTripHistoryUiAction.Refresh) }) {
+                                Text(
+                                    text = "Làm mới",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        }
                     )
+                    Spacer(modifier = Modifier.height(Spacing.medium))
                     if (uiState.notice != null) {
                         Text(
                             text = uiState.notice,
@@ -116,19 +129,11 @@ fun RiderTripHistoryScreenContent(
                     }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = Spacing.large),
                         verticalArrangement = Arrangement.spacedBy(Spacing.medium)
                     ) {
                         items(uiState.trips, key = { it.tripId }) { trip ->
                             TripHistoryCard(trip = trip)
-                        }
-                        item {
-                            PrimaryButton(
-                                text = "Refresh Activity",
-                                onClick = { onAction(RiderTripHistoryUiAction.Refresh) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = Spacing.small)
-                            )
                         }
                     }
                 }
@@ -139,63 +144,64 @@ fun RiderTripHistoryScreenContent(
 
 @Composable
 private fun TripHistoryCard(trip: TripHistoryItem) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    ) {
-        Column(modifier = Modifier.padding(Spacing.medium)) {
+    SectionCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             StatusChip(
-                label = trip.state,
-                style = StatusStyle.NEUTRAL,
-                modifier = Modifier.padding(bottom = Spacing.small)
+                label = historyStatusLabel(trip.state),
+                style = historyStatusStyle(trip.state)
             )
+            Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = "Trip ID: ${trip.tripId}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = "Fare: ${trip.fareAmountMinor} ${trip.fareCurrency}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.extraSmall)
-            )
-            Text(
-                text = "Requested: ${trip.createdAt}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.extraSmall)
-            )
-            Text(
-                text = "Last update: ${trip.lastUpdatedAt}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.extraSmall)
-            )
-            // The canonical Trip-side authorization flag is reported as a
-            // neutral server fact. It is not a capture result and does not
-            // replace the unavailable payment/receipt contract.
-            if (trip.isPaymentAuthorized) {
-                Text(
-                    text = "Payment authorization: recorded by the Trip service.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = Spacing.small)
-                )
-            }
-            Text(
-                text = when (trip.receiptState) {
-                    ReceiptPresentation.Pending ->
-                        "Payment is pending until the ride completes."
-                    ReceiptPresentation.ReceiptUnavailable ->
-                        "Receipt will appear here once the payment service is connected."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.extraSmall)
+                text = "${trip.fareAmountMinor} ${trip.fareCurrency}",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
+        InfoRow(label = "Mã chuyến", value = trip.tripId)
+        InfoRow(label = "Yêu cầu lúc", value = trip.createdAt)
+        InfoRow(label = "Cập nhật lúc", value = trip.lastUpdatedAt)
+        // The canonical Trip-side authorization flag is reported as a
+        // neutral server fact. It is not a capture result and does not
+        // replace the unavailable payment/receipt contract.
+        if (trip.isPaymentAuthorized) {
+            Text(
+                text = "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            text = when (trip.receiptState) {
+                ReceiptPresentation.Pending ->
+                    "Thanh toán đang chờ đến khi chuyến đi hoàn thành."
+                ReceiptPresentation.ReceiptUnavailable ->
+                    "Hoá đơn sẽ xuất hiện khi dịch vụ thanh toán được kết nối."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
+}
+
+private fun historyStatusLabel(state: String): String = when (state.uppercase()) {
+    "COMPLETED" -> "Đã hoàn thành"
+    "IN_PROGRESS" -> "Đang di chuyển"
+    "CANCELLED" -> "Đã huỷ"
+    "MATCHING" -> "Đang tìm tài xế"
+    "DRIVER_RESERVED" -> "Đã giữ chỗ"
+    "DRIVER_ACCEPTED" -> "Tài xế đã nhận chuyến"
+    "READY_TO_START" -> "Sẵn sàng khởi hành"
+    "RECOVERING" -> "Đang khôi phục"
+    "MATCH_FAILED" -> "Không tìm thấy tài xế"
+    else -> state
+}
+
+private fun historyStatusStyle(state: String): StatusStyle = when (state.uppercase()) {
+    "COMPLETED", "IN_PROGRESS", "DRIVER_ACCEPTED", "READY_TO_START" -> StatusStyle.SUCCESS
+    "RECOVERING", "MATCH_FAILED" -> StatusStyle.WARNING
+    "CANCELLED" -> StatusStyle.ERROR
+    else -> StatusStyle.NEUTRAL
 }

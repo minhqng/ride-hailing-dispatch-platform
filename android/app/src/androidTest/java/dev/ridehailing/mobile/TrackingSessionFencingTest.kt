@@ -112,11 +112,11 @@ class TrackingSessionFencingTest {
             }
             val final = configuration(scenario)
             compose.waitForIdle()
-            compose.waitUntil(20_000) { compose.onAllNodesWithText("Active Trip").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(20_000) { compose.onAllNodesWithText("Chuyến đi hiện tại").fetchSemanticsNodes().isNotEmpty() }
             assertTrue("Current canonical resource remains visible",
-                compose.onAllNodesWithText("Trip: platform-trip").fetchSemanticsNodes().isNotEmpty())
+                compose.onAllNodesWithText("platform-trip").fetchSemanticsNodes().isNotEmpty())
             assertTrue("Critical trip action remains reachable",
-                compose.onAllNodesWithText("View Trip Details").fetchSemanticsNodes().isNotEmpty())
+                compose.onAllNodesWithText("Xem chuyến đi").fetchSemanticsNodes().isNotEmpty())
             assertTrue(shell("dumpsys activity services dev.ridehailing.mobile/.service.LocationForegroundService").contains(identity))
             assertEquals(1, fixture.collectors.get())
             assertEquals(0, fixture.mutations.get())

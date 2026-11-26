@@ -88,7 +88,7 @@ class PickupPinEntryTest {
             .fetchSemanticsNode()
             .let { node ->
                 assertEquals(
-                    "0 of $expectedLength digits entered",
+                    "Đã nhập 0/$expectedLength chữ số",
                     node.config[SemanticsProperties.Text].single().text
                 )
             }
@@ -106,7 +106,7 @@ class PickupPinEntryTest {
         val editable = composeTestRule.onNodeWithTag("pickup_pin_input")
             .fetchSemanticsNode().config[SemanticsProperties.EditableText].text
         assertEquals("\u2022".repeat(6), editable)
-        composeTestRule.onNodeWithText("6 of $expectedLength digits entered").assertExists()
+        composeTestRule.onNodeWithText("Đã nhập 6/$expectedLength chữ số").assertExists()
         composeTestRule.onNodeWithTag("pickup_pin_submit").performClick()
         assertEquals(listOf(testPin), submissions)
     }
@@ -138,7 +138,7 @@ class PickupPinEntryTest {
         }
 
         composeTestRule.onNodeWithTag("pickup_pin_input").performTextInput("987654")
-        composeTestRule.onNodeWithText("4 of 4 digits entered").assertExists()
+        composeTestRule.onNodeWithText("Đã nhập 4/4 chữ số").assertExists()
         composeTestRule.onNodeWithTag("pickup_pin_submit").assertIsEnabled().performClick()
         assertEquals(listOf("9876"), submissions)
     }
@@ -152,8 +152,8 @@ class PickupPinEntryTest {
         composeTestRule.onNodeWithTag("pickup_pin_submit").assertIsEnabled().performClick()
 
         assertEquals(listOf(testPin), submissions)
-        composeTestRule.onNodeWithText("Verified").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Start Ride").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Đã xác minh").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Bắt đầu chuyến").assertDoesNotExist()
     }
 
     @Test
@@ -207,7 +207,7 @@ class PickupPinEntryTest {
         composeTestRule.onNodeWithTag("pickup_pin_input").performTextInput(testPin)
         composeTestRule.onNodeWithTag("pickup_pin_clear").assertIsEnabled().performClick()
 
-        composeTestRule.onNodeWithText("0 of $expectedLength digits entered").assertExists()
+        composeTestRule.onNodeWithText("Đã nhập 0/$expectedLength chữ số").assertExists()
         composeTestRule.onNodeWithTag("pickup_pin_submit").assertIsNotEnabled()
         composeTestRule.onNodeWithTag("pickup_pin_clear").assertIsNotEnabled()
     }
@@ -240,9 +240,9 @@ class PickupPinEntryTest {
     fun accessibility_labelAndInstructionsPresent() {
         setEntry()
 
-        composeTestRule.onNodeWithText("Pickup PIN").assertExists()
+        composeTestRule.onNodeWithText("Mã PIN đón khách").assertExists()
         composeTestRule.onNodeWithText(
-            "Enter the $expectedLength-digit pickup PIN shown by the rider."
+            "Nhập mã PIN của hành khách để xác minh trước khi bắt đầu."
         ).assertExists()
         composeTestRule.onNodeWithTag("pickup_pin_submit").assertIsDisplayed()
         composeTestRule.onNodeWithTag("pickup_pin_clear").assertIsDisplayed()
@@ -250,10 +250,10 @@ class PickupPinEntryTest {
 
     @Test
     fun errorMessage_isPresentedWithoutLocalVerdict() {
-        setEntry(errorMessage = "PIN could not be verified. Try again.")
+        setEntry(errorMessage = "Không thể xác minh mã PIN. Thử lại.")
 
-        composeTestRule.onNodeWithText("PIN could not be verified. Try again.").assertExists()
-        composeTestRule.onNodeWithText("Verified").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Không thể xác minh mã PIN. Thử lại.").assertExists()
+        composeTestRule.onNodeWithText("Đã xác minh").assertDoesNotExist()
     }
 
     @Test
@@ -292,11 +292,11 @@ class PickupPinEntryTest {
         }
 
         composeTestRule.onNodeWithTag("pickup_pin_input").performTextInput(testPin)
-        composeTestRule.onNodeWithText("$expectedLength of $expectedLength digits entered").assertExists()
+        composeTestRule.onNodeWithText("Đã nhập $expectedLength/$expectedLength chữ số").assertExists()
 
         composeTestRule.onNodeWithTag("host_change_context").performClick()
 
-        composeTestRule.onNodeWithText("0 of $expectedLength digits entered").assertExists()
+        composeTestRule.onNodeWithText("Đã nhập 0/$expectedLength chữ số").assertExists()
         composeTestRule.onNodeWithTag("pickup_pin_submit").assertIsNotEnabled()
     }
 
@@ -324,7 +324,7 @@ class PickupPinEntryTest {
         composeTestRule.onNodeWithTag("host_recompose").performClick()
         composeTestRule.onNodeWithTag("host_recompose").performClick()
 
-        composeTestRule.onNodeWithText("4 of $expectedLength digits entered").assertExists()
+        composeTestRule.onNodeWithText("Đã nhập 4/$expectedLength chữ số").assertExists()
         val editable = composeTestRule.onNodeWithTag("pickup_pin_input")
             .fetchSemanticsNode().config[SemanticsProperties.EditableText].text
         assertEquals("\u2022".repeat(4), editable)
@@ -461,6 +461,6 @@ class PickupPinEntryTest {
             "A presentation submit event must not enable StartTrip without server verification",
             TripStartGuard.canStart(trip, "driver-123", "res-456", PickupVerificationState.Unverified)
         )
-        composeTestRule.onNodeWithText("Verified").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Đã xác minh").assertDoesNotExist()
     }
 }
