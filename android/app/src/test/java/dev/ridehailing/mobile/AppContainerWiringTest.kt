@@ -10,6 +10,7 @@ import dev.ridehailing.mobile.data.di.DataModule
 import dev.ridehailing.mobile.data.driver.FixtureDriverRepository
 import dev.ridehailing.mobile.data.driver.RealDriverRepository
 import dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepository
+import dev.ridehailing.mobile.data.driver.offer.RealDriverOfferRepository
 import dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepository
 import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.data.location.FixtureDriverLocationUploader
@@ -221,12 +222,18 @@ class AppContainerWiringTest {
             isDebug = true,
             useFixtures = false
         )
+        val store = createLifecycleStore()
+        val session = DataModule.createAuthRepository(store)
         val driverRepo = DataModule.createDriverRepository(
             config,
-            lifecycleSessionStore = createLifecycleStore()
+            lifecycleSessionStore = store
         )
         val uploader = DataModule.createDriverLocationUploader(config)
-        val offerRepo = DataModule.createDriverOfferRepository(config)
+        val offerRepo = DataModule.createDriverOfferRepository(
+            config,
+            sessionProvider = session,
+            store = store
+        )
         assertTrue(
             "Debug build with useFixtures=false should bind RealDriverRepository now that the W05 Driver HTTP seam is mapped",
             driverRepo is RealDriverRepository
@@ -236,8 +243,8 @@ class AppContainerWiringTest {
             uploader is RealDriverLocationUploader
         )
         assertTrue(
-            "Debug build with useFixtures=false should bind UnavailableDriverOfferRepository",
-            offerRepo is UnavailableDriverOfferRepository
+            "Debug build with useFixtures=false should bind RealDriverOfferRepository now that the offer wire is mapped",
+            offerRepo is RealDriverOfferRepository
         )
     }
 
@@ -248,12 +255,18 @@ class AppContainerWiringTest {
             isDebug = false,
             useFixtures = true
         )
+        val store = createLifecycleStore()
+        val session = DataModule.createAuthRepository(store)
         val driverRepo = DataModule.createDriverRepository(
             config,
-            lifecycleSessionStore = createLifecycleStore()
+            lifecycleSessionStore = store
         )
         val uploader = DataModule.createDriverLocationUploader(config)
-        val offerRepo = DataModule.createDriverOfferRepository(config)
+        val offerRepo = DataModule.createDriverOfferRepository(
+            config,
+            sessionProvider = session,
+            store = store
+        )
         assertTrue(
             "Release builds must strictly bind RealDriverRepository and ignore useFixtures=true",
             driverRepo is RealDriverRepository
@@ -263,20 +276,26 @@ class AppContainerWiringTest {
             uploader is RealDriverLocationUploader
         )
         assertTrue(
-            "Release builds must strictly bind UnavailableDriverOfferRepository and ignore useFixtures=true",
-            offerRepo is UnavailableDriverOfferRepository
+            "Release builds must strictly bind RealDriverOfferRepository and ignore useFixtures=true",
+            offerRepo is RealDriverOfferRepository
         )
     }
 
     @Test
     fun `default TransportConfig binds real driver repository and uploader by default`() {
         val defaultConfig = TransportConfig()
+        val store = createLifecycleStore()
+        val session = DataModule.createAuthRepository(store)
         val driverRepo = DataModule.createDriverRepository(
             defaultConfig,
-            lifecycleSessionStore = createLifecycleStore()
+            lifecycleSessionStore = store
         )
         val uploader = DataModule.createDriverLocationUploader(defaultConfig)
-        val offerRepo = DataModule.createDriverOfferRepository(defaultConfig)
+        val offerRepo = DataModule.createDriverOfferRepository(
+            defaultConfig,
+            sessionProvider = session,
+            store = store
+        )
         assertTrue(
             "Default TransportConfig must bind RealDriverRepository now that the W05 Driver HTTP seam is mapped",
             driverRepo is RealDriverRepository
@@ -286,8 +305,8 @@ class AppContainerWiringTest {
             uploader is RealDriverLocationUploader
         )
         assertTrue(
-            "Default TransportConfig must bind UnavailableDriverOfferRepository",
-            offerRepo is UnavailableDriverOfferRepository
+            "Default TransportConfig must bind RealDriverOfferRepository now that the offer wire is mapped",
+            offerRepo is RealDriverOfferRepository
         )
     }
 

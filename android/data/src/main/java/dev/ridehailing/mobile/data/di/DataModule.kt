@@ -22,7 +22,15 @@ import dev.ridehailing.mobile.data.location.RealDriverLocationUploader
 import dev.ridehailing.mobile.data.location.UnavailableDriverLocationUploader
 import dev.ridehailing.mobile.data.remote.api.DriverApiService
 import dev.ridehailing.mobile.data.driver.offer.FixtureDriverOfferRepository
+import dev.ridehailing.mobile.data.driver.offer.LifecycleDriverAcceptAuthority
+import dev.ridehailing.mobile.data.driver.offer.LifecycleDriverOfferSessionSource
+import dev.ridehailing.mobile.data.driver.offer.RealDriverOfferRepository
 import dev.ridehailing.mobile.data.driver.offer.UnavailableDriverOfferRepository
+import dev.ridehailing.mobile.data.notification.DeviceTokenRegistrar
+import dev.ridehailing.mobile.data.notification.HttpDeviceTokenRegistrar
+import dev.ridehailing.mobile.data.remote.client.NoOpRequestCredentialProvider
+import dev.ridehailing.mobile.data.remote.client.RequestCredentialProvider
+import dev.ridehailing.mobile.domain.auth.SessionProvider
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
@@ -57,7 +65,7 @@ object DataModule {
         credentials: dev.ridehailing.mobile.data.remote.client.RequestCredentialProvider =
             dev.ridehailing.mobile.data.remote.client.NoOpRequestCredentialProvider()
     ): dev.ridehailing.mobile.domain.driver.offer.DriverAcceptCommands {
-        val client = HttpClientFactory.createOkHttpClient(config).newBuilder().retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false).build()
+        val client = HttpClientFactory.createOkHttpClient(config, credentialProvider = credentials).newBuilder().retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false).build()
         val api = HttpClientFactory.createRetrofit(config, client).create(DriverApiService::class.java)
         return dev.ridehailing.mobile.data.driver.offer.RealDriverAcceptCommands(
             api, dev.ridehailing.mobile.data.driver.offer.LifecycleDriverAcceptAuthority(sessionProvider, store, credentials),
@@ -85,13 +93,14 @@ object DataModule {
     }
 
     fun createTripRepository(config: TransportConfig,
-        sessionProvider: dev.ridehailing.mobile.domain.auth.SessionProvider? = null): TripRepository {
+        sessionProvider: SessionProvider? = null,
+        credentials: RequestCredentialProvider = NoOpRequestCredentialProvider()): TripRepository {
         // Only permit fixtures in explicit debug mode when configured (docs/05D §7.2 D-W03-06).
         // Release builds strictly require real repository wiring (ARCH-RH-004).
         return if (config.isDebug && config.useFixtures) {
             FixtureTripRepository()
         } else {
-            val okHttpClient = HttpClientFactory.createOkHttpClient(config)
+            val okHttpClient = HttpClientFactory.createOkHttpClient(config, credentialProvider = credentials)
             val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
             val tripApi = retrofit.create(TripApiService::class.java)
             RealTripRepository(tripApi) {
@@ -105,7 +114,8 @@ object DataModule {
     fun createDriverRepository(
         config: TransportConfig,
         locationSource: DriverLocationSource? = null,
-        lifecycleSessionStore: DriverLifecycleSessionStore? = null
+        lifecycleSessionStore: DriverLifecycleSessionStore? = null,
+        credentials: RequestCredentialProvider = NoOpRequestCredentialProvider()
     ): DriverRepository {
         // Enforces ARCH-RH-004: Release builds never bind fixtures.
         // The W05 Driver HTTP seam is mapped, so production binds the real
@@ -123,7 +133,7 @@ object DataModule {
             ?: throw IllegalStateException(
                 "Production driver repository requires a durable DriverLifecycleSessionStore."
             )
-        val okHttpClient = HttpClientFactory.createOkHttpClient(config)
+        val okHttpClient = HttpClientFactory.createOkHttpClient(config, credentialProvider = credentials)
         val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
         val driverApi = retrofit.create(DriverApiService::class.java)
         return RealDriverRepository(driverApi, locationSource, store)
@@ -131,27 +141,52 @@ object DataModule {
 
     fun createDriverLocationUploader(
         config: TransportConfig,
-        sessionGrants: DriverSessionGrants? = null
+        sessionGrants: DriverSessionGrants? = null,
+        credentials: RequestCredentialProvider = NoOpRequestCredentialProvider()
     ): DriverLocationUploader {
         return if (config.isDebug && config.useFixtures) {
             FixtureDriverLocationUploader()
         } else {
-            val okHttpClient = HttpClientFactory.createOkHttpClient(config)
+            val okHttpClient = HttpClientFactory.createOkHttpClient(config, credentialProvider = credentials)
             val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
             val driverApi = retrofit.create(DriverApiService::class.java)
             RealDriverLocationUploader(driverApi, sessionGrants = sessionGrants)
         }
     }
 
-    fun createDriverOfferRepository(config: TransportConfig): DriverOfferRepository {
-        // Enforces ARCH-RH-004: Release builds never bind fixtures.
-        // Binds UnavailableDriverOfferRepository in release and normal debug while backend offer wire is unmapped.
-        return if (config.isDebug && config.useFixtures) {
-            FixtureDriverOfferRepository()
-        } else {
-            UnavailableDriverOfferRepository()
+    fun createDriverOfferRepository(
+        config: TransportConfig,
+        sessionProvider: SessionProvider? = null,
+        store: DriverLifecycleSessionStore? = null,
+        credentials: RequestCredentialProvider = NoOpRequestCredentialProvider()
+    ): DriverOfferRepository {
+        // Fixtures remain debug-only; the production current-offer wire is now
+        // mapped, so release and normal debug bind the real repository.
+        if (config.isDebug && config.useFixtures) {
+            return FixtureDriverOfferRepository()
         }
+        val sessions = store
+            ?: throw IllegalStateException(
+                "Production Driver offer repository requires a durable DriverLifecycleSessionStore."
+            )
+        val session = sessionProvider
+            ?: throw IllegalStateException(
+                "Production Driver offer repository requires a SessionProvider."
+            )
+        val okHttpClient = HttpClientFactory.createOkHttpClient(config, credentialProvider = credentials)
+        val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
+        val driverApi = retrofit.create(DriverApiService::class.java)
+        return RealDriverOfferRepository(
+            api = driverApi,
+            authority = LifecycleDriverAcceptAuthority(session, sessions, credentials),
+            sessions = LifecycleDriverOfferSessionSource(sessions)
+        )
     }
+
+    fun createDeviceTokenRegistrar(
+        config: TransportConfig,
+        credentials: RequestCredentialProvider = NoOpRequestCredentialProvider()
+    ): DeviceTokenRegistrar = HttpDeviceTokenRegistrar(config, credentials)
 
     fun createRecoveryPreferencesRepository(context: Context): RecoveryPreferencesRepository {
         return DataStoreRecoveryPreferencesRepository(context.recoveryPreferencesDataStore)
