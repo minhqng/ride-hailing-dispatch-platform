@@ -8,9 +8,37 @@ Dependencies: BuildingBlocks only; never another deployable service.
 
 Owner: C. [Mobile routes](MobileAuthorityRoutes.cs) forward `/rides` and `/driver/rides` to
 Trip and other `/driver` mobile routes to Driver. Internal service APIs are not proxied.
-The edge validates the existing JWT mechanism, permits Rider/Driver roles, forwards the
-original Authorization and idempotency/correlation headers, and leaves resource ownership
-to the backend. Client identity headers are not forwarded as authority.
+Trip also owns `POST /quotes` (Rider fare preview) and `GET /driver/earnings/summary` /
+`GET /driver/earnings/daily` (Driver earnings projections); both are forwarded to Trip
+even though the second pair lives under the `/driver` prefix. The edge validates the
+existing JWT mechanism, permits Rider/Driver roles, forwards the original Authorization
+and idempotency/correlation headers, and leaves resource ownership to the backend.
+Client identity headers are not forwarded as authority.
+
+## Realtime trip events (SSE)
+
+`GET /rides/{tripId}/events` and `GET /driver/rides/{tripId}/events` proxy Trip's
+Server-Sent Events stream. Both require an authenticated Rider or Driver with a
+subject; anonymous requests get the `401` envelope and other roles get `403`.
+`Authorization`, `Last-Event-ID`, and trace headers are forwarded unchanged to Trip
+(the existing mobile-forwarding model; no separate service token or query-string
+token is introduced). The upstream contract is `event: snapshot` and
+`event: heartbeat`, with JSON in `data:`.
+
+Response buffering is disabled, every upstream chunk is flushed immediately, and
+`text/event-stream` plus the upstream `Cache-Control` are preserved (`X-Accel-Buffering:
+no` is added). Non-SSE upstream responses pass through with their status, content type
+and body; connection/DNS failures before headers become
+`503 UNKNOWN_OUTCOME`/`RECONCILE_EXISTING`, and a mid-stream failure aborts the client
+connection. A 10-minute idle read timeout (`Gateway:EventStreamIdleTimeoutSeconds`,
+clamped 1–3600) closes stalled streams while heartbeat traffic keeps healthy ones open.
+Request bodies, tokens and event payloads are never logged.
+
+## Driver earnings routing
+
+`/driver/earnings/summary` and `/driver/earnings/daily` are explicit Trip routes with
+the Driver policy. All other `/driver/...` paths continue to the Driver service; the
+literal earnings routes take precedence over the `/driver/{**path}` catch-all.
 
 ## Routing (Valhalla)
 
