@@ -68,6 +68,13 @@ else
 
 builder.Services.AddScoped<TripRepository>();
 
+// Authenticated SSE snapshot stream. The clock and poll cadence are singleton
+// seams so tests can drive deterministic time; the source is scoped because it
+// projects through the request-owned TripDbContext.
+builder.Services.AddSingleton(TripSnapshotStreamOptions.Default);
+builder.Services.AddSingleton<ITripStreamClock, SystemTripStreamClock>();
+builder.Services.AddScoped<ITripSnapshotStreamSource, TripSnapshotStreamSource>();
+
 // Shared server-owned offer window. Validated once at startup so Trip and
 // Driver cannot silently deploy different values (default 30 s, 1..300 s).
 var driverOfferPolicy = new DriverOfferPolicy(DriverOfferTtl.Resolve(builder.Configuration));
@@ -198,6 +205,7 @@ app.MapGet("/health/ready", () => messagingEnabled && !app.Services.GetRequiredS
 app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundation" }));
 
 app.MapTripEndpoints();
+app.MapTripRealtimeEndpoints();
 app.MapRiderProductEndpoints();
 app.MapDriverEarningsEndpoints();
 app.MapRideQuoteEndpoints();

@@ -190,7 +190,7 @@ public static class CreateRideEndpoints
         }
     }
 
-    private static async Task<TripSnapshotDto> SnapshotAsync(TripDbContext db, TripRecord record, CancellationToken ct)
+    internal static async Task<TripSnapshotDto> SnapshotAsync(TripDbContext db, TripRecord record, CancellationToken ct)
     {
         var (state, expiresAt) = await PickupChallengeService.GetStateAsync(db, record.CurrentPickupChallengeId, ct);
         return TripSnapshotDto.FromDomain(TripMapper.ToDomain(record)) with
