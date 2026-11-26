@@ -401,6 +401,21 @@ function Send-GoOnline {
     return Invoke-JsonPost -Uri "$($script:GatewayUrl)/driver/go-online" -Token $script:DriverToken -Body $body
 }
 
+function Send-DriverLocation {
+    param([long]$Sequence, [string]$MessageId)
+    $body = @{
+        deviceSessionId = $script:DriverSessionId
+        sequenceNo      = $Sequence
+        messageId       = $MessageId
+        lat             = 21.0245
+        lon             = 105.8490
+        capturedAt      = [DateTime]::UtcNow.ToString('o')
+        accuracyMeters  = 20.0
+        sessionEpoch    = $script:DriverEpoch
+    }
+    return Invoke-JsonPost -Uri "$($script:GatewayUrl)/driver/location" -Token $script:DriverToken -Body $body
+}
+
 function Install-Apk {
     param([string]$Serial)
     $result = Invoke-Checked -FilePath $script:Adb `
@@ -866,6 +881,19 @@ ON CONFLICT (driver_id) DO NOTHING;
         if ($online.Projection -eq 'degraded') {
             Write-Warn "Driver projection is degraded; matching may not see the driver. Check Redis and the driver logs."
         }
+    }
+
+    # go-online does not persist a location sample; Matching discovers drivers
+    # from the Redis GEO projection, so publish one explicitly.
+    $locationRow = Get-DriverRow
+    if (-not $locationRow) { Fail "Driver row '$DriverId' disappeared before location." }
+    $locationSequence = [Math]::Max([long]$locationRow.LocationSeq, 0) + 1
+    $locationMessageId = [guid]::NewGuid().ToString()
+    $location = Send-DriverLocation -Sequence $locationSequence -MessageId $locationMessageId
+    if (-not $location.Ok) {
+        Write-Warn "driver location publish failed (HTTP $($location.Status)); matching may not see the driver: $($location.Body)"
+    } else {
+        Write-Ok "Driver location published (sequence $locationSequence)"
     }
 
     $state = Get-DriverState
