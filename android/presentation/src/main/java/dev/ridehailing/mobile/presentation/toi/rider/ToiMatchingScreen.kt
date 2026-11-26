@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,11 +55,13 @@ import dev.ridehailing.mobile.presentation.designsystem.components.RouteStops
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiDemoData
+import dev.ridehailing.mobile.presentation.toi.ToiDemoScreen
 import dev.ridehailing.mobile.presentation.toi.ToiDemoState
 import dev.ridehailing.mobile.presentation.toi.ToiInfoChip
 import dev.ridehailing.mobile.presentation.toi.ToiRouteState
 import dev.ridehailing.mobile.presentation.toi.ToiSheet
 import dev.ridehailing.mobile.presentation.toi.ToiStatusPill
+import dev.ridehailing.mobile.presentation.toi.ToiTripStage
 import kotlinx.coroutines.delay
 
 @Composable
@@ -69,10 +72,23 @@ fun ToiMatchingScreen(
     var foundDriver by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        delay(2200)
-        foundDriver = true
-        delay(900)
-        state.assignDriver()
+        if (state.isBackend) {
+            state.ensureBackendPolling()
+        } else {
+            delay(2200)
+            foundDriver = true
+            delay(900)
+            state.assignDriver()
+        }
+    }
+
+    LaunchedEffect(state.isBackend, state.tripStage) {
+        if (!state.isBackend) return@LaunchedEffect
+        if (state.tripStage != ToiTripStage.Searching && state.tripStage != ToiTripStage.Idle) {
+            foundDriver = true
+            delay(900)
+            state.navigate(ToiDemoScreen.ActiveTrip)
+        }
     }
 
     LaunchedEffect(state.pickupLabel, state.dropoffLabel) {
@@ -210,12 +226,39 @@ fun ToiMatchingScreen(
                             }
                             Text(
                                 text = if (found) {
-                                    "Nguyễn Minh · 29A-123.45 đang đến"
+                                    if (state.isBackend) {
+                                        "Tài xế đã nhận chuyến · đang kết nối"
+                                    } else {
+                                        "Nguyễn Minh · 29A-123.45 đang đến"
+                                    }
                                 } else {
-                                    "Kết nối bạn với tài xế gần nhất trong vài giây"
+                                    if (state.isBackend) {
+                                        state.backendStatus ?: "Đang kết nối backend…"
+                                    } else {
+                                        "Kết nối bạn với tài xế gần nhất trong vài giây"
+                                    }
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (found) ToiBrand.Online else ToiBrand.Muted
+                            )
+                        }
+                    }
+                }
+
+                if (state.isBackend && state.backendError != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Backend: ${state.backendError}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { state.retryBackend() }) {
+                            Text(
+                                text = "Thử lại",
+                                color = ToiBrand.Teal,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }

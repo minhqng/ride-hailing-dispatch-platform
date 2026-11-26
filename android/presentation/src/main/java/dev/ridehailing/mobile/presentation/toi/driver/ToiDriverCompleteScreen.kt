@@ -51,8 +51,9 @@ fun ToiDriverCompleteScreen(
     state: ToiDemoState,
     modifier: Modifier = Modifier
 ) {
-    val tip = if (state.driverTripsToday % 2 == 1) 10_000L else 0L
+    val tip = state.lastTip
     val total = state.fareAmount + tip
+    val shownRating = state.lastRating.takeIf { it > 0 } ?: 5
 
     Column(
         modifier = modifier
@@ -142,7 +143,7 @@ fun ToiDriverCompleteScreen(
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     ReceiptLine(label = "Cước phí", value = state.fareLabel)
-                    ReceiptLine(label = "Tip từ khách (demo)", value = formatVnd(tip))
+                    ReceiptLine(label = "Tip từ khách", value = formatVnd(tip))
                     Spacer(modifier = Modifier.height(8.dp))
                     Box(
                         modifier = Modifier
@@ -189,13 +190,13 @@ fun ToiDriverCompleteScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Khách đánh giá 5 sao",
+                            text = "Khách đánh giá $shownRating sao",
                             style = MaterialTheme.typography.titleSmall,
                             color = ToiBrand.Navy,
                             fontWeight = FontWeight.Bold
                         )
                         Row(modifier = Modifier.padding(top = 4.dp)) {
-                            repeat(5) {
+                            repeat(shownRating) {
                                 Icon(
                                     imageVector = Icons.Rounded.Star,
                                     contentDescription = null,

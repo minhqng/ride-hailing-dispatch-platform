@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,9 +76,23 @@ fun ToiDriverOfferScreen(
     var secondsLeft by rememberSaveable { mutableStateOf(15) }
 
     LaunchedEffect(Unit) {
-        while (secondsLeft > 0) {
+        if (state.isBackend) {
+            state.refreshBackendOffer()
+            state.ensureBackendPolling()
+        } else {
+            while (secondsLeft > 0) {
+                delay(1_000L)
+                secondsLeft = (secondsLeft - 1).coerceAtLeast(0)
+            }
+        }
+    }
+
+    LaunchedEffect(state.isBackend, state.backendOffer?.expiresAt) {
+        if (!state.isBackend) return@LaunchedEffect
+        while (true) {
+            secondsLeft = state.backendOfferSecondsRemaining()
+            if (secondsLeft <= 0) break
             delay(1_000L)
-            secondsLeft = (secondsLeft - 1).coerceAtLeast(0)
         }
     }
 
@@ -171,13 +186,38 @@ fun ToiDriverOfferScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${state.selectedService.title} · ${offerDistanceLabel(state.distanceKm)} km",
+                            text = if (state.isBackend) {
+                                "Chuyến thật từ backend"
+                            } else {
+                                "${state.selectedService.title} · ${offerDistanceLabel(state.distanceKm)} km"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = ToiBrand.Muted
                         )
+                        if (state.isBackend) {
+                            Text(
+                                text = state.backendStatus ?: "Đang tải chuyến mới…",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (state.backendError != null) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    ToiBrand.Muted
+                                }
+                            )
+                        }
                     }
                     ToiStatusPill(
-                        text = if (secondsLeft > 0) "Còn ${secondsLeft}s" else "Hết thời gian",
+                        text = if (state.isBackend) {
+                            when {
+                                state.backendOffer == null -> "Đang tải"
+                                secondsLeft > 0 -> "Còn ${secondsLeft}s"
+                                else -> "Hết hạn"
+                            }
+                        } else if (secondsLeft > 0) {
+                            "Còn ${secondsLeft}s"
+                        } else {
+                            "Hết thời gian"
+                        },
                         icon = Icons.Rounded.Schedule,
                         tint = if (secondsLeft > 0) ToiBrand.Amber else ToiBrand.Muted
                     )
@@ -224,13 +264,31 @@ fun ToiDriverOfferScreen(
                                 .background(ToiBrand.Amber, CircleShape)
                         )
                     }
-                } else {
+                } else if (!state.isBackend) {
                     Text(
                         text = "Hết thời gian — bạn vẫn có thể nhận chuyến này trong bản demo.",
                         style = MaterialTheme.typography.labelSmall,
                         color = ToiBrand.Muted,
                         modifier = Modifier.padding(top = 8.dp)
                     )
+                }
+
+                if (state.isBackend && state.backendError != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Backend: ${state.backendError}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { state.refreshBackendOffer() }) {
+                            Text(
+                                text = "Thử lại",
+                                color = ToiBrand.Teal,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -327,13 +385,23 @@ fun ToiDriverOfferScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(52.dp),
+                        enabled = !state.backendBusy && (
+                            !state.isBackend || (
+                                state.backendOffer != null &&
+                                    state.backendOffer?.state != "EXPIRED" &&
+                                    secondsLeft > 0
+                                )
+                            ),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ToiBrand.Teal,
                             contentColor = Color.White
                         )
                     ) {
-                        Text(text = "Nhận chuyến", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (state.isBackend && state.backendBusy) "Đang nhận…" else "Nhận chuyến",
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }

@@ -347,19 +347,29 @@ private fun TripDetailDialog(
                 )
                 Spacer(modifier = Modifier.size(12.dp))
                 DetailLine(label = "Dịch vụ", value = trip.serviceTitle)
+                DetailLine(label = "Thanh toán", value = trip.paymentMethod)
                 DetailLine(label = "Tài xế", value = trip.driverName)
                 DetailLine(label = "Thời gian", value = trip.whenLabel)
                 DetailLine(
                     label = "Trạng thái",
                     value = if (trip.completed) "Hoàn thành" else "Đã huỷ"
                 )
+                if (trip.rating > 0) {
+                    DetailLine(label = "Đánh giá", value = "${trip.rating}/5 ★")
+                }
+                if (trip.discount > 0) {
+                    DetailLine(label = "Ưu đãi", value = "-${formatVnd(trip.discount)}")
+                }
+                if (trip.tip > 0) {
+                    DetailLine(label = "Tip", value = "+${formatVnd(trip.tip)}")
+                }
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 8.dp),
                     color = ToiBrand.Line
                 )
                 DetailLine(
                     label = "Tổng cộng",
-                    value = formatVnd(trip.fare),
+                    value = formatVnd(trip.fare + trip.tip),
                     emphasize = true
                 )
             }

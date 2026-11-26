@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LocalTaxi
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Place
@@ -56,6 +57,10 @@ fun ToiActiveTripScreen(
 ) {
     var showPaymentDialog by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (state.isBackend) state.ensureBackendPolling()
+    }
 
     LaunchedEffect(state.pickupLabel, state.dropoffLabel) {
         if (state.routeState == ToiRouteState.Idle || state.routeState == ToiRouteState.Fallback) {
@@ -169,7 +174,8 @@ fun ToiActiveTripScreen(
                     eta = etaLabel,
                     pickup = state.pickupLabel,
                     dropoff = state.dropoffLabel,
-                    modifier = Modifier.align(Alignment.TopCenter)
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    driverLine = if (state.isBackend) "Chuyến thật · backend" else "Nguyễn Minh · 29A-123.45"
                 )
             }
 
@@ -199,14 +205,20 @@ fun ToiActiveTripScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                val backendDriverId = state.backendTrip?.assignedDriverId
                 ToiDriverCard(
-                    name = ToiDemoData.DRIVER_NAME,
-                    initials = ToiDemoData.DRIVER_INITIALS,
-                    rating = ToiDemoData.DRIVER_RATING,
-                    car = ToiDemoData.CAR,
-                    plate = ToiDemoData.PLATE,
+                    name = if (state.isBackend) {
+                        backendDriverId?.takeIf { it.isNotBlank() } ?: "Tài xế TỚI"
+                    } else {
+                        ToiDemoData.DRIVER_NAME
+                    },
+                    initials = if (state.isBackend) "TX" else ToiDemoData.DRIVER_INITIALS,
+                    rating = if (state.isBackend) "—" else ToiDemoData.DRIVER_RATING,
+                    car = if (state.isBackend) "Chuyến backend" else ToiDemoData.CAR,
+                    plate = if (state.isBackend) "—" else ToiDemoData.PLATE,
                     onCall = {
-                        state.showNotice("Đang gọi tài xế ${ToiDemoData.DRIVER_NAME}…")
+                        val name = if (state.isBackend) "tài xế" else ToiDemoData.DRIVER_NAME
+                        state.showNotice("Đang gọi $name…")
                     },
                     onChat = {
                         state.showNotice("Đã mở trò chuyện với tài xế.")
@@ -216,6 +228,14 @@ fun ToiActiveTripScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 ToiTripProgress(currentStep = progressStep)
+
+                if (state.isBackend &&
+                    state.tripStage != ToiTripStage.InTrip &&
+                    state.tripStage != ToiTripStage.Completed
+                ) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    BackendPickupPinCard(pin = state.pickupPin)
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -270,18 +290,28 @@ fun ToiActiveTripScreen(
                         )
                     }
                     Spacer(modifier = Modifier.weight(1f))
-                    TextButton(
-                        onClick = { state.endRiderTrip() },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = ToiBrand.Teal
-                        )
-                    ) {
-                        Text(
-                            text = "Kết thúc chuyến (demo)",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
+                    if (!state.isBackend) {
+                        TextButton(
+                            onClick = { state.endRiderTrip() },
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = ToiBrand.Teal
+                            )
+                        ) {
+                            Text(
+                                text = "Kết thúc chuyến (demo)",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
+                }
+
+                if (state.isBackend) {
+                    Text(
+                        text = "Chuyến backend tự hoàn tất khi tài xế kết thúc.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Muted
+                    )
                 }
 
                 Text(
@@ -347,6 +377,61 @@ fun ToiActiveTripScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun BackendPickupPinCard(pin: String?) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = ToiBrand.Mint,
+        border = androidx.compose.foundation.BorderStroke(1.dp, ToiBrand.Teal.copy(alpha = 0.28f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(ToiBrand.Teal.copy(alpha = 0.16f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Key,
+                    contentDescription = null,
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp)
+            ) {
+                Text(
+                    text = "Mã PIN điểm đón",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted
+                )
+                Text(
+                    text = pin ?: "Đang lấy PIN…",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = if (pin != null) {
+                        "Đọc mã này cho tài xế khi lên xe."
+                    } else {
+                        "Backend sẽ cấp mã khi chuyến sẵn sàng."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted
+                )
+            }
+        }
     }
 }
 

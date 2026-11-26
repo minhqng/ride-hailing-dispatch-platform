@@ -158,3 +158,25 @@ Additional blockers found:
 - Backend full suite: 1168/1177 on the latest recorded Docker run (9 Windows
   `/bin/sh` failures); not rerun end-to-end in this audit.
 - iOS: scaffold only; no compile/sign/device install.
+
+## Implementation update (late night)
+
+Since the original audit:
+
+- **Core backend mode implemented for UI v2.** `ToiDemoActivity` accepts
+  `gateway/riderToken/driverToken/driverId/driverSessionEpoch/driverSessionId`;
+  without tokens it stays local. See `docs/TOI-BACKEND-MODE.md`.
+- Live path wired: create ride, active polling, cancel, offer, accept, pickup
+  PIN read/verify, start, complete, go online/offline.
+- Backend E2E proven by API: create → reserve → accept → PIN verify → start →
+  complete, including `isPaymentAuthorized=true`.
+- Local UI coherence extended: trip records now carry payment method, tip,
+  rating and discount; cancelled rides enter history; rider feedback updates
+  driver receipt/income/aggregate; demo session reset added.
+- Tests: presentation JVM suite passes, including 17 backend mapping/fallback/
+  PIN tests; `:app:assembleDebug` passes.
+
+Still open: service tier/payment method/promo fields in CreateRide, fare quote,
+rating/receipt/history-list/earnings APIs, canonical Arrived, nearby API,
+realtime channel, routing gateway, production identity/FCM, 2-device rehearsal,
+iOS build/signing. The backend UI mode has not been exercised on-device.

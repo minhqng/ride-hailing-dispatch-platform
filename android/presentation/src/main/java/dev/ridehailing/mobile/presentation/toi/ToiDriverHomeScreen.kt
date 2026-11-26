@@ -29,6 +29,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +45,10 @@ fun ToiDriverHomeScreen(
     modifier: Modifier = Modifier
 ) {
     val tripCopy = driverHomeTripCopy(state)
+
+    LaunchedEffect(Unit) {
+        if (state.isBackend) state.refreshDriverState()
+    }
 
     Column(
         modifier = modifier
@@ -170,6 +175,14 @@ fun ToiDriverHomeScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = ToiBrand.Muted
                 )
+                if (state.isBackend) {
+                    Text(
+                        text = "Backend trực tiếp · ${state.backendStatus ?: "sẵn sàng"}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Teal,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DriverMetric(
@@ -185,7 +198,7 @@ fun ToiDriverHomeScreen(
                         modifier = Modifier.weight(1f)
                     )
                     DriverMetric(
-                        value = "4.9",
+                        value = String.format(java.util.Locale.US, "%.1f", state.driverRating),
                         label = "Đánh giá",
                         icon = Icons.Rounded.Star,
                         modifier = Modifier.weight(1f)
@@ -276,6 +289,40 @@ private data class DriverHomeTripCopy(
 
 private fun driverHomeTripCopy(state: ToiDemoState): DriverHomeTripCopy {
     val distance = state.distanceKm.toString().replace('.', ',')
+    if (state.isBackend) {
+        return when (state.tripStage) {
+            ToiTripStage.Idle -> DriverHomeTripCopy(
+                eyebrow = "BACKEND",
+                title = "Tìm chuyến gần bạn",
+                subtitle = state.backendStatus ?: "Bạn đang ở ${state.driverPickupLabel}"
+            )
+            ToiTripStage.Searching -> DriverHomeTripCopy(
+                eyebrow = "ĐANG KẾT NỐI",
+                title = "Đang kết nối khách hàng",
+                subtitle = state.backendStatus ?: "Vui lòng chờ trong giây lát"
+            )
+            ToiTripStage.DriverAssigned -> DriverHomeTripCopy(
+                eyebrow = "ĐÓN KHÁCH",
+                title = "Đón khách tại ${state.driverPickupLabel}",
+                subtitle = "Chuyến backend đã nhận"
+            )
+            ToiTripStage.ArrivedPickup -> DriverHomeTripCopy(
+                eyebrow = "ĐÃ ĐẾN ĐIỂM ĐÓN",
+                title = "Đã đến ${state.driverPickupLabel}",
+                subtitle = "Xác thực PIN để bắt đầu"
+            )
+            ToiTripStage.InTrip -> DriverHomeTripCopy(
+                eyebrow = "ĐANG CHỞ KHÁCH",
+                title = "Đến ${state.driverDropoffLabel}",
+                subtitle = "Chuyến backend · ${state.paymentMethod}"
+            )
+            ToiTripStage.Completed -> DriverHomeTripCopy(
+                eyebrow = "CHUYẾN VỪA HOÀN TẤT",
+                title = "Sẵn sàng cho chuyến mới",
+                subtitle = "Nhận chuyến tiếp theo để tiếp tục thu nhập"
+            )
+        }
+    }
     return when (state.tripStage) {
         ToiTripStage.Idle -> DriverHomeTripCopy(
             eyebrow = "CHUYẾN MỚI",
