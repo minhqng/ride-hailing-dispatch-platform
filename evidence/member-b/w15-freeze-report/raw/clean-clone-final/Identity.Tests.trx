@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="c2f0659f-7111-486b-9bac-f5fe3af0f61b" name="admin@DESKTOP-613GLG5 2026-11-21 21:26:01" runUser="DESKTOP-613GLG5\admin" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-21T21:26:01.2302818+07:00" queuing="2026-11-21T21:26:01.2302825+07:00" start="2026-11-21T21:25:58.0191454+07:00" finish="2026-11-21T21:26:01.2382672+07:00" />
+  <TestSettings name="default" id="c30b8eff-247c-4a23-b18a-1f27482687da">
+    <Deployment runDeploymentRoot="admin_DESKTOP-613GLG5_2026-11-21_21_26_01" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="377564c0-1229-43bd-acfc-43a77115f3ee" testId="0461421d-ca68-03c2-f4a6-481280e1ecc6" testName="Identity.Tests.HealthTests.Live_Returns200" computerName="DESKTOP-613GLG5" duration="00:00:00.5071619" startTime="2026-11-21T21:26:00.5865339+07:00" endTime="2026-11-21T21:26:01.1034488+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="377564c0-1229-43bd-acfc-43a77115f3ee" />
+    <UnitTestResult executionId="6e58e268-fb2b-4b99-8dd4-18347a2fd29c" testId="d502e364-5526-1e46-efe6-220d5755a49c" testName="Identity.Tests.HealthTests.Ready_Returns200" computerName="DESKTOP-613GLG5" duration="00:00:00.0047029" startTime="2026-11-21T21:26:01.1178360+07:00" endTime="2026-11-21T21:26:01.1179927+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6e58e268-fb2b-4b99-8dd4-18347a2fd29c" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Identity.Tests.HealthTests.Ready_Returns200" storage="d:\rh-w15-clean2\backend\tests\identity.tests\bin\release\net10.0\identity.tests.dll" id="d502e364-5526-1e46-efe6-220d5755a49c">
+      <Execution id="6e58e268-fb2b-4b99-8dd4-18347a2fd29c" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Identity.Tests\bin\Release\net10.0\Identity.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Identity.Tests.HealthTests" name="Ready_Returns200" />
+    </UnitTest>
+    <UnitTest name="Identity.Tests.HealthTests.Live_Returns200" storage="d:\rh-w15-clean2\backend\tests\identity.tests\bin\release\net10.0\identity.tests.dll" id="0461421d-ca68-03c2-f4a6-481280e1ecc6">
+      <Execution id="377564c0-1229-43bd-acfc-43a77115f3ee" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Identity.Tests\bin\Release\net10.0\Identity.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Identity.Tests.HealthTests" name="Live_Returns200" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="0461421d-ca68-03c2-f4a6-481280e1ecc6" executionId="377564c0-1229-43bd-acfc-43a77115f3ee" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d502e364-5526-1e46-efe6-220d5755a49c" executionId="6e58e268-fb2b-4b99-8dd4-18347a2fd29c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="2" executed="2" passed="2" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)&#xD;
+[xUnit.net 00:00:00.62]   Discovering: Identity.Tests&#xD;
+[xUnit.net 00:00:00.67]   Discovered:  Identity.Tests&#xD;
+[xUnit.net 00:00:00.70]   Starting:    Identity.Tests&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean2\backend\src\Services\Identity&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+[xUnit.net 00:00:01.27]   Finished:    Identity.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

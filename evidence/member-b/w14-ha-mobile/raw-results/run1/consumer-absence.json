@@ -1,0 +1,139 @@
+{
+  "experiment": "W14-consumer-absence",
+  "evidenceLevel": "real-service-and-real-database",
+  "note": "Consumer absence is not a broker outage; this is not quorum evidence.",
+  "arrivalRate": 50,
+  "publishSeconds": 20,
+  "consumerAbsenceSeconds": 10,
+  "observedBacklog": 820,
+  "published": {
+    "routed_so_far": 1000,
+    "published": 1000,
+    "routed": 1000
+  },
+  "backlogAtAttach": {
+    "messages": 591,
+    "ready": 587,
+    "unacked": 4,
+    "consumers": 1,
+    "type": "quorum",
+    "leader": "rabbit@1c5a54b10222",
+    "members": [
+      "rabbit@1c5a54b10222"
+    ],
+    "deliver_get": 98,
+    "ack": 95,
+    "redeliver_get": 0,
+    "publish": 660
+  },
+  "drainSeconds": 15.183,
+  "serviceRatePerSecond": 54.0060904512319,
+  "approximation": {
+    "B": 820,
+    "mu": 54.0060904512319,
+    "lambda": 50,
+    "retrospectiveIdentity": 204.68833891352722,
+    "observedDrainSeconds": 15.183
+  },
+  "counts": {
+    "inputs": 1000,
+    "rounds": 1000,
+    "receipts": 1000,
+    "attempts": 0,
+    "outbox": 0
+  },
+  "duplicateBusinessEffects": 0,
+  "redeliverGetDelta": 0,
+  "finalQueue": {
+    "messages": 0,
+    "ready": 0,
+    "unacked": 0,
+    "consumers": 1,
+    "type": "quorum",
+    "leader": "rabbit@1c5a54b10222",
+    "members": [
+      "rabbit@1c5a54b10222"
+    ],
+    "deliver_get": 1000,
+    "ack": 1000,
+    "redeliver_get": 0,
+    "publish": 1000
+  },
+  "drain": {
+    "drain_seconds": 7.607,
+    "samples": [
+      {
+        "t": 0.88,
+        "ready": 403,
+        "unacked": 4,
+        "consumers": 1,
+        "inputs": 809
+      },
+      {
+        "t": 2.039,
+        "ready": 403,
+        "unacked": 4,
+        "consumers": 1,
+        "inputs": 932
+      },
+      {
+        "t": 3.108,
+        "ready": 150,
+        "unacked": 4,
+        "consumers": 1,
+        "inputs": 1000
+      },
+      {
+        "t": 4.178,
+        "ready": 150,
+        "unacked": 4,
+        "consumers": 1,
+        "inputs": 1000
+      },
+      {
+        "t": 5.395,
+        "ready": 150,
+        "unacked": 4,
+        "consumers": 1,
+        "inputs": 1000
+      },
+      {
+        "t": 6.518,
+        "ready": 150,
+        "unacked": 4,
+        "consumers": 1,
+        "inputs": 1000
+      },
+      {
+        "t": 7.607,
+        "ready": 0,
+        "unacked": 0,
+        "consumers": 1,
+        "inputs": 1000
+      }
+    ]
+  },
+  "audit": {
+    "ready": true,
+    "counts": {
+      "inputs": 1000,
+      "rounds": 1000,
+      "receipts": 1000,
+      "attempts": 0,
+      "outbox": 0
+    },
+    "violations": []
+  },
+  "metadata": {
+    "commit": "8d4f596e8882d30ab74872b694b61b79e4b31803",
+    "image": "b-w14-matching:w14-8d4f596",
+    "python": "3.15.2",
+    "os": "nt",
+    "processor_count": 12,
+    "postgres": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "rabbitmq": "4.3.6",
+    "redis": "Redis server v=8.10.2 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=9afb359f90603816"
+  },
+  "startedAtUtc": "2026-11-21T13:54:18.856020+00:00",
+  "finishedAtUtc": "2026-11-21T13:55:05.844004+00:00"
+}

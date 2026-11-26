@@ -1,0 +1,367 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="a59e631b-a676-490d-876c-094ab4559f66" name="admin@DESKTOP-613GLG5 2026-11-21 21:31:54" runUser="DESKTOP-613GLG5\admin" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-21T21:31:54.3792262+07:00" queuing="2026-11-21T21:31:54.3792267+07:00" start="2026-11-21T21:31:49.8391937+07:00" finish="2026-11-21T21:32:43.0803213+07:00" />
+  <TestSettings name="default" id="de239b99-bd4f-41fd-93fa-85cf09977ba9">
+    <Deployment runDeploymentRoot="admin_DESKTOP-613GLG5_2026-11-21_21_31_54" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="ca90eafe-937a-4d3c-8e48-8d05240b7ea8" testId="f09ce9be-633b-6ddb-9733-f8745da46eae" testName="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 404, body: &quot;{\&quot;error\&quot;:{\&quot;details\&quot;:[{\&quot;@type\&quot;:\&quot;type.googlea&quot;···, expected: InvalidToken)" computerName="DESKTOP-613GLG5" duration="00:00:00.0020626" startTime="2026-11-21T21:31:54.3501697+07:00" endTime="2026-11-21T21:31:54.3502896+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ca90eafe-937a-4d3c-8e48-8d05240b7ea8" />
+    <UnitTestResult executionId="f4203de2-643d-463a-9c09-81fc71d364f4" testId="58fbb0fc-145c-0fce-8e25-acc74b2b571b" testName="Notification.Tests.NotificationPipelineTests.Registration_enforces_owner_token_uniqueness_and_logout" computerName="DESKTOP-613GLG5" duration="00:00:00.0395669" startTime="2026-11-21T21:32:38.0466831+07:00" endTime="2026-11-21T21:32:42.9572756+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f4203de2-643d-463a-9c09-81fc71d364f4" />
+    <UnitTestResult executionId="b8388925-46d8-4d26-8c8a-69e8dc527539" testId="1127bda5-bc92-d0a0-080f-fef7d607025d" testName="Notification.Tests.RegistrationApiTests.Real_api_requires_identity_and_scopes_updates_to_account" computerName="DESKTOP-613GLG5" duration="00:00:13.0839493" startTime="2026-11-21T21:31:53.4344165+07:00" endTime="2026-11-21T21:32:06.5232306+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b8388925-46d8-4d26-8c8a-69e8dc527539" />
+    <UnitTestResult executionId="9e6c434b-8684-4751-b851-94d6e9069f88" testId="883e6c8c-58f2-4076-450f-50bb2cb82252" testName="Notification.Tests.NotificationPipelineTests.Real_broker_worker_commits_intake_and_delivers_only_safe_signal" computerName="DESKTOP-613GLG5" duration="00:00:14.4715031" startTime="2026-11-21T21:32:11.5836738+07:00" endTime="2026-11-21T21:32:30.7533443+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9e6c434b-8684-4751-b851-94d6e9069f88" />
+    <UnitTestResult executionId="e75e90cb-5fda-480a-80f4-d94cefdbe1a2" testId="b5252fad-b285-21e4-0eab-53b05c43a753" testName="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 200, body: &quot;{}&quot;, expected: Delivered)" computerName="DESKTOP-613GLG5" duration="00:00:00.0003161" startTime="2026-11-21T21:31:54.3503877+07:00" endTime="2026-11-21T21:31:54.3504507+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e75e90cb-5fda-480a-80f4-d94cefdbe1a2" />
+    <UnitTestResult executionId="3befb264-160f-4c52-aff7-a9dc0fd5b50f" testId="fb6c33c5-0b15-f0de-eb7a-56eebcee97e1" testName="Notification.Tests.FcmSenderTests.Credential_read_failure_retries_without_sending_and_can_recover" computerName="DESKTOP-613GLG5" duration="00:00:00.8770751" startTime="2026-11-21T21:31:53.4343940+07:00" endTime="2026-11-21T21:31:54.3194156+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3befb264-160f-4c52-aff7-a9dc0fd5b50f" />
+    <UnitTestResult executionId="aa320ad1-d6a9-45a6-9022-7beb81009b5b" testId="a1551b55-1084-37f1-2010-2b4f1b7b0036" testName="Notification.Tests.FcmSenderTests.Caller_cancellation_during_credential_read_is_propagated" computerName="DESKTOP-613GLG5" duration="00:00:00.0045290" startTime="2026-11-21T21:31:54.3511073+07:00" endTime="2026-11-21T21:31:54.3512563+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aa320ad1-d6a9-45a6-9022-7beb81009b5b" />
+    <UnitTestResult executionId="16f6c878-83e0-41ef-8518-fe28f9ecc5df" testId="7060eeff-8dc5-2212-1023-c6caf844ab37" testName="Notification.Tests.WorkerHostTests.Host_StartsAndStops" computerName="DESKTOP-613GLG5" duration="00:00:00.9697153" startTime="2026-11-21T21:31:53.4343639+07:00" endTime="2026-11-21T21:31:54.4085773+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="16f6c878-83e0-41ef-8518-fe28f9ecc5df" />
+    <UnitTestResult executionId="898cd93a-1ca7-43a2-86b7-fec44cc3cf60" testId="7c29b02c-ed76-fdcc-130e-080e7ecdd198" testName="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 429, body: &quot;{}&quot;, expected: Retryable)" computerName="DESKTOP-613GLG5" duration="00:00:00.0042584" startTime="2026-11-21T21:31:54.3481750+07:00" endTime="2026-11-21T21:31:54.3483367+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="898cd93a-1ca7-43a2-86b7-fec44cc3cf60" />
+    <UnitTestResult executionId="d62ab6af-0af2-44f9-a7e4-5deb7b7e8a72" testId="b0eaacec-9ef8-4c5a-f3cd-9760c3c66b5d" testName="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 401, body: &quot;{}&quot;, expected: Retryable)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000960" startTime="2026-11-21T21:31:54.3498330+07:00" endTime="2026-11-21T21:31:54.3499629+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d62ab6af-0af2-44f9-a7e4-5deb7b7e8a72" />
+    <UnitTestResult executionId="a5212a20-e3ff-4c1c-84cb-a6f6b3a88804" testId="7a9eb74b-1e21-895a-317a-bf7a8986882a" testName="Notification.Tests.NotificationPipelineTests.Auditor_can_read_outcomes_but_cannot_read_tokens_or_mutate_jobs" computerName="DESKTOP-613GLG5" duration="00:00:00.0635730" startTime="2026-11-21T21:32:30.7539159+07:00" endTime="2026-11-21T21:32:34.3876739+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a5212a20-e3ff-4c1c-84cb-a6f6b3a88804" />
+    <UnitTestResult executionId="d13cd9a4-8a2e-48d1-b42d-c2a404e2efb1" testId="5f73771f-f1e7-3bc9-3613-8763ec5e3886" testName="Notification.Tests.FcmSenderTests.Reads_rotated_access_token_for_each_send" computerName="DESKTOP-613GLG5" duration="00:00:00.0013359" startTime="2026-11-21T21:31:54.3507906+07:00" endTime="2026-11-21T21:31:54.3509265+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d13cd9a4-8a2e-48d1-b42d-c2a404e2efb1" />
+    <UnitTestResult executionId="a3a2d1b4-bb65-40e3-b88f-70a23899ab07" testId="49a727db-adcc-7453-4477-082420479ce3" testName="Notification.Tests.FcmSenderTests.Extra_business_fields_are_rejected" computerName="DESKTOP-613GLG5" duration="00:00:00.0127022" startTime="2026-11-21T21:31:54.3579646+07:00" endTime="2026-11-21T21:31:54.3580961+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a3a2d1b4-bb65-40e3-b88f-70a23899ab07" />
+    <UnitTestResult executionId="63263c50-0c44-4a3e-b392-b73ccd1698ea" testId="1bdda55e-d315-342c-bf84-e4bff7522fe5" testName="Notification.Tests.NotificationStoreTests.Notification_repository_writes_only_its_owned_delivery_table" computerName="DESKTOP-613GLG5" duration="00:00:11.0263384" startTime="2026-11-21T21:31:53.4342810+07:00" endTime="2026-11-21T21:32:04.4675715+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="63263c50-0c44-4a3e-b392-b73ccd1698ea" />
+    <UnitTestResult executionId="0006192c-5483-432f-87cb-2e9ded060857" testId="539a4dee-0854-e9a4-91c1-b894ffa8cbd8" testName="Notification.Tests.NotificationPipelineTests.Invalid_old_token_does_not_disable_concurrently_refreshed_token" computerName="DESKTOP-613GLG5" duration="00:00:00.0375679" startTime="2026-11-21T21:32:07.9832790+07:00" endTime="2026-11-21T21:32:11.5829463+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0006192c-5483-432f-87cb-2e9ded060857" />
+    <UnitTestResult executionId="4828f261-2546-4b29-b90d-9857c73aa137" testId="1ee9a287-b566-d6c1-b435-5629e2d02677" testName="Notification.Tests.NotificationStoreTests.Repeated_notification_identity_is_confined_to_delivery_records" computerName="DESKTOP-613GLG5" duration="00:00:00.0134725" startTime="2026-11-21T21:32:04.4679403+07:00" endTime="2026-11-21T21:32:04.4813949+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4828f261-2546-4b29-b90d-9857c73aa137" />
+    <UnitTestResult executionId="2696cf96-3393-430d-b13a-52a23dfb7b0d" testId="e2113849-bae1-b4d7-fcc4-2c620472d49e" testName="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 503, body: &quot;{}&quot;, expected: Retryable)" computerName="DESKTOP-613GLG5" duration="00:00:00.0006370" startTime="2026-11-21T21:31:54.3492870+07:00" endTime="2026-11-21T21:31:54.3493882+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2696cf96-3393-430d-b13a-52a23dfb7b0d" />
+    <UnitTestResult executionId="b710a9cb-873b-4038-bdbd-39c9ce09f6eb" testId="229995ed-2c3c-1cf9-a874-bda6f114ca20" testName="Notification.Tests.NotificationPipelineTests.Duplicate_signal_has_one_delivery_per_owned_device_and_conflict_is_rejected" computerName="DESKTOP-613GLG5" duration="00:00:00.0993616" startTime="2026-11-21T21:32:34.3882595+07:00" endTime="2026-11-21T21:32:38.0457461+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b710a9cb-873b-4038-bdbd-39c9ce09f6eb" />
+    <UnitTestResult executionId="9ce913cc-25c0-42ac-b482-24eea2a3264d" testId="a9e16a7d-43ec-cfd2-0648-f36a3a41189e" testName="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 400, body: &quot;{}&quot;, expected: PermanentFailure)" computerName="DESKTOP-613GLG5" duration="00:00:00.0001124" startTime="2026-11-21T21:31:54.3496245+07:00" endTime="2026-11-21T21:31:54.3497200+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9ce913cc-25c0-42ac-b482-24eea2a3264d" />
+    <UnitTestResult executionId="2cf1564a-0830-4d5e-ad6d-5d17a0d350c1" testId="a2f56b05-0138-bc1a-2531-dabc22b62930" testName="Notification.Tests.NotificationPipelineTests.Failure_before_send_rolls_back_job_and_restart_can_deliver" computerName="DESKTOP-613GLG5" duration="00:00:00.0406980" startTime="2026-11-21T21:32:04.2275803+07:00" endTime="2026-11-21T21:32:07.9830275+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2cf1564a-0830-4d5e-ad6d-5d17a0d350c1" />
+    <UnitTestResult executionId="6bb33ca6-c7f0-43e4-8bc2-6604398534d7" testId="b6587db2-2832-0fb6-404b-badf1a73ecb6" testName="Notification.Tests.NotificationPipelineTests.Unregistered_token_is_disabled_and_retry_budget_is_durable" computerName="DESKTOP-613GLG5" duration="00:00:01.4446797" startTime="2026-11-21T21:31:53.4317914+07:00" endTime="2026-11-21T21:32:04.2228356+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6bb33ca6-c7f0-43e4-8bc2-6604398534d7" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Notification.Tests.FcmSenderTests.Extra_business_fields_are_rejected" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="49a727db-adcc-7453-4477-082420479ce3">
+      <Execution id="a3a2d1b4-bb65-40e3-b88f-70a23899ab07" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.FcmSenderTests" name="Extra_business_fields_are_rejected" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 400, body: &quot;{}&quot;, expected: PermanentFailure)" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="a9e16a7d-43ec-cfd2-0648-f36a3a41189e">
+      <Execution id="9ce913cc-25c0-42ac-b482-24eea2a3264d" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.FcmSenderTests" name="Uses_v1_data_only_payload_and_classifies_errors" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.NotificationPipelineTests.Duplicate_signal_has_one_delivery_per_owned_device_and_conflict_is_rejected" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="229995ed-2c3c-1cf9-a874-bda6f114ca20">
+      <Execution id="b710a9cb-873b-4038-bdbd-39c9ce09f6eb" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.NotificationPipelineTests" name="Duplicate_signal_has_one_delivery_per_owned_device_and_conflict_is_rejected" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 200, body: &quot;{}&quot;, expected: Delivered)" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="b5252fad-b285-21e4-0eab-53b05c43a753">
+      <Execution id="e75e90cb-5fda-480a-80f4-d94cefdbe1a2" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.FcmSenderTests" name="Uses_v1_data_only_payload_and_classifies_errors" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 401, body: &quot;{}&quot;, expected: Retryable)" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="b0eaacec-9ef8-4c5a-f3cd-9760c3c66b5d">
+      <Execution id="d62ab6af-0af2-44f9-a7e4-5deb7b7e8a72" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.FcmSenderTests" name="Uses_v1_data_only_payload_and_classifies_errors" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.NotificationStoreTests.Notification_repository_writes_only_its_owned_delivery_table" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="1bdda55e-d315-342c-bf84-e4bff7522fe5">
+      <Execution id="63263c50-0c44-4a3e-b392-b73ccd1698ea" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.NotificationStoreTests" name="Notification_repository_writes_only_its_owned_delivery_table" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 503, body: &quot;{}&quot;, expected: Retryable)" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="e2113849-bae1-b4d7-fcc4-2c620472d49e">
+      <Execution id="2696cf96-3393-430d-b13a-52a23dfb7b0d" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.FcmSenderTests" name="Uses_v1_data_only_payload_and_classifies_errors" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.NotificationPipelineTests.Real_broker_worker_commits_intake_and_delivers_only_safe_signal" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="883e6c8c-58f2-4076-450f-50bb2cb82252">
+      <Execution id="9e6c434b-8684-4751-b851-94d6e9069f88" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.NotificationPipelineTests" name="Real_broker_worker_commits_intake_and_delivers_only_safe_signal" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.NotificationPipelineTests.Registration_enforces_owner_token_uniqueness_and_logout" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="58fbb0fc-145c-0fce-8e25-acc74b2b571b">
+      <Execution id="f4203de2-643d-463a-9c09-81fc71d364f4" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.NotificationPipelineTests" name="Registration_enforces_owner_token_uniqueness_and_logout" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.NotificationPipelineTests.Unregistered_token_is_disabled_and_retry_budget_is_durable" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="b6587db2-2832-0fb6-404b-badf1a73ecb6">
+      <Execution id="6bb33ca6-c7f0-43e4-8bc2-6604398534d7" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.NotificationPipelineTests" name="Unregistered_token_is_disabled_and_retry_budget_is_durable" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.NotificationStoreTests.Repeated_notification_identity_is_confined_to_delivery_records" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="1ee9a287-b566-d6c1-b435-5629e2d02677">
+      <Execution id="4828f261-2546-4b29-b90d-9857c73aa137" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.NotificationStoreTests" name="Repeated_notification_identity_is_confined_to_delivery_records" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.RegistrationApiTests.Real_api_requires_identity_and_scopes_updates_to_account" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="1127bda5-bc92-d0a0-080f-fef7d607025d">
+      <Execution id="b8388925-46d8-4d26-8c8a-69e8dc527539" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.RegistrationApiTests" name="Real_api_requires_identity_and_scopes_updates_to_account" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.NotificationPipelineTests.Auditor_can_read_outcomes_but_cannot_read_tokens_or_mutate_jobs" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="7a9eb74b-1e21-895a-317a-bf7a8986882a">
+      <Execution id="a5212a20-e3ff-4c1c-84cb-a6f6b3a88804" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.NotificationPipelineTests" name="Auditor_can_read_outcomes_but_cannot_read_tokens_or_mutate_jobs" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 404, body: &quot;{\&quot;error\&quot;:{\&quot;details\&quot;:[{\&quot;@type\&quot;:\&quot;type.googlea&quot;···, expected: InvalidToken)" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="f09ce9be-633b-6ddb-9733-f8745da46eae">
+      <Execution id="ca90eafe-937a-4d3c-8e48-8d05240b7ea8" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.FcmSenderTests" name="Uses_v1_data_only_payload_and_classifies_errors" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.NotificationPipelineTests.Invalid_old_token_does_not_disable_concurrently_refreshed_token" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="539a4dee-0854-e9a4-91c1-b894ffa8cbd8">
+      <Execution id="0006192c-5483-432f-87cb-2e9ded060857" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.NotificationPipelineTests" name="Invalid_old_token_does_not_disable_concurrently_refreshed_token" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.FcmSenderTests.Uses_v1_data_only_payload_and_classifies_errors(status: 429, body: &quot;{}&quot;, expected: Retryable)" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="7c29b02c-ed76-fdcc-130e-080e7ecdd198">
+      <Execution id="898cd93a-1ca7-43a2-86b7-fec44cc3cf60" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.FcmSenderTests" name="Uses_v1_data_only_payload_and_classifies_errors" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.FcmSenderTests.Credential_read_failure_retries_without_sending_and_can_recover" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="fb6c33c5-0b15-f0de-eb7a-56eebcee97e1">
+      <Execution id="3befb264-160f-4c52-aff7-a9dc0fd5b50f" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.FcmSenderTests" name="Credential_read_failure_retries_without_sending_and_can_recover" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.WorkerHostTests.Host_StartsAndStops" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="7060eeff-8dc5-2212-1023-c6caf844ab37">
+      <Execution id="16f6c878-83e0-41ef-8518-fe28f9ecc5df" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.WorkerHostTests" name="Host_StartsAndStops" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.FcmSenderTests.Reads_rotated_access_token_for_each_send" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="5f73771f-f1e7-3bc9-3613-8763ec5e3886">
+      <Execution id="d13cd9a4-8a2e-48d1-b42d-c2a404e2efb1" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.FcmSenderTests" name="Reads_rotated_access_token_for_each_send" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.FcmSenderTests.Caller_cancellation_during_credential_read_is_propagated" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="a1551b55-1084-37f1-2010-2b4f1b7b0036">
+      <Execution id="aa320ad1-d6a9-45a6-9022-7beb81009b5b" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.FcmSenderTests" name="Caller_cancellation_during_credential_read_is_propagated" />
+    </UnitTest>
+    <UnitTest name="Notification.Tests.NotificationPipelineTests.Failure_before_send_rolls_back_job_and_restart_can_deliver" storage="d:\rh-w15-clean2\backend\tests\notification.tests\bin\release\net10.0\notification.tests.dll" id="a2f56b05-0138-bc1a-2531-dabc22b62930">
+      <Execution id="2cf1564a-0830-4d5e-ad6d-5d17a0d350c1" />
+      <TestMethod codeBase="D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0\Notification.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Notification.Tests.NotificationPipelineTests" name="Failure_before_send_rolls_back_job_and_restart_can_deliver" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="f09ce9be-633b-6ddb-9733-f8745da46eae" executionId="ca90eafe-937a-4d3c-8e48-8d05240b7ea8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="58fbb0fc-145c-0fce-8e25-acc74b2b571b" executionId="f4203de2-643d-463a-9c09-81fc71d364f4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1127bda5-bc92-d0a0-080f-fef7d607025d" executionId="b8388925-46d8-4d26-8c8a-69e8dc527539" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="883e6c8c-58f2-4076-450f-50bb2cb82252" executionId="9e6c434b-8684-4751-b851-94d6e9069f88" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b5252fad-b285-21e4-0eab-53b05c43a753" executionId="e75e90cb-5fda-480a-80f4-d94cefdbe1a2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fb6c33c5-0b15-f0de-eb7a-56eebcee97e1" executionId="3befb264-160f-4c52-aff7-a9dc0fd5b50f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a1551b55-1084-37f1-2010-2b4f1b7b0036" executionId="aa320ad1-d6a9-45a6-9022-7beb81009b5b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7060eeff-8dc5-2212-1023-c6caf844ab37" executionId="16f6c878-83e0-41ef-8518-fe28f9ecc5df" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7c29b02c-ed76-fdcc-130e-080e7ecdd198" executionId="898cd93a-1ca7-43a2-86b7-fec44cc3cf60" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b0eaacec-9ef8-4c5a-f3cd-9760c3c66b5d" executionId="d62ab6af-0af2-44f9-a7e4-5deb7b7e8a72" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7a9eb74b-1e21-895a-317a-bf7a8986882a" executionId="a5212a20-e3ff-4c1c-84cb-a6f6b3a88804" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5f73771f-f1e7-3bc9-3613-8763ec5e3886" executionId="d13cd9a4-8a2e-48d1-b42d-c2a404e2efb1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="49a727db-adcc-7453-4477-082420479ce3" executionId="a3a2d1b4-bb65-40e3-b88f-70a23899ab07" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1bdda55e-d315-342c-bf84-e4bff7522fe5" executionId="63263c50-0c44-4a3e-b392-b73ccd1698ea" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="539a4dee-0854-e9a4-91c1-b894ffa8cbd8" executionId="0006192c-5483-432f-87cb-2e9ded060857" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1ee9a287-b566-d6c1-b435-5629e2d02677" executionId="4828f261-2546-4b29-b90d-9857c73aa137" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e2113849-bae1-b4d7-fcc4-2c620472d49e" executionId="2696cf96-3393-430d-b13a-52a23dfb7b0d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="229995ed-2c3c-1cf9-a874-bda6f114ca20" executionId="b710a9cb-873b-4038-bdbd-39c9ce09f6eb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a9e16a7d-43ec-cfd2-0648-f36a3a41189e" executionId="9ce913cc-25c0-42ac-b482-24eea2a3264d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a2f56b05-0138-bc1a-2531-dabc22b62930" executionId="2cf1564a-0830-4d5e-ad6d-5d17a0d350c1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b6587db2-2832-0fb6-404b-badf1a73ecb6" executionId="6bb33ca6-c7f0-43e4-8bc2-6604398534d7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="21" executed="21" passed="21" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)&#xD;
+[xUnit.net 00:00:01.15]   Discovering: Notification.Tests&#xD;
+[xUnit.net 00:00:01.23]   Discovered:  Notification.Tests&#xD;
+[xUnit.net 00:00:01.28]   Starting:    Notification.Tests&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Production&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean2\backend\tests\Notification.Tests\bin\Release\net10.0&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+[testcontainers.org 00:00:00.22] Connected to Docker:&#xD;
+  Host: npipe://./pipe/docker_engine&#xD;
+  Server Version: 29.8.2&#xD;
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2&#xD;
+  API Version: 1.56&#xD;
+  Operating System: Docker Desktop&#xD;
+  Total Memory: 7.36 GB&#xD;
+  Labels: &#xD;
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli&#xD;
+[testcontainers.org 00:00:00.67] Docker container ec08bd24e64d created&#xD;
+[testcontainers.org 00:00:00.80] Start Docker container ec08bd24e64d&#xD;
+[testcontainers.org 00:00:01.25] Wait for Docker container ec08bd24e64d to complete readiness checks&#xD;
+[testcontainers.org 00:00:02.32] Docker container ec08bd24e64d ready&#xD;
+[testcontainers.org 00:00:02.68] Docker container ce18cb96d654 created&#xD;
+[testcontainers.org 00:00:02.69] Docker container a86cd3e82b60 created&#xD;
+[testcontainers.org 00:00:02.72] Start Docker container ce18cb96d654&#xD;
+[testcontainers.org 00:00:02.73] Docker container 4e10632ad33f created&#xD;
+[testcontainers.org 00:00:02.75] Start Docker container a86cd3e82b60&#xD;
+[testcontainers.org 00:00:02.76] Start Docker container 4e10632ad33f&#xD;
+[testcontainers.org 00:00:03.28] Wait for Docker container ce18cb96d654 to complete readiness checks&#xD;
+[testcontainers.org 00:00:03.33] Wait for Docker container 4e10632ad33f to complete readiness checks&#xD;
+[testcontainers.org 00:00:03.34] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container ce18cb96d654&#xD;
+[testcontainers.org 00:00:03.38] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 4e10632ad33f&#xD;
+[testcontainers.org 00:00:03.47] Wait for Docker container a86cd3e82b60 to complete readiness checks&#xD;
+[testcontainers.org 00:00:03.50] Execute "pg_isready --host localhost --dbname notification_db --username postgres" at Docker container a86cd3e82b60&#xD;
+[testcontainers.org 00:00:04.60] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container ce18cb96d654&#xD;
+[testcontainers.org 00:00:04.61] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 4e10632ad33f&#xD;
+[testcontainers.org 00:00:04.74] Execute "pg_isready --host localhost --dbname notification_db --username postgres" at Docker container a86cd3e82b60&#xD;
+[testcontainers.org 00:00:05.76] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container ce18cb96d654&#xD;
+[testcontainers.org 00:00:05.81] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 4e10632ad33f&#xD;
+[testcontainers.org 00:00:05.92] Execute "pg_isready --host localhost --dbname notification_db --username postgres" at Docker container a86cd3e82b60&#xD;
+[testcontainers.org 00:00:06.90] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container ce18cb96d654&#xD;
+[testcontainers.org 00:00:06.93] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 4e10632ad33f&#xD;
+[testcontainers.org 00:00:07.04] Execute "pg_isready --host localhost --dbname notification_db --username postgres" at Docker container a86cd3e82b60&#xD;
+[testcontainers.org 00:00:08.05] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container ce18cb96d654&#xD;
+[testcontainers.org 00:00:08.08] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 4e10632ad33f&#xD;
+[testcontainers.org 00:00:08.18] Docker container ce18cb96d654 ready&#xD;
+[testcontainers.org 00:00:08.20] Docker container 4e10632ad33f ready&#xD;
+[testcontainers.org 00:00:08.22] Execute "pg_isready --host localhost --dbname notification_db --username postgres" at Docker container a86cd3e82b60&#xD;
+[testcontainers.org 00:00:08.36] Docker container a86cd3e82b60 ready&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\admin\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Notification.NotificationDatabaseInitializer[0]&#xD;
+      Notification delivery schema initialized in the owned notification database.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Testing&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean2\backend\src\Workers\Notification&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - application/json;+charset=utf-8 23&#xD;
+[testcontainers.org 00:00:08.96] Delete Docker container 4e10632ad33f&#xD;
+[testcontainers.org 00:00:09.24] Delete Docker container a86cd3e82b60&#xD;
+[testcontainers.org 00:00:09.98] Docker container b9460f754da2 created&#xD;
+[testcontainers.org 00:00:10.01] Start Docker container b9460f754da2&#xD;
+[testcontainers.org 00:00:10.43] Wait for Docker container b9460f754da2 to complete readiness checks&#xD;
+[testcontainers.org 00:00:10.45] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b9460f754da2&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      DenyAnonymousAuthorizationRequirement: Requires an authenticated user.&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider|Driver)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[12]&#xD;
+      AuthenticationScheme: Bearer was challenged.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - 401 - - 2370.9069ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - application/json;+charset=utf-8 23&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]&#xD;
+      Setting HTTP status code 204.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - 204 - - 91.0058ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - application/json;+charset=utf-8 12&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Http.Result.BadRequestObjectResult[1]&#xD;
+      Setting HTTP status code 400.&#xD;
+info: Microsoft.AspNetCore.Http.Result.BadRequestObjectResult[3]&#xD;
+      Writing value of type '&lt;&gt;f__AnonymousType9`1' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - 400 - application/json;+charset=utf-8 10.0111ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - application/json;+charset=utf-8 24&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Http.Result.ConflictObjectResult[1]&#xD;
+      Setting HTTP status code 409.&#xD;
+info: Microsoft.AspNetCore.Http.Result.ConflictObjectResult[3]&#xD;
+      Writing value of type '&lt;&gt;f__AnonymousType9`1' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - 409 - application/json;+charset=utf-8 4.1977ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 DELETE http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - - -&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: DELETE /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]&#xD;
+      Setting HTTP status code 204.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: DELETE /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 DELETE http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - 204 - - 6.9315ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - application/json;+charset=utf-8 24&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Http.Result.ConflictObjectResult[1]&#xD;
+      Setting HTTP status code 409.&#xD;
+info: Microsoft.AspNetCore.Http.Result.ConflictObjectResult[3]&#xD;
+      Writing value of type '&lt;&gt;f__AnonymousType9`1' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - 409 - application/json;+charset=utf-8 2.8911ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - application/json;+charset=utf-8 24&#xD;
+info: Microsoft.AspNetCore.Authorization.DefaultAuthorizationService[2]&#xD;
+      Authorization failed. These requirements were not met:&#xD;
+      RolesAuthorizationRequirement:User.IsInRole must be true for one of the following roles: (Rider|Driver)&#xD;
+info: Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerHandler[13]&#xD;
+      AuthenticationScheme: Bearer was forbidden.&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - 403 - - 2.7343ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 DELETE http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - - -&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: DELETE /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]&#xD;
+      Setting HTTP status code 204.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: DELETE /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 DELETE http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - 204 - - 2.8321ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - application/json;+charset=utf-8 24&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Http.Result.NoContentResult[1]&#xD;
+      Setting HTTP status code 204.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: PUT /notifications/installations/{installation:guid}'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 PUT http://localhost/notifications/installations/a7ec8733-700f-403d-93fd-a1f19611dcf8 - 204 - - 2.8430ms&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+[testcontainers.org 00:00:11.50] Delete Docker container ce18cb96d654&#xD;
+[testcontainers.org 00:00:11.61] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b9460f754da2&#xD;
+[testcontainers.org 00:00:12.75] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b9460f754da2&#xD;
+[testcontainers.org 00:00:12.88] Docker container b9460f754da2 ready&#xD;
+[testcontainers.org 00:00:12.97] Delete Docker container b9460f754da2&#xD;
+[testcontainers.org 00:00:13.67] Docker container b553922d40b3 created&#xD;
+[testcontainers.org 00:00:13.69] Start Docker container b553922d40b3&#xD;
+[testcontainers.org 00:00:14.01] Wait for Docker container b553922d40b3 to complete readiness checks&#xD;
+[testcontainers.org 00:00:14.03] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b553922d40b3&#xD;
+[testcontainers.org 00:00:15.16] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b553922d40b3&#xD;
+[testcontainers.org 00:00:16.33] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b553922d40b3&#xD;
+[testcontainers.org 00:00:16.45] Docker container b553922d40b3 ready&#xD;
+[testcontainers.org 00:00:16.55] Delete Docker container b553922d40b3&#xD;
+[testcontainers.org 00:00:17.26] Docker container a7c57ebf92ae created&#xD;
+[testcontainers.org 00:00:17.29] Start Docker container a7c57ebf92ae&#xD;
+[testcontainers.org 00:00:17.65] Wait for Docker container a7c57ebf92ae to complete readiness checks&#xD;
+[testcontainers.org 00:00:17.67] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container a7c57ebf92ae&#xD;
+[testcontainers.org 00:00:18.79] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container a7c57ebf92ae&#xD;
+[testcontainers.org 00:00:19.91] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container a7c57ebf92ae&#xD;
+[testcontainers.org 00:00:21.02] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container a7c57ebf92ae&#xD;
+[testcontainers.org 00:00:21.15] Docker container a7c57ebf92ae ready&#xD;
+[testcontainers.org 00:00:21.58] Docker container 2fc61e6f605b created&#xD;
+[testcontainers.org 00:00:21.60] Start Docker container 2fc61e6f605b&#xD;
+[testcontainers.org 00:00:21.93] Wait for Docker container 2fc61e6f605b to complete readiness checks&#xD;
+[testcontainers.org 00:00:30.20] Docker container 2fc61e6f605b ready&#xD;
+[testcontainers.org 00:00:35.13] Delete Docker container 2fc61e6f605b&#xD;
+[testcontainers.org 00:00:35.69] Delete Docker container a7c57ebf92ae&#xD;
+[testcontainers.org 00:00:36.46] Docker container 840c30605168 created&#xD;
+[testcontainers.org 00:00:36.48] Start Docker container 840c30605168&#xD;
+[testcontainers.org 00:00:36.77] Wait for Docker container 840c30605168 to complete readiness checks&#xD;
+[testcontainers.org 00:00:36.79] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 840c30605168&#xD;
+[testcontainers.org 00:00:37.91] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 840c30605168&#xD;
+[testcontainers.org 00:00:39.03] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 840c30605168&#xD;
+[testcontainers.org 00:00:39.16] Docker container 840c30605168 ready&#xD;
+[testcontainers.org 00:00:39.30] Delete Docker container 840c30605168&#xD;
+[testcontainers.org 00:00:40.10] Docker container 81df919d9c76 created&#xD;
+[testcontainers.org 00:00:40.13] Start Docker container 81df919d9c76&#xD;
+[testcontainers.org 00:00:40.43] Wait for Docker container 81df919d9c76 to complete readiness checks&#xD;
+[testcontainers.org 00:00:40.45] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 81df919d9c76&#xD;
+[testcontainers.org 00:00:41.58] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 81df919d9c76&#xD;
+[testcontainers.org 00:00:42.68] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 81df919d9c76&#xD;
+[testcontainers.org 00:00:42.77] Docker container 81df919d9c76 ready&#xD;
+[testcontainers.org 00:00:42.95] Delete Docker container 81df919d9c76&#xD;
+[testcontainers.org 00:00:43.82] Docker container cd400dedc0d1 created&#xD;
+[testcontainers.org 00:00:43.87] Start Docker container cd400dedc0d1&#xD;
+[testcontainers.org 00:00:44.26] Wait for Docker container cd400dedc0d1 to complete readiness checks&#xD;
+[testcontainers.org 00:00:44.29] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container cd400dedc0d1&#xD;
+[testcontainers.org 00:00:45.43] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container cd400dedc0d1&#xD;
+[testcontainers.org 00:00:46.58] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container cd400dedc0d1&#xD;
+[testcontainers.org 00:00:47.69] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container cd400dedc0d1&#xD;
+[testcontainers.org 00:00:47.83] Docker container cd400dedc0d1 ready&#xD;
+[testcontainers.org 00:00:47.93] Delete Docker container cd400dedc0d1&#xD;
+[xUnit.net 00:00:50.84]   Finished:    Notification.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

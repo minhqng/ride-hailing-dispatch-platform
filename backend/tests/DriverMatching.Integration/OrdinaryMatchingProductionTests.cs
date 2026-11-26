@@ -24,6 +24,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
+using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
 using RideHailing.Messaging;
 using StackExchange.Redis;
 using Testcontainers.PostgreSql;
@@ -74,6 +76,7 @@ public sealed class OrdinaryMatchingProductionFixture : IAsyncLifetime
             .WithEnvironment("RABBITMQ_DEFAULT_USER", "ordinary_e2e")
             .WithEnvironment("RABBITMQ_DEFAULT_PASS", brokerPassword)
             .WithPortBinding(5672, true)
+            .WithPortBinding(15672, true)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Server startup complete"))
             .Build();
         await broker.StartAsync();
@@ -325,6 +328,76 @@ public sealed class OrdinaryMatchingProductionFixture : IAsyncLifetime
     private static DbContextOptions<T> Options<T>(string connectionString) where T : DbContext =>
         new DbContextOptionsBuilder<T>().UseNpgsql(connectionString).Options;
 
+    private RabbitMQ.Client.ConnectionFactory BrokerFactory() => new()
+    {
+        HostName = BrokerHost,
+        Port = BrokerPort,
+        VirtualHost = "/",
+        UserName = "ordinary_e2e",
+        Password = brokerPassword,
+        AutomaticRecoveryEnabled = false
+    };
+
+    /// <summary>Captures the exact Trip outbox body for the next RideRequested publish.</summary>
+    public async Task<(byte[] Body, string MessageId)> CaptureNextRideRequestedAsync(TimeSpan timeout)
+    {
+        await using var connection = await BrokerFactory().CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync();
+        var queue = await channel.QueueDeclareAsync(queue: string.Empty, durable: false, exclusive: true, autoDelete: true);
+        await channel.QueueBindAsync(queue.QueueName, RabbitTopologyV1.CommandsExchange, "ride.requested");
+        var received = new TaskCompletionSource<(byte[], string)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var consumer = new AsyncEventingBasicConsumer(channel);
+        consumer.ReceivedAsync += (_, delivery) =>
+        {
+            received.TrySetResult((delivery.Body.ToArray(), delivery.BasicProperties.MessageId!));
+            return Task.CompletedTask;
+        };
+        await channel.BasicConsumeAsync(queue.QueueName, autoAck: true, consumer: consumer);
+        return await received.Task.WaitAsync(timeout);
+    }
+
+    /// <summary>Republishes the exact committed message identity and body.</summary>
+    public async Task RepublishRideRequestedAsync(byte[] body, string messageId)
+    {
+        await using var connection = await BrokerFactory().CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true));
+        var properties = new BasicProperties
+        {
+            Persistent = true,
+            ContentType = "application/json",
+            MessageId = messageId,
+            Type = "RideRequested",
+            CorrelationId = "w14-replay"
+        };
+        await channel.BasicPublishAsync(RabbitTopologyV1.CommandsExchange, "ride.requested",
+            mandatory: true, basicProperties: properties, body: body);
+    }
+
+    public async Task<BrokerQueueStats> IntakeStatsAsync()
+    {
+        using var client = new HttpClient();
+        var credentials = Convert.ToBase64String(
+            System.Text.Encoding.UTF8.GetBytes($"ordinary_e2e:{brokerPassword}"));
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", credentials);
+        var address = $"http://{broker.Hostname}:{broker.GetMappedPublicPort(15672)}/api/queues/%2F/matching.intake.v1";
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(await client.GetStringAsync(address));
+                var root = document.RootElement;
+                var stats = root.TryGetProperty("message_stats", out var value) ? value : default;
+                long Read(string name) => stats.ValueKind == JsonValueKind.Object &&
+                    stats.TryGetProperty(name, out var item) ? item.GetInt64() : 0;
+                return new BrokerQueueStats(Read("deliver_get"), Read("ack"), Read("redeliver_get"),
+                    root.GetProperty("messages").GetInt32(), root.GetProperty("consumers").GetInt32(),
+                    root.GetProperty("type").GetString() ?? string.Empty);
+            }
+            catch (Exception) when (attempt < 20) { await Task.Delay(250); }
+        }
+    }
+
     public async Task DisposeAsync()
     {
         Matching?.Dispose();
@@ -338,6 +411,8 @@ public sealed class OrdinaryMatchingProductionFixture : IAsyncLifetime
         await postgres.DisposeAsync();
     }
 }
+
+public sealed record BrokerQueueStats(long Delivered, long Acked, long Redelivered, int Messages, int Consumers, string Type);
 
 public sealed class OrdinaryMatchingProductionTests(OrdinaryMatchingProductionFixture fixture)
     : IClassFixture<OrdinaryMatchingProductionFixture>
@@ -461,7 +536,14 @@ public sealed class OrdinaryMatchingProductionTests(OrdinaryMatchingProductionFi
         Assert.Equal("SENT", outbox.DeliveryState);
         Assert.NotNull(outbox.ConfirmedAt);
         // Every durable stage fact is published by the production relay; the
-        // terminal row above is not the only progress source.
+        // terminal row above is not the only progress source. The relay claims
+        // by MessageId, so terminal delivery can precede a progress row.
+        for (var attempt = 0; attempt < 120; attempt++)
+        {
+            if (!await matching.MatchingOutbox.AsNoTracking().AnyAsync(x =>
+                x.TripId == tripId && x.DeliveryState != "SENT")) break;
+            await Task.Delay(250);
+        }
         var progress = await matching.MatchingOutbox.AsNoTracking()
             .Where(x => x.TripId == tripId && x.MessageType == "MatchingProgressed").ToListAsync();
         Assert.NotEmpty(progress);
@@ -496,5 +578,74 @@ public sealed class OrdinaryMatchingProductionTests(OrdinaryMatchingProductionFi
         using var wrongSubject = await OrdinaryMatchingProductionFixture.Send(fixture.Driver, HttpMethod.Post,
             "/internal/driver/reservations/reserve", reserve, fixture.Token("not-matching", "MatchingService"));
         Assert.Equal(HttpStatusCode.Forbidden, wrongSubject.StatusCode);
+    }
+
+    [Fact]
+    public async Task Replayed_ride_requested_after_reservation_keeps_one_round_attempt_and_reservation()
+    {
+        var driver = await fixture.OnlineDriverAsync(Lat, Lon);
+        var riderToken = fixture.Token("ordinary-replay-rider-" + Guid.NewGuid().ToString("N"), "Rider");
+        var capture = fixture.CaptureNextRideRequestedAsync(TimeSpan.FromSeconds(30));
+        using var created = await OrdinaryMatchingProductionFixture.Send(fixture.Trip, HttpMethod.Post, "/rides",
+            new { pickup = new { latitude = Lat, longitude = Lon }, dropoff = new { latitude = Lat + 0.01, longitude = Lon + 0.01 } },
+            riderToken, "create-" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var tripId = (await OrdinaryMatchingProductionFixture.JsonAsync(created)).GetProperty("tripId").GetGuid();
+        var committedMessage = await capture;
+        var assigned = await OrdinaryMatchingProductionFixture.WaitForTripAsync(fixture.Trip, tripId,
+            "DRIVER_RESERVED", riderToken);
+        var reservationId = assigned.GetProperty("reservationId").GetGuid();
+        Assert.Equal(driver.DriverId, assigned.GetProperty("assignedDriverId").GetString());
+
+        Guid winning;
+        Guid attemptReservation;
+        await using (var matching = new MatchingDbContext(fixture.MatchingOptions))
+        {
+            Assert.Equal(1, await matching.MatchingInputs.CountAsync(x => x.TripId == tripId));
+            Assert.Equal(1, await matching.MatchingRounds.CountAsync(x => x.TripId == tripId));
+            Assert.Equal(1, await matching.MatchingAttempts.CountAsync(x => x.TripId == tripId));
+            Assert.Equal(1, await matching.MatchingReceipts.CountAsync(x => x.TripId == tripId));
+            winning = (await matching.MatchingRounds.SingleAsync(x => x.TripId == tripId)).WinningReservationId!.Value;
+            attemptReservation = (await matching.MatchingAttempts.SingleAsync(x => x.TripId == tripId)).ReservationId;
+        }
+        Assert.Equal(reservationId, winning);
+        Assert.Equal(reservationId, attemptReservation);
+
+        var before = await fixture.IntakeStatsAsync();
+        Assert.Equal("quorum", before.Type);
+        await fixture.RepublishRideRequestedAsync(committedMessage.Body, committedMessage.MessageId);
+        BrokerQueueStats after;
+        for (var attempt = 0; ; attempt++)
+        {
+            after = await fixture.IntakeStatsAsync();
+            if (after.Delivered > before.Delivered || attempt >= 40) break;
+            await Task.Delay(250);
+        }
+        Assert.True(after.Delivered > before.Delivered,
+            $"duplicate delivery not observed: before={before.Delivered} after={after.Delivered}");
+
+        await using (var matching = new MatchingDbContext(fixture.MatchingOptions))
+        {
+            Assert.Equal(1, await matching.MatchingInputs.CountAsync(x => x.TripId == tripId));
+            Assert.Equal(1, await matching.MatchingRounds.CountAsync(x => x.TripId == tripId));
+            Assert.Equal(1, await matching.MatchingAttempts.CountAsync(x => x.TripId == tripId));
+            Assert.Equal(1, await matching.MatchingReceipts.CountAsync(x => x.TripId == tripId));
+            Assert.Equal(reservationId,
+                (await matching.MatchingRounds.SingleAsync(x => x.TripId == tripId)).WinningReservationId!.Value);
+            Assert.Equal(reservationId,
+                (await matching.MatchingAttempts.SingleAsync(x => x.TripId == tripId)).ReservationId);
+        }
+
+        using var tripResponse = await OrdinaryMatchingProductionFixture.Send(fixture.Trip, HttpMethod.Get,
+            $"/rides/{tripId}", null, riderToken);
+        var trip = await OrdinaryMatchingProductionFixture.JsonAsync(tripResponse);
+        Assert.Equal("DRIVER_RESERVED", trip.GetProperty("state").GetString());
+        Assert.Equal(reservationId, trip.GetProperty("reservationId").GetGuid());
+        Assert.Equal(driver.DriverId, trip.GetProperty("assignedDriverId").GetString());
+        using var stateResponse = await OrdinaryMatchingProductionFixture.Send(fixture.Driver, HttpMethod.Get,
+            "/driver/state", null, driver.Token);
+        var state = await OrdinaryMatchingProductionFixture.JsonAsync(stateResponse);
+        Assert.Equal(reservationId, state.GetProperty("currentReservationId").GetGuid());
+        Assert.Equal(tripId, state.GetProperty("currentTripId").GetGuid());
     }
 }

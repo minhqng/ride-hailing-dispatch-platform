@@ -1,0 +1,25 @@
+  Identity -> D:\rh-w15-clean2\backend\src\Services\Identity\bin\Release\net10.0\Identity.dll
+  Identity.Tests -> D:\rh-w15-clean2\backend\tests\Identity.Tests\bin\Release\net10.0\Identity.Tests.dll
+Test run for D:\rh-w15-clean2\backend\tests\Identity.Tests\bin\Release\net10.0\Identity.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)
+[xUnit.net 00:00:00.62]   Discovering: Identity.Tests
+[xUnit.net 00:00:00.67]   Discovered:  Identity.Tests
+[xUnit.net 00:00:00.70]   Starting:    Identity.Tests
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean2\backend\src\Services\Identity
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[xUnit.net 00:00:01.27]   Finished:    Identity.Tests
+  Passed Identity.Tests.HealthTests.Live_Returns200 [507 ms]
+  Passed Identity.Tests.HealthTests.Ready_Returns200 [4 ms]
+
+Test Run Successful.
+Total tests: 2
+     Passed: 2
+ Total time: 3.1958 Seconds
+Results File: D:\ride-hailing-b-w15\evidence\member-b\w15-freeze-report\raw\clean-clone-final\Identity.Tests.trx

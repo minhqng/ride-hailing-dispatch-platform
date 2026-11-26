@@ -1,0 +1,49 @@
+  Determining projects to restore...
+  Restored D:\ride-hailing-b-w16\backend\src\Services\Trip\Trip.csproj (in 385 ms).
+  Restored D:\ride-hailing-b-w16\backend\tests\DriverMatching.Integration\DriverMatching.Integration.csproj (in 407 ms).
+  4 of 6 projects are up-to-date for restore.
+  Messaging -> D:\ride-hailing-b-w16\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Security -> D:\ride-hailing-b-w16\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Driver -> D:\ride-hailing-b-w16\backend\src\Services\Driver\bin\Release\net10.0\Driver.dll
+  Matching -> D:\ride-hailing-b-w16\backend\src\Services\Matching\bin\Release\net10.0\Matching.dll
+  Trip -> D:\ride-hailing-b-w16\backend\src\Services\Trip\bin\Release\net10.0\Trip.dll
+  DriverMatching.Integration -> D:\ride-hailing-b-w16\backend\tests\DriverMatching.Integration\bin\Release\net10.0\DriverMatching.Integration.dll
+Test run for D:\ride-hailing-b-w16\backend\tests\DriverMatching.Integration\bin\Release\net10.0\DriverMatching.Integration.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)
+[xUnit.net 00:00:01.96]   Discovering: DriverMatching.Integration
+[xUnit.net 00:00:02.19]   Discovered:  DriverMatching.Integration
+[xUnit.net 00:00:02.23]   Starting:    DriverMatching.Integration
+[testcontainers.org 00:00:00.20] Connected to Docker:
+  Host: npipe://./pipe/docker_engine
+  Server Version: 29.8.2
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7.36 GB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+[testcontainers.org 00:00:00.57] Docker container f0cbf760b9ff created
+[testcontainers.org 00:00:00.67] Start Docker container f0cbf760b9ff
+[testcontainers.org 00:00:00.99] Wait for Docker container f0cbf760b9ff to complete readiness checks
+[testcontainers.org 00:00:01.03] Execute "pg_isready --host localhost --dbname matching_db --username matching_test" at Docker container f0cbf760b9ff
+[testcontainers.org 00:00:02.22] Execute "pg_isready --host localhost --dbname matching_db --username matching_test" at Docker container f0cbf760b9ff
+[testcontainers.org 00:00:03.34] Execute "pg_isready --host localhost --dbname matching_db --username matching_test" at Docker container f0cbf760b9ff
+[testcontainers.org 00:00:03.45] Docker container f0cbf760b9ff ready
+[testcontainers.org 00:00:03.73] Docker container ec9f3c18d926 created
+[testcontainers.org 00:00:03.78] Start Docker container ec9f3c18d926
+[testcontainers.org 00:00:04.18] Wait for Docker container ec9f3c18d926 to complete readiness checks
+[testcontainers.org 00:00:04.20] Execute "pg_isready --host localhost --dbname driver_db --username driver_test" at Docker container ec9f3c18d926
+[testcontainers.org 00:00:05.33] Execute "pg_isready --host localhost --dbname driver_db --username driver_test" at Docker container ec9f3c18d926
+[testcontainers.org 00:00:06.44] Execute "pg_isready --host localhost --dbname driver_db --username driver_test" at Docker container ec9f3c18d926
+[testcontainers.org 00:00:06.54] Docker container ec9f3c18d926 ready
+[testcontainers.org 00:00:09.83] Delete Docker container ec9f3c18d926
+  Passed DriverMatching.Integration.ReservationReconciliationTests.CommitThenLostResponse_DurableR1BlocksD2_AndSameR1Reconciles [1 s]
+[testcontainers.org 00:00:10.28] Delete Docker container f0cbf760b9ff
+[xUnit.net 00:00:13.76]   Finished:    DriverMatching.Integration
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 16.3308 Seconds
+Results File: D:\ride-hailing-b-w16\evidence\member-b\w16-final\raw\rehearsals\unknown\run1\unknown-run1.trx

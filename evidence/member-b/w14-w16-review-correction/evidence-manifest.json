@@ -1,0 +1,515 @@
+{
+  "checkpoint": "B_W14_W16_REVIEW_CORRECTION",
+  "repair_branch": "leader/repair-b-w14-w16-evidence",
+  "parent_w16": {
+    "commit": "3ffc4f786f8205dd4dac6482002cf12f19593c3d",
+    "tree": "b36bb3aed06dbd766a09502709e04cc31b6fe468"
+  },
+  "original_reviewed_w12_w13": {
+    "commit": "8d4f596e8882d30ab74872b694b61b79e4b31803",
+    "tree": "2a7c3eb9ef873200e43d1c0984d5c33a2b81d741"
+  },
+  "original_checkpoints": {
+    "w14": "caced235e9195a84e9baa5ab3fdd00a49bdd4e18",
+    "w15": "2dd0cf07f5dc5078c6e22d264d07d8e211f2d1df",
+    "w15_source": "e97dbaac539dc58e902f7ca77d8b5e308788b348",
+    "w16": "3ffc4f786f8205dd4dac6482002cf12f19593c3d"
+  },
+  "scope": [
+    "F-01",
+    "F-02",
+    "F-03",
+    "F-04",
+    "F-05"
+  ],
+  "findings": {
+    "F-01": "corrected",
+    "F-02": "corrected",
+    "F-03": "corrected",
+    "F-04": "corrected",
+    "F-05": "corrected"
+  },
+  "executable_source_unchanged": true,
+  "executable_source_paths": [
+    "backend/src",
+    "backend/tests",
+    "android",
+    "infra",
+    "scripts/test/w14-broker-failure.py"
+  ],
+  "source_equivalence_baseline": "3ffc4f786f8205dd4dac6482002cf12f19593c3d",
+  "original_manifests": [
+    {
+      "path": "w12-observability-resilience/evidence-manifest.json",
+      "bytes": 3751,
+      "sha256": "66783686be8c0f84cc33f3acd64c0301d7a9d225612688daf29b6957291902ac",
+      "blob": "f3c44986d496ceb448a27eed872e1516c3cd3926",
+      "verifies": "original historical checkpoint only; does not verify corrected report bytes"
+    },
+    {
+      "path": "w13-performance/evidence-manifest.json",
+      "bytes": 44252,
+      "sha256": "e5ea5ff624124e89e5dc69eac66aa7ea6c2638fccf902cb9f418b89c1ccee522",
+      "blob": "9ef8b080e641b5fe6d38920cba479d681bf14efd",
+      "verifies": "original historical checkpoint only; does not verify corrected report bytes"
+    },
+    {
+      "path": "w12-w13-review-repair/evidence-manifest.json",
+      "bytes": 236107,
+      "sha256": "e410945292ad45cfd3784703dd35306cacc144971ad9dc16d83d325bbad49741",
+      "blob": "3a28ccf6febcfd75da8398b48c28214b24aa04c3",
+      "verifies": "original historical checkpoint only; does not verify corrected report bytes"
+    },
+    {
+      "path": "w14-ha-mobile/evidence-manifest.json",
+      "bytes": 4837,
+      "sha256": "b760393ca896824a67b163e16897bc75968cd9a2171637ce30bde6c61b481405",
+      "blob": "12f8ae0ddf0e4fb8331da042f3f182bf2a3cbb9b",
+      "verifies": "original historical checkpoint only; does not verify corrected report bytes"
+    },
+    {
+      "path": "w15-freeze-report/evidence-manifest.json",
+      "bytes": 16783,
+      "sha256": "404a8ed8fdd5055dbfa3981393aec66d798e5f201ee9e6d3137ca8b4a72b0c4b",
+      "blob": "b5d0a6f31b84ee3f05d0511e129743829da67637",
+      "verifies": "original historical checkpoint only; does not verify corrected report bytes"
+    },
+    {
+      "path": "w16-final/evidence-manifest.json",
+      "bytes": 32242,
+      "sha256": "c45ce3747bf41d62b8a2b1c4b1f908d6a608725dc2c7a124659544d605705c0c",
+      "blob": "9edc92827bd48737c1d7cd78e48ba9f81483d86e",
+      "verifies": "original historical checkpoint only; does not verify corrected report bytes"
+    }
+  ],
+  "superseded_reports": [
+    {
+      "path": "w14-ha-mobile/README.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "0e12761a7d109ff6dec381bed470ed7d75cecdbd",
+      "original_bytes": 4389,
+      "original_sha256": "168ede55c4427b4173cab7f37d152925eaeffd8f2b465194aade6c438c86d79b",
+      "original_manifest": "w14-ha-mobile/evidence-manifest.json",
+      "original_manifest_entry_sha256": "168ede55c4427b4173cab7f37d152925eaeffd8f2b465194aade6c438c86d79b",
+      "corrected_bytes": 4677,
+      "corrected_sha256": "8281c93360fcf03f9f09c6e093515187b08f2a5b5cb4db463c13876e06585db0",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w14-ha-mobile/backlog-recovery.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "2312f67f9b0e886d669806f61a48c3b2d60ce415",
+      "original_bytes": 4771,
+      "original_sha256": "78ce44655410d6a8274add735f902c72e70798d2e29ea276e5397979674535b3",
+      "original_manifest": "w14-ha-mobile/evidence-manifest.json",
+      "original_manifest_entry_sha256": "78ce44655410d6a8274add735f902c72e70798d2e29ea276e5397979674535b3",
+      "corrected_bytes": 7453,
+      "corrected_sha256": "faeebccc3758b63a3a8bbc6f76a2ede64edf79397c83e83dd04ba3830820a2f5",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w14-ha-mobile/node-loss-experiment.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "61d8c361c1d18937814a79d8ea9fb6a7c8d87882",
+      "original_bytes": 3824,
+      "original_sha256": "420a961147b5ff25703bc65a12d5a2a013f91143e1b17faad1b50abcb10076c1",
+      "original_manifest": "w14-ha-mobile/evidence-manifest.json",
+      "original_manifest_entry_sha256": "420a961147b5ff25703bc65a12d5a2a013f91143e1b17faad1b50abcb10076c1",
+      "corrected_bytes": 4890,
+      "corrected_sha256": "ed5988d298f2d795d30118f579ca74fabbde41855e8deb9ddcc16ad3f94bd725",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w14-ha-mobile/reconnect-redelivery.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "10fd185915691cb1ddc94ea1c7e72e1c89b980a1",
+      "original_bytes": 4917,
+      "original_sha256": "a4bd8927b32d65393e75a9b623f67b773b7737b85b943f14dd23955b3e0ccc35",
+      "original_manifest": "w14-ha-mobile/evidence-manifest.json",
+      "original_manifest_entry_sha256": "a4bd8927b32d65393e75a9b623f67b773b7737b85b943f14dd23955b3e0ccc35",
+      "corrected_bytes": 4995,
+      "corrected_sha256": "9594fdfa517e4392f9ad1b7b4d6f096b7c46e838a15d17c342237352c69e9821",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w14-ha-mobile/regression-summary.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "0dd5286319b59c8c354946e1c13dad9ec0e23dc0",
+      "original_bytes": 3396,
+      "original_sha256": "1a77e58b9de6f2770b735be12caa1d11896adb23c941cb245205157d39e57dd1",
+      "original_manifest": "w14-ha-mobile/evidence-manifest.json",
+      "original_manifest_entry_sha256": "1a77e58b9de6f2770b735be12caa1d11896adb23c941cb245205157d39e57dd1",
+      "corrected_bytes": 3464,
+      "corrected_sha256": "2bdf7c23679d6d01a421b71b6dc1b38c8969e21e852f487ef0a1c1f9c31264c8",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w14-ha-mobile/task-matrix.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "f2f07d0dd816a2a965adca53ad806de93ee41a64",
+      "original_bytes": 3565,
+      "original_sha256": "fcc852c1f78268730e3d5f2e27d42055643d2d8ced6c2daae2ef28c7004b8e2a",
+      "original_manifest": "w14-ha-mobile/evidence-manifest.json",
+      "original_manifest_entry_sha256": "fcc852c1f78268730e3d5f2e27d42055643d2d8ced6c2daae2ef28c7004b8e2a",
+      "corrected_bytes": 3644,
+      "corrected_sha256": "dcedc2a746b85f5ad52350240a5c2754bca70349dcc41b9a2371a27633f1d21a",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w15-freeze-report/evidence-index.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "7ded0ca38c774978d606c8cc2917ad5ace8f3794",
+      "original_bytes": 5048,
+      "original_sha256": "373168e5b8b7950aba67e64bdc124454df2bfad78ebda5ef21445eba43f403d4",
+      "original_manifest": "w15-freeze-report/evidence-manifest.json",
+      "original_manifest_entry_sha256": "373168e5b8b7950aba67e64bdc124454df2bfad78ebda5ef21445eba43f403d4",
+      "corrected_bytes": 5364,
+      "corrected_sha256": "9382bea534baf3523a53d35d69eb95446f185607219ebf5c6aabd4a69b6c14f2",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w15-freeze-report/performance-methodology.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "05543181e178c463e1beada08519fa48665fd445",
+      "original_bytes": 5390,
+      "original_sha256": "8900d475205ee0915f1d60fdb36f49054ab51d08d12739887959ed43896fa823",
+      "original_manifest": "w15-freeze-report/evidence-manifest.json",
+      "original_manifest_entry_sha256": "8900d475205ee0915f1d60fdb36f49054ab51d08d12739887959ed43896fa823",
+      "corrected_bytes": 6073,
+      "corrected_sha256": "2dca84c7128ea2a29766eabfd32e0198cc6af0af5412c03306fc47318743de4d",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w15-freeze-report/performance-results.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "7613a11fe3ccf33fe32a121418d05e083110f77f",
+      "original_bytes": 5011,
+      "original_sha256": "9371af9b23cb37981c3ce52329685b63b9d4091a0afc5e66fd32a46fb17b8f56",
+      "original_manifest": "w15-freeze-report/evidence-manifest.json",
+      "original_manifest_entry_sha256": "9371af9b23cb37981c3ce52329685b63b9d4091a0afc5e66fd32a46fb17b8f56",
+      "corrected_bytes": 5827,
+      "corrected_sha256": "964d0b5c34fe744d1ca9b14b701f07d4a2afb240568f89cc655c5fe0433b7c32",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w15-freeze-report/threats-to-validity.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "dd80beef0377e006cdad46f9e4fe148553271566",
+      "original_bytes": 4633,
+      "original_sha256": "3154a014c9736d7c341c28f619aefc0c9b5f92a5a254331a7185d4900feffde5",
+      "original_manifest": "w15-freeze-report/evidence-manifest.json",
+      "original_manifest_entry_sha256": "3154a014c9736d7c341c28f619aefc0c9b5f92a5a254331a7185d4900feffde5",
+      "corrected_bytes": 4842,
+      "corrected_sha256": "d74c400905775529ff8f52a5102ac08ae3bd642c83b0cc7216eb2fb97556586a",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w16-final/README.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "a5c20cec377be03cb6346df4fbe6984c44971ba4",
+      "original_bytes": 3594,
+      "original_sha256": "1a9df65adb5d52655eb51a8214686c85f2f88af641558a4c82d7dc1a3e63b9a5",
+      "original_manifest": "w16-final/evidence-manifest.json",
+      "original_manifest_entry_sha256": "1a9df65adb5d52655eb51a8214686c85f2f88af641558a4c82d7dc1a3e63b9a5",
+      "corrected_bytes": 3762,
+      "corrected_sha256": "39ea29d013f77153d8559291b5c6f3adf214e4abdd47fd582bad7d6fb59755b6",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w16-final/task-matrix.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "4a4f28f46a60290b3b0c98af6b3de9f50bf27e7e",
+      "original_bytes": 3091,
+      "original_sha256": "565b598afd02dac828fd248080efbac364b371a141714cb04a26de1ff7ed6b5a",
+      "original_manifest": "w16-final/evidence-manifest.json",
+      "original_manifest_entry_sha256": "565b598afd02dac828fd248080efbac364b371a141714cb04a26de1ff7ed6b5a",
+      "corrected_bytes": 3150,
+      "corrected_sha256": "39ca2747bfd83fb880216d2e173cb7495d160dcd272012c1305a71a27758a581",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w16-final/rehearsal-results.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "5db36e8c961cf2d7227c9d8024c4abe64d25dd9b",
+      "original_bytes": 4386,
+      "original_sha256": "ad276c486cf243abd6e5a7368268f483a955dd6b6e8161e680a0c3834ca32696",
+      "original_manifest": "w16-final/evidence-manifest.json",
+      "original_manifest_entry_sha256": "ad276c486cf243abd6e5a7368268f483a955dd6b6e8161e680a0c3834ca32696",
+      "corrected_bytes": 4750,
+      "corrected_sha256": "02fe408f08026d535ef9eeadd3e338710486b984cd81c493001965fd2f18a3d2",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w16-final/release-regression.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "01a5f655e023516af54ed67f833612ca3625f46f",
+      "original_bytes": 4715,
+      "original_sha256": "53e0e262cb29b087509cbe37a72c5f7f40f907ffc9d02b81ace4aabecc99336f",
+      "original_manifest": "w16-final/evidence-manifest.json",
+      "original_manifest_entry_sha256": "53e0e262cb29b087509cbe37a72c5f7f40f907ffc9d02b81ace4aabecc99336f",
+      "corrected_bytes": 5038,
+      "corrected_sha256": "000e646b8de0d63e2696bc6f55de322921f7f57a661ca2bd7c66f8e80bdd78da",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w16-final/final-evidence-index.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "55d511feaeacaea4cca4ea6e5beb0bb49d9c22bd",
+      "original_bytes": 3096,
+      "original_sha256": "fb75ee4263e7f7fe56a5a021652e2ba1081d98052c97277d8c99669f1082a005",
+      "original_manifest": "w16-final/evidence-manifest.json",
+      "original_manifest_entry_sha256": "fb75ee4263e7f7fe56a5a021652e2ba1081d98052c97277d8c99669f1082a005",
+      "corrected_bytes": 3541,
+      "corrected_sha256": "2a2b98515d94726490ecd4f4c6a77b4fadb87bef0996dc2f705e94afc2e41510",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    },
+    {
+      "path": "w16-final/backup/README.md",
+      "original_commit": "3ffc4f7",
+      "original_blob": "f76b2e9e888656acad162da0ebf3f4a6d12f7d53",
+      "original_bytes": 2119,
+      "original_sha256": "68e68b309c174af6d0c04a39650b64c789f150c3eaa920d401b600b51b18d684",
+      "original_manifest": "w16-final/evidence-manifest.json",
+      "original_manifest_entry_sha256": "68e68b309c174af6d0c04a39650b64c789f150c3eaa920d401b600b51b18d684",
+      "corrected_bytes": 3201,
+      "corrected_sha256": "d69bbbedc56ce8598a53aadcf820f2da5e7c6e7e7ba49d02f1f68df931af2a55",
+      "status": "original manifest bound to original checkpoint only; corrected bytes are in this correction manifest"
+    }
+  ],
+  "raw_inputs": [
+    {
+      "path": "w14-ha-mobile/raw-results/run1/consumer-absence.json",
+      "bytes": 3226,
+      "sha256": "05a071bc9508edc83689259c1c01ebba1d63e262d255773778b9727e4a0037a0"
+    },
+    {
+      "path": "w14-ha-mobile/raw-results/run1/broker-restart.json",
+      "bytes": 3006,
+      "sha256": "57eabd86de7944e4fe33b26604ef91dfe118cc7c9ffef573e571d84f83f0329c"
+    },
+    {
+      "path": "w13-performance/progressive-vs-nearest/fixtures/dataset-050.json",
+      "bytes": 11893,
+      "sha256": "9a8e449c62b822fcbc2eda3c84c2b462dec170e21b6b3a9e002038e501bb8aed"
+    },
+    {
+      "path": "w13-performance/progressive-vs-nearest/fixtures/dataset-100.json",
+      "bytes": 23584,
+      "sha256": "9bba1f6082d0c6f228b678f8f9cf1c849d3acd2451c1f3cb0016c34e0f4fde44"
+    },
+    {
+      "path": "w13-performance/progressive-vs-nearest/fixtures/dataset-300.json",
+      "bytes": 70367,
+      "sha256": "c712fb475306039c501b54cca3590ac0a6bd9899dc38e09013bf523a279712c2"
+    },
+    {
+      "path": "w13-performance/progressive-vs-nearest/fixtures/dataset-500.json",
+      "bytes": 117150,
+      "sha256": "2a2b6f278558804465c15ba173cf09bc13557fd2fac924f423e8cbbee53a2f13"
+    },
+    {
+      "path": "w16-final/raw/progressive/progressive-vs-nearest/fixtures/dataset-050.json",
+      "bytes": 12301,
+      "sha256": "4fa5ab7309a9a1eb042a58303fc3869040b94d801a1c33fe7335295eb1cf6657"
+    },
+    {
+      "path": "w16-final/raw/progressive/progressive-vs-nearest/fixtures/dataset-100.json",
+      "bytes": 24392,
+      "sha256": "10b1240d802e78d3f0aba8d327514de1a6aebf4246b8d67170ffad1ee649690d"
+    },
+    {
+      "path": "w16-final/raw/progressive/progressive-vs-nearest/fixtures/dataset-300.json",
+      "bytes": 72775,
+      "sha256": "7ec0a18eb050c9762fa850c56fceefa3bf018f73baa592511da0407c13d55c67"
+    },
+    {
+      "path": "w16-final/raw/progressive/progressive-vs-nearest/fixtures/dataset-500.json",
+      "bytes": 121158,
+      "sha256": "f99679dcbd76ffca609449bc9b090db658df447c798bfb4e158e5128ade91b71"
+    },
+    {
+      "path": "w16-final/backup/backup.zip",
+      "bytes": 1770419,
+      "sha256": "b83e7ad1c8f6e859d18136c841ce2ed594c0611bedb0788165221065f2532a88"
+    }
+  ],
+  "backup": {
+    "original_zip": {
+      "path": "w16-final/backup/backup.zip",
+      "bytes": 1770419,
+      "sha256": "b83e7ad1c8f6e859d18136c841ce2ed594c0611bedb0788165221065f2532a88"
+    },
+    "correction_supplement": {
+      "path": "w16-final/backup/backup-corrected.zip",
+      "bytes": 62270,
+      "sha256": "7cac63ef79a6e2201d88d9c8f8ca1e43d018fa35fb9056f78036e5ae4c8aeca4",
+      "role": "overlay supplement; not a standalone full backup"
+    },
+    "full_offline_historical_archive": false
+  },
+  "external_gates": {
+    "C_3NODE_QUORUM": "BLOCKED",
+    "A_RIDER_MATCHING_REVIEW": "PENDING",
+    "D_DRIVER_PLATFORM_REVIEW": "PENDING",
+    "D_API36_DEVICE": "NOT_RUN",
+    "A_C_EXPERIMENT_INTERPRETATION": "PENDING",
+    "TEAM_BACKEND_RELEASE_COMMIT": "PENDING",
+    "TEAM_RELEASE_TAG": "PENDING",
+    "HUMAN_DEMO": "PENDING",
+    "PHYSICAL_TWO_DEVICE_E2E": "NOT_RUN",
+    "TEAM_G1": "NOT_PROVEN",
+    "TEAM_M2": "NOT_PROVEN",
+    "TEAM_M3": "NOT_PROVEN",
+    "PRODUCTION_RELAY": "NOT_AUTHORIZED"
+  },
+  "hash_root": "evidence/member-b",
+  "hash_subject": "working-tree bytes; correction package and corrected reports use * -text; original raw evidence and W12/W13 raw measurements are unchanged",
+  "artifacts": [
+    {
+      "path": "w14-w16-review-correction/.gitattributes",
+      "bytes": 84,
+      "sha256": "4aaea8c44cd933ba447b6adba9bb8895be376df9f12c2140338df739a7030117"
+    },
+    {
+      "path": "w14-w16-review-correction/README.md",
+      "bytes": 5893,
+      "sha256": "e71ee6167623e3ea0001d51a893bdad95758e3e147c43cb70596722607e389f3"
+    },
+    {
+      "path": "w14-w16-review-correction/findings-f01-f05.md",
+      "bytes": 7148,
+      "sha256": "8d9cabbbba180ba38f2d3d531f99c3b3ac68ab014d18b5c260ebc32da84d0002"
+    },
+    {
+      "path": "w14-w16-review-correction/corrected-consumer-absence-accounting.md",
+      "bytes": 8417,
+      "sha256": "8ebad03c8d5c0d35feb3c42305f947016971a3655e05bcdf3b5bf82dcc1c39ef"
+    },
+    {
+      "path": "w14-w16-review-correction/consumer-absence-recalculation.json",
+      "bytes": 5218,
+      "sha256": "b7660f1cd02f55e79d239ed5a4945fc6920ba90da6243957a581c0c6dbd08f68"
+    },
+    {
+      "path": "w14-w16-review-correction/recalculate_consumer_absence.py",
+      "bytes": 4173,
+      "sha256": "e671d77a8e6b3c32f8af31b785b41dd94f6a71ab08fd93316c49ea94c56eff7b"
+    },
+    {
+      "path": "w14-w16-review-correction/broker-restart-measurement-errata.md",
+      "bytes": 2486,
+      "sha256": "c38c91680995c3950b7164b07e91cae8c86ab05a474e847580a6670f85372bea"
+    },
+    {
+      "path": "w14-w16-review-correction/fixture-hash-provenance.md",
+      "bytes": 3419,
+      "sha256": "6076de07a878c6866a24370718a3f17aca61bf4eacc78ec68457f69c00febe3e"
+    },
+    {
+      "path": "w14-w16-review-correction/sensitivity-precision-audit.md",
+      "bytes": 2820,
+      "sha256": "19ef0344803a7af060c7da62c14e73ec8c6d036b9bc035bc93d733e5ebe446a1"
+    },
+    {
+      "path": "w14-w16-review-correction/backup-scope-correction.md",
+      "bytes": 2163,
+      "sha256": "895c721501acadd5b312a074fb1afaaff5382f943394f7d41e43c070b969da59"
+    },
+    {
+      "path": "w14-w16-review-correction/supplement-README.md",
+      "bytes": 831,
+      "sha256": "f4eb8dbead633e5b2cfb16d1ed49c016a67ac6f292ca8f88e4c3f7da0d0b3216"
+    },
+    {
+      "path": "w14-ha-mobile/README.md",
+      "bytes": 4677,
+      "sha256": "8281c93360fcf03f9f09c6e093515187b08f2a5b5cb4db463c13876e06585db0"
+    },
+    {
+      "path": "w14-ha-mobile/backlog-recovery.md",
+      "bytes": 7453,
+      "sha256": "faeebccc3758b63a3a8bbc6f76a2ede64edf79397c83e83dd04ba3830820a2f5"
+    },
+    {
+      "path": "w14-ha-mobile/node-loss-experiment.md",
+      "bytes": 4890,
+      "sha256": "ed5988d298f2d795d30118f579ca74fabbde41855e8deb9ddcc16ad3f94bd725"
+    },
+    {
+      "path": "w14-ha-mobile/reconnect-redelivery.md",
+      "bytes": 4995,
+      "sha256": "9594fdfa517e4392f9ad1b7b4d6f096b7c46e838a15d17c342237352c69e9821"
+    },
+    {
+      "path": "w14-ha-mobile/regression-summary.md",
+      "bytes": 3464,
+      "sha256": "2bdf7c23679d6d01a421b71b6dc1b38c8969e21e852f487ef0a1c1f9c31264c8"
+    },
+    {
+      "path": "w14-ha-mobile/task-matrix.md",
+      "bytes": 3644,
+      "sha256": "dcedc2a746b85f5ad52350240a5c2754bca70349dcc41b9a2371a27633f1d21a"
+    },
+    {
+      "path": "w15-freeze-report/evidence-index.md",
+      "bytes": 5364,
+      "sha256": "9382bea534baf3523a53d35d69eb95446f185607219ebf5c6aabd4a69b6c14f2"
+    },
+    {
+      "path": "w15-freeze-report/performance-methodology.md",
+      "bytes": 6073,
+      "sha256": "2dca84c7128ea2a29766eabfd32e0198cc6af0af5412c03306fc47318743de4d"
+    },
+    {
+      "path": "w15-freeze-report/performance-results.md",
+      "bytes": 5827,
+      "sha256": "964d0b5c34fe744d1ca9b14b701f07d4a2afb240568f89cc655c5fe0433b7c32"
+    },
+    {
+      "path": "w15-freeze-report/threats-to-validity.md",
+      "bytes": 4842,
+      "sha256": "d74c400905775529ff8f52a5102ac08ae3bd642c83b0cc7216eb2fb97556586a"
+    },
+    {
+      "path": "w16-final/README.md",
+      "bytes": 3762,
+      "sha256": "39ea29d013f77153d8559291b5c6f3adf214e4abdd47fd582bad7d6fb59755b6"
+    },
+    {
+      "path": "w16-final/task-matrix.md",
+      "bytes": 3150,
+      "sha256": "39ca2747bfd83fb880216d2e173cb7495d160dcd272012c1305a71a27758a581"
+    },
+    {
+      "path": "w16-final/rehearsal-results.md",
+      "bytes": 4750,
+      "sha256": "02fe408f08026d535ef9eeadd3e338710486b984cd81c493001965fd2f18a3d2"
+    },
+    {
+      "path": "w16-final/release-regression.md",
+      "bytes": 5038,
+      "sha256": "000e646b8de0d63e2696bc6f55de322921f7f57a661ca2bd7c66f8e80bdd78da"
+    },
+    {
+      "path": "w16-final/final-evidence-index.md",
+      "bytes": 3541,
+      "sha256": "2a2b98515d94726490ecd4f4c6a77b4fadb87bef0996dc2f705e94afc2e41510"
+    },
+    {
+      "path": "w16-final/backup/README.md",
+      "bytes": 3201,
+      "sha256": "d69bbbedc56ce8598a53aadcf820f2da5e7c6e7e7ba49d02f1f68df931af2a55"
+    },
+    {
+      "path": "w16-final/backup/backup-corrected.zip",
+      "bytes": 62270,
+      "sha256": "7cac63ef79a6e2201d88d9c8f8ca1e43d018fa35fb9056f78036e5ae4c8aeca4"
+    },
+    {
+      "path": "w16-final/backup/backup-corrected.zip.sha256",
+      "bytes": 87,
+      "sha256": "99cc49a8b81de55195951ca13e38d847069056e810b443181c6e937e051e44bb"
+    }
+  ],
+  "artifact_count": 29
+}
