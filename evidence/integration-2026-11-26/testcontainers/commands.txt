@@ -1,0 +1,56 @@
+# Exact commands executed — 2026-11-26
+# Worktree: C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests
+# Shell: PowerShell (pwsh) on Windows 10.0.26200
+# Evidence root:
+#   C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\evidence\integration-2026-11-26\testcontainers
+
+# ---------- Preflight / Docker reachability ----------
+docker version
+docker info
+docker context inspect
+docker context ls
+docker run --rm hello-world
+Test-Path \\.\pipe\docker_engine   # returned False
+docker images --format "{{.Repository}}:{{.Tag}} {{.ID}} {{.Size}}"
+docker ps -a --format "{{.Names}}|{{.Image}}|{{.Status}}"
+dotnet --info
+dotnet --version
+
+# ---------- Endpoint used by .NET Testcontainers ----------
+# The Windows npipe was absent; the WSL context endpoint was reachable.
+$env:DOCKER_HOST='tcp://127.0.0.1:2375'
+
+# ---------- Test runs (sequential, one project at a time) ----------
+# Each run additionally piped output through:
+#   Tee-Object -FilePath "<evidence>\raw\<name>.log"
+# and measured wall time with System.Diagnostics.Stopwatch.
+
+dotnet test backend\tests\Driver.Tests\Driver.Tests.csproj -c Release -m:1 `
+  --logger "trx;LogFileName=driver-tests.trx" `
+  --results-directory "C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\evidence\integration-2026-11-26\testcontainers\raw"
+
+dotnet test backend\tests\Matching.Tests\Matching.Tests.csproj -c Release -m:1 `
+  --logger "trx;LogFileName=matching-tests.trx" `
+  --results-directory "C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\evidence\integration-2026-11-26\testcontainers\raw"
+
+dotnet test backend\tests\DriverMatching.Integration\DriverMatching.Integration.csproj -c Release -m:1 `
+  --logger "trx;LogFileName=driver-matching-integration.trx" `
+  --results-directory "C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\evidence\integration-2026-11-26\testcontainers\raw"
+
+dotnet test backend\tests\Payment.Tests\Payment.Tests.csproj -c Release -m:1 `
+  --logger "trx;LogFileName=payment-tests.trx" `
+  --results-directory "C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\evidence\integration-2026-11-26\testcontainers\raw"
+
+dotnet test backend\tests\Notification.Tests\Notification.Tests.csproj -c Release -m:1 `
+  --logger "trx;LogFileName=notification-tests.trx" `
+  --results-directory "C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\evidence\integration-2026-11-26\testcontainers\raw"
+
+dotnet test backend\src\BuildingBlocks\Messaging.Tests\Messaging.Tests.csproj -c Release -m:1 `
+  --logger "trx;LogFileName=messaging-tests.trx" `
+  --results-directory "C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\evidence\integration-2026-11-26\testcontainers\raw"
+
+# ---------- Post-run verification ----------
+docker ps -a --format "{{.Names}} {{.Image}} {{.Status}}"
+docker images --format "{{.Repository}}:{{.Tag}}"
+git status --short
+git log -1 --format="%H %s"

@@ -121,26 +121,51 @@ Invoke-RestMethod http://127.0.0.1:8081/auth/demo/session `
   -Headers @{ Authorization = "Bearer $($login.sessionToken)" }
 ```
 
-### Compose (parent wiring)
+## Compose demo overlay
 
-The integration overlay already supplies `Authentication__*` to Gateway and
-Trip/Driver. Add the Identity service to that overlay and pass the demo flag and
-password. Do **not** place the signing key or password in a tracked compose
-file; they belong in the untracked `.env`.
+`compose.demo.yaml` is a commit-ready overlay on top of `compose.integration.yaml`.
+It adds only the Development Identity demo environment and inherits the
+integration issuer/audience/signing key from the untracked `.env`; it is a local
+demo, never a production deployment.
 
-```yaml
-identity:
-  environment:
-    ASPNETCORE_ENVIRONMENT: Development
-    Authentication__Issuer: ${INTEGRATION_AUTH_ISSUER:?set in .env}
-    Authentication__Audience: ${INTEGRATION_AUTH_AUDIENCE:?set in .env}
-    Authentication__SigningKey: ${INTEGRATION_AUTH_SIGNING_KEY:?set in .env}
-    Identity__DevelopmentDemo__Enabled: "true"
-    Identity__DevelopmentDemo__DemoPassword: ${IDENTITY_DEMO_PASSWORD:?set in .env}
+Prepare `.env` and mint/export the short-lived service tokens exactly as
+`infra/integration/README.md` describes. Then, from the repository root:
+
+```bash
+docker compose -p ride-hailing-mobile-integration \
+  -f compose.yaml -f compose.integration.yaml -f compose.demo.yaml \
+  up -d --build postgres redis rabbitmq identity gateway trip driver matching
 ```
 
-Include `identity` in the `docker compose ... up` service list. The Android
-emulator reaches the host Identity port at `http://10.0.2.2:8081/`.
+The overlay sets `ASPNETCORE_ENVIRONMENT=Development`, passes
+`INTEGRATION_AUTH_ISSUER` / `INTEGRATION_AUTH_AUDIENCE` /
+`INTEGRATION_AUTH_SIGNING_KEY` as `Authentication__*`, enables
+`Identity__DevelopmentDemo__Enabled`, fixes
+`Identity__DevelopmentDemo__DemoPassword=ride-demo-local` and sets a 60-minute
+`SessionLifetimeMinutes`. The signing key stays in the untracked `.env`; the
+demo password is a fixed local value, not a secret or a production credential.
+
+Demo accounts:
+
+| Account ID | Role |
+| --- | --- |
+| `rider-demo` | Rider |
+| `driver-demo` | Driver |
+
+The demo-only password is `ride-demo-local`. Never reuse or expose it outside
+this local Development demo.
+
+Use an Android **debug** build; release builds keep the fail-closed repository.
+The emulator reaches the host Identity port at `http://10.0.2.2:8081/`.
+
+Teardown uses the documented script from `infra/integration/README.md`; it
+forces the integration project name and preserves the normal local stack:
+
+```bash
+bash scripts/local-integration/teardown.sh
+# --volumes removes only ride-hailing-mobile-integration volumes.
+bash scripts/local-integration/teardown.sh --volumes
+```
 
 ## Android slice
 

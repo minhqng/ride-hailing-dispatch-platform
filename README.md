@@ -1,6 +1,6 @@
 # Ride-Hailing & Dispatch Platform
 
-> **v1.1.0 release (`e9a0d7a` / tag `v1.1.0`).** v1.1.0 adds twelve integration
+> **v1.1.0 release (tag `v1.1.0`; tested code `e9a0d7a`).** v1.1.0 adds twelve integration
 > commits above `v1.0.0` (`ba89548`): a Development-only identity demo,
 > server-authoritative current-offer/reject/expiry with the real Android offer
 > repository and UI actions, an FCM device-token registrar plus push-token
@@ -112,15 +112,39 @@ issuer; sessions are process-memory and restart-invalidated.
 
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT = "Development"
+$env:Authentication__Issuer = "ride-hailing-development"
+$env:Authentication__Audience = "ride-hailing-api"
+$env:Authentication__SigningKey = "<at least 32 random bytes>"
 $env:Identity__DevelopmentDemo__Enabled = "true"
-$env:Identity__DevelopmentDemo__DemoPassword = "<local demo password>"
+$env:Identity__DevelopmentDemo__DemoPassword = "ride-demo-local"
 dotnet run --project backend/src/Services/Identity/Identity.csproj --urls http://127.0.0.1:8081
 ```
 
+> **Local demo only.** The `ride-hailing-development` issuer, `ride-hailing-api`
+> audience and password `ride-demo-local` are demo values. Never use them in
+> production, never expose this issuer outside a local `Development` host, and
+> never reuse the password or signing key anywhere else.
+
 Demo accounts are `rider-demo` (Rider) and `driver-demo` (Driver). Android debug
 builds can use the demo through `BuildConfig.IDENTITY_DEMO_PASSWORD` from an
-untracked local property. See `docs/identity-demo.md` for the contract, the
-Compose overlay and the release fail-closed behavior.
+untracked local property.
+
+For the full local demo stack, layer the commit-ready demo overlay on the
+integration overlay (the untracked `.env` `INTEGRATION_AUTH_*` values and minted
+service tokens described in `infra/integration/README.md` are required):
+
+```bash
+docker compose -p ride-hailing-mobile-integration \
+  -f compose.yaml -f compose.integration.yaml -f compose.demo.yaml \
+  up -d --build postgres redis rabbitmq identity gateway trip driver matching
+```
+
+Identity receives `INTEGRATION_AUTH_ISSUER`, `INTEGRATION_AUTH_AUDIENCE` and
+`INTEGRATION_AUTH_SIGNING_KEY` from `.env`; the overlay fixes the demo password
+to `ride-demo-local` and enables the demo only in `Development`. An Android
+**debug** build is required; release builds keep the fail-closed repository.
+This is a local demo, not E2E evidence. See `docs/identity-demo.md` for the
+contract, overlay details and teardown.
 
 ## Open gates (not claimed)
 

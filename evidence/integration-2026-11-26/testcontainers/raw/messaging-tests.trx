@@ -1,0 +1,636 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="156714c6-6bb2-429b-be15-e4312d30f420" name="leanh@DUCK 2026-11-26 21:31:19" runUser="DUCK\leanh" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-26T21:31:19.4424066+07:00" queuing="2026-11-26T21:31:19.4424071+07:00" start="2026-11-26T21:31:17.5526317+07:00" finish="2026-11-26T21:34:09.4145419+07:00" />
+  <TestSettings name="default" id="77aa90e6-5e83-493e-9270-5aa0ec684ffe">
+    <Deployment runDeploymentRoot="leanh_DUCK_2026-11-26_21_31_19" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="a0591b86-a5c2-46b8-96e5-2bafaa3d582b" testId="b5282eae-05df-3d6c-0ccb-3ec2c4516099" testName="Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 1, messageType: &quot; &quot;, correlationId: &quot;flow&quot;, aggregateId: &quot;trip&quot;)" computerName="DUCK" duration="00:00:00.0004345" startTime="2026-11-26T21:33:52.8499784+07:00" endTime="2026-11-26T21:33:52.8502541+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a0591b86-a5c2-46b8-96e5-2bafaa3d582b" />
+    <UnitTestResult executionId="7edfcbea-cd3a-4cf4-8dcd-a0358144d1cd" testId="8d244f77-0ea4-5e81-168b-6a9623a10b4f" testName="Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 0, messageType: &quot;TripUpdated&quot;, correlationId: &quot;flow&quot;, aggregateId: &quot;trip&quot;)" computerName="DUCK" duration="00:00:00.0000100" startTime="2026-11-26T21:33:52.8506203+07:00" endTime="2026-11-26T21:33:52.8506342+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7edfcbea-cd3a-4cf4-8dcd-a0358144d1cd" />
+    <UnitTestResult executionId="bf672dcf-92ec-4431-9d47-21266e01671e" testId="5e4a3ffa-547f-b97d-2db8-0ae4245bbc15" testName="Messaging.Tests.ConsumerProfileContractTests.Profiles_contain_exactly_the_required_counts_and_only_count_varies" computerName="DUCK" duration="00:00:00.4383270" startTime="2026-11-26T21:31:18.9912097+07:00" endTime="2026-11-26T21:31:19.4335239+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bf672dcf-92ec-4431-9d47-21266e01671e" />
+    <UnitTestResult executionId="6c949a5e-2dc2-4316-807b-d19e2fff558d" testId="9c962cd2-d1b9-8b51-d009-34fffa1a26a7" testName="Messaging.Tests.MessagingRuntimeTests.Publisher_distinguishes_confirm_unroutable_nack_and_connection_loss" computerName="DUCK" duration="00:00:06.8669159" startTime="2026-11-26T21:33:42.6028555+07:00" endTime="2026-11-26T21:33:49.4698118+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6c949a5e-2dc2-4316-807b-d19e2fff558d" />
+    <UnitTestResult executionId="2f55d478-1ccf-447f-aa30-7b8589901081" testId="99dd4e44-cf86-125a-371b-99255236f617" testName="Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 1, messageType: &quot;TripUpdated&quot;, correlationId: &quot; &quot;, aggregateId: &quot;trip&quot;)" computerName="DUCK" duration="00:00:00.0000054" startTime="2026-11-26T21:33:52.8506642+07:00" endTime="2026-11-26T21:33:52.8506764+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2f55d478-1ccf-447f-aa30-7b8589901081" />
+    <UnitTestResult executionId="3d38fad3-9b82-41cd-af86-5801b64c9c09" testId="360d8bc3-fd25-35ed-4d11-44d16721fcbe" testName="Messaging.Tests.RabbitTopologyContractTests.Critical_queue_set_matches_the_accepted_final_topology" computerName="DUCK" duration="00:00:00.0026492" startTime="2026-11-26T21:31:19.4030017+07:00" endTime="2026-11-26T21:31:19.4030942+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d38fad3-9b82-41cd-af86-5801b64c9c09" />
+    <UnitTestResult executionId="3b199fc8-e9d0-46e0-863e-30e6724c96ee" testId="1b339aff-5841-3a34-7920-7b9f4a553ef0" testName="Messaging.Tests.MessagingRuntimeTests.Failed_error_transfer_does_not_ack_original" computerName="DUCK" duration="00:00:07.8607899" startTime="2026-11-26T21:33:18.6787491+07:00" endTime="2026-11-26T21:33:26.5395431+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3b199fc8-e9d0-46e0-863e-30e6724c96ee" />
+    <UnitTestResult executionId="ebd8b2f9-8481-43ea-9813-5cb4080a42fc" testId="fceeb440-d8dd-51a4-a229-d90fbe3c38c0" testName="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: DomainConflict, attempt: 1, action: Reject)" computerName="DUCK" duration="00:00:00.0000025" startTime="2026-11-26T21:31:32.8503839+07:00" endTime="2026-11-26T21:31:32.8504375+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ebd8b2f9-8481-43ea-9813-5cb4080a42fc" />
+    <UnitTestResult executionId="3cd19196-c1e0-4fc8-9530-27ce0d471dc2" testId="97270f21-3d22-4762-8839-c20a819e7b89" testName="Messaging.Tests.FaultPointTests.Release_like_environments_cannot_enable_faultpoints(environment: &quot;Production&quot;)" computerName="DUCK" duration="00:00:00.2569827" startTime="2026-11-26T21:31:18.9911153+07:00" endTime="2026-11-26T21:31:19.2549049+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3cd19196-c1e0-4fc8-9530-27ce0d471dc2" />
+    <UnitTestResult executionId="9b665a8c-3f63-4321-918b-a819122850b5" testId="cf403dc4-b090-7a36-24ed-30bfa7351b4d" testName="Messaging.Tests.PostgresIsolationTests.Least_privilege_service_login_can_connect_only_to_its_database" computerName="DUCK" duration="00:00:03.3788243" startTime="2026-11-26T21:33:49.4706020+07:00" endTime="2026-11-26T21:33:52.8495774+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9b665a8c-3f63-4321-918b-a819122850b5" />
+    <UnitTestResult executionId="cbc337dd-ff73-455e-b314-4cfc50c88e40" testId="3e5f19af-d1fc-2f3a-03d2-75c47dab1a50" testName="Messaging.Tests.MessagingRuntimeTests.Ordinary_and_replacement_ride_requested_keys_route_to_distinct_queues" computerName="DUCK" duration="00:00:09.3908979" startTime="2026-11-26T21:32:02.5161930+07:00" endTime="2026-11-26T21:32:11.9071568+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cbc337dd-ff73-455e-b314-4cfc50c88e40" />
+    <UnitTestResult executionId="d3b45916-bd22-492b-9614-0a27789d9adb" testId="d6d4c798-38e3-0401-8222-5ef30837170c" testName="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: AuthOrConfiguration, attempt: 1, action: DeadLetter)" computerName="DUCK" duration="00:00:00.0000070" startTime="2026-11-26T21:31:32.8499540+07:00" endTime="2026-11-26T21:31:32.8500338+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d3b45916-bd22-492b-9614-0a27789d9adb" />
+    <UnitTestResult executionId="ecb16345-7539-4a6f-81a4-66ee3e9a9f66" testId="68e82472-bb96-9226-0c3f-4215a2147bf4" testName="Messaging.Tests.BrokerMetricsTests.Queue_depth_and_consumer_latency_are_observable_from_a_real_broker_path" computerName="DUCK" duration="00:00:07.8382499" startTime="2026-11-26T21:34:01.5128673+07:00" endTime="2026-11-26T21:34:09.3514553+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ecb16345-7539-4a6f-81a4-66ee3e9a9f66" />
+    <UnitTestResult executionId="c23e1388-d9e5-4f06-9da2-c49a19fb02a6" testId="3a1a563c-d1d2-c207-65fa-52eb44851d06" testName="Messaging.Tests.MessagingContractTests.Envelope_serializes_frozen_camel_case_contract" computerName="DUCK" duration="00:00:00.0002651" startTime="2026-11-26T21:33:52.8507173+07:00" endTime="2026-11-26T21:33:52.8509121+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c23e1388-d9e5-4f06-9da2-c49a19fb02a6" />
+    <UnitTestResult executionId="261bd343-18fc-48ae-a7ae-328e26276cd2" testId="4b7fd77e-cecb-e242-218d-43e9789d5178" testName="Messaging.Tests.MessagingRuntimeTests.Unsupported_wire_version_never_enters_handler" computerName="DUCK" duration="00:00:08.0554005" startTime="2026-11-26T21:33:34.5470631+07:00" endTime="2026-11-26T21:33:42.6025514+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="261bd343-18fc-48ae-a7ae-328e26276cd2" />
+    <UnitTestResult executionId="77d4c243-a96f-4d87-ab4d-08c6f77a74ad" testId="8a1fde1a-872c-e11a-2407-cbcc2ee26a17" testName="Messaging.Tests.MessagingContractTests.Trace_context_round_trips_through_transport_headers" computerName="DUCK" duration="00:00:00.0063657" startTime="2026-11-26T21:34:01.5054662+07:00" endTime="2026-11-26T21:34:01.5115261+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="77d4c243-a96f-4d87-ab4d-08c6f77a74ad" />
+    <UnitTestResult executionId="5aa69564-b5eb-43f4-a9da-2661f855ffbc" testId="a47eb7e6-5ba9-244d-b39c-fe2ca0cd7c5a" testName="Messaging.Tests.FaultPointTests.Production_cannot_enable_and_default_cannot_arm" computerName="DUCK" duration="00:00:00.0005416" startTime="2026-11-26T21:31:19.7301754+07:00" endTime="2026-11-26T21:31:19.7305247+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5aa69564-b5eb-43f4-a9da-2661f855ffbc" />
+    <UnitTestResult executionId="9eb2f3d4-931f-42f9-b1c7-4dd623ee8781" testId="b461a813-8fcb-fd5b-b275-8aace88a15d6" testName="Messaging.Tests.ConsumerProfileContractTests.Frozen_values_match_the_production_topology_and_retry_policy" computerName="DUCK" duration="00:00:00.0083624" startTime="2026-11-26T21:31:19.4360990+07:00" endTime="2026-11-26T21:31:19.4439437+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9eb2f3d4-931f-42f9-b1c7-4dd623ee8781" />
+    <UnitTestResult executionId="96ff305f-50e7-4aa7-afaa-533587ca0865" testId="b52de818-80b4-d6ab-e38f-611d2f7405d6" testName="Messaging.Tests.RabbitBrokerSettingsTests.Development_may_explicitly_disable_tls_but_still_requires_credentials" computerName="DUCK" duration="00:00:00.4001568" startTime="2026-11-26T21:31:18.9912292+07:00" endTime="2026-11-26T21:31:19.4033450+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="96ff305f-50e7-4aa7-afaa-533587ca0865" />
+    <UnitTestResult executionId="fec17ea0-c910-460e-9952-086748aca854" testId="d87dcf9e-9618-804d-6e1b-8b8fb255f437" testName="Messaging.Tests.RetryPolicyTests.Error_transfer_preserves_transport_identity_and_separate_diagnostic_id(transportId: null)" computerName="DUCK" duration="00:00:09.2570128" startTime="2026-11-26T21:31:53.3977221+07:00" endTime="2026-11-26T21:32:02.6549774+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fec17ea0-c910-460e-9952-086748aca854" />
+    <UnitTestResult executionId="56c7554a-d263-4535-9160-e25e361fdf5d" testId="f60bc152-7cb7-8b6c-733c-2a271664db70" testName="Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: AuthOrConfiguration, suffix: &quot;.dead&quot;, expectedAttempts: 1)" computerName="DUCK" duration="00:00:07.9839839" startTime="2026-11-26T21:32:28.9102665+07:00" endTime="2026-11-26T21:32:36.8942778+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="56c7554a-d263-4535-9160-e25e361fdf5d" />
+    <UnitTestResult executionId="4aa4f4bc-183e-4a4e-9d25-7ef80a3224c4" testId="5b1adc9c-f93b-61d8-2f4b-fa78823db96c" testName="Messaging.Tests.RetryPolicyTests.Transient_delivery_has_finite_delayed_attempts" computerName="DUCK" duration="00:00:20.5472852" startTime="2026-11-26T21:31:32.8510848+07:00" endTime="2026-11-26T21:31:53.3975121+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4aa4f4bc-183e-4a4e-9d25-7ef80a3224c4" />
+    <UnitTestResult executionId="e27ab91a-4b35-47b9-baa3-3a6a3f52860f" testId="df7ef8a9-6dc5-5f76-fe65-162de06e17ac" testName="Messaging.Tests.TelemetrySecrecyTests.Trace_transport_headers_never_carry_baggage_or_business_values" computerName="DUCK" duration="00:00:00.0011163" startTime="2026-11-26T21:31:32.7315764+07:00" endTime="2026-11-26T21:31:32.7316883+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e27ab91a-4b35-47b9-baa3-3a6a3f52860f" />
+    <UnitTestResult executionId="fa338803-4577-431c-a583-f238e822d8d4" testId="86c4ae42-8905-796d-af7f-756d4f9adef2" testName="Messaging.Tests.RabbitBrokerSettingsTests.Duplicate_or_malformed_ha_endpoints_are_rejected" computerName="DUCK" duration="00:00:00.0009812" startTime="2026-11-26T21:31:19.4091293+07:00" endTime="2026-11-26T21:31:19.4092205+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fa338803-4577-431c-a583-f238e822d8d4" />
+    <UnitTestResult executionId="e693eedd-f111-440b-8ed7-57b2d035d8c5" testId="d0d00a4f-c000-7b88-ee82-dca81ab0ec21" testName="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: TransientDependency, attempt: 3, action: DeadLetter)" computerName="DUCK" duration="00:00:00.0001669" startTime="2026-11-26T21:31:32.8492498+07:00" endTime="2026-11-26T21:31:32.8493005+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e693eedd-f111-440b-8ed7-57b2d035d8c5" />
+    <UnitTestResult executionId="1529c552-04b9-47d2-8913-128638130783" testId="c813ea98-29d3-7ac5-01b5-2047e512af99" testName="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: PermanentSchema, attempt: 1, action: DeadLetter)" computerName="DUCK" duration="00:00:00.0000050" startTime="2026-11-26T21:31:32.8496632+07:00" endTime="2026-11-26T21:31:32.8497135+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1529c552-04b9-47d2-8913-128638130783" />
+    <UnitTestResult executionId="a0ca262c-8c6d-4519-9b95-6c266bd20500" testId="7e65a01d-8236-fe21-2a68-4587848bb598" testName="Messaging.Tests.RabbitBrokerSettingsTests.Production_defaults_to_tls_on_the_tls_port_and_rejects_explicit_downgrade" computerName="DUCK" duration="00:00:00.0004499" startTime="2026-11-26T21:31:19.4216496+07:00" endTime="2026-11-26T21:31:19.4218018+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a0ca262c-8c6d-4519-9b95-6c266bd20500" />
+    <UnitTestResult executionId="6110bfc2-176b-4ed3-9ef5-62cfd822ce4d" testId="274923eb-aca3-f372-3134-7df3bf240dfe" testName="Messaging.Tests.RabbitBrokerSettingsTests.Configured_tls_ca_file_must_exist" computerName="DUCK" duration="00:00:00.0006439" startTime="2026-11-26T21:31:19.4194577+07:00" endTime="2026-11-26T21:31:19.4199249+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6110bfc2-176b-4ed3-9ef5-62cfd822ce4d" />
+    <UnitTestResult executionId="b142e16e-45d0-4df1-839b-7f9b60a68ce7" testId="b0ad7b5b-c746-a3d5-e415-a0bb4603cfce" testName="Messaging.Tests.TelemetrySecrecyTests.Failure_reason_scrubs_pin_like_numbers_before_broker_headers" computerName="DUCK" duration="00:00:13.7347187" startTime="2026-11-26T21:31:18.9911417+07:00" endTime="2026-11-26T21:31:32.7303176+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b142e16e-45d0-4df1-839b-7f9b60a68ce7" />
+    <UnitTestResult executionId="d2854054-2e25-486d-837c-12ff9bf812e7" testId="3d91d00d-390c-d48d-fe30-d72afba30f2a" testName="Messaging.Tests.RabbitTopologyRetryPolicyTests.Incompatible_retry_ttl_redeclare_is_rejected_without_message_loss" computerName="DUCK" duration="00:00:18.4119746" startTime="2026-11-26T21:31:18.9910661+07:00" endTime="2026-11-26T21:31:37.4076344+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d2854054-2e25-486d-837c-12ff9bf812e7" />
+    <UnitTestResult executionId="fac9b491-cf6a-4701-a60e-65f7c8e9025c" testId="b7e9b8d1-fce8-8cbf-726a-98599643a91a" testName="Messaging.Tests.MessagingContractTests.Envelope_accepts_v1_business_lineage" computerName="DUCK" duration="00:00:00.0001806" startTime="2026-11-26T21:34:01.5126000+07:00" endTime="2026-11-26T21:34:01.5127564+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fac9b491-cf6a-4701-a60e-65f7c8e9025c" />
+    <UnitTestResult executionId="c517681e-debb-4bc7-8a24-595b7a5a098a" testId="f576d379-194e-d63b-b33e-c99f3d1648ca" testName="Messaging.Tests.FaultPointTests.Release_like_environments_cannot_enable_faultpoints(environment: &quot;Staging&quot;)" computerName="DUCK" duration="00:00:00.0003201" startTime="2026-11-26T21:31:19.2689941+07:00" endTime="2026-11-26T21:31:19.2691697+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c517681e-debb-4bc7-8a24-595b7a5a098a" />
+    <UnitTestResult executionId="751d88b8-eaba-4d37-b944-cc9a3f4bb461" testId="11eedd41-6397-eace-12a1-69a47700d496" testName="Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: null)" computerName="DUCK" duration="00:00:09.4103519" startTime="2026-11-26T21:31:43.5759064+07:00" endTime="2026-11-26T21:31:52.9864083+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="751d88b8-eaba-4d37-b944-cc9a3f4bb461" />
+    <UnitTestResult executionId="3d5c28e3-6083-4052-be7f-f9ed4d9ae9e8" testId="71d7c71c-efa3-ef44-2b80-5a64621a46ae" testName="Messaging.Tests.MessagingRuntimeTests.Failure_after_ack_does_not_schedule_another_business_attempt" computerName="DUCK" duration="00:00:07.8766704" startTime="2026-11-26T21:33:10.8016285+07:00" endTime="2026-11-26T21:33:18.6783807+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d5c28e3-6083-4052-be7f-f9ed4d9ae9e8" />
+    <UnitTestResult executionId="4bc9ccc5-f5b7-4caa-a185-4837d9784da6" testId="fc1dd963-9b3c-bdde-83d6-2884ad2445ea" testName="Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: &quot;00000000-0000-0000-0000-000000000001&quot;)" computerName="DUCK" duration="00:00:09.5288497" startTime="2026-11-26T21:31:52.9868604+07:00" endTime="2026-11-26T21:32:02.5157089+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4bc9ccc5-f5b7-4caa-a185-4837d9784da6" />
+    <UnitTestResult executionId="3284c3ac-8b7f-4442-b0a6-6e0668b96ec3" testId="5ffebc20-3fe5-6050-4a82-14f4fca6934e" testName="Messaging.Tests.FaultPointTests.Release_like_environments_cannot_enable_faultpoints(environment: &quot;Development&quot;)" computerName="DUCK" duration="00:00:00.0000307" startTime="2026-11-26T21:31:19.3990824+07:00" endTime="2026-11-26T21:31:19.3991654+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3284c3ac-8b7f-4442-b0a6-6e0668b96ec3" />
+    <UnitTestResult executionId="67d5c166-9974-42e6-8e68-49231e8b224d" testId="34f810e6-147b-1b1d-fa40-6c6ebf2d1a02" testName="Messaging.Tests.RetryPolicyTests.Error_transfer_preserves_transport_identity_and_separate_diagnostic_id(transportId: &quot;original-transport-id&quot;)" computerName="DUCK" duration="00:00:09.4776600" startTime="2026-11-26T21:32:02.6550960+07:00" endTime="2026-11-26T21:32:12.1331232+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="67d5c166-9974-42e6-8e68-49231e8b224d" />
+    <UnitTestResult executionId="9bcce413-78fa-4a7c-b05a-bec49a11effb" testId="e6f8ee1b-4058-3e03-ea5a-85f364883f16" testName="Messaging.Tests.RabbitBrokerSettingsTests.Multiple_endpoints_use_per_endpoint_ports_and_the_expected_set" computerName="DUCK" duration="00:00:00.0072502" startTime="2026-11-26T21:31:19.4114045+07:00" endTime="2026-11-26T21:31:19.4185798+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9bcce413-78fa-4a7c-b05a-bec49a11effb" />
+    <UnitTestResult executionId="0ec097f0-30f8-485a-bf51-aca9c1223652" testId="175c3460-c479-3135-9fb9-ad6567c06f79" testName="Messaging.Tests.RetryPolicyTests.Expired_critical_retry_survives_temporarily_missing_destination" computerName="DUCK" duration="00:00:17.2994428" startTime="2026-11-26T21:32:12.1333109+07:00" endTime="2026-11-26T21:32:29.4330055+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0ec097f0-30f8-485a-bf51-aca9c1223652" />
+    <UnitTestResult executionId="73062213-a3c8-4a5d-b00c-06a2dd694feb" testId="95ce2e7c-43c1-81ea-0223-ae26af821507" testName="Messaging.Tests.ConsumerProfileContractTests.Eight_consumers_are_explicitly_excluded_as_not_useful" computerName="DUCK" duration="00:00:00.0017879" startTime="2026-11-26T21:31:19.4338093+07:00" endTime="2026-11-26T21:31:19.4354891+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="73062213-a3c8-4a5d-b00c-06a2dd694feb" />
+    <UnitTestResult executionId="f06abf1f-c50c-4047-b199-dd048a8cc32b" testId="e1d11117-7056-2509-460c-e2d7e800e7a1" testName="Messaging.Tests.FaultPointTests.Only_testing_or_demo_environments_can_enable_explicit_faultpoints(environment: &quot;Testing&quot;)" computerName="DUCK" duration="00:00:00.2161036" startTime="2026-11-26T21:31:19.4801950+07:00" endTime="2026-11-26T21:31:19.6966763+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f06abf1f-c50c-4047-b199-dd048a8cc32b" />
+    <UnitTestResult executionId="cb371f93-b8c6-49e7-8b98-f401c1509d9f" testId="67e1aacd-30fa-6588-a120-8e5f6fd63fb6" testName="Messaging.Tests.MessagingContractTests.Rabbit_topology_is_versioned_durable_and_topic_based" computerName="DUCK" duration="00:00:00.0002682" startTime="2026-11-26T21:34:01.5123101+07:00" endTime="2026-11-26T21:34:01.5125474+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cb371f93-b8c6-49e7-8b98-f401c1509d9f" />
+    <UnitTestResult executionId="d81f7552-87cc-4c67-b88f-e4dc277d1b6b" testId="cf4e047b-283f-b0e7-ffe8-d6aaa2d8cc41" testName="Messaging.Tests.FaultPointTests.Fault_provider_has_no_configuration_or_ambient_enable_surface" computerName="DUCK" duration="00:00:00.0017367" startTime="2026-11-26T21:31:19.7307133+07:00" endTime="2026-11-26T21:31:19.7323169+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d81f7552-87cc-4c67-b88f-e4dc277d1b6b" />
+    <UnitTestResult executionId="f8d8b9ee-52bf-4666-a03a-3940f4a0d6f1" testId="40de5532-b461-cf0e-b37e-376563e32108" testName="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: Duplicate, attempt: 1, action: Acknowledge)" computerName="DUCK" duration="00:00:00.0000025" startTime="2026-11-26T21:31:32.8497984+07:00" endTime="2026-11-26T21:31:32.8498547+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f8d8b9ee-52bf-4666-a03a-3940f4a0d6f1" />
+    <UnitTestResult executionId="0668f41d-01a9-49b7-b96b-790175655e87" testId="11e17610-c2f7-e986-e692-e761f72cada4" testName="Messaging.Tests.FaultPointTests.Only_testing_or_demo_environments_can_enable_explicit_faultpoints(environment: &quot;Demo&quot;)" computerName="DUCK" duration="00:00:00.2084184" startTime="2026-11-26T21:31:19.4026803+07:00" endTime="2026-11-26T21:31:19.4799863+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0668f41d-01a9-49b7-b96b-790175655e87" />
+    <UnitTestResult executionId="42e8a732-7674-4ea1-9525-ff9848f368dd" testId="dcd7fad9-b603-1a02-e8a0-0391b0219e84" testName="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: UnknownSideEffect, attempt: 1, action: Reconcile)" computerName="DUCK" duration="00:00:00.0000035" startTime="2026-11-26T21:31:32.8502229+07:00" endTime="2026-11-26T21:31:32.8502872+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="42e8a732-7674-4ea1-9525-ff9848f368dd" />
+    <UnitTestResult executionId="755e347e-86ca-4d8a-b6c8-71dc3082151c" testId="918b8f89-b560-768b-9010-4c0407f8db7c" testName="Messaging.Tests.RetryPolicyTests.Poison_is_parked_once_and_healthy_message_is_not_starved" computerName="DUCK" duration="00:00:13.8535708" startTime="2026-11-26T21:31:18.9892836+07:00" endTime="2026-11-26T21:31:32.8490244+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="755e347e-86ca-4d8a-b6c8-71dc3082151c" />
+    <UnitTestResult executionId="004d2a13-8329-4461-b33e-a6201878f4ee" testId="c4739712-944e-6970-330f-474f4b70728a" testName="Messaging.Tests.RabbitBrokerSettingsTests.Production_factory_applies_vhost_tls_and_the_expected_server_name" computerName="DUCK" duration="00:00:00.0021613" startTime="2026-11-26T21:31:19.4097978+07:00" endTime="2026-11-26T21:31:19.4111696+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="004d2a13-8329-4461-b33e-a6201878f4ee" />
+    <UnitTestResult executionId="e1ae3e36-85bb-4c4b-9e8e-1c17f631bc4c" testId="2ceda05e-cfab-78a2-0299-ba81c7419238" testName="Messaging.Tests.FaultPointTests.Barrier_signals_and_releases_once" computerName="DUCK" duration="00:00:00.0082022" startTime="2026-11-26T21:31:19.4020719+07:00" endTime="2026-11-26T21:31:19.4022672+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e1ae3e36-85bb-4c4b-9e8e-1c17f631bc4c" />
+    <UnitTestResult executionId="091d46c7-7809-4473-86e7-9a1e0ca95b14" testId="c8df315a-d012-595e-7ad9-c949fe756274" testName="Messaging.Tests.RabbitBrokerSettingsTests.Multi_endpoint_tls_requires_an_explicit_server_name" computerName="DUCK" duration="00:00:00.0115157" startTime="2026-11-26T21:31:19.4035529+07:00" endTime="2026-11-26T21:31:19.4088067+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="091d46c7-7809-4473-86e7-9a1e0ca95b14" />
+    <UnitTestResult executionId="a70cbda8-1b95-488b-bfa7-d6259de49682" testId="d473b012-ed22-7a81-40ce-6629c76b451d" testName="Messaging.Tests.RabbitBrokerSettingsTests.Production_requires_an_explicit_host_and_virtual_host" computerName="DUCK" duration="00:00:00.0005527" startTime="2026-11-26T21:31:19.4189554+07:00" endTime="2026-11-26T21:31:19.4191946+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a70cbda8-1b95-488b-bfa7-d6259de49682" />
+    <UnitTestResult executionId="ca252916-d51c-4f85-89c9-741ac7316764" testId="0d2aaea9-6239-5b2e-7b6f-824df4ffd407" testName="Messaging.Tests.MessagingRuntimeTests.Broker_consumer_cancellation_is_visible_to_host" computerName="DUCK" duration="00:00:07.9135670" startTime="2026-11-26T21:33:02.8876377+07:00" endTime="2026-11-26T21:33:10.8012622+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ca252916-d51c-4f85-89c9-741ac7316764" />
+    <UnitTestResult executionId="e9a7c0c5-b242-4dde-a567-1b8334151538" testId="68a74a82-932a-ebac-bb83-16e75ae3684a" testName="Messaging.Tests.MessagingContractTests.Queue_family_names_exactly_the_owned_root_and_failure_destinations" computerName="DUCK" duration="00:00:00.0006709" startTime="2026-11-26T21:34:01.5116466+07:00" endTime="2026-11-26T21:34:01.5122490+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e9a7c0c5-b242-4dde-a567-1b8334151538" />
+    <UnitTestResult executionId="2d4492e1-1a12-4bf7-85c4-bacf4c872691" testId="32f43922-1deb-1103-edef-da300b2b790f" testName="Messaging.Tests.MessagingContractTests.Rabbit_topology_declaration_is_idempotent_on_real_broker" computerName="DUCK" duration="00:00:08.6538332" startTime="2026-11-26T21:33:52.8509603+07:00" endTime="2026-11-26T21:34:01.5050825+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2d4492e1-1a12-4bf7-85c4-bacf4c872691" />
+    <UnitTestResult executionId="4952656f-e5e0-4fc4-9b19-0c94b1b5e193" testId="447a09c1-c05e-d594-01d0-5f89287ab0ec" testName="Messaging.Tests.RabbitTopologyRetryPolicyTests.Configured_router_applies_broker_delay_routing_and_attempt_budget_together" computerName="DUCK" duration="00:00:10.2844311" startTime="2026-11-26T21:31:37.4083225+07:00" endTime="2026-11-26T21:31:47.6926312+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4952656f-e5e0-4fc4-9b19-0c94b1b5e193" />
+    <UnitTestResult executionId="40bec017-7083-4f5f-9687-96b848ed85b5" testId="9b527cf3-e5f6-6980-7b7e-8404bad6dda1" testName="Messaging.Tests.RabbitTopologyRetryPolicyTests.Empty_retry_queue_also_rejects_changed_delay_and_router_startup_keeps_original_topology" computerName="DUCK" duration="00:00:09.0825003" startTime="2026-11-26T21:32:06.4784287+07:00" endTime="2026-11-26T21:32:15.5610614+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="40bec017-7083-4f5f-9687-96b848ed85b5" />
+    <UnitTestResult executionId="1379096f-2da3-4813-a05c-d7518a631191" testId="7bb23369-5297-b000-0f2e-7c9cc9a99c6b" testName="Messaging.Tests.RabbitTopologyContractTests.Non_critical_notification_queues_remain_classic_signals" computerName="DUCK" duration="00:00:00.0014581" startTime="2026-11-26T21:31:19.4051685+07:00" endTime="2026-11-26T21:31:19.4052880+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1379096f-2da3-4813-a05c-d7518a631191" />
+    <UnitTestResult executionId="c5e91885-ecc7-4334-8bf2-ee3fd1e249ed" testId="6090afff-507d-bbe2-a66b-a5b51b7a5be0" testName="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: TransientDependency, attempt: 1, action: Retry)" computerName="DUCK" duration="00:00:00.0002782" startTime="2026-11-26T21:31:32.8494079+07:00" endTime="2026-11-26T21:31:32.8495628+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c5e91885-ecc7-4334-8bf2-ee3fd1e249ed" />
+    <UnitTestResult executionId="84349f23-e867-49ce-bfc4-06c7b79462c4" testId="4d3abed6-83c6-5dd6-aeee-ef4a88840f1b" testName="Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 1, messageType: &quot;TripUpdated&quot;, correlationId: &quot;flow&quot;, aggregateId: &quot; &quot;)" computerName="DUCK" duration="00:00:00.0003070" startTime="2026-11-26T21:33:52.8503049+07:00" endTime="2026-11-26T21:33:52.8505809+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="84349f23-e867-49ce-bfc4-06c7b79462c4" />
+    <UnitTestResult executionId="06aee475-246e-4073-9698-2befec5a2c89" testId="6ed99f3b-3aa9-4c4e-b98d-1ba9449a434e" testName="Messaging.Tests.FaultPointTests.Release_like_environments_cannot_enable_faultpoints(environment: &quot;Release&quot;)" computerName="DUCK" duration="00:00:00.0000206" startTime="2026-11-26T21:31:19.3995608+07:00" endTime="2026-11-26T21:31:19.3996303+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="06aee475-246e-4073-9698-2befec5a2c89" />
+    <UnitTestResult executionId="d2d998d8-2f1c-4693-bde1-cd87c47537f5" testId="d80d2c15-e83c-baa2-9dd7-f6b9ad0b3812" testName="Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: &quot;not-a-uuid&quot;)" computerName="DUCK" duration="00:00:13.9047182" startTime="2026-11-26T21:31:18.9911898+07:00" endTime="2026-11-26T21:31:32.9001912+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d2d998d8-2f1c-4693-bde1-cd87c47537f5" />
+    <UnitTestResult executionId="69b4ece5-538d-4108-aac0-fbc8cc69b154" testId="1b8af27f-9110-7a41-5dcd-06fd93e578a8" testName="Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: DomainConflict, suffix: &quot;.rejected&quot;, expectedAttempts: 1)" computerName="DUCK" duration="00:00:07.9444779" startTime="2026-11-26T21:32:20.9653667+07:00" endTime="2026-11-26T21:32:28.9099255+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="69b4ece5-538d-4108-aac0-fbc8cc69b154" />
+    <UnitTestResult executionId="b6f7e649-3383-4b21-a87f-0a902ceb7260" testId="d92e46d8-4e71-2a61-652b-4ba8e72b9c5b" testName="Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: UnknownSideEffect, suffix: &quot;.reconcile&quot;, expectedAttempts: 1)" computerName="DUCK" duration="00:00:09.0575449" startTime="2026-11-26T21:32:11.9076767+07:00" endTime="2026-11-26T21:32:20.9650654+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b6f7e649-3383-4b21-a87f-0a902ceb7260" />
+    <UnitTestResult executionId="1bedbfbf-371f-4696-b1f2-6d5e3f78eaf2" testId="f9a0aeb8-5dff-b9f6-14e5-6332c5e1740b" testName="Messaging.Tests.RabbitTopologyContractTests.Queue_names_and_bindings_are_unique_and_use_versioned_exchanges" computerName="DUCK" duration="00:00:00.0061696" startTime="2026-11-26T21:31:19.4032856+07:00" endTime="2026-11-26T21:31:19.4036223+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1bedbfbf-371f-4696-b1f2-6d5e3f78eaf2" />
+    <UnitTestResult executionId="df81ddb3-4147-46ee-bad6-25845d1be283" testId="67369fa8-7275-508d-9c94-bc66aef8b9d0" testName="Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: &quot;&quot;)" computerName="DUCK" duration="00:00:10.6747859" startTime="2026-11-26T21:31:32.9004998+07:00" endTime="2026-11-26T21:31:43.5754715+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="df81ddb3-4147-46ee-bad6-25845d1be283" />
+    <UnitTestResult executionId="c3b5ef7d-9c66-4f34-b67b-041e66b91ae9" testId="bf483f98-db69-01cb-6844-084199015315" testName="Messaging.Tests.RabbitBrokerSettingsTests.Development_defaults_keep_the_local_no_tls_topology_usable" computerName="DUCK" duration="00:00:00.0002822" startTime="2026-11-26T21:31:19.4201496+07:00" endTime="2026-11-26T21:31:19.4202775+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c3b5ef7d-9c66-4f34-b67b-041e66b91ae9" />
+    <UnitTestResult executionId="91c4a053-28b5-4b5c-9026-bad34cc65e05" testId="7342ab5c-f277-af7d-b9d9-46e3cf49e246" testName="Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: TransientDependency, suffix: &quot;.dead&quot;, expectedAttempts: 3)" computerName="DUCK" duration="00:00:17.9383119" startTime="2026-11-26T21:32:44.9489063+07:00" endTime="2026-11-26T21:33:02.8873083+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="91c4a053-28b5-4b5c-9026-bad34cc65e05" />
+    <UnitTestResult executionId="d363c188-44b2-4396-ae5f-92d8271bff9d" testId="f393c4ba-250b-2e63-4af8-0264c401ce9b" testName="Messaging.Tests.RabbitTopologyRetryPolicyTests.Configured_retry_delay_replaces_the_default_in_broker_topology" computerName="DUCK" duration="00:00:09.5022540" startTime="2026-11-26T21:31:56.9756289+07:00" endTime="2026-11-26T21:32:06.4780216+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d363c188-44b2-4396-ae5f-92d8271bff9d" />
+    <UnitTestResult executionId="24c60f0c-d7cd-4bb1-89b0-fe5a11239437" testId="79361575-7bbf-fc0e-4e9a-176c88e4b70d" testName="Messaging.Tests.RabbitTopologyContractTests.Every_critical_queue_requests_quorum_and_retains_dead_letters" computerName="DUCK" duration="00:00:00.3927449" startTime="2026-11-26T21:31:18.9911651+07:00" endTime="2026-11-26T21:31:19.4027694+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="24c60f0c-d7cd-4bb1-89b0-fe5a11239437" />
+    <UnitTestResult executionId="c3b2515f-c4fd-4d36-91ac-d4730fe00b94" testId="788d47e6-d305-0af7-b9f1-334dc55266f0" testName="Messaging.Tests.RabbitBrokerSettingsTests.Single_endpoint_factory_is_pinned_without_the_multi_endpoint_resolver" computerName="DUCK" duration="00:00:00.0007187" startTime="2026-11-26T21:31:19.4095133+07:00" endTime="2026-11-26T21:31:19.4095924+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c3b2515f-c4fd-4d36-91ac-d4730fe00b94" />
+    <UnitTestResult executionId="eb1921ed-4893-4c6c-b5cf-fd7f29cdaddb" testId="a6ec67cf-4339-b703-8b45-3e930c913eda" testName="Messaging.Tests.FaultPointTests.Barrier_has_bounded_timeout_and_honors_cancellation" computerName="DUCK" duration="00:00:00.0325656" startTime="2026-11-26T21:31:19.6969096+07:00" endTime="2026-11-26T21:31:19.7298957+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="eb1921ed-4893-4c6c-b5cf-fd7f29cdaddb" />
+    <UnitTestResult executionId="5e641e9b-ab3c-48de-9f2d-f07b1e186eaa" testId="1e22e35b-4203-4ddd-7c9d-f33375e19635" testName="Messaging.Tests.MessagingRuntimeTests.Failure_timestamps_describe_failure_not_delivery_start" computerName="DUCK" duration="00:00:08.0067522" startTime="2026-11-26T21:33:26.5398660+07:00" endTime="2026-11-26T21:33:34.5467501+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5e641e9b-ab3c-48de-9f2d-f07b1e186eaa" />
+    <UnitTestResult executionId="21d4a09e-6852-4c52-8e4b-11a10c54095e" testId="b577ec0e-b4cd-5950-4d63-51d5a8df2047" testName="Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: PermanentSchema, suffix: &quot;.dead&quot;, expectedAttempts: 1)" computerName="DUCK" duration="00:00:08.0539906" startTime="2026-11-26T21:32:36.8946189+07:00" endTime="2026-11-26T21:32:44.9486201+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="21d4a09e-6852-4c52-8e4b-11a10c54095e" />
+    <UnitTestResult executionId="5480140f-b306-4591-8f30-51de1b140b19" testId="c5fa5fe7-63fb-bdac-dbf4-15c2b74ba56e" testName="Messaging.Tests.RabbitTopologyRetryPolicyTests.Default_topology_declares_the_default_retry_ttl" computerName="DUCK" duration="00:00:09.2822079" startTime="2026-11-26T21:31:47.6930000+07:00" endTime="2026-11-26T21:31:56.9752926+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5480140f-b306-4591-8f30-51de1b140b19" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Poison_is_parked_once_and_healthy_message_is_not_starved" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="918b8f89-b560-768b-9010-4c0407f8db7c">
+      <Execution id="755e347e-86ca-4d8a-b6c8-71dc3082151c" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Poison_is_parked_once_and_healthy_message_is_not_starved" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: &quot;not-a-uuid&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="d80d2c15-e83c-baa2-9dd7-f6b9ad0b3812">
+      <Execution id="d2d998d8-2f1c-4693-bde1-cd87c47537f5" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Invalid_transport_identity_stays_invalid_after_parking_and_redrive" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.FaultPointTests.Barrier_signals_and_releases_once" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="2ceda05e-cfab-78a2-0299-ba81c7419238">
+      <Execution id="e1ae3e36-85bb-4c4b-9e8e-1c17f631bc4c" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.FaultPointTests" name="Barrier_signals_and_releases_once" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.FaultPointTests.Only_testing_or_demo_environments_can_enable_explicit_faultpoints(environment: &quot;Testing&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="e1d11117-7056-2509-460c-e2d7e800e7a1">
+      <Execution id="f06abf1f-c50c-4047-b199-dd048a8cc32b" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.FaultPointTests" name="Only_testing_or_demo_environments_can_enable_explicit_faultpoints" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 1, messageType: &quot;TripUpdated&quot;, correlationId: &quot;flow&quot;, aggregateId: &quot; &quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="4d3abed6-83c6-5dd6-aeee-ef4a88840f1b">
+      <Execution id="84349f23-e867-49ce-bfc4-06c7b79462c4" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingContractTests" name="Envelope_rejects_missing_or_unsupported_identity" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.FaultPointTests.Production_cannot_enable_and_default_cannot_arm" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="a47eb7e6-5ba9-244d-b39c-fe2ca0cd7c5a">
+      <Execution id="5aa69564-b5eb-43f4-a9da-2661f855ffbc" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.FaultPointTests" name="Production_cannot_enable_and_default_cannot_arm" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: TransientDependency, suffix: &quot;.dead&quot;, expectedAttempts: 3)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="7342ab5c-f277-af7d-b9d9-46e3cf49e246">
+      <Execution id="91c4a053-28b5-4b5c-9026-bad34cc65e05" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Real_consumer_routes_failures_without_starving_healthy_work" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.FaultPointTests.Release_like_environments_cannot_enable_faultpoints(environment: &quot;Staging&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="f576d379-194e-d63b-b33e-c99f3d1648ca">
+      <Execution id="c517681e-debb-4bc7-8a24-595b7a5a098a" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.FaultPointTests" name="Release_like_environments_cannot_enable_faultpoints" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Error_transfer_preserves_transport_identity_and_separate_diagnostic_id(transportId: &quot;original-transport-id&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="34f810e6-147b-1b1d-fa40-6c6ebf2d1a02">
+      <Execution id="67d5c166-9974-42e6-8e68-49231e8b224d" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Error_transfer_preserves_transport_identity_and_separate_diagnostic_id" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitTopologyContractTests.Every_critical_queue_requests_quorum_and_retains_dead_letters" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="79361575-7bbf-fc0e-4e9a-176c88e4b70d">
+      <Execution id="24c60f0c-d7cd-4bb1-89b0-fe5a11239437" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitTopologyContractTests" name="Every_critical_queue_requests_quorum_and_retains_dead_letters" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: TransientDependency, attempt: 3, action: DeadLetter)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="d0d00a4f-c000-7b88-ee82-dca81ab0ec21">
+      <Execution id="e693eedd-f111-440b-8ed7-57b2d035d8c5" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Failure_classes_have_one_explicit_owner" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Expired_critical_retry_survives_temporarily_missing_destination" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="175c3460-c479-3135-9fb9-ad6567c06f79">
+      <Execution id="0ec097f0-30f8-485a-bf51-aca9c1223652" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Expired_critical_retry_survives_temporarily_missing_destination" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitBrokerSettingsTests.Duplicate_or_malformed_ha_endpoints_are_rejected" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="86c4ae42-8905-796d-af7f-756d4f9adef2">
+      <Execution id="fa338803-4577-431c-a583-f238e822d8d4" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitBrokerSettingsTests" name="Duplicate_or_malformed_ha_endpoints_are_rejected" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Transient_delivery_has_finite_delayed_attempts" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="5b1adc9c-f93b-61d8-2f4b-fa78823db96c">
+      <Execution id="4aa4f4bc-183e-4a4e-9d25-7ef80a3224c4" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Transient_delivery_has_finite_delayed_attempts" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: DomainConflict, suffix: &quot;.rejected&quot;, expectedAttempts: 1)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="1b8af27f-9110-7a41-5dcd-06fd93e578a8">
+      <Execution id="69b4ece5-538d-4108-aac0-fbc8cc69b154" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Real_consumer_routes_failures_without_starving_healthy_work" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.PostgresIsolationTests.Least_privilege_service_login_can_connect_only_to_its_database" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="cf403dc4-b090-7a36-24ed-30bfa7351b4d">
+      <Execution id="9b665a8c-3f63-4321-918b-a819122850b5" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.PostgresIsolationTests" name="Least_privilege_service_login_can_connect_only_to_its_database" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitBrokerSettingsTests.Production_factory_applies_vhost_tls_and_the_expected_server_name" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="c4739712-944e-6970-330f-474f4b70728a">
+      <Execution id="004d2a13-8329-4461-b33e-a6201878f4ee" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitBrokerSettingsTests" name="Production_factory_applies_vhost_tls_and_the_expected_server_name" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingContractTests.Queue_family_names_exactly_the_owned_root_and_failure_destinations" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="68a74a82-932a-ebac-bb83-16e75ae3684a">
+      <Execution id="e9a7c0c5-b242-4dde-a567-1b8334151538" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingContractTests" name="Queue_family_names_exactly_the_owned_root_and_failure_destinations" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: UnknownSideEffect, suffix: &quot;.reconcile&quot;, expectedAttempts: 1)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="d92e46d8-4e71-2a61-652b-4ba8e72b9c5b">
+      <Execution id="b6f7e649-3383-4b21-a87f-0a902ceb7260" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Real_consumer_routes_failures_without_starving_healthy_work" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitBrokerSettingsTests.Multiple_endpoints_use_per_endpoint_ports_and_the_expected_set" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="e6f8ee1b-4058-3e03-ea5a-85f364883f16">
+      <Execution id="9bcce413-78fa-4a7c-b05a-bec49a11effb" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitBrokerSettingsTests" name="Multiple_endpoints_use_per_endpoint_ports_and_the_expected_set" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: PermanentSchema, attempt: 1, action: DeadLetter)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="c813ea98-29d3-7ac5-01b5-2047e512af99">
+      <Execution id="1529c552-04b9-47d2-8913-128638130783" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Failure_classes_have_one_explicit_owner" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitBrokerSettingsTests.Development_defaults_keep_the_local_no_tls_topology_usable" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="bf483f98-db69-01cb-6844-084199015315">
+      <Execution id="c3b5ef7d-9c66-4f34-b67b-041e66b91ae9" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitBrokerSettingsTests" name="Development_defaults_keep_the_local_no_tls_topology_usable" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: AuthOrConfiguration, suffix: &quot;.dead&quot;, expectedAttempts: 1)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="f60bc152-7cb7-8b6c-733c-2a271664db70">
+      <Execution id="56c7554a-d263-4535-9160-e25e361fdf5d" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Real_consumer_routes_failures_without_starving_healthy_work" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitTopologyRetryPolicyTests.Configured_retry_delay_replaces_the_default_in_broker_topology" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="f393c4ba-250b-2e63-4af8-0264c401ce9b">
+      <Execution id="d363c188-44b2-4396-ae5f-92d8271bff9d" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitTopologyRetryPolicyTests" name="Configured_retry_delay_replaces_the_default_in_broker_topology" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Broker_consumer_cancellation_is_visible_to_host" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="0d2aaea9-6239-5b2e-7b6f-824df4ffd407">
+      <Execution id="ca252916-d51c-4f85-89c9-741ac7316764" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Broker_consumer_cancellation_is_visible_to_host" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.FaultPointTests.Fault_provider_has_no_configuration_or_ambient_enable_surface" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="cf4e047b-283f-b0e7-ffe8-d6aaa2d8cc41">
+      <Execution id="d81f7552-87cc-4c67-b88f-e4dc277d1b6b" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.FaultPointTests" name="Fault_provider_has_no_configuration_or_ambient_enable_surface" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Error_transfer_preserves_transport_identity_and_separate_diagnostic_id(transportId: null)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="d87dcf9e-9618-804d-6e1b-8b8fb255f437">
+      <Execution id="fec17ea0-c910-460e-9952-086748aca854" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Error_transfer_preserves_transport_identity_and_separate_diagnostic_id" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitBrokerSettingsTests.Multi_endpoint_tls_requires_an_explicit_server_name" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="c8df315a-d012-595e-7ad9-c949fe756274">
+      <Execution id="091d46c7-7809-4473-86e7-9a1e0ca95b14" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitBrokerSettingsTests" name="Multi_endpoint_tls_requires_an_explicit_server_name" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitBrokerSettingsTests.Configured_tls_ca_file_must_exist" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="274923eb-aca3-f372-3134-7df3bf240dfe">
+      <Execution id="6110bfc2-176b-4ed3-9ef5-62cfd822ce4d" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitBrokerSettingsTests" name="Configured_tls_ca_file_must_exist" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: PermanentSchema, suffix: &quot;.dead&quot;, expectedAttempts: 1)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="b577ec0e-b4cd-5950-4d63-51d5a8df2047">
+      <Execution id="21d4a09e-6852-4c52-8e4b-11a10c54095e" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Real_consumer_routes_failures_without_starving_healthy_work" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: &quot;00000000-0000-0000-0000-000000000001&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="fc1dd963-9b3c-bdde-83d6-2884ad2445ea">
+      <Execution id="4bc9ccc5-f5b7-4caa-a185-4837d9784da6" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Invalid_transport_identity_stays_invalid_after_parking_and_redrive" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitBrokerSettingsTests.Single_endpoint_factory_is_pinned_without_the_multi_endpoint_resolver" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="788d47e6-d305-0af7-b9f1-334dc55266f0">
+      <Execution id="c3b2515f-c4fd-4d36-91ac-d4730fe00b94" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitBrokerSettingsTests" name="Single_endpoint_factory_is_pinned_without_the_multi_endpoint_resolver" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitTopologyRetryPolicyTests.Empty_retry_queue_also_rejects_changed_delay_and_router_startup_keeps_original_topology" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="9b527cf3-e5f6-6980-7b7e-8404bad6dda1">
+      <Execution id="40bec017-7083-4f5f-9687-96b848ed85b5" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitTopologyRetryPolicyTests" name="Empty_retry_queue_also_rejects_changed_delay_and_router_startup_keeps_original_topology" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitTopologyContractTests.Critical_queue_set_matches_the_accepted_final_topology" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="360d8bc3-fd25-35ed-4d11-44d16721fcbe">
+      <Execution id="3d38fad3-9b82-41cd-af86-5801b64c9c09" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitTopologyContractTests" name="Critical_queue_set_matches_the_accepted_final_topology" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Publisher_distinguishes_confirm_unroutable_nack_and_connection_loss" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="9c962cd2-d1b9-8b51-d009-34fffa1a26a7">
+      <Execution id="6c949a5e-2dc2-4316-807b-d19e2fff558d" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Publisher_distinguishes_confirm_unroutable_nack_and_connection_loss" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitBrokerSettingsTests.Production_defaults_to_tls_on_the_tls_port_and_rejects_explicit_downgrade" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="7e65a01d-8236-fe21-2a68-4587848bb598">
+      <Execution id="a0ca262c-8c6d-4519-9b95-6c266bd20500" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitBrokerSettingsTests" name="Production_defaults_to_tls_on_the_tls_port_and_rejects_explicit_downgrade" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: TransientDependency, attempt: 1, action: Retry)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="6090afff-507d-bbe2-a66b-a5b51b7a5be0">
+      <Execution id="c5e91885-ecc7-4334-8bf2-ee3fd1e249ed" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Failure_classes_have_one_explicit_owner" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 0, messageType: &quot;TripUpdated&quot;, correlationId: &quot;flow&quot;, aggregateId: &quot;trip&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="8d244f77-0ea4-5e81-168b-6a9623a10b4f">
+      <Execution id="7edfcbea-cd3a-4cf4-8dcd-a0358144d1cd" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingContractTests" name="Envelope_rejects_missing_or_unsupported_identity" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitTopologyRetryPolicyTests.Configured_router_applies_broker_delay_routing_and_attempt_budget_together" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="447a09c1-c05e-d594-01d0-5f89287ab0ec">
+      <Execution id="4952656f-e5e0-4fc4-9b19-0c94b1b5e193" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitTopologyRetryPolicyTests" name="Configured_router_applies_broker_delay_routing_and_attempt_budget_together" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitTopologyContractTests.Queue_names_and_bindings_are_unique_and_use_versioned_exchanges" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="f9a0aeb8-5dff-b9f6-14e5-6332c5e1740b">
+      <Execution id="1bedbfbf-371f-4696-b1f2-6d5e3f78eaf2" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitTopologyContractTests" name="Queue_names_and_bindings_are_unique_and_use_versioned_exchanges" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.FaultPointTests.Barrier_has_bounded_timeout_and_honors_cancellation" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="a6ec67cf-4339-b703-8b45-3e930c913eda">
+      <Execution id="eb1921ed-4893-4c6c-b5cf-fd7f29cdaddb" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.FaultPointTests" name="Barrier_has_bounded_timeout_and_honors_cancellation" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.FaultPointTests.Only_testing_or_demo_environments_can_enable_explicit_faultpoints(environment: &quot;Demo&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="11e17610-c2f7-e986-e692-e761f72cada4">
+      <Execution id="0668f41d-01a9-49b7-b96b-790175655e87" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.FaultPointTests" name="Only_testing_or_demo_environments_can_enable_explicit_faultpoints" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.ConsumerProfileContractTests.Eight_consumers_are_explicitly_excluded_as_not_useful" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="95ce2e7c-43c1-81ea-0223-ae26af821507">
+      <Execution id="73062213-a3c8-4a5d-b00c-06a2dd694feb" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.ConsumerProfileContractTests" name="Eight_consumers_are_explicitly_excluded_as_not_useful" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Failed_error_transfer_does_not_ack_original" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="1b339aff-5841-3a34-7920-7b9f4a553ef0">
+      <Execution id="3b199fc8-e9d0-46e0-863e-30e6724c96ee" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Failed_error_transfer_does_not_ack_original" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingContractTests.Envelope_accepts_v1_business_lineage" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="b7e9b8d1-fce8-8cbf-726a-98599643a91a">
+      <Execution id="fac9b491-cf6a-4701-a60e-65f7c8e9025c" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingContractTests" name="Envelope_accepts_v1_business_lineage" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitTopologyContractTests.Non_critical_notification_queues_remain_classic_signals" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="7bb23369-5297-b000-0f2e-7c9cc9a99c6b">
+      <Execution id="1379096f-2da3-4813-a05c-d7518a631191" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitTopologyContractTests" name="Non_critical_notification_queues_remain_classic_signals" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: Duplicate, attempt: 1, action: Acknowledge)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="40de5532-b461-cf0e-b37e-376563e32108">
+      <Execution id="f8d8b9ee-52bf-4666-a03a-3940f4a0d6f1" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Failure_classes_have_one_explicit_owner" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitBrokerSettingsTests.Production_requires_an_explicit_host_and_virtual_host" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="d473b012-ed22-7a81-40ce-6629c76b451d">
+      <Execution id="a70cbda8-1b95-488b-bfa7-d6259de49682" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitBrokerSettingsTests" name="Production_requires_an_explicit_host_and_virtual_host" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: &quot;&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="67369fa8-7275-508d-9c94-bc66aef8b9d0">
+      <Execution id="df81ddb3-4147-46ee-bad6-25845d1be283" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Invalid_transport_identity_stays_invalid_after_parking_and_redrive" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 1, messageType: &quot;TripUpdated&quot;, correlationId: &quot; &quot;, aggregateId: &quot;trip&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="99dd4e44-cf86-125a-371b-99255236f617">
+      <Execution id="2f55d478-1ccf-447f-aa30-7b8589901081" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingContractTests" name="Envelope_rejects_missing_or_unsupported_identity" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.FaultPointTests.Release_like_environments_cannot_enable_faultpoints(environment: &quot;Development&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="5ffebc20-3fe5-6050-4a82-14f4fca6934e">
+      <Execution id="3284c3ac-8b7f-4442-b0a6-6e0668b96ec3" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.FaultPointTests" name="Release_like_environments_cannot_enable_faultpoints" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Failure_after_ack_does_not_schedule_another_business_attempt" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="71d7c71c-efa3-ef44-2b80-5a64621a46ae">
+      <Execution id="3d5c28e3-6083-4052-be7f-f9ed4d9ae9e8" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Failure_after_ack_does_not_schedule_another_business_attempt" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: DomainConflict, attempt: 1, action: Reject)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="fceeb440-d8dd-51a4-a229-d90fbe3c38c0">
+      <Execution id="ebd8b2f9-8481-43ea-9813-5cb4080a42fc" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Failure_classes_have_one_explicit_owner" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingContractTests.Envelope_serializes_frozen_camel_case_contract" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="3a1a563c-d1d2-c207-65fa-52eb44851d06">
+      <Execution id="c23e1388-d9e5-4f06-9da2-c49a19fb02a6" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingContractTests" name="Envelope_serializes_frozen_camel_case_contract" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: AuthOrConfiguration, attempt: 1, action: DeadLetter)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="d6d4c798-38e3-0401-8222-5ef30837170c">
+      <Execution id="d3b45916-bd22-492b-9614-0a27789d9adb" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Failure_classes_have_one_explicit_owner" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Failure_timestamps_describe_failure_not_delivery_start" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="1e22e35b-4203-4ddd-7c9d-f33375e19635">
+      <Execution id="5e641e9b-ab3c-48de-9f2d-f07b1e186eaa" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Failure_timestamps_describe_failure_not_delivery_start" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.BrokerMetricsTests.Queue_depth_and_consumer_latency_are_observable_from_a_real_broker_path" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="68e82472-bb96-9226-0c3f-4215a2147bf4">
+      <Execution id="ecb16345-7539-4a6f-81a4-66ee3e9a9f66" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.BrokerMetricsTests" name="Queue_depth_and_consumer_latency_are_observable_from_a_real_broker_path" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingContractTests.Rabbit_topology_is_versioned_durable_and_topic_based" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="67e1aacd-30fa-6588-a120-8e5f6fd63fb6">
+      <Execution id="cb371f93-b8c6-49e7-8b98-f401c1509d9f" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingContractTests" name="Rabbit_topology_is_versioned_durable_and_topic_based" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.TelemetrySecrecyTests.Failure_reason_scrubs_pin_like_numbers_before_broker_headers" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="b0ad7b5b-c746-a3d5-e415-a0bb4603cfce">
+      <Execution id="b142e16e-45d0-4df1-839b-7f9b60a68ce7" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.TelemetrySecrecyTests" name="Failure_reason_scrubs_pin_like_numbers_before_broker_headers" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Ordinary_and_replacement_ride_requested_keys_route_to_distinct_queues" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="3e5f19af-d1fc-2f3a-03d2-75c47dab1a50">
+      <Execution id="cbc337dd-ff73-455e-b314-4cfc50c88e40" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Ordinary_and_replacement_ride_requested_keys_route_to_distinct_queues" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.FaultPointTests.Release_like_environments_cannot_enable_faultpoints(environment: &quot;Production&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="97270f21-3d22-4762-8839-c20a819e7b89">
+      <Execution id="3cd19196-c1e0-4fc8-9530-27ce0d471dc2" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.FaultPointTests" name="Release_like_environments_cannot_enable_faultpoints" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.FaultPointTests.Release_like_environments_cannot_enable_faultpoints(environment: &quot;Release&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="6ed99f3b-3aa9-4c4e-b98d-1ba9449a434e">
+      <Execution id="06aee475-246e-4073-9698-2befec5a2c89" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.FaultPointTests" name="Release_like_environments_cannot_enable_faultpoints" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Unsupported_wire_version_never_enters_handler" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="4b7fd77e-cecb-e242-218d-43e9789d5178">
+      <Execution id="261bd343-18fc-48ae-a7ae-328e26276cd2" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Unsupported_wire_version_never_enters_handler" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.ConsumerProfileContractTests.Frozen_values_match_the_production_topology_and_retry_policy" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="b461a813-8fcb-fd5b-b275-8aace88a15d6">
+      <Execution id="9eb2f3d4-931f-42f9-b1c7-4dd623ee8781" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.ConsumerProfileContractTests" name="Frozen_values_match_the_production_topology_and_retry_policy" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitTopologyRetryPolicyTests.Incompatible_retry_ttl_redeclare_is_rejected_without_message_loss" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="3d91d00d-390c-d48d-fe30-d72afba30f2a">
+      <Execution id="d2854054-2e25-486d-837c-12ff9bf812e7" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitTopologyRetryPolicyTests" name="Incompatible_retry_ttl_redeclare_is_rejected_without_message_loss" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingContractTests.Trace_context_round_trips_through_transport_headers" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="8a1fde1a-872c-e11a-2407-cbcc2ee26a17">
+      <Execution id="77d4c243-a96f-4d87-ab4d-08c6f77a74ad" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingContractTests" name="Trace_context_round_trips_through_transport_headers" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 1, messageType: &quot; &quot;, correlationId: &quot;flow&quot;, aggregateId: &quot;trip&quot;)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="b5282eae-05df-3d6c-0ccb-3ec2c4516099">
+      <Execution id="a0591b86-a5c2-46b8-96e5-2bafaa3d582b" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingContractTests" name="Envelope_rejects_missing_or_unsupported_identity" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.TelemetrySecrecyTests.Trace_transport_headers_never_carry_baggage_or_business_values" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="df7ef8a9-6dc5-5f76-fe65-162de06e17ac">
+      <Execution id="e27ab91a-4b35-47b9-baa3-3a6a3f52860f" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.TelemetrySecrecyTests" name="Trace_transport_headers_never_carry_baggage_or_business_values" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: null)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="11eedd41-6397-eace-12a1-69a47700d496">
+      <Execution id="751d88b8-eaba-4d37-b944-cc9a3f4bb461" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingRuntimeTests" name="Invalid_transport_identity_stays_invalid_after_parking_and_redrive" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.ConsumerProfileContractTests.Profiles_contain_exactly_the_required_counts_and_only_count_varies" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="5e4a3ffa-547f-b97d-2db8-0ae4245bbc15">
+      <Execution id="bf672dcf-92ec-4431-9d47-21266e01671e" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.ConsumerProfileContractTests" name="Profiles_contain_exactly_the_required_counts_and_only_count_varies" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: UnknownSideEffect, attempt: 1, action: Reconcile)" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="dcd7fad9-b603-1a02-e8a0-0391b0219e84">
+      <Execution id="42e8a732-7674-4ea1-9525-ff9848f368dd" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RetryPolicyTests" name="Failure_classes_have_one_explicit_owner" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.MessagingContractTests.Rabbit_topology_declaration_is_idempotent_on_real_broker" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="32f43922-1deb-1103-edef-da300b2b790f">
+      <Execution id="2d4492e1-1a12-4bf7-85c4-bacf4c872691" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.MessagingContractTests" name="Rabbit_topology_declaration_is_idempotent_on_real_broker" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitTopologyRetryPolicyTests.Default_topology_declares_the_default_retry_ttl" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="c5fa5fe7-63fb-bdac-dbf4-15c2b74ba56e">
+      <Execution id="5480140f-b306-4591-8f30-51de1b140b19" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitTopologyRetryPolicyTests" name="Default_topology_declares_the_default_retry_ttl" />
+    </UnitTest>
+    <UnitTest name="Messaging.Tests.RabbitBrokerSettingsTests.Development_may_explicitly_disable_tls_but_still_requires_credentials" storage="c:\users\leanh\appdata\local\temp\opencode\leader-docker-tests\backend\src\buildingblocks\messaging.tests\bin\release\net10.0\messaging.tests.dll" id="b52de818-80b4-d6ab-e38f-611d2f7405d6">
+      <Execution id="96ff305f-50e7-4aa7-afaa-533587ca0865" />
+      <TestMethod codeBase="C:\Users\leanh\AppData\Local\Temp\opencode\leader-docker-tests\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Messaging.Tests.RabbitBrokerSettingsTests" name="Development_may_explicitly_disable_tls_but_still_requires_credentials" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="b5282eae-05df-3d6c-0ccb-3ec2c4516099" executionId="a0591b86-a5c2-46b8-96e5-2bafaa3d582b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8d244f77-0ea4-5e81-168b-6a9623a10b4f" executionId="7edfcbea-cd3a-4cf4-8dcd-a0358144d1cd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5e4a3ffa-547f-b97d-2db8-0ae4245bbc15" executionId="bf672dcf-92ec-4431-9d47-21266e01671e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9c962cd2-d1b9-8b51-d009-34fffa1a26a7" executionId="6c949a5e-2dc2-4316-807b-d19e2fff558d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="99dd4e44-cf86-125a-371b-99255236f617" executionId="2f55d478-1ccf-447f-aa30-7b8589901081" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="360d8bc3-fd25-35ed-4d11-44d16721fcbe" executionId="3d38fad3-9b82-41cd-af86-5801b64c9c09" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1b339aff-5841-3a34-7920-7b9f4a553ef0" executionId="3b199fc8-e9d0-46e0-863e-30e6724c96ee" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fceeb440-d8dd-51a4-a229-d90fbe3c38c0" executionId="ebd8b2f9-8481-43ea-9813-5cb4080a42fc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="97270f21-3d22-4762-8839-c20a819e7b89" executionId="3cd19196-c1e0-4fc8-9530-27ce0d471dc2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cf403dc4-b090-7a36-24ed-30bfa7351b4d" executionId="9b665a8c-3f63-4321-918b-a819122850b5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3e5f19af-d1fc-2f3a-03d2-75c47dab1a50" executionId="cbc337dd-ff73-455e-b314-4cfc50c88e40" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d6d4c798-38e3-0401-8222-5ef30837170c" executionId="d3b45916-bd22-492b-9614-0a27789d9adb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="68e82472-bb96-9226-0c3f-4215a2147bf4" executionId="ecb16345-7539-4a6f-81a4-66ee3e9a9f66" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3a1a563c-d1d2-c207-65fa-52eb44851d06" executionId="c23e1388-d9e5-4f06-9da2-c49a19fb02a6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4b7fd77e-cecb-e242-218d-43e9789d5178" executionId="261bd343-18fc-48ae-a7ae-328e26276cd2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8a1fde1a-872c-e11a-2407-cbcc2ee26a17" executionId="77d4c243-a96f-4d87-ab4d-08c6f77a74ad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a47eb7e6-5ba9-244d-b39c-fe2ca0cd7c5a" executionId="5aa69564-b5eb-43f4-a9da-2661f855ffbc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b461a813-8fcb-fd5b-b275-8aace88a15d6" executionId="9eb2f3d4-931f-42f9-b1c7-4dd623ee8781" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b52de818-80b4-d6ab-e38f-611d2f7405d6" executionId="96ff305f-50e7-4aa7-afaa-533587ca0865" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d87dcf9e-9618-804d-6e1b-8b8fb255f437" executionId="fec17ea0-c910-460e-9952-086748aca854" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f60bc152-7cb7-8b6c-733c-2a271664db70" executionId="56c7554a-d263-4535-9160-e25e361fdf5d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5b1adc9c-f93b-61d8-2f4b-fa78823db96c" executionId="4aa4f4bc-183e-4a4e-9d25-7ef80a3224c4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="df7ef8a9-6dc5-5f76-fe65-162de06e17ac" executionId="e27ab91a-4b35-47b9-baa3-3a6a3f52860f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="86c4ae42-8905-796d-af7f-756d4f9adef2" executionId="fa338803-4577-431c-a583-f238e822d8d4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d0d00a4f-c000-7b88-ee82-dca81ab0ec21" executionId="e693eedd-f111-440b-8ed7-57b2d035d8c5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c813ea98-29d3-7ac5-01b5-2047e512af99" executionId="1529c552-04b9-47d2-8913-128638130783" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7e65a01d-8236-fe21-2a68-4587848bb598" executionId="a0ca262c-8c6d-4519-9b95-6c266bd20500" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="274923eb-aca3-f372-3134-7df3bf240dfe" executionId="6110bfc2-176b-4ed3-9ef5-62cfd822ce4d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b0ad7b5b-c746-a3d5-e415-a0bb4603cfce" executionId="b142e16e-45d0-4df1-839b-7f9b60a68ce7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3d91d00d-390c-d48d-fe30-d72afba30f2a" executionId="d2854054-2e25-486d-837c-12ff9bf812e7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b7e9b8d1-fce8-8cbf-726a-98599643a91a" executionId="fac9b491-cf6a-4701-a60e-65f7c8e9025c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f576d379-194e-d63b-b33e-c99f3d1648ca" executionId="c517681e-debb-4bc7-8a24-595b7a5a098a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="11eedd41-6397-eace-12a1-69a47700d496" executionId="751d88b8-eaba-4d37-b944-cc9a3f4bb461" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="71d7c71c-efa3-ef44-2b80-5a64621a46ae" executionId="3d5c28e3-6083-4052-be7f-f9ed4d9ae9e8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fc1dd963-9b3c-bdde-83d6-2884ad2445ea" executionId="4bc9ccc5-f5b7-4caa-a185-4837d9784da6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5ffebc20-3fe5-6050-4a82-14f4fca6934e" executionId="3284c3ac-8b7f-4442-b0a6-6e0668b96ec3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="34f810e6-147b-1b1d-fa40-6c6ebf2d1a02" executionId="67d5c166-9974-42e6-8e68-49231e8b224d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e6f8ee1b-4058-3e03-ea5a-85f364883f16" executionId="9bcce413-78fa-4a7c-b05a-bec49a11effb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="175c3460-c479-3135-9fb9-ad6567c06f79" executionId="0ec097f0-30f8-485a-bf51-aca9c1223652" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="95ce2e7c-43c1-81ea-0223-ae26af821507" executionId="73062213-a3c8-4a5d-b00c-06a2dd694feb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e1d11117-7056-2509-460c-e2d7e800e7a1" executionId="f06abf1f-c50c-4047-b199-dd048a8cc32b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="67e1aacd-30fa-6588-a120-8e5f6fd63fb6" executionId="cb371f93-b8c6-49e7-8b98-f401c1509d9f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cf4e047b-283f-b0e7-ffe8-d6aaa2d8cc41" executionId="d81f7552-87cc-4c67-b88f-e4dc277d1b6b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="40de5532-b461-cf0e-b37e-376563e32108" executionId="f8d8b9ee-52bf-4666-a03a-3940f4a0d6f1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="11e17610-c2f7-e986-e692-e761f72cada4" executionId="0668f41d-01a9-49b7-b96b-790175655e87" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dcd7fad9-b603-1a02-e8a0-0391b0219e84" executionId="42e8a732-7674-4ea1-9525-ff9848f368dd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="918b8f89-b560-768b-9010-4c0407f8db7c" executionId="755e347e-86ca-4d8a-b6c8-71dc3082151c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c4739712-944e-6970-330f-474f4b70728a" executionId="004d2a13-8329-4461-b33e-a6201878f4ee" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2ceda05e-cfab-78a2-0299-ba81c7419238" executionId="e1ae3e36-85bb-4c4b-9e8e-1c17f631bc4c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c8df315a-d012-595e-7ad9-c949fe756274" executionId="091d46c7-7809-4473-86e7-9a1e0ca95b14" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d473b012-ed22-7a81-40ce-6629c76b451d" executionId="a70cbda8-1b95-488b-bfa7-d6259de49682" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0d2aaea9-6239-5b2e-7b6f-824df4ffd407" executionId="ca252916-d51c-4f85-89c9-741ac7316764" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="68a74a82-932a-ebac-bb83-16e75ae3684a" executionId="e9a7c0c5-b242-4dde-a567-1b8334151538" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="32f43922-1deb-1103-edef-da300b2b790f" executionId="2d4492e1-1a12-4bf7-85c4-bacf4c872691" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="447a09c1-c05e-d594-01d0-5f89287ab0ec" executionId="4952656f-e5e0-4fc4-9b19-0c94b1b5e193" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9b527cf3-e5f6-6980-7b7e-8404bad6dda1" executionId="40bec017-7083-4f5f-9687-96b848ed85b5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7bb23369-5297-b000-0f2e-7c9cc9a99c6b" executionId="1379096f-2da3-4813-a05c-d7518a631191" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6090afff-507d-bbe2-a66b-a5b51b7a5be0" executionId="c5e91885-ecc7-4334-8bf2-ee3fd1e249ed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4d3abed6-83c6-5dd6-aeee-ef4a88840f1b" executionId="84349f23-e867-49ce-bfc4-06c7b79462c4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ed99f3b-3aa9-4c4e-b98d-1ba9449a434e" executionId="06aee475-246e-4073-9698-2befec5a2c89" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d80d2c15-e83c-baa2-9dd7-f6b9ad0b3812" executionId="d2d998d8-2f1c-4693-bde1-cd87c47537f5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1b8af27f-9110-7a41-5dcd-06fd93e578a8" executionId="69b4ece5-538d-4108-aac0-fbc8cc69b154" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d92e46d8-4e71-2a61-652b-4ba8e72b9c5b" executionId="b6f7e649-3383-4b21-a87f-0a902ceb7260" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f9a0aeb8-5dff-b9f6-14e5-6332c5e1740b" executionId="1bedbfbf-371f-4696-b1f2-6d5e3f78eaf2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="67369fa8-7275-508d-9c94-bc66aef8b9d0" executionId="df81ddb3-4147-46ee-bad6-25845d1be283" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bf483f98-db69-01cb-6844-084199015315" executionId="c3b5ef7d-9c66-4f34-b67b-041e66b91ae9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7342ab5c-f277-af7d-b9d9-46e3cf49e246" executionId="91c4a053-28b5-4b5c-9026-bad34cc65e05" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f393c4ba-250b-2e63-4af8-0264c401ce9b" executionId="d363c188-44b2-4396-ae5f-92d8271bff9d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="79361575-7bbf-fc0e-4e9a-176c88e4b70d" executionId="24c60f0c-d7cd-4bb1-89b0-fe5a11239437" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="788d47e6-d305-0af7-b9f1-334dc55266f0" executionId="c3b2515f-c4fd-4d36-91ac-d4730fe00b94" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a6ec67cf-4339-b703-8b45-3e930c913eda" executionId="eb1921ed-4893-4c6c-b5cf-fd7f29cdaddb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1e22e35b-4203-4ddd-7c9d-f33375e19635" executionId="5e641e9b-ab3c-48de-9f2d-f07b1e186eaa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b577ec0e-b4cd-5950-4d63-51d5a8df2047" executionId="21d4a09e-6852-4c52-8e4b-11a10c54095e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c5fa5fe7-63fb-bdac-dbf4-15c2b74ba56e" executionId="5480140f-b306-4591-8f30-51de1b140b19" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="74" executed="74" passed="74" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.8)&#xD;
+[xUnit.net 00:00:00.60]   Discovering: Messaging.Tests&#xD;
+[xUnit.net 00:00:00.67]   Discovered:  Messaging.Tests&#xD;
+[xUnit.net 00:00:00.71]   Starting:    Messaging.Tests&#xD;
+[testcontainers.org 00:00:00.15] Connected to Docker:&#xD;
+  Host: tcp://127.0.0.1:2375/&#xD;
+  Server Version: 28.3.3&#xD;
+  Kernel Version: 6.6.87.2-microsoft-standard-WSL2&#xD;
+  API Version: 1.51&#xD;
+  Operating System: Alpine Linux v3.22&#xD;
+  Total Memory: 7.43 GB&#xD;
+[testcontainers.org 00:00:00.36] Docker container ad9a04a9dfd1 created&#xD;
+[testcontainers.org 00:00:00.41] Start Docker container ad9a04a9dfd1&#xD;
+[testcontainers.org 00:00:00.71] Wait for Docker container ad9a04a9dfd1 to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.76] Docker container ad9a04a9dfd1 ready&#xD;
+[testcontainers.org 00:00:01.89] Docker container 5bfd46a4b289 created&#xD;
+[testcontainers.org 00:00:01.89] Docker container 9cc8f90349d8 created&#xD;
+[testcontainers.org 00:00:01.90] Start Docker container 5bfd46a4b289&#xD;
+[testcontainers.org 00:00:01.90] Start Docker container 9cc8f90349d8&#xD;
+[testcontainers.org 00:00:01.90] Docker container 5a174d20a503 created&#xD;
+[testcontainers.org 00:00:01.91] Docker container 549743726b78 created&#xD;
+[testcontainers.org 00:00:01.91] Start Docker container 5a174d20a503&#xD;
+[testcontainers.org 00:00:01.91] Start Docker container 549743726b78&#xD;
+[testcontainers.org 00:00:02.25] Wait for Docker container 9cc8f90349d8 to complete readiness checks&#xD;
+[testcontainers.org 00:00:02.32] Wait for Docker container 549743726b78 to complete readiness checks&#xD;
+[testcontainers.org 00:00:02.41] Wait for Docker container 5bfd46a4b289 to complete readiness checks&#xD;
+[testcontainers.org 00:00:02.49] Wait for Docker container 5a174d20a503 to complete readiness checks&#xD;
+[testcontainers.org 00:00:09.62] Docker container 5a174d20a503 ready&#xD;
+[testcontainers.org 00:00:10.42] Docker container 9cc8f90349d8 ready&#xD;
+[testcontainers.org 00:00:10.51] Docker container 549743726b78 ready&#xD;
+[testcontainers.org 00:00:10.56] Docker container 5bfd46a4b289 ready&#xD;
+[testcontainers.org 00:00:12.45] Delete Docker container 5bfd46a4b289&#xD;
+[testcontainers.org 00:00:12.50] Delete Docker container 9cc8f90349d8&#xD;
+[testcontainers.org 00:00:12.60] Delete Docker container 549743726b78&#xD;
+[testcontainers.org 00:00:13.14] Docker container 865b583bab85 created&#xD;
+[testcontainers.org 00:00:13.15] Start Docker container 865b583bab85&#xD;
+[testcontainers.org 00:00:13.18] Docker container f962d5bc7eb7 created&#xD;
+[testcontainers.org 00:00:13.19] Start Docker container f962d5bc7eb7&#xD;
+[testcontainers.org 00:00:13.37] Wait for Docker container 865b583bab85 to complete readiness checks&#xD;
+[testcontainers.org 00:00:13.42] Wait for Docker container f962d5bc7eb7 to complete readiness checks&#xD;
+[testcontainers.org 00:00:17.01] Delete Docker container 5a174d20a503&#xD;
+[testcontainers.org 00:00:17.71] Docker container 797aea272054 created&#xD;
+[testcontainers.org 00:00:17.72] Start Docker container 797aea272054&#xD;
+[testcontainers.org 00:00:18.14] Wait for Docker container 797aea272054 to complete readiness checks&#xD;
+[testcontainers.org 00:00:21.56] Docker container 865b583bab85 ready&#xD;
+[testcontainers.org 00:00:21.61] Docker container f962d5bc7eb7 ready&#xD;
+[testcontainers.org 00:00:23.24] Delete Docker container f962d5bc7eb7&#xD;
+[testcontainers.org 00:00:23.87] Docker container d8ec59c6ca10 created&#xD;
+[testcontainers.org 00:00:23.88] Start Docker container d8ec59c6ca10&#xD;
+[testcontainers.org 00:00:24.13] Wait for Docker container d8ec59c6ca10 to complete readiness checks&#xD;
+[testcontainers.org 00:00:25.30] Docker container 797aea272054 ready&#xD;
+[testcontainers.org 00:00:27.41] Delete Docker container 797aea272054&#xD;
+[testcontainers.org 00:00:27.97] Docker container 042233e78746 created&#xD;
+[testcontainers.org 00:00:27.98] Start Docker container 042233e78746&#xD;
+[testcontainers.org 00:00:28.22] Wait for Docker container 042233e78746 to complete readiness checks&#xD;
+[testcontainers.org 00:00:31.26] Docker container d8ec59c6ca10 ready&#xD;
+[testcontainers.org 00:00:32.77] Delete Docker container d8ec59c6ca10&#xD;
+[testcontainers.org 00:00:33.13] Delete Docker container 865b583bab85&#xD;
+[testcontainers.org 00:00:33.41] Docker container 4ff06aa73e22 created&#xD;
+[testcontainers.org 00:00:33.42] Start Docker container 4ff06aa73e22&#xD;
+[testcontainers.org 00:00:33.70] Docker container 91f630b9998f created&#xD;
+[testcontainers.org 00:00:33.71] Wait for Docker container 4ff06aa73e22 to complete readiness checks&#xD;
+[testcontainers.org 00:00:33.71] Start Docker container 91f630b9998f&#xD;
+[testcontainers.org 00:00:33.98] Wait for Docker container 91f630b9998f to complete readiness checks&#xD;
+[testcontainers.org 00:00:35.36] Docker container 042233e78746 ready&#xD;
+[testcontainers.org 00:00:36.69] Delete Docker container 042233e78746&#xD;
+[testcontainers.org 00:00:37.25] Docker container e0c19ffc13f7 created&#xD;
+[testcontainers.org 00:00:37.26] Start Docker container e0c19ffc13f7&#xD;
+[testcontainers.org 00:00:37.51] Wait for Docker container e0c19ffc13f7 to complete readiness checks&#xD;
+[testcontainers.org 00:00:40.86] Docker container 4ff06aa73e22 ready&#xD;
+[testcontainers.org 00:00:41.11] Docker container 91f630b9998f ready&#xD;
+[testcontainers.org 00:00:42.37] Delete Docker container 4ff06aa73e22&#xD;
+[testcontainers.org 00:00:42.47] Delete Docker container 91f630b9998f&#xD;
+[testcontainers.org 00:00:42.79] Docker container 3b062d77969b created&#xD;
+[testcontainers.org 00:00:42.80] Start Docker container 3b062d77969b&#xD;
+[testcontainers.org 00:00:42.93] Docker container a95ef4edd008 created&#xD;
+[testcontainers.org 00:00:42.94] Start Docker container a95ef4edd008&#xD;
+[testcontainers.org 00:00:43.04] Wait for Docker container 3b062d77969b to complete readiness checks&#xD;
+[testcontainers.org 00:00:43.17] Wait for Docker container a95ef4edd008 to complete readiness checks&#xD;
+[testcontainers.org 00:00:44.65] Docker container e0c19ffc13f7 ready&#xD;
+[testcontainers.org 00:00:46.17] Delete Docker container e0c19ffc13f7&#xD;
+[testcontainers.org 00:00:46.76] Docker container f2207bb54ba4 created&#xD;
+[testcontainers.org 00:00:46.76] Start Docker container f2207bb54ba4&#xD;
+[testcontainers.org 00:00:47.03] Wait for Docker container f2207bb54ba4 to complete readiness checks&#xD;
+[testcontainers.org 00:00:50.20] Docker container 3b062d77969b ready&#xD;
+[testcontainers.org 00:00:50.33] Docker container a95ef4edd008 ready&#xD;
+[testcontainers.org 00:00:51.68] Delete Docker container 3b062d77969b&#xD;
+[testcontainers.org 00:00:51.92] Delete Docker container a95ef4edd008&#xD;
+[testcontainers.org 00:00:52.19] Docker container 94993220d32a created&#xD;
+[testcontainers.org 00:00:52.20] Start Docker container 94993220d32a&#xD;
+[testcontainers.org 00:00:52.43] Docker container 48efb2ce9d0c created&#xD;
+[testcontainers.org 00:00:52.44] Start Docker container 48efb2ce9d0c&#xD;
+[testcontainers.org 00:00:52.44] Wait for Docker container 94993220d32a to complete readiness checks&#xD;
+[testcontainers.org 00:00:52.72] Wait for Docker container 48efb2ce9d0c to complete readiness checks&#xD;
+[testcontainers.org 00:00:54.16] Docker container f2207bb54ba4 ready&#xD;
+[testcontainers.org 00:00:55.33] Delete Docker container f2207bb54ba4&#xD;
+[testcontainers.org 00:00:59.60] Docker container 94993220d32a ready&#xD;
+[testcontainers.org 00:00:59.99] Docker container 48efb2ce9d0c ready&#xD;
+[testcontainers.org 00:01:00.86] Delete Docker container 94993220d32a&#xD;
+[testcontainers.org 00:01:01.24] Docker container 0bf563114c6c created&#xD;
+[testcontainers.org 00:01:01.24] Start Docker container 0bf563114c6c&#xD;
+[testcontainers.org 00:01:01.47] Wait for Docker container 0bf563114c6c to complete readiness checks&#xD;
+[testcontainers.org 00:01:07.60] Docker container 0bf563114c6c ready&#xD;
+[testcontainers.org 00:01:08.76] Delete Docker container 0bf563114c6c&#xD;
+[testcontainers.org 00:01:09.18] Docker container cfea4f055bae created&#xD;
+[testcontainers.org 00:01:09.19] Start Docker container cfea4f055bae&#xD;
+[testcontainers.org 00:01:09.24] Delete Docker container 48efb2ce9d0c&#xD;
+[testcontainers.org 00:01:09.46] Wait for Docker container cfea4f055bae to complete readiness checks&#xD;
+[testcontainers.org 00:01:15.57] Docker container cfea4f055bae ready&#xD;
+[testcontainers.org 00:01:16.76] Delete Docker container cfea4f055bae&#xD;
+[testcontainers.org 00:01:17.17] Docker container 0e6007835aee created&#xD;
+[testcontainers.org 00:01:17.17] Start Docker container 0e6007835aee&#xD;
+[testcontainers.org 00:01:17.41] Wait for Docker container 0e6007835aee to complete readiness checks&#xD;
+[testcontainers.org 00:01:23.54] Docker container 0e6007835aee ready&#xD;
+[testcontainers.org 00:01:24.84] Delete Docker container 0e6007835aee&#xD;
+[testcontainers.org 00:01:25.22] Docker container 2f707c1e7618 created&#xD;
+[testcontainers.org 00:01:25.23] Start Docker container 2f707c1e7618&#xD;
+[testcontainers.org 00:01:25.45] Wait for Docker container 2f707c1e7618 to complete readiness checks&#xD;
+[testcontainers.org 00:01:31.57] Docker container 2f707c1e7618 ready&#xD;
+[testcontainers.org 00:01:42.72] Delete Docker container 2f707c1e7618&#xD;
+[testcontainers.org 00:01:43.16] Docker container f32cafd48fa8 created&#xD;
+[testcontainers.org 00:01:43.17] Start Docker container f32cafd48fa8&#xD;
+[testcontainers.org 00:01:43.40] Wait for Docker container f32cafd48fa8 to complete readiness checks&#xD;
+[testcontainers.org 00:01:49.52] Docker container f32cafd48fa8 ready&#xD;
+[testcontainers.org 00:01:50.64] Delete Docker container f32cafd48fa8&#xD;
+[testcontainers.org 00:01:51.07] Docker container ecc47cba51cd created&#xD;
+[testcontainers.org 00:01:51.08] Start Docker container ecc47cba51cd&#xD;
+[testcontainers.org 00:01:51.28] Wait for Docker container ecc47cba51cd to complete readiness checks&#xD;
+[testcontainers.org 00:01:57.41] Docker container ecc47cba51cd ready&#xD;
+[testcontainers.org 00:01:58.54] Delete Docker container ecc47cba51cd&#xD;
+[testcontainers.org 00:01:58.95] Docker container fd95c440a90c created&#xD;
+[testcontainers.org 00:01:58.96] Start Docker container fd95c440a90c&#xD;
+[testcontainers.org 00:01:59.16] Wait for Docker container fd95c440a90c to complete readiness checks&#xD;
+[testcontainers.org 00:02:05.26] Docker container fd95c440a90c ready&#xD;
+[testcontainers.org 00:02:06.36] Delete Docker container fd95c440a90c&#xD;
+[testcontainers.org 00:02:06.81] Docker container 2a08aa36cc99 created&#xD;
+[testcontainers.org 00:02:06.82] Start Docker container 2a08aa36cc99&#xD;
+[testcontainers.org 00:02:07.03] Wait for Docker container 2a08aa36cc99 to complete readiness checks&#xD;
+[testcontainers.org 00:02:13.13] Docker container 2a08aa36cc99 ready&#xD;
+[testcontainers.org 00:02:14.39] Delete Docker container 2a08aa36cc99&#xD;
+[testcontainers.org 00:02:14.83] Docker container a196f00fa4b1 created&#xD;
+[testcontainers.org 00:02:14.84] Start Docker container a196f00fa4b1&#xD;
+[testcontainers.org 00:02:15.07] Wait for Docker container a196f00fa4b1 to complete readiness checks&#xD;
+[testcontainers.org 00:02:21.17] Docker container a196f00fa4b1 ready&#xD;
+[testcontainers.org 00:02:22.44] Delete Docker container a196f00fa4b1&#xD;
+[testcontainers.org 00:02:22.88] Docker container 4c546f7cec48 created&#xD;
+[testcontainers.org 00:02:22.88] Start Docker container 4c546f7cec48&#xD;
+[testcontainers.org 00:02:23.08] Wait for Docker container 4c546f7cec48 to complete readiness checks&#xD;
+[testcontainers.org 00:02:29.20] Docker container 4c546f7cec48 ready&#xD;
+[testcontainers.org 00:02:29.36] Delete Docker container 4c546f7cec48&#xD;
+[testcontainers.org 00:02:29.78] Docker container 3c8154831d73 created&#xD;
+[testcontainers.org 00:02:29.79] Start Docker container 3c8154831d73&#xD;
+[testcontainers.org 00:02:30.03] Wait for Docker container 3c8154831d73 to complete readiness checks&#xD;
+[testcontainers.org 00:02:30.04] Execute "pg_isready --host localhost --dbname identity_db --username postgres" at Docker container 3c8154831d73&#xD;
+[testcontainers.org 00:02:31.19] Execute "pg_isready --host localhost --dbname identity_db --username postgres" at Docker container 3c8154831d73&#xD;
+[testcontainers.org 00:02:32.31] Execute "pg_isready --host localhost --dbname identity_db --username postgres" at Docker container 3c8154831d73&#xD;
+[testcontainers.org 00:02:32.43] Docker container 3c8154831d73 ready&#xD;
+[testcontainers.org 00:02:32.67] Delete Docker container 3c8154831d73&#xD;
+[testcontainers.org 00:02:33.13] Docker container a6f3d126ba7e created&#xD;
+[testcontainers.org 00:02:33.13] Start Docker container a6f3d126ba7e&#xD;
+[testcontainers.org 00:02:33.33] Wait for Docker container a6f3d126ba7e to complete readiness checks&#xD;
+[testcontainers.org 00:02:39.45] Docker container a6f3d126ba7e ready&#xD;
+[testcontainers.org 00:02:41.37] Delete Docker container a6f3d126ba7e&#xD;
+[testcontainers.org 00:02:41.79] Docker container c6741435d6c7 created&#xD;
+[testcontainers.org 00:02:41.79] Start Docker container c6741435d6c7&#xD;
+[testcontainers.org 00:02:41.99] Wait for Docker container c6741435d6c7 to complete readiness checks&#xD;
+[testcontainers.org 00:02:48.10] Docker container c6741435d6c7 ready&#xD;
+[testcontainers.org 00:02:49.24] Delete Docker container c6741435d6c7&#xD;
+[xUnit.net 00:02:51.10]   Finished:    Messaging.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>
