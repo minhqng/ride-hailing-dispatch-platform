@@ -4,14 +4,21 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import dev.ridehailing.mobile.presentation.navigation.production.ProductionRootScaffold
+import dev.ridehailing.mobile.presentation.navigation.production.ProductionTabSpec
+import dev.ridehailing.mobile.presentation.navigation.production.RiderRootTabs
+import dev.ridehailing.mobile.presentation.navigation.production.RiderTab
+import dev.ridehailing.mobile.presentation.rider.account.RiderAccountScreen
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreen
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreen
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
+import dev.ridehailing.mobile.presentation.rider.promotions.RiderPromotionsScreen
 
 /**
  * Type-safe Rider navigation graph (D-W02-01).
- * Registers RiderHome, RiderBooking, and RiderTrip destinations.
+ * Registers the five production TỚI v2 root tabs plus the canonical
+ * RiderTrip detail destination.
  * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
  *
  * The RiderBooking destination receives its ViewModel factory downward from the
@@ -30,6 +37,11 @@ import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
  * N18: the graph exposes a top-level sign-out navigation seam. RiderHome only
  * signals after the auth owner confirmed logout; the application host pops the
  * whole Rider graph so a signed-out account cannot return with Back.
+ *
+ * TỚI v2 shell: every top-level tab is wrapped by the shared production
+ * five-slot bottom bar. RiderTrip remains a detail destination without the
+ * bar, so Back returns to the selected tab. Tab selection is a navigation
+ * callback supplied by `:app`; the graph never owns a NavController.
  */
 fun NavGraphBuilder.riderNavGraph(
     riderHomeViewModelFactory: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory? = null,
@@ -39,35 +51,90 @@ fun NavGraphBuilder.riderNavGraph(
     onNavigateToBooking: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {},
     onNavigateToHistory: () -> Unit = {},
+    onNavigateToHome: () -> Unit = {},
+    onNavigateToPromotions: () -> Unit = {},
+    onNavigateToAccount: () -> Unit = {},
     onSessionEnded: () -> Unit = {}
 ) {
+    val onSelectTab: (RiderTab) -> Unit = { tab ->
+        when (tab) {
+            RiderTab.HOME -> onNavigateToHome()
+            RiderTab.TRIPS -> onNavigateToHistory()
+            RiderTab.BOOKING -> onNavigateToBooking()
+            RiderTab.PROMOTIONS -> onNavigateToPromotions()
+            RiderTab.ACCOUNT -> onNavigateToAccount()
+        }
+    }
+    val onSelectSpec: (ProductionTabSpec) -> Unit = { spec ->
+        RiderRootTabs.firstOrNull { it.slot == spec.slot }?.let(onSelectTab)
+    }
+
     navigation<RiderGraph>(
         startDestination = RiderHome
     ) {
         composable<RiderHome> {
-            dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen(
-                viewModelFactory = riderHomeViewModelFactory,
-                onNavigateToBooking = onNavigateToBooking,
-                onNavigateToTrip = onNavigateToTrip,
-                onNavigateToHistory = onNavigateToHistory,
-                onSessionEnded = onSessionEnded
-            )
+            ProductionRootScaffold(
+                tabs = RiderRootTabs,
+                selected = RiderTab.HOME,
+                onSelect = onSelectSpec
+            ) {
+                dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen(
+                    viewModelFactory = riderHomeViewModelFactory,
+                    onNavigateToBooking = onNavigateToBooking,
+                    onNavigateToTrip = onNavigateToTrip,
+                    onNavigateToHistory = onNavigateToHistory,
+                    onSessionEnded = onSessionEnded
+                )
+            }
+        }
+        composable<RiderTripHistory> {
+            ProductionRootScaffold(
+                tabs = RiderRootTabs,
+                selected = RiderTab.TRIPS,
+                onSelect = onSelectSpec
+            ) {
+                dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreen(
+                    viewModelFactory = riderTripHistoryViewModelFactory
+                )
+            }
         }
         composable<RiderBooking> {
-            RiderBookingScreen(
-                viewModelFactory = riderBookingViewModelFactory,
-                onNavigateToTrip = onNavigateToTrip
-            )
+            ProductionRootScaffold(
+                tabs = RiderRootTabs,
+                selected = RiderTab.BOOKING,
+                onSelect = onSelectSpec
+            ) {
+                RiderBookingScreen(
+                    viewModelFactory = riderBookingViewModelFactory,
+                    onNavigateToTrip = onNavigateToTrip
+                )
+            }
+        }
+        composable<RiderPromotions> {
+            ProductionRootScaffold(
+                tabs = RiderRootTabs,
+                selected = RiderTab.PROMOTIONS,
+                onSelect = onSelectSpec
+            ) {
+                RiderPromotionsScreen()
+            }
+        }
+        composable<RiderAccount> {
+            ProductionRootScaffold(
+                tabs = RiderRootTabs,
+                selected = RiderTab.ACCOUNT,
+                onSelect = onSelectSpec
+            ) {
+                RiderAccountScreen(
+                    viewModelFactory = riderHomeViewModelFactory,
+                    onSessionEnded = onSessionEnded
+                )
+            }
         }
         composable<RiderTrip> { backStackEntry ->
             val route = backStackEntry.toRoute<RiderTrip>()
             val factory = activeTripViewModelFactoryProvider?.invoke(route.tripId)
             RiderActiveTripScreen(viewModelFactory = factory)
-        }
-        composable<RiderTripHistory> {
-            dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreen(
-                viewModelFactory = riderTripHistoryViewModelFactory
-            )
         }
     }
 }
