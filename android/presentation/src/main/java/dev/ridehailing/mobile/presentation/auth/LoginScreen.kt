@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.presentation.auth
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,9 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
  * - Structurally neutral account input field; zero invented credential wire schemas.
  * - Respects system window insets from [AppScaffold] and accommodates IME keyboard (D-W02-10).
  * - Prefers text and accessibility semantics; minimal testTag usage (D-W02-08).
+ *
+ * The submit action is a fixed bottom bar so it remains reachable when the
+ * landscape keyboard reduces the form viewport; the form itself stays scrollable.
  */
 @Composable
 fun LoginScreen(
@@ -59,11 +63,37 @@ fun LoginScreenContent(
     onAction: (AuthUiAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AppScaffold(modifier = modifier) { contentPadding ->
+    val contentState = uiState as? AuthUiState.Content
+    val accountId = contentState?.accountIdentifier ?: ""
+    val isSubmitEnabled = contentState?.isSubmitEnabled ?: false
+    val showForm = uiState is AuthUiState.Initial ||
+        uiState is AuthUiState.Recovering ||
+        uiState is AuthUiState.Content
+
+    AppScaffold(
+        modifier = modifier,
+        bottomBar = {
+            if (showForm) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .imePadding()
+                        .padding(horizontal = Spacing.large, vertical = Spacing.medium)
+                ) {
+                    PrimaryButton(
+                        text = "Sign In",
+                        onClick = { onAction(AuthUiAction.SubmitLogin) },
+                        enabled = isSubmitEnabled,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    ) { contentPadding ->
         when (uiState) {
             is AuthUiState.Loading -> {
                 LoadingState(
-                    message = "Verifying session…",
+                    message = "Verifying session.",
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
@@ -83,65 +113,57 @@ fun LoginScreenContent(
             is AuthUiState.Initial,
             is AuthUiState.Recovering,
             is AuthUiState.Content -> {
-                val accountId = (uiState as? AuthUiState.Content)?.accountIdentifier ?: ""
-                val isSubmitEnabled = (uiState as? AuthUiState.Content)?.isSubmitEnabled ?: false
-
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
-                        .padding(Spacing.large)
-                        .verticalScroll(rememberScrollState())
-                        .imePadding(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        text = "Ride-Hailing Mobile",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.semantics { heading() }
-                    )
-
-                    StatusChip(
-                        label = "Auth Shell",
-                        style = StatusStyle.NEUTRAL,
-                        modifier = Modifier.padding(top = Spacing.medium, bottom = Spacing.medium)
-                    )
-
-                    Text(
-                        text = "Single APK · Role-governed navigation entry",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = Spacing.large)
-                    )
-
-                    OutlinedTextField(
-                        value = accountId,
-                        onValueChange = { onAction(AuthUiAction.IdentifierChanged(it)) },
-                        label = { Text("Account Identifier") },
-                        placeholder = { Text("Enter account ID") },
-                        singleLine = true,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = Spacing.medium)
-                    )
+                            .verticalScroll(rememberScrollState())
+                            .padding(Spacing.large),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Top
+                    ) {
+                        Text(
+                            text = "Ride-Hailing Mobile",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.semantics { heading() }
+                        )
 
-                    PrimaryButton(
-                        text = "Sign In",
-                        onClick = { onAction(AuthUiAction.SubmitLogin) },
-                        enabled = isSubmitEnabled,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = Spacing.small)
-                    )
+                        StatusChip(
+                            label = "Auth Shell",
+                            style = StatusStyle.NEUTRAL,
+                            modifier = Modifier.padding(top = Spacing.medium, bottom = Spacing.medium)
+                        )
 
-                    Text(
-                        text = "Single APK · Role-governed authentication",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(top = Spacing.large)
-                    )
+                        Text(
+                            text = "Single APK · Role-governed navigation entry",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = Spacing.large)
+                        )
+
+                        OutlinedTextField(
+                            value = accountId,
+                            onValueChange = { onAction(AuthUiAction.IdentifierChanged(it)) },
+                            label = { Text("Account Identifier") },
+                            placeholder = { Text("Enter account ID") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = Spacing.medium)
+                        )
+
+                        Text(
+                            text = "Single APK · Role-governed authentication",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.padding(top = Spacing.large)
+                        )
+                    }
                 }
             }
         }

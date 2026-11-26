@@ -1,0 +1,7 @@
+# The app container constructs the development identity demo and the device
+# token registrar defensively. R8 must not replace these bridge classes with
+# removed-class stubs when their release call sites are conditionally reachable.
+-keep class dev.ridehailing.mobile.data.auth.development.** { *; }
+-keep class dev.ridehailing.mobile.data.notification.** { *; }
+-keep class dev.ridehailing.mobile.data.remote.api.NotificationApiService { *; }
+-keep class dev.ridehailing.mobile.data.remote.dto.DeviceTokenRequest { *; }
