@@ -4,7 +4,9 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
 
 /** Synthetic demo data for the TỚI design preview, set in Hà Nội. */
 object ToiDemoData {
-    val currentLocation = GeoPoint(latitude = 21.0287, longitude = 105.8524)
+    // East bank of Hoàn Kiếm Lake, on Đinh Tiên Hoàng: a roadside pickup
+    // point, not the lake center.
+    val currentLocation = GeoPoint(latitude = 21.0285, longitude = 105.8538)
     val pickup = currentLocation
     val dropoff = GeoPoint(latitude = 21.0313, longitude = 105.8128)
     val driver = GeoPoint(latitude = 21.0245, longitude = 105.8490)

@@ -22,7 +22,8 @@ object ToiPlaceLabels {
     )
 
     private val knownPlaces = listOf(
-        KnownPlace(21.0287, 105.8524, "Hồ Hoàn Kiếm, Quận Hoàn Kiếm"),
+        // Demo pickup on the east bank (Đinh Tiên Hoàng), not in the lake.
+        KnownPlace(21.0285, 105.8538, "Hồ Hoàn Kiếm, Quận Hoàn Kiếm"),
         KnownPlace(21.0313, 105.8128, "Lotte Center, Quận Ba Đình"),
         KnownPlace(21.0245, 105.8490, "Hồ Hoàn Kiếm, Quận Hoàn Kiếm"),
     )

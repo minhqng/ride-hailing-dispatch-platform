@@ -23,7 +23,7 @@ object RideMapStyle {
     const val ATTRIBUTION = "© OpenStreetMap contributors"
 
     /** Demo camera: the canonical HCMC demo coordinates used across the app fixtures. */
-    val DEMO_CENTER = GeoPoint(latitude = 21.028700, longitude = 105.852400)
+    val DEMO_CENTER = GeoPoint(latitude = 21.028500, longitude = 105.853800)
     const val DEMO_ZOOM = 12.0
 
     /** Calm Mobility Primary — pickup marker fill. */
