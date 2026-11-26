@@ -6,7 +6,7 @@ public static class MobileAuthorityRoutes
 {
     public static void MapMobileAuthorityRoutes(this WebApplication app)
     {
-        foreach (var route in new[] { "/rides", "/rides/{**path}", "/driver/rides", "/driver/rides/{**path}" })
+        foreach (var route in new[] { "/rides", "/rides/{**path}", "/driver/rides", "/driver/rides/{**path}", "/driver-offers/current" })
             app.MapMethods(route, ["GET", "POST"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip"));
         app.MapMethods("/driver/{**path}", ["GET", "POST"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Driver"));
     }
@@ -27,7 +27,8 @@ public static class MobileAuthorityRoutes
             var path = target.AbsolutePath;
             var allowed = service == "Driver" ? path.StartsWith("/driver/", StringComparison.Ordinal) :
                 path == "/rides" || path.StartsWith("/rides/", StringComparison.Ordinal) ||
-                path == "/driver/rides" || path.StartsWith("/driver/rides/", StringComparison.Ordinal);
+                path == "/driver/rides" || path.StartsWith("/driver/rides/", StringComparison.Ordinal) ||
+                path == "/driver-offers/current";
             if (!allowed) { await ErrorAsync(h, 404, "NOT_FOUND", "DO_NOT_RETRY"); return; }
             using var request = new HttpRequestMessage(new HttpMethod(h.Request.Method), target);
             if (h.Request.Method == "POST")

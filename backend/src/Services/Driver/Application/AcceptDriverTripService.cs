@@ -7,8 +7,13 @@ using RideHailing.Messaging;
 
 namespace Driver.Application;
 
-public sealed class AcceptDriverTripService(DbContextOptions<DriverDbContext> options, TimeProvider clock)
+public sealed class AcceptDriverTripService(DbContextOptions<DriverDbContext> options, TimeProvider clock,
+    IConfiguration? configuration = null)
 {
+    // Server-authoritative offer window. A local countdown/clock can never
+    // extend or shorten it; Accept refuses the exact expired reservation.
+    private readonly int _offerTtlSeconds = OfferTtl(configuration);
+
     public async Task<DriverRuntimeResult> AcceptAsync(DriverRuntimeCommand command, long sessionEpoch,
         string sessionId, CancellationToken ct)
     {
@@ -37,6 +42,10 @@ public sealed class AcceptDriverTripService(DbContextOptions<DriverDbContext> op
             if (await db.RuntimeOperations.AnyAsync(x => x.Kind == "Accept" && x.ReservationId == command.ReservationId, ct))
                 return new("Conflict");
             var now = clock.GetUtcNow().UtcDateTime;
+            // RHI-021: the server owns offer expiry. This check is independent of
+            // every client-provided deadline and precedes the only Accept write.
+            if (history.ReservedAt.AddSeconds(_offerTtlSeconds) <= now)
+                return new("Conflict");
             var version = checked(row.Version + 1);
             var changed = await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE drivers SET version = {version}, updated_at = {now} WHERE driver_id = {command.DriverId} AND version = {row.Version}", ct);
             if (changed != 1) throw new InvalidOperationException("Acceptance must update exactly one authoritative Driver row.");
@@ -50,6 +59,10 @@ public sealed class AcceptDriverTripService(DbContextOptions<DriverDbContext> op
         }
         catch (Exception ex) when (DriverDbErrors.IsConnectionFailure(ex, ct)) { return new("UnknownOutcome"); }
     }
+
+    private static int OfferTtl(IConfiguration? configuration) =>
+        int.TryParse(configuration?["DriverOffer:TtlSeconds"], out var seconds) && seconds is >= 1 and <= 300
+            ? seconds : 30;
 
     public static bool Valid(DriverRuntimeCommand c) => c.SchemaVersion == 1 && c.OperationId != Guid.Empty &&
         c.TripId != Guid.Empty && c.ReservationId != Guid.Empty && !string.IsNullOrWhiteSpace(c.DriverId) &&

@@ -163,6 +163,7 @@ app.MapTripEndpoints();
 app.MapDriverTripEndpoints();
 app.MapPickupChallengeEndpoints();
 app.MapDriverRideEndpoints();
+app.MapDriverOfferEndpoints();
 app.MapTripCandidateStartEndpoints();
 // Both sides must be explicitly enabled: Matching installs the consumer and
 // authority adapter; Trip exposes the precheck. The durable admission is

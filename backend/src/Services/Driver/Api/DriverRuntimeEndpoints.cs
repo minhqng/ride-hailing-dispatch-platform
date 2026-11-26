@@ -127,10 +127,11 @@ public static class DriverRuntimeEndpoints
         if (db is null) return Result("DependencyUnavailable");
         var row = await db.Drivers.AsNoTracking().SingleOrDefaultAsync(x => x.DriverId == driverId, ct);
         if (row is null) return Result("NotFound");
-        var round = row.ReservationId is { } reservation ?
-            (await db.ReservationHistory.AsNoTracking().SingleOrDefaultAsync(x => x.ReservationId == reservation, ct))?.MatchingRound : null;
+        var history = row.ReservationId is { } reservation ?
+            await db.ReservationHistory.AsNoTracking().SingleOrDefaultAsync(x => x.ReservationId == reservation, ct) : null;
         return Results.Ok(new DriverAssignmentState(row.DriverId, row.Status, row.Version, row.ReservedTripId,
-            row.ReservationId, round, row.SessionEpoch, row.LifecycleSessionId));
+            row.ReservationId, history?.MatchingRound, row.SessionEpoch, row.LifecycleSessionId,
+            history?.ReservedAt));
     }
 
     private static async Task<IResult> LifecycleAsync(DriverRuntimeCommand c, IServiceProvider services, bool start, CancellationToken ct)
@@ -228,7 +229,8 @@ public static class DriverRuntimeEndpoints
         if (!AcceptDriverTripService.Valid(c)) return Result("ValidationFailure");
         var release = services.GetService<ReleaseDriverService>();
         if (release is null) return Result("DependencyUnavailable");
-        var result = await release.ReleaseAsync(new(c.DriverId, c.TripId, c.ReservationId, "cancelled")
+        var reason = c.ReleaseReason is "rejected" or "expired" ? c.ReleaseReason : "cancelled";
+        var result = await release.ReleaseAsync(new(c.DriverId, c.TripId, c.ReservationId, reason)
         { RuntimeCommand = c, Lineage = new(c.MatchingRound, c.CorrelationId, c.OperationId.ToString("D")) }, ct);
         return result switch
         {
