@@ -59,7 +59,6 @@ fun ToiDriverCompleteScreen(
         modifier = modifier
             .fillMaxSize()
             .background(ToiBrand.Sand)
-            .navigationBarsPadding()
     ) {
         Column(
             modifier = Modifier
@@ -228,14 +227,19 @@ fun ToiDriverCompleteScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "",
-                style = MaterialTheme.typography.labelSmall,
-                color = ToiBrand.Muted
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Row {
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            shadowElevation = 12.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
                 OutlinedButton(
                     onClick = { state.navigate(ToiDemoScreen.DriverIncome) },
                     modifier = Modifier

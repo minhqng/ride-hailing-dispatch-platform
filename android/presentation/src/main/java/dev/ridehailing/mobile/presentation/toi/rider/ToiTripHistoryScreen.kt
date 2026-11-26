@@ -25,7 +25,9 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.LocalTaxi
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -281,6 +283,24 @@ private fun TripHistoryCard(
                     color = ToiBrand.Navy,
                     fontWeight = FontWeight.Bold
                 )
+            }
+
+            if (trip.rating > 0 || trip.tip > 0) {
+                Spacer(modifier = Modifier.size(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (trip.rating > 0) {
+                        ToiInfoChip(
+                            icon = Icons.Rounded.Star,
+                            text = "${trip.rating}/5"
+                        )
+                    }
+                    if (trip.tip > 0) {
+                        ToiInfoChip(
+                            icon = Icons.Rounded.Payments,
+                            text = "Tip +${formatVnd(trip.tip)}"
+                        )
+                    }
+                }
             }
         }
     }

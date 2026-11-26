@@ -247,7 +247,7 @@ fun ToiBottomNav(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 5.dp),
+                .padding(start = 6.dp, top = 5.dp, end = 6.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ToiNavTab(
