@@ -18,6 +18,7 @@ import dev.ridehailing.mobile.presentation.toi.backend.isValidToiPickupPin
 import dev.ridehailing.mobile.presentation.toi.backend.toiOfferSecondsRemaining
 import dev.ridehailing.mobile.presentation.toi.routing.ToiRoute
 import dev.ridehailing.mobile.presentation.toi.routing.ToiRoutingClient
+import dev.ridehailing.mobile.presentation.toi.routing.ToiRoutingMode
 import java.text.NumberFormat
 import java.util.Locale
 import java.util.UUID
@@ -112,6 +113,62 @@ internal fun resolveToiRoute(
     },
 )
 
+/**
+ * Routing base for the Gateway that already serves the demo's Trip/Driver
+ * calls. A physical-device launch with `gateway=http://127.0.0.1:8080`
+ * therefore routes through `http://127.0.0.1:8080/routing`, while the
+ * emulator's `10.0.2.2` gateway keeps `http://10.0.2.2:8080/routing`.
+ */
+internal fun toiGatewayRoutingBaseUrl(gateway: String): String {
+    val normalized = gateway.trim().trimEnd('/')
+    return if (normalized.endsWith("/routing")) normalized else "$normalized/routing"
+}
+
+/**
+ * Resolves the routing base URL once, before the demo state is remembered:
+ * explicit launch override > backend gateway > mode default. An explicit
+ * direct-Valhalla URL is honored only in [ToiRoutingMode.LocalValhalla];
+ * Gateway mode always targets `/routing` so it cannot silently bypass auth.
+ */
+internal fun toiRoutingBaseUrl(
+    gateway: String? = null,
+    explicitBaseUrl: String? = null,
+    mode: ToiRoutingMode = ToiRoutingMode.Gateway,
+): String {
+    val explicit = explicitBaseUrl
+        ?.trim()
+        ?.trimEnd('/')
+        ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+    if (mode == ToiRoutingMode.LocalValhalla) {
+        return explicit ?: ToiRoutingClient.DEFAULT_VALHALLA_BASE_URL
+    }
+    if (explicit != null) {
+        return if (explicit.endsWith("/routing")) explicit else "$explicit/routing"
+    }
+    val host = gateway
+        ?.trim()
+        ?.trimEnd('/')
+        ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+        ?: return ToiRoutingClient.DEFAULT_BASE_URL
+    return toiGatewayRoutingBaseUrl(host)
+}
+
+/**
+ * Selects the JWT that matches the active demo role. A partial session is
+ * local-only, so it never supplies a Gateway token.
+ */
+internal fun toiActiveRoutingToken(
+    role: ToiRole,
+    session: ToiBackendSession?,
+): String? {
+    if (session == null || !session.isConfigured) return null
+    val token = when (role) {
+        ToiRole.Rider -> session.riderToken
+        ToiRole.Driver -> session.driverToken
+    }
+    return token.trim().takeIf { it.isNotEmpty() }
+}
+
 data class ToiServiceOption(
     val title: String,
     val baseFare: Long,
@@ -199,16 +256,38 @@ fun formatVnd(amount: Long): String {
  * When a [ToiBackendSession] with both tokens is supplied, rider/driver actions
  * call the real Trip/Driver services through the Gateway. Without tokens every
  * action stays on the original synthetic demo path.
+ *
+ * Routing uses the same Gateway (`<gateway>/routing`) with the active role's
+ * JWT; [routingBaseUrl] and [routingMode] override that for physical devices or
+ * an explicit local Valhalla stack. Routing failures keep the bundled polyline.
  */
 @Stable
 class ToiDemoState(
-    private val routingClient: ToiRoutingClient = ToiRoutingClient(),
+    routingClient: ToiRoutingClient? = null,
     backendSession: ToiBackendSession? = null,
     private val scope: CoroutineScope? = null,
+    routingBaseUrl: String? = null,
+    routingMode: ToiRoutingMode = ToiRoutingMode.Gateway,
 ) {
-    private val backend: ToiBackendClient? = backendSession
+    private val routingSession: ToiBackendSession? = backendSession
         ?.takeIf { it.isConfigured }
+
+    private val backend: ToiBackendClient? = routingSession
         ?.let { ToiBackendClient(it) }
+
+    /**
+     * Built once from the launch configuration, never per recomposition. The
+     * bearer token stays per call so switching Rider/Driver does not rebuild
+     * the client; [toiActiveRoutingToken] picks the matching JWT.
+     */
+    private val routingClient: ToiRoutingClient = routingClient ?: ToiRoutingClient(
+        baseUrl = toiRoutingBaseUrl(
+            gateway = routingSession?.gateway,
+            explicitBaseUrl = routingBaseUrl,
+            mode = routingMode,
+        ),
+        mode = routingMode,
+    )
 
     private val fallbackScope: CoroutineScope by lazy {
         CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -398,6 +477,7 @@ class ToiDemoState(
             val result = routingClient.route(
                 pickup = ToiDemoData.pickup,
                 dropoff = ToiDemoData.dropoff,
+                token = toiActiveRoutingToken(role, routingSession),
             )
             val resolution = resolveToiRoute(
                 fallbackRoute = route,
