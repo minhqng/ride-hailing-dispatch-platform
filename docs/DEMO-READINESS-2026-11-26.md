@@ -43,10 +43,10 @@ journey. For tomorrow, demo them as two tracks and say so explicitly.
 
 ### P0 - will change the demo story
 
-1. **UI/backend parity is not implemented.** The v2 demo's "Đặt xe" only
-   mutates `ToiDemoState`; it never calls CreateRide. The production app uses
-   the backend but still has the v1 UI. Do not claim the new UI is
-   backend-backed.
+1. **Core backend mode is implemented; product parity is not.** The v2 demo
+   now calls CreateRide/active/offer/accept/PIN/start/complete when tokens are
+   injected, but the UI has not been exercised on a device. Production app still
+   uses the v1 UI. Do not claim full backend parity.
 2. **Backend product gaps vs the new UI.**
    - `POST /rides` accepts pickup/dropoff only. No vehicle tier (Xe máy/Ô tô/Xe
      lớn), no payment-method selection, no promo.
@@ -58,9 +58,8 @@ journey. For tomorrow, demo them as two tracks and say so explicitly.
    on this host and the integration stack is currently stopped. A real
    rider+driver demo needs two devices/emulators, the integration compose
    profile, and a local `.env`.
-4. **`.env` is absent** from the worktree. `compose.integration.yaml` requires
-   DB passwords plus `INTEGRATION_AUTH_SIGNING_KEY`; without it the stack cannot
-   start with the documented command.
+4. **`.env` is not committed.** The integration profile requires DB passwords
+   plus `INTEGRATION_AUTH_SIGNING_KEY`; provision it locally before the demo.
 5. **No realtime channel.** No WebSocket/SSE. FCM is a separate branch without
    a live Firebase project. Assignment changes rely on polling/recovery, which
    is risky for a live two-phone demo.

@@ -23,3 +23,18 @@ never records unexecuted evidence as PASS.
 
 Supporting: `../README.md` (foundation status), `../CONTRIBUTING.md` (workflow),
 `identity-demo.md` (Development-only local identity/session slice; not production).
+
+## Current delivery state (2026-11-27)
+
+`main` contains the v1.1.0 release baseline **plus** the TỚI v2 debug demo,
+backend demo mode, self-hosted Valhalla and an iOS scaffold. The contracts
+`00`-`05D` still own production semantics; the demo does not rewrite them.
+
+- `DEMO-READINESS-2026-11-26.md` - demo gap matrix and morning checklist.
+- `TOI-BACKEND-MODE.md` - run the v2 UI against real Trip/Driver tokens.
+- `AUDIT-2026-11-27.md` - full documentation audit and stale-doc findings.
+- `BACKLOG.md` - remaining product/backend/release work with acceptance criteria.
+- `UI-OVERHAUL-v1.2.md` - **superseded** navy/teal v1 shell (kept for history).
+- `../infra/routing/valhalla/README.md` - self-hosted route/matrix/map-matching.
+- `../ios/ToiDemo/README.md` - SwiftUI/Live Activity scaffold; not built here.
+

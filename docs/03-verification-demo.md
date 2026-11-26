@@ -1925,6 +1925,12 @@ Record:
 
 # 22. Signature defense runbook
 
+> **Scope note (2026-11-27).** This is the production-v1 two-device runbook.
+> The TỚI v2 debug demo (`ToiDemoActivity`, backend mode, Valhalla, in-app
+> Dynamic Island) is a separate design/demo surface. Use
+> `docs/TOI-BACKEND-MODE.md` and `docs/DEMO-READINESS-2026-11-26.md` for it and
+> do not mix its claims with the matching/rescue/PIN assertions below.
+
 ## 22.1 Philosophy
 
 Do not demo every menu.
