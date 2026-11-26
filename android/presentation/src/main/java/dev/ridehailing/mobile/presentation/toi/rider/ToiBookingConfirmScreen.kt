@@ -61,7 +61,6 @@ import dev.ridehailing.mobile.presentation.designsystem.components.RouteStops
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiDemoCatalog
-import dev.ridehailing.mobile.presentation.toi.ToiDemoData
 import dev.ridehailing.mobile.presentation.toi.ToiDemoScreen
 import dev.ridehailing.mobile.presentation.toi.ToiDemoState
 import dev.ridehailing.mobile.presentation.toi.ToiInfoChip
@@ -89,12 +88,18 @@ fun ToiBookingConfirmScreen(
         "${state.distanceKm} km"
     }
 
-    LaunchedEffect(state.pickupLabel, state.dropoffLabel) {
+    LaunchedEffect(state.pickup, state.dropoff) {
         state.refreshRoute()
     }
 
+    // Reverse-geocode the selected dropoff through the cache. On failure the
+    // existing human label stays; the UI never falls back to lat/lon.
+    LaunchedEffect(state.dropoff) {
+        state.refreshDropoffLabel()
+    }
+
     // Non-blocking advisory quote; a failure simply leaves the local fare.
-    LaunchedEffect(state.pickupLabel, state.dropoffLabel, state.selectedServiceIndex) {
+    LaunchedEffect(state.pickup, state.dropoff, state.selectedServiceIndex) {
         state.refreshQuote()
     }
 
@@ -114,12 +119,12 @@ fun ToiBookingConfirmScreen(
                 .weight(if (compact) 0.30f else 0.38f)
         ) {
             RideMap(
-                pickup = ToiDemoData.pickup,
-                dropoff = ToiDemoData.dropoff,
+                pickup = state.pickup,
+                dropoff = state.dropoff,
                 onMapTap = {},
                 contentDescription = "Bản đồ xác nhận chuyến đi TỚI",
                 route = state.route,
-                initialCenter = dev.ridehailing.mobile.domain.map.GeoPoint(latitude = 21.0300, longitude = 105.8326),
+                initialCenter = state.pickup,
                 initialZoom = 12.2,
                 modifier = Modifier.fillMaxSize()
             )
@@ -208,7 +213,11 @@ fun ToiBookingConfirmScreen(
                                 Spacer(modifier = Modifier.height(6.dp))
                                 ToiInfoChip(
                                     icon = Icons.Rounded.Cloud,
-                                    text = "Backend · điểm đón demo"
+                                    text = if (state.isPickupDemo) {
+                                        "Backend · vị trí demo"
+                                    } else {
+                                        "Backend · GPS hiện tại"
+                                    }
                                 )
                             }
                         }

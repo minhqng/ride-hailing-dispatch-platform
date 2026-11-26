@@ -1,5 +1,8 @@
 package dev.ridehailing.mobile.presentation.toi
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,19 +23,26 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.LocalTaxi
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.map.RideMap
+import dev.ridehailing.mobile.presentation.toi.location.AndroidToiLocationProvider
+import dev.ridehailing.mobile.presentation.toi.location.hasToiLocationPermission
+import kotlinx.coroutines.launch
 
 @Composable
 fun ToiRiderHomeScreen(
@@ -44,10 +54,47 @@ fun ToiRiderHomeScreen(
         Icons.Rounded.LocalTaxi,
         Icons.Rounded.DirectionsCar
     )
+    val context = LocalContext.current
+    val locationProvider = remember(context) { AndroidToiLocationProvider(context) }
+    val coroutineScope = rememberCoroutineScope()
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        if (hasToiLocationPermission(context)) {
+            coroutineScope.launch { state.refreshPickupLocation(locationProvider) }
+        } else {
+            state.onPickupLocationDenied()
+        }
+    }
+    val requestLocation: () -> Unit = {
+        if (hasToiLocationPermission(context)) {
+            coroutineScope.launch { state.refreshPickupLocation(locationProvider) }
+        } else {
+            state.markPickupPermissionRequested()
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+        }
+    }
 
-    // One fetch per home entry; ToiDemoState hides it on auth/503 and never retries.
+    // One nearby fetch per home entry; the pickup card starts with the labelled
+    // demo point and only becomes GPS after a real fix plus reverse geocoding.
     LaunchedEffect(Unit) {
         state.refreshNearbyDrivers()
+        if (hasToiLocationPermission(context)) {
+            state.refreshPickupLocation(locationProvider)
+        } else if (!state.pickupPermissionRequested) {
+            state.markPickupPermissionRequested()
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+        }
     }
 
     Column(
@@ -61,12 +108,12 @@ fun ToiRiderHomeScreen(
                 .weight(1f)
         ) {
             RideMap(
-                pickup = ToiDemoData.currentLocation,
+                pickup = state.pickup,
                 dropoff = null,
                 onMapTap = {},
                 contentDescription = "Bản đồ TỚI, vị trí hiện tại",
                 nearbyDrivers = ToiDemoData.nearbyCars,
-                initialCenter = dev.ridehailing.mobile.domain.map.GeoPoint(latitude = 21.0318, longitude = 105.8524),
+                initialCenter = state.pickup,
                 initialZoom = 14.2,
                 modifier = Modifier.fillMaxSize()
             )
@@ -94,9 +141,8 @@ fun ToiRiderHomeScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 ToiTopBar(
-                    onLocationClick = {
-                        state.showNotice("Vị trí hiện tại: Hà Nội")
-                    },
+                    location = if (state.isPickupDemo) "Vị trí demo" else "GPS hiện tại",
+                    onLocationClick = requestLocation,
                     onAvatarClick = {
                         state.navigate(ToiDemoScreen.Account)
                     }
@@ -105,6 +151,15 @@ fun ToiRiderHomeScreen(
                 ToiSearchBar(
                     onClick = {
                         state.navigate(ToiDemoScreen.DestinationSearch)
+                    }
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                ToiInfoChip(
+                    icon = Icons.Rounded.Place,
+                    text = when {
+                        state.pickupLocating -> "Đang lấy GPS…"
+                        state.isPickupDemo -> "Vị trí demo"
+                        else -> "GPS hiện tại"
                     }
                 )
             }
@@ -124,7 +179,8 @@ fun ToiRiderHomeScreen(
                     .align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = 16.dp),
                 onRecenter = {
-                    state.showNotice("Đã về vị trí hiện tại")
+                    requestLocation()
+                    state.showNotice("Đang cập nhật vị trí hiện tại…")
                 }
             )
         }

@@ -6,10 +6,41 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
 object ToiDemoData {
     // East bank of Hoàn Kiếm Lake, on Đinh Tiên Hoàng: a roadside pickup
     // point, not the lake center.
-    val currentLocation = GeoPoint(latitude = 21.0285, longitude = 105.8538)
-    val pickup = currentLocation
-    val dropoff = GeoPoint(latitude = 21.0313, longitude = 105.8128)
+    private val demoSamplePickup = GeoPoint(latitude = 21.0285, longitude = 105.8538)
+    private val demoSampleDropoff = GeoPoint(latitude = 21.0313, longitude = 105.8128)
+
+    @Volatile
+    private var selectedPickup = demoSamplePickup
+
+    @Volatile
+    private var selectedDropoff = demoSampleDropoff
+
+    /**
+     * Last selected points, shared with the demo screens that still read
+     * [ToiDemoData] directly. They default to the labelled Hà Nội fallback and
+     * only change after a real GPS fix or an explicit destination selection.
+     */
+    val currentLocation: GeoPoint
+        get() = selectedPickup
+    val pickup: GeoPoint
+        get() = selectedPickup
+    val dropoff: GeoPoint
+        get() = selectedDropoff
     val driver = GeoPoint(latitude = 21.0245, longitude = 105.8490)
+
+    fun updateSelectedPickup(point: GeoPoint) {
+        selectedPickup = point
+    }
+
+    fun updateSelectedDropoff(point: GeoPoint) {
+        selectedDropoff = point
+    }
+
+    fun resetSelectedLocations() {
+        selectedPickup = demoSamplePickup
+        selectedDropoff = demoSampleDropoff
+    }
+
     val nearbyCars = listOf(
         GeoPoint(latitude = 21.0315, longitude = 105.8560),
         GeoPoint(latitude = 21.0250, longitude = 105.8470),

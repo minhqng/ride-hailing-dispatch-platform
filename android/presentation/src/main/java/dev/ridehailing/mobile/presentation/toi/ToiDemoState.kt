@@ -25,6 +25,15 @@ import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendSession
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendTrip
 import dev.ridehailing.mobile.presentation.toi.backend.isValidToiPickupPin
 import dev.ridehailing.mobile.presentation.toi.backend.toiOfferSecondsRemaining
+import dev.ridehailing.mobile.presentation.toi.geocode.CachingToiGeocoder
+import dev.ridehailing.mobile.presentation.toi.geocode.NominatimToiGeocoder
+import dev.ridehailing.mobile.presentation.toi.geocode.ToiGeocodePlace
+import dev.ridehailing.mobile.presentation.toi.geocode.ToiGeocoder
+import dev.ridehailing.mobile.presentation.toi.geocode.toiCompactPlaceLabel
+import dev.ridehailing.mobile.presentation.toi.geocode.toiDistanceKm
+import dev.ridehailing.mobile.presentation.toi.location.ToiDriverLocationReporter
+import dev.ridehailing.mobile.presentation.toi.location.ToiLocationProvider
+import dev.ridehailing.mobile.presentation.toi.location.toiDriverLocationReporterFor
 import dev.ridehailing.mobile.presentation.toi.routing.ToiRoute
 import dev.ridehailing.mobile.presentation.toi.routing.ToiRoutingClient
 import dev.ridehailing.mobile.presentation.toi.routing.ToiRoutingMode
@@ -67,6 +76,12 @@ enum class ToiTripStage { Idle, Searching, DriverAssigned, ArrivedPickup, InTrip
 
 /** Routing lifecycle for the demo map polyline. */
 enum class ToiRouteState { Idle, Loading, Ready, Fallback }
+
+/** Where the current pickup point came from. */
+enum class ToiPickupSource { Demo, Gps }
+
+/** Nominatim search lifecycle on the rider destination screen. */
+enum class ToiDestinationSearchState { Idle, Loading, Results, Empty, Error }
 
 /**
  * Pure TripState -> demo stage mapping. MATCHING and DRIVER_RESERVED are still
@@ -268,6 +283,8 @@ data class ToiPlace(
     val title: String,
     val subtitle: String,
     val distanceKm: Double,
+    /** Real WGS84 point used by CreateRide; null only for unsupported legacy rows. */
+    val point: GeoPoint? = null,
 )
 
 data class ToiTripRecord(
@@ -377,25 +394,90 @@ object ToiDemoCatalog {
     )
 
     val savedPlaces = listOf(
-        ToiPlace("Văn phòng", "123 Phố Huế, Quận Hai Bà Trưng", 3.2),
-        ToiPlace("Nhà", "Tây Hồ, Quận Tây Hồ", 6.8),
+        ToiPlace(
+            "Văn phòng",
+            "123 Phố Huế, Quận Hai Bà Trưng",
+            3.2,
+            GeoPoint(latitude = 21.0167, longitude = 105.8528),
+        ),
+        ToiPlace(
+            "Nhà",
+            "Tây Hồ, Quận Tây Hồ",
+            6.8,
+            GeoPoint(latitude = 21.0684, longitude = 105.8236),
+        ),
     )
 
     val recentPlaces = listOf(
-        ToiPlace("Lotte Center Hà Nội", "Ba Đình", 4.3),
-        ToiPlace("Hồ Hoàn Kiếm", "Hoàn Kiếm", 0.9),
-        ToiPlace("Sân bay Nội Bài", "Sóc Sơn", 24.5),
-        ToiPlace("Nhà hát Lớn Hà Nội", "Hoàn Kiếm", 1.6),
-        ToiPlace("Phố cổ Hà Nội", "Hoàn Kiếm", 0.8),
-        ToiPlace("Hồ Tây", "Tây Hồ", 6.8),
+        ToiPlace(
+            "Lotte Center Hà Nội",
+            "Ba Đình",
+            4.3,
+            GeoPoint(latitude = 21.0313, longitude = 105.8128),
+        ),
+        ToiPlace(
+            "Hồ Hoàn Kiếm",
+            "Hoàn Kiếm",
+            0.9,
+            GeoPoint(latitude = 21.0285, longitude = 105.8538),
+        ),
+        ToiPlace(
+            "Sân bay Nội Bài",
+            "Sóc Sơn",
+            24.5,
+            GeoPoint(latitude = 21.2187, longitude = 105.8042),
+        ),
+        ToiPlace(
+            "Nhà hát Lớn Hà Nội",
+            "Hoàn Kiếm",
+            1.6,
+            GeoPoint(latitude = 21.0245, longitude = 105.8573),
+        ),
+        ToiPlace(
+            "Phố cổ Hà Nội",
+            "Hoàn Kiếm",
+            0.8,
+            GeoPoint(latitude = 21.0340, longitude = 105.8500),
+        ),
+        ToiPlace(
+            "Hồ Tây",
+            "Tây Hồ",
+            6.8,
+            GeoPoint(latitude = 21.0550, longitude = 105.8230),
+        ),
     )
 
     val nearbySuggestions = listOf(
-        ToiPlace("Lotte Center Hà Nội", "Ba Đình · 4,3 km", 4.3),
-        ToiPlace("Hồ Hoàn Kiếm", "Hoàn Kiếm · 0,9 km", 0.9),
-        ToiPlace("Sân bay Nội Bài", "Sóc Sơn · 24,5 km", 24.5),
-        ToiPlace("Nhà hát Lớn Hà Nội", "Hoàn Kiếm · 1,6 km", 1.6),
-        ToiPlace("Phố cổ Hà Nội", "Hoàn Kiếm · 0,8 km", 0.8),
+        ToiPlace(
+            "Lotte Center Hà Nội",
+            "Ba Đình · 4,3 km",
+            4.3,
+            GeoPoint(latitude = 21.0313, longitude = 105.8128),
+        ),
+        ToiPlace(
+            "Hồ Hoàn Kiếm",
+            "Hoàn Kiếm · 0,9 km",
+            0.9,
+            GeoPoint(latitude = 21.0285, longitude = 105.8538),
+        ),
+        ToiPlace(
+            "Sân bay Nội Bài",
+            "Sóc Sơn · 24,5 km",
+            24.5,
+            GeoPoint(latitude = 21.2187, longitude = 105.8042),
+        ),
+        ToiPlace(
+            "Nhà hát Lớn Hà Nội",
+            "Hoàn Kiếm · 1,6 km",
+            1.6,
+            GeoPoint(latitude = 21.0245, longitude = 105.8573),
+        ),
+        ToiPlace(
+            "Phố cổ Hà Nội",
+            "Hoàn Kiếm · 0,8 km",
+            0.8,
+            GeoPoint(latitude = 21.0340, longitude = 105.8500),
+        ),
     )
 
     val paymentMethods = listOf("Tiền mặt", "Thẻ ngân hàng", "Ví TỚI")
@@ -426,7 +508,11 @@ class ToiDemoState(
     routingBaseUrl: String? = null,
     routingMode: ToiRoutingMode = ToiRoutingMode.Gateway,
     backendClient: ToiBackendClient? = null,
+    geocoder: ToiGeocoder = CachingToiGeocoder(NominatimToiGeocoder()),
+    locationReporter: ToiDriverLocationReporter? = null,
 ) {
+    private val geocoding: ToiGeocoder = geocoder
+
     private val routingSession: ToiBackendSession? = backendSession
         ?.takeIf { it.isConfigured }
 
@@ -435,6 +521,11 @@ class ToiDemoState(
         backendClient != null -> backendClient
         else -> ToiBackendClient(routingSession)
     }
+
+    private val driverLocationReporter: ToiDriverLocationReporter? =
+        locationReporter ?: toiDriverLocationReporterFor(routingSession) {
+            backend?.nextTelemetrySequence() ?: 0L
+        }
 
     /**
      * Built once from the launch configuration, never per recomposition. The
@@ -471,6 +562,41 @@ class ToiDemoState(
         private set
     var promoApplied by mutableStateOf(false)
         private set
+
+    /** Selected real pickup point; defaults to the labelled demo fallback. */
+    var pickup by mutableStateOf(ToiDemoData.pickup)
+        private set
+    /** Selected real dropoff point; defaults to the labelled demo fallback. */
+    var dropoff by mutableStateOf(ToiDemoData.dropoff)
+        private set
+    var pickupSource by mutableStateOf(ToiPickupSource.Demo)
+        private set
+    var pickupLocating by mutableStateOf(false)
+        private set
+    /** Runtime permission is asked once per demo session, not on every entry. */
+    var pickupPermissionRequested by mutableStateOf(false)
+        private set
+
+    /** True whenever the visible pickup is still the demo fallback. */
+    val isPickupDemo: Boolean
+        get() = pickupSource == ToiPickupSource.Demo
+
+    /** Nominatim destination search state; saved places remain the fallback. */
+    var destinationSearchState by mutableStateOf(ToiDestinationSearchState.Idle)
+        private set
+    var destinationSearchResults by mutableStateOf<List<ToiGeocodePlace>>(emptyList())
+        private set
+    private var destinationSearchGeneration = 0
+
+    /** Driver telemetry is demo/bootstrap until a real fix is uploaded. */
+    var driverLocationIsDemo by mutableStateOf(true)
+        private set
+    var driverLocationPermissionRequested by mutableStateOf(false)
+        private set
+    /** Last uploaded real driver fix; null keeps the bootstrap demo point. */
+    var driverMapPoint by mutableStateOf<GeoPoint?>(null)
+        private set
+    private var driverLocationJob: Job? = null
 
     var pickupLabel by mutableStateOf(ToiDemoData.PICKUP_LABEL)
         private set
@@ -753,14 +879,26 @@ class ToiDemoState(
         routeRequestInFlight = true
         routeState = ToiRouteState.Loading
         try {
+            val routePickup = backendTrip?.pickup?.toGeoPoint() ?: pickup
+            val routeDropoff = backendTrip?.dropoff?.toGeoPoint() ?: dropoff
+            val routeMatchesPoints = route.firstOrNull() == routePickup &&
+                route.lastOrNull() == routeDropoff
             val result = routingClient.route(
-                pickup = ToiDemoData.pickup,
-                dropoff = ToiDemoData.dropoff,
+                pickup = routePickup,
+                dropoff = routeDropoff,
                 token = toiActiveRoutingToken(role, routingSession),
             )
             val resolution = resolveToiRoute(
-                fallbackRoute = route,
-                fallbackDistanceKm = routeDistanceKm,
+                fallbackRoute = if (routeMatchesPoints) {
+                    route
+                } else {
+                    listOf(routePickup, routeDropoff)
+                },
+                fallbackDistanceKm = if (routeMatchesPoints) {
+                    routeDistanceKm
+                } else {
+                    toiDistanceKm(routePickup, routeDropoff)
+                },
                 fallbackDurationSeconds = routeDurationSeconds,
                 result = result,
             )
@@ -796,8 +934,8 @@ class ToiDemoState(
         quotePreview = null
         try {
             val result = client.getQuote(
-                pickup = ToiDemoData.pickup,
-                dropoff = ToiDemoData.dropoff,
+                pickup = pickup,
+                dropoff = dropoff,
                 serviceTier = toiQuoteServiceTier(serviceIndex),
                 paymentMethod = toiQuotePaymentMethod(paymentMethod),
             )
@@ -822,11 +960,11 @@ class ToiDemoState(
         if (!isBackend || nearbySuppressed) return
         val client = backend ?: return
         if (nearbyRequestInFlight) return
-        val key = "${ToiDemoData.pickup.latitude},${ToiDemoData.pickup.longitude}"
+        val key = "${pickup.latitude},${pickup.longitude}"
         if (nearbyLastKey == key) return
         nearbyRequestInFlight = true
         try {
-            val result = client.getNearbyDrivers(ToiDemoData.pickup)
+            val result = client.getNearbyDrivers(pickup)
             val error = result.exceptionOrNull()
             if (error is ToiBackendException && error.statusCode in NEARBY_HIDDEN_STATUSES) {
                 nearbySuppressed = true
@@ -1016,14 +1154,192 @@ class ToiDemoState(
         paymentMethod = method
     }
 
+    /**
+     * Requests one device fix with an ~8 s bound, updates the pickup point and
+     * reverse-geocodes a human label. Any failure keeps the current demo point
+     * (never silently relabels it as GPS) and leaves the "Vị trí demo" badge.
+     */
+    suspend fun refreshPickupLocation(provider: ToiLocationProvider) {
+        if (pickupLocating) return
+        pickupLocating = true
+        try {
+            val fix = provider.currentLocation(ToiLocationProvider.DEFAULT_TIMEOUT_MILLIS)
+                .getOrNull()
+                ?.takeIf { it.isValid }
+            if (fix == null) {
+                if (pickupSource != ToiPickupSource.Gps) {
+                    pickupSource = ToiPickupSource.Demo
+                    showNotice("Không lấy được GPS — vẫn dùng vị trí demo.")
+                } else {
+                    showNotice("Không cập nhật được GPS — vẫn dùng vị trí gần nhất.")
+                }
+                return
+            }
+            pickup = GeoPoint(latitude = fix.latitude, longitude = fix.longitude)
+            ToiDemoData.updateSelectedPickup(pickup)
+            pickupSource = ToiPickupSource.Gps
+            // A human label is always present, even if reverse geocoding fails.
+            pickupLabel = ToiPlaceLabels.UNKNOWN_PICKUP
+            refreshLocalRoute()
+            val reverse = geocoding.reverse(fix.latitude, fix.longitude).getOrNull()
+            if (reverse != null) {
+                pickupLabel = toiCompactPlaceLabel(reverse)
+                    .takeIf { it.isNotBlank() }
+                    ?: ToiPlaceLabels.UNKNOWN_PICKUP
+            }
+        } finally {
+            pickupLocating = false
+        }
+    }
+
+    /** Visible fallback when the runtime location permission is denied. */
+    fun onPickupLocationDenied() {
+        if (pickupSource != ToiPickupSource.Gps) {
+            pickupSource = ToiPickupSource.Demo
+        }
+        showNotice("Chưa cấp quyền vị trí — đang dùng vị trí demo.")
+    }
+
+    fun markPickupPermissionRequested() {
+        pickupPermissionRequested = true
+    }
+
+    /**
+     * Nominatim search with the rider's query. Empty results and errors are
+     * distinct states so the screen can keep saved places as "Địa điểm gợi ý".
+     */
+    suspend fun searchDestinations(query: String) {
+        val text = query.trim()
+        val generation = ++destinationSearchGeneration
+        if (text.isEmpty()) {
+            destinationSearchResults = emptyList()
+            destinationSearchState = ToiDestinationSearchState.Idle
+            return
+        }
+        destinationSearchResults = emptyList()
+        destinationSearchState = ToiDestinationSearchState.Loading
+        val result = geocoding.search(text)
+        if (generation != destinationSearchGeneration) return
+        val places = result.getOrNull().orEmpty()
+        destinationSearchResults = places
+        destinationSearchState = when {
+            result.isFailure -> ToiDestinationSearchState.Error
+            places.isEmpty() -> ToiDestinationSearchState.Empty
+            else -> ToiDestinationSearchState.Results
+        }
+    }
+
+    /** Applies a Nominatim hit and proceeds to booking. */
+    fun chooseSearchDestination(place: ToiGeocodePlace) {
+        if (!place.latitude.isFinite() || !place.longitude.isFinite()) return
+        applyDropoff(
+            point = GeoPoint(latitude = place.latitude, longitude = place.longitude),
+            label = place.label.takeIf { it.isNotBlank() } ?: ToiPlaceLabels.UNKNOWN_DROPOFF,
+        )
+        destinationSearchState = ToiDestinationSearchState.Idle
+        screen = ToiDemoScreen.BookingConfirm
+    }
+
+    /**
+     * Refreshes the dropoff label through cached `/reverse`. A failure keeps
+     * the existing human label; raw coordinates are never rendered as a label.
+     */
+    suspend fun refreshDropoffLabel() {
+        val label = geocoding.reverse(dropoff.latitude, dropoff.longitude)
+            .getOrNull()
+            ?.let(::toiCompactPlaceLabel)
+            ?.takeIf { it.isNotBlank() }
+            ?: return
+        dropoffLabel = label
+    }
+
     fun chooseDestination(place: ToiPlace) {
-        dropoffLabel = if (place.subtitle.isBlank()) {
+        val label = if (place.subtitle.isBlank()) {
             place.title
         } else {
             "${place.title}, ${place.subtitle}"
         }
-        distanceKm = place.distanceKm
+        val point = place.point
+        if (point != null) {
+            applyDropoff(point = point, label = label)
+        } else {
+            dropoffLabel = label
+            distanceKm = place.distanceKm
+        }
         screen = ToiDemoScreen.BookingConfirm
+    }
+
+    private fun applyDropoff(point: GeoPoint, label: String) {
+        dropoff = point
+        ToiDemoData.updateSelectedDropoff(point)
+        dropoffLabel = label
+        refreshLocalRoute()
+    }
+
+    /**
+     * Local two-point geometry until Valhalla answers; every map reads the
+     * same [pickup]/[dropoff] pair and route requests use the same points.
+     */
+    private fun refreshLocalRoute() {
+        val distance = toiDistanceKm(pickup, dropoff)
+        route = listOf(pickup, dropoff)
+        distanceKm = distance
+        routeDistanceKm = distance
+        routeDurationSeconds = 0.0
+        routeState = ToiRouteState.Idle
+        routeSource = "local"
+    }
+
+    // ---------------------------------------------------------------------
+    // Driver location telemetry (debug session only)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Uploads one real GPS fix roughly every 10 s while the driver is online
+     * and a Driver session exists. Stops on offline/terminal. A denied
+     * permission or failed fix keeps the bootstrap go-online location and
+     * leaves [driverLocationIsDemo] true for the visible note.
+     */
+    fun startDriverLocationReporting(provider: ToiLocationProvider) {
+        if (!isBackend || !driverOnline) return
+        val reporter = driverLocationReporter ?: return
+        if (driverLocationJob?.isActive == true) return
+        driverLocationJob = workScope().launch {
+            while (isActive && driverOnline) {
+                if (tripStage == ToiTripStage.Completed) break
+                val fix = provider.currentLocation(ToiLocationProvider.DEFAULT_TIMEOUT_MILLIS)
+                    .getOrNull()
+                    ?.takeIf { it.isValid }
+                if (fix == null) {
+                    driverLocationIsDemo = true
+                } else {
+                    val uploaded = reporter.report(fix)
+                    driverLocationIsDemo = uploaded.isFailure
+                    if (uploaded.isSuccess) {
+                        driverMapPoint = GeoPoint(
+                            latitude = fix.latitude,
+                            longitude = fix.longitude,
+                        )
+                    }
+                }
+                if (!driverOnline) break
+                delay(ToiDriverLocationReporter.PING_INTERVAL_MILLIS)
+            }
+        }
+    }
+
+    fun stopDriverLocationReporting() {
+        driverLocationJob?.cancel()
+        driverLocationJob = null
+    }
+
+    fun onDriverLocationDenied() {
+        driverLocationIsDemo = true
+        showNotice("Chưa cấp quyền vị trí — vị trí tài xế đang là demo.")
+    }
+
+    fun markDriverLocationPermissionRequested() {
+        driverLocationPermissionRequested = true
     }
 
     fun confirmBooking() {
@@ -1072,6 +1388,7 @@ class ToiDemoState(
                 addHistory(completed = false)
             }
             tripStage = ToiTripStage.Idle
+            stopDriverLocationReporting()
             screen = ToiDemoScreen.RiderHome
             role = ToiRole.Rider
             showNotice("Đã huỷ chuyến.")
@@ -1395,6 +1712,7 @@ class ToiDemoState(
         if (!isBackend) {
             if (tripStage != ToiTripStage.InTrip) return
             tripStage = ToiTripStage.Completed
+            stopDriverLocationReporting()
             lastPaymentMethod = paymentMethod
             addHistory(tip = lastTip, rating = lastRating)
             driverIncomeToday += fareAmount + lastTip
@@ -1480,6 +1798,10 @@ class ToiDemoState(
     fun toggleDriverOnline() {
         if (!isBackend) {
             driverOnline = !driverOnline
+            if (!driverOnline) {
+                stopDriverLocationReporting()
+                driverLocationIsDemo = true
+            }
             showNotice(if (driverOnline) "Bạn đang trực tuyến." else "Bạn đã chuyển sang ngoại tuyến.")
             return
         }
@@ -1504,6 +1826,9 @@ class ToiDemoState(
                         state.status == "ON_TRIP"
                     backendStatus = if (driverOnline) "Bạn đang trực tuyến" else "Bạn đã ngoại tuyến"
                     if (goingOnline) ensureBackendPolling()
+                    if (!driverOnline) {
+                        stopDriverLocationReporting()
+                    }
                     showNotice(if (driverOnline) "Bạn đang trực tuyến." else "Bạn đã chuyển sang ngoại tuyến.")
                 }
             } finally {
@@ -1528,6 +1853,19 @@ class ToiDemoState(
         selectedServiceIndex = 1
         paymentMethod = ToiDemoCatalog.paymentMethods.first()
         promoApplied = false
+        ToiDemoData.resetSelectedLocations()
+        pickup = ToiDemoData.pickup
+        dropoff = ToiDemoData.dropoff
+        pickupSource = ToiPickupSource.Demo
+        pickupLocating = false
+        pickupPermissionRequested = false
+        destinationSearchGeneration += 1
+        destinationSearchState = ToiDestinationSearchState.Idle
+        destinationSearchResults = emptyList()
+        stopDriverLocationReporting()
+        driverLocationIsDemo = true
+        driverLocationPermissionRequested = false
+        driverMapPoint = null
         pickupLabel = ToiDemoData.PICKUP_LABEL
         dropoffLabel = ToiDemoData.DROPOFF_LABEL
         distanceKm = 4.3
@@ -1815,8 +2153,8 @@ class ToiDemoState(
         val selectedPaymentMethod = toiQuotePaymentMethod(paymentMethod)
         workScope().launch {
             val result = client.createRide(
-                pickup = ToiDemoData.pickup,
-                dropoff = ToiDemoData.dropoff,
+                pickup = pickup,
+                dropoff = dropoff,
                 idempotencyKey = key,
                 serviceTier = serviceTier,
                 paymentMethod = selectedPaymentMethod,
@@ -2135,6 +2473,7 @@ class ToiDemoState(
         when (snapshot.state) {
             "COMPLETED" -> {
                 stopBackendPolling()
+                stopDriverLocationReporting()
                 recordBackendCompletion(snapshot)
                 pickupPin = null
                 pinExpiresAt = null
@@ -2148,6 +2487,7 @@ class ToiDemoState(
             }
             "CANCELLED", "MATCH_FAILED" -> {
                 stopBackendPolling()
+                stopDriverLocationReporting()
                 pickupPin = null
                 pinExpiresAt = null
                 pinVerified = false

@@ -1,5 +1,8 @@
 package dev.ridehailing.mobile.presentation.toi
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.LocalTaxi
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
@@ -33,15 +37,19 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.map.RideMap
+import dev.ridehailing.mobile.presentation.toi.location.AndroidToiLocationProvider
+import dev.ridehailing.mobile.presentation.toi.location.hasToiLocationPermission
 
 @Composable
 fun ToiDriverHomeScreen(
@@ -56,6 +64,17 @@ fun ToiDriverHomeScreen(
     } else {
         Modifier
     }
+    val context = LocalContext.current
+    val locationProvider = remember(context) { AndroidToiLocationProvider(context) }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        if (hasToiLocationPermission(context)) {
+            state.startDriverLocationReporting(locationProvider)
+        } else {
+            state.onDriverLocationDenied()
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (state.isBackend) {
@@ -63,6 +82,25 @@ fun ToiDriverHomeScreen(
             state.refreshDriverRatingSummary()
             state.refreshDriverEarnings(1)
             state.ensureBackendPolling()
+        }
+        if (hasToiLocationPermission(context)) {
+            state.startDriverLocationReporting(locationProvider)
+        } else if (!state.driverLocationPermissionRequested && !state.pickupPermissionRequested) {
+            state.markDriverLocationPermissionRequested()
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+        }
+    }
+
+    LaunchedEffect(state.driverOnline) {
+        if (!state.driverOnline) {
+            state.stopDriverLocationReporting()
+        } else if (hasToiLocationPermission(context)) {
+            state.startDriverLocationReporting(locationProvider)
         }
     }
 
@@ -76,13 +114,14 @@ fun ToiDriverHomeScreen(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
+            val driverPoint = state.driverMapPoint ?: ToiDemoData.driver
             RideMap(
-                pickup = ToiDemoData.currentLocation,
+                pickup = driverPoint,
                 dropoff = null,
                 onMapTap = {},
                 contentDescription = "Bản đồ TỚI dành cho tài xế",
                 nearbyDrivers = ToiDemoData.nearbyCars,
-                initialCenter = dev.ridehailing.mobile.domain.map.GeoPoint(latitude = 21.0318, longitude = 105.8524),
+                initialCenter = driverPoint,
                 initialZoom = 14.2,
                 modifier = Modifier.fillMaxSize()
             )
@@ -165,6 +204,13 @@ fun ToiDriverHomeScreen(
                             )
                         )
                     }
+                }
+                if (state.driverLocationIsDemo) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    ToiInfoChip(
+                        icon = Icons.Rounded.Place,
+                        text = "Vị trí tài xế: demo"
+                    )
                 }
             }
 

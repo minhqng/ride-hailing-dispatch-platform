@@ -830,6 +830,13 @@ class ToiBackendClient(
 
     private fun nextSequence(): Long = sequenceNo.getAndIncrement()
 
+    /**
+     * Demo-only telemetry helper: driver location pings share the same monotonic
+     * sequence as go-online/go-offline, so neither stream rejects the other as
+     * stale. Never used by production code.
+     */
+    internal fun nextTelemetrySequence(): Long = nextSequence()
+
     private suspend fun <T> execute(block: suspend () -> T): Result<T> = try {
         Result.success(withContext(Dispatchers.IO) { block() })
     } catch (cancelled: CancellationException) {
