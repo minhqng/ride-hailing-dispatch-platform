@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.designsystem.components.RouteStops
@@ -92,6 +93,10 @@ fun ToiBookingConfirmScreen(
         state.refreshRoute()
     }
 
+    // Give the sheet more room on short screens so the fixed CTA and the
+    // payment row stay reachable while the content above remains scrollable.
+    val compact = LocalConfiguration.current.screenHeightDp < 640
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -101,7 +106,7 @@ fun ToiBookingConfirmScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.38f)
+                .weight(if (compact) 0.30f else 0.38f)
         ) {
             RideMap(
                 pickup = ToiDemoData.pickup,
@@ -173,7 +178,7 @@ fun ToiBookingConfirmScreen(
             }
         }
 
-        ToiSheet(modifier = Modifier.weight(0.62f)) {
+        ToiSheet(modifier = Modifier.weight(if (compact) 0.70f else 0.62f)) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier
@@ -280,38 +285,33 @@ fun ToiBookingConfirmScreen(
                         discount = state.selectedService.baseFare - state.fareAmount
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                Column(
+                HorizontalDivider(
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    color = ToiBrand.Line
+                )
+
+                Button(
+                    onClick = { state.confirmBooking() },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 8.dp)
+                        .height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ToiBrand.Teal,
+                        contentColor = Color.White
+                    )
                 ) {
-                    Button(
-                        onClick = { state.confirmBooking() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ToiBrand.Teal,
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Text(
-                            text = "Đặt xe · ${state.fareLabel}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                     Text(
-                        text = "",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ToiBrand.Muted,
-                        modifier = Modifier.padding(top = 8.dp)
+                        text = "Đặt xe · ${state.fareLabel}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
                     )
                 }
+
+                Spacer(modifier = Modifier.height(4.dp))
             }
         }
     }

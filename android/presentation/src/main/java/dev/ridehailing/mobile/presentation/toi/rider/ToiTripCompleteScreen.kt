@@ -74,7 +74,6 @@ fun ToiTripCompleteScreen(
         modifier = modifier
             .fillMaxSize()
             .background(ToiBrand.Sand)
-            .navigationBarsPadding()
     ) {
         Row(
             modifier = Modifier
@@ -364,56 +363,60 @@ fun ToiTripCompleteScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
-            Button(
-                onClick = {
-                    state.submitTripFeedback(rating = rating, tip = selectedTip)
-                    state.switchToRider()
-                },
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            shadowElevation = 12.dp
+        ) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = ToiBrand.Teal,
-                    contentColor = Color.White
-                )
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
             ) {
-                Text(
-                    text = "Hoàn tất",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
+                Button(
+                    onClick = {
+                        state.submitTripFeedback(rating = rating, tip = selectedTip)
+                        state.switchToRider()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ToiBrand.Teal,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(
+                        text = "Hoàn tất",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedButton(
+                    onClick = { state.navigate(ToiDemoScreen.TripHistory) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, ToiBrand.Teal),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = ToiBrand.Teal
+                    )
+                ) {
+                    Text(
+                        text = "Xem lại chuyến",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedButton(
-                onClick = { state.navigate(ToiDemoScreen.TripHistory) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, ToiBrand.Teal),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = ToiBrand.Teal
-                )
-            ) {
-                Text(
-                    text = "Xem lại chuyến",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Text(
-                text = "",
-                style = MaterialTheme.typography.labelSmall,
-                color = ToiBrand.Muted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 10.dp, bottom = 20.dp)
-            )
         }
     }
 }
