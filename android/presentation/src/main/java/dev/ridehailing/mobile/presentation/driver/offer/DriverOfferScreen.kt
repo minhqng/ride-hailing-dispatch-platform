@@ -12,6 +12,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,16 +22,22 @@ import dev.ridehailing.mobile.presentation.designsystem.components.EmptyState
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
+import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.delay
 
 /**
- * Production Driver Offer screen (D-W06-03 query slice).
+ * Production Driver Offer screen (D-W06-03 query slice; explicit W07 actions).
  *
  * Rules:
- * - Collects [DriverOfferUiState] lifecycle-aware via [collectAsStateWithLifecycle].
- * - Query-only: shows current offer reference, empty, or honest error/refresh states.
- * - NEVER fabricates an offer; backend unmapped wire surfaces as Error with Retry.
- * - Zero Accept/Reject/lease authority (W07+ owns lifecycle actions).
+ * - Collects [DriverOfferUiState], [DriverAcceptUiState], and
+ *   [DriverOfferActionUiState] lifecycle-aware.
+ * - NEVER fabricates an offer or an action outcome; failures surface honestly.
+ * - Reject/Expire call the server through the ViewModel. The countdown only
+ *   requests Expire after the displayed server deadline; it never expires an
+ *   offer locally, and [DriverOfferActionUiState.NotExpired] remains possible.
  */
 @Composable
 fun DriverOfferScreen(
@@ -39,9 +46,21 @@ fun DriverOfferScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val acceptState by viewModel.acceptState.collectAsStateWithLifecycle()
+    val actionState by viewModel.actionState.collectAsStateWithLifecycle()
 
     DriverOfferScreenContent(uiState, viewModel::refresh, viewModel::retry, modifier,
-        acceptState, viewModel::accept, viewModel::reconcileAccept, viewModel::retryPendingAccept)
+        acceptState, viewModel::accept, viewModel::reconcileAccept, viewModel::retryPendingAccept,
+        actionState, viewModel::reject, viewModel::expire)
+
+    // The displayed deadline is server metadata. Passing it only *requests*
+    // expiry; the authority decides whether the offer actually expires.
+    val deadline = (actionState as? DriverOfferActionUiState.Available)?.offer?.expiresAt
+    LaunchedEffect(deadline) {
+        if (deadline == null) return@LaunchedEffect
+        val remaining = Duration.between(Instant.now(), deadline).toMillis()
+        if (remaining > 0) delay(remaining)
+        viewModel.expire()
+    }
 }
 
 @Composable
@@ -54,6 +73,9 @@ internal fun DriverOfferScreenContent(
     onAccept: () -> Unit = {},
     onReconcile: () -> Unit = {},
     onRetryPending: () -> Unit = {},
+    actionState: DriverOfferActionUiState = DriverOfferActionUiState.Unavailable,
+    onReject: () -> Unit = {},
+    onExpire: () -> Unit = {},
 ) {
     AppScaffold(modifier = modifier) { contentPadding ->
         when (val state = uiState) {
@@ -87,6 +109,7 @@ internal fun DriverOfferScreenContent(
                         }
                     }
                     DriverAcceptStatus(acceptState, onAccept, onReconcile, onRetryPending)
+                    DriverOfferActionStatus(actionState, onReject, onExpire)
                     PrimaryButton(
                         text = "Refresh",
                         onClick = onRefresh,
@@ -154,4 +177,50 @@ private fun DriverAcceptStatus(state: DriverAcceptUiState, onAccept: () -> Unit,
             }
         }
     }
+}
+
+/**
+ * Explicit server-owned Reject/Expire controls. Buttons stay disabled unless
+ * the authority confirmed a current offer; every message is an explicit
+ * server reply, never a locally inferred expiry.
+ */
+@Composable
+private fun DriverOfferActionStatus(
+    state: DriverOfferActionUiState,
+    onReject: () -> Unit,
+    onExpire: () -> Unit
+) {
+    val enabled = state is DriverOfferActionUiState.Available
+    Text(
+        text = when (state) {
+            is DriverOfferActionUiState.Available ->
+                "Offer expires at ${state.offer.expiresAt} (server time)."
+            DriverOfferActionUiState.Unavailable ->
+                "Reject and expiry are unavailable until the server confirms the current offer."
+            DriverOfferActionUiState.Rejecting -> "Sending reject…"
+            DriverOfferActionUiState.Expiring -> "Requesting expiry…"
+            DriverOfferActionUiState.Rejected -> "Offer rejected. Refresh to confirm no current offer."
+            DriverOfferActionUiState.Expired -> "The server expired this offer."
+            DriverOfferActionUiState.AlreadyResolved -> "This offer was already resolved."
+            DriverOfferActionUiState.Stale -> "The offer is stale or no longer current. Refresh to check."
+            DriverOfferActionUiState.NotExpired -> "The server still holds this offer before its deadline."
+            DriverOfferActionUiState.SessionChanged -> "Session changed. Sign in again and refresh."
+            DriverOfferActionUiState.ServerUnavailable ->
+                "The server could not confirm Reject or expiry. Refresh and retry."
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(top = Spacing.large)
+    )
+    SecondaryButton(
+        text = "Reject offer",
+        onClick = onReject,
+        enabled = enabled,
+        modifier = Modifier.padding(top = Spacing.small)
+    )
+    SecondaryButton(
+        text = "Expire now",
+        onClick = onExpire,
+        enabled = enabled,
+        modifier = Modifier.padding(top = Spacing.small)
+    )
 }
