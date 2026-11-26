@@ -1,0 +1,16 @@
+ride-hailing-mobile-integration-matching-1|ride-hailing-mobile-integration-matching|Up 4 hours (healthy)
+ride-hailing-mobile-integration-payment-1|ride-hailing-mobile-integration-payment|Up 4 hours (healthy)
+clever_clarke|331ca18a893b|Exited (100) 4 hours ago
+elegant_wiles|331ca18a893b|Exited (100) 4 hours ago
+ride-hailing-mobile-integration-driver-1|ride-hailing-mobile-integration-driver|Up 4 hours (healthy)
+ride-hailing-mobile-integration-trip-1|ride-hailing-mobile-integration-trip|Up 4 hours (healthy)
+ride-hailing-mobile-integration-identity-1|ride-hailing-mobile-integration-identity|Up 4 hours (healthy)
+ride-hailing-mobile-integration-rabbitmq-1|rabbitmq:4.3.6-management|Up 4 hours (healthy)
+ride-hailing-mobile-integration-redis-1|redis:8.10.2|Up 4 hours (healthy)
+ride-hailing-mobile-integration-postgres-1|postgres:18.6|Up 4 hours (healthy)
+boring_nightingale|4b387781cfae|Exited (255) 4 hours ago
+charming_mirzakhani|4b387781cfae|Exited (255) 4 hours ago
+amazing_goldstine|4b387781cfae|Created
+stoic_feistel|e0ef22f5913a|Exited (255) 4 hours ago
+clever_meitner|4b387781cfae|Exited (255) 4 hours ago
+busy_hugle|dc98c3334186|Exited (255) 4 hours ago

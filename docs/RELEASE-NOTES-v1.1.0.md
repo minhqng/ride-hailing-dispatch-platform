@@ -34,6 +34,26 @@ registrar and push-token coordinator, and two release-blocking fixes.
   `20261126T121330Z-99170fd4`) at head `e9a0d7a`, tree clean; v1.0.0 remains
   recorded as 197/197 and 6/6.
 
+## Release assets (GitHub v1.1.0)
+
+Asset set for the GitHub `v1.1.0` release:
+
+- `app-debug.apk` - debug build for local demo use;
+- `app-release-test-signed.apk` - R8 release build, test-signed only;
+- `app-release-mapping.txt` - R8 mapping for the release build;
+- `SHA256.txt` - checksums for the assets above;
+- `BUILD-INFO.txt` - source head, build times, sizes and signing certificate.
+
+Checksums and build identity are attached as `SHA256.txt` and `BUILD-INFO.txt`.
+The release APK certificate is `CN=Ride Hailing v1.1.0 Test, OU=Test Only,
+O=Local, C=VN` (SHA-256
+`4eb946f3ace9e35e4cb895069f403e2b3fdf7941fd109834bf025e683f0fc2d6`), a
+disposable test key.
+
+The release APK uses test-only signing. No production signing key, keystore or
+Play credential is included, and these assets are not a production-signed
+build.
+
 ## Not claimed
 
 Core Gate/M0/M2/M3, production identity/credentials, live authenticated
