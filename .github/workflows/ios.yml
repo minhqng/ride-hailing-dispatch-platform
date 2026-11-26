@@ -1,0 +1,47 @@
+name: iOS build
+
+on:
+  push:
+    paths:
+      - "ios/ToiDemo/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+jobs:
+  build-simulator:
+    name: Build TỚI iOS for simulator
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios/ToiDemo
+        run: xcodegen generate
+
+      - name: Build (unsigned, simulator)
+        working-directory: ios/ToiDemo
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ToiDemo.xcodeproj \
+            -scheme ToiDemo \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: ios/ToiDemo/build.log
+          if-no-files-found: warn
