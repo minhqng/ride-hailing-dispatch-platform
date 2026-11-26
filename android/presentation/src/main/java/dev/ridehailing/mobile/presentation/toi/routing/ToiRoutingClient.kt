@@ -1,7 +1,6 @@
 package dev.ridehailing.mobile.presentation.toi.routing
 
 import dev.ridehailing.mobile.domain.map.GeoPoint
-import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.CancellationException
@@ -37,22 +36,113 @@ data class ToiMatrix(
     val rows: List<List<ToiMatrixCell>>,
 )
 
+/** Where the demo sends routing requests. */
+enum class ToiRoutingMode {
+    /**
+     * Authenticated Gateway proxy (`/routing/{action}`). Requires a Rider or
+     * Driver bearer token; without one the client fails closed before any request.
+     */
+    Gateway,
+
+    /**
+     * Direct Valhalla (`:8002`) for an explicitly configured local-only stack.
+     * Never selected implicitly: no token is sent in this mode.
+     */
+    LocalValhalla,
+}
+
+/** One POST handed to a [ToiRoutingTransport]; headers are never logged. */
+data class ToiRoutingRequest(
+    val url: String,
+    val body: String,
+    val headers: Map<String, String>,
+    val connectTimeoutMillis: Int,
+    val readTimeoutMillis: Int,
+) {
+    /** Redacts header and body values so accidental logging cannot leak a token. */
+    override fun toString(): String =
+        "ToiRoutingRequest(url=$url, headerNames=${headers.keys})"
+}
+
+/** Raw HTTP status/body; non-2xx bodies stay unparsed until error mapping. */
+data class ToiRoutingResponse(
+    val statusCode: Int,
+    val body: String,
+)
+
 /**
- * Minimal debug-demo client for the self-hosted Valhalla routing service.
- * Pure Kotlin + [HttpURLConnection]; no production repository depends on it.
+ * HTTP seam used by [ToiRoutingClient]. Production uses
+ * [HttpUrlConnectionToiRoutingTransport]; unit tests substitute a fake so no
+ * socket is opened.
+ */
+fun interface ToiRoutingTransport {
+    fun execute(request: ToiRoutingRequest): ToiRoutingResponse
+}
+
+/** Default [HttpURLConnection] transport. */
+object HttpUrlConnectionToiRoutingTransport : ToiRoutingTransport {
+    override fun execute(request: ToiRoutingRequest): ToiRoutingResponse {
+        val connection = URL(request.url).openConnection() as HttpURLConnection
+        return try {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = request.connectTimeoutMillis
+            connection.readTimeout = request.readTimeoutMillis
+            connection.doOutput = true
+            request.headers.forEach { (name, value) ->
+                connection.setRequestProperty(name, value)
+            }
+            connection.outputStream.use { it.write(request.body.toByteArray(Charsets.UTF_8)) }
+
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream
+                ?.bufferedReader(Charsets.UTF_8)
+                ?.use { it.readText() }
+                .orEmpty()
+            ToiRoutingResponse(statusCode = status, body = body)
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
+
+/** Stable, non-secret routing failure surfaced to the demo UI. */
+class ToiRoutingException(
+    message: String,
+    val statusCode: Int = 0,
+    val code: String = "ROUTING_ERROR",
+    val retryDirective: String? = null,
+) : Exception(message)
+
+/**
+ * Minimal debug-demo routing client. The default is the authenticated Gateway
+ * proxy (`http://10.0.2.2:8080/routing` on the emulator), which forwards
+ * `/route`, `/sources_to_targets` and `/trace_route` to Valhalla unchanged.
+ *
+ * A Rider or Driver token is supplied through the constructor or per call and
+ * sent as `Authorization: Bearer ...`; tokens are never logged. Without a token
+ * the Gateway mode fails closed, so callers keep their bundled fallback
+ * geometry. The direct `:8002` service is reachable only by explicitly setting
+ * [ToiRoutingMode.LocalValhalla] and a Valhalla base URL.
  *
  * Every call returns a [Result] and never throws for transport/parse errors.
- * Callers keep their fallback geometry when the service is unavailable.
  */
 class ToiRoutingClient(
     baseUrl: String = DEFAULT_BASE_URL,
+    private val mode: ToiRoutingMode = ToiRoutingMode.Gateway,
+    private val bearerToken: String? = null,
     private val connectTimeoutMillis: Int = DEFAULT_TIMEOUT_MILLIS,
     private val readTimeoutMillis: Int = DEFAULT_TIMEOUT_MILLIS,
+    private val transport: ToiRoutingTransport = HttpUrlConnectionToiRoutingTransport,
 ) {
-    private val baseUrl = baseUrl.trimEnd('/')
+    private val baseUrl = normalizeRoutingBaseUrl(baseUrl)
 
-    suspend fun route(pickup: GeoPoint, dropoff: GeoPoint): Result<ToiRoute> =
-        post("/route", buildRouteRequest(pickup, dropoff))
+    suspend fun route(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        token: String? = null,
+    ): Result<ToiRoute> =
+        post("/route", buildRouteRequest(pickup, dropoff), token)
             .mapCatching(::parseTripResponse)
 
     /**
@@ -62,11 +152,12 @@ class ToiRoutingClient(
     suspend fun matrix(
         sources: List<GeoPoint>,
         targets: List<GeoPoint>,
+        token: String? = null,
     ): Result<ToiMatrix> {
         if (sources.isEmpty() || targets.isEmpty()) {
             return Result.failure(IllegalArgumentException("Matrix needs at least one source and target"))
         }
-        return post("/sources_to_targets", buildMatrixRequest(sources, targets))
+        return post("/sources_to_targets", buildMatrixRequest(sources, targets), token)
             .mapCatching(::parseMatrixResponse)
     }
 
@@ -74,49 +165,89 @@ class ToiRoutingClient(
      * Valhalla map matching. Not wired to UI yet; exposed so the demo can later
      * snap recorded traces onto the road network.
      */
-    suspend fun traceRoute(points: List<GeoPoint>): Result<ToiRoute> {
+    suspend fun traceRoute(
+        points: List<GeoPoint>,
+        token: String? = null,
+    ): Result<ToiRoute> {
         if (points.isEmpty()) {
             return Result.failure(IllegalArgumentException("Trace needs at least one point"))
         }
-        return post("/trace_route", buildTraceRequest(points))
+        return post("/trace_route", buildTraceRequest(points), token)
             .mapCatching(::parseTripResponse)
     }
 
-    private suspend fun post(path: String, body: String): Result<String> =
-        withContext(Dispatchers.IO) {
-            try {
-                Result.success(executePost(path, body))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Result.failure(e)
+    private suspend fun post(
+        path: String,
+        body: String,
+        token: String?,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val gateway = mode == ToiRoutingMode.Gateway
+            val authToken = if (gateway) normalizeToken(token ?: bearerToken) else null
+            if (gateway && authToken == null) {
+                return@withContext Result.failure(
+                    ToiRoutingException(
+                        message = "Gateway routing requires a Rider or Driver token.",
+                        code = CODE_TOKEN_REQUIRED,
+                        retryDirective = "DO_NOT_RETRY",
+                    ),
+                )
             }
-        }
 
-    private fun executePost(path: String, body: String): String {
-        val connection = URL(baseUrl + path).openConnection() as HttpURLConnection
-        return try {
-            connection.requestMethod = "POST"
-            connection.connectTimeout = connectTimeoutMillis
-            connection.readTimeout = readTimeoutMillis
-            connection.doOutput = true
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            connection.setRequestProperty("Accept", "application/json")
-            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-
-            val status = connection.responseCode
-            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val response = stream
-                ?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-                .orEmpty()
-            if (status !in 200..299) {
-                throw IOException("Valhalla HTTP $status: ${response.take(180)}")
+            val headers = buildMap {
+                put("Content-Type", "application/json; charset=utf-8")
+                put("Accept", "application/json")
+                // Direct Valhalla is internal and unauthenticated; never leak a
+                // token to it, even if one was configured on this instance.
+                if (authToken != null) put("Authorization", "Bearer $authToken")
             }
-            response
-        } finally {
-            connection.disconnect()
+            val response = transport.execute(
+                ToiRoutingRequest(
+                    url = baseUrl + path,
+                    body = body,
+                    headers = headers,
+                    connectTimeoutMillis = connectTimeoutMillis,
+                    readTimeoutMillis = readTimeoutMillis,
+                ),
+            )
+            if (response.statusCode in 200..299) {
+                Result.success(response.body)
+            } else {
+                Result.failure(response.toRoutingFailure())
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
         }
+    }
+
+    /**
+     * Maps Gateway 503/504 envelopes (and forwarded 4xx bodies) to a stable
+     * failure. Only the envelope message/code is surfaced; the raw body is not
+     * copied into the exception.
+     */
+    private fun ToiRoutingResponse.toRoutingFailure(): ToiRoutingException {
+        val envelope = runCatching {
+            valhallaJson.parseToJsonElement(body).jsonObject
+        }.getOrNull()
+        val envelopeCode = envelope?.get("code")?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+        val envelopeMessage = envelope?.get("message")?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+        val retryDirective = envelope?.get("retryDirective")?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+        val fallbackMessage = when (statusCode) {
+            503 -> "Gateway routing is unavailable."
+            504 -> "Gateway routing timed out."
+            else -> "Routing request failed (HTTP $statusCode)."
+        }
+        return ToiRoutingException(
+            message = envelopeMessage ?: fallbackMessage,
+            statusCode = statusCode,
+            code = envelopeCode ?: "HTTP_$statusCode",
+            retryDirective = retryDirective,
+        )
     }
 
     private fun buildRouteRequest(pickup: GeoPoint, dropoff: GeoPoint): String =
@@ -163,9 +294,37 @@ class ToiRoutingClient(
         }
 
     companion object {
-        const val DEFAULT_BASE_URL: String = "http://10.0.2.2:8002"
-        const val DEFAULT_TIMEOUT_MILLIS: Int = 8_000
+        /** Authenticated Gateway proxy from the Android emulator host loopback. */
+        const val DEFAULT_BASE_URL: String = "http://10.0.2.2:8080/routing"
+
+        /** Loopback base for a physical device after `adb reverse tcp:8080 tcp:8080`. */
+        const val LOOPBACK_BASE_URL: String = "http://127.0.0.1:8080/routing"
+
+        /** Direct Valhalla base for explicit [ToiRoutingMode.LocalValhalla] use only. */
+        const val DEFAULT_VALHALLA_BASE_URL: String = "http://10.0.2.2:8002"
+
+        const val DEFAULT_TIMEOUT_MILLIS: Int = 9_000
+        const val CODE_TOKEN_REQUIRED: String = "ROUTING_TOKEN_REQUIRED"
     }
+}
+
+private fun normalizeRoutingBaseUrl(raw: String): String {
+    val value = raw.trim().trimEnd('/')
+    require(value.isNotEmpty()) { "Routing base URL must not be blank" }
+    require(value.startsWith("http://") || value.startsWith("https://")) {
+        "Routing base URL must use http or https"
+    }
+    return value
+}
+
+/** Trims a token and rejects header injection; never includes it in errors. */
+private fun normalizeToken(raw: String?): String? {
+    val value = raw?.trim().orEmpty()
+    if (value.isEmpty()) return null
+    require('\r' !in value && '\n' !in value) {
+        "Routing token contains invalid characters"
+    }
+    return value
 }
 
 private val valhallaJson = Json { ignoreUnknownKeys = true }
