@@ -1,0 +1,5 @@
+data/*.pbf
+data/tiles/
+data/config/
+data/admin.sqlite
+data/*.log

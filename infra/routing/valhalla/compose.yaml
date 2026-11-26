@@ -1,0 +1,14 @@
+services:
+  valhalla:
+    image: ghcr.io/valhalla/valhalla-scripted:latest
+    container_name: toi-valhalla
+    entrypoint: valhalla_service
+    command: ["/data/config/valhalla.json", "2"]
+    ports:
+      - "8002:8002"
+    volumes:
+      - valhalla-data:/data
+    restart: unless-stopped
+
+volumes:
+  valhalla-data:

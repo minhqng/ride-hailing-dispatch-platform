@@ -50,7 +50,7 @@ fun FoundationScreen(
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                     Text(
-                        text = "Ride Hailing",
+                        text = "TỚI",
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(top = Spacing.medium)

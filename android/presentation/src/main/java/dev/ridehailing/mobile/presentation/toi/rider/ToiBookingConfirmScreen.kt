@@ -1,0 +1,550 @@
+package dev.ridehailing.mobile.presentation.toi.rider
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.LocalOffer
+import androidx.compose.material.icons.rounded.LocalTaxi
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.TwoWheeler
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.ridehailing.mobile.presentation.designsystem.components.RouteStops
+import dev.ridehailing.mobile.presentation.map.RideMap
+import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import dev.ridehailing.mobile.presentation.toi.ToiDemoCatalog
+import dev.ridehailing.mobile.presentation.toi.ToiDemoData
+import dev.ridehailing.mobile.presentation.toi.ToiDemoScreen
+import dev.ridehailing.mobile.presentation.toi.ToiDemoState
+import dev.ridehailing.mobile.presentation.toi.ToiInfoChip
+import dev.ridehailing.mobile.presentation.toi.ToiRouteState
+import dev.ridehailing.mobile.presentation.toi.ToiServiceCard
+import dev.ridehailing.mobile.presentation.toi.ToiSheet
+import dev.ridehailing.mobile.presentation.toi.ToiStatusPill
+import dev.ridehailing.mobile.presentation.toi.formatVnd
+import kotlin.math.roundToInt
+
+@Composable
+fun ToiBookingConfirmScreen(
+    state: ToiDemoState,
+    modifier: Modifier = Modifier
+) {
+    var showPaymentDialog by remember { mutableStateOf(false) }
+    val serviceIcons = listOf(
+        Icons.Rounded.TwoWheeler,
+        Icons.Rounded.LocalTaxi,
+        Icons.Rounded.DirectionsCar
+    )
+    val distanceLabel = if (state.routeState == ToiRouteState.Ready) {
+        "${(state.routeDistanceKm * 10).roundToInt() / 10.0} km"
+    } else {
+        "${state.distanceKm} km"
+    }
+
+    LaunchedEffect(state.pickupLabel, state.dropoffLabel) {
+        state.refreshRoute()
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(ToiBrand.Sand)
+            .navigationBarsPadding()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(0.38f)
+        ) {
+            RideMap(
+                pickup = ToiDemoData.pickup,
+                dropoff = ToiDemoData.dropoff,
+                onMapTap = {},
+                contentDescription = "Bản đồ xác nhận chuyến đi TỚI",
+                route = state.route,
+                initialCenter = dev.ridehailing.mobile.domain.map.GeoPoint(latitude = 21.0300, longitude = 105.8326),
+                initialZoom = 12.2,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(130.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.92f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clickable { state.back() },
+                    shape = CircleShape,
+                    color = Color.White,
+                    shadowElevation = 5.dp
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.ArrowBack,
+                            contentDescription = "Quay lại",
+                            tint = ToiBrand.Navy,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                ToiStatusPill(
+                    text = "Xác nhận",
+                    icon = Icons.Rounded.LocalTaxi,
+                    tint = ToiBrand.Teal
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                if (state.routeState == ToiRouteState.Loading) {
+                    ToiInfoChip(
+                        icon = Icons.Rounded.Schedule,
+                        text = "Đang tính đường..."
+                    )
+                } else {
+                    ToiInfoChip(
+                        icon = Icons.Rounded.Place,
+                        text = distanceLabel
+                    )
+                }
+            }
+        }
+
+        ToiSheet(modifier = Modifier.weight(0.62f)) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Chuyến đi của bạn",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = ToiBrand.Navy,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Chọn dịch vụ và xác nhận đặt xe",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ToiBrand.Muted
+                            )
+                        }
+                        Text(
+                            text = "Sửa điểm đến",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = ToiBrand.Teal,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    state.navigate(ToiDemoScreen.DestinationSearch)
+                                }
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ToiDemoCatalog.services.forEachIndexed { index, service ->
+                            ToiServiceCard(
+                                icon = serviceIcons[index],
+                                title = service.title,
+                                price = formatVnd(service.baseFare),
+                                eta = service.eta,
+                                selected = state.selectedServiceIndex == index,
+                                modifier = Modifier.weight(1f),
+                                onClick = { state.selectService(index) }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = "Lộ trình",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ToiBrand.Muted,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    RouteStops(
+                        pickupLabel = "Điểm đón",
+                        pickupValue = state.pickupLabel,
+                        dropoffLabel = "Điểm đến",
+                        dropoffValue = state.dropoffLabel
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    PaymentRow(
+                        paymentMethod = state.paymentMethod,
+                        onClick = { showPaymentDialog = true }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    PromoRow(
+                        applied = state.promoApplied,
+                        onClick = {
+                            if (state.promoApplied) {
+                                state.showNotice("Ưu đãi 20% đã được áp dụng cho chuyến này.")
+                            } else {
+                                state.applyPromo()
+                            }
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    FareSummary(
+                        serviceTitle = state.selectedService.title,
+                        baseFare = state.selectedService.baseFare,
+                        fareLabel = state.fareLabel,
+                        promoApplied = state.promoApplied,
+                        discount = state.selectedService.baseFare - state.fareAmount
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 8.dp)
+                ) {
+                    Button(
+                        onClick = { state.confirmBooking() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ToiBrand.Teal,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(
+                            text = "Đặt xe · ${state.fareLabel}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        text = "",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Muted,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    if (showPaymentDialog) {
+        PaymentMethodDialog(
+            current = state.paymentMethod,
+            onSelect = { method ->
+                state.setPayment(method)
+                showPaymentDialog = false
+                state.showNotice("Đã chọn thanh toán: $method")
+            },
+            onDismiss = { showPaymentDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun PaymentRow(
+    paymentMethod: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Payments,
+                contentDescription = null,
+                tint = ToiBrand.Teal,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp)
+            ) {
+                Text(
+                    text = "Phương thức thanh toán",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted
+                )
+                Text(
+                    text = paymentMethod,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = ToiBrand.Muted,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PromoRow(
+    applied: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = if (applied) ToiBrand.Mint.copy(alpha = 0.55f) else Color.White,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (applied) ToiBrand.Teal.copy(alpha = 0.45f) else ToiBrand.Line
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.LocalOffer,
+                contentDescription = null,
+                tint = ToiBrand.Teal,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 10.dp)
+            ) {
+                Text(
+                    text = "Ưu đãi",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted
+                )
+                Text(
+                    text = if (applied) "Đã áp dụng 20%" else "Giảm 20% chuyến đầu tiên",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Icon(
+                imageVector = if (applied) Icons.Rounded.Check else Icons.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = if (applied) ToiBrand.Teal else ToiBrand.Muted,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun FareSummary(
+    serviceTitle: String,
+    baseFare: Long,
+    fareLabel: String,
+    promoApplied: Boolean,
+    discount: Long
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = ToiBrand.Sand
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Cước phí $serviceTitle",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = formatVnd(baseFare),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Navy
+                )
+            }
+            if (promoApplied) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 6.dp)
+                ) {
+                    Text(
+                        text = "Ưu đãi 20%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Teal
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        text = "-${formatVnd(discount)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Teal,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 10.dp),
+                color = ToiBrand.Line
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Tổng tạm tính",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = fareLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaymentMethodDialog(
+    current: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Phương thức thanh toán",
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column {
+                ToiDemoCatalog.paymentMethods.forEach { method ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelect(method) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = method == current,
+                            onClick = { onSelect(method) },
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = ToiBrand.Teal
+                            )
+                        )
+                        Text(
+                            text = method,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = ToiBrand.Navy,
+                            modifier = Modifier.padding(start = 4.dp)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "Đóng",
+                    color = ToiBrand.Teal,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    )
+}

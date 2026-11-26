@@ -32,7 +32,7 @@ class LoginScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Ride Hailing").assertExists()
+        composeTestRule.onNodeWithText("tới").assertExists()
         composeTestRule.onNodeWithText("Đăng nhập").assertExists().assertIsNotEnabled()
     }
 

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Teal badge keeps the mark legible inside every adaptive-icon mask. -->
+    <path
+        android:fillColor="#FF5A36"
+        android:pathData="M54,54m-35,0a35,35 0,1 0,70 0a35,35 0,1 0,-70 0" />
+    <!-- Lowercase t -->
+    <path
+        android:pathData="M50,30 L50,68 C50,78 57,82 67,82 M39,45 L65,45"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Mint accent dot -->
+    <path
+        android:fillColor="#FFC24B"
+        android:pathData="M71,31m-7,0a7,7 0,1 0,14 0a7,7 0,1 0,-14 0" />
+</vector>
