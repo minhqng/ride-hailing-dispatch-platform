@@ -8,6 +8,9 @@ import dev.ridehailing.mobile.data.di.DataModule
 import dev.ridehailing.mobile.data.location.DriverLifecycleSessionGrants
 import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.data.notification.DeviceTokenRegistrar
+import dev.ridehailing.mobile.data.notification.PushTokenRegistrationCoordinator
+import dev.ridehailing.mobile.notification.FirebasePushTokenSource
+import dev.ridehailing.mobile.notification.InstallationIdProvider
 import dev.ridehailing.mobile.data.remote.client.NoOpRequestCredentialProvider
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.auth.SessionProvider
@@ -42,6 +45,7 @@ interface AppContainer {
     val driverOfferRepository: DriverOfferRepository
     val driverOfferAuthority: DriverOfferAuthority? get() = null
     val deviceTokenRegistrar: DeviceTokenRegistrar? get() = null
+    val pushTokenCoordinator: PushTokenRegistrationCoordinator? get() = null
     val driverAcceptCommands: dev.ridehailing.mobile.domain.driver.offer.DriverAcceptCommands? get() = null
     val driverAcceptContextRepository: dev.ridehailing.mobile.domain.driver.offer.DriverAcceptContextRepository
         get() = dev.ridehailing.mobile.domain.driver.offer.DriverAcceptContextRepository { null }
@@ -130,6 +134,16 @@ class DefaultAppContainer(
             ?: DriverAcceptContextRepository { null }
     override val deviceTokenRegistrar: DeviceTokenRegistrar =
         DataModule.createDeviceTokenRegistrar(transportConfig, credentials)
+    /**
+     * Process-retained token lifecycle. The installation id survives token
+     * refreshes/process restarts; registration is idempotent in-process.
+     */
+    override val pushTokenCoordinator: PushTokenRegistrationCoordinator =
+        PushTokenRegistrationCoordinator(
+            installationId = InstallationIdProvider(context).id,
+            tokenSource = FirebasePushTokenSource(),
+            registrar = deviceTokenRegistrar
+        )
     override val driverAcceptCommands = DataModule.createDriverAcceptCommands(
         context, transportConfig, sessionProvider, driverLifecycleSessionStore, driverRepository, tripRepository,
         credentials = credentials

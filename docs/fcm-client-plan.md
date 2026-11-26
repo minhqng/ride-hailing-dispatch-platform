@@ -1,12 +1,14 @@
 # FCM client token registration plan
 
-Status: transport + token-source/coordinator slice implemented; Firebase client
-integration blocked.
+Status: client lifecycle wired (register on authenticated start/login, unregister
+on session end); real FCM topic delivery verified; backend-origin
+registration/delivery still pending.
 
 Scope: Android data-layer registration of a push token for this installation with
-the Notification authority. This slice deliberately adds **no Firebase SDK**.
-FCM delivery is a latency signal only; canonical refetch remains the recovery
-mechanism (ARCH-RH-005).
+the Notification authority. The original data-layer slice added no Firebase SDK;
+the later debug/demo Firebase wiring is described below. FCM delivery is a
+latency signal only; canonical refetch remains the recovery mechanism
+(ARCH-RH-005).
 
 ## Contract
 
@@ -251,6 +253,73 @@ Android FCM is now wired for the debug/demo build:
 - Backend FCM service-account JSON and a short-lived `access-token` exist only
   outside the repository (`D:\trainfactory`). The Notification compose profile
   is not started/validated yet.
-- Still pending: backend `FCM_PROJECT_ID`/secret mount, token registration
-  coordinator call on login, token unregister on logout, and a backend-origin
-  notification test. Production credentials/Firebase project are separate.
+- Still pending: backend `FCM_PROJECT_ID`/secret mount, `compose.notification.yaml`
+  bring-up, and a backend-origin notification test. Production
+  credentials/Firebase project are separate.
+
+## Token registration lifecycle (wired 2026-11-27)
+
+Registration and unregistration now run from the Android composition root; no
+backend product code changed.
+
+- `DefaultAppContainer` constructs one `PushTokenRegistrationCoordinator` from
+  `InstallationIdProvider` (app-owned UUID persisted in SharedPreferences),
+  `FirebasePushTokenSource`, and the existing `HttpDeviceTokenRegistrar`.
+  `AppContainer.pushTokenCoordinator` stays nullable so test/fixture containers
+  are unaffected.
+- `RideHailingNavHost` registers on an authenticated cold start (authenticated
+  `sessionState` or a Rider/Driver initial root) through a `LaunchedEffect` keyed
+  by the coordinator and a stable boolean, so recomposition cannot loop. The
+  process-retained coordinator's duplicate-token guard makes Activity recreation
+  a local no-op.
+- Login success launches `register()` in the composition scope before the
+  existing graph navigation, which does not wait for it. Both Rider and Driver
+  `onSessionEnded` callbacks launch `unregister()` before the unchanged
+  `navigate(AuthGraph) { popUpTo(...) { inclusive = true } }`.
+- Registration/unregistration results are intentionally ignored: failure never
+  blocks navigation, and the token is never logged or included in a message.
+- Token hand-off: `ToiFirebaseMessagingService.onNewToken` writes
+  `FirebasePushTokenStore`; `FirebasePushTokenSource.currentToken()` reads that
+  store, then `FirebaseMessaging.token`, and clears nothing on failure. The
+  service has no container reference, so the next authenticated `register()`
+  sends the stored token; `onNewToken` is not guaranteed after process death.
+
+### Backend environment for the opt-in stack
+
+`compose.notification.yaml` needs the host-side variables below; the container
+receives them as `Fcm__ProjectId` and `Fcm__AccessTokenFile`, plus
+`Registration__Enabled=true`, `Messaging__Enabled=true`, `Auth__*`, and the
+RabbitMQ settings.
+
+```sh
+export FCM_PROJECT_ID=ride-hailing-5451b
+export FCM_SECRET_DIRECTORY=/secure/fcm          # must contain access-token
+docker compose -f compose.notification.yaml up
+```
+
+The service-account JSON and the short-lived `access-token` exist only outside
+this repository (currently `D:\trainfactory`). They must never be copied into
+the worktree or committed; `google-services.json` is likewise untracked.
+
+### Safe FCM v1 topic test
+
+Verified 2026-11-27: `/messages:send` to topic `toi-demo` returned HTTP 200, and
+both the Xiaomi 2211133C and Samsung SM-X110 posted the notification. This
+proves Firebase credentials and client rendering; it does not exercise the
+backend Notification worker. The command prints only the status code, never the
+bearer token (avoid `set -x` and never `cat` the token into logs).
+
+```sh
+curl -sS -o /dev/null -w '%{http_code}\n' \
+  -X POST "https://fcm.googleapis.com/v1/projects/${FCM_PROJECT_ID}/messages:send" \
+  -H "Authorization: Bearer $(cat "${FCM_SECRET_DIRECTORY}/access-token")" \
+  -H "Content-Type: application/json" \
+  --data '{"message":{"topic":"toi-demo","notification":{"title":"TỚI smoke test","body":"FCM v1 topic test"}}}'
+```
+
+Expected output: `200`. On Windows run this in Git Bash with
+`FCM_SECRET_DIRECTORY=/d/trainfactory/<secret-dir>`.
+
+Remaining backend-origin step: start the profile above, register a real
+Rider/Driver installation (PUT 204, DELETE 204), then trigger a Notification
+worker send and confirm delivery. Backend-origin FCM delivery is still unproven.
