@@ -17,12 +17,14 @@
 // so its readiness must say so.) No auto-migration at startup: tests migrate
 // explicitly; deployment migration strategy belongs to repository/platform
 // conventions.
+using Matching.Api;
 using Matching.Application;
 using Matching.Messaging;
 using MemberB.Outbox;
 using Matching.Domain;
 using Matching.Infrastructure;
 using Matching.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -50,13 +52,20 @@ builder.Services.AddOpenTelemetry()
             metrics.AddOtlpExporter();
     });
 builder.Services.AddSingleton(new MatchingDbOptions());
+// Mobile read edge: bearer validation is configuration-driven and fail-closed.
+// No issuer/key means no principal, never a synthetic identity. The explicit
+// Rider policy keeps the nearby projection unavailable to Driver/service
+// callers even when the host is started without authentication settings.
+builder.Services.AddConfiguredRideBearer(builder.Configuration);
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("Rider", policy => policy.RequireAuthenticatedUser().RequireRole("Rider"));
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, MatchingAuthResultHandler>();
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 var matchingConnection = builder.Configuration.GetConnectionString(MatchingDbContext.ConnectionStringName);
 var matchingDbConfigured = !string.IsNullOrWhiteSpace(matchingConnection);
 if (matchingDbConfigured)
 {
     builder.Services.AddDbContext<MatchingDbContext>(options => options.UseNpgsql(matchingConnection));
-    // Production clock for the single frozen evaluatedAt read per round.
-    builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
     // Single shared adapter instance serves both the concrete Slice-1 type
     // and the narrow Slice-2 discovery seam.
     builder.Services.AddSingleton<ICandidateDiscoverySource>(sp => sp.GetRequiredService<CandidateDiscoveryAdapter>());
@@ -206,6 +215,9 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
     });
 });
 builder.Services.AddSingleton<CandidateDiscoveryAdapter>();
+// Read-only nearby projection over the same GEO key. No DB dependency and no
+// write path: this cannot affect round execution or reservation dispatch.
+builder.Services.AddSingleton<INearbyDriverSource, RedisNearbyDriverSource>();
 builder.Services.AddHttpClient<DriverApiClient>(c =>
 {
     // PROVISIONAL (B-W03-02): env name + default URL need C review.
@@ -215,6 +227,8 @@ builder.Services.AddHttpClient<DriverApiClient>(c =>
 });
 builder.AddMatchingIsolatedRelay(matchingDbConfigured);
 var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Explicit, opt-in deployment migration step. Off by default; the isolated
 // integration profile enables it so hosted consumers never start against a
@@ -248,6 +262,10 @@ app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>()
     ? Results.Ok(new { status = "ready", service = "matching" })
     : Results.Json(new { status = "not-ready", service = "matching", reason = "missing-required:MatchingDatabase" }, statusCode: 503));
 app.MapGet("/info", () => Results.Ok(new { service = "matching", status = "foundation" }));
+// Privacy-limited Rider read model; see docs/MATCHING-REALTIME.md. SSE
+// invalidation is deliberately deferred there because Matching cannot prove
+// trip participation without crossing the Trip ownership boundary.
+app.MapNearbyDrivers();
 
 // B-W12-M01 debug/demo diagnostics: durable Matching ledger only, never
 // assignment authority. Development-only like the other /dev routes; the

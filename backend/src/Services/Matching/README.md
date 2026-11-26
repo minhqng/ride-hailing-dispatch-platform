@@ -60,3 +60,20 @@ production relay mode remain production gates. Local settlement tests simulate
 shared publish outcomes. The optional
 [isolated relay](Messaging/README.md) adds real relay-to-broker proofs,
 eligibility-aware claims and test-only worker registration, default off.
+
+## Nearby Rider read model
+
+`GET /nearby-drivers` is a Rider-only, privacy-limited read over the same Redis
+GEO projection used by discovery: 250 m grid aggregation, k-anonymity
+suppression below three drivers per cell, anonymous count/distance buckets, and
+no driver ids, plates, reservation ids, or raw driver coordinates. Radius is
+clamped to 200-5000 m and cells to 20. It is advisory only and cannot assign a
+driver. Redis failure is `503`, never an empty result. See
+[docs/MATCHING-REALTIME.md](../../../../docs/MATCHING-REALTIME.md).
+
+SSE invalidation is intentionally not added in this slice: Matching cannot
+prove Rider/Driver trip ownership without crossing the Trip boundary, and the
+current Gateway forwarder is not a streaming transport. FCM remains a hint and
+clients refetch canonical Trip state. The same document records the required
+auth, ownership, heartbeat, connection-bound and hint-only preconditions for a
+future SSE slice.
