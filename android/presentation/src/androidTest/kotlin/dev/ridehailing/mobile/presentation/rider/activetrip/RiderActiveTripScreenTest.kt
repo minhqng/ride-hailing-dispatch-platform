@@ -67,8 +67,8 @@ class RiderActiveTripScreenTest {
     fun cancelConfirmation_dispatchesOnlyExplicitConfirmation() {
         val actions = mutableListOf<RiderActiveTripUiAction>()
         setContent(RiderActiveTripUiState.CancelConfirm(RiderActiveTripUiState.Matching(info())), actions::add)
-        composeTestRule.onNodeWithText("Cancel this ride?").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Confirm cancellation").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Huỷ chuyến này?").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Xác nhận huỷ").performScrollTo().performClick()
         assertEquals(listOf(RiderActiveTripUiAction.ConfirmCancel), actions)
     }
 
@@ -76,30 +76,30 @@ class RiderActiveTripScreenTest {
     fun cancellingAndConflict_doNotPretendCancellationSucceeded() {
         val matching = RiderActiveTripUiState.Matching(info())
         setContent(RiderActiveTripUiState.Cancelling(matching))
-        composeTestRule.onNodeWithText("Checking cancellation…").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Confirm cancellation").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Đang kiểm tra yêu cầu huỷ.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Xác nhận huỷ").assertDoesNotExist()
         setContent(RiderActiveTripUiState.CancelConflict(matching))
-        composeTestRule.onNodeWithText("Ride already advanced").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Cancellation was not applied. Review the current ride status.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Chuyến đi đã thay đổi").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Yêu cầu huỷ chưa được áp dụng. Kiểm tra lại trạng thái chuyến.").assertIsDisplayed()
     }
 
     @Test
     fun progressiveSearch_rendersServerStageAndUnknownOutcome() {
         setContent(RiderActiveTripUiState.Matching(info().copy(matchingStage = "S1", matchingStatus = "OPEN")))
-        composeTestRule.onNodeWithText("Expanding search…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang mở rộng phạm vi tìm kiếm…").assertIsDisplayed()
         setContent(RiderActiveTripUiState.Matching(info().copy(matchingStage = "S2", matchingStatus = "EXHAUSTED")))
-        composeTestRule.onNodeWithText("Checking search outcome…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang kiểm tra kết quả tìm kiếm…").assertIsDisplayed()
         setContent(RiderActiveTripUiState.Matching(info().copy(matchingStage = "S2", matchingStatus = "UNKNOWN")))
-        composeTestRule.onNodeWithText("Recovering search status…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang khôi phục trạng thái tìm kiếm…").assertIsDisplayed()
     }
 
     @Test
     fun matching_rendersMatchingStatus() {
         setContent(RiderActiveTripUiState.Matching(info()))
 
-        composeTestRule.onNodeWithText("Matching").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Looking for a suitable driver…").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Refresh status").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang tìm tài xế").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang tìm tài xế phù hợp…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Làm mới trạng thái").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -110,9 +110,9 @@ class RiderActiveTripScreenTest {
             )
         )
 
-        composeTestRule.onNodeWithText("Driver reserved").assertIsDisplayed()
-        composeTestRule.onNodeWithText("A driver has been reserved").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Driver reference: driver-w05-a").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đã giữ chỗ").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Một tài xế đã được giữ chỗ").assertIsDisplayed()
+        composeTestRule.onNodeWithText("driver-w05-a").assertIsDisplayed()
     }
 
     @Test
@@ -122,24 +122,24 @@ class RiderActiveTripScreenTest {
                 info(assignedDriverId = "driver-w05-a", reservationId = "res-1")
             )
         )
-        composeTestRule.onNodeWithText("Driver accepted").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Your driver accepted the ride").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Tài xế đã nhận chuyến").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Tài xế đã nhận chuyến của bạn").assertIsDisplayed()
 
         setContent(
             RiderActiveTripUiState.ReadyToStart(
                 info(assignedDriverId = "driver-w05-a", reservationId = "res-1")
             )
         )
-        composeTestRule.onNodeWithText("Ready to start").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Your ride is ready to start").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Sẵn sàng khởi hành").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Chuyến đi đã sẵn sàng khởi hành").assertIsDisplayed()
     }
 
     @Test
     fun driverIdentity_shownOnlyWhenActuallyPresent() {
         setContent(RiderActiveTripUiState.Matching(info()))
 
-        composeTestRule.onNodeWithText("Matching").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Driver reference: driver-w05-a").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Đang tìm tài xế").assertIsDisplayed()
+        composeTestRule.onNodeWithText("driver-w05-a").assertDoesNotExist()
         // No fabricated ETA, plate, photo or location affordances.
         composeTestRule.onNodeWithText("ETA", substring = true).assertDoesNotExist()
         composeTestRule.onNodeWithText("license plate", substring = true).assertDoesNotExist()
@@ -156,9 +156,9 @@ class RiderActiveTripScreenTest {
 
         composeTestRule.onNodeWithText("123 456").assertIsDisplayed()
         composeTestRule
-            .onNodeWithContentDescription("Pickup PIN 1 2 3 4 5 6")
+            .onNodeWithContentDescription("Mã PIN đón khách 1 2 3 4 5 6")
             .assertIsDisplayed()
-        composeTestRule.onNodeWithText("Expires at: 2099-12-31T23:59:59Z").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Hết hạn lúc: 2099-12-31T23:59:59Z").assertIsDisplayed()
     }
 
     @Test
@@ -166,7 +166,7 @@ class RiderActiveTripScreenTest {
         val actions = mutableListOf<RiderActiveTripUiAction>()
         setContent(RiderActiveTripUiState.Matching(info()), onAction = { actions.add(it) })
 
-        composeTestRule.onNodeWithText("Refresh status").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Làm mới trạng thái").performScrollTo().assertIsDisplayed().performClick()
 
         assertEquals(listOf(RiderActiveTripUiAction.Refresh), actions)
     }
@@ -174,24 +174,24 @@ class RiderActiveTripScreenTest {
     @Test
     fun loadingAndError_areDistinguishable() {
         setContent(RiderActiveTripUiState.Loading)
-        composeTestRule.onNodeWithText("Loading current ride…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang tải chuyến đi hiện tại…").assertIsDisplayed()
 
         setContent(RiderActiveTripUiState.Unauthorized("Authentication required."))
-        composeTestRule.onNodeWithText("Session expired").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Phiên đã hết hạn").assertIsDisplayed()
         composeTestRule.onNodeWithText("Authentication required.").assertIsDisplayed()
     }
 
     @Test
     fun terminal_statesAreDistinguishable() {
         setContent(RiderActiveTripUiState.Completed(info()))
-        composeTestRule.onNodeWithText("Completed").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Your ride is completed").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đã hoàn thành").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Chuyến đi đã hoàn thành").assertIsDisplayed()
 
         setContent(RiderActiveTripUiState.Cancelled(info()))
-        composeTestRule.onNodeWithText("Cancelled").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đã huỷ").assertIsDisplayed()
 
         setContent(RiderActiveTripUiState.MatchFailed(info()))
-        composeTestRule.onNodeWithText("No driver found").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Không tìm thấy tài xế").assertIsDisplayed()
     }
 
     @Test
@@ -201,11 +201,11 @@ class RiderActiveTripScreenTest {
             reservationId = "res-1"
         )))
 
-        composeTestRule.onNodeWithText("Đang tìm tài xế").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang khôi phục").assertIsDisplayed()
         composeTestRule.onNodeWithText("Đang tìm tài xế thay thế").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Trip ID: trip-ui-1").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Tài xế trước: driver-w05-a").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Fare: 185000 VND").assertIsDisplayed()
+        composeTestRule.onNodeWithText("trip-ui-1").assertIsDisplayed()
+        composeTestRule.onNodeWithText("driver-w05-a").assertIsDisplayed()
+        composeTestRule.onNodeWithText("185000 VND").assertIsDisplayed()
         composeTestRule
             .onNodeWithText("Cùng chuyến đi, cùng giá cước — không cần đặt lại.")
             .assertIsDisplayed()
@@ -225,8 +225,8 @@ class RiderActiveTripScreenTest {
         )
 
         composeTestRule.onNodeWithText("Network connection is unavailable.").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Driver reference: driver-w05-a").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Retry status check").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("driver-w05-a").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Thử lại").performScrollTo().assertIsDisplayed().performClick()
         assertEquals(listOf(RiderActiveTripUiAction.Refresh), actions)
     }
 }

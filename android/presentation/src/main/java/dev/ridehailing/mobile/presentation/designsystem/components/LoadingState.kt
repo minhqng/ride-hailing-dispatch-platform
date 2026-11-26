@@ -33,7 +33,7 @@ fun LoadingState(
             .padding(Spacing.medium)
             .semantics(mergeDescendants = true) {
                 liveRegion = LiveRegionMode.Polite
-                if (message == null) contentDescription = "Loading"
+                if (message == null) contentDescription = "Đang tải"
             },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

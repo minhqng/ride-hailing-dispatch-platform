@@ -59,7 +59,7 @@ class TrackingWindowResizeTest {
                     fixture.collectors.get() == 1 && LocationForegroundService.isServiceRunning.value
             }
             compose.waitForIdle()
-            compose.onNodeWithText("Trip: platform-trip").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("platform-trip").performScrollTo().assertIsDisplayed()
             val before = observe(scenario)
             val running = fixture.trackingSession.coordinator.trackingState.value as TrackingState.Running
             val service = observeService()
@@ -91,7 +91,7 @@ class TrackingWindowResizeTest {
             assertEquals(running.sessionId, LocationForegroundService.lastCapturedSampleSession.value)
             assertEquals(1, fixture.collectors.get())
             assertEquals(0, fixture.mutations.get())
-            compose.onNodeWithText("Trip: platform-trip").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("platform-trip").performScrollTo().assertIsDisplayed()
             Log.i("TrackingResizeProof", "recreated=$recreate serviceIdentity=${service.identity} lastStartId=${service.lastStartId} " +
                 "width=${before.width}->${after.width} sw=${after.smallest} collectors=1 mutations=0 " +
                 "activitySame=${before.activity === after.activity} vmSame=${before.vm === after.vm}")

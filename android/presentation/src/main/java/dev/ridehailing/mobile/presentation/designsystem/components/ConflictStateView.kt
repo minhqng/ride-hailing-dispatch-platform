@@ -29,9 +29,9 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 fun ConflictStateView(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
-    title: String = "State Conflict Detected",
-    message: String = "The displayed trip state has been updated on the server. Please refresh to fetch the latest state.",
-    refreshButtonText: String = "Refresh State"
+    title: String = "Trạng thái đã thay đổi",
+    message: String = "Trạng thái chuyến đã được cập nhật trên máy chủ. Vui lòng làm mới để lấy trạng thái mới nhất.",
+    refreshButtonText: String = "Làm mới"
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         // Embedded panels inherit their parent's scrolling instead of nesting

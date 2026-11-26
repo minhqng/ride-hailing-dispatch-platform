@@ -58,6 +58,8 @@ class RiderBookingMapScreenTest {
         composeTestRule.onNodeWithText("Đi đâu hôm nay?").assertExists()
         composeTestRule.onNodeWithText("Điểm đón").assertExists()
         composeTestRule.onNodeWithText("Điểm đến").assertExists()
+        composeTestRule.onNodeWithText("Chọn điểm đón").assertExists()
+        composeTestRule.onNodeWithText("Chọn điểm đến").assertExists()
         composeTestRule.onNodeWithText("Xác nhận hành trình").assertExists()
         composeTestRule.onNodeWithText("Đặt xe").assertExists().assertIsNotEnabled()
     }
@@ -100,10 +102,9 @@ class RiderBookingMapScreenTest {
         composeTestRule.onNodeWithText("10.772000, 106.698000").assertExists()
         composeTestRule.onNodeWithText("10.818000, 106.652000").assertExists()
         composeTestRule
-            .onNodeWithContentDescription("A · Điểm đón: 10.772000, 106.698000")
-            .assertExists()
-        composeTestRule
-            .onNodeWithContentDescription("B · Điểm đến: 10.818000, 106.652000")
+            .onNodeWithContentDescription(
+                "Điểm đón: 10.772000, 106.698000. Điểm đến: 10.818000, 106.652000."
+            )
             .assertExists()
         composeTestRule.onNodeWithText("Đặt xe").assertExists().assertIsEnabled()
     }
@@ -123,7 +124,7 @@ class RiderBookingMapScreenTest {
         }
 
         composeTestRule.onNodeWithText("Nhập tọa độ thủ công").performScrollTo().assertIsDisplayed().performClick()
-        composeTestRule.onNodeWithText("Pickup Latitude").performTextInput("10.660")
+        composeTestRule.onNodeWithText("Vĩ độ điểm đón").performScrollTo().performTextInput("10.660")
 
         // The typed text is governed by the state holder (this test passes a
         // fixed state), so the CONTRACT here is the canonical action emission:
@@ -156,9 +157,9 @@ class RiderBookingMapScreenTest {
         composeTestRule.onNodeWithText("Điểm đón").assertExists()
         composeTestRule.onNodeWithText("Điểm đến").assertExists()
         composeTestRule.onNodeWithContentDescription("Đổi điểm đến").performScrollTo().assertIsDisplayed().performClick()
-        composeTestRule.onNodeWithText("Điểm đến").assertIsSelected()
+        composeTestRule.onNodeWithText("Chọn điểm đến").assertIsSelected()
         composeTestRule.onNodeWithContentDescription("Đổi điểm đón").performScrollTo().assertIsDisplayed().performClick()
-        composeTestRule.onNodeWithText("Điểm đón").assertIsSelected()
+        composeTestRule.onNodeWithText("Chọn điểm đón").assertIsSelected()
     }
 
     @Test
@@ -180,6 +181,6 @@ class RiderBookingMapScreenTest {
         }
 
         composeTestRule.onNodeWithText("Network unavailable").assertExists()
-        composeTestRule.onNodeWithText("Retry request").assertExists()
+        composeTestRule.onNodeWithText("Thử lại").assertExists()
     }
 }

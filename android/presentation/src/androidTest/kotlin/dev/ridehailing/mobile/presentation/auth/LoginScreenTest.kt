@@ -32,8 +32,8 @@ class LoginScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Ride-Hailing Mobile").assertExists()
-        composeTestRule.onNodeWithText("Sign In").assertExists().assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Ride Hailing").assertExists()
+        composeTestRule.onNodeWithText("Đăng nhập").assertExists().assertIsNotEnabled()
     }
 
     @Test
@@ -53,7 +53,7 @@ class LoginScreenTest {
             }
         }
 
-        val button = composeTestRule.onNodeWithText("Sign In")
+        val button = composeTestRule.onNodeWithText("Đăng nhập")
         button.assertExists().assertIsEnabled().assertHasClickAction()
         button.performClick()
 
@@ -71,7 +71,7 @@ class LoginScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Verifying session…").assertExists()
+        composeTestRule.onNodeWithText("Đang xác thực phiên…").assertExists()
     }
 
     @Test
@@ -94,9 +94,9 @@ class LoginScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Authentication Unavailable").assertExists()
+        composeTestRule.onNodeWithText("Không thể đăng nhập").assertExists()
         composeTestRule.onNodeWithText("Authentication service unavailable").assertExists()
-        composeTestRule.onNodeWithText("Retry").assertExists().performClick()
+        composeTestRule.onNodeWithText("Thử lại").assertExists().performClick()
 
         assertTrue("Clicking Retry must emit Retry action", retried)
     }

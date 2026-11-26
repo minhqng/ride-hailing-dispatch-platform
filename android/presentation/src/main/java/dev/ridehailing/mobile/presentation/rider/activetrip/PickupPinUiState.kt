@@ -34,7 +34,7 @@ internal fun formatPickupPin(pin: String): String = pin.chunked(3).joinToString(
  * cannot be confused, plus an explicit grouped visual value.
  */
 internal fun pickupPinContentDescription(pin: String): String =
-    "Pickup PIN ${pin.toList().joinToString(" ")}"
+    "Mã PIN đón khách ${pin.toList().joinToString(" ")}"
 
 /**
  * Returns the PIN state only for the two assignment states that may display it.

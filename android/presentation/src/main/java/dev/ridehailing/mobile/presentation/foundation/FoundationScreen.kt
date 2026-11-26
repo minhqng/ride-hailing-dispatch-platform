@@ -2,16 +2,19 @@ package dev.ridehailing.mobile.presentation.foundation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
+import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
+import dev.ridehailing.mobile.presentation.designsystem.components.StateBadge
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
@@ -31,26 +34,41 @@ fun FoundationScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(contentPadding)
-                .padding(Spacing.large),
+                .padding(Spacing.screenHorizontal),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "Ride-Hailing Mobile",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() }
-            )
-            StatusChip(
-                label = "Android foundation ready",
-                style = StatusStyle.SUCCESS,
-                modifier = Modifier.padding(top = Spacing.medium, bottom = Spacing.medium)
-            )
-            Text(
-                text = "Week 1 baseline: 4 Gradle modules · Design system primitives · Root navigation skeleton",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            SectionCard {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    StateBadge(
+                        symbol = "R",
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Text(
+                        text = "Ride Hailing",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(top = Spacing.medium)
+                    )
+                    StatusChip(
+                        label = "Nền tảng Android sẵn sàng",
+                        style = StatusStyle.SUCCESS,
+                        modifier = Modifier.padding(vertical = Spacing.medium)
+                    )
+                    Text(
+                        text = "4 module Gradle • Design system • Điều hướng gốc",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(Spacing.small))
+                }
+            }
         }
     }
 }

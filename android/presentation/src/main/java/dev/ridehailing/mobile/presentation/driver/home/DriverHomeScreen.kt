@@ -12,12 +12,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,11 +25,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -49,9 +43,12 @@ import dev.ridehailing.mobile.domain.location.LocationUploadState
 import kotlinx.coroutines.launch
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
+import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.ScreenHeader
 import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
@@ -218,7 +215,7 @@ fun DriverHomeScreenContent(
         when (uiState) {
             is DriverHomeUiState.Loading -> {
                 LoadingState(
-                    message = "Loading driver dashboard…",
+                    message = "Đang tải bảng điều khiển…",
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
@@ -226,9 +223,9 @@ fun DriverHomeScreenContent(
             }
             is DriverHomeUiState.Error -> {
                 ErrorState(
-                    title = "Error Loading Driver Dashboard",
+                    title = "Không thể tải bảng điều khiển",
                     message = uiState.message,
-                    retryText = "Retry",
+                    retryText = "Thử lại",
                     onRetryClick = { onAction(DriverHomeUiAction.Refresh) },
                     modifier = Modifier
                         .fillMaxSize()
@@ -236,441 +233,364 @@ fun DriverHomeScreenContent(
                 )
             }
             is DriverHomeUiState.Content -> {
+                val driverStatus = uiState.driverState?.status
+                val (chipLabel, chipStyle) = when {
+                    uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
+                        "Đang kiểm tra" to StatusStyle.WARNING
+                    uiState.isSessionActionRequired ->
+                        "Cần đăng nhập" to StatusStyle.ERROR
+                    uiState.isAccountPermissionRequired ->
+                        "Cần quyền tài khoản" to StatusStyle.ERROR
+                    uiState.isDriverStateStale -> "Trạng thái cũ" to StatusStyle.WARNING
+                    driverStatus == DriverStatus.AVAILABLE -> "Đang trực tuyến" to StatusStyle.SUCCESS
+                    driverStatus == DriverStatus.OFFLINE -> "Đang ngoại tuyến" to StatusStyle.WARNING
+                    driverStatus == DriverStatus.RESERVED -> "Đã giữ chuyến" to StatusStyle.NEUTRAL
+                    driverStatus == DriverStatus.ON_TRIP -> "Đang chở khách" to StatusStyle.SUCCESS
+                    uiState.isBackendAvailable -> "Đã kết nối điều phối" to StatusStyle.NEUTRAL
+                    !uiState.hasStatusCheckCompleted -> "Chưa kiểm tra trạng thái" to StatusStyle.NEUTRAL
+                    else -> "Điều phối không khả dụng" to StatusStyle.WARNING
+                }
+
+                val heroHeadline = when {
+                    uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
+                        "Đang đồng bộ trạng thái"
+                    uiState.isSessionActionRequired -> "Cần khôi phục phiên"
+                    uiState.isAccountPermissionRequired -> "Tài khoản chưa đủ quyền"
+                    uiState.isDriverStateStale -> "Trạng thái cần làm mới"
+                    driverStatus == DriverStatus.AVAILABLE -> "Sẵn sàng nhận chuyến"
+                    driverStatus == DriverStatus.OFFLINE -> "Chưa nhận chuyến"
+                    driverStatus == DriverStatus.RESERVED -> "Đang giữ chuyến"
+                    driverStatus == DriverStatus.ON_TRIP -> "Đang phục vụ chuyến"
+                    !uiState.hasStatusCheckCompleted -> "Chưa có trạng thái"
+                    uiState.isBackendAvailable -> "Kết nối điều phối ổn định"
+                    else -> "Điều phối chưa sẵn sàng"
+                }
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(contentPadding)
-                        .padding(Spacing.large)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Top
+                        .padding(horizontal = Spacing.screenHorizontal)
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = Spacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.medium)
                 ) {
-                    Text(
-                        text = "Driver Dashboard",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier
-                            .semantics { heading() }
-                            .padding(bottom = Spacing.medium)
+                    ScreenHeader(
+                        eyebrow = "Tài xế",
+                        title = "Bảng điều khiển",
+                        subtitle = "Quản lý trạng thái nhận chuyến."
                     )
 
-                    val (chipLabel, chipStyle) = when {
-                        uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
-                            "Checking Status" to StatusStyle.WARNING
-                        uiState.isSessionActionRequired ->
-                            "Sign-in Required" to StatusStyle.ERROR
-                        uiState.isAccountPermissionRequired ->
-                            "Account Access Required" to StatusStyle.ERROR
-                        uiState.isDriverStateStale -> "Status Stale" to StatusStyle.WARNING
-                        uiState.driverState?.status == DriverStatus.AVAILABLE -> "Driver Online" to StatusStyle.SUCCESS
-                        uiState.driverState?.status == DriverStatus.OFFLINE -> "Driver Offline" to StatusStyle.WARNING
-                        uiState.driverState?.status == DriverStatus.RESERVED -> "Driver Reserved" to StatusStyle.NEUTRAL
-                        uiState.driverState?.status == DriverStatus.ON_TRIP -> "Driver On Trip" to StatusStyle.SUCCESS
-                        uiState.isBackendAvailable -> "Dispatch Connected" to StatusStyle.NEUTRAL
-                        !uiState.hasStatusCheckCompleted -> "Status Not Checked" to StatusStyle.NEUTRAL
-                        else -> "Dispatch Unavailable" to StatusStyle.WARNING
+                    SectionCard(
+                        title = "Trạng thái nhận chuyến",
+                        subtitle = "Bật nhận chuyến khi bạn sẵn sàng.",
+                        containerColor = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        StatusChip(label = chipLabel, style = chipStyle)
+                        Text(
+                            text = heroHeadline,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        if (driverStatus == DriverStatus.AVAILABLE) {
+                            PrimaryButton(
+                                text = "Tắt nhận chuyến",
+                                onClick = { onAction(DriverHomeUiAction.GoOffline) },
+                                enabled = uiState.canGoOffline
+                            )
+                            if (!uiState.canGoOffline) {
+                                Text(
+                                    text = "Không thể tắt nhận chuyến: ${goOfflineReason(uiState)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        } else {
+                            PrimaryButton(
+                                text = "Bật nhận chuyến",
+                                onClick = { onAction(DriverHomeUiAction.GoOnline) },
+                                enabled = uiState.canGoOnline
+                            )
+                            if (!uiState.canGoOnline) {
+                                Text(
+                                    text = "Không thể bật nhận chuyến: ${goOnlineReason(uiState)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
                     }
 
-                    StatusChip(
-                        label = chipLabel,
-                        style = chipStyle,
-                        modifier = Modifier.padding(bottom = Spacing.large)
-                    )
+                    uiState.errorMessage?.let { message ->
+                        SectionCard(title = "Thông báo") {
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
 
                     val activeTripId = uiState.driverState?.currentTripId
                     if (activeTripId != null) {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = Spacing.medium),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer
+                        SectionCard(title = "Chuyến đi hiện tại") {
+                            InfoRow(label = "Mã chuyến", value = activeTripId)
+                            PrimaryButton(
+                                text = "Xem chuyến đi",
+                                onClick = { onNavigateToTrip(activeTripId) }
                             )
-                        ) {
-                            Column(modifier = Modifier.padding(Spacing.medium)) {
-                                Text(
-                                    text = "Active Trip",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                Text(
-                                    text = "Trip: $activeTripId",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(vertical = Spacing.extraSmall)
-                                )
-                                PrimaryButton(
-                                    text = "View Trip Details",
-                                    onClick = { onNavigateToTrip(activeTripId) },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
                         }
                     }
 
-                    if (uiState.errorMessage != null) {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = Spacing.medium),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer
-                            )
-                        ) {
-                            Column(modifier = Modifier.padding(Spacing.medium)) {
-                                Text(
-                                    text = "Notice",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                                Text(
-                                    text = uiState.errorMessage,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.padding(top = Spacing.extraSmall)
-                                )
-                            }
-                        }
-                    }
-
-                    // Dimension 1: Backend Driver Status & Authoritative State
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = Spacing.medium),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    SectionCard(title = "Chuyến mời hiện tại") {
+                        PrimaryButton(
+                            text = "Xem chuyến mời",
+                            onClick = onNavigateToOffer
                         )
-                    ) {
-                        Column(modifier = Modifier.padding(Spacing.medium)) {
-                            Text(
-                                text = "Dispatch & Driver State",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            val driverStatusText = when {
-                                uiState.isReconciling -> "Checking with dispatch…"
-                                uiState.isMutationOutcomeUnconfirmed -> uiState.driverState?.status?.let {
-                                    "Last known ${it.name} (unconfirmed)"
-                                } ?: "Unconfirmed"
-                                uiState.isSessionActionRequired || uiState.isAccountPermissionRequired ->
-                                    uiState.driverState?.status?.let {
-                                        "Last known ${it.name} (access action required)"
-                                    } ?: "Access action required"
-                                uiState.isDriverStateStale -> uiState.driverState?.status?.let {
-                                    "Last known ${it.name} (stale)"
-                                } ?: "Stale"
-                                else -> uiState.driverState?.status?.name ?: "UNKNOWN (Not Loaded)"
-                            }
-                            Text(
-                                text = "Driver Authority: $driverStatusText",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = when {
-                                    uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ||
-                                        uiState.isSessionActionRequired || uiState.isAccountPermissionRequired ||
-                                        uiState.isDriverStateStale -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    uiState.driverState != null -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.padding(top = Spacing.small)
-                            )
-                            Text(
-                                text = uiState.backendStatusText,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (uiState.isBackendAvailable &&
-                                    !uiState.isReconciling &&
-                                    !uiState.isMutationOutcomeUnconfirmed &&
-                                    !uiState.isSessionActionRequired &&
-                                    !uiState.isAccountPermissionRequired &&
-                                    !uiState.isDriverStateStale
-                                ) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.padding(top = Spacing.extraSmall)
-                            )
-                            if (uiState.backendNotice != null) {
-                                Text(
-                                    text = uiState.backendNotice,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = Spacing.small)
-                                )
-                            }
-                        }
                     }
 
-                    // Dimension 2: Permission State
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = Spacing.medium),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Column(modifier = Modifier.padding(Spacing.medium)) {
-                            Text(
-                                text = "Location Permission",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            val (permLabel, permDesc) = when (val p = uiState.permissionState) {
-                                is PermissionState.NotDetermined -> "Not Requested" to "Location access is required to receive ride orders."
-                                is PermissionState.Denied -> "Permission Denied" to "Location access was denied. Please grant permission to continue."
-                                is PermissionState.PermanentlyDenied -> "Permanently Denied" to "Location permission is disabled in system settings."
-                                is PermissionState.Granted -> when (p.precision) {
-                                    LocationPrecision.PRECISE -> "Precise Location Granted" to "High accuracy GPS is active."
-                                    LocationPrecision.APPROXIMATE -> "Approximate Location Only" to "Coarse location active; precise location recommended."
-                                }
-                            }
-                            Text(
-                                text = permLabel,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (uiState.permissionState is PermissionState.Granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = Spacing.small)
-                            )
-                            Text(
-                                text = permDesc,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = Spacing.extraSmall)
-                            )
-
-                            when (uiState.permissionState) {
-                                is PermissionState.NotDetermined,
-                                is PermissionState.Denied -> {
-                                    PrimaryButton(
-                                        text = "Grant Location Access",
-                                        onClick = onGrantLocationAccess,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = Spacing.medium)
-                                    )
-                                }
-                                is PermissionState.PermanentlyDenied -> {
-                                    PrimaryButton(
-                                        text = "Open App Settings",
-                                        onClick = onOpenAppSettings,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = Spacing.medium)
-                                    )
-                                }
-                                is PermissionState.Granted -> Unit
-                            }
-                        }
-                    }
-
-                    // Dimension 3: Device Location Service State
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = Spacing.medium),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Column(modifier = Modifier.padding(Spacing.medium)) {
-                            Text(
-                                text = "Device Location Setting",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            val isEnabled = uiState.locationServiceState is LocationServiceState.Enabled
-                            Text(
-                                text = if (isEnabled) "System Location Enabled" else "System Location Disabled",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = Spacing.small)
-                            )
-                            if (!isEnabled) {
-                                Text(
-                                    text = "Device location switch is currently turned off.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = Spacing.extraSmall)
-                                )
-                                PrimaryButton(
-                                    text = "Enable Location in Settings",
-                                    onClick = onOpenLocationSettings,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = Spacing.medium)
-                                )
-                            }
-                        }
-                    }
-
-                    // Dimension 4: Telemetry Upload Seam State
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = Spacing.medium),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Column(modifier = Modifier.padding(Spacing.medium)) {
-                            Text(
-                                text = "Telemetry Upload Health",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            val uploadText = when (val u = uiState.uploadState) {
-                                is LocationUploadState.Idle -> "Upload Seam: Idle"
-                                is LocationUploadState.Buffering -> "Upload Seam: Buffering (${u.count} samples)"
-                                is LocationUploadState.Unavailable -> "Upload Seam: Unavailable (${u.reason})"
-                                is LocationUploadState.Failed -> "Upload Seam: Failed (${u.message})"
-                            }
-                            Text(
-                                text = uploadText,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = Spacing.small)
-                            )
-                        }
-                    }
-
-                    // Dimension 5: Active Tracking & Dispatch Actions
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = Spacing.large),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Column(modifier = Modifier.padding(Spacing.medium)) {
-                            Text(
-                                text = "Active Location Tracking",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            val trackText = when (val t = uiState.trackingState) {
-                                is TrackingState.Stopped -> "Tracking Inactive"
-                                is TrackingState.Starting -> "Starting Tracking…"
-                                is TrackingState.Running -> "Tracking Active (Session: ${t.sessionId.take(8)})"
-                                is TrackingState.Stopping -> "Stopping Tracking…"
-                                is TrackingState.RecoveryRequired -> "Tracking Interrupted: ${t.reason}"
-                                is TrackingState.Error -> "Tracking Error: ${t.message}"
-                            }
-                            Text(
-                                text = trackText,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (uiState.trackingState is TrackingState.Running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = Spacing.small)
-                            )
-
-                            if (uiState.isMutatingState || uiState.isReconciling) {
-                                Text(
-                                    text = if (uiState.isReconciling) {
-                                        "Checking dispatch status…"
-                                    } else {
-                                        "Updating dispatch state…"
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(top = Spacing.small)
-                                )
-                            }
-
-                            if (uiState.driverState?.status == DriverStatus.AVAILABLE) {
-                                PrimaryButton(
-                                    text = "Go Offline",
-                                    onClick = { onAction(DriverHomeUiAction.GoOffline) },
-                                    enabled = uiState.canGoOffline,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = Spacing.medium)
-                                )
-                                if (!uiState.canGoOffline) {
-                                    val reason = when {
-                                        uiState.isSessionActionRequired ->
-                                            "Sign out and sign in again to restore dispatch access."
-                                        uiState.isAccountPermissionRequired ->
-                                            "This account is not permitted to change dispatch status."
-                                        uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
-                                            "Dispatch status is being confirmed. Tap Refresh if it does not update."
-                                        uiState.isDriverStateStale -> "Dispatch status is stale. Tap Refresh to reload it."
-                                        !uiState.isBackendAvailable -> "Dispatch service is unreachable."
-                                        uiState.isMutatingState -> "Operation in progress."
-                                        else -> "Requirements to go offline not met."
-                                    }
-                                    Text(
-                                        text = "Cannot go offline: $reason",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(top = Spacing.small)
-                                    )
-                                }
+                    val (permissionLabel, permissionDescription) =
+                        permissionCopy(uiState.permissionState)
+                    SectionCard(title = "Quyền vị trí") {
+                        InfoRow(
+                            label = "Trạng thái",
+                            value = permissionLabel,
+                            valueColor = if (uiState.permissionState is PermissionState.Granted) {
+                                MaterialTheme.colorScheme.primary
                             } else {
-                                PrimaryButton(
-                                    text = "Go Online",
-                                    onClick = { onAction(DriverHomeUiAction.GoOnline) },
-                                    enabled = uiState.canGoOnline,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(top = Spacing.medium)
-                                )
-                                if (!uiState.canGoOnline) {
-                                    val reason = when {
-                                        uiState.isSessionActionRequired ->
-                                            "Sign out and sign in again to restore dispatch access."
-                                        uiState.isAccountPermissionRequired ->
-                                            "This account is not permitted to change dispatch status."
-                                        uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
-                                            "Dispatch status is being confirmed. Tap Refresh if it does not update."
-                                        uiState.isDriverStateStale -> "Dispatch status is stale. Tap Refresh to reload it."
-                                        !uiState.isBackendAvailable -> "Dispatch service is unreachable."
-                                        uiState.driverState == null -> "Driver authority state is not yet loaded. Tap Refresh."
-                                        uiState.driverState.status != DriverStatus.OFFLINE -> "Driver is currently ${uiState.driverState.status.name}."
-                                        uiState.permissionState !is PermissionState.Granted -> "Location permission must be granted."
-                                        uiState.locationServiceState !is LocationServiceState.Enabled -> "Device location switch is turned off."
-                                        uiState.isMutatingState -> "Operation in progress."
-                                        else -> "Requirements to go online not met."
-                                    }
-                                    Text(
-                                        text = "Cannot go online: $reason",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(top = Spacing.small)
-                                    )
-                                }
+                                MaterialTheme.colorScheme.onSurface
                             }
+                        )
+                        Text(
+                            text = permissionDescription,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        when (uiState.permissionState) {
+                            is PermissionState.NotDetermined,
+                            is PermissionState.Denied -> {
+                                PrimaryButton(
+                                    text = "Cấp quyền vị trí",
+                                    onClick = onGrantLocationAccess
+                                )
+                            }
+                            is PermissionState.PermanentlyDenied -> {
+                                PrimaryButton(
+                                    text = "Mở cài đặt ứng dụng",
+                                    onClick = onOpenAppSettings
+                                )
+                            }
+                            is PermissionState.Granted -> Unit
+                        }
+                    }
+
+                    val locationEnabled =
+                        uiState.locationServiceState is LocationServiceState.Enabled
+                    SectionCard(title = "Vị trí thiết bị") {
+                        InfoRow(
+                            label = "Trạng thái",
+                            value = if (locationEnabled) {
+                                "Đã bật vị trí hệ thống"
+                            } else {
+                                "Đã tắt vị trí hệ thống"
+                            },
+                            valueColor = if (locationEnabled) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                        if (!locationEnabled) {
+                            Text(
+                                text = "Công tắc vị trí trên thiết bị đang tắt.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            PrimaryButton(
+                                text = "Bật vị trí trong Cài đặt",
+                                onClick = onOpenLocationSettings
+                            )
+                        }
+                    }
+
+                    SectionCard(title = "Theo dõi vị trí") {
+                        Text(
+                            text = trackingCopy(uiState.trackingState),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (uiState.trackingState is TrackingState.Running) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                        if (uiState.isMutatingState || uiState.isReconciling) {
+                            Text(
+                                text = if (uiState.isReconciling) {
+                                    "Đang xác nhận trạng thái điều phối…"
+                                } else {
+                                    "Đang cập nhật trạng thái điều phối…"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
 
                     PrimaryButton(
-                        text = "Recover Driver Session",
+                        text = "Khôi phục phiên tài xế",
                         onClick = { onAction(DriverHomeUiAction.RecoverSession) },
-                        enabled = uiState.canRecoverSession,
-                        modifier = Modifier.fillMaxWidth()
+                        enabled = uiState.canRecoverSession
                     )
 
-                    PrimaryButton(
-                        text = "Current Offer",
-                        onClick = onNavigateToOffer,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    val authorityFenced = uiState.isReconciling ||
+                        uiState.isMutationOutcomeUnconfirmed ||
+                        uiState.isSessionActionRequired ||
+                        uiState.isAccountPermissionRequired ||
+                        uiState.isDriverStateStale
+                    SectionCard(
+                        title = "Chi tiết kỹ thuật",
+                        subtitle = "Thông tin chẩn đoán dành cho hỗ trợ.",
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Text(
+                            text = "Driver Authority: ${driverAuthorityText(uiState)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (!authorityFenced && uiState.driverState != null) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                        Text(
+                            text = uiState.backendStatusText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        uiState.backendNotice?.let { notice ->
+                            Text(
+                                text = notice,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = "Telemetry Upload Health",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = uploadCopy(uiState.uploadState),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
-                    PrimaryButton(
-                        text = "Refresh Status",
-                        onClick = { onAction(DriverHomeUiAction.Refresh) },
-                        modifier = Modifier.fillMaxWidth()
+                    SecondaryButton(
+                        text = "Làm mới trạng thái",
+                        onClick = { onAction(DriverHomeUiAction.Refresh) }
                     )
 
                     SecondaryButton(
-                        text = "Sign Out",
+                        text = "Đăng xuất",
                         onClick = { onAction(DriverHomeUiAction.EndSession) },
-                        enabled = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = Spacing.large)
+                        enabled = true
                     )
                 }
             }
         }
+    }
+}
+
+private fun permissionCopy(permissionState: PermissionState): Pair<String, String> =
+    when (permissionState) {
+        is PermissionState.NotDetermined -> "Chưa yêu cầu" to
+            "Cần quyền vị trí để nhận chuyến."
+        is PermissionState.Denied -> "Quyền bị từ chối" to
+            "Quyền vị trí đã bị từ chối. Vui lòng cấp quyền để tiếp tục."
+        is PermissionState.PermanentlyDenied -> "Bị từ chối vĩnh viễn" to
+            "Quyền vị trí đã bị tắt trong cài đặt hệ thống."
+        is PermissionState.Granted -> when (permissionState.precision) {
+            LocationPrecision.PRECISE -> "Đã cấp vị trí chính xác" to
+                "GPS độ chính xác cao đang hoạt động."
+            LocationPrecision.APPROXIMATE -> "Chỉ vị trí gần đúng" to
+                "Đang dùng vị trí gần đúng; nên bật vị trí chính xác."
+        }
+    }
+
+private fun trackingCopy(trackingState: TrackingState): String = when (trackingState) {
+    is TrackingState.Stopped -> "Theo dõi đang tắt"
+    is TrackingState.Starting -> "Đang bắt đầu theo dõi…"
+    is TrackingState.Running -> "Đang theo dõi (Phiên: ${trackingState.sessionId.take(8)})"
+    is TrackingState.Stopping -> "Đang dừng theo dõi…"
+    is TrackingState.RecoveryRequired -> "Theo dõi bị gián đoạn: ${trackingState.reason}"
+    is TrackingState.Error -> "Lỗi theo dõi: ${trackingState.message}"
+}
+
+private fun uploadCopy(uploadState: LocationUploadState): String = when (uploadState) {
+    is LocationUploadState.Idle -> "Upload Seam: Idle"
+    is LocationUploadState.Buffering -> "Upload Seam: Buffering (${uploadState.count} samples)"
+    is LocationUploadState.Unavailable -> "Upload Seam: Unavailable (${uploadState.reason})"
+    is LocationUploadState.Failed -> "Upload Seam: Failed (${uploadState.message})"
+}
+
+private fun driverAuthorityText(uiState: DriverHomeUiState.Content): String {
+    val status = uiState.driverState?.status
+    return when {
+        uiState.isReconciling -> "Checking with dispatch…"
+        uiState.isMutationOutcomeUnconfirmed -> status?.let {
+            "Last known ${it.name} (unconfirmed)"
+        } ?: "Unconfirmed"
+        uiState.isSessionActionRequired || uiState.isAccountPermissionRequired -> status?.let {
+            "Last known ${it.name} (access action required)"
+        } ?: "Access action required"
+        uiState.isDriverStateStale -> status?.let {
+            "Last known ${it.name} (stale)"
+        } ?: "Stale"
+        else -> status?.name ?: "UNKNOWN (Not Loaded)"
+    }
+}
+
+private fun driverStatusLabel(status: DriverStatus): String = when (status) {
+    DriverStatus.AVAILABLE -> "trực tuyến"
+    DriverStatus.OFFLINE -> "ngoại tuyến"
+    DriverStatus.RESERVED -> "giữ chuyến"
+    DriverStatus.ON_TRIP -> "chở khách"
+}
+
+private fun goOnlineReason(uiState: DriverHomeUiState.Content): String {
+    val status = uiState.driverState?.status
+    return when {
+        uiState.isSessionActionRequired ->
+            "Đăng xuất rồi đăng nhập lại để khôi phục quyền điều phối."
+        uiState.isAccountPermissionRequired ->
+            "Tài khoản này không được phép thay đổi trạng thái điều phối."
+        uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
+            "Trạng thái điều phối đang được xác nhận. Nhấn Làm mới nếu chưa cập nhật."
+        uiState.isDriverStateStale ->
+            "Trạng thái điều phối đã cũ. Nhấn Làm mới để tải lại."
+        !uiState.isBackendAvailable -> "Không thể kết nối dịch vụ điều phối."
+        status == null -> "Chưa tải được quyền tài xế. Nhấn Làm mới."
+        status != DriverStatus.OFFLINE -> "Tài xế hiện đang ${driverStatusLabel(status)}."
+        uiState.permissionState !is PermissionState.Granted -> "Cần cấp quyền vị trí."
+        uiState.locationServiceState !is LocationServiceState.Enabled ->
+            "Công tắc vị trí trên thiết bị đang tắt."
+        uiState.isMutatingState -> "Đang xử lý."
+        else -> "Chưa đủ điều kiện để bật nhận chuyến."
+    }
+}
+
+private fun goOfflineReason(uiState: DriverHomeUiState.Content): String {
+    return when {
+        uiState.isSessionActionRequired ->
+            "Đăng xuất rồi đăng nhập lại để khôi phục quyền điều phối."
+        uiState.isAccountPermissionRequired ->
+            "Tài khoản này không được phép thay đổi trạng thái điều phối."
+        uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ->
+            "Trạng thái điều phối đang được xác nhận. Nhấn Làm mới nếu chưa cập nhật."
+        uiState.isDriverStateStale ->
+            "Trạng thái điều phối đã cũ. Nhấn Làm mới để tải lại."
+        !uiState.isBackendAvailable -> "Không thể kết nối dịch vụ điều phối."
+        uiState.isMutatingState -> "Đang xử lý."
+        else -> "Chưa đủ điều kiện để tắt nhận chuyến."
     }
 }

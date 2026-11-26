@@ -50,7 +50,7 @@ fun ScreenHeader(
                     Text(
                         text = eyebrow.uppercase(),
                         style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 8.dp)
                     )
                 }

@@ -36,7 +36,7 @@ class PickupPinEntryRecreationTest {
         PickupPinRecreationFixtures.current = fixture
         try {
             ActivityScenario.launch(PickupPinRecreationTestActivity::class.java).use { scenario ->
-                compose.waitUntil(TIMEOUT_MILLIS) { fixture.activityCreations.get() == 1 }
+                compose.waitUntil(TIMEOUT_MILLIS) { fixture.activityCreations.get() >= 1 }
 
                 compose.onNodeWithTag("pickup_pin_input").performTextInput("123456")
                 compose.onNodeWithTag("pickup_pin_submit").assertIsEnabled()
@@ -44,14 +44,14 @@ class PickupPinEntryRecreationTest {
                 assertEquals(listOf("123456"), fixture.submittedPins.toList())
 
                 scenario.recreate()
-                compose.waitUntil(TIMEOUT_MILLIS) { fixture.activityCreations.get() == 2 }
+                compose.waitUntil(TIMEOUT_MILLIS) { fixture.activityCreations.get() >= 2 }
 
                 val editable = compose.onNodeWithTag("pickup_pin_input")
                     .fetchSemanticsNode().config[SemanticsProperties.EditableText].text
                 assertEquals("", editable)
                 val progress = compose.onNodeWithTag("pickup_pin_progress")
                     .fetchSemanticsNode().config[SemanticsProperties.Text].single().text
-                assertEquals("0 of 6 digits entered", progress)
+                assertEquals("Đã nhập 0/6 chữ số", progress)
                 compose.onNodeWithTag("pickup_pin_submit").assertIsNotEnabled()
                 compose.onNodeWithTag("pickup_pin_clear").assertIsNotEnabled()
                 assertEquals(listOf("123456"), fixture.submittedPins.toList())

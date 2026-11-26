@@ -30,9 +30,9 @@ class PickupPinUiStateTest {
 
     @Test
     fun `content description speaks each digit separately`() {
-        assertEquals("Pickup PIN 1 2 3 4 5 6", pickupPinContentDescription("123456"))
+        assertEquals("Mã PIN đón khách 1 2 3 4 5 6", pickupPinContentDescription("123456"))
         // "0" is spoken as a digit, never conflated with the letter O.
-        assertEquals("Pickup PIN 0 7 0 7 0 7", pickupPinContentDescription("070707"))
+        assertEquals("Mã PIN đón khách 0 7 0 7 0 7", pickupPinContentDescription("070707"))
     }
 
     @Test

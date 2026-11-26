@@ -48,8 +48,8 @@ class RiderHomeActivityRecreationTest {
             assertCanonicalTripDisplayed()
             val after = observe(scenario, fixture, trips, "confirmed-after")
             assertRecreatedWithSameViewModel(before, after)
-            compose.onNodeWithText("Trip ID: $RECOVERY_MARKER").assertDoesNotExist()
-            compose.onNodeWithText("View active trip").performScrollTo().performClick()
+            compose.onNodeWithText(RECOVERY_MARKER).assertDoesNotExist()
+            compose.onNodeWithText("Xem chuyến đi").performScrollTo().performClick()
             assertEquals(listOf(CANONICAL_TRIP_ID), fixture.navigationTripIds.toList())
         }
     }
@@ -62,21 +62,21 @@ class RiderHomeActivityRecreationTest {
         }
         withHome(response) { scenario, fixture, trips, _ ->
             compose.waitUntil(TIMEOUT_MILLIS) {
-                compose.onAllNodesWithText("Trip ID: $CANONICAL_TRIP_ID")
+                compose.onAllNodesWithText(CANONICAL_TRIP_ID)
                     .fetchSemanticsNodes().size == 1
             }
-            compose.onNodeWithText("Trip ID: $CANONICAL_TRIP_ID").assertIsDisplayed()
-            compose.onNodeWithText("Status: RECOVERING").assertIsDisplayed()
+            compose.onNodeWithText(CANONICAL_TRIP_ID).assertIsDisplayed()
+            compose.onNodeWithText("Đang khôi phục").assertIsDisplayed()
             val before = observe(scenario, fixture, trips, "recovering-before")
 
             scenario.recreate()
 
             compose.waitUntil(TIMEOUT_MILLIS) {
-                compose.onAllNodesWithText("Trip ID: $CANONICAL_TRIP_ID")
+                compose.onAllNodesWithText(CANONICAL_TRIP_ID)
                     .fetchSemanticsNodes().size == 1
             }
-            compose.onNodeWithText("Trip ID: $CANONICAL_TRIP_ID").assertIsDisplayed()
-            compose.onNodeWithText("Status: RECOVERING").assertIsDisplayed()
+            compose.onNodeWithText(CANONICAL_TRIP_ID).assertIsDisplayed()
+            compose.onNodeWithText("Đang khôi phục").assertIsDisplayed()
             val after = observe(scenario, fixture, trips, "recovering-after")
             assertRecreatedWithSameViewModel(before, after)
 
@@ -90,7 +90,7 @@ class RiderHomeActivityRecreationTest {
             // 4. Zero trip cancellations
             assertEquals(0, trips.cancelCalls.get())
             // 5. Navigate to active trip retains canonical tripId
-            compose.onNodeWithText("View active trip").performScrollTo().performClick()
+            compose.onNodeWithText("Xem chuyến đi").performScrollTo().performClick()
             assertEquals(listOf(CANONICAL_TRIP_ID), fixture.navigationTripIds.toList())
         }
     }
@@ -99,13 +99,13 @@ class RiderHomeActivityRecreationTest {
     fun originalPendingReadDeliversToRecreatedActivity() {
         val response = CompletableDeferred<Result<TripSnapshot?>>()
         withHome(response) { scenario, fixture, trips, _ ->
-            compose.onNodeWithText("Loading rider home…").assertIsDisplayed()
+            compose.onNodeWithText("Đang tải trang chủ…").assertIsDisplayed()
             val before = observe(scenario, fixture, trips, "pending-before")
             assertEquals(0, trips.completedReads.get())
 
             scenario.recreate()
 
-            compose.onNodeWithText("Loading rider home…").assertIsDisplayed()
+            compose.onNodeWithText("Đang tải trang chủ…").assertIsDisplayed()
             val after = observe(scenario, fixture, trips, "pending-after")
             assertRecreatedWithSameViewModel(before, after)
             assertEquals(0, trips.completedReads.get())
@@ -214,11 +214,11 @@ class RiderHomeActivityRecreationTest {
 
     private fun assertCanonicalTripDisplayed() {
         compose.waitUntil(TIMEOUT_MILLIS) {
-            compose.onAllNodesWithText("Trip ID: $CANONICAL_TRIP_ID")
+            compose.onAllNodesWithText(CANONICAL_TRIP_ID)
                 .fetchSemanticsNodes().size == 1
         }
-        compose.onNodeWithText("Trip ID: $CANONICAL_TRIP_ID").assertIsDisplayed()
-        compose.onNodeWithText("Status: MATCHING").assertIsDisplayed()
+        compose.onNodeWithText(CANONICAL_TRIP_ID).assertIsDisplayed()
+        compose.onNodeWithText("Đang tìm tài xế").assertIsDisplayed()
     }
 
     private fun assertCheckingDisplayed() {
@@ -227,10 +227,10 @@ class RiderHomeActivityRecreationTest {
                 .fetchSemanticsNodes().size == 1
         }
         compose.onNodeWithText("Checking ride status with server…").assertIsDisplayed()
-        compose.onNodeWithText("Trip ID: $RECOVERY_MARKER").assertIsDisplayed()
-        compose.onAllNodes(hasText("Status:", substring = true)).assertCountEquals(0)
-        compose.onNodeWithText("View active trip").assertDoesNotExist()
-        compose.onNodeWithText("Book a Ride").assertDoesNotExist()
+        compose.onNodeWithText(RECOVERY_MARKER).assertIsDisplayed()
+        compose.onAllNodes(hasText("Trạng thái:", substring = true)).assertCountEquals(0)
+        compose.onNodeWithText("Xem chuyến đi").assertDoesNotExist()
+        compose.onNodeWithText("Đặt xe").assertDoesNotExist()
     }
 
     private fun assertUnconfirmed(viewModel: RiderHomeViewModel) {

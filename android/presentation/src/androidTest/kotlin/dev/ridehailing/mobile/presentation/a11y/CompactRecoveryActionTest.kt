@@ -67,9 +67,9 @@ class CompactRecoveryActionTest(private val case: String, private val action: St
         private const val message = "Network unavailable. The last confirmed state is retained. Recheck the server before retrying."
         @JvmStatic @Parameterized.Parameters(name = "{0}")
         fun cases() = listOf(
-            arrayOf("error", "Retry"), arrayOf("nested-error", "Retry"), arrayOf("empty", "Refresh"),
-            arrayOf("conflict", "Refresh State"), arrayOf("driver-unknown", "Reconcile Status"),
-            arrayOf("booking-offline", "Retry request"),
+            arrayOf("error", "Thử lại"), arrayOf("nested-error", "Thử lại"), arrayOf("empty", "Refresh"),
+            arrayOf("conflict", "Làm mới"), arrayOf("driver-unknown", "Đối soát trạng thái"),
+            arrayOf("booking-offline", "Thử lại"),
         )
     }
 }

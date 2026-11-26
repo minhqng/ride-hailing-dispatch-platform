@@ -21,8 +21,8 @@ class PickupVerificationPresentationTest {
         assertEquals(PickupVerificationUiStatus.SUBMITTING, submitting.status)
         assertTrue(editing.acceptsPinEntry)
         assertFalse(submitting.acceptsPinEntry)
-        assertEquals("Unverified", editing.chipLabel)
-        assertEquals("Unverified", submitting.chipLabel)
+        assertEquals("Chưa xác minh", editing.chipLabel)
+        assertEquals("Chưa xác minh", submitting.chipLabel)
     }
 
     @Test
@@ -30,7 +30,7 @@ class PickupVerificationPresentationTest {
         val verified = PickupVerificationState.Verified("challenge-1", "2026-11-25T00:00:00Z").toPresentation()
         assertEquals(PickupVerificationUiStatus.VERIFIED, verified.status)
         assertTrue(verified.isVerified)
-        assertEquals("Verified", verified.chipLabel)
+        assertEquals("Đã xác minh", verified.chipLabel)
         assertFalse(verified.acceptsPinEntry)
     }
 
@@ -48,7 +48,7 @@ class PickupVerificationPresentationTest {
             val presentation = state.toPresentation()
             assertEquals(expected, presentation.status)
             assertFalse(presentation.isVerified)
-            assertEquals("Unverified", presentation.chipLabel)
+            assertEquals("Chưa xác minh", presentation.chipLabel)
             assertTrue(presentation.supportingText.isNotBlank())
             messages.add(presentation.supportingText)
         }

@@ -14,17 +14,17 @@ class RiderActiveTripMapperTest {
 
     @Test
     fun `progress labels use canonical stages and unknown stays visible`() {
-        for ((stage, label) in listOf("S0" to "Searching nearby…", "S1" to "Expanding search…", "S2" to "Final search expansion…")) {
+        for ((stage, label) in listOf("S0" to "Đang tìm tài xế gần bạn…", "S1" to "Đang mở rộng phạm vi tìm kiếm…", "S2" to "Đang mở rộng tìm kiếm lần cuối…")) {
             val mapped = RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = stage, matchingStatus = "OPEN"))
                 as RiderActiveTripUiState.Matching
             assertEquals(label, RiderActiveTripMapper.searchLabel(mapped.trip))
         }
         val exhausted = RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S2", matchingStatus = "EXHAUSTED"))
             as RiderActiveTripUiState.Matching
-        assertEquals("Checking search outcome…", RiderActiveTripMapper.searchLabel(exhausted.trip))
+        assertEquals("Đang kiểm tra kết quả tìm kiếm…", RiderActiveTripMapper.searchLabel(exhausted.trip))
         val unknown = RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S1", matchingStatus = "UNKNOWN"))
             as RiderActiveTripUiState.Matching
-        assertEquals("Recovering search status…", RiderActiveTripMapper.searchLabel(unknown.trip))
+        assertEquals("Đang khôi phục trạng thái tìm kiếm…", RiderActiveTripMapper.searchLabel(unknown.trip))
         assertTrue(RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S9")) is RiderActiveTripUiState.Inconsistent)
     }
 

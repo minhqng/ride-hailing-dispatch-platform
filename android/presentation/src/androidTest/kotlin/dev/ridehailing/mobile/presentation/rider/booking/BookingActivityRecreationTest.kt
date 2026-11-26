@@ -43,14 +43,14 @@ class BookingActivityRecreationTest {
                     assertNotSame(before, it)
                     assertSame(model, ViewModelProvider(it)[RiderBookingViewModel::class.java])
                 }
-                compose.onNodeWithText("Điểm đến — đã chọn").assertIsSelected()
+                compose.onNodeWithText("Chọn điểm đến — đã chọn").assertIsSelected()
                 compose.onNodeWithText("0.000000, 0.000000").performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText("1.000000, 1.000000").performScrollTo().assertIsDisplayed()
-                compose.onNodeWithText("Đặt xe").performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText("Đặt xe").assertIsDisplayed()
                 assertEquals(0, repository.createCalls.get())
                 scenario.onActivity { model.onAction(RiderBookingUiAction.PickupLongitudeChanged("181")) }
                 compose.onNodeWithText("-179.000000").assertDoesNotExist()
-                compose.onNodeWithText("Đặt xe").performScrollTo().performClick()
+                compose.onNodeWithText("Đặt xe").performClick()
                 compose.onNodeWithText("Coordinates are out of range: latitude -90..90, longitude -180..180.").assertExists()
                 scenario.recreate()
                 compose.onNodeWithText("Coordinates are out of range: latitude -90..90, longitude -180..180.").assertExists()

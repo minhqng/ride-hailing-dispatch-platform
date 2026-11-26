@@ -1,11 +1,12 @@
 package dev.ridehailing.mobile.presentation.driver.trip
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
@@ -56,9 +57,16 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Ready to Start").assertExists()
-        composeTestRule.onNodeWithText("Trip: trip-w10-proof").assertExists()
-        composeTestRule.onNodeWithText("Start Ride").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Sẵn sàng khởi hành").assertExists()
+        composeTestRule.onNodeWithText("Mã chuyến").assertExists()
+        composeTestRule.onNodeWithText("trip-w10-proof").assertExists()
+        composeTestRule.onNodeWithTag("driver_trip_primary_button")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+        composeTestRule.onNodeWithText("Bắt đầu chuyến")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
         assertEquals(listOf(DriverTripUiAction.StartRide), actions)
     }
 
@@ -78,10 +86,13 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Ride In Progress").assertExists()
-        composeTestRule.onNodeWithText("Tracking: Active").assertExists()
-        composeTestRule.onNodeWithText("Foreground location tracking is actively capturing.").assertExists()
-        composeTestRule.onNodeWithText("Complete Ride").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Đang di chuyển").assertExists()
+        composeTestRule.onNodeWithText("Theo dõi: Đang bật").assertExists()
+        composeTestRule.onNodeWithText("Dịch vụ vị trí nền đang hoạt động.").assertExists()
+        composeTestRule.onNodeWithText("Hoàn thành chuyến")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
         assertEquals(listOf(DriverTripUiAction.CompleteRide), actions)
     }
 
@@ -100,9 +111,9 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Ride In Progress").assertExists()
-        composeTestRule.onNodeWithText("Tracking: Stopped").assertExists()
-        composeTestRule.onNodeWithText("Location tracking is not running. Driver location is not being uploaded.").assertExists()
+        composeTestRule.onNodeWithText("Đang di chuyển").assertExists()
+        composeTestRule.onNodeWithText("Theo dõi: Đã tắt").assertExists()
+        composeTestRule.onNodeWithText("Theo dõi vị trí đang tắt. Vị trí tài xế không được tải lên.").assertExists()
     }
 
     @Test
@@ -123,9 +134,14 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Completed").assertExists()
-        composeTestRule.onNodeWithText("Payment: Pending Review").assertExists()
-        composeTestRule.onNodeWithText("Go Offline & Finish").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Đã hoàn thành").assertExists()
+        composeTestRule.onNodeWithText("Thanh toán: Đang chờ duyệt").assertExists()
+        composeTestRule.onNodeWithText("Tắt nhận chuyến & kết thúc")
+            .assertExists()
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
         assertEquals(1, actions.size)
         val action = actions[0] as DriverTripUiAction.DriverGoOffline
         action.onComplete.invoke()
@@ -148,9 +164,14 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Unknown Outcome").assertExists()
+        composeTestRule.onNodeWithText("Chưa rõ kết quả").assertExists()
         composeTestRule.onNodeWithText("Network timeout during start").assertExists()
-        composeTestRule.onNodeWithText("Reconcile Status").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Đối soát trạng thái")
+            .assertExists()
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
         assertEquals(listOf(DriverTripUiAction.ReconcileUnknown), actions)
     }
 
@@ -171,7 +192,11 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Unable to Pick Up").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Không thể đón khách").assertExists()
+        composeTestRule.onNodeWithTag("driver_trip_unable_button")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
         assertEquals(listOf(DriverTripUiAction.RequestUnableToPickup), actions)
     }
 
@@ -193,12 +218,12 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Unable to Pick Up?").assertExists()
-        composeTestRule.onNodeWithText("Cancel").assertExists().performClick()
+        composeTestRule.onNodeWithText("Không thể đón khách?").assertExists()
+        composeTestRule.onNodeWithText("Huỷ").assertExists().performClick()
         assertEquals(listOf(DriverTripUiAction.DismissUnableToPickupConfirmation), actions)
 
         actions.clear()
-        composeTestRule.onNodeWithText("Confirm").assertExists().performClick()
+        composeTestRule.onNodeWithText("Xác nhận").assertExists().performClick()
         assertEquals(listOf(DriverTripUiAction.ConfirmUnableToPickup), actions)
     }
 
@@ -218,7 +243,7 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Unable to Pick Up").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Không thể đón khách").assertDoesNotExist()
     }
 
     @Test
@@ -240,14 +265,19 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Assignment Released").assertExists()
-        composeTestRule.onNodeWithText("Ride in Recovery").assertExists()
+        composeTestRule.onNodeWithText("Đã giải phóng chuyến").assertExists()
+        composeTestRule.onNodeWithText("Chuyến đang khôi phục").assertExists()
         composeTestRule.onNodeWithText("Ride entered recovery. You are no longer assigned to this trip.").assertExists()
-        composeTestRule.onNodeWithText("Start Ride").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Complete Ride").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Unable to Pick Up").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Bắt đầu chuyến").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Hoàn thành chuyến").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Không thể đón khách").assertDoesNotExist()
 
-        composeTestRule.onNodeWithText("Return to Dashboard").assertExists().performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Quay lại bảng điều khiển")
+            .assertExists()
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
         assertEquals(1, actions.size)
         val action = actions[0] as DriverTripUiAction.AcknowledgeSuperseded
         action.onComplete.invoke()
@@ -271,10 +301,10 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Assignment Ended").assertExists()
-        composeTestRule.onNodeWithText("Another driver has been assigned to this trip.").assertExists()
-        composeTestRule.onNodeWithText("Ride in Recovery").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Status: RECOVERING").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Status: READY TO START").assertExists()
+        composeTestRule.onNodeWithText("Chuyến đã kết thúc").assertExists()
+        composeTestRule.onNodeWithText("Tài xế khác đã nhận chuyến này.").assertExists()
+        composeTestRule.onNodeWithText("Chuyến đang khôi phục").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Đang khôi phục").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Sẵn sàng khởi hành").assertExists()
     }
 }

@@ -58,13 +58,13 @@ class PickupVerificationStatusTest {
         }
 
         val cases = listOf(
-            PickupVerificationState.Unverified to "Pickup verification is currently unavailable. Start Trip stays unavailable until server verification is available.",
-            PickupVerificationState.Verifying to "Verifying the pickup PIN with the dispatch service…",
-            PickupVerificationState.Verified("challenge-w12", "2026-11-25T00:05:00Z") to "Pickup verified for the current assignment.",
-            PickupVerificationState.Failed("rejected") to "The pickup PIN was not accepted. Ask the rider for the current PIN.",
-            PickupVerificationState.Expired to "The pickup PIN expired. Ask the rider to refresh the code.",
-            PickupVerificationState.Revoked to "This pickup PIN is no longer valid for the current assignment.",
-            PickupVerificationState.Refreshing to "Checking the current pickup verification status…"
+            PickupVerificationState.Unverified to "Chưa thể xác minh mã PIN. Chuyến đi chỉ có thể bắt đầu sau khi máy chủ xác minh.",
+            PickupVerificationState.Verifying to "Đang xác minh mã PIN với dịch vụ điều phối…",
+            PickupVerificationState.Verified("challenge-w12", "2026-11-25T00:05:00Z") to "Đã xác minh mã PIN cho chuyến hiện tại.",
+            PickupVerificationState.Failed("rejected") to "Mã PIN không được chấp nhận. Hãy hỏi hành khách mã PIN hiện tại.",
+            PickupVerificationState.Expired to "Mã PIN đã hết hạn. Hãy đề nghị hành khách làm mới mã.",
+            PickupVerificationState.Revoked to "Mã PIN không còn hiệu lực cho chuyến hiện tại.",
+            PickupVerificationState.Refreshing to "Đang kiểm tra trạng thái xác minh mã PIN…"
         )
 
         val messages = mutableSetOf<String>()
@@ -94,10 +94,10 @@ class PickupVerificationStatusTest {
                 )
             }
         }
-        compose.onNodeWithText("Pickup verification is currently unavailable. Start Trip stays unavailable until server verification is available.").assertExists()
+        compose.onNodeWithText("Chưa thể xác minh mã PIN. Chuyến đi chỉ có thể bắt đầu sau khi máy chủ xác minh.").assertExists()
         compose.onNodeWithTag("driver_trip_primary_button").assertIsNotEnabled()
         compose.onNodeWithTag("pickup_pin_input").assertDoesNotExist()
         compose.onNodeWithTag("pickup_pin_submit").assertDoesNotExist()
-        compose.onNodeWithText("Enter the rider's pickup PIN to verify before starting.").assertDoesNotExist()
+        compose.onNodeWithText("Nhập mã PIN của hành khách để xác minh trước khi bắt đầu.").assertDoesNotExist()
     }
 }

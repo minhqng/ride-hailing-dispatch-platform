@@ -34,7 +34,7 @@ class RiderHomeLogoutEntryTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Sign Out").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Đăng xuất").performScrollTo().assertIsDisplayed().performClick()
 
         composeTestRule.runOnIdle {
             assertEquals(listOf<RiderHomeUiAction>(RiderHomeUiAction.EndSession), actions)
@@ -57,7 +57,7 @@ class RiderHomeLogoutEntryTest {
 
         composeTestRule.onNodeWithText("Sign-out could not finish. Retry Sign Out.")
             .assertIsDisplayed()
-        composeTestRule.onNodeWithText("Sign Out").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Đăng xuất").performScrollTo().assertIsDisplayed().performClick()
         composeTestRule.runOnIdle {
             assertEquals(listOf<RiderHomeUiAction>(RiderHomeUiAction.EndSession), actions)
         }

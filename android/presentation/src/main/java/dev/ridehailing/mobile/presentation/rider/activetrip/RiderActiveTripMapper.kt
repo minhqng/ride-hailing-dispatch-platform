@@ -22,19 +22,19 @@ import dev.ridehailing.mobile.domain.trip.TripSnapshot
 object RiderActiveTripMapper {
 
     fun searchLabel(info: RiderActiveTripUiState.ActiveTripInfo): String = when {
-        info.matchingStatus == "UNKNOWN" -> "Recovering search status…"
-        info.matchingStatus == "EXHAUSTED" -> "Checking search outcome…"
-        info.matchingStage == "S0" -> "Searching nearby…"
-        info.matchingStage == "S1" -> "Expanding search…"
-        info.matchingStage == "S2" -> "Final search expansion…"
-        else -> "Looking for a suitable driver…"
+        info.matchingStatus == "UNKNOWN" -> "Đang khôi phục trạng thái tìm kiếm…"
+        info.matchingStatus == "EXHAUSTED" -> "Đang kiểm tra kết quả tìm kiếm…"
+        info.matchingStage == "S0" -> "Đang tìm tài xế gần bạn…"
+        info.matchingStage == "S1" -> "Đang mở rộng phạm vi tìm kiếm…"
+        info.matchingStage == "S2" -> "Đang mở rộng tìm kiếm lần cuối…"
+        else -> "Đang tìm tài xế phù hợp…"
     }
 
     fun map(snapshot: TripSnapshot): RiderActiveTripUiState {
         if ((snapshot.matchingStage == null) != (snapshot.matchingStatus == null) ||
             (snapshot.matchingStage != null && snapshot.matchingStage !in setOf("S0", "S1", "S2")) ||
             (snapshot.matchingStatus != null && snapshot.matchingStatus !in setOf("OPEN", "EXHAUSTED", "UNKNOWN"))) {
-            return RiderActiveTripUiState.Inconsistent("Search progress is unknown; refresh this ride.")
+            return RiderActiveTripUiState.Inconsistent("Chưa xác định được tiến trình tìm kiếm; hãy làm mới chuyến.")
         }
         val hasDriver = snapshot.assignedDriverId != null
         val hasReservation = snapshot.reservationId != null
@@ -43,7 +43,7 @@ object RiderActiveTripMapper {
             (snapshot.state == "MATCHING" && hasDriver)
         ) {
             return RiderActiveTripUiState.Inconsistent(
-                message = "Trip assignment is inconsistent; refresh for the current status."
+                message = "Thông tin tài xế chưa nhất quán; hãy làm mới trạng thái."
             )
         }
         val info = RiderActiveTripUiState.ActiveTripInfo(
@@ -79,8 +79,8 @@ object RiderActiveTripMapper {
             "CANCELLED" -> RiderActiveTripUiState.Cancelled(info)
             "MATCH_FAILED" -> RiderActiveTripUiState.MatchFailed(info)
             else -> RiderActiveTripUiState.Inconsistent(
-                message = "Unrecognized Trip state \"${snapshot.state}\"; " +
-                    "refresh for the current status instead of assuming progress."
+                message = "Trạng thái chuyến \"${snapshot.state}\" không được nhận diện; " +
+                    "hãy làm mới trạng thái thay vì tự suy đoán tiến trình."
             )
         }
     }
@@ -90,7 +90,7 @@ object RiderActiveTripMapper {
 
     private fun inconsistent(snapshot: TripSnapshot, state: String): RiderActiveTripUiState.Inconsistent =
         RiderActiveTripUiState.Inconsistent(
-            message = "Trip $state is missing its current assignment reference; " +
-                "refresh for the current status instead of assuming a Driver."
+            message = "Chuyến $state thiếu thông tin tài xế hiện tại; hãy làm mới trạng thái " +
+                "thay vì tự suy đoán."
         )
 }

@@ -25,7 +25,7 @@ import dev.ridehailing.mobile.presentation.designsystem.theme.StatusWarning
 @Composable
 fun OfflineBanner(
     modifier: Modifier = Modifier,
-    message: String = "You are currently offline. Showing cached information."
+    message: String = "Bạn đang ngoại tuyến. Đang hiển thị thông tin đã lưu."
 ) {
     Surface(
         modifier = modifier

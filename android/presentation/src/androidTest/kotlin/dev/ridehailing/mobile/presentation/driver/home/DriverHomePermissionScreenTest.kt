@@ -34,7 +34,7 @@ class DriverHomePermissionScreenTest {
     @Test fun signOutRemainsReachableDuringRecovery() {
         val actions = mutableListOf<DriverHomeUiAction>()
         setContent(DriverHomeUiState.Content(isMutatingState = true), onAction = { actions.add(it) })
-        composeTestRule.onNodeWithText("Sign Out").performScrollTo().assertIsEnabled().performClick()
+        composeTestRule.onNodeWithText("Đăng xuất").performScrollTo().assertIsEnabled().performClick()
         org.junit.Assert.assertEquals(listOf(DriverHomeUiAction.EndSession), actions)
     }
 
@@ -66,8 +66,8 @@ class DriverHomePermissionScreenTest {
             onGrantLocationAccess = { granted = true }
         )
 
-        composeTestRule.onNodeWithText("Grant Location Access").assertExists()
-        composeTestRule.onNodeWithText("Grant Location Access").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Cấp quyền vị trí").assertExists()
+        composeTestRule.onNodeWithText("Cấp quyền vị trí").performScrollTo().assertIsDisplayed().performClick()
         org.junit.Assert.assertTrue("Grant tap must reach the production permission launcher path.", granted)
     }
 
@@ -83,7 +83,7 @@ class DriverHomePermissionScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Grant Location Access").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Cấp quyền vị trí").performScrollTo().assertIsDisplayed().performClick()
         org.junit.Assert.assertTrue("Default wiring must record the permission request initiation.",
             actions.contains(DriverHomeUiAction.RequestPermission))
     }
@@ -96,8 +96,8 @@ class DriverHomePermissionScreenTest {
             )
         )
 
-        composeTestRule.onNodeWithText("Grant Location Access").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Precise Location Granted").assertExists()
+        composeTestRule.onNodeWithText("Cấp quyền vị trí").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Đã cấp vị trí chính xác").assertExists()
     }
 
     @Test
@@ -108,8 +108,8 @@ class DriverHomePermissionScreenTest {
             onOpenAppSettings = { opened = true }
         )
 
-        composeTestRule.onNodeWithText("Open App Settings").assertExists()
-        composeTestRule.onNodeWithText("Open App Settings").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Mở cài đặt ứng dụng").assertExists()
+        composeTestRule.onNodeWithText("Mở cài đặt ứng dụng").performScrollTo().assertIsDisplayed().performClick()
         org.junit.Assert.assertTrue("Permanently denied must offer the system settings path, never a request loop.", opened)
     }
 
@@ -121,8 +121,8 @@ class DriverHomePermissionScreenTest {
             onOpenLocationSettings = { opened = true }
         )
 
-        composeTestRule.onNodeWithText("Enable Location in Settings").assertExists()
-        composeTestRule.onNodeWithText("Enable Location in Settings").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Bật vị trí trong Cài đặt").assertExists()
+        composeTestRule.onNodeWithText("Bật vị trí trong Cài đặt").performScrollTo().assertIsDisplayed().performClick()
         org.junit.Assert.assertTrue("Disabled services must offer the system location settings path.", opened)
     }
 
@@ -141,9 +141,9 @@ class DriverHomePermissionScreenTest {
             )
         )
 
-        composeTestRule.onNodeWithText("Go Online").assertExists()
-        composeTestRule.onNodeWithText("Go Online").assertIsNotEnabled()
-        composeTestRule.onNodeWithText("Cannot go online: Location permission must be granted.").assertExists()
+        composeTestRule.onNodeWithText("Bật nhận chuyến").assertExists()
+        composeTestRule.onNodeWithText("Bật nhận chuyến").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Không thể bật nhận chuyến: Cần cấp quyền vị trí.").assertExists()
     }
 
     @Test
@@ -161,7 +161,7 @@ class DriverHomePermissionScreenTest {
             )
         )
 
-        composeTestRule.onNodeWithText("Go Online").assertExists()
-        composeTestRule.onNodeWithText("Go Online").assertIsEnabled()
+        composeTestRule.onNodeWithText("Bật nhận chuyến").assertExists()
+        composeTestRule.onNodeWithText("Bật nhận chuyến").assertIsEnabled()
     }
 }

@@ -23,7 +23,7 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 @Composable
 fun CheckingStatusIndicator(
     modifier: Modifier = Modifier,
-    statusText: String = "Checking status."
+    statusText: String = "Đang kiểm tra trạng thái."
 ) {
     Row(
         modifier = modifier

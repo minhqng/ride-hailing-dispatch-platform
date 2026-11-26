@@ -1,9 +1,12 @@
 package dev.ridehailing.mobile.presentation.rider.booking
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -24,20 +25,29 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.presentation.designsystem.components.ActionBar
+import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.RouteStops
+import dev.ridehailing.mobile.presentation.designsystem.components.ScreenHeader
+import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
+import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
+import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 import dev.ridehailing.mobile.presentation.map.MapCoordinates
 import dev.ridehailing.mobile.presentation.map.MapPointTarget
@@ -47,17 +57,19 @@ import dev.ridehailing.mobile.presentation.map.RideMapReadiness
 /**
  * Calm Mobility map-first booking form (W14 map slice, owner-approved design).
  *
- * UX contract:
- * - Real OpenFreeMap map first; the four raw coordinate fields survive as an
- *   explicit manual fallback ("Nhập tọa độ thủ công") for when the map cannot
- *   load or the rider prefers typing.
- * - One selection target at a time ("Điểm đón" / "Điểm đến"); a map tap fills
- *   the active target and, when the other end is still empty, the flow advances
- *   automatically. Either point can be re-selected at any time.
- * - The selected coordinates render as a text summary ("Xác nhận hành trình"),
+ * UX contract (v1.2 restyle):
+ * - Full-bleed map first; a floating route-summary card sits over the map on
+ *   regular windows. The four raw coordinate fields survive as an explicit
+ *   manual fallback ("Nhập tọa độ thủ công") for when the map cannot load or
+ *   the rider prefers typing.
+ * - One selection target at a time ("Chọn điểm đón" / "Chọn điểm đến"); a map
+ *   tap fills the active target and, when the other end is still empty, the
+ *   flow advances automatically. Either point can be re-selected at any time.
+ * - The selected coordinates render as "Xác nhận hành trình" via [RouteStops],
  *   so nothing depends on seeing the map or its markers.
  * - Map-unavailable is a first-class state: notice + retry + manual input stay
  *   reachable, selected points are kept, and no success is ever implied.
+ * - The primary action lives in a sticky bottom [ActionBar], outside any card.
  *
  * The composable stays presentational: all state flows through
  * [RiderBookingUiState]/[RiderBookingUiAction] and the ViewModel remains the
@@ -84,134 +96,305 @@ internal fun MapFirstBookingForm(
 
     val pickupPoint = parsePointOrNull(input.pickupLatitude, input.pickupLongitude)
     val dropoffPoint = parsePointOrNull(input.dropoffLatitude, input.dropoffLongitude)
+    val pickupText = pickupPoint?.let(MapCoordinates::formatPoint) ?: "Chưa chọn"
+    val dropoffText = dropoffPoint?.let(MapCoordinates::formatPoint) ?: "Chưa chọn"
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val mapHeight = (maxHeight / 2).coerceIn(120.dp, 340.dp)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.large),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-        ) {
-            Text(
-                text = "Đi đâu hôm nay?",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = "Chọn điểm đón và điểm đến trên bản đồ.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        val compact = maxWidth < 360.dp || maxHeight < 420.dp
+        val mapRegionCollapsed = maxHeight < 320.dp
+        val mapHeight = when {
+            !mapVisible -> 0.dp
+            mapRegionCollapsed -> 0.dp
+            readiness == RideMapReadiness.UNAVAILABLE ->
+                (maxHeight * 0.36f).coerceIn(120.dp, 220.dp)
+            else ->
+                (maxHeight * 0.56f).coerceIn(if (compact) 110.dp else 220.dp, 420.dp)
+        }
+        val showFloatingSummary =
+            mapVisible && !compact && maxHeight >= 640.dp &&
+                readiness != RideMapReadiness.UNAVAILABLE
+        val retryMapLoad = {
+            mapAttempt += 1
+            // Remount triggers a fresh style load; the notice only returns if
+            // the retry truly fails again.
+            liveReadiness = RideMapReadiness.LOADING
+        }
 
-            SelectionTargets(
-                selectionTarget = selectionTarget,
-                pickupSelected = pickupPoint != null,
-                dropoffSelected = dropoffPoint != null,
-                onSelectTarget = { selectionTarget = it },
-            )
-
-            Text(
-                text = when (readiness) {
-                    RideMapReadiness.UNAVAILABLE ->
-                        "Bản đồ chưa tải được. Bạn vẫn có thể chọn lại sau hoặc nhập tọa độ thủ công."
-                    else ->
-                        "Chạm bản đồ để chọn ${if (selectionTarget == MapPointTarget.PICKUP) "điểm đón" else "điểm đến"}."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                TextButton(onClick = { mapVisible = !mapVisible }) {
-                    Text(if (mapVisible) "Ẩn bản đồ" else "Hiện bản đồ")
-                }
-                TextButton(onClick = { manualEntry = !manualEntry }) {
-                    Text(if (manualEntry) "Ẩn nhập tọa độ" else "Nhập tọa độ thủ công")
-                }
-                if (readiness != RideMapReadiness.UNAVAILABLE) {
-                    TextButton(onClick = {
-                        mapAttempt += 1
-                        liveReadiness = RideMapReadiness.LOADING
-                    }) { Text("Tải lại bản đồ") }
-                }
-            }
-            Text(
-                text = when (readiness) {
-                    RideMapReadiness.LOADING -> "Đang tải kiểu bản đồ. Bạn vẫn có thể nhập tọa độ thủ công."
-                    RideMapReadiness.READY -> "Kiểu bản đồ đã sẵn sàng; các ô bản đồ có thể vẫn đang tải."
-                    RideMapReadiness.UNAVAILABLE -> "Không tải được bản đồ. Nhập tọa độ thủ công hoặc thử lại."
-                },
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.bodySmall,
-            )
-            if (mapVisible) {
-                if (readiness != RideMapReadiness.UNAVAILABLE) {
-                    key(mapAttempt) {
-                        RideMap(
-                            pickup = pickupPoint,
-                            dropoff = dropoffPoint,
-                            onMapTap = { point ->
-                                onAction(RiderBookingUiAction.MapPointSelected(selectionTarget, point))
-                                // Hand the other end the next tap while the trip is incomplete.
-                                if (selectionTarget == MapPointTarget.PICKUP && input.dropoffLatitude.isBlank()) {
-                                    selectionTarget = MapPointTarget.DROPOFF
-                                } else if (selectionTarget == MapPointTarget.DROPOFF && input.pickupLatitude.isBlank()) {
-                                    selectionTarget = MapPointTarget.PICKUP
-                                }
-                            },
-                            contentDescription =
-                                "Bản đồ chọn điểm đón và điểm đến. Chạm để chọn ${
-                                    if (selectionTarget == MapPointTarget.PICKUP) "điểm đón" else "điểm đến"
-                                }.",
-                            onReadinessChange = { liveReadiness = it },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(mapHeight),
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (mapVisible && mapHeight > 0.dp) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(mapHeight)
+                        .testTag("booking_map_region")
+                ) {
+                    if (readiness != RideMapReadiness.UNAVAILABLE) {
+                        key(mapAttempt) {
+                            RideMap(
+                                pickup = pickupPoint,
+                                dropoff = dropoffPoint,
+                                onMapTap = { point ->
+                                    onAction(
+                                        RiderBookingUiAction.MapPointSelected(
+                                            selectionTarget,
+                                            point
+                                        )
+                                    )
+                                    // Hand the other end the next tap while the
+                                    // trip is incomplete.
+                                    if (selectionTarget == MapPointTarget.PICKUP &&
+                                        input.dropoffLatitude.isBlank()
+                                    ) {
+                                        selectionTarget = MapPointTarget.DROPOFF
+                                    } else if (selectionTarget == MapPointTarget.DROPOFF &&
+                                        input.pickupLatitude.isBlank()
+                                    ) {
+                                        selectionTarget = MapPointTarget.PICKUP
+                                    }
+                                },
+                                contentDescription =
+                                    "Bản đồ chọn điểm đón và điểm đến. Chạm để chọn ${
+                                        if (selectionTarget == MapPointTarget.PICKUP) {
+                                            "điểm đón"
+                                        } else {
+                                            "điểm đến"
+                                        }
+                                    }.",
+                                onReadinessChange = { liveReadiness = it },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    } else {
+                        MapUnavailableNotice(
+                            onRetry = retryMapLoad,
+                            compact = compact,
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
-                } else {
+
+                    if (showFloatingSummary) {
+                        BookingSummaryCard(
+                            pickupText = pickupText,
+                            dropoffText = dropoffText,
+                            mapVisible = mapVisible,
+                            onChangePickup = {
+                                selectionTarget = MapPointTarget.PICKUP
+                                manualEntry = false
+                            },
+                            onChangeDropoff = {
+                                selectionTarget = MapPointTarget.DROPOFF
+                                manualEntry = false
+                            },
+                            onToggleMap = { mapVisible = !mapVisible },
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(
+                                    horizontal = Spacing.screenHorizontal,
+                                    vertical = Spacing.medium
+                                )
+                                .testTag("booking_route_summary"),
+                        )
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = Spacing.screenHorizontal,
+                        vertical = Spacing.medium
+                    ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+            ) {
+                if (mapVisible && readiness == RideMapReadiness.UNAVAILABLE && mapRegionCollapsed) {
                     MapUnavailableNotice(
-                        onRetry = {
-                            mapAttempt += 1
-                            // Remount triggers a fresh style load; the notice only
-                            // returns if the retry truly fails again.
-                            liveReadiness = RideMapReadiness.LOADING
-                        },
+                        onRetry = retryMapLoad,
+                        compact = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 120.dp),
                     )
                 }
+
+                if (!showFloatingSummary) {
+                    BookingSummaryCard(
+                        pickupText = pickupText,
+                        dropoffText = dropoffText,
+                        mapVisible = mapVisible,
+                        onChangePickup = {
+                            selectionTarget = MapPointTarget.PICKUP
+                            manualEntry = false
+                        },
+                        onChangeDropoff = {
+                            selectionTarget = MapPointTarget.DROPOFF
+                            manualEntry = false
+                        },
+                        onToggleMap = { mapVisible = !mapVisible },
+                        modifier = Modifier.testTag("booking_route_summary"),
+                    )
+                }
+
+                BookingSelectionCard(
+                    selectionTarget = selectionTarget,
+                    pickupSelected = pickupPoint != null,
+                    dropoffSelected = dropoffPoint != null,
+                    canSubmit = canSubmit,
+                    readiness = readiness,
+                    mapVisible = mapVisible,
+                    manualEntry = manualEntry,
+                    onSelectTarget = { selectionTarget = it },
+                    onToggleManualEntry = { manualEntry = !manualEntry },
+                )
+
+                if (manualEntry) {
+                    SectionCard(
+                        modifier = Modifier.testTag("booking_manual_fields"),
+                    ) {
+                        ManualCoordinateFields(input = input, onAction = onAction)
+                    }
+                }
             }
 
-            JourneySummary(
-                pickup = pickupPoint,
-                dropoff = dropoffPoint,
-                onChangePickup = {
-                    selectionTarget = MapPointTarget.PICKUP
-                    manualEntry = false
-                },
-                onChangeDropoff = {
-                    selectionTarget = MapPointTarget.DROPOFF
-                    manualEntry = false
-                },
-            )
+            // Sticky primary action: the top-level bottom container, never a
+            // child of a card or of the scrolling content.
+            ActionBar {
+                PrimaryButton(
+                    text = "Đặt xe",
+                    onClick = { onAction(RiderBookingUiAction.SubmitRide) },
+                    enabled = canSubmit,
+                    modifier = Modifier.testTag("booking_submit"),
+                )
+            }
+        }
+    }
+}
 
-            PrimaryButton(
-                text = "Đặt xe",
-                onClick = { onAction(RiderBookingUiAction.SubmitRide) },
-                enabled = canSubmit,
+/** Floating header + route summary shown over the map on regular windows. */
+@Composable
+private fun BookingSummaryCard(
+    pickupText: String,
+    dropoffText: String,
+    mapVisible: Boolean,
+    onChangePickup: () -> Unit,
+    onChangeDropoff: () -> Unit,
+    onToggleMap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SectionCard(
+        modifier = modifier,
+        contentPadding = PaddingValues(Spacing.cardPadding),
+        contentSpacing = Spacing.small,
+    ) {
+        ScreenHeader(
+            title = "Đi đâu hôm nay?"
+        )
+        Text(
+            text = "Xác nhận hành trình",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() }
+        )
+        RouteStops(
+            pickupLabel = "Điểm đón",
+            pickupValue = pickupText,
+            dropoffLabel = "Điểm đến",
+            dropoffValue = dropoffText,
+            modifier = Modifier.semantics {
+                contentDescription = "Điểm đón: $pickupText. Điểm đến: $dropoffText."
+            }
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            TextButton(
+                onClick = onChangePickup,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-            )
-
-            if (manualEntry || readiness == RideMapReadiness.UNAVAILABLE) {
-                ManualCoordinateFields(input = input, onAction = onAction)
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .semantics { contentDescription = "Đổi điểm đón" }
+            ) {
+                Text(text = "Đổi điểm đón", style = MaterialTheme.typography.labelLarge)
             }
+            TextButton(
+                onClick = onChangeDropoff,
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .semantics { contentDescription = "Đổi điểm đến" }
+            ) {
+                Text(text = "Đổi điểm đến", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        TextButton(
+            onClick = onToggleMap,
+            modifier = Modifier
+                .defaultMinSize(minHeight = 48.dp)
+                .testTag("booking_map_toggle")
+        ) {
+            Text(
+                text = if (mapVisible) "Ẩn bản đồ" else "Hiện bản đồ",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+    }
+}
+
+/** Bottom-sheet style card for target selection, fare summary and manual entry. */
+@Composable
+private fun BookingSelectionCard(
+    selectionTarget: MapPointTarget,
+    pickupSelected: Boolean,
+    dropoffSelected: Boolean,
+    canSubmit: Boolean,
+    readiness: RideMapReadiness,
+    mapVisible: Boolean,
+    manualEntry: Boolean,
+    onSelectTarget: (MapPointTarget) -> Unit,
+    onToggleManualEntry: () -> Unit,
+) {
+    val helperText = when {
+        !mapVisible ->
+            "Bản đồ đang ẩn. Hiện bản đồ để chọn điểm đón và điểm đến."
+        readiness == RideMapReadiness.UNAVAILABLE ->
+            "Bản đồ chưa sẵn sàng. Nhập tọa độ thủ công bên dưới hoặc thử lại."
+        selectionTarget == MapPointTarget.PICKUP ->
+            "Chạm bản đồ để chọn điểm đón."
+        else ->
+            "Chạm bản đồ để chọn điểm đến."
+    }
+
+    SectionCard(
+        title = "Chọn điểm",
+        subtitle = "Chọn mục tiêu rồi chạm bản đồ, hoặc nhập tọa độ thủ công.",
+        contentSpacing = Spacing.small,
+    ) {
+        SelectionTargets(
+            selectionTarget = selectionTarget,
+            pickupSelected = pickupSelected,
+            dropoffSelected = dropoffSelected,
+            onSelectTarget = onSelectTarget,
+        )
+        StatusChip(
+            label = if (canSubmit) "Sẵn sàng đặt xe" else "Chưa đủ thông tin chuyến đi",
+            style = if (canSubmit) StatusStyle.SUCCESS else StatusStyle.NEUTRAL,
+        )
+        Text(
+            text = helperText,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        InfoRow(label = "Giá cước", value = "Chưa xác định")
+        TextButton(
+            onClick = onToggleManualEntry,
+            modifier = Modifier
+                .defaultMinSize(minHeight = 48.dp)
+                .testTag("booking_manual_entry_toggle")
+        ) {
+            Text(
+                text = if (manualEntry) "Ẩn nhập tọa độ" else "Nhập tọa độ thủ công",
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }
@@ -230,7 +413,7 @@ private fun SelectionTargets(
             onClick = { onSelectTarget(MapPointTarget.PICKUP) },
             label = {
                 Text(
-                    text = if (pickupSelected) "Điểm đón — đã chọn" else "Điểm đón",
+                    text = if (pickupSelected) "Chọn điểm đón — đã chọn" else "Chọn điểm đón",
                     style = MaterialTheme.typography.labelLarge,
                 )
             },
@@ -248,7 +431,7 @@ private fun SelectionTargets(
             onClick = { onSelectTarget(MapPointTarget.DROPOFF) },
             label = {
                 Text(
-                    text = if (dropoffSelected) "Điểm đến — đã chọn" else "Điểm đến",
+                    text = if (dropoffSelected) "Chọn điểm đến — đã chọn" else "Chọn điểm đến",
                     style = MaterialTheme.typography.labelLarge,
                 )
             },
@@ -265,97 +448,15 @@ private fun SelectionTargets(
 }
 
 /**
- * "Xác nhận hành trình" summary: the platform-independent source of truth the
- * rider reviews before pressing "Đặt xe". Visible text always carries the full
- * coordinate pair; screen readers receive the same sentence.
+ * Map-unavailable notice: explicit text + retry; never a silent blank map.
+ * The compact variant is used in short windows where the full explanation
+ * cannot fit inside the map region.
  */
-@Composable
-private fun JourneySummary(
-    pickup: GeoPoint?,
-    dropoff: GeoPoint?,
-    onChangePickup: () -> Unit,
-    onChangeDropoff: () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
-            Text(
-                text = "Xác nhận hành trình",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            JourneyPointRow(
-                label = "A · Điểm đón",
-                point = pickup,
-                changeLabel = "Đổi điểm đón",
-                onChange = onChangePickup,
-            )
-            JourneyPointRow(
-                label = "B · Điểm đến",
-                point = dropoff,
-                changeLabel = "Đổi điểm đến",
-                onChange = onChangeDropoff,
-            )
-        }
-    }
-}
-
-@Composable
-private fun JourneyPointRow(
-    label: String,
-    point: GeoPoint?,
-    changeLabel: String,
-    onChange: () -> Unit,
-) {
-    val coordinateText = point?.let { MapCoordinates.formatPoint(it) }
-        ?: "Chưa chọn — chạm bản đồ"
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {
-                contentDescription = "$label: $coordinateText"
-            },
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = coordinateText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        TextButton(
-            onClick = onChange,
-            modifier = Modifier
-                .defaultMinSize(minHeight = 48.dp)
-                .semantics { contentDescription = changeLabel },
-        ) {
-            Text(
-                text = "Đổi",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
-}
-
-/** Map-unavailable notice: explicit text + retry; never a silent blank map. */
 @Composable
 private fun MapUnavailableNotice(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     Surface(
         modifier = modifier,
@@ -365,25 +466,29 @@ private fun MapUnavailableNotice(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(Spacing.large),
+                .fillMaxSize()
+                .padding(if (compact) Spacing.medium else Spacing.large),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = "Bản đồ tạm thời không khả dụng",
                 style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
             )
-            Text(
-                text = "Kiểm tra kết nối mạng rồi thử lại. Bạn vẫn có thể nhập tọa độ thủ công bên dưới.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = Spacing.small),
-            )
+            if (!compact) {
+                Text(
+                    text = "Kiểm tra kết nối mạng rồi thử lại. Bạn vẫn có thể nhập tọa độ thủ công bên dưới.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = Spacing.small),
+                )
+            }
             TextButton(
                 onClick = onRetry,
                 modifier = Modifier
-                    .padding(top = Spacing.medium)
+                    .padding(top = if (compact) Spacing.extraSmall else Spacing.medium)
                     .defaultMinSize(minHeight = 48.dp),
             ) {
                 Text(text = "Thử lại", style = MaterialTheme.typography.labelLarge)
@@ -411,7 +516,7 @@ internal fun ManualCoordinateFields(
         OutlinedTextField(
             value = input.pickupLatitude,
             onValueChange = { onAction(RiderBookingUiAction.PickupLatitudeChanged(it)) },
-            label = { Text("Pickup Latitude") },
+            label = { Text("Vĩ độ điểm đón") },
             placeholder = { Text("10.772") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -419,7 +524,7 @@ internal fun ManualCoordinateFields(
         OutlinedTextField(
             value = input.pickupLongitude,
             onValueChange = { onAction(RiderBookingUiAction.PickupLongitudeChanged(it)) },
-            label = { Text("Pickup Longitude") },
+            label = { Text("Kinh độ điểm đón") },
             placeholder = { Text("106.698") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -427,7 +532,7 @@ internal fun ManualCoordinateFields(
         OutlinedTextField(
             value = input.dropoffLatitude,
             onValueChange = { onAction(RiderBookingUiAction.DropoffLatitudeChanged(it)) },
-            label = { Text("Dropoff Latitude") },
+            label = { Text("Vĩ độ điểm đến") },
             placeholder = { Text("10.818") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -435,7 +540,7 @@ internal fun ManualCoordinateFields(
         OutlinedTextField(
             value = input.dropoffLongitude,
             onValueChange = { onAction(RiderBookingUiAction.DropoffLongitudeChanged(it)) },
-            label = { Text("Dropoff Longitude") },
+            label = { Text("Kinh độ điểm đến") },
             placeholder = { Text("106.652") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
