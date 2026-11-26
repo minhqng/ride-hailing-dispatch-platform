@@ -61,8 +61,9 @@ public sealed class AcceptDriverTripService(DbContextOptions<DriverDbContext> op
     }
 
     private static int OfferTtl(IConfiguration? configuration) =>
-        int.TryParse(configuration?["DriverOffer:TtlSeconds"], out var seconds) && seconds is >= 1 and <= 300
-            ? seconds : 30;
+        configuration is null
+            ? RideHailing.Messaging.DriverOfferTtl.DefaultSeconds
+            : RideHailing.Messaging.DriverOfferTtl.Resolve(configuration);
 
     public static bool Valid(DriverRuntimeCommand c) => c.SchemaVersion == 1 && c.OperationId != Guid.Empty &&
         c.TripId != Guid.Empty && c.ReservationId != Guid.Empty && !string.IsNullOrWhiteSpace(c.DriverId) &&

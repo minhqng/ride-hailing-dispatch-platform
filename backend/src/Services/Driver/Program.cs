@@ -12,9 +12,13 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using StackExchange.Redis;
+using RideHailing.Messaging;
 using RideHailing.Security;
 
 var builder = WebApplication.CreateBuilder(args);
+// Same shared current-offer window as Trip. Invalid/out-of-range values fail
+// deployment instead of silently diverging from Trip's expiry projection.
+DriverOfferTtl.ValidateAtStartup(builder.Configuration);
 // B-W12-01: Driver authority spans/metrics. The Messaging source carries
 // correlation across durable Outbox transitions; HTTP instrumentation keeps
 // W3C trace context across the authenticated Driver boundary.

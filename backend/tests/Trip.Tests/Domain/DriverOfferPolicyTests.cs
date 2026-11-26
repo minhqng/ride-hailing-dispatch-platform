@@ -71,7 +71,7 @@ public sealed class DriverOfferPolicyTests
     }
 
     [Fact]
-    public void Configuration_is_bounded_and_falls_back_to_documented_default()
+    public void Configuration_is_bounded_and_invalid_values_fail_startup()
     {
         static DriverOfferPolicy Read(string? value) => DriverOfferPolicy.FromConfiguration(
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -80,9 +80,11 @@ public sealed class DriverOfferPolicyTests
             }).Build());
 
         Assert.Equal(30, Read(null).TtlSeconds);
+        Assert.Equal(1, Read("1").TtlSeconds);
         Assert.Equal(45, Read("45").TtlSeconds);
-        Assert.Equal(30, Read("0").TtlSeconds);
-        Assert.Equal(30, Read("301").TtlSeconds);
-        Assert.Equal(30, Read("not-a-number").TtlSeconds);
+        Assert.Equal(300, Read("300").TtlSeconds);
+        Assert.Throws<InvalidOperationException>(() => Read("0"));
+        Assert.Throws<InvalidOperationException>(() => Read("301"));
+        Assert.Throws<InvalidOperationException>(() => Read("not-a-number"));
     }
 }
