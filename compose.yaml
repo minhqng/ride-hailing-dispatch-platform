@@ -71,6 +71,10 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+      # Valhalla is not part of the base stack. When the local routing
+      # container is explicitly started on this network, the Gateway reaches
+      # it over the internal service name; never publish 8002 to clients.
+      Routing__ValhallaBaseUrl: ${VALHALLA_BASE_URL:-http://valhalla:8002}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
