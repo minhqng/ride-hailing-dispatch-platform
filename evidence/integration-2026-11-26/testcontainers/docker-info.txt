@@ -1,0 +1,61 @@
+Client: Docker Engine - Community
+ Version:    29.10.1
+ Context:    wsl-codexdocker
+ Debug Mode: false
+ Plugins:
+  compose: Docker Compose (Docker Inc.)
+    Version:  v5.8.0
+    Path:     C:\Users\leanh\.docker\cli-plugins\docker-compose.exe
+
+Server:
+ Containers: 16
+  Running: 8
+  Paused: 0
+  Stopped: 8
+ Images: 99
+ Server Version: 28.3.3
+ Storage Driver: overlay2
+  Backing Filesystem: extfs
+  Supports d_type: true
+  Using metacopy: false
+  Native Overlay Diff: true
+  userxattr: false
+ Logging Driver: json-file
+ Cgroup Driver: cgroupfs
+ Cgroup Version: 2
+ Plugins:
+  Volume: local
+  Network: bridge host ipvlan macvlan null overlay
+  Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+ CDI spec directories:
+  /etc/cdi
+  /var/run/cdi
+ Swarm: inactive
+ Runtimes: io.containerd.runc.v2 runc
+ Default Runtime: runc
+ Init Binary: docker-init
+ containerd version: fcd43222d6b07379a4be9786bda52438f0dd16a1
+ runc version: d842d7719497cc3b774fd71620278ac9e17710e0
+ init version: 
+ Security Options:
+  seccomp
+   Profile: builtin
+  cgroupns
+ Kernel Version: 6.6.87.2-microsoft-standard-WSL2
+ Operating System: Alpine Linux v3.22
+ OSType: linux
+ Architecture: x86_64
+ CPUs: 12
+ Total Memory: 7.431GiB
+ Name: Duck
+ ID: 30a3ff36-674e-4b20-89f8-34d7996f5f01
+ Docker Root Dir: /var/lib/docker
+ Debug Mode: false
+ Experimental: false
+ Insecure Registries:
+  ::1/128
+  127.0.0.0/8
+ Live Restore Enabled: false
+ Firewall Backend: iptables
+
+WARNING: No swap limit support

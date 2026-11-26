@@ -1,0 +1,17 @@
+[
+    {
+        "Name": "wsl-codexdocker",
+        "Metadata": {},
+        "Endpoints": {
+            "docker": {
+                "Host": "tcp://127.0.0.1:2375",
+                "SkipTLSVerify": false
+            }
+        },
+        "TLSMaterial": {},
+        "Storage": {
+            "MetadataPath": "C:\\Users\\leanh\\.docker\\contexts\\meta\\09507c47548292944dd219a18662ceea7aee04d25e74406f6c48c44e79bcca1d",
+            "TLSPath": "C:\\Users\\leanh\\.docker\\contexts\\tls\\09507c47548292944dd219a18662ceea7aee04d25e74406f6c48c44e79bcca1d"
+        }
+    }
+]
