@@ -210,6 +210,9 @@ fun RideHailingNavHost(
             onNavigateToTrip = { tripId ->
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.DriverTrip(tripId))
             },
+            onNavigateToOffer = {
+                navController.navigate(dev.ridehailing.mobile.presentation.navigation.DriverOffer("current"))
+            },
             onNavigateBack = {
                 navController.popBackStack()
             }

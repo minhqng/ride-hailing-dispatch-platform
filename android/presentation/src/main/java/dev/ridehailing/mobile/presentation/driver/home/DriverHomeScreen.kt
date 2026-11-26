@@ -75,7 +75,8 @@ fun DriverHomeScreen(
     modifier: Modifier = Modifier,
     locationServicesChecker: LocationServicesChecker? = null,
     onSessionEnded: () -> Unit = {},
-    onNavigateToTrip: (String) -> Unit = {}
+    onNavigateToTrip: (String) -> Unit = {},
+    onNavigateToOffer: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val onAction = viewModel::onAction
@@ -643,6 +644,12 @@ fun DriverHomeScreenContent(
                         text = "Recover Driver Session",
                         onClick = { onAction(DriverHomeUiAction.RecoverSession) },
                         enabled = uiState.canRecoverSession,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    PrimaryButton(
+                        text = "Current Offer",
+                        onClick = onNavigateToOffer,
                         modifier = Modifier.fillMaxWidth()
                     )
 

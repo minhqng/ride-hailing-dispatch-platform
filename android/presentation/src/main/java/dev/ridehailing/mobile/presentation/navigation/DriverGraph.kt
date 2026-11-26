@@ -39,6 +39,7 @@ fun NavGraphBuilder.driverNavGraph(
     driverOfferViewModelFactory: (@Composable (String) -> DriverOfferViewModel)? = null,
     driverTripViewModelFactory: (@Composable (String) -> DriverTripViewModel)? = null,
     onNavigateToTrip: (String) -> Unit = {},
+    onNavigateToOffer: () -> Unit = {},
     onSessionEnded: () -> Unit = {},
     onNavigateBack: () -> Unit = {}
 ) {
@@ -50,7 +51,8 @@ fun NavGraphBuilder.driverNavGraph(
                 viewModel = driverHomeViewModelFactory(),
                 locationServicesChecker = locationServicesChecker,
                 onSessionEnded = onSessionEnded,
-                onNavigateToTrip = onNavigateToTrip
+                onNavigateToTrip = onNavigateToTrip,
+                onNavigateToOffer = onNavigateToOffer
             )
         }
         composable<DriverOffer> { backStackEntry ->
