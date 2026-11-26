@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "617879da7f6380fe8d508cd4f0eb3003261f60e1",
+  "startedAtUtc": "2026-10-31T11:48:14.925846+00:00",
+  "sdkImage": "mcr.microsoft.com/dotnet/sdk:10.0.402",
+  "projects": [
+    {
+      "project": "Driver.Tests",
+      "exit": 0,
+      "seconds": 177.70833709998988,
+      "log": "full-Driver.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 380,
+      "skipped": 0,
+      "total": 380
+    }
+  ],
+  "build": {
+    "exit": 0,
+    "seconds": 71.24977250001393,
+    "warnings": 18,
+    "log": "backend-release.log",
+    "newNullableWarnings": true
+  }
+}

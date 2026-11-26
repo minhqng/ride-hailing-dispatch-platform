@@ -1,0 +1,361 @@
+VSTest version 18.7.0 (x64)
+
+The following Tests are available:
+    Matching.Tests.ComputationTests.Compute_OrdersFiltersCountsAndExplains
+    Matching.Tests.ComputationTests.Compute_EmptyValidSet_IsNotTerminal
+    Matching.Tests.ComputationTests.Compute_RequiresExplicitInstant
+    Matching.Tests.ComputationTests.Compute_RejectsInvalidPolicy
+    Matching.Tests.DiscoveryRedisTests.R1_NearbyAvailable_Discovered
+    Matching.Tests.DiscoveryRedisTests.R2_OutOfRadius_Absent
+    Matching.Tests.DiscoveryRedisTests.R3_RadiusBoundary_InclusiveInsideExclusiveOutside
+    Matching.Tests.DiscoveryRedisTests.R4_MultipleCandidates_DeterministicOrderIndependentOfInsertion
+    Matching.Tests.DiscoveryRedisTests.R5_NonAvailable_StaleProjectionMember_ExcludedByComputation
+    Matching.Tests.DiscoveryRedisTests.R6_FreshCandidate_Eligible
+    Matching.Tests.DiscoveryRedisTests.R7_StaleCandidate_Excluded
+    Matching.Tests.DiscoveryRedisTests.R8_MissingMetadata_DroppedAsCorrupt
+    Matching.Tests.DiscoveryRedisTests.R9_InvalidVersion_ExcludedNeverInvented
+    Matching.Tests.DiscoveryRedisTests.R10_RedisUnavailable_DependencyUnavailableNotEmpty
+    Matching.Tests.DiscoveryRedisTests.R11_GeoWrongType_DependencyFailureNotNoDriver
+    Matching.Tests.DiscoveryRedisTests.R12_DistanceTie_DriverIdOrdinalTieBreak
+    Matching.Tests.DiscoveryRedisTests.R13_Budget_TruncatesAfterRanking
+    Matching.Tests.DiscoveryRedisTests.R14_OtherCulture_SameRanking
+    Matching.Tests.DiscoveryRedisTests.Capability_RequiredButProjectionCarriesNone_ExcludedFailClosed
+    Matching.Tests.DiscoveryRedisTests.Cancellation_BeforeWork_PropagatesDistinctFromDependencyFailure
+    Matching.Tests.DiscoveryRedisTests.B1_DensePopulation_MetadataWorkHardBounded
+    Matching.Tests.DiscoveryRedisTests.B2_StaleNearSaturation_FreshFartherStillDiscovered
+    Matching.Tests.DiscoveryRedisTests.B3_ScanLimitReached_IncompleteNeverEmptyComplete
+    Matching.Tests.DiscoveryRedisTests.B4_RadiusExhausted_CompletePartialAllowed
+    Matching.Tests.DiscoveryRedisTests.B5_BoundedDiscovery_RankingDeterministic
+    Matching.Tests.DiscoveryRedisTests.B6_Members_FetchedAtMostOnce
+    Matching.Tests.DiscoveryRedisTests.P1_PoisonedMemberMetadata_DroppedAloneHealthySurvive
+    Matching.Tests.DiscoveryRedisTests.T_SlowDependency_TimeoutDegradesNeverEscapes
+    Matching.Tests.DiscoveryTaxonomyTests.TimeoutShape_MapsToStableTimeoutReason
+    Matching.Tests.DiscoveryTaxonomyTests.PinnedClientTimeoutInstance_MapsToTimeoutReason
+    Matching.Tests.DiscoveryTaxonomyTests.PinnedClientTimeout_DerivesTimeoutException
+    Matching.Tests.DiscoveryTaxonomyTests.ConnectionLoss_MapsToUnavailable
+    Matching.Tests.DiscoveryTaxonomyTests.GeoWrongType_MapsToWrongTypeReason
+    Matching.Tests.DiscoveryTaxonomyTests.OtherServerError_MapsToGenericError
+    Matching.Tests.DiscoveryTaxonomyTests.Shutdown_MapsToShutdownReason
+    Matching.Tests.DiscoveryTaxonomyTests.NonDependencyFailure_StaysLoud
+    Matching.Tests.DiscoveryTaxonomyTests.MemberWrongType_IsIsolated
+    Matching.Tests.DiscoveryTaxonomyTests.MemberNonWrongType_StaysWholeDiscovery
+    Matching.Tests.DiscoveryTaxonomyTests.MetadataBatchSize_IsPositiveAndBounded
+    Matching.Tests.DriverAuthorityCircuitBreakerTests.Opens_after_threshold_and_allows_exactly_one_half_open_probe
+    Matching.Tests.DriverAuthorityCircuitBreakerTests.Open_circuit_fails_fast_without_a_driver_call
+    Matching.Tests.DriverAuthorityCircuitBreakerTests.Business_denial_does_not_open_the_circuit
+    Matching.Tests.EligibilityTests.AvailableFresh_Eligible
+    Matching.Tests.EligibilityTests.ExactThreshold_Eligible
+    Matching.Tests.EligibilityTests.JustStale_Excluded
+    Matching.Tests.EligibilityTests.FutureTimestamp_ExcludedFailClosed
+    Matching.Tests.EligibilityTests.NonAvailable_Excluded(status: "OFFLINE")
+    Matching.Tests.EligibilityTests.NonAvailable_Excluded(status: "RESERVED")
+    Matching.Tests.EligibilityTests.NonAvailable_Excluded(status: "ON_TRIP")
+    Matching.Tests.EligibilityTests.NonAvailable_Excluded(status: "")
+    Matching.Tests.EligibilityTests.NonAvailable_Excluded(status: null)
+    Matching.Tests.EligibilityTests.InvalidVersion_ExcludedNeverInvented(version: null)
+    Matching.Tests.EligibilityTests.InvalidVersion_ExcludedNeverInvented(version: -1)
+    Matching.Tests.EligibilityTests.MissingTimestamp_Excluded
+    Matching.Tests.EligibilityTests.CapabilityMismatch_ExcludedWhenRequired
+    Matching.Tests.EligibilityTests.NoRequiredCapability_UnknownCapabilityPasses
+    Matching.Tests.HealthTests.Live_Returns200_WithoutDbConfig
+    Matching.Tests.HealthTests.Ready_Returns503_WithoutDbConfig
+    Matching.Tests.HealthTests.DurableGraph_NotResolvable_WithoutDbConfig
+    Matching.Tests.MatchingAttemptClaimTests.FirstReadyClaim_TransitionsDurably_WithSameReservationIdentity
+    Matching.Tests.MatchingAttemptClaimTests.DuplicateClaim_N2_ExactlyOneWinner_X3
+    Matching.Tests.MatchingAttemptClaimTests.DuplicateClaim_N10_ExactlyOneWinner_X3
+    Matching.Tests.MatchingAttemptClaimTests.CompetingOrdinal0vs1_NeverSkips_X3
+    Matching.Tests.MatchingAttemptClaimTests.EarlierReady_BlocksLaterClaim
+    Matching.Tests.MatchingAttemptClaimTests.EarlierInFlight_BlocksLaterClaim_X3
+    Matching.Tests.MatchingAttemptClaimTests.EarlierUnknown_BlocksLaterClaim_X3
+    Matching.Tests.MatchingAttemptClaimTests.EarlierReserved_BlocksLaterClaimPermanently_X3
+    Matching.Tests.MatchingAttemptClaimTests.EarlierRejected_PermitsOnlyImmediateNextOrdinal_X3
+    Matching.Tests.MatchingAttemptClaimTests.UnknownTransition_IsDurableAndIdempotent
+    Matching.Tests.MatchingAttemptClaimTests.UnknownOnReady_IsRejectedWithNoMutation
+    Matching.Tests.MatchingAttemptClaimTests.UnknownOnReserved_IsRejectedWithNoMutation
+    Matching.Tests.MatchingAttemptClaimTests.UnknownWithWrongReservationId_NeverTransitions
+    Matching.Tests.MatchingAttemptClaimTests.Restart_WithInFlight_PreservesStateAndIdentity_X3
+    Matching.Tests.MatchingAttemptClaimTests.Restart_WithUnknown_PreservesStateAndIdentity_X3
+    Matching.Tests.MatchingAttemptClaimTests.W5GetOrCreate_AfterClaim_DoesNotRegenerateIdentitiesOrSnapshot
+    Matching.Tests.MatchingAttemptClaimTests.W5GetOrCreate_AfterInFlight_PreservesLedger
+    Matching.Tests.MatchingAttemptClaimTests.UnexpectedUniqueness_StaysLoud_NotFabricatedConflict
+    Matching.Tests.MatchingAttemptClaimTests.MatchingPostgresOutage_ReturnsDependencyUnavailable
+    Matching.Tests.MatchingAttemptClaimTests.CancellationDuringClaim_PropagatesWithoutFalseResult
+    Matching.Tests.MatchingAttemptClaimTests.ClaimSql_UsesRoundLockAndFencedPredicate
+    Matching.Tests.MatchingAttemptClaimTests.PartialUniqueIndex_PreventsSecondWinner_WhenLockSkipped
+    Matching.Tests.MatchingAttemptClaimTests.PartialUniqueIndex_KeepsProtectingAfterReserved
+    Matching.Tests.MatchingAttemptClaimTests.Claim_ValidatesInputs
+    Matching.Tests.MatchingAttemptClaimTests.Claim_MissingRoundOrAttempt_ReturnsNotFound
+    Matching.Tests.MatchingAttemptMigrationTests.FreshMigration_HasExpandedCheckPartialIndexAndUpdatedAt
+    Matching.Tests.MatchingAttemptMigrationTests.UpgradeFromW5Ready_PreservesRowsAndBackfillsUpdatedAt
+    Matching.Tests.MatchingAttemptMigrationTests.MigrationHistory_ContainsBothMigrationsInOrder
+    Matching.Tests.MatchingBoundaryTests.DbOptions_OwnsMatchingDbOnly
+    Matching.Tests.MatchingBoundaryTests.RedisOptions_HasEndpoint
+    Matching.Tests.MatchingBoundaryTests.FixtureContract_HasRequiredShape
+    Matching.Tests.MatchingClaimHostTests.ClaimService_Resolves_WithDbConfig
+    Matching.Tests.MatchingClaimHostTests.ClaimService_DoesNotResolve_WithoutDbConfig
+    Matching.Tests.MatchingClaimHostTests.Ready_Still200_WithDbConfig_NoAutoMigrationNewTables
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimDependencyStates_AreDependency(sqlState: "08000")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimDependencyStates_AreDependency(sqlState: "08001")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimDependencyStates_AreDependency(sqlState: "08003")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimDependencyStates_AreDependency(sqlState: "08004")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimDependencyStates_AreDependency(sqlState: "08006")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimDependencyStates_AreDependency(sqlState: "08007")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimDependencyStates_AreDependency(sqlState: "57P01")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimDependencyStates_AreDependency(sqlState: "57P02")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimDependencyStates_AreDependency(sqlState: "57P03")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimQueryCanceled_WithoutCallerCancel_IsDependency
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimQueryCanceled_WithCallerCancel_StaysCancellation
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimBugClassStates_StayLoud(sqlState: "23505")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimBugClassStates_StayLoud(sqlState: "42P01")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimBugClassStates_StayLoud(sqlState: "23502")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimBugClassStates_StayLoud(sqlState: "23503")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimBugClassStates_StayLoud(sqlState: "23514")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimBugClassStates_StayLoud(sqlState: "22001")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimBugClassStates_StayLoud(sqlState: "08P01")
+    Matching.Tests.MatchingClaimTaxonomyTests.ClaimBugClassStates_StayLoud(sqlState: "40P01")
+    Matching.Tests.MatchingClaimTaxonomyTests.OnlyRoundClaimIndex_IsContention
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08000")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08001")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08003")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08004")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08006")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08007")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "57P01")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "57P02")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "57P03")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ServerSideTimeoutWithoutCallerCancel_IsDependencyUnavailable
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_QueryCanceledWithCallerCanceled_StaysCallerCancellation
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_BugClassStates_StayLoud(sqlState: "23505")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_BugClassStates_StayLoud(sqlState: "42P01")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_BugClassStates_StayLoud(sqlState: "23502")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_BugClassStates_StayLoud(sqlState: "23503")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_BugClassStates_StayLoud(sqlState: "23514")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_BugClassStates_StayLoud(sqlState: "22001")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_BugClassStates_StayLoud(sqlState: "08P01")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_BugClassStates_StayLoud(sqlState: "40P01")
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_RoundIdentityConflict_IsConvergenceNotDependency
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ReservationConflict_IsLoudNotConvergenceNotDependency
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_ExactTimeoutException_IsDependency_DerivedTimeoutIsNot
+    Matching.Tests.MatchingDbTaxonomyTests.DBT_BareProgrammingError_IsNotDependency
+    Matching.Tests.MatchingHostTests.Ready_Returns200_WithDbConfig
+    Matching.Tests.MatchingHostTests.DurableGraph_Resolves_WithDbConfig
+    Matching.Tests.MatchingHostTests.Replacement_mode_rejects_invalid_trip_authority_configuration(baseUrl: "", expected: "required")
+    Matching.Tests.MatchingHostTests.Replacement_mode_rejects_invalid_trip_authority_configuration(baseUrl: "not-an-absolute-uri", expected: "absolute")
+    Matching.Tests.MatchingHostTests.Replacement_mode_rejects_invalid_trip_authority_configuration(baseUrl: "http://trip-authority.test/", expected: "HTTPS")
+    Matching.Tests.MatchingHostTests.HostBoot_PerformsNoAutoMigration
+    Matching.Tests.MatchingOutboxDeliveryTests.CompetingWorkersClaimOnceAndConfirmationRequiresCurrentToken
+    Matching.Tests.MatchingOutboxDeliveryTests.UnknownRetriesOnlyWhenDueThenExpiryReclaimsAndRejectsStaleSettlement
+    Matching.Tests.MatchingOutboxDeliveryTests.FinalUnconfirmedAttemptParksWithoutInventingConfirmation(outcome: Nacked)
+    Matching.Tests.MatchingOutboxDeliveryTests.FinalUnconfirmedAttemptParksWithoutInventingConfirmation(outcome: Unroutable)
+    Matching.Tests.MatchingOutboxDeliveryTests.FinalUnconfirmedAttemptParksWithoutInventingConfirmation(outcome: Unknown)
+    Matching.Tests.MatchingOutboxDeliveryTests.SkipLockedAllowsIndependentRowsWithoutWaitingForBusyRow
+    Matching.Tests.MatchingOutboxDeliveryTests.ImmutableIntentAndPopulatedDeliveryDowngradeAreDatabaseGuarded
+    Matching.Tests.MatchingOutboxDeliveryTests.CancellationAfterTerminalKeepsOriginalEnvelopeAndDeliveryNeverMutatesRound
+    Matching.Tests.MatchingOutboxDeliveryTests.ExistingPendingW8IntentUpgradesWithoutChangingOriginalIdentityOrTerminalState
+    Matching.Tests.MatchingOutboxDeliveryTests.MidMigrationFailureLeavesOriginalSchemaAndPendingIntentIntact
+    Matching.Tests.MatchingOutboxDowngradeConcurrencyTests.CommittedClaimCannotLoseItsLeaseOrAttemptToDowngrade
+    Matching.Tests.MatchingOutboxDowngradeConcurrencyTests.CommittedSettlementCannotLoseDeliveryEvidenceToDowngrade(outcome: Confirmed, budget: 3, state: "SENT")
+    Matching.Tests.MatchingOutboxDowngradeConcurrencyTests.CommittedSettlementCannotLoseDeliveryEvidenceToDowngrade(outcome: Unknown, budget: 3, state: "RETRY_WAIT")
+    Matching.Tests.MatchingOutboxDowngradeConcurrencyTests.CommittedSettlementCannotLoseDeliveryEvidenceToDowngrade(outcome: Unroutable, budget: 1, state: "PARKED")
+    Matching.Tests.MatchingOutboxDowngradeConcurrencyTests.DowngradeFirstRejectsBlockedClaimAndStaleSettlementWithoutResettingAnAttempt
+    Matching.Tests.MatchingPolicyTests.Default_IsValid
+    Matching.Tests.MatchingPolicyTests.InvalidRadius_Fails(radius: 0)
+    Matching.Tests.MatchingPolicyTests.InvalidRadius_Fails(radius: -1)
+    Matching.Tests.MatchingPolicyTests.InvalidRadius_Fails(radius: NaN)
+    Matching.Tests.MatchingPolicyTests.InvalidRadius_Fails(radius: Infinity)
+    Matching.Tests.MatchingPolicyTests.InvalidRadius_Fails(radius: 50001)
+    Matching.Tests.MatchingPolicyTests.InvalidBudget_Fails(budget: 0)
+    Matching.Tests.MatchingPolicyTests.InvalidBudget_Fails(budget: -5)
+    Matching.Tests.MatchingPolicyTests.InvalidBudget_Fails(budget: 1001)
+    Matching.Tests.MatchingPolicyTests.InvalidFreshness_FailsSeconds(seconds: 0)
+    Matching.Tests.MatchingPolicyTests.InvalidFreshness_FailsSeconds(seconds: -1)
+    Matching.Tests.MatchingPolicyTests.Freshness_Over24h_Fails
+    Matching.Tests.MatchingPolicyTests.UnsupportedVersion_Fails(version: "v2")
+    Matching.Tests.MatchingPolicyTests.UnsupportedVersion_Fails(version: "")
+    Matching.Tests.MatchingPolicyTests.UnsupportedVersion_Fails(version: "V1")
+    Matching.Tests.MatchingPolicyTests.ValidCapability_Passes(capability: " ")
+    Matching.Tests.MatchingPolicyTests.ValidCapability_Passes(capability: "x")
+    Matching.Tests.MatchingPolicyTests.BlankCapability_Fails
+    Matching.Tests.MatchingPolicyTests.FromEnvironment_FallsBackToValidDefault
+    Matching.Tests.MatchingPolicyTests.MalformedEnv_Radius_FailsStartupValidation(name: "MATCHING_RADIUS_METERS", value: "abc")
+    Matching.Tests.MatchingPolicyTests.MalformedEnv_Radius_FailsStartupValidation(name: "MATCHING_RADIUS_METERS", value: "")
+    Matching.Tests.MatchingPolicyTests.MalformedEnv_Radius_FailsStartupValidation(name: "MATCHING_RADIUS_METERS", value: "12.5.6")
+    Matching.Tests.MatchingPolicyTests.MalformedEnv_Budget_FailsStartupValidation(name: "MATCHING_CANDIDATE_BUDGET", value: "abc")
+    Matching.Tests.MatchingPolicyTests.MalformedEnv_Budget_FailsStartupValidation(name: "MATCHING_CANDIDATE_BUDGET", value: "20.5")
+    Matching.Tests.MatchingPolicyTests.MalformedEnv_Budget_FailsStartupValidation(name: "MATCHING_CANDIDATE_BUDGET", value: "")
+    Matching.Tests.MatchingPolicyTests.MalformedEnv_Freshness_FailsStartupValidation(name: "MATCHING_FRESHNESS_SECONDS", value: "abc")
+    Matching.Tests.MatchingPolicyTests.MalformedEnv_Freshness_FailsStartupValidation(name: "MATCHING_FRESHNESS_SECONDS", value: "")
+    Matching.Tests.MatchingPolicyTests.MalformedEnv_MaxDiscoveryScan_FailsStartupValidation(name: "MATCHING_MAX_DISCOVERY_SCAN", value: "abc")
+    Matching.Tests.MatchingPolicyTests.MalformedEnv_MaxDiscoveryScan_FailsStartupValidation(name: "MATCHING_MAX_DISCOVERY_SCAN", value: "")
+    Matching.Tests.MatchingPolicyTests.FromEnvironment_ValidExplicitValues_BindCorrectly
+    Matching.Tests.MatchingPolicyTests.DefaultScan_BoundedAndAboveBudget
+    Matching.Tests.MatchingPolicyTests.InvalidMaxDiscoveryScan_Fails(scan: 0)
+    Matching.Tests.MatchingPolicyTests.InvalidMaxDiscoveryScan_Fails(scan: -5)
+    Matching.Tests.MatchingPolicyTests.InvalidMaxDiscoveryScan_Fails(scan: 5001)
+    Matching.Tests.MatchingPolicyTests.MaxDiscoveryScan_BelowBudget_Fails
+    Matching.Tests.MatchingReservationHostTests.ProductionHost_RegistersDisabledPorts_AndStartsNoReservationWithoutPermission
+    Matching.Tests.MatchingRoundCommitRetryTests.PostCommitReloadFailure_ReturnsDependencyUnavailable_ThenRetryConverges
+    Matching.Tests.MatchingRoundCommitRetryTests.CommitBoundaryThrow_LeavesDurableGraph_ThenRetryConverges
+    Matching.Tests.MatchingRoundConcurrencyTests.P10_ConcurrentIdenticalProposal_ConvergesToOneCanonicalSequence
+    Matching.Tests.MatchingRoundConcurrencyTests.P11_ConcurrentDivergentProposal_FirstWriteWinsExactly
+    Matching.Tests.MatchingRoundConcurrencyTests.ConcurrentThreeCallers_ConvergeToOneSequence
+    Matching.Tests.MatchingRoundPostgresTests.P1_FreshMigration_FromPreSlice2EmptyState_AppliesAndRoundtrips
+    Matching.Tests.MatchingRoundPostgresTests.P2_PersistRoundAndAttempts_AtomicGraphWithStableIdentities
+    Matching.Tests.MatchingRoundPostgresTests.P4_SequentialReplay_DoesZeroRediscoveryAndKeepsIdentities
+    Matching.Tests.MatchingRoundPostgresTests.P6_PolicyAndClockChanged_ReplayLoadsFrozenResult
+    Matching.Tests.MatchingRoundPostgresTests.P5_RedisMutated_ReplayKeepsFrozenViewA
+    Matching.Tests.MatchingRoundPostgresTests.P7_EmptyCompleteDiscovery_PersistsNonTerminalRoundWithZeroAttempts
+    Matching.Tests.MatchingRoundPostgresTests.P8_IncompleteDiscovery_WritesNothingAndAllowsRetry
+    Matching.Tests.MatchingRoundPostgresTests.P9_PreEffectRedisDependencyFailure_WritesNothing
+    Matching.Tests.MatchingRoundPostgresTests.P9_PreEffectPostgresOutage_IsDependencyUnavailableWithoutFabricatedIdentity
+    Matching.Tests.MatchingRoundPostgresTests.ValidationFailures_WriteNothing
+    Matching.Tests.MatchingRoundPostgresTests.Cancellation_BeforeTransaction_WritesNothingAndPropagates
+    Matching.Tests.MatchingRoundPostgresTests.P12_ReservationIdCollision_StaysLoudAndWritesNothing
+    Matching.Tests.MatchingRoundPostgresTests.P13_MidTransactionFailure_LeavesNoPartialGraph
+    Matching.Tests.MatchingRoundPostgresTests.P14_LoadOrdersByOrdinalRegardlessOfRowOrder
+    Matching.Tests.MatchingRoundPostgresTests.SnapshotLedgerMismatch_FailsLoudly
+    Matching.Tests.MatchingRoundPostgresTests.NonDenseLedger_FailsLoudly
+    Matching.Tests.MatchingRoundSnapshotTests.Create_PreservesRankedOrderAsDenseOrdinals
+    Matching.Tests.MatchingRoundSnapshotTests.Create_CarriesPolicyDeterminantsAndEvaluatedAt
+    Matching.Tests.MatchingRoundSnapshotTests.Create_EmptyRankedSet_YieldsEmptySnapshot
+    Matching.Tests.MatchingRoundSnapshotTests.Create_RejectsEmptyTripId
+    Matching.Tests.MatchingRoundSnapshotTests.Create_RejectsNegativeRound
+    Matching.Tests.MatchingRoundSnapshotTests.Create_RejectsDuplicateDriverId
+    Matching.Tests.MatchingRoundSnapshotTests.Create_RejectsMissingObservedVersion
+    Matching.Tests.MatchingRoundSnapshotTests.RankedInput_DistinctReservationPerCandidateShape
+    Matching.Tests.MatchingTelemetryTests.Reserve_attempt_records_candidate_duration_and_geo_metrics_without_identity_labels
+    Matching.Tests.MatchingTelemetryTests.Unknown_reserve_is_reconciled_once_without_a_second_reserve_or_duplicate_attempt
+    Matching.Tests.MatchingTelemetryTests.No_driver_and_stale_candidate_counts_are_meaningful
+    Matching.Tests.MatchingWorkflowRunnerTests.RecoverableScanPagesEveryWaitingRoundWithoutStarvation
+    Matching.Tests.MatchingWorkflowRunnerTests.RunnerReservesFirstEligibleDriverAndDoesNotStartTheRoundAgain
+    Matching.Tests.MatchingWorkflowRunnerTests.RunnerAdvancesOnlyAfterConclusiveRejectionAndReservesNextStage
+    Matching.Tests.MatchingWorkflowRunnerTests.RunnerTerminatesNoDriverOnlyAfterAllThreeStagesAreExhausted
+    Matching.Tests.MatchingWorkflowRunnerTests.RunnerReconcilesCrashInFlightAttemptWithoutASecondReserve
+    Matching.Tests.MatchingWorkflowRunnerTests.RunnerStartsNothingWhenTripPermissionIsDenied
+    Matching.Tests.ProgressiveMatchingTests.PolicyRejectsMalformedOrContradictoryStages(defect: 0)
+    Matching.Tests.ProgressiveMatchingTests.PolicyRejectsMalformedOrContradictoryStages(defect: 1)
+    Matching.Tests.ProgressiveMatchingTests.PolicyRejectsMalformedOrContradictoryStages(defect: 2)
+    Matching.Tests.ProgressiveMatchingTests.PolicyRejectsMalformedOrContradictoryStages(defect: 3)
+    Matching.Tests.ProgressiveMatchingTests.PolicyRejectsMalformedOrContradictoryStages(defect: 4)
+    Matching.Tests.ProgressiveMatchingTests.PolicyRejectsMalformedOrContradictoryStages(defect: 5)
+    Matching.Tests.ProgressiveMatchingTests.ExhaustedStagesAppendDenseGlobalOrdinalsAndExcludePriorDriverBeforeBudget
+    Matching.Tests.ProgressiveMatchingTests.ActiveOrUnknownBlocksSuccessorStageAndAnySecondCandidate(stage: 0, unknown: False)
+    Matching.Tests.ProgressiveMatchingTests.ActiveOrUnknownBlocksSuccessorStageAndAnySecondCandidate(stage: 0, unknown: True)
+    Matching.Tests.ProgressiveMatchingTests.ActiveOrUnknownBlocksSuccessorStageAndAnySecondCandidate(stage: 1, unknown: False)
+    Matching.Tests.ProgressiveMatchingTests.ActiveOrUnknownBlocksSuccessorStageAndAnySecondCandidate(stage: 1, unknown: True)
+    Matching.Tests.ProgressiveMatchingTests.SubMicrosecondClockFreezesSameInstantInSnapshotAndPostgres
+    Matching.Tests.ProgressiveMatchingTests.SameStageReplaySurvivesRedisClockAndPolicyChangesAndRestart
+    Matching.Tests.ProgressiveMatchingTests.TwoStageWorkersConvergeToSingleCanonicalSnapshot(stage: 0)
+    Matching.Tests.ProgressiveMatchingTests.TwoStageWorkersConvergeToSingleCanonicalSnapshot(stage: 1)
+    Matching.Tests.ProgressiveMatchingTests.StageCommitResponseLossRecoversExactSnapshotWithoutRedis
+    Matching.Tests.ProgressiveMatchingTests.IncompleteRealRedisScanCannotCreateEmptyStage
+    Matching.Tests.ProgressiveMatchingTests.RedisConnectionLossDoesNotMeanZeroCandidates
+    Matching.Tests.ProgressiveMatchingTests.IntakeDeduplicatesBothMessageAndLogicalInputAndRejectsContradictions
+    Matching.Tests.ProgressiveMatchingTests.ConcurrentIntakeDuplicatesConvergeAfterReceiptAndRoundArbitration(sameMessage: True)
+    Matching.Tests.ProgressiveMatchingTests.ConcurrentIntakeDuplicatesConvergeAfterReceiptAndRoundArbitration(sameMessage: False)
+    Matching.Tests.ProgressiveMatchingTests.LogicalInputCommittedBetweenLookupsIsReplayRatherThanLegacyConflict
+    Matching.Tests.ProgressiveMatchingTests.ConcurrentContradictoryIntakePreservesOnlyWinningInputAndReceipt(conflict: "logical-input")
+    Matching.Tests.ProgressiveMatchingTests.ConcurrentContradictoryIntakePreservesOnlyWinningInputAndReceipt(conflict: "message-business")
+    Matching.Tests.ProgressiveMatchingTests.ConcurrentContradictoryIntakePreservesOnlyWinningInputAndReceipt(conflict: "message-lineage")
+    Matching.Tests.ProgressiveMatchingTests.ConcurrentContradictoryIntakePreservesOnlyWinningInputAndReceipt(conflict: "message-aggregate")
+    Matching.Tests.ProgressiveMatchingTests.InputReceiptAndRoundRollbackTogetherAfterWrites
+    Matching.Tests.ProgressiveMatchingTests.IntakeCommitResponseLossIsNotAckEligibleAndSameMessageRecovers
+    Matching.Tests.ProgressiveMatchingTests.TerminalTransitionAndOutboxRollbackTogetherThenReplaySameResult
+    Matching.Tests.ProgressiveMatchingTests.TripCancellationTerminalizesAnUnstartedRoundAndLeavesRecoveryScan
+    Matching.Tests.ProgressiveMatchingTests.CancellationBeforeIntakeIsDurableAndAdmissionCreatesATerminalRound
+    Matching.Tests.ProgressiveMatchingTests.RematchWaitsForThePriorRoundInsteadOfDeadLettering
+    Matching.Tests.ProgressiveMatchingTests.RematchWithAnUnrelatedReleasedReservationIsRejected
+    Matching.Tests.ProgressiveMatchingTests.RematchSupersedesAPriorRoundWhenReleaseBeatsItsLocalReservedCommit
+    Matching.Tests.ProgressiveMatchingTests.TripCancellationWaitsForActiveUncertaintyThenTerminalizes
+    Matching.Tests.ProgressiveMatchingTests.StageProgressFactsAreWrittenWithTheDurableStageChange
+    Matching.Tests.ProgressiveMatchingTests.TerminalCommitLossRecoversStableOutgoingIdentity
+    Matching.Tests.ProgressiveMatchingTests.CancellationDuringDiscoveryFencesStageAndNewClaims
+    Matching.Tests.ProgressiveMatchingTests.PermissionUnknownCannotOpenStageOrExhaustRound
+    Matching.Tests.ProgressiveMatchingTests.AcceptedUnstartedInputIsDurablyDiscoverableAfterRestart
+    Matching.Tests.ProgressiveMatchingTests.ContradictoryStageIntervalsOrPolicyFailLoudly(corruptPolicy: False)
+    Matching.Tests.ProgressiveMatchingTests.ContradictoryStageIntervalsOrPolicyFailLoudly(corruptPolicy: True)
+    Matching.Tests.ProgressiveMatchingTests.StageCannotSkipOrGoBackAndTerminalInvocationRequiresCurrentRevision
+    Matching.Tests.ProgressiveMatchingTests.DefaultHostHasNoMatchingWorkerOrUnauthenticatedIntakeRoute
+    Matching.Tests.ProgressiveMigrationTests.FreshMigrationHasStageReceiptInputOutboxAndRoundWideIndexes
+    Matching.Tests.ProgressiveMigrationTests.PopulatedLegacyUnknownAndReservedUpgradeWithoutIdentityOrSnapshotChanges
+    Matching.Tests.ProgressiveMigrationTests.DowngradeRefusesEvenAcceptedButNotStartedProgressiveInput
+    Matching.Tests.ProgressiveMigrationTests.ContradictoryLegacyDuplicateDriverFailsUpgradeWithoutDeletingRows
+    Matching.Tests.ProgressiveMigrationTests.PopulatedLegacyDownAndUpPreservesDataAndCatalog
+    Matching.Tests.RankerTests.ShuffledInputs_SameCanonicalOrder
+    Matching.Tests.RankerTests.DistanceTie_DriverIdOrdinalTieBreak
+    Matching.Tests.RankerTests.ThreeEqualDistances_TotalStableOrder
+    Matching.Tests.RankerTests.Budget_TruncatesAfterOrdering
+    Matching.Tests.RankerTests.OtherCulture_SameOrder
+    Matching.Tests.RankerTests.NonFiniteDistance_RejectedLoud
+    Matching.Tests.RankerTests.NonPositiveBudget_Rejected
+    Matching.Tests.RankerTests.FiveHundredCandidates_Deterministic
+    Matching.Tests.RecoveryListingTests.EmptyRoundReturnsMaterializedEmptyResult
+    Matching.Tests.RecoveryListingTests.ListingFiltersAndOrdersPersistedAttemptsAfterContextDisposal
+    Matching.Tests.RecoveryListingTests.RepeatedAndConcurrentCallsUseIndependentConnectionLifetimes
+    Matching.Tests.RecoveryListingTests.CanceledReadDoesNotPoisonSubsequentConnection
+    Matching.Tests.RecoveryListingTests.CancellationDuringReadClosesTheOwnedConnection
+    Matching.Tests.ReplacementTransportTests.Consumer_admits_exactly_one_replacement_and_replays_the_same_receipt
+    Matching.Tests.ReplacementTransportTests.Consumer_denies_authority_or_cleanup_disagreement_without_a_round
+    Matching.Tests.ReplacementTransportTests.Transient_authority_or_cleanup_unavailability_is_retried_not_permanently_rejected
+    Matching.Tests.ReplacementTransportTests.Consumer_requires_one_exact_reserved_old_attempt_and_a_guid_causation
+    Matching.Tests.ReplacementTransportTests.Http_authority_adapters_map_grant_and_exact_driver_evidence
+    Matching.Tests.ReplacementTransportTests.Http_reserve_transport_requires_an_exact_bound_reply
+    Matching.Tests.ReplacementTransportTests.Http_authority_adapters_fail_closed_on_denial_and_transport_errors
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "released", conclusive: True)
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "wrong-driver", conclusive: False)
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "wrong-trip", conclusive: False)
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "wrong-reservation", conclusive: False)
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "no-timestamp", conclusive: False)
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "current", conclusive: False)
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "not-observed", conclusive: False)
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "completed", conclusive: False)
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "contradiction", conclusive: False)
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "unavailable", conclusive: False)
+    Matching.Tests.RescueCleanupObserverTests.OnlyExactHistoricalReleaseIsConclusive(kind: "timeout", conclusive: False)
+    Matching.Tests.RescueCleanupObserverTests.CallerCancellationPropagatesWithoutCleanupProof
+    Matching.Tests.RescueMatchingTests.ReplacementRejectsSkippedOverflowedOrContradictorySourceBinding(oldRound: 4, newRound: 6, causation: "exact")
+    Matching.Tests.RescueMatchingTests.ReplacementRejectsSkippedOverflowedOrContradictorySourceBinding(oldRound: 2147483647, newRound: 2147483647, causation: "exact")
+    Matching.Tests.RescueMatchingTests.ReplacementRejectsSkippedOverflowedOrContradictorySourceBinding(oldRound: 2147483647, newRound: 0, causation: "exact")
+    Matching.Tests.RescueMatchingTests.ReplacementRejectsSkippedOverflowedOrContradictorySourceBinding(oldRound: 4, newRound: 5, causation: "different")
+    Matching.Tests.RescueMatchingTests.ReplacementRejectsSkippedOverflowedOrContradictorySourceBinding(oldRound: 4, newRound: 5, causation: "not-a-guid")
+    Matching.Tests.RescueMatchingTests.LegacyIngressRejectsAnotherRoundAndReplaysImmutableFirstRound
+    Matching.Tests.RescueMatchingTests.ConcurrentDifferentRoundProposalsCannotBothCommit
+    Matching.Tests.RescueMatchingTests.CandidateBarrierRechecksPermissionAndCarriesExactIdentity
+    Matching.Tests.RescueMatchingTests.CandidateBoundaryRechecksLocalCancellationOrConcurrentFinalization(cancel: False)
+    Matching.Tests.RescueMatchingTests.CandidateBoundaryRechecksLocalCancellationOrConcurrentFinalization(cancel: True)
+    Matching.Tests.RescueMatchingTests.TimeoutBarrierObservesDurableUnknownAndReconcilesSameIdentity
+    Matching.Tests.RescueMatchingTests.CandidateHookCancellationOrFailureNeverReserves(cancel: False)
+    Matching.Tests.RescueMatchingTests.CandidateHookCancellationOrFailureNeverReserves(cancel: True)
+    Matching.Tests.RescueMatchingTests.DefaultHooksDoNotBlockAndDiagnosticsDoNotInferTripRecovery
+    Matching.Tests.RescueMatchingTests.TimeoutHookCancellationOrFailurePreservesDurableUnknown(cancel: False)
+    Matching.Tests.RescueMatchingTests.TimeoutHookCancellationOrFailurePreservesDurableUnknown(cancel: True)
+    Matching.Tests.RescueMatchingTests.ProductionConstructorsCannotReceiveFaultCallbacks
+    Matching.Tests.RescueMatchingTests.RescueMigrationPreservesLegacyInputAndRefusesToEraseAdmissionLineage
+    Matching.Tests.RescueRoundMutationRaceTests.ReplacementAndOldStageOrFailureCommitHaveOneSerializedOrder(noDriver: False, replacementFirst: False)
+    Matching.Tests.RescueRoundMutationRaceTests.ReplacementAndOldStageOrFailureCommitHaveOneSerializedOrder(noDriver: False, replacementFirst: True)
+    Matching.Tests.RescueRoundMutationRaceTests.ReplacementAndOldStageOrFailureCommitHaveOneSerializedOrder(noDriver: True, replacementFirst: False)
+    Matching.Tests.RescueRoundMutationRaceTests.ReplacementAndOldStageOrFailureCommitHaveOneSerializedOrder(noDriver: True, replacementFirst: True)
+    Matching.Tests.ReservationEvidenceTests.DurableRejection_RequiresEveryImmutableBinding(changed: "exact", expected: Rejected)
+    Matching.Tests.ReservationEvidenceTests.DurableRejection_RequiresEveryImmutableBinding(changed: "driver", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.DurableRejection_RequiresEveryImmutableBinding(changed: "trip", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.DurableRejection_RequiresEveryImmutableBinding(changed: "reservation", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.DurableRejection_RequiresEveryImmutableBinding(changed: "version", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.DurableRejection_RequiresEveryImmutableBinding(changed: "reason", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.ConflictTokens_PreserveDistinctSafetyMeaning(reason: "different-reservation", expected: Unresolved)
+    Matching.Tests.ReservationEvidenceTests.ConflictTokens_PreserveDistinctSafetyMeaning(reason: "already-consumed", expected: Unresolved)
+    Matching.Tests.ReservationEvidenceTests.ConflictTokens_PreserveDistinctSafetyMeaning(reason: "contradictory-trip-binding", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.ConflictTokens_PreserveDistinctSafetyMeaning(reason: "reservation-identity-unique", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.ConflictTokens_PreserveDistinctSafetyMeaning(reason: "active-trip-owned", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.ConflictTokens_PreserveDistinctSafetyMeaning(reason: "future-unknown-token", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.NegativeAndInvalidReplies_CannotAuthorizeNextCandidate
+    Matching.Tests.ReservationEvidenceTests.HistoricalCompletion_IsNotAReleaseAndPreservesExactBinding(altered: "exact", expected: Unresolved)
+    Matching.Tests.ReservationEvidenceTests.HistoricalCompletion_IsNotAReleaseAndPreservesExactBinding(altered: "driver", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.HistoricalCompletion_IsNotAReleaseAndPreservesExactBinding(altered: "trip", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.HistoricalCompletion_IsNotAReleaseAndPreservesExactBinding(altered: "reservation", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.HistoricalCompletion_IsNotAReleaseAndPreservesExactBinding(altered: "timestamp", expected: InvariantError)
+    Matching.Tests.ReservationEvidenceTests.EverySuccessfulBindingComponent_IsValidated(altered: "driver")
+    Matching.Tests.ReservationEvidenceTests.EverySuccessfulBindingComponent_IsValidated(altered: "trip")
+    Matching.Tests.ReservationEvidenceTests.EverySuccessfulBindingComponent_IsValidated(altered: "reservation")
+    Matching.Tests.ReservationEvidenceTests.EverySuccessfulBindingComponent_IsValidated(altered: "version")
+    Matching.Tests.SeedTests.Drivers_HasExpectedShape
+    Matching.Tests.SeedTests.Seed_IsDeterministic

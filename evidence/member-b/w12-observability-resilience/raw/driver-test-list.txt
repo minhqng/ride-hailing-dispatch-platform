@@ -1,0 +1,378 @@
+VSTest version 18.7.0 (x64)
+
+The following Tests are available:
+    Driver.Tests.CommitOutcomeAmbiguityTests.BackendLostDuringCommit_ReturnsNonConclusiveOutcome
+    Driver.Tests.DriverBoundaryTests.DbOptions_OwnsDriverDbOnly
+    Driver.Tests.DriverBoundaryTests.FixtureContract_HasRequiredShape
+    Driver.Tests.DriverCompensationTests.PaymentAuthorizationFailureReleasesOnlyTheExactOriginalAssignment
+    Driver.Tests.DriverCompensationTests.RepeatedCompensationIsIdempotentAndNeverRewritesTheFirstReason
+    Driver.Tests.DriverCompensationTests.LostCompensationResponseReconcilesTheOriginalReservationIdentity
+    Driver.Tests.DriverCompensationTests.DriverOutageRemainsUnresolvedAndRetryReconcilesWithoutInventingState
+    Driver.Tests.DriverCompensationTests.DriverOutageDuringStartIsRetriedAgainstTheSameExactCommand
+    Driver.Tests.DriverCompensationTests.LateCompensationCannotReleaseANewerReservationOrRewriteHistory
+    Driver.Tests.DriverCompensationTests.PreStartCompensationCannotUndoOnTripOrMintReleaseEvidence
+    Driver.Tests.DriverCompensationTests.RepeatedCompensationAfterCompletionIsTerminalNotRelease
+    Driver.Tests.DriverCompensationTests.DuplicateConcurrentCompensationProducesOneTransitionAndOneReplay
+    Driver.Tests.DriverDeterministicFaultTests.Fault_activation_is_confined_to_test_assembly
+    Driver.Tests.DriverDeterministicFaultTests.Exact_operation_pauses_resumes_and_default_options_are_unaffected(value: 0)
+    Driver.Tests.DriverDeterministicFaultTests.Exact_operation_pauses_resumes_and_default_options_are_unaffected(value: 1)
+    Driver.Tests.DriverDeterministicFaultTests.Exact_operation_pauses_resumes_and_default_options_are_unaffected(value: 2)
+    Driver.Tests.DriverDeterministicFaultTests.Exact_operation_pauses_resumes_and_default_options_are_unaffected(value: 3)
+    Driver.Tests.DriverDeterministicFaultTests.Caller_cancellation_unwinds_gate_preserving_commit_boundary(value: 0)
+    Driver.Tests.DriverDeterministicFaultTests.Caller_cancellation_unwinds_gate_preserving_commit_boundary(value: 1)
+    Driver.Tests.DriverDeterministicFaultTests.Caller_cancellation_unwinds_gate_preserving_commit_boundary(value: 2)
+    Driver.Tests.DriverDeterministicFaultTests.Caller_cancellation_unwinds_gate_preserving_commit_boundary(value: 3)
+    Driver.Tests.DriverDeterministicFaultTests.Deadline_failure_is_unknown_and_history_reconciles_actual_commit(value: 0)
+    Driver.Tests.DriverDeterministicFaultTests.Deadline_failure_is_unknown_and_history_reconciles_actual_commit(value: 1)
+    Driver.Tests.DriverDeterministicFaultTests.Deadline_failure_is_unknown_and_history_reconciles_actual_commit(value: 2)
+    Driver.Tests.DriverDeterministicFaultTests.Deadline_failure_is_unknown_and_history_reconciles_actual_commit(value: 3)
+    Driver.Tests.DriverDeterministicFaultTests.Confirmed_commit_response_loss_reconciles_and_retries_original_identity(release: False)
+    Driver.Tests.DriverDeterministicFaultTests.Confirmed_commit_response_loss_reconciles_and_retries_original_identity(release: True)
+    Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: False, contender: "reserve")
+    Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: False, contender: "offline")
+    Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: False, contender: "query")
+    Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: True, contender: "reserve")
+    Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: True, contender: "release")
+    Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: True, contender: "query")
+    Driver.Tests.DriverDeterministicFaultTests.Delayed_exact_release_waits_for_new_reserve_and_cannot_change_its_lineage
+    Driver.Tests.DriverFsmTests.GoOnline_RequiresOfflineAndFreshLocation
+    Driver.Tests.DriverFsmTests.GoOffline_OnlyFromAvailable
+    Driver.Tests.DriverFsmTests.Reserve_Release_OnTrip_Complete_LegalPath
+    Driver.Tests.DriverFsmTests.IllegalTransitions_Rejected
+    Driver.Tests.DriverHostTests.Ready_Returns200_WithDbConfig
+    Driver.Tests.DriverHostTests.ReservationGraph_Resolves_WithDbConfig
+    Driver.Tests.DriverHostTests.HostBoot_PerformsNoAutoMigration
+    Driver.Tests.DriverHostTests.HostResolvedService_ReservesEndToEnd
+    Driver.Tests.DriverMigrationTests.EmptyDatabase_Migrates_AndOwnsOnlyDriversTable
+    Driver.Tests.DriverMigrationTests.Constraints_Enforced_NullReservationAllowedWhenNotReserved
+    Driver.Tests.DriverMigrationTests.UnprivilegedRole_CannotWriteDriverRows
+    Driver.Tests.DriverMigrationTests.MigrationDown_IsScopedToDriversObjects
+    Driver.Tests.DriverOfflineLocationRaceTests.CaseA_OfflineFirst_LaterLocationRejected_NoGeoNoMetadataAdvance
+    Driver.Tests.DriverOfflineLocationRaceTests.CaseB_LocationFirst_ThenOffline_LocationApplied_FinalGeoAbsent
+    Driver.Tests.DriverOfflineLocationRaceTests.CaseC_StaleLocationAfterOffline_NoRegression
+    Driver.Tests.DriverOfflineLocationRaceTests.CaseD_DuplicateReplay_Preserved
+    Driver.Tests.DriverOnlineOutboxTests.GenuineTransitionsEmitOnceButReplayAndFenceOnlyUpdatesDoNot
+    Driver.Tests.DriverOnlineOutboxTests.RedisTimeoutAfterCommitReturnsCommittedSuccessAndOneIntent
+    Driver.Tests.DriverOnlineOutboxTests.OfflineReserveRaceCommitsOneValidStateAndMatchingVersionedEvent
+    Driver.Tests.DriverOnlineOutboxTests.OnlineOfflineOutboxFailuresRollbackBusinessAndLifecycleFence(online: True, afterInsert: False)
+    Driver.Tests.DriverOnlineOutboxTests.OnlineOfflineOutboxFailuresRollbackBusinessAndLifecycleFence(online: True, afterInsert: True)
+    Driver.Tests.DriverOnlineOutboxTests.OnlineOfflineOutboxFailuresRollbackBusinessAndLifecycleFence(online: False, afterInsert: False)
+    Driver.Tests.DriverOnlineOutboxTests.OnlineOfflineOutboxFailuresRollbackBusinessAndLifecycleFence(online: False, afterInsert: True)
+    Driver.Tests.DriverOutboxAtomicityTests.ReserveReleaseFreezeOriginalLineageAndReplayIdentity
+    Driver.Tests.DriverOutboxAtomicityTests.NullFirstLineageRemainsNullAndReleaseDoesNotReuseReserveCausation
+    Driver.Tests.DriverOutboxAtomicityTests.HistoricalReservationReplayDoesNotFabricateAnEvent
+    Driver.Tests.DriverOutboxAtomicityTests.PermanentNegativeAndUnsupportedLifecycleCreateNoSuccessEvent
+    Driver.Tests.DriverOutboxAtomicityTests.FailureAroundOutboxSaveRollsBackStateAndHistory(afterInsert: False)
+    Driver.Tests.DriverOutboxAtomicityTests.FailureAroundOutboxSaveRollsBackStateAndHistory(afterInsert: True)
+    Driver.Tests.DriverOutboxAtomicityTests.UniqueIntentFailureRollsBackBusinessMutation
+    Driver.Tests.DriverOutboxAtomicityTests.LostCommitAcknowledgmentReplaysOriginalDurableIntent
+    Driver.Tests.DriverOutboxAtomicityTests.FailedReleaseRollsBackExactOwnershipHistoryAndOutgoingIntent(afterInsert: False)
+    Driver.Tests.DriverOutboxAtomicityTests.FailedReleaseRollsBackExactOwnershipHistoryAndOutgoingIntent(afterInsert: True)
+    Driver.Tests.DriverOutboxAtomicityTests.LostReleaseCommitAcknowledgmentReplaysOriginalReleaseIdentity
+    Driver.Tests.DriverOutboxDeliveryTests.CompetingWorkersClaimOnceAndConfirmationRequiresCurrentToken
+    Driver.Tests.DriverOutboxDeliveryTests.UnknownRetriesOnlyWhenDueThenExpiryReclaimsAndRejectsStaleSettlement
+    Driver.Tests.DriverOutboxDeliveryTests.FinalUnconfirmedAttemptParksWithoutInventingConfirmation(outcome: Nacked)
+    Driver.Tests.DriverOutboxDeliveryTests.FinalUnconfirmedAttemptParksWithoutInventingConfirmation(outcome: Unroutable)
+    Driver.Tests.DriverOutboxDeliveryTests.FinalUnconfirmedAttemptParksWithoutInventingConfirmation(outcome: Unknown)
+    Driver.Tests.DriverOutboxDeliveryTests.SkipLockedAllowsIndependentRowsWithoutWaitingForBusyRow
+    Driver.Tests.DriverOutboxDeliveryTests.ImmutableIntentAndPopulatedDeliveryDowngradeAreDatabaseGuarded
+    Driver.Tests.DriverOutboxDeliveryTests.PopulatedMainUpgradePreservesHistoryNegativesSessionsAndLifecycleWithoutBackfill
+    Driver.Tests.DriverOutboxDeliveryTests.FailedUpgradeRollsBackAllNewColumnsAndCanBeRetried
+    Driver.Tests.DriverOutboxDeliveryTests.LineageOnlyDowngradeCannotEraseOriginalContextWithoutAnOutboxRow
+    Driver.Tests.DriverOutboxDowngradeConcurrencyTests.CommittedAuthoritativeWriterForcesPostLockGuardRejection(operation: "offline", lineage: False)
+    Driver.Tests.DriverOutboxDowngradeConcurrencyTests.CommittedAuthoritativeWriterForcesPostLockGuardRejection(operation: "reserve", lineage: False)
+    Driver.Tests.DriverOutboxDowngradeConcurrencyTests.CommittedAuthoritativeWriterForcesPostLockGuardRejection(operation: "reserve", lineage: True)
+    Driver.Tests.DriverOutboxDowngradeConcurrencyTests.CommittedAuthoritativeWriterForcesPostLockGuardRejection(operation: "release", lineage: False)
+    Driver.Tests.DriverOutboxDowngradeConcurrencyTests.DowngradeFirstPreventsLaterWriterFromCommittingWithoutItsIntent(operation: "offline")
+    Driver.Tests.DriverOutboxDowngradeConcurrencyTests.DowngradeFirstPreventsLaterWriterFromCommittingWithoutItsIntent(operation: "reserve")
+    Driver.Tests.DriverOutboxDowngradeConcurrencyTests.DowngradeFirstPreventsLaterWriterFromCommittingWithoutItsIntent(operation: "release")
+    Driver.Tests.DriverOutboxDowngradeConcurrencyTests.ConcurrentLineageOnlyCommitCannotBeErasedByHistoryColumnDowngrade
+    Driver.Tests.DriverProjectionFunctionLifecycleTests.F1_FreshRedis_LoadThenCall
+    Driver.Tests.DriverProjectionFunctionLifecycleTests.F2_AlreadyPresent_NoReloadStillWorks
+    Driver.Tests.DriverProjectionFunctionLifecycleTests.F3_RestartedRedis_LoaderRestores
+    Driver.Tests.DriverProjectionFunctionLifecycleTests.F4_MissingFunction_BoundedRecovery
+    Driver.Tests.DriverProjectionFunctionLifecycleTests.F5_ForeignLibrary_NoReplaceSafeFailure
+    Driver.Tests.DriverProjectionRedisTests.R1_AvailableFirstProjection_Indexed
+    Driver.Tests.DriverProjectionRedisTests.R2_ReservedRemovesFromGeo
+    Driver.Tests.DriverProjectionRedisTests.R3_StaleAvailableCannotResurrectGeo
+    Driver.Tests.DriverProjectionRedisTests.R4_EqualVersionAvailablePayload_DoesNotRegressReserved
+    Driver.Tests.DriverProjectionRedisTests.R5_LegitimateAvailableReturnsToGeo
+    Driver.Tests.DriverProjectionRedisTests.R6_StaleLocation_CoordinateUnchanged
+    Driver.Tests.DriverProjectionRedisTests.R7_ExactReplay_DeterministicNoEffect
+    Driver.Tests.DriverProjectionRedisTests.R8_WrongTypeMetadataKey_SafeDegrade
+    Driver.Tests.DriverProjectionRedisTests.R9_WrongTypeGeoKey_NoPartialMetadataWrite
+    Driver.Tests.DriverProjectionRedisTests.R10_DomainValidUnindexableLat_DegradedNotIndexed
+    Driver.Tests.DriverProjectionRedisTests.R11_AsymmetricCoordinate_CorrectGeoPos
+    Driver.Tests.DriverProjectionRedisTests.R12_RedisUnavailable_DegradedWithoutDomainEffect
+    Driver.Tests.DriverProjectionRedisTests.StateSequence_AvailableReservedStaleEqualAvailable
+    Driver.Tests.DriverProjectionRedisTests.OlderVersionNewerLocation_LocationAdvancesStateRetained
+    Driver.Tests.DriverProjectionRedisTests.NewerVersionStaleLocation_StateAdvancesGeoFailClosed
+    Driver.Tests.DriverProjectionRedisTests.NonAvailableFirstWrite_NeverInGeo(status: Offline)
+    Driver.Tests.DriverProjectionRedisTests.NonAvailableFirstWrite_NeverInGeo(status: Reserved)
+    Driver.Tests.DriverProjectionRedisTests.NonAvailableFirstWrite_NeverInGeo(status: OnTrip)
+    Driver.Tests.DriverProjectionRedisTests.CorruptStoredSequence_DegradedNoWrite
+    Driver.Tests.DriverProjectionRedisTests.CorruptStoredVersion_DegradedNoWrite
+    Driver.Tests.DriverProjectionRedisTests.CorruptStoredTimestamp_HealsForward
+    Driver.Tests.DriverProjectionRedisTests.InvalidLocationInput_DegradedWithoutRedisTouch
+    Driver.Tests.DriverProjectionRedisTests.UnknownStatusVocabulary_RejectedServerSide
+    Driver.Tests.DriverProjectionReorderTests.Fixed_orderings_preserve_authority_and_recover_geo_only_with_current_location(seed: -1)
+    Driver.Tests.DriverProjectionReorderTests.Fixed_orderings_preserve_authority_and_recover_geo_only_with_current_location(seed: 271828)
+    Driver.Tests.DriverProjectionReorderTests.Fixed_orderings_preserve_authority_and_recover_geo_only_with_current_location(seed: 314159)
+    Driver.Tests.DriverProjectionReorderTests.Fixed_orderings_preserve_authority_and_recover_geo_only_with_current_location(seed: 20261024)
+    Driver.Tests.DriverReleaseDomainTests.ReleaseExact_MatchingIdentity_ClearsAndIncrementsOnce
+    Driver.Tests.DriverReleaseDomainTests.ReleaseExact_StaleReservation_NeverFreesCurrent
+    Driver.Tests.DriverReleaseDomainTests.ReleaseExact_EmptyIdentities_RejectedWithoutMutation
+    Driver.Tests.DriverReleaseDomainTests.ReleaseExact_NonReserved_RejectedWithoutMutation
+    Driver.Tests.DriverReleaseDomainTests.ReleaseExact_SecondReleaseWithoutReserve_Fails
+    Driver.Tests.DriverReleaseDomainTests.StructuralRelease_UnchangedByW7Extension
+    Driver.Tests.DriverReleaseDomainTests.Validation_BlankOrEmpty_FailsBeforeSideEffect
+    Driver.Tests.DriverReleaseDomainTests.BoundedReasons_Accepted(reason: "released")
+    Driver.Tests.DriverReleaseDomainTests.BoundedReasons_Accepted(reason: "rejected")
+    Driver.Tests.DriverReleaseDomainTests.BoundedReasons_Accepted(reason: "expired")
+    Driver.Tests.DriverReleaseDomainTests.BoundedReasons_Accepted(reason: "cancelled")
+    Driver.Tests.DriverReleaseDomainTests.BoundedReasons_Accepted(reason: "rescue")
+    Driver.Tests.DriverReleaseDomainTests.UnboundedReasons_Rejected(reason: "RELEASED")
+    Driver.Tests.DriverReleaseDomainTests.UnboundedReasons_Rejected(reason: "anything-else")
+    Driver.Tests.DriverReleaseDomainTests.UnboundedReasons_Rejected(reason: "")
+    Driver.Tests.DriverReleaseDomainTests.Validation_UnboundedReason_FailsBeforeSideEffect
+    Driver.Tests.DriverReleaseDomainTests.GoOfflineValidation_BlankOrNegative_FailsBeforeSideEffect
+    Driver.Tests.DriverReleaseDomainTests.QueryValidation_BlankOrEmpty_FailsBeforeSideEffect
+    Driver.Tests.DriverRequestAbiCompatibilityTests.OriginalConstructorsAndExactFourOutputDeconstructSignaturesRemainAvailable
+    Driver.Tests.DriverRequestAbiCompatibilityTests.LegacySourceConstructionAndFourOutputDeconstructionExecute
+    Driver.Tests.DriverRequestAbiCompatibilityTests.FiveArgumentAndInitOnlyLineageRetainRecordValueAndCloneSemantics
+    Driver.Tests.DriverSessionRecoveryHttpContractTests.Explicit_recovery_allows_returning_driver_but_ordinary_cross_session_commands_do_not
+    Driver.Tests.DriverSessionRecoveryHttpContractTests.Missing_production_bearer_scheme_does_not_trust_test_headers_or_an_arbitrary_session
+    Driver.Tests.DriverSessionRecoveryHttpContractTests.Recovery_routes_require_Driver_principal_and_lookup_never_exposes_other_owner
+    Driver.Tests.DriverSessionRecoveryTests.Concurrent_epoch_version_CAS_has_exactly_one_winner_and_operation_replay_does_not_rotate
+    Driver.Tests.DriverSessionRecoveryTests.Recovery_preserves_every_business_field_and_retires_earlier_grant(status: "OFFLINE")
+    Driver.Tests.DriverSessionRecoveryTests.Recovery_preserves_every_business_field_and_retires_earlier_grant(status: "AVAILABLE")
+    Driver.Tests.DriverSessionRecoveryTests.Recovery_preserves_every_business_field_and_retires_earlier_grant(status: "RESERVED")
+    Driver.Tests.DriverSessionRecoveryTests.Recovery_preserves_every_business_field_and_retires_earlier_grant(status: "ON_TRIP")
+    Driver.Tests.DriverSessionRecoveryTests.Epoch_and_version_are_both_required_and_no_legacy_or_forged_session_can_mutate_after_recovery
+    Driver.Tests.DriverSessionRecoveryTests.Lost_commit_response_is_unknown_and_durable_lookup_reconciles_without_new_epoch
+    Driver.Tests.DriverSessionRecoveryTests.Failed_save_rolls_back_epoch_and_operation_atomically
+    Driver.Tests.DriverSessionRecoveryTests.Location_acceptance_and_recovery_serialize_at_authority_and_delayed_projection_keeps_new_epoch
+    Driver.Tests.DriverSessionRecoveryTests.Legacy_upgrade_preserves_fence_and_positive_epochs_block_destructive_rollback
+    Driver.Tests.DriverStatusProjectionRedisTests.StatusOnly_NonAvailable_RemovesGeoWithoutCoordinates(status: Offline)
+    Driver.Tests.DriverStatusProjectionRedisTests.StatusOnly_NonAvailable_RemovesGeoWithoutCoordinates(status: Reserved)
+    Driver.Tests.DriverStatusProjectionRedisTests.StatusOnly_NonAvailable_RemovesGeoWithoutCoordinates(status: OnTrip)
+    Driver.Tests.DriverStatusProjectionRedisTests.StatusOnly_Available_DoesNotGrantGeoUntilFreshCurrentVersionLocation
+    Driver.Tests.DriverStatusProjectionRedisTests.LegacyProjectionDomain_IsRejectedWithoutWrite
+    Driver.Tests.DriverTelemetryTests.Confirmed_reservation_increments_success_only
+    Driver.Tests.DriverTelemetryTests.Occ_version_conflict_increments_conflict_not_unknown
+    Driver.Tests.DriverTelemetryTests.Unavailable_database_is_unknown_and_never_a_confirmed_outcome
+    Driver.Tests.DriverTelemetryTests.Stale_release_rejection_is_not_counted_as_success
+    Driver.Tests.DriverTelemetryTests.Exact_replay_is_labelled_replay_so_logical_success_stays_distinct
+    Driver.Tests.DriverTripLifecycleTests.StartPersistsExactTransitionHistoryAndOneImmutableIntent
+    Driver.Tests.DriverTripLifecycleTests.StartReplayAfterCompletionReportsOriginalReceiptAndProjectsOnlyCurrentState
+    Driver.Tests.DriverTripLifecycleTests.NewStartAfterCompletionIsRejectedWithoutMutation
+    Driver.Tests.DriverTripLifecycleTests.StaleReservationCannotStartAfterNewerReservationExists
+    Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "wrong-trip")
+    Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "wrong-reservation")
+    Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "wrong-round")
+    Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "stale-version")
+    Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "unknown-round")
+    Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "available")
+    Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "offline")
+    Driver.Tests.DriverTripLifecycleTests.StartFailsClosedOnDeniedUnknownUnavailableAndUnboundEvidence
+    Driver.Tests.DriverTripLifecycleTests.InvalidCommandsFailBeforeAuthorityAndPersistNothing
+    Driver.Tests.DriverTripLifecycleTests.StartThenReleaseIsNotAPrestartCompensationAndReleaseThenStartIsStale
+    Driver.Tests.DriverTripLifecycleTests.ConcurrentStartAndReleaseLeaveExactlyOneCommittedMutation
+    Driver.Tests.DriverTripLifecycleTests.StartAndReleaseForceBothCommitOrderings(startWins: True)
+    Driver.Tests.DriverTripLifecycleTests.StartAndReleaseForceBothCommitOrderings(startWins: False)
+    Driver.Tests.DriverTripLifecycleTests.TwoConcurrentSameOperationStartsProduceOneTransitionAndOneReplay
+    Driver.Tests.DriverTripLifecycleTests.TwoConcurrentDifferentOperationStartsProduceExactlyOneWinner
+    Driver.Tests.DriverTripLifecycleTests.OperationIdentityReuseOnAnotherTupleOrDriverConflictsAndMintsNothing
+    Driver.Tests.DriverTripLifecycleTests.CompletionClosesExactOnTripHistoryWithoutReleaseEvidenceOrSecondAvailabilityIntent
+    Driver.Tests.DriverTripLifecycleTests.CompletionReplayAndStartReplayNeverDisturbNewerReservationOrHistoricalReceipts
+    Driver.Tests.DriverTripLifecycleTests.CompletionFailsClosedOnWrongTupleRoundVersionStateOrAuthority
+    Driver.Tests.DriverTripLifecycleTests.StaleCompletionCannotTouchANewerCurrentAssignment
+    Driver.Tests.DriverTripLifecycleTests.LostStartAndCompletionResponsesReconcileFromDurableState
+    Driver.Tests.DriverTripLifecycleTests.ProjectionFailureCannotUndoOrConvertACommittedLifecycleTransition
+    Driver.Tests.DriverTripLifecycleTests.OutboxFailureRollsBackTheWholeLifecycleTransition
+    Driver.Tests.DriverTripLifecycleTests.LifecycleDowngradeRefusesToEraseDurableReceipts
+    Driver.Tests.DriverTripLocationTests.Http_on_trip_location_requires_driver_role_and_current_session_and_never_grants_geo
+    Driver.Tests.DriverTripLocationTests.OnTrip_persists_tracking_without_changing_business_state_and_retry_repairs_projection
+    Driver.Tests.DriverTripLocationTests.OnTrip_rejects_wrong_epoch_forged_and_retired_sessions_without_persisting_sample
+    Driver.Tests.DriverTripLocationTests.OnTrip_keeps_sequence_sample_identity_and_state_timestamp_guards
+    Driver.Tests.DriverTripLocationTests.Non_tracking_states_still_reject_valid_current_session(status: "OFFLINE")
+    Driver.Tests.DriverTripLocationTests.Non_tracking_states_still_reject_valid_current_session(status: "RESERVED")
+    Driver.Tests.DriverTripProjectionRedisTests.New_library_coexists_with_loaded_v3_and_updater_selects_corrected_function
+    Driver.Tests.DriverTripProjectionRedisTests.OnTrip_tracks_newer_locations_without_geo_or_business_version_changes
+    Driver.Tests.DriverTripProjectionRedisTests.Delayed_on_trip_location_cannot_restore_completion_eligibility_or_replace_fresh_available_location
+    Driver.Tests.DriverTripProjectionRedisTests.Recreated_updater_restores_missing_library_and_completion_waits_for_current_location
+    Driver.Tests.GoOfflineFenceAdvanceTests.FourCommandTrace_NewerAlreadyOfflineAdvancesFence_DeadGoOnlineRejected
+    Driver.Tests.GoOfflineFenceAdvanceTests.ConcurrentNewerCommands_AdvanceMonotonically_UnderRowLock
+    Driver.Tests.GoOfflineFenceAdvanceTests.ExactReplayOfAdvancedFence_IsIdempotent_NoSecondWrite
+    Driver.Tests.GoOfflineFenceAdvanceTests.SameSequenceDifferentMessageId_IsRejectedAsStale
+    Driver.Tests.GoOfflineFenceAdvanceTests.CrossSessionAlreadyOffline_IsRejectedAndFenceUntouched
+    Driver.Tests.GoOfflineFenceAdvanceTests.LegacyOfflineRowWithoutFence_DoesNotBootstrapFence_AndLegacyGoOnlineRecovers
+    Driver.Tests.GoOfflineFenceAdvanceTests.LegacyReservedRow_NewerSameSessionGoOffline_DoesNotReleaseOrWriteFence
+    Driver.Tests.GoOfflineFenceAdvanceTests.ConnectionLostDuringFenceCommit_IsUnknownCommit_NotConclusiveRollback
+    Driver.Tests.GoOfflineReserveRaceTests.GoOfflineWinsFirst_ReserveConflicts_NoHistoryNoOwnership
+    Driver.Tests.GoOfflineReserveRaceTests.ReserveWinsFirst_GoOfflineConflicts_NoDetach
+    Driver.Tests.GoOfflineReserveRaceTests.TrueRace_ExactlyOneWinner_LegalLoser
+    Driver.Tests.GoOfflineServiceTests.AvailableWithMatchingVersion_GoesOfflineOnce
+    Driver.Tests.GoOfflineServiceTests.AlreadyOffline_ReplaysWithoutSecondIncrement
+    Driver.Tests.GoOfflineServiceTests.ReservedDriver_NeverDetached_NoRelease_NoIncrement
+    Driver.Tests.GoOfflineServiceTests.StaleExpectedVersion_RejectedWithoutMutation
+    Driver.Tests.GoOfflineServiceTests.MissingDriver_ReturnsNotFound
+    Driver.Tests.GoOfflineServiceTests.CallerCancellation_PropagatesOCE
+    Driver.Tests.HealthTests.Live_Returns200
+    Driver.Tests.HealthTests.Ready_WithoutDbConfig_Returns503
+    Driver.Tests.HistoryMigrationTests.FreshDatabase_Migrates_HistoryInventoryExact
+    Driver.Tests.HistoryMigrationTests.W6ActiveReservation_Upgrades_BackfilledReplayReleaseQuery
+    Driver.Tests.HistoryMigrationTests.W7Down_RemovesOnlyHistoryObjects
+    Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08000")
+    Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08001")
+    Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08003")
+    Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08004")
+    Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08006")
+    Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08007")
+    Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "57P01")
+    Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "57P02")
+    Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "57P03")
+    Driver.Tests.HistoryTaxonomyTests.ServerSideTimeoutWithoutCallerCancel_IsDependencyUnavailable
+    Driver.Tests.HistoryTaxonomyTests.QueryCanceledWithCallerCanceled_StaysCallerCancellation
+    Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "23505")
+    Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "42P01")
+    Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "23502")
+    Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "23503")
+    Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "23514")
+    Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "22001")
+    Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "08P01")
+    Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "40P01")
+    Driver.Tests.HistoryTaxonomyTests.HistoryIdentityConflict_MapsOnlyHistoryPk
+    Driver.Tests.HistoryTaxonomyTests.ReservationIdentityConflict_NotHistoryConflict
+    Driver.Tests.HistoryTaxonomyTests.UnexpectedUniqueViolation_IsNeitherHistoryConflictNorDependency
+    Driver.Tests.HistoryTaxonomyTests.BareProgrammingError_IsNotDependency
+    Driver.Tests.LocationIngestTests.ValidSample_Accepted
+    Driver.Tests.LocationIngestTests.InvalidLat_Rejected(lat: -91)
+    Driver.Tests.LocationIngestTests.InvalidLat_Rejected(lat: 91)
+    Driver.Tests.LocationIngestTests.InvalidLon_Rejected(lon: -181)
+    Driver.Tests.LocationIngestTests.InvalidLon_Rejected(lon: 181)
+    Driver.Tests.LocationIngestTests.NanOrMissingFields_Rejected
+    Driver.Tests.LocationIngestTests.DuplicateMessageId_SafeNoOp
+    Driver.Tests.LocationIngestTests.ConcurrentDuplicateMessageId_ExactlyOneWinner
+    Driver.Tests.NotObservedRaceTests.QueryDuringUncommittedReserve_WaitsThenObservesOwned
+    Driver.Tests.NotObservedRaceTests.QueryDuringUncommittedRelease_WaitsThenObservesHistorical
+    Driver.Tests.ProjectionGuardTests.OldVersion_DoesNotRegress
+    Driver.Tests.ProjectionGuardTests.OldLocation_DoesNotBecomeNewest
+    Driver.Tests.ProjectionGuardTests.DifferentSession_OlderCapturedAtDoesNotWin
+    Driver.Tests.ProjectionGuardTests.SameSessionSameSeq_NewerCapturedAtWins
+    Driver.Tests.ProjectionGuardTests.SameVersion_NewerLocationStillApplies
+    Driver.Tests.ProjectionGuardTests.RedisFunction_AtomicGuardShape
+    Driver.Tests.QueryReservationOutcomeTests.CurrentOwnership_ReturnsCurrentlyOwned
+    Driver.Tests.QueryReservationOutcomeTests.ReleasedReservation_ReturnsHistoricallyReleased
+    Driver.Tests.QueryReservationOutcomeTests.ReleasedThenReReserved_OldLookupHistorical_NewLookupCurrent
+    Driver.Tests.QueryReservationOutcomeTests.OtherCurrentOwner_ReturnsCurrentlyOwnedByOther
+    Driver.Tests.QueryReservationOutcomeTests.SameReservationWrongDriverOrTrip_ReturnsContradictory_NeverSuccess
+    Driver.Tests.QueryReservationOutcomeTests.UnknownReservation_ReturnsNotObserved_NonTerminal
+    Driver.Tests.QueryReservationOutcomeTests.CallerCancellation_PropagatesOCE
+    Driver.Tests.ReleaseConcurrencyTests.AbaStaleRelease_NeverFreesNewerReservation
+    Driver.Tests.ReleaseConcurrencyTests.ReleaseVsReserve_BothOrders_LegalFinalState
+    Driver.Tests.ReleaseConcurrencyTests.DualRelease_SingleTransition_BothObserveCompatibleOutcome
+    Driver.Tests.ReleaseConcurrencyTests.TwoDrivers_SameTrip_ExactlyOneOwner_WithHistory
+    Driver.Tests.ReleaseConcurrencyTests.TwoDrivers_SameReservation_HistoryArbiter_ExactlyOneOwner
+    Driver.Tests.ReleaseDriverServiceTests.ExactRelease_TransitionsAndCompletesHistoryAtomically
+    Driver.Tests.ReleaseDriverServiceTests.ReleaseReplay_NoSecondMutationOrHistoryUpdate
+    Driver.Tests.ReleaseDriverServiceTests.ReleaseReplay_AfterRestart_FromDurableHistory
+    Driver.Tests.ReleaseDriverServiceTests.ReleaseWrongReservation_NeverFreesCurrent
+    Driver.Tests.ReleaseDriverServiceTests.ReleaseSameReservationWrongTrip_NeverFreesCurrent
+    Driver.Tests.ReleaseDriverServiceTests.ReleaseOnAvailableWithoutHistory_IsNotApplicable
+    Driver.Tests.ReleaseDriverServiceTests.ReleaseMissingDriver_ReturnsNotFound
+    Driver.Tests.ReleaseDriverServiceTests.ReleaseContradictoryHistory_StaysLoud
+    Driver.Tests.ReleaseDriverServiceTests.CallerCancellation_PropagatesOCE
+    Driver.Tests.ReleaseDriverServiceTests.DatabaseOutage_ReturnsDependencyUnavailable
+    Driver.Tests.ReservationAtomicityTests.Reserve_DriverUpdateFails_HistoryRolledBack
+    Driver.Tests.ReservationAtomicityTests.Reserve_HistoryInsertFails_DriverUntouched
+    Driver.Tests.ReservationAtomicityTests.Release_HistoryUpdateFails_DriverRolledBack
+    Driver.Tests.ReservationAtomicityTests.Release_DriverUpdateFails_HistoryRolledBack
+    Driver.Tests.ReservationDecisionTests.SchemaRollbackCannotErasePermanentRejectionFence
+    Driver.Tests.ReservationDecisionTests.QueryWaitsForInFlightRejection_ThenObservesCommittedDecision
+    Driver.Tests.ReservationDecisionTests.DurableRejection_CannotBeUpdatedOrDeleted(sql: "UPDATE driver_reservation_decisions SET reason = '"···)
+    Driver.Tests.ReservationDecisionTests.DurableRejection_CannotBeUpdatedOrDeleted(sql: "DELETE FROM driver_reservation_decisions WHERE res"···)
+    Driver.Tests.ReservationHistoryTests.SuccessfulReserve_InsertsHistoryAtomically
+    Driver.Tests.ReservationHistoryTests.HistoricallyReleasedReservation_NeverResurrects
+    Driver.Tests.ReservationHistoryTests.SameReservationOnDifferentDriver_FencedByHistory
+    Driver.Tests.ReservationHistoryTests.SameReservationContradictoryTrip_NeverReplay
+    Driver.Tests.ReservationHistoryTests.ReserveWithoutHistoryForCurrentReservation_StaysLoud
+    Driver.Tests.ReservationHistoryTests.ActiveHistoryWithAvailableRow_StaysLoud
+    Driver.Tests.ReserveDriverConcurrencyTests.DifferentReservations_SameDriver_ExactlyOneWinner(n: 2)
+    Driver.Tests.ReserveDriverConcurrencyTests.DifferentReservations_SameDriver_ExactlyOneWinner(n: 10)
+    Driver.Tests.ReserveDriverConcurrencyTests.DifferentReservations_SameDriver_ExactlyOneWinner(n: 50)
+    Driver.Tests.ReserveDriverConcurrencyTests.DifferentReservations_SameDriver_ExactlyOneWinner(n: 100)
+    Driver.Tests.ReserveDriverConcurrencyTests.SameReservation_SameDriver_OneMutation_AllSucceed(n: 10)
+    Driver.Tests.ReserveDriverConcurrencyTests.SameReservation_SameDriver_OneMutation_AllSucceed(n: 50)
+    Driver.Tests.ReserveDriverConcurrencyTests.TwoDrivers_SameTrip_ExactlyOneActiveOwner
+    Driver.Tests.ReserveDriverConcurrencyTests.TwoDrivers_SameReservation_ExactlyOneOwner
+    Driver.Tests.ReserveDriverDomainTests.Validation_BlankDriverId_FailsBeforeSideEffect(driverId: "", version: 0)
+    Driver.Tests.ReserveDriverDomainTests.Validation_BlankDriverId_FailsBeforeSideEffect(driverId: "   ", version: 0)
+    Driver.Tests.ReserveDriverDomainTests.Validation_EmptyTripOrReservationOrNegativeVersion_Fails
+    Driver.Tests.ReserveDriverDomainTests.FencedAggregate_AvailableWithIdentities_ReservesAndIncrementsExactlyOnce
+    Driver.Tests.ReserveDriverDomainTests.FencedAggregate_RejectsEmptyIdentitiesWithoutMutation
+    Driver.Tests.ReserveDriverDomainTests.FencedAggregate_RejectsNonAvailableWithoutMutation
+    Driver.Tests.ReserveDriverDomainTests.FencedAggregate_SecondReserveWithoutRelease_Fails
+    Driver.Tests.ReserveDriverDomainTests.StructuralAggregate_UnchangedByW6Extension
+    Driver.Tests.ReserveDriverDomainTests.OutcomeModel_ReplayCarriesIdentityAndVersion
+    Driver.Tests.ReserveDriverFailureTests.DatabaseOutage_ReturnsDependencyUnavailable_NoFabricatedConflict
+    Driver.Tests.ReserveDriverFailureTests.AmbiguousCommit_ThenSameRetry_ConvergesToReplay
+    Driver.Tests.ReserveDriverFailureTests.ProjectionFailure_AfterCommit_KeepsAuthoritativeSuccess
+    Driver.Tests.ReserveDriverLockWaitTests.LoserWithNewReservation_SeesPostCommitRowAsConflict
+    Driver.Tests.ReserveDriverLockWaitTests.LoserWithSameReservation_SeesPostCommitRowAsReplay
+    Driver.Tests.ReserveDriverServiceTests.AvailableMatchingVersion_Reserves_AndIncrementsExactlyOnce
+    Driver.Tests.ReserveDriverServiceTests.SameReservationSameTrip_ReplaysWithoutSecondWrite
+    Driver.Tests.ReserveDriverServiceTests.SameReservationContradictoryTrip_NeverReplaySuccess
+    Driver.Tests.ReserveDriverServiceTests.DifferentReservation_NeverSteals_RegardlessOfVersion
+    Driver.Tests.ReserveDriverServiceTests.StaleExpectedVersion_ConflictsWithoutMutation
+    Driver.Tests.ReserveDriverServiceTests.NonReservableStatus_RejectsWithoutMutation(status: "OFFLINE")
+    Driver.Tests.ReserveDriverServiceTests.NonReservableStatus_RejectsWithoutMutation(status: "ON_TRIP")
+    Driver.Tests.ReserveDriverServiceTests.MissingDriver_PersistsDefinitiveRejection
+    Driver.Tests.ReserveDriverServiceTests.CallerCancellation_PropagatesOCE
+    Driver.Tests.ReserveDriverServiceTests.CorruptReservedShape_StaysLoud
+    Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08000")
+    Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08001")
+    Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08003")
+    Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08004")
+    Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08006")
+    Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08007")
+    Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "57P01")
+    Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "57P02")
+    Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "57P03")
+    Driver.Tests.ReserveDriverTaxonomyTests.ServerSideTimeoutWithoutCallerCancel_IsDependencyUnavailable
+    Driver.Tests.ReserveDriverTaxonomyTests.QueryCanceledWithCallerCanceled_StaysCallerCancellation
+    Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "23505")
+    Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "42P01")
+    Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "23502")
+    Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "23503")
+    Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "23514")
+    Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "22001")
+    Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "08P01")
+    Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "40P01")
+    Driver.Tests.ReserveDriverTaxonomyTests.ReservationIdentityConflict_IsConflictNotDependency
+    Driver.Tests.ReserveDriverTaxonomyTests.ActiveTripConflict_IsConflictNotReplayNotDependency
+    Driver.Tests.ReserveDriverTaxonomyTests.UnexpectedUniqueViolation_IsNeitherConflictNorDependency
+    Driver.Tests.ReserveDriverTaxonomyTests.ExactTimeoutException_IsDependency_DerivedTimeoutIsNot
+    Driver.Tests.ReserveDriverTaxonomyTests.BareProgrammingError_IsNotDependency
+    Driver.Tests.Slice1HostAndDurabilityTests.FullSlice1Graph_Resolves_WithDbConfig
+    Driver.Tests.Slice1HostAndDurabilityTests.Ready_WithoutDbConfig_SignalsMissingDependency
+    Driver.Tests.Slice1HostAndDurabilityTests.HostResolvedServices_ReserveReleaseQueryEndToEnd
+    Driver.Tests.Slice1HostAndDurabilityTests.ReconstructedServices_ReplayAndLookupFromDurableDatabase
+    Driver.Tests.StaleRedisProofTests.StaleRedisAvailable_DoesNotCreateSecondOwner_AndOriginalReplays
+    Driver.Tests.W5LedgerHarnessTests.LedgerAttempt_FeedsDriverReservationVerbatim_AndFreezesMatchingState
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.HttpResponseLossAfterDurableCommit_IsTransportUncertaintyAndExactRetryDoesNotTransitionAgain
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.ExistingOfflineRow_GoOnlineHttp_CommitsPostgresAndProjectsFreshLocation
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.MissingRow_GoOnlineFailsClosedWithoutInsertion
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.GoOfflineHttp_Replay_CommitsOnceAndReturnsCompatibleStateContract
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.LegacyAvailableWithoutFence_GoOfflineBootstrapsFenceExactlyOnce
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.DelayedDifferentSessionGoOnline_CannotResurrectOfflineOrRestoreRedisMembership
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.DuplicateGoOnline_UsesDurableCommandIdentityWithoutSecondTransition
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.ReservedAndOnTrip_CannotGoOffline(status: "RESERVED")
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.ReservedAndOnTrip_CannotGoOffline(status: "ON_TRIP")
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.RedisFailureAfterPostgresCommit_ReturnsAuthoritativeSuccessWithDegradedHeader
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.HttpGoOfflineWins_ReserveConflictsWithoutHistory
+    Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.ReserveWins_HttpGoOfflineConflictsWithoutDetaching
+    Driver.Tests.Integration.DriverOnlineLocationApiTests.GoOnline_Then_State_Then_Location_Then_Offline
+    Driver.Tests.Integration.DriverOnlineLocationApiTests.Unauthenticated_Write_Is401_And_WrongRole_Is403
+    Driver.Tests.Integration.DriverOnlineLocationApiTests.GoOnline_With_StaleFix_Is409_And_InvalidCoordinates_Are400
+    Driver.Tests.Integration.DriverOnlineLocationApiTests.Second_GoOnline_Without_Offline_Is409

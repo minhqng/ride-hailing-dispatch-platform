@@ -1,3 +1,4 @@
+using RideHailing.Observability;
 using System.Globalization;
 using Driver.Application;
 using Driver.Infrastructure.Persistence;
@@ -70,14 +71,22 @@ public static class DriverRuntimeEndpoints
 
     private static async Task<IResult> AcceptAsync(Guid tripId, AcceptanceBody body, HttpContext http, IServiceProvider services, CancellationToken ct)
     {
+        using var activity = SafeTelemetry.Start(() => DriverTelemetry.Source.StartActivity("driver.accept"));
+        activity?.SetTag("tripId", tripId);
+        activity?.SetTag("reservationId", body.ReservationId);
+        activity?.SetTag("matchingRound", body.MatchingRound);
+        activity?.SetTag("expectedVersion", body.ExpectedVersion);
         var actor = RuntimeAuthentication.Subject(http.User);
         if (actor is null || !long.TryParse(http.User.FindFirst("driver_session_epoch")?.Value,
                 NumberStyles.None, CultureInfo.InvariantCulture, out var epoch) ||
             string.IsNullOrWhiteSpace(http.User.FindFirst("driver_session_id")?.Value)) return Result("Unauthorized");
+        activity?.SetTag("driverId", actor);
         var accept = services.GetService<AcceptDriverTripService>();
         if (accept is null) return Result("DependencyUnavailable");
         var outcome = await accept.AcceptAsync(new(body.OperationId, tripId, actor, body.ReservationId,
             body.MatchingRound, body.ExpectedVersion, body.CorrelationId), epoch, http.User.FindFirst("driver_session_id")!.Value, ct);
+        activity?.SetTag("acceptResult", outcome.Outcome);
+        activity?.SetTag("resultingVersion", outcome.Version);
         return Result(outcome.Outcome, outcome.Version);
     }
 
@@ -95,13 +104,19 @@ public static class DriverRuntimeEndpoints
 
     private static async Task<IResult> LifecycleAsync(DriverRuntimeCommand c, IServiceProvider services, bool start, CancellationToken ct)
     {
+        using var activity = SafeTelemetry.Start(() => DriverTelemetry.Source.StartActivity("driver.lifecycle." + (start ? "start" : "complete")));
+        activity?.SetTag("driverId", c.DriverId);
+        activity?.SetTag("tripId", c.TripId);
+        activity?.SetTag("reservationId", c.ReservationId);
+        activity?.SetTag("matchingRound", c.MatchingRound);
+        activity?.SetTag("expectedVersion", c.ExpectedVersion);
         if (!AcceptDriverTripService.Valid(c)) return Result("ValidationFailure");
         if (services.GetService<MarkTripStartedService>() is not { } starter ||
             services.GetService<MarkTripCompletedService>() is not { } completer) return Result("DependencyUnavailable");
         var request = new DriverTripLifecycleRequest(c.DriverId, c.TripId, c.ReservationId, c.MatchingRound,
             c.ExpectedVersion, "trip", c.OperationId, new(c.MatchingRound, c.CorrelationId, c.OperationId.ToString("D")));
         var result = start ? await starter.StartAsync(request, ct) : await completer.CompleteAsync(request, ct);
-        return result switch
+        var response = result switch
         {
             DriverTripLifecycleOutcome.Applied a => Result("Applied", a.Version),
             DriverTripLifecycleOutcome.Replay r => Result("Replay", r.Version),
@@ -111,6 +126,19 @@ public static class DriverRuntimeEndpoints
             DriverTripLifecycleOutcome.DependencyUnavailable => Result("UnknownOutcome"),
             _ => Result("DependencyUnavailable")
         };
+        activity?.SetTag("lifecycleResult", result switch
+        {
+            DriverTripLifecycleOutcome.Applied => "applied",
+            DriverTripLifecycleOutcome.Replay => "replay",
+            DriverTripLifecycleOutcome.ValidationFailure => "validation-failure",
+            DriverTripLifecycleOutcome.Conflict => "conflict",
+            DriverTripLifecycleOutcome.AuthorityDenied => "precondition-failed",
+            DriverTripLifecycleOutcome.DependencyUnavailable => "unknown",
+            _ => "dependency-unavailable"
+        });
+        if (result is DriverTripLifecycleOutcome.Applied applied) activity?.SetTag("resultingVersion", applied.Version);
+        if (result is DriverTripLifecycleOutcome.Replay replay) activity?.SetTag("resultingVersion", replay.Version);
+        return response;
     }
 
     /// <summary>

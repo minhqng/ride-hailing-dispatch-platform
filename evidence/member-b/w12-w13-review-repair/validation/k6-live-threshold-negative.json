@@ -1,0 +1,6 @@
+{
+  "actualRunnerExit": 99,
+  "expectedK6ThresholdExit": 99,
+  "negativeControlPass": true,
+  "evidenceLevel": "K6_LOAD"
+}

@@ -1,4 +1,6 @@
+using RideHailing.Observability;
 using System.Data;
+using System.Diagnostics;
 using System.Text.Json;
 using Matching.Domain;
 using Matching.Infrastructure;
@@ -30,7 +32,8 @@ public sealed record MatchingFailed(Guid TripId, int MatchingRound, Guid ResultI
 /// A caller resumes accepted inputs by inspecting the durable round, then invokes
 /// the exact next stage or the existing attempt identity. No automatic scheduler.</summary>
 public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContext> options,
-    ICandidateDiscoverySource discovery, ICandidateStartGate gate, TimeProvider clock)
+    ICandidateDiscoverySource discovery, ICandidateStartGate gate, TimeProvider clock,
+    ILogger<ProgressiveMatchingService>? logger = null)
 {
     private sealed record State(MatchingRoundRecord Round, MatchingInputRecord Input,
         List<MatchingAttemptRecord> Attempts, List<MatchingStageRecord> Stages);
@@ -72,6 +75,29 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
     }
 
     public async Task<StageOutcome> OpenStageAsync(Guid tripId, int round, int stageNo, CancellationToken ct = default)
+    {
+        using var activity = SafeTelemetry.Start(() => MatchingTelemetry.Source.StartActivity("matching.stage.open"));
+        activity?.SetTag("tripId", tripId);
+        activity?.SetTag("matchingRound", round);
+        activity?.SetTag("stage", $"S{stageNo}");
+        try
+        {
+            var outcome = await OpenStageCoreAsync(tripId, round, stageNo, ct);
+            activity?.SetTag("stageOutcome", outcome.Kind);
+            activity?.SetTag("resultingStage", outcome.State?.StageNo);
+            SafeTelemetry.Try(() => logger?.LogInformation(
+                "matching.stage.open {StageOutcome} tripId={TripId} matchingRound={MatchingRound} stage={Stage} candidateCount={CandidateCount}",
+                outcome.Kind, tripId, round, stageNo, outcome.State?.Stages.LastOrDefault(s => s.StageNo == stageNo)?.CandidateCount));
+            return outcome;
+        }
+        catch
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, "stage-open-fault");
+            throw;
+        }
+    }
+
+    private async Task<StageOutcome> OpenStageCoreAsync(Guid tripId, int round, int stageNo, CancellationToken ct)
     {
         if (tripId == Guid.Empty || round < 0 || stageNo is < 0 or > 2) return new("INVALID");
         var before = await ReadAsync(tripId, round, ct);
@@ -142,10 +168,51 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
+        // Recorded only after the stage transaction committed: a fenced or
+        // failed opening never fabricates candidate counts.
+        foreach (var candidate in snapshot.Candidates)
+            SafeTelemetry.Try(() => Activity.Current?.AddEvent(new ActivityEvent("matching.candidate",
+                tags: new ActivityTagsCollection
+                {
+                    { "stage", $"S{stageNo}" }, { "candidateRank", candidate.Ordinal },
+                    { "candidateDistance", candidate.DistanceMeters },
+                    { "candidateAge", (snapshot.EvaluatedAtUtc - candidate.LocationCapturedAtUtc).TotalSeconds }
+                })));
+        SafeTelemetry.Try(() => Activity.Current?.SetTag("candidateCount", snapshot.Candidates.Count));
+        SafeTelemetry.Try(() => Activity.Current?.SetTag("discoveredCount", complete.Candidates.Count));
+        SafeTelemetry.Try(() => Activity.Current?.SetTag("previouslyAttempted", excluded.Count));
+        SafeTelemetry.Try(() => Activity.Current?.SetTag("staleExcluded", computation.Counters.StaleExcluded));
+        SafeTelemetry.Try(() => MatchingTelemetry.CandidateCount.Record(snapshot.Candidates.Count,
+            new KeyValuePair<string, object?>("stage", $"S{stageNo}")));
+        if (computation.Counters.StaleExcluded > 0)
+            SafeTelemetry.Try(() => MatchingTelemetry.StaleCandidates.Add(computation.Counters.StaleExcluded,
+                new KeyValuePair<string, object?>("stage", $"S{stageNo}")));
         return new("OPENED", await InspectAsync(tripId, round, ct));
     }
 
     public async Task<StageOutcome> CompleteNoDriverAsync(Guid tripId, int round, long expectedRevision, CancellationToken ct = default)
+    {
+        using var activity = SafeTelemetry.Start(() => MatchingTelemetry.Source.StartActivity("matching.no_driver"));
+        activity?.SetTag("tripId", tripId);
+        activity?.SetTag("matchingRound", round);
+        activity?.SetTag("stage", "S2");
+        try
+        {
+            var outcome = await CompleteNoDriverCoreAsync(tripId, round, expectedRevision, ct);
+            activity?.SetTag("noDriverResult", outcome.Kind);
+            SafeTelemetry.Try(() => logger?.LogInformation(
+                "matching.no_driver {NoDriverResult} tripId={TripId} matchingRound={MatchingRound}",
+                outcome.Kind, tripId, round));
+            return outcome;
+        }
+        catch
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, "no-driver-fault");
+            throw;
+        }
+    }
+
+    private async Task<StageOutcome> CompleteNoDriverCoreAsync(Guid tripId, int round, long expectedRevision, CancellationToken ct)
     {
         var before = await ReadAsync(tripId, round, ct);
         if (before is null) return new("INPUT_NOT_FOUND_OR_LEGACY");
@@ -183,6 +250,7 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
+        SafeTelemetry.Try(() => MatchingTelemetry.NoDriver.Add(1, new KeyValuePair<string, object?>("stage", "S2")));
         return new("NO_DRIVER", await InspectAsync(tripId, round, ct));
     }
 

@@ -1,0 +1,117 @@
+{
+  "checkpoint": "B_W12_SOURCE_AND_EVIDENCE_CHECKPOINT",
+  "baseline_main": {
+    "commit": "f32aa6b14c441650242d603b039bf1f096861bd8",
+    "tree": "9f22c1a44f93c88e1dfc4bd755be74ee2a53188d"
+  },
+  "branch": "feature/B-W12-observability-resilience",
+  "worktree": "D:/ride-hailing-b-w12-observability",
+  "source_commits": [
+    {
+      "commit": "618711f16f18c5e7e90e129feb4dbae71f8f5ef6",
+      "subject": "feat(driver): add safe reservation telemetry and diagnostics"
+    },
+    {
+      "commit": "95a3a5945704e869276cdf4255f1716a58c35fad",
+      "subject": "feat(matching): instrument stage metrics and reconciliation traces"
+    },
+    {
+      "commit": "8656d7db806dc4b5d1507f331d44607e55b88e80",
+      "subject": "fix(matching): fail fast on driver authority without minting identity"
+    },
+    {
+      "commit": "42f0ecb40c0657df1f3ec15ccd3c3800edd2e90c",
+      "subject": "docs(evidence): record B-W12 observability and resilience checkpoint"
+    }
+  ],
+  "checkpoint_commit": "recorded in the delivery report (this manifest is committed last)",
+  "test_totals": {
+    "driver_tests": 375,
+    "matching_tests": 358,
+    "driver_matching_integration": 170,
+    "all_passed": true
+  },
+  "infrastructure": [
+    "PostgreSQL 18.6",
+    "Redis 8.10.2",
+    "RabbitMQ 4.3.6-management"
+  ],
+  "remote_ci": "WAIVED_DUE_TO_BILLING",
+  "artifacts": [
+    {
+      "path": "README.md",
+      "bytes": 1906,
+      "sha256": "5171490f8fb27f3b1a8fc4acc706a9c5999587d89283e3ec4b3695ba6feb01b7"
+    },
+    {
+      "path": "core-gate-audit.md",
+      "bytes": 3349,
+      "sha256": "502714bab57100847a05c2c0e0f66de5137eee12a4471e04c7d64b1619d75bf7"
+    },
+    {
+      "path": "metrics-and-traces.md",
+      "bytes": 6986,
+      "sha256": "7e8fa46312281cb62c03d0559f8836d82f195c112224febbdf92e1b99f0dd55c"
+    },
+    {
+      "path": "mobile-diagnostics-handoff.md",
+      "bytes": 2655,
+      "sha256": "ded80874fffd8f68d871e03710d628dc9731a74509da2eee719c0907f6eeef57"
+    },
+    {
+      "path": "pickup-challenge-review.md",
+      "bytes": 3529,
+      "sha256": "195ca5f2a6a6c9247812a5241913fb7facc61eeb328bc117361b211dff385d35"
+    },
+    {
+      "path": "raw\\driver-matching-integration.log",
+      "bytes": 258,
+      "sha256": "6e2407a28c0f2d18e7375e93c41be116503f29aa3905c37bd460d9a152bb6cb1"
+    },
+    {
+      "path": "raw\\driver-test-list.txt",
+      "bytes": 38235,
+      "sha256": "22b81d1d0fb944ad940e94a557709c261d9bbb04a62504c5c51ef87c0b044010"
+    },
+    {
+      "path": "raw\\driver-tests.log",
+      "bytes": 244,
+      "sha256": "cc7cf3e0820daca1c2869494e1e19cb1d7eea160f0ed46bf023d3999a28eb8a6"
+    },
+    {
+      "path": "raw\\integration-test-list.txt",
+      "bytes": 21966,
+      "sha256": "8788d4d16101e26e9efebc42d3e179553fa1063fee2cbb8f0b4416cd9af1fdea"
+    },
+    {
+      "path": "raw\\matching-test-list.txt",
+      "bytes": 35958,
+      "sha256": "cb8bdd0bee16e6a5c64ac25a913488ce83a0b9bcbad237f3d35429cdd82a2ca5"
+    },
+    {
+      "path": "raw\\matching-tests.log",
+      "bytes": 245,
+      "sha256": "c6430ce8157bbefe538e20cced35999c57f090e78b8d23ef4ae6edbbfa34d830"
+    },
+    {
+      "path": "regression-summary.md",
+      "bytes": 5560,
+      "sha256": "3c2dc90967ac933b5e0e82d2f1ac5887d090218e51c66546ccb0d57561a8108d"
+    },
+    {
+      "path": "reservation-identity-proof.md",
+      "bytes": 4773,
+      "sha256": "25e1a59d8b84770ce012d499ae2a934b843d5636911e0d9730972ff9ef821001"
+    },
+    {
+      "path": "resilience-config-and-measurements.md",
+      "bytes": 6680,
+      "sha256": "6e8d0140570daf028693ec8d4ffc0bcb92bc67d2256eaab029e7c93086bbeb75"
+    },
+    {
+      "path": "task-matrix.md",
+      "bytes": 3802,
+      "sha256": "417f2133c72243140c7acc0d2d75d79c6b52792968af3ccf6e7f8fc62dee086f"
+    }
+  ]
+}

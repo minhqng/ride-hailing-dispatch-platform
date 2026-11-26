@@ -1,0 +1,1 @@
+{"status": "INVARIANT_FAILURE", "errors": ["k6 exited 99"], "input": "D:\\ride-hailing-b-w12-w13-repair\\evidence\\member-b\\w12-w13-review-repair\\w13\\runner-negative-controls\\component-v2\\k6-nonzero-exit\\result.json", "exit": 3}

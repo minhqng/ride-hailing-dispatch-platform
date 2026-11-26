@@ -1,0 +1,128 @@
+{
+  "experiment": "E03-consumer-scaling",
+  "evidenceLevel": "real-service-and-real-database",
+  "consumerRole": "production Matching ordinary intake (B-owned)",
+  "consumers": 4,
+  "backlogMessages": 2000,
+  "publish": {
+    "requested": 2000,
+    "routed": 2000,
+    "elapsed_seconds": 3.430282299988903
+  },
+  "backlogObserved": {
+    "messages": 2000,
+    "ready": 2000,
+    "unacked": 0,
+    "consumers": 0,
+    "redeliver_get": 0,
+    "publish": 6000
+  },
+  "drainSeconds": 9.680240200017579,
+  "containerStartToDrainSeconds": 15.432824400020763,
+  "inputsAtConsumerAttach": 270,
+  "consumedAfterAttach": 1730,
+  "throughputPerSecond": 129.59390634920393,
+  "observedConsumptionRate": 173.24783440207,
+  "counts": {
+    "inputs": 2000,
+    "rounds": 2000,
+    "receipts": 2000,
+    "cancellations": 0
+  },
+  "expectedInputs": 2000,
+  "duplicateBusinessEffects": 0,
+  "roundsMatchInputs": true,
+  "receipts": 2000,
+  "redeliverGetDelta": 0,
+  "queueAtEnd": {
+    "messages": 0,
+    "ready": 0,
+    "unacked": 0,
+    "consumers": 4,
+    "redeliver_get": 0,
+    "publish": 6000
+  },
+  "samples": [
+    {
+      "t": 0.791,
+      "ready": 1955,
+      "unacked": 16,
+      "consumers": 4,
+      "inputs": 460
+    },
+    {
+      "t": 1.87,
+      "ready": 1955,
+      "unacked": 16,
+      "consumers": 4,
+      "inputs": 728
+    },
+    {
+      "t": 2.969,
+      "ready": 1955,
+      "unacked": 16,
+      "consumers": 4,
+      "inputs": 993
+    },
+    {
+      "t": 4.02,
+      "ready": 1955,
+      "unacked": 16,
+      "consumers": 4,
+      "inputs": 1271
+    },
+    {
+      "t": 5.056,
+      "ready": 915,
+      "unacked": 16,
+      "consumers": 4,
+      "inputs": 1542
+    },
+    {
+      "t": 6.111,
+      "ready": 915,
+      "unacked": 16,
+      "consumers": 4,
+      "inputs": 1834
+    },
+    {
+      "t": 6.943,
+      "ready": 915,
+      "unacked": 16,
+      "consumers": 4,
+      "inputs": 2000
+    },
+    {
+      "t": 7.821,
+      "ready": 915,
+      "unacked": 16,
+      "consumers": 4,
+      "inputs": 2000
+    },
+    {
+      "t": 8.823,
+      "ready": 915,
+      "unacked": 16,
+      "consumers": 4,
+      "inputs": 2000
+    },
+    {
+      "t": 9.68,
+      "ready": 0,
+      "unacked": 0,
+      "consumers": 4,
+      "inputs": 2000
+    }
+  ],
+  "metadata": {
+    "commit": "7a11c80c64c9c2ca8deedd739be46cbcedf87b69",
+    "image": "b-w13-matching:3f39fac",
+    "runtime": "python 3.15.2",
+    "os": "nt",
+    "processor_count": 12,
+    "postgres": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "rabbitmq": "4.3.6",
+    "redis": "Redis server v=8.10.2 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=7e3bb15252fca6f9"
+  },
+  "startedAtUtc": "2026-10-31T09:47:04.176277+00:00"
+}

@@ -24,10 +24,31 @@ using Matching.Domain;
 using Matching.Infrastructure;
 using Matching.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using RideHailing.Security;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
+// B-W12-02/03: Matching spans/metrics. Messaging carries correlation through
+// the durable intake/outbox path; HTTP instrumentation keeps W3C trace context
+// across the authenticated Trip/Driver authority calls.
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService("ride-hailing-matching"))
+    .WithTracing(tracing =>
+    {
+        tracing.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation()
+            .AddSource(MatchingTelemetry.Name, "RideHailing.Messaging");
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+            tracing.AddOtlpExporter();
+    })
+    .WithMetrics(metrics =>
+    {
+        metrics.AddMeter(MatchingTelemetry.Name, "RideHailing.Messaging");
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+            metrics.AddOtlpExporter();
+    });
 builder.Services.AddSingleton(new MatchingDbOptions());
 var matchingConnection = builder.Configuration.GetConnectionString(MatchingDbContext.ConnectionStringName);
 var matchingDbConfigured = !string.IsNullOrWhiteSpace(matchingConnection);
@@ -51,6 +72,8 @@ if (matchingDbConfigured)
     builder.Services.AddScoped<MatchingAttemptClaimService>();
     builder.Services.AddScoped<MatchingReservationExecutionService>();
     builder.Services.AddScoped<ProgressiveMatchingService>();
+    // B-W12-M01: read-only diagnostic view. No assignment authority.
+    builder.Services.AddScoped<MatchingRecoveryDiagnostics>();
 }
 // Ordinary matching is opt-in and default-deny. Enabling it starts the real
 // intake consumer, the restart-safe round executor and the authenticated
@@ -64,6 +87,9 @@ builder.Services.AddSingleton(ordinaryOptions);
 // Shared by both outbound authority adapters; readiness reports a 401/403 or
 // transport failure after the first call instead of staying silently green.
 builder.Services.AddSingleton<MatchingAuthorityHealth>();
+// B-W12-04: process-local, fail-fast circuit breaker. Always registered so the
+// authority adapter resolves deterministically; it only gates outbound calls.
+builder.Services.AddSingleton(new DriverAuthorityCircuitBreaker());
 if (ordinaryEnabled)
 {
     if (!matchingDbConfigured)
@@ -222,6 +248,19 @@ app.MapGet("/health/ready", () => app.Services.GetService<IsolatedRelayHealth>()
     ? Results.Ok(new { status = "ready", service = "matching" })
     : Results.Json(new { status = "not-ready", service = "matching", reason = "missing-required:MatchingDatabase" }, statusCode: 503));
 app.MapGet("/info", () => Results.Ok(new { service = "matching", status = "foundation" }));
+
+// B-W12-M01 debug/demo diagnostics: durable Matching ledger only, never
+// assignment authority. Development-only like the other /dev routes; the
+// Rider/Driver screen remains D-owned.
+if (matchingDbConfigured && app.Environment.IsDevelopment())
+{
+    app.MapGet("/dev/matching/diagnostics/{tripId:guid}/{round:int}", async Task<IResult> (
+        Guid tripId, int round, MatchingRecoveryDiagnostics diagnostics, CancellationToken ct) =>
+    {
+        var view = await diagnostics.InspectDetailedAsync(tripId, round, ct);
+        return view is null ? Results.NotFound() : Results.Ok(view);
+    }).WithName("DevelopmentMatchingDiagnostics");
+}
 
 app.Run();
 

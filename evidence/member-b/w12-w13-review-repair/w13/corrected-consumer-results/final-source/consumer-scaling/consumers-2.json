@@ -1,0 +1,442 @@
+{
+  "experiment": "E03-consumer-scaling",
+  "evidenceLevel": [
+    "REAL_POSTGRESQL",
+    "REAL_RABBITMQ",
+    "REAL_REDIS"
+  ],
+  "consumerRole": "production Matching ordinary intake (B-owned)",
+  "consumers": 2,
+  "backlogMessages": 2000,
+  "publish": {
+    "requested": 2000,
+    "routed": 2000,
+    "elapsed_seconds": 3.212794499937445
+  },
+  "backlogObserved": {
+    "messages": 2000,
+    "ready": 2000,
+    "unacked": 0,
+    "consumers": 0,
+    "redeliver": 0,
+    "raw": {
+      "consumer_details": [],
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "matching.intake.v1.dead",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish",
+        "x-queue-type": "quorum"
+      },
+      "auto_delete": false,
+      "consumer_capacity": 0,
+      "consumer_utilisation": 0,
+      "consumers": 0,
+      "delayed_retry": "disabled",
+      "deliveries": [],
+      "delivery_limit": 20,
+      "durable": true,
+      "effective_policy_definition": {},
+      "exclusive": false,
+      "garbage_collection": {
+        "fullsweep_after": 65535,
+        "max_heap_size": 0,
+        "min_bin_vheap_size": 2984878,
+        "min_heap_size": 233,
+        "minor_gcs": 195
+      },
+      "incoming": [],
+      "internal": false,
+      "internal_owner": false,
+      "leader": "rabbit@bc42337b406d",
+      "members": [
+        "rabbit@bc42337b406d"
+      ],
+      "memory": 264404,
+      "message_bytes": 1010000,
+      "message_bytes_dlx": 0,
+      "message_bytes_persistent": 1010000,
+      "message_bytes_ram": 0,
+      "message_bytes_ready": 1010000,
+      "message_bytes_unacknowledged": 0,
+      "message_stats": {
+        "ack": 2000,
+        "ack_details": {
+          "rate": 0.0
+        },
+        "deliver": 2000,
+        "deliver_details": {
+          "rate": 0.0
+        },
+        "deliver_get": 2001,
+        "deliver_get_details": {
+          "rate": 0.0
+        },
+        "deliver_no_ack": 0,
+        "deliver_no_ack_details": {
+          "rate": 0.0
+        },
+        "get": 0,
+        "get_details": {
+          "rate": 0.0
+        },
+        "get_empty": 0,
+        "get_empty_details": {
+          "rate": 0.0
+        },
+        "get_no_ack": 1,
+        "get_no_ack_details": {
+          "rate": 0.0
+        },
+        "publish": 4001,
+        "publish_details": {
+          "rate": 40.4
+        },
+        "redeliver": 0,
+        "redeliver_details": {
+          "rate": 0.0
+        }
+      },
+      "messages": 2000,
+      "messages_active_priorities": 1,
+      "messages_by_priority": {
+        "4": 2000
+      },
+      "messages_delayed": 0,
+      "messages_details": {
+        "rate": 177.6
+      },
+      "messages_dlx": 0,
+      "messages_persistent": 2000,
+      "messages_ram": 0,
+      "messages_ready": 2000,
+      "messages_ready_details": {
+        "rate": 177.6
+      },
+      "messages_ready_returned": 0,
+      "messages_unacknowledged": 0,
+      "messages_unacknowledged_details": {
+        "rate": 0.0
+      },
+      "name": "matching.intake.v1",
+      "node": "rabbit@bc42337b406d",
+      "online": [
+        "rabbit@bc42337b406d"
+      ],
+      "open_files": {
+        "rabbit@bc42337b406d": 0
+      },
+      "operator_policy": null,
+      "policy": null,
+      "publishers": 0,
+      "reductions": 5377319,
+      "reductions_details": {
+        "rate": 165562.8
+      },
+      "single_active_consumer_tag": null,
+      "state": "running",
+      "type": "quorum",
+      "vhost": "/"
+    },
+    "sampledAtUtc": "2026-10-31T12:18:59.029532+00:00",
+    "pollLatencySeconds": 0.0036350999725982547,
+    "publish": 4001
+  },
+  "drainSeconds": 9.779695200035349,
+  "drainTimedOut": false,
+  "drainTimeoutSeconds": 300.0,
+  "containerStartToDrainSeconds": 15.316172100021504,
+  "inputsAtConsumerAttach": 518,
+  "consumedAfterAttach": 1482,
+  "throughputPerSecond": 130.58093020495585,
+  "observedConsumptionRate": 149.62593516209478,
+  "counts": {
+    "inputs": 2000,
+    "rounds": 2000,
+    "receipts": 2000,
+    "cancellations": 0
+  },
+  "expectedInputs": 2000,
+  "duplicateBusinessEffects": 0,
+  "roundsMatchInputs": true,
+  "receipts": 2000,
+  "redelivery": {
+    "scope": "queue-cumulative-counter",
+    "baseline": 0,
+    "end": 0,
+    "delta": 0,
+    "field": "message_stats.redeliver"
+  },
+  "queueAtEnd": {
+    "messages": 0,
+    "ready": 0,
+    "unacked": 0,
+    "consumers": 2,
+    "redeliver": 0,
+    "raw": {
+      "consumer_details": [
+        {
+          "arguments": {},
+          "channel_details": {
+            "connection_name": "172.20.0.5:47844 -> 172.20.0.4:5672",
+            "name": "172.20.0.5:47844 -> 172.20.0.4:5672 (1)",
+            "node": "rabbit@bc42337b406d",
+            "number": 1,
+            "peer_host": "172.20.0.5",
+            "peer_port": 47844,
+            "user": "ride"
+          },
+          "ack_required": true,
+          "active": true,
+          "activity_status": "up",
+          "consumer_tag": "amq.ctag-zVyk1xv9VXPlJRd0HA4hhQ",
+          "consumer_timeout": 1800000,
+          "exclusive": false,
+          "prefetch_count": 4,
+          "queue": {
+            "name": "matching.intake.v1",
+            "vhost": "/"
+          }
+        },
+        {
+          "arguments": {},
+          "channel_details": {
+            "connection_name": "172.20.0.6:48434 -> 172.20.0.4:5672",
+            "name": "172.20.0.6:48434 -> 172.20.0.4:5672 (1)",
+            "node": "rabbit@bc42337b406d",
+            "number": 1,
+            "peer_host": "172.20.0.6",
+            "peer_port": 48434,
+            "user": "ride"
+          },
+          "ack_required": true,
+          "active": true,
+          "activity_status": "up",
+          "consumer_tag": "amq.ctag-eZ_zGkElqc_ut6dkF_WcvA",
+          "consumer_timeout": 1800000,
+          "exclusive": false,
+          "prefetch_count": 4,
+          "queue": {
+            "name": "matching.intake.v1",
+            "vhost": "/"
+          }
+        }
+      ],
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "matching.intake.v1.dead",
+        "x-dead-letter-strategy": "at-least-once",
+        "x-overflow": "reject-publish",
+        "x-queue-type": "quorum"
+      },
+      "auto_delete": false,
+      "consumer_capacity": 0.0,
+      "consumer_utilisation": 0.0,
+      "consumers": 2,
+      "delayed_retry": "disabled",
+      "deliveries": [],
+      "delivery_limit": 20,
+      "durable": true,
+      "effective_policy_definition": {},
+      "exclusive": false,
+      "garbage_collection": {
+        "fullsweep_after": 65535,
+        "max_heap_size": 0,
+        "min_bin_vheap_size": 2984878,
+        "min_heap_size": 233,
+        "minor_gcs": 78
+      },
+      "incoming": [],
+      "internal": false,
+      "internal_owner": false,
+      "leader": "rabbit@bc42337b406d",
+      "members": [
+        "rabbit@bc42337b406d"
+      ],
+      "memory": 143292,
+      "message_bytes": 0,
+      "message_bytes_dlx": 0,
+      "message_bytes_persistent": 0,
+      "message_bytes_ram": 0,
+      "message_bytes_ready": 0,
+      "message_bytes_unacknowledged": 0,
+      "message_stats": {
+        "ack": 4000,
+        "ack_details": {
+          "rate": 122.8
+        },
+        "deliver": 4000,
+        "deliver_details": {
+          "rate": 121.6
+        },
+        "deliver_get": 4001,
+        "deliver_get_details": {
+          "rate": 121.6
+        },
+        "deliver_no_ack": 0,
+        "deliver_no_ack_details": {
+          "rate": 0.0
+        },
+        "get": 0,
+        "get_details": {
+          "rate": 0.0
+        },
+        "get_empty": 0,
+        "get_empty_details": {
+          "rate": 0.0
+        },
+        "get_no_ack": 1,
+        "get_no_ack_details": {
+          "rate": 0.0
+        },
+        "publish": 4001,
+        "publish_details": {
+          "rate": 0.0
+        },
+        "redeliver": 0,
+        "redeliver_details": {
+          "rate": 0.0
+        }
+      },
+      "messages": 0,
+      "messages_active_priorities": 0,
+      "messages_by_priority": {},
+      "messages_delayed": 0,
+      "messages_details": {
+        "rate": -164.2
+      },
+      "messages_dlx": 0,
+      "messages_persistent": 0,
+      "messages_ram": 0,
+      "messages_ready": 0,
+      "messages_ready_details": {
+        "rate": -162.6
+      },
+      "messages_ready_returned": 0,
+      "messages_unacknowledged": 0,
+      "messages_unacknowledged_details": {
+        "rate": -1.6
+      },
+      "name": "matching.intake.v1",
+      "node": "rabbit@bc42337b406d",
+      "online": [
+        "rabbit@bc42337b406d"
+      ],
+      "open_files": {
+        "rabbit@bc42337b406d": 0
+      },
+      "operator_policy": null,
+      "policy": null,
+      "publishers": 0,
+      "reductions": 6973339,
+      "reductions_details": {
+        "rate": 125383.0
+      },
+      "single_active_consumer_tag": "amq.ctag-zVyk1xv9VXPlJRd0HA4hhQ",
+      "state": "running",
+      "type": "quorum",
+      "vhost": "/"
+    },
+    "sampledAtUtc": "2026-10-31T12:19:17.554455+00:00",
+    "pollLatencySeconds": 0.004074100055731833,
+    "publish": 4001,
+    "settlingSeconds": 0.004086799919605255
+  },
+  "samples": [
+    {
+      "t": 0.557,
+      "ready": 1787,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 620
+    },
+    {
+      "t": 1.398,
+      "ready": 1787,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 776
+    },
+    {
+      "t": 2.286,
+      "ready": 1787,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 936
+    },
+    {
+      "t": 3.139,
+      "ready": 1787,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 1108
+    },
+    {
+      "t": 4.055,
+      "ready": 1787,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 1293
+    },
+    {
+      "t": 4.928,
+      "ready": 813,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 1480
+    },
+    {
+      "t": 5.851,
+      "ready": 813,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 1684
+    },
+    {
+      "t": 6.716,
+      "ready": 813,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 1890
+    },
+    {
+      "t": 7.481,
+      "ready": 813,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 2000
+    },
+    {
+      "t": 8.234,
+      "ready": 813,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 2000
+    },
+    {
+      "t": 8.965,
+      "ready": 813,
+      "unacked": 8,
+      "consumers": 2,
+      "inputs": 2000
+    },
+    {
+      "t": 9.78,
+      "ready": 0,
+      "unacked": 0,
+      "consumers": 2,
+      "inputs": 2000
+    }
+  ],
+  "metadata": {
+    "commit": "5a10d8f04207ddb6dcc0d3d9e417220b8cf87df7",
+    "image": "b-repair-matching:5a10d8f",
+    "runtime": "python 3.15.2",
+    "os": "nt",
+    "processor_count": 12,
+    "postgres": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "rabbitmq": "4.3.6",
+    "redis": "Redis server v=8.10.2 sha=00000000:1 malloc=jemalloc-5.3.0 bits=64 build=7e3bb15252fca6f9"
+  },
+  "completedAtUtc": "2026-10-31T12:19:23.730633+00:00"
+}

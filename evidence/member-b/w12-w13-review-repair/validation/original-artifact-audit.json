@@ -1,0 +1,36 @@
+{
+  "originals": [
+    {
+      "directory": "w12-observability-resilience",
+      "entries": 15,
+      "bytes": 136146,
+      "manifestSha256": "66783686be8c0f84cc33f3acd64c0301d7a9d225612688daf29b6957291902ac",
+      "byteExactArchive": "evidence/member-b/w12-w13-review-repair/lineage/original-w12-evidence.zip",
+      "preExistingEolNormalizedFiles": 0
+    },
+    {
+      "directory": "w13-performance",
+      "entries": 245,
+      "bytes": 865518,
+      "manifestSha256": "e5ea5ff624124e89e5dc69eac66aa7ea6c2638fccf902cb9f418b89c1ccee522",
+      "byteExactArchive": "evidence/member-b/w12-w13-review-repair/lineage/original-w13-evidence.zip",
+      "preExistingEolNormalizedFiles": 66
+    }
+  ],
+  "errors": [],
+  "originalCommits": [
+    "618711f16f18c5e7e90e129feb4dbae71f8f5ef6",
+    "95a3a5945704e869276cdf4255f1716a58c35fad",
+    "8656d7db806dc4b5d1507f331d44607e55b88e80",
+    "42f0ecb40c0657df1f3ec15ccd3c3800edd2e90c",
+    "f6372c4757a6a4e239e07e2cf6bc2f0f6d033337",
+    "f75174269ce759f487620d580532136df41df042",
+    "b607ea4e888e3ff1c50af9879753ad80c314f3b1",
+    "76a07efd8d80c70538df7c80134f2c1f36ce6755",
+    "3f39fac3143b1754b4a968ad184d98776a13622c",
+    "7a11c80c64c9c2ca8deedd739be46cbcedf87b69",
+    "662b05e30321159bb8fca46d59c13ae6abdd1bd4",
+    "1bf85164c19ea93419a030ab119572786069d217"
+  ],
+  "status": "PASS"
+}

@@ -1,0 +1,7 @@
+k6 warmup exit=0
+{"status": "PASS", "errors": [], "input": "D:\\ride-hailing-b-w12-w13-repair\\evidence\\member-b\\w12-w13-review-repair\\w13\\k6-results\\final-source\\summary-warmup.json", "exit": 0}
+k6 r50 exit=0
+{"status": "PASS", "errors": [], "input": "D:\\ride-hailing-b-w12-w13-repair\\evidence\\member-b\\w12-w13-review-repair\\w13\\k6-results\\final-source\\summary-r50.json", "exit": 0}
+k6 confirmation exit=0
+{"status": "PASS", "errors": [], "input": "D:\\ride-hailing-b-w12-w13-repair\\evidence\\member-b\\w12-w13-review-repair\\w13\\k6-results\\final-source\\summary-confirmation.json", "exit": 0}
+Validated results: D:/ride-hailing-b-w12-w13-repair/evidence/member-b/w12-w13-review-repair/w13/k6-results/final-source

@@ -1,0 +1,1 @@
+{"status": "ENVIRONMENT_OR_MEASUREMENT_FAILURE", "errors": ["Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"], "input": "D:\\ride-hailing-b-w12-w13-repair\\evidence\\member-b\\w12-w13-review-repair\\w13\\runner-negative-controls\\component-v1\\corrupt-result-file\\result.json", "exit": 2}

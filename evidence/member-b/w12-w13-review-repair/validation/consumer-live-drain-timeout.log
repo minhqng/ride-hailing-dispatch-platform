@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "D:\ride-hailing-b-w12-w13-repair\evidence\member-b\w12-w13-review-repair\w13\scripts\run-consumer-experiments.py", line 692, in <module>
+    try:
+    
+  File "D:\ride-hailing-b-w12-w13-repair\evidence\member-b\w12-w13-review-repair\w13\scripts\run-consumer-experiments.py", line 597, in main
+    (SCALE_DIR / f"consumers-{consumers}.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ride-hailing-b-w12-w13-repair\evidence\member-b\w12-w13-review-repair\w13\scripts\run-consumer-experiments.py", line 456, in enforce_record
+    def enforce_record(record: dict, audit_path: pathlib.Path) -> None:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ride-hailing-b-w12-w13-repair\evidence\member-b\w12-w13-review-repair\w13\scripts\benchmark-gates.py", line 94, in consumer_errors
+    if count(data["duplicateBusinessEffects"], "duplicateBusinessEffects") != 0:
+       ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\ride-hailing-b-w12-w13-repair\evidence\member-b\w12-w13-review-repair\w13\scripts\benchmark-gates.py", line 29, in count
+    raise MeasurementError(f"Invalid counter: {name}")
+benchmark_gates.MeasurementError: Invalid counter: duplicateBusinessEffects

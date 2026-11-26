@@ -1,3 +1,4 @@
+using RideHailing.Observability;
 using System.Data;
 using Driver.Domain;
 using Driver.Infrastructure.Persistence;
@@ -50,20 +51,58 @@ public sealed class ReleaseDriverService
     private readonly DbContextOptions<DriverDbContext> _dbOptions;
     private readonly TimeProvider _clock;
     private readonly IDriverReservationProjection _projection;
+    private readonly ILogger<ReleaseDriverService>? _logger;
 
     public ReleaseDriverService(
         DbContextOptions<DriverDbContext> dbOptions,
         TimeProvider clock,
-        IDriverReservationProjection projection)
+        IDriverReservationProjection projection,
+        ILogger<ReleaseDriverService>? logger = null)
     {
         _dbOptions = dbOptions ?? throw new ArgumentNullException(nameof(dbOptions));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _projection = projection ?? throw new ArgumentNullException(nameof(projection));
+        _logger = logger;
     }
 
     public async Task<ReleaseDriverOutcome> ReleaseAsync(
         ReleaseDriverRequest request,
         CancellationToken ct = default)
+    {
+        using var activity = SafeTelemetry.Start(() => DriverTelemetry.Source.StartActivity("driver.release"));
+        if (request is not null)
+        {
+            activity?.SetTag("driverId", request.DriverId);
+            activity?.SetTag("tripId", request.TripId);
+            activity?.SetTag("reservationId", request.ReservationId);
+        }
+        try
+        {
+            var outcome = await ReleaseCoreAsync(request!, ct).ConfigureAwait(false);
+            SafeTelemetry.Try(() => DriverTelemetry.RecordRelease(activity, outcome));
+            SafeTelemetry.Try(() => _logger?.LogInformation(
+                "driver.release {ReleaseResult} driverId={DriverId} tripId={TripId} reservationId={ReservationId}",
+                DriverTelemetry.ObserveRelease(outcome), request?.DriverId, request?.TripId, request?.ReservationId));
+            return outcome;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            activity?.SetTag("releaseResult", "fault");
+            SafeTelemetry.Try(() => DriverTelemetry.ReleaseUnknown.Add(1, new KeyValuePair<string, object?>("reason", "fault")));
+            SafeTelemetry.Try(() => _logger?.LogError(
+                "driver.release fault driverId={DriverId} tripId={TripId} reservationId={ReservationId}",
+                request?.DriverId, request?.TripId, request?.ReservationId));
+            throw;
+        }
+    }
+
+    private async Task<ReleaseDriverOutcome> ReleaseCoreAsync(
+        ReleaseDriverRequest request,
+        CancellationToken ct)
     {
         if (request is null) throw new ArgumentNullException(nameof(request));
         if (request.RuntimeCommand is { } wire && (!AcceptDriverTripService.Valid(wire) ||

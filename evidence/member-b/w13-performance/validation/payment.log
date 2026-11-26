@@ -1,0 +1,6 @@
+VSTest version 18.7.0 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   112, Skipped:     0, Total:   112, Duration: 1 m 49 s - Payment.Tests.dll (net10.0)

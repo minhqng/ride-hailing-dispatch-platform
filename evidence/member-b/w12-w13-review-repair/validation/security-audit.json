@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "scannedArtifactsAndArchiveEntries": 900,
+  "highConfidenceCredentialOrJwtFindings": [],
+  "metricLabels": "bounded existing outcome/reason/phase/stage vocabulary; no business identities",
+  "traceFields": "safe numeric candidate distance/age and canonical stage; no coordinates added",
+  "telemetryFailureScope": "synchronous test observers; async production exporter outage not reproduced",
+  "productionRetentionAndAccess": "EXTERNAL_DEPLOYMENT_REVIEW_UNVERIFIED",
+  "productionRelay": "NOT_AUTHORIZED",
+  "scope": "R1-R8 changed source and repair evidence, including byte-exact historical snapshots"
+}

@@ -1,0 +1,13 @@
+tag=r10
+prefix=perf-driver-r10
+k6_iterations=301
+k6_reserved_success=301
+db_reserved_rows=301
+db_history_rows=301
+db_active_history_rows=301
+db_duplicate_active_trip_rows=0
+db_negative_decisions=0
+reserved_matches_k6=yes
+history_matches_reserved=yes
+duplicates_zero=yes
+decisions_zero=yes

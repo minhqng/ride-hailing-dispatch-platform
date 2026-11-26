@@ -1,0 +1,31 @@
+{
+  "sourceCommit": "4bf78a8",
+  "docsCommit": "297b5cb",
+  "suites": {
+    "w12-driver-final": {
+      "failed": 0,
+      "passed": 380,
+      "skipped": 0,
+      "total": 380
+    },
+    "w12-matching-verified": {
+      "failed": 0,
+      "passed": 378,
+      "skipped": 0,
+      "total": 378
+    },
+    "w12-integration-verified": {
+      "failed": 0,
+      "passed": 173,
+      "skipped": 0,
+      "total": 173
+    }
+  },
+  "evidenceLevels": [
+    "REAL_POSTGRESQL",
+    "REAL_RABBITMQ",
+    "REAL_REDIS",
+    "UNIT/COMPONENT"
+  ],
+  "phaseBAllowed": true
+}

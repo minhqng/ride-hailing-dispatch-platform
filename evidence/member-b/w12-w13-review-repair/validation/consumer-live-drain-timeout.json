@@ -1,0 +1,10 @@
+{
+  "actualRunnerExit": 1,
+  "negativeControlPass": true,
+  "declaredDrainBoundSeconds": 0.1,
+  "expected": "real bounded drain timeout exits nonzero; no fabricated DB mutations",
+  "evidenceLevel": [
+    "REAL_POSTGRESQL",
+    "REAL_RABBITMQ"
+  ]
+}

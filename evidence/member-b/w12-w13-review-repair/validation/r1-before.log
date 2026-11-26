@@ -1,0 +1,94 @@
+  Determining projects to restore...
+  Restored /src/backend/src/BuildingBlocks/Messaging/Messaging.csproj (in 2.82 sec).
+  Restored /src/backend/src/BuildingBlocks/Security/Security.csproj (in 3.59 sec).
+  Restored /src/backend/src/Services/Matching/Matching.csproj (in 6.38 sec).
+  Restored /src/backend/tests/Matching.Tests/Matching.Tests.csproj (in 6.96 sec).
+  Security -> /src/backend/src/BuildingBlocks/Security/bin/Release/net10.0/Security.dll
+  Messaging -> /src/backend/src/BuildingBlocks/Messaging/bin/Release/net10.0/Messaging.dll
+  Matching -> /src/backend/src/Services/Matching/bin/Release/net10.0/Matching.dll
+/src/backend/tests/Matching.Tests/MatchingWorkflowRunnerTests.cs(78,37): warning xUnit2031: Do not use a Where clause to filter before calling Assert.Single. Use the overload of Assert.Single that accepts a filtering function. (https://xunit.net/xunit.analyzers/rules/xUnit2031) [/src/backend/tests/Matching.Tests/Matching.Tests.csproj]
+/src/backend/tests/Matching.Tests/MatchingAttemptClaimTests.cs(209,13): warning xUnit2013: Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013) [/src/backend/tests/Matching.Tests/Matching.Tests.csproj]
+/src/backend/tests/Matching.Tests/MatchingAttemptClaimTests.cs(210,13): warning xUnit2013: Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013) [/src/backend/tests/Matching.Tests/Matching.Tests.csproj]
+/src/backend/tests/Matching.Tests/MatchingAttemptClaimTests.cs(246,13): warning xUnit2013: Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013) [/src/backend/tests/Matching.Tests/Matching.Tests.csproj]
+  Matching.Tests -> /src/backend/tests/Matching.Tests/bin/Release/net10.0/Matching.Tests.dll
+Test run for /src/backend/tests/Matching.Tests/bin/Release/net10.0/Matching.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.44]     Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: True, body: "{broken") [FAIL]
+[xUnit.net 00:00:00.45]     Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: True, body: "{\"kind\":\"CurrentlyOwned\"}") [FAIL]
+[xUnit.net 00:00:00.45]     Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: False, body: "{broken") [FAIL]
+[xUnit.net 00:00:00.45]     Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: False, body: "{}") [FAIL]
+[xUnit.net 00:00:00.46]     Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: True, body: "[]") [FAIL]
+[xUnit.net 00:00:00.46]     Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: True, body: "") [FAIL]
+[xUnit.net 00:00:00.46]     Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: False, body: "") [FAIL]
+[xUnit.net 00:00:00.46]     Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: False, body: "{\"outcome\":\"Reserved\"}") [FAIL]
+  Failed Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: True, body: "{broken") [36 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(Boolean query, String body) in /src/backend/tests/Matching.Tests/DriverAuthorityCircuitBreakerTests.cs:line 46
+--- End of stack trace from previous location ---
+  Failed Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: True, body: "{\"kind\":\"CurrentlyOwned\"}") [1 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(Boolean query, String body) in /src/backend/tests/Matching.Tests/DriverAuthorityCircuitBreakerTests.cs:line 46
+--- End of stack trace from previous location ---
+  Failed Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: False, body: "{broken") [8 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(Boolean query, String body) in /src/backend/tests/Matching.Tests/DriverAuthorityCircuitBreakerTests.cs:line 46
+--- End of stack trace from previous location ---
+  Failed Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: False, body: "{}") [1 ms]
+  Error Message:
+   Assert.IsType() Failure: Value is not the exact type
+Expected: typeof(Matching.Application.ReservationReserveReply+DependencyUnavailable)
+Actual:   typeof(Matching.Application.ReservationReserveReply+ContradictoryIdentity)
+  Stack Trace:
+     at Matching.Tests.DriverAuthorityCircuitBreakerTests.<>c__DisplayClass1_0.<<Invalid_protocol_accumulates_failures_and_reopens_failed_probe>g__Invoke|1>d.MoveNext() in /src/backend/tests/Matching.Tests/DriverAuthorityCircuitBreakerTests.cs:line 43
+--- End of stack trace from previous location ---
+   at Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(Boolean query, String body) in /src/backend/tests/Matching.Tests/DriverAuthorityCircuitBreakerTests.cs:line 45
+--- End of stack trace from previous location ---
+  Failed Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: True, body: "[]") [< 1 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(Boolean query, String body) in /src/backend/tests/Matching.Tests/DriverAuthorityCircuitBreakerTests.cs:line 46
+--- End of stack trace from previous location ---
+  Failed Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: True, body: "") [< 1 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(Boolean query, String body) in /src/backend/tests/Matching.Tests/DriverAuthorityCircuitBreakerTests.cs:line 46
+--- End of stack trace from previous location ---
+  Failed Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: False, body: "") [< 1 ms]
+  Error Message:
+   Assert.True() Failure
+Expected: True
+Actual:   False
+  Stack Trace:
+     at Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(Boolean query, String body) in /src/backend/tests/Matching.Tests/DriverAuthorityCircuitBreakerTests.cs:line 46
+--- End of stack trace from previous location ---
+  Failed Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(query: False, body: "{\"outcome\":\"Reserved\"}") [< 1 ms]
+  Error Message:
+   Assert.IsType() Failure: Value is not the exact type
+Expected: typeof(Matching.Application.ReservationReserveReply+DependencyUnavailable)
+Actual:   typeof(Matching.Application.ReservationReserveReply+ContradictoryIdentity)
+  Stack Trace:
+     at Matching.Tests.DriverAuthorityCircuitBreakerTests.<>c__DisplayClass1_0.<<Invalid_protocol_accumulates_failures_and_reopens_failed_probe>g__Invoke|1>d.MoveNext() in /src/backend/tests/Matching.Tests/DriverAuthorityCircuitBreakerTests.cs:line 43
+--- End of stack trace from previous location ---
+   at Matching.Tests.DriverAuthorityCircuitBreakerTests.Invalid_protocol_accumulates_failures_and_reopens_failed_probe(Boolean query, String body) in /src/backend/tests/Matching.Tests/DriverAuthorityCircuitBreakerTests.cs:line 45
+--- End of stack trace from previous location ---
+Results File: /src/backend/tests/Matching.Tests/TestResults/_3c8a6d7884d5_2026-10-31_10_53_28_net10.0.trx
+
+Failed!  - Failed:     8, Passed:     0, Skipped:     0, Total:     8, Duration: 72 ms - Matching.Tests.dll (net10.0)

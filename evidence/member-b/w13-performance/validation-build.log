@@ -1,0 +1,70 @@
+  Determining projects to restore...
+  Restored /src/backend/src/Services/Identity/Identity.csproj (in 198 ms).
+  Restored /src/backend/src/BuildingBlocks/Security/Security.csproj (in 3.36 sec).
+  Restored /src/backend/src/Services/Payment/Payment.csproj (in 3.36 sec).
+  Restored /src/backend/src/Gateway/Gateway.csproj (in 3.36 sec).
+  Restored /src/backend/src/Workers/Notification/Notification.csproj (in 3.36 sec).
+  Restored /src/backend/src/BuildingBlocks/Security.Tests/Security.Tests.csproj (in 4.91 sec).
+  Restored /src/backend/tests/Identity.Tests/Identity.Tests.csproj (in 5.33 sec).
+  Restored /src/backend/tests/Gateway.Tests/Gateway.Tests.csproj (in 5.06 sec).
+  Restored /src/backend/src/BuildingBlocks/Messaging/Messaging.csproj (in 169 ms).
+  Restored /src/backend/src/Services/Driver/Driver.csproj (in 5.81 sec).
+  Restored /src/backend/src/Services/Matching/Matching.csproj (in 5.81 sec).
+  Restored /src/backend/src/Services/Trip/Trip.csproj (in 5.81 sec).
+  Restored /src/backend/tests/Matching.Tests/Matching.Tests.csproj (in 2.41 sec).
+  Restored /src/backend/tests/Driver.Tests/Driver.Tests.csproj (in 2.46 sec).
+  Restored /src/backend/tests/Notification.Tests/Notification.Tests.csproj (in 2.41 sec).
+  Restored /src/backend/tests/Payment.Tests/Payment.Tests.csproj (in 2.42 sec).
+  Restored /src/backend/src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj (in 5.98 sec).
+  Restored /src/backend/tests/Trip.Tests/Trip.Tests.csproj (in 5.98 sec).
+  Restored /src/backend/tests/DriverMatching.Integration/DriverMatching.Integration.csproj (in 819 ms).
+  Messaging -> /src/backend/src/BuildingBlocks/Messaging/bin/Release/net10.0/Messaging.dll
+  Security -> /src/backend/src/BuildingBlocks/Security/bin/Release/net10.0/Security.dll
+  Matching -> /src/backend/src/Services/Matching/bin/Release/net10.0/Matching.dll
+  Driver -> /src/backend/src/Services/Driver/bin/Release/net10.0/Driver.dll
+  Security.Tests -> /src/backend/src/BuildingBlocks/Security.Tests/bin/Release/net10.0/Security.Tests.dll
+  Identity -> /src/backend/src/Services/Identity/bin/Release/net10.0/Identity.dll
+  Messaging.Tests -> /src/backend/src/BuildingBlocks/Messaging.Tests/bin/Release/net10.0/Messaging.Tests.dll
+  Payment -> /src/backend/src/Services/Payment/bin/Release/net10.0/Payment.dll
+  Notification -> /src/backend/src/Workers/Notification/bin/Release/net10.0/Notification.dll
+  Driver.Tests -> /src/backend/tests/Driver.Tests/bin/Release/net10.0/Driver.Tests.dll
+  Matching.Tests -> /src/backend/tests/Matching.Tests/bin/Release/net10.0/Matching.Tests.dll
+  Trip -> /src/backend/src/Services/Trip/bin/Release/net10.0/Trip.dll
+  Gateway -> /src/backend/src/Gateway/bin/Release/net10.0/Gateway.dll
+  Identity.Tests -> /src/backend/tests/Identity.Tests/bin/Release/net10.0/Identity.Tests.dll
+  Notification.Tests -> /src/backend/tests/Notification.Tests/bin/Release/net10.0/Notification.Tests.dll
+  Gateway.Tests -> /src/backend/tests/Gateway.Tests/bin/Release/net10.0/Gateway.Tests.dll
+  DriverMatching.Integration -> /src/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll
+  Payment.Tests -> /src/backend/tests/Payment.Tests/bin/Release/net10.0/Payment.Tests.dll
+/src/backend/tests/Trip.Tests/Integration/TripWorkflowRecoveryTests.cs(21,27): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripWorkflowRecoveryTests.cs(68,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripWorkflowRecoveryTests.cs(79,27): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripWorkflowRecoveryTests.cs(117,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/CreateRideMigrationTests.cs(31,34): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/CreateRideMigrationTests.cs(96,34): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/CreateRideMigrationTests.cs(99,34): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripSagaIntegrationTests.cs(150,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripSagaIntegrationTests.cs(203,35): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripSagaIntegrationTests.cs(214,27): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripSagaIntegrationTests.cs(239,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripCancellationTests.cs(86,9): warning xUnit2000: The literal or constant value 0 should be passed as the 'expected' argument in the call to 'Assert.Equal(expected, actual)' in method 'Cancellation_stages_matching_evidence_for_every_pre_start_state' on type 'TripCancellationTests'. Swap the parameter values. (https://xunit.net/xunit.analyzers/rules/xUnit2000) [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+  Trip.Tests -> /src/backend/tests/Trip.Tests/bin/Release/net10.0/Trip.Tests.dll
+
+Build succeeded.
+
+/src/backend/tests/Trip.Tests/Integration/TripWorkflowRecoveryTests.cs(21,27): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripWorkflowRecoveryTests.cs(68,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripWorkflowRecoveryTests.cs(79,27): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripWorkflowRecoveryTests.cs(117,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/CreateRideMigrationTests.cs(31,34): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/CreateRideMigrationTests.cs(96,34): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/CreateRideMigrationTests.cs(99,34): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripSagaIntegrationTests.cs(150,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripSagaIntegrationTests.cs(203,35): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripSagaIntegrationTests.cs(214,27): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripSagaIntegrationTests.cs(239,31): warning EF1002: Method 'ExecuteSqlRawAsync' inserts interpolated strings directly into the SQL, without any protection against SQL injection. Consider using 'ExecuteSqlAsync' instead, which protects against SQL injection, or make sure that the value is sanitized and suppress the warning. [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+/src/backend/tests/Trip.Tests/Integration/TripCancellationTests.cs(86,9): warning xUnit2000: The literal or constant value 0 should be passed as the 'expected' argument in the call to 'Assert.Equal(expected, actual)' in method 'Cancellation_stages_matching_evidence_for_every_pre_start_state' on type 'TripCancellationTests'. Swap the parameter values. (https://xunit.net/xunit.analyzers/rules/xUnit2000) [/src/backend/tests/Trip.Tests/Trip.Tests.csproj]
+    12 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:44.80

@@ -1,0 +1,59 @@
+{
+  "status": "FAIL",
+  "errors": [
+    {
+      "dataset": 50,
+      "policy": "nearest-only",
+      "mislabeled_p50": 2177.0,
+      "mean_run_medians": 2323.6723704694386
+    },
+    {
+      "dataset": 50,
+      "policy": "progressive-s0-s1-s2",
+      "mislabeled_p50": 2132.0,
+      "mean_run_medians": 2313.7987504300686
+    },
+    {
+      "dataset": 100,
+      "policy": "nearest-only",
+      "mislabeled_p50": 1674.0,
+      "mean_run_medians": 1813.9915228172758
+    },
+    {
+      "dataset": 100,
+      "policy": "progressive-s0-s1-s2",
+      "mislabeled_p50": 1674.0,
+      "mean_run_medians": 1813.9915228172758
+    },
+    {
+      "dataset": 300,
+      "policy": "nearest-only",
+      "mislabeled_p50": 983.0,
+      "mean_run_medians": 1086.9694675097198
+    },
+    {
+      "dataset": 300,
+      "policy": "progressive-s0-s1-s2",
+      "mislabeled_p50": 983.0,
+      "mean_run_medians": 1086.9694675097198
+    },
+    {
+      "dataset": 500,
+      "policy": "nearest-only",
+      "mislabeled_p50": 720.0,
+      "mean_run_medians": 820.6963115638541
+    },
+    {
+      "dataset": 500,
+      "policy": "progressive-s0-s1-s2",
+      "mislabeled_p50": 720.0,
+      "mean_run_medians": 820.6963115638541
+    },
+    {
+      "error": "Historical universal 1.3\u20131.7 compute interval excludes a measured dataset"
+    }
+  ],
+  "historical_audit": true,
+  "equal_budget_rows": 8,
+  "source": "D:\\ride-hailing-b-w12-w13-repair\\evidence\\member-b\\w13-performance\\progressive-vs-nearest"
+}

@@ -1,0 +1,355 @@
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (14ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT "MigrationId", "ProductVersion"
+      FROM "__EFMigrationsHistory"
+      ORDER BY "MigrationId";
+info: Microsoft.EntityFrameworkCore.Migrations[20411]
+      Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+info: Microsoft.EntityFrameworkCore.Migrations[20402]
+      Applying migration '20261009075924_AddDriverReservationGuard'.
+info: Microsoft.EntityFrameworkCore.Migrations[20402]
+      Applying migration '20261009093022_AddDriverReservationHistory'.
+info: Microsoft.EntityFrameworkCore.Migrations[20411]
+      Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+info: Microsoft.EntityFrameworkCore.Migrations[20402]
+      Applying migration '20261018103000_AddDriverLifecycleCommandFence'.
+info: Microsoft.EntityFrameworkCore.Migrations[20411]
+      Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+info: Microsoft.EntityFrameworkCore.Migrations[20402]
+      Applying migration '20261019090000_AddDriverSessionRecovery'.
+info: Microsoft.EntityFrameworkCore.Migrations[20411]
+      Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+info: Microsoft.EntityFrameworkCore.Migrations[20402]
+      Applying migration '20261019091000_AddReservationDecisions'.
+info: Microsoft.EntityFrameworkCore.Migrations[20411]
+      Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+info: Microsoft.EntityFrameworkCore.Migrations[20402]
+      Applying migration '20261022020721_AddDriverOutbox'.
+info: Microsoft.EntityFrameworkCore.Migrations[20411]
+      Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+info: Microsoft.EntityFrameworkCore.Migrations[20402]
+      Applying migration '20261023090000_AddDriverTripLifecycle'.
+info: Microsoft.EntityFrameworkCore.Migrations[20411]
+      Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+info: Microsoft.EntityFrameworkCore.Migrations[20402]
+      Applying migration '20261026163951_AddDriverRuntimeOperations'.
+info: Microsoft.EntityFrameworkCore.Migrations[20411]
+      Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+info: Microsoft.EntityFrameworkCore.Migrations[20402]
+      Applying migration '20261026164056_AllowDriverAcceptedFact'.
+info: Microsoft.EntityFrameworkCore.Migrations[20411]
+      Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
+warn: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[60]
+      Storing keys in a directory '/root/.aspnet/DataProtection-Keys' that may not be persisted outside of the container. Protected data will be unavailable when container is destroyed. For more information go to https://aka.ms/aspnet/dataprotectionwarning
+warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]
+      No XML encryptor configured. Key {6954e209-29e0-434a-8cbb-4ae72fff3984} may be persisted to storage in unencrypted form.
+warn: Microsoft.AspNetCore.Hosting.Diagnostics[15]
+      Overriding HTTP_PORTS '8080' and HTTPS_PORTS ''. Binding to values defined by URLS instead 'http://+:8080'.
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[::]:8080
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /app
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (44ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (53ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (6ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (7ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (6ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (7ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (7ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000001 tripId=00000000-0000-4000-8000-000000000001 reservationId=10000000-0000-4000-8000-000000000001 expectedVersion=0 resultingVersion=1
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000006 tripId=00000000-0000-4000-8000-000000000006 reservationId=10000000-0000-4000-8000-000000000006 expectedVersion=0 resultingVersion=1
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000003 tripId=00000000-0000-4000-8000-000000000003 reservationId=10000000-0000-4000-8000-000000000003 expectedVersion=0 resultingVersion=1
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000004 tripId=00000000-0000-4000-8000-000000000004 reservationId=10000000-0000-4000-8000-000000000004 expectedVersion=0 resultingVersion=1
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000005 tripId=00000000-0000-4000-8000-000000000005 reservationId=10000000-0000-4000-8000-000000000005 expectedVersion=0 resultingVersion=1
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000002 tripId=00000000-0000-4000-8000-000000000002 reservationId=10000000-0000-4000-8000-000000000002 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000007 tripId=00000000-0000-4000-8000-000000000007 reservationId=10000000-0000-4000-8000-000000000007 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (5ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000008 tripId=00000000-0000-4000-8000-000000000008 reservationId=10000000-0000-4000-8000-000000000008 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000009 tripId=00000000-0000-4000-8000-000000000009 reservationId=10000000-0000-4000-8000-000000000009 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000010 tripId=00000000-0000-4000-8000-00000000000a reservationId=10000000-0000-4000-8000-00000000000a expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000011 tripId=00000000-0000-4000-8000-00000000000b reservationId=10000000-0000-4000-8000-00000000000b expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000012 tripId=00000000-0000-4000-8000-00000000000c reservationId=10000000-0000-4000-8000-00000000000c expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000013 tripId=00000000-0000-4000-8000-00000000000d reservationId=10000000-0000-4000-8000-00000000000d expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000014 tripId=00000000-0000-4000-8000-00000000000e reservationId=10000000-0000-4000-8000-00000000000e expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000015 tripId=00000000-0000-4000-8000-00000000000f reservationId=10000000-0000-4000-8000-00000000000f expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000016 tripId=00000000-0000-4000-8000-000000000010 reservationId=10000000-0000-4000-8000-000000000010 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000017 tripId=00000000-0000-4000-8000-000000000011 reservationId=10000000-0000-4000-8000-000000000011 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000018 tripId=00000000-0000-4000-8000-000000000012 reservationId=10000000-0000-4000-8000-000000000012 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000019 tripId=00000000-0000-4000-8000-000000000013 reservationId=10000000-0000-4000-8000-000000000013 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000020 tripId=00000000-0000-4000-8000-000000000014 reservationId=10000000-0000-4000-8000-000000000014 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000021 tripId=00000000-0000-4000-8000-000000000015 reservationId=10000000-0000-4000-8000-000000000015 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000022 tripId=00000000-0000-4000-8000-000000000016 reservationId=10000000-0000-4000-8000-000000000016 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000023 tripId=00000000-0000-4000-8000-000000000017 reservationId=10000000-0000-4000-8000-000000000017 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000024 tripId=00000000-0000-4000-8000-000000000018 reservationId=10000000-0000-4000-8000-000000000018 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000025 tripId=00000000-0000-4000-8000-000000000019 reservationId=10000000-0000-4000-8000-000000000019 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000026 tripId=00000000-0000-4000-8000-00000000001a reservationId=10000000-0000-4000-8000-00000000001a expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000027 tripId=00000000-0000-4000-8000-00000000001b reservationId=10000000-0000-4000-8000-00000000001b expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000028 tripId=00000000-0000-4000-8000-00000000001c reservationId=10000000-0000-4000-8000-00000000001c expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000029 tripId=00000000-0000-4000-8000-00000000001d reservationId=10000000-0000-4000-8000-00000000001d expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=perf-warmup-000030 tripId=00000000-0000-4000-8000-00000000001e reservationId=10000000-0000-4000-8000-00000000001e expectedVersion=0 resultingVersion=1

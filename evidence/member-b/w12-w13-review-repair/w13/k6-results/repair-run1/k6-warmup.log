@@ -1,0 +1,50 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: /scripts/reserve-open-model.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 7s max duration (incl. graceful stop):
+              * reserve_open_model: 10.00 iterations/s for 2s (maxVUs: 50-200, gracefulStop: 5s)
+
+
+running (1.0s), 000/050 VUs, 10 complete and 0 interrupted iterations
+reserve_open_model   [  49% ] 000/050 VUs  1.0s/2s  10.00 iters/s
+
+running (2.0s), 000/050 VUs, 20 complete and 0 interrupted iterations
+reserve_open_model   [  99% ] 000/050 VUs  2.0s/2s  10.00 iters/s
+
+     ✓ http 200
+     ✓ reserved
+
+     business_conflicts.............: 0       0/s
+   ✓ checks.........................: 100.00% 42 out of 42
+     data_received..................: 7.7 kB  3.8 kB/s
+     data_sent......................: 15 kB   7.4 kB/s
+   ✓ dropped_iterations.............: 0       0/s
+     http_req_blocked...............: avg=451.26µs min=333.58µs med=427.27µs p(50)=427.27µs p(95)=642.69µs p(99)=986.97µs max=1.07ms  
+     http_req_connecting............: avg=297.61µs min=208.15µs med=289.62µs p(50)=289.62µs p(95)=350.79µs p(99)=475.08µs max=506.15µs
+     http_req_duration..............: avg=116.91ms min=11.07ms  med=12.43ms  p(50)=12.43ms  p(95)=525.32ms p(99)=603.59ms max=623.16ms
+       { expected_response:true }...: avg=116.91ms min=11.07ms  med=12.43ms  p(50)=12.43ms  p(95)=525.32ms p(99)=603.59ms max=623.16ms
+   ✓ http_req_failed................: 0.00%   0 out of 21
+     http_req_receiving.............: avg=714µs    min=87.91µs  med=176.12µs p(50)=176.12µs p(95)=1.91ms   p(99)=2.02ms   max=2.04ms  
+     http_req_sending...............: avg=100.6µs  min=38.85µs  med=96.27µs  p(50)=96.27µs  p(95)=163.64µs p(99)=196.52µs max=204.74µs
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       p(50)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=116.09ms min=10.88ms  med=12.2ms   p(50)=12.2ms   p(95)=523.49ms p(99)=601.71ms max=621.27ms
+     http_reqs......................: 21      10.430238/s
+     iteration_duration.............: avg=117.88ms min=11.89ms  med=13.33ms  p(50)=13.33ms  p(95)=526.25ms p(99)=605.31ms max=625.08ms
+     iterations.....................: 21      10.430238/s
+     reserved_success...............: 21      10.430238/s
+   ✓ unknown_responses..............: 0       0/s
+     validation_failures............: 0       0/s
+     vus............................: 0       min=0        max=0 
+     vus_max........................: 50      min=50       max=50
+
+
+running (2.0s), 000/050 VUs, 21 complete and 0 interrupted iterations
+reserve_open_model ✓ [ 100% ] 000/050 VUs  2s  10.00 iters/s

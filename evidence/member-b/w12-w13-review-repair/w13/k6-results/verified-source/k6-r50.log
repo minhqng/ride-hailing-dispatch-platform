@@ -1,0 +1,74 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: /scripts/reserve-open-model.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 200 max VUs, 15s max duration (incl. graceful stop):
+              * reserve_open_model: 50.00 iterations/s for 10s (maxVUs: 50-200, gracefulStop: 5s)
+
+
+running (01.0s), 000/050 VUs, 50 complete and 0 interrupted iterations
+reserve_open_model   [  10% ] 000/050 VUs  01.0s/10s  50.00 iters/s
+
+running (02.0s), 000/050 VUs, 100 complete and 0 interrupted iterations
+reserve_open_model   [  20% ] 000/050 VUs  02.0s/10s  50.00 iters/s
+
+running (03.0s), 000/050 VUs, 150 complete and 0 interrupted iterations
+reserve_open_model   [  30% ] 000/050 VUs  03.0s/10s  50.00 iters/s
+
+running (04.0s), 000/050 VUs, 200 complete and 0 interrupted iterations
+reserve_open_model   [  40% ] 000/050 VUs  04.0s/10s  50.00 iters/s
+
+running (05.0s), 000/050 VUs, 250 complete and 0 interrupted iterations
+reserve_open_model   [  50% ] 000/050 VUs  05.0s/10s  50.00 iters/s
+
+running (06.0s), 000/050 VUs, 300 complete and 0 interrupted iterations
+reserve_open_model   [  60% ] 000/050 VUs  06.0s/10s  50.00 iters/s
+
+running (07.0s), 000/050 VUs, 350 complete and 0 interrupted iterations
+reserve_open_model   [  70% ] 000/050 VUs  07.0s/10s  50.00 iters/s
+
+running (08.0s), 000/050 VUs, 400 complete and 0 interrupted iterations
+reserve_open_model   [  80% ] 000/050 VUs  08.0s/10s  50.00 iters/s
+
+running (09.0s), 000/050 VUs, 450 complete and 0 interrupted iterations
+reserve_open_model   [  90% ] 000/050 VUs  09.0s/10s  50.00 iters/s
+
+running (10.0s), 000/050 VUs, 500 complete and 0 interrupted iterations
+reserve_open_model   [ 100% ] 000/050 VUs  10.0s/10s  50.00 iters/s
+
+     ✓ http 200
+     ✓ reserved
+
+     business_conflicts.............: 0       0/s
+   ✓ checks.........................: 100.00% 1000 out of 1000
+     data_received..................: 181 kB  18 kB/s
+     data_sent......................: 356 kB  36 kB/s
+   ✓ dropped_iterations.............: 0       0/s
+     http_req_blocked...............: avg=48.82µs  min=4.3µs   med=6.65µs   p(50)=6.65µs   p(95)=411.09µs p(99)=511.89µs max=1.1ms   
+     http_req_connecting............: avg=28.88µs  min=0s      med=0s       p(50)=0s       p(95)=292.72µs p(99)=353.73µs max=456.88µs
+     http_req_duration..............: avg=8.1ms    min=6.72ms  med=7.91ms   p(50)=7.91ms   p(95)=9.23ms   p(99)=13.68ms  max=32.45ms 
+       { expected_response:true }...: avg=8.1ms    min=6.72ms  med=7.91ms   p(50)=7.91ms   p(95)=9.23ms   p(99)=13.68ms  max=32.45ms 
+   ✓ http_req_failed................: 0.00%   0 out of 500
+     http_req_receiving.............: avg=121.63µs min=50.27µs med=121.42µs p(50)=121.42µs p(95)=167.42µs p(99)=224.02µs max=240.43µs
+     http_req_sending...............: avg=60.77µs  min=36.58µs med=59.02µs  p(50)=59.02µs  p(95)=95.9µs   p(99)=141.41µs max=367.1µs 
+     http_req_tls_handshaking.......: avg=0s       min=0s      med=0s       p(50)=0s       p(95)=0s       p(99)=0s       max=0s      
+     http_req_waiting...............: avg=7.92ms   min=6.59ms  med=7.73ms   p(50)=7.73ms   p(95)=9.04ms   p(99)=13.55ms  max=32.26ms 
+     http_reqs......................: 500     50.001027/s
+     iteration_duration.............: avg=8.52ms   min=7.07ms  med=8.27ms   p(50)=8.27ms   p(95)=9.78ms   p(99)=14.01ms  max=32.83ms 
+     iterations.....................: 500     50.001027/s
+     reserved_success...............: 500     50.001027/s
+   ✓ unknown_responses..............: 0       0/s
+     validation_failures............: 0       0/s
+     vus............................: 0       min=0            max=0 
+     vus_max........................: 50      min=50           max=50
+
+
+running (10.0s), 000/050 VUs, 500 complete and 0 interrupted iterations
+reserve_open_model ✓ [ 100% ] 000/050 VUs  10s  50.00 iters/s

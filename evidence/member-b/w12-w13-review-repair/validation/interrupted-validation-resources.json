@@ -1,0 +1,42 @@
+[
+  {
+    "id": "4345a231684b",
+    "name": "/sleepy_williamson",
+    "labels": {
+      "org.testcontainers": "true",
+      "org.testcontainers.lang": "dotnet",
+      "org.testcontainers.resource-reaper-session": "940ba45d-b190-46f7-965d-b9f3b360ac6b",
+      "org.testcontainers.session-id": "940ba45d-b190-46f7-965d-b9f3b360ac6b",
+      "org.testcontainers.version": "4.15.0+37352559c0af87d5c7eeaced1accc2d21e3a4e69"
+    },
+    "startedAt": "2026-10-31T11:52:44.844822609Z",
+    "ownedByInterruptedValidation": true
+  },
+  {
+    "id": "c72e8f4b6c99",
+    "name": "/dreamy_germain",
+    "labels": {
+      "org.opencontainers.image.version": "24.04",
+      "org.testcontainers": "true",
+      "org.testcontainers.lang": "dotnet",
+      "org.testcontainers.resource-reaper-session": "940ba45d-b190-46f7-965d-b9f3b360ac6b",
+      "org.testcontainers.session-id": "940ba45d-b190-46f7-965d-b9f3b360ac6b",
+      "org.testcontainers.version": "4.15.0+37352559c0af87d5c7eeaced1accc2d21e3a4e69"
+    },
+    "startedAt": "2026-10-31T11:52:32.857382932Z",
+    "ownedByInterruptedValidation": true
+  },
+  {
+    "id": "fc1017f857f3",
+    "name": "/elastic_liskov",
+    "labels": {
+      "org.testcontainers": "true",
+      "org.testcontainers.lang": "dotnet",
+      "org.testcontainers.resource-reaper-session": "940ba45d-b190-46f7-965d-b9f3b360ac6b",
+      "org.testcontainers.session-id": "940ba45d-b190-46f7-965d-b9f3b360ac6b",
+      "org.testcontainers.version": "4.15.0+37352559c0af87d5c7eeaced1accc2d21e3a4e69"
+    },
+    "startedAt": "2026-10-31T11:52:27.139695255Z",
+    "ownedByInterruptedValidation": true
+  }
+]

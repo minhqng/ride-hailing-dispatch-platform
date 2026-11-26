@@ -1,0 +1,118 @@
+{
+  "sourceCommit": "5a10d8f04207ddb6dcc0d3d9e417220b8cf87df7",
+  "startedAtUtc": "2026-10-31T11:57:03.900898+00:00",
+  "sdkImage": "mcr.microsoft.com/dotnet/sdk:10.0.402",
+  "projects": [
+    {
+      "project": "Driver.Tests",
+      "exit": 0,
+      "seconds": 175.74593480001204,
+      "log": "full-Driver.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 380,
+      "skipped": 0,
+      "total": 380
+    },
+    {
+      "project": "DriverMatching.Integration",
+      "exit": 0,
+      "seconds": 82.46349460002966,
+      "log": "full-DriverMatching.Integration.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 173,
+      "skipped": 0,
+      "total": 173
+    },
+    {
+      "project": "Gateway.Tests",
+      "exit": 0,
+      "seconds": 3.0461746000219136,
+      "log": "full-Gateway.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 2,
+      "skipped": 0,
+      "total": 2
+    },
+    {
+      "project": "Identity.Tests",
+      "exit": 0,
+      "seconds": 2.8034815000137314,
+      "log": "full-Identity.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 2,
+      "skipped": 0,
+      "total": 2
+    },
+    {
+      "project": "Matching.Tests",
+      "exit": 0,
+      "seconds": 63.275220600073226,
+      "log": "full-Matching.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 389,
+      "skipped": 0,
+      "total": 389
+    },
+    {
+      "project": "Notification.Tests",
+      "exit": 0,
+      "seconds": 36.14074509998318,
+      "log": "full-Notification.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 21,
+      "skipped": 0,
+      "total": 21
+    },
+    {
+      "project": "Payment.Tests",
+      "exit": 0,
+      "seconds": 111.01995859993622,
+      "log": "full-Payment.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 112,
+      "skipped": 0,
+      "total": 112
+    },
+    {
+      "project": "Trip.Tests",
+      "exit": 0,
+      "seconds": 114.74366690008901,
+      "log": "full-Trip.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 386,
+      "skipped": 0,
+      "total": 386
+    }
+  ],
+  "build": {
+    "exit": 0,
+    "seconds": 82.60916640004143,
+    "warnings": 17,
+    "log": "backend-release.log",
+    "newNullableWarnings": false
+  },
+  "totals": {
+    "passed": 1465,
+    "failed": 0,
+    "skipped": 0,
+    "total": 1465
+  },
+  "status": "PASS",
+  "completedAtUtc": "2026-10-31T12:08:15.853704+00:00"
+}

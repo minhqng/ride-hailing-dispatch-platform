@@ -1,0 +1,111 @@
+{
+  "observedAtUtc": "2026-10-31T12:18:11.057444+00:00",
+  "protectedRefs": {
+    "main": {
+      "sha": "c4cd1275f010a267891947d10bdca5190a95e491",
+      "tree": "fb6aaa64e88f22b2b909954b38d372da954a3e41"
+    },
+    "origin/main": {
+      "sha": "f32aa6b14c441650242d603b039bf1f096861bd8",
+      "tree": "9f22c1a44f93c88e1dfc4bd755be74ee2a53188d"
+    },
+    "feature/B-W12-observability-resilience": {
+      "sha": "f6372c4757a6a4e239e07e2cf6bc2f0f6d033337",
+      "tree": "05bc03b4ef7990633f12a2ee69f5781c47f804d0"
+    },
+    "feature/B-W13-performance-progressive": {
+      "sha": "1bf85164c19ea93419a030ab119572786069d217",
+      "tree": "bde2e7d714632ce9eee808e8eb83e97ce60b5c71"
+    }
+  },
+  "remoteMainRead": "f32aa6b14c441650242d603b039bf1f096861bd8\trefs/heads/main",
+  "repairSource": "5a10d8f04207ddb6dcc0d3d9e417220b8cf87df7",
+  "repairSourceTree": "2760cd50e280ea72644bf869d57bc8a827d1e945",
+  "newCommits": [
+    {
+      "sha": "1bc107860beee077558719be531401bfe0a2b023",
+      "subject": "fix(matching): validate dependency replies before breaker success",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "370e12fa0bda4f850e09ae024de8cfd80ace9a31",
+      "subject": "fix(matching): fence circuit completions by admission generation",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "82e55628ec50775afe82406c86519329db3396a6",
+      "subject": "fix(matching): reject incomplete reconciliation evidence",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "fc98b5f04dac88c7eedad87dd3a8e2fd82d3a0d7",
+      "subject": "test(matching): cover registered recovery and shutdown ownership",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "4bf78a8495879bd6bb24bbb89bb815098c7f13b9",
+      "subject": "fix(observability): isolate telemetry from committed outcomes",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "297b5cbc9ac519a954c224d99147685729feeaed",
+      "subject": "docs(observability): describe safe callbacks and breaker ownership",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "44d7101ee3db70ab9b547d5b3f2de27e566fe4aa",
+      "subject": "docs(evidence): record integrated W12 repair validation checkpoint",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "c08293bdd1e56ba7247a256bcdd6815b0aa466b3",
+      "subject": "docs(evidence): retain W12 regression and negative-control logs",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "d2814e3ba4435a65cbe90b007bd556ee16532b4b",
+      "subject": "test(perf): enforce progressive invariants before evidence export",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "290970d700c8755cfcc8dd367887c92aaaa5955a",
+      "subject": "fix(perf): measure broker redelivery and enforce runner failure gates",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "617879da7f6380fe8d508cd4f0eb3003261f60e1",
+      "subject": "docs(perf): correct drain interpretation and distance statistics",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "030b8105a2e0208b2489ddd349d7804e6e814f38",
+      "subject": "fix(matching): distinguish dependency budget from caller cancellation",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    },
+    {
+      "sha": "5a10d8f04207ddb6dcc0d3d9e417220b8cf87df7",
+      "subject": "fix(observability): keep release logging nullable safe",
+      "configuredHumanAuthorAndCommitter": true,
+      "noCoauthorTrailer": true
+    }
+  ],
+  "originalWorktrees": {
+    "D:/ride-hailing-b-w12-observability": "",
+    "D:/ride-hailing-b-w13-performance": ""
+  },
+  "primaryHead": "ec562ea75ba964ae2306f03e85d981f583fd24db",
+  "noRemoteWritesPerformed": true,
+  "allOriginalCommitsAncestor": true
+}

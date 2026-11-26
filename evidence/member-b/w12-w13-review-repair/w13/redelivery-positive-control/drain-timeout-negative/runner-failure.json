@@ -1,0 +1,5 @@
+{
+  "status": "ENVIRONMENT_OR_MEASUREMENT_FAILURE",
+  "type": "MeasurementError",
+  "message": "Invalid counter: duplicateBusinessEffects"
+}

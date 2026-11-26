@@ -199,6 +199,45 @@ public sealed class ReservationReconciliationTests(ReservationReconciliationFixt
         Assert.Equal(id, Assert.Single(authority.Reserves));
     }
 
+    [Fact]
+    public async Task CircuitOpenReply_StaysUnknownWithSameIdentity_AndRetryNeverMintsANewReservation()
+    {
+        var id = (await fixture.SeedAsync())[0];
+        var authority = Authority();
+        // Exactly the reply HttpDriverReservationAuthority returns while its
+        // breaker is open: fail fast, no HTTP effect, no identity change.
+        authority.ReserveHook = (_, _) => Task.FromResult<ReservationReserveReply>(
+            new ReservationReserveReply.DependencyUnavailable("degraded:driver-authority-circuit-open"));
+
+        var start = await Service(authority).StartAsync(id.TripId, 7, 0);
+
+        Assert.Equal(AttemptExecutionKind.DependencyUnavailable, start.Kind);
+        var unknown = await AttemptAsync(id);
+        Assert.Equal("UNKNOWN", unknown.Status);
+        Assert.Equal(id.ReservationId, unknown.ReservationId);
+        Assert.Equal("AVAILABLE", (await DriverAsync(id)).Status);
+        await using (var driver = new DriverDbContext(fixture.DriverOptions))
+            Assert.Empty(await driver.ReservationHistory.Where(h => h.TripId == id.TripId).ToListAsync());
+
+        // Recovery uses the SAME logical operation identity; the real Driver
+        // authority is now reachable and commits exactly that reservation.
+        authority.ReserveHook = null;
+        var reconciled = await Service(authority).ReconcileAsync(id.TripId, 7, 0, retryNotObserved: true);
+
+        Assert.Equal(AttemptExecutionKind.Reserved, reconciled.Kind);
+        Assert.Equal(2, authority.Reserves.Count);
+        Assert.All(authority.Reserves, sent => Assert.Equal(id, sent));
+        var reserved = await AttemptAsync(id);
+        Assert.Equal("RESERVED", reserved.Status);
+        Assert.Equal(id.ReservationId, reserved.ReservationId);
+        var driverRow = await DriverAsync(id);
+        Assert.Equal("RESERVED", driverRow.Status);
+        Assert.Equal(id.ReservationId, driverRow.ReservationId);
+        await using var history = new DriverDbContext(fixture.DriverOptions);
+        var rows = await history.ReservationHistory.AsNoTracking().Where(h => h.TripId == id.TripId).ToListAsync();
+        Assert.Equal(id.ReservationId, Assert.Single(rows).ReservationId);
+    }
+
     [Theory]
     [InlineData(CandidateStartVerdict.NotPermitted)]
     [InlineData(CandidateStartVerdict.Unknown)]

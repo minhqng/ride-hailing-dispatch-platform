@@ -1,0 +1,5 @@
+Test run for /src/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Results File: /src/evidence/member-b/w12-w13-review-repair/validation/trx/DriverMatching.Integration.trx
+
+Passed!  - Failed:     0, Passed:   173, Skipped:     0, Total:   173, Duration: 1 m 18 s - DriverMatching.Integration.dll (net10.0)

@@ -1,0 +1,158 @@
+{
+  "sourceCommit": "5a10d8f04207ddb6dcc0d3d9e417220b8cf87df7",
+  "startedAtUtc": "2026-10-31T11:57:03.900898+00:00",
+  "sdkImage": "mcr.microsoft.com/dotnet/sdk:10.0.402",
+  "projects": [
+    {
+      "project": "Driver.Tests",
+      "exit": 0,
+      "seconds": 175.74593480001204,
+      "log": "full-Driver.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 380,
+      "skipped": 0,
+      "total": 380
+    },
+    {
+      "project": "DriverMatching.Integration",
+      "exit": 0,
+      "seconds": 82.46349460002966,
+      "log": "full-DriverMatching.Integration.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 173,
+      "skipped": 0,
+      "total": 173
+    },
+    {
+      "project": "Gateway.Tests",
+      "exit": 0,
+      "seconds": 3.0461746000219136,
+      "log": "full-Gateway.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 2,
+      "skipped": 0,
+      "total": 2
+    },
+    {
+      "project": "Identity.Tests",
+      "exit": 0,
+      "seconds": 2.8034815000137314,
+      "log": "full-Identity.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 2,
+      "skipped": 0,
+      "total": 2
+    },
+    {
+      "project": "Matching.Tests",
+      "exit": 0,
+      "seconds": 63.275220600073226,
+      "log": "full-Matching.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 389,
+      "skipped": 0,
+      "total": 389
+    },
+    {
+      "project": "Notification.Tests",
+      "exit": 0,
+      "seconds": 36.14074509998318,
+      "log": "full-Notification.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 21,
+      "skipped": 0,
+      "total": 21
+    },
+    {
+      "project": "Payment.Tests",
+      "exit": 0,
+      "seconds": 111.01995859993622,
+      "log": "full-Payment.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 112,
+      "skipped": 0,
+      "total": 112
+    },
+    {
+      "project": "Trip.Tests",
+      "exit": 0,
+      "seconds": 114.74366690008901,
+      "log": "full-Trip.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 386,
+      "skipped": 0,
+      "total": 386
+    },
+    {
+      "project": "Messaging.Tests",
+      "exit": 1,
+      "seconds": 3.5010695001110435,
+      "log": "full-Messaging.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 28,
+      "passed": 24,
+      "skipped": 0,
+      "total": 52
+    },
+    {
+      "project": "Security.Tests",
+      "exit": 0,
+      "seconds": 3.0407923000166193,
+      "log": "full-Security.Tests.log",
+      "filter": null,
+      "summaryPresent": true,
+      "failed": 0,
+      "passed": 13,
+      "skipped": 0,
+      "total": 13
+    }
+  ],
+  "build": {
+    "exit": 0,
+    "seconds": 82.60916640004143,
+    "warnings": 17,
+    "log": "backend-release.log",
+    "newNullableWarnings": false
+  },
+  "totals": {
+    "passed": 1502,
+    "failed": 28,
+    "skipped": 0,
+    "total": 1530
+  },
+  "status": "FAIL",
+  "completedAtUtc": "2026-10-31T12:08:15.853704+00:00",
+  "discoveredTestProjects": [
+    "src/BuildingBlocks/Messaging.Tests/Messaging.Tests.csproj",
+    "tests/Driver.Tests/Driver.Tests.csproj",
+    "tests/DriverMatching.Integration/DriverMatching.Integration.csproj",
+    "tests/Gateway.Tests/Gateway.Tests.csproj",
+    "tests/Identity.Tests/Identity.Tests.csproj",
+    "tests/Matching.Tests/Matching.Tests.csproj",
+    "tests/Notification.Tests/Notification.Tests.csproj",
+    "tests/Payment.Tests/Payment.Tests.csproj",
+    "tests/Trip.Tests/Trip.Tests.csproj",
+    "src/BuildingBlocks/Security.Tests/Security.Tests.csproj"
+  ],
+  "coverageCompletion": {
+    "reason": "Solution metadata locates two test projects under src/BuildingBlocks; all ten projects completed at unchanged source",
+    "completedAtUtc": "2026-10-31T12:12:07.185149+00:00"
+  }
+}

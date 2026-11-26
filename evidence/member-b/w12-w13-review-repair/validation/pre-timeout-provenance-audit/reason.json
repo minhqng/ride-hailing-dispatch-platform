@@ -1,0 +1,5 @@
+{
+  "sourceCommit": "617879d",
+  "status": "INTENTIONALLY_INTERRUPTED",
+  "reason": "Final source audit identified dependency-budget cancellation provenance and a nullable warning; preserve partial validation and rebuild after correction."
+}

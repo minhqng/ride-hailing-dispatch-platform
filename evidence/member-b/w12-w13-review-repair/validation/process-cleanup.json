@@ -1,0 +1,12 @@
+{
+  "ownedActiveContainers": [],
+  "dockerRunningContainerCountAtAudit": 0,
+  "benchmarkPorts": [
+    15683,
+    15684,
+    58092
+  ],
+  "cleanup": "Captured container/network IDs; Testcontainers fixture disposal; single-use Gradle daemon with in-process Kotlin compiler",
+  "interruptedRunCleanup": "interrupted-validation-resources.json",
+  "existingUserProcesses": "not stopped"
+}

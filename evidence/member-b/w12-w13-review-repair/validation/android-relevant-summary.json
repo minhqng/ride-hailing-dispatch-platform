@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "5a10d8f04207ddb6dcc0d3d9e417220b8cf87df7",
+  "startedAtUtc": "2026-10-31T12:08:16.109351+00:00",
+  "exit": 0,
+  "suites": [
+    {
+      "module": "domain",
+      "task": "test",
+      "xmlFiles": 12,
+      "tests": 61,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "data",
+      "task": "testDebugUnitTest",
+      "xmlFiles": 28,
+      "tests": 190,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "evidenceLevel": "UNIT/COMPONENT",
+  "deviceInstrumentation": "NOT_RUN",
+  "dOwnedDiagnosticsScreen": "NOT_RUN",
+  "status": "PASS"
+}
