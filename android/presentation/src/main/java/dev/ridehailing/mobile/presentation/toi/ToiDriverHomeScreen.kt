@@ -58,7 +58,12 @@ fun ToiDriverHomeScreen(
     }
 
     LaunchedEffect(Unit) {
-        if (state.isBackend) state.refreshDriverState()
+        if (state.isBackend) {
+            state.refreshDriverState()
+            state.refreshDriverRatingSummary()
+            state.refreshDriverEarnings(1)
+            state.ensureBackendPolling()
+        }
     }
 
     Column(

@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,20 @@ fun ToiTripCompleteScreen(
     var tipIndex by rememberSaveable { mutableStateOf(-1) }
     val tipOptions = remember { listOf(5_000L, 10_000L, 20_000L) }
     val selectedTip = if (tipIndex in tipOptions.indices) tipOptions[tipIndex] else 0L
+
+    LaunchedEffect(state.isBackend, state.backendTripId, state.backendTrip?.state) {
+        if (state.isBackend) state.refreshReceipt()
+    }
+
+    val receiptLoaded = state.canShowReceipt
+    val displayFare = state.receiptTotalLabel ?: state.fareLabel
+    val displayTotal = if (receiptLoaded) {
+        // The receipt total already includes any persisted tip.
+        val extraTip = if (state.isCurrentTripRated) 0L else selectedTip
+        (state.receiptTotalAmount ?: state.fareAmount) + extraTip
+    } else {
+        state.fareAmount + selectedTip
+    }
     val ratingLabel = when {
         rating >= 5 -> "Tuyệt vời! Cảm ơn bạn."
         rating == 4 -> "Rất tốt"
@@ -145,7 +160,7 @@ fun ToiTripCompleteScreen(
                 color = ToiBrand.Muted
             )
             Text(
-                text = state.fareLabel,
+                text = displayFare,
                 style = MaterialTheme.typography.displaySmall,
                 color = ToiBrand.Navy,
                 fontWeight = FontWeight.ExtraBold,
@@ -176,19 +191,23 @@ fun ToiTripCompleteScreen(
                     )
                     ReceiptLine(
                         label = "Dịch vụ",
-                        value = state.selectedService.title
+                        value = state.receiptServiceTitle ?: state.selectedService.title
                     )
                     ReceiptLine(
                         label = "Thanh toán",
-                        value = state.paymentMethod
+                        value = state.receiptPaymentLabel ?: state.paymentMethod
                     )
                     ReceiptLine(
                         label = "Tài xế",
-                        value = ToiDemoData.DRIVER_NAME
+                        value = if (state.isBackend) "Tài xế TỚI" else ToiDemoData.DRIVER_NAME
                     )
                     ReceiptLine(
                         label = "Khoảng cách",
-                        value = "${state.distanceKm} km"
+                        value = String.format(
+                            java.util.Locale.US,
+                            "%.1f km",
+                            state.receiptDistanceKm ?: state.distanceKm
+                        )
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -238,7 +257,7 @@ fun ToiTripCompleteScreen(
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Text(
-                            text = formatVnd(state.fareAmount + selectedTip),
+                            text = formatVnd(displayTotal),
                             style = MaterialTheme.typography.titleLarge,
                             color = ToiBrand.Navy,
                             fontWeight = FontWeight.ExtraBold
@@ -249,49 +268,60 @@ fun ToiTripCompleteScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, ToiBrand.Line)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Đánh giá tài xế",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = ToiBrand.Navy,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Bạn thấy chuyến đi thế nào?",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ToiBrand.Muted,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                    Row(
-                        modifier = Modifier.padding(top = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        repeat(5) { index ->
-                            IconButton(
-                                onClick = { rating = index + 1 },
-                                modifier = Modifier.size(42.dp)
+            if (state.canRateTrip) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, ToiBrand.Line)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Đánh giá tài xế",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = ToiBrand.Navy,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (state.isCurrentTripRated) {
+                            Text(
+                                text = "Bạn đã đánh giá chuyến này.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ToiBrand.Teal,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        } else {
+                            Text(
+                                text = "Bạn thấy chuyến đi thế nào?",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ToiBrand.Muted,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                            Row(
+                                modifier = Modifier.padding(top = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Star,
-                                    contentDescription = "Đánh giá ${index + 1} sao",
-                                    tint = if (index < rating) ToiBrand.Amber else ToiBrand.Line,
-                                    modifier = Modifier.size(30.dp)
-                                )
+                                repeat(5) { index ->
+                                    IconButton(
+                                        onClick = { rating = index + 1 },
+                                        modifier = Modifier.size(42.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Star,
+                                            contentDescription = "Đánh giá ${index + 1} sao",
+                                            tint = if (index < rating) ToiBrand.Amber else ToiBrand.Line,
+                                            modifier = Modifier.size(30.dp)
+                                        )
+                                    }
+                                }
                             }
+                            Text(
+                                text = ratingLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (rating >= 4) ToiBrand.Teal else ToiBrand.Muted,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
                         }
                     }
-                    Text(
-                        text = ratingLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (rating >= 4) ToiBrand.Teal else ToiBrand.Muted,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
                 }
             }
 

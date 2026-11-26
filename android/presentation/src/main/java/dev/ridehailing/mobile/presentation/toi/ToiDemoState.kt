@@ -9,11 +9,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendClient
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendDailyEarnings
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendDriverDailyEarnings
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendEarningsSummary
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendException
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendFare
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendGeo
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendHistoryItem
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendHistoryPage
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendNearbyDrivers
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendOffer
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendQuote
+import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendReceipt
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendSession
 import dev.ridehailing.mobile.presentation.toi.backend.ToiBackendTrip
 import dev.ridehailing.mobile.presentation.toi.backend.isValidToiPickupPin
@@ -22,6 +29,7 @@ import dev.ridehailing.mobile.presentation.toi.routing.ToiRoute
 import dev.ridehailing.mobile.presentation.toi.routing.ToiRoutingClient
 import dev.ridehailing.mobile.presentation.toi.routing.ToiRoutingMode
 import java.text.NumberFormat
+import java.time.Instant
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
@@ -69,7 +77,7 @@ internal fun mapBackendTripStage(state: String?): ToiTripStage =
     when (state?.trim()?.uppercase(Locale.US)) {
         "MATCHING", "DRIVER_RESERVED" -> ToiTripStage.Searching
         "DRIVER_ACCEPTED" -> ToiTripStage.DriverAssigned
-        "READY_TO_START" -> ToiTripStage.ArrivedPickup
+        "DRIVER_ARRIVED", "READY_TO_START" -> ToiTripStage.ArrivedPickup
         "IN_PROGRESS" -> ToiTripStage.InTrip
         "COMPLETED" -> ToiTripStage.Completed
         "CANCELLED", "MATCH_FAILED" -> ToiTripStage.Idle
@@ -117,6 +125,23 @@ internal fun resolveToiRoute(
 
 /** Lifecycle of the advisory booking quote. `Fallback` means "use local fare". */
 enum class ToiQuoteState { Idle, Loading, Ready, Fallback }
+
+/** Terminal receipt load; `Fallback` keeps the snapshot fare on screen. */
+enum class ToiReceiptState { Idle, Loading, Ready, Fallback }
+
+/** Rider history load; `Fallback` keeps the bundled local records. */
+enum class ToiHistoryState { Idle, Loading, Ready, Fallback }
+
+/** Driver earnings load; `Fallback` keeps the synthetic demo numbers. */
+enum class ToiEarningsState { Idle, Loading, Ready, Fallback }
+
+/** Authoritative backend fare label; non-VND currencies render verbatim. */
+internal fun toiBackendFareLabel(fare: ToiBackendFare): String =
+    if (fare.currency.equals("VND", ignoreCase = true)) {
+        formatVnd(fare.amountMinor)
+    } else {
+        "${fare.amountMinor} ${fare.currency}"
+    }
 
 /** Validated quote fields safe to render; never a reservation or price lock. */
 data class ToiQuotePreview(
@@ -259,6 +284,75 @@ data class ToiTripRecord(
     val rating: Int = 0,
     val discount: Long = 0L,
 )
+
+/** Maps a commercial service tier onto the demo's existing service cards. */
+internal fun toiServiceTitleForTier(tier: String?): String =
+    when (tier?.trim()?.uppercase(Locale.US)) {
+        "MOTORBIKE" -> "Xe máy"
+        "CAR" -> "Ô tô"
+        "LARGE_CAR" -> "Xe lớn"
+        else -> "Xe máy"
+    }
+
+/** Maps a commercial payment method onto the demo's Vietnamese labels. */
+internal fun toiPaymentLabelForMethod(method: String?): String =
+    when (method?.trim()?.uppercase(Locale.US)) {
+        "CARD" -> "Thẻ ngân hàng"
+        "WALLET" -> "Ví TỚI"
+        else -> "Tiền mặt"
+    }
+
+internal fun toiBackendPointLabel(point: ToiBackendGeo): String =
+    String.format(Locale.US, "%.5f, %.5f", point.latitude, point.longitude)
+
+/** Compact backend timestamp label for history rows; never throws. */
+internal fun toiHistoryWhenLabel(raw: String?): String {
+    if (raw.isNullOrBlank()) return "Gần đây"
+    val local = runCatching { Instant.parse(raw) }
+        .getOrNull()
+        ?.atZone(java.time.ZoneId.systemDefault())
+        ?: return raw.take(10)
+    return String.format(
+        Locale.US,
+        "%02d/%02d · %02d:%02d",
+        local.dayOfMonth,
+        local.monthValue,
+        local.hour,
+        local.minute,
+    )
+}
+
+/** Maps one history row into the existing local record shape. */
+internal fun toiHistoryRecord(item: ToiBackendHistoryItem, localId: Long): ToiTripRecord =
+    ToiTripRecord(
+        id = localId,
+        pickup = item.pickup?.let(::toiBackendPointLabel) ?: "Điểm đón",
+        dropoff = item.dropoff?.let(::toiBackendPointLabel) ?: "Điểm đến",
+        fare = item.fare?.amountMinor ?: 0L,
+        serviceTitle = toiServiceTitleForTier(item.serviceTier),
+        driverName = "Tài xế TỚI",
+        whenLabel = toiHistoryWhenLabel(item.createdAt),
+        completed = item.state.equals("COMPLETED", ignoreCase = true),
+        paymentMethod = toiPaymentLabelForMethod(item.paymentMethod),
+    )
+
+/**
+ * Normalizes backend daily earnings into at most [buckets] chart bars, newest
+ * last. Zero totals stay flat instead of inventing activity.
+ */
+internal fun toiEarningsBars(
+    days: List<ToiBackendDailyEarnings>,
+    buckets: Int = 7,
+): List<Pair<String, Float>> {
+    if (days.isEmpty() || buckets <= 0) return emptyList()
+    val chronological = days.take(buckets).reversed()
+    val max = chronological.maxOf { it.totalMinor.coerceAtLeast(0L) }
+    return chronological.map { day ->
+        val label = day.date?.takeLast(2) ?: "—"
+        val fraction = if (max <= 0L) 0f else day.totalMinor.coerceAtLeast(0L).toFloat() / max
+        label to fraction
+    }
+}
 
 object ToiDemoCatalog {
     val services = listOf(
@@ -456,6 +550,42 @@ class ToiDemoState(
     var backendError by mutableStateOf<String?>(null)
         private set
 
+    /** Authoritative frozen fare from the latest Trip snapshot/receipt. */
+    var backendFare by mutableStateOf<ToiBackendFare?>(null)
+        private set
+
+    /** Terminal receipt projection for the completed ride, if loaded. */
+    var backendReceipt by mutableStateOf<ToiBackendReceipt?>(null)
+        private set
+    var receiptState by mutableStateOf(ToiReceiptState.Idle)
+        private set
+
+    /** Trip that already accepted a rating; one rating per backend trip. */
+    var ratedTripId by mutableStateOf<String?>(null)
+        private set
+    var ratingBusy by mutableStateOf(false)
+        private set
+
+    /** Rider history projection; local records remain the fallback. */
+    var historyState by mutableStateOf(ToiHistoryState.Idle)
+        private set
+    var historyNextCursor by mutableStateOf<String?>(null)
+        private set
+
+    /** Driver earnings projection; synthetic numbers remain the fallback. */
+    var earningsState by mutableStateOf(ToiEarningsState.Idle)
+        private set
+    var earningsDays by mutableIntStateOf(1)
+        private set
+    var earningsSummary by mutableStateOf<ToiBackendEarningsSummary?>(null)
+        private set
+    var earningsDaily by mutableStateOf<ToiBackendDriverDailyEarnings?>(null)
+        private set
+
+    /** Server aggregate over Trip-owned ratings. */
+    var backendRatingSummaryCount by mutableIntStateOf(0)
+        private set
+
     /** Rider-visible pickup PIN; never rendered on the driver screens. */
     var pickupPin by mutableStateOf<String?>(null)
         private set
@@ -487,6 +617,11 @@ class ToiDemoState(
     private var pinJob: Job? = null
     private var pinChallengeId: String? = null
     private var completionRecordedTripId: String? = null
+    private var dismissedOfferTripId: String? = null
+    private var historyRequestInFlight = false
+    private var earningsRequestInFlight = false
+    private var receiptRequestInFlight = false
+    private var ratingRequestInFlight = false
 
     val history = mutableStateListOf(
         ToiTripRecord(
@@ -521,14 +656,52 @@ class ToiDemoState(
     val selectedService: ToiServiceOption
         get() = ToiDemoCatalog.services[selectedServiceIndex]
 
-    val fareAmount: Long
+    /** Local synthetic fare; only used before the backend freezes a fare. */
+    private val localFareAmount: Long
         get() {
             val base = selectedService.baseFare
             return if (promoApplied) (base * 0.8).toLong() else base
         }
 
+    /**
+     * Authoritative backend fare once a Trip snapshot or receipt exists.
+     * Falls back to the local demo fare so every screen keeps rendering.
+     */
+    val fareAmount: Long
+        get() = backendFare?.amountMinor ?: localFareAmount
+
     val fareLabel: String
-        get() = formatVnd(fareAmount)
+        get() = backendFare?.let(::toiBackendFareLabel) ?: formatVnd(localFareAmount)
+
+    /** Receipt total (fare + tip); null until a terminal receipt is loaded. */
+    val receiptTotalAmount: Long?
+        get() = backendReceipt?.fare?.totalMinor
+    val receiptTotalLabel: String?
+        get() = backendReceipt?.let {
+            toiBackendFareLabel(
+                ToiBackendFare(
+                    amountMinor = it.fare.totalMinor,
+                    currency = it.fare.currency,
+                ),
+            )
+        }
+    val receiptDistanceKm: Double?
+        get() = backendReceipt?.distanceKm
+    val receiptPaymentLabel: String?
+        get() = backendReceipt?.paymentMethod?.let(::toiPaymentLabelForMethod)
+    val receiptServiceTitle: String?
+        get() = backendReceipt?.serviceTier?.let(::toiServiceTitleForTier)
+
+    /** Receipts are terminal-only; never render one for an active ride. */
+    val canShowReceipt: Boolean
+        get() = backendReceipt != null &&
+            (!isBackend || backendTrip?.state in TERMINAL_TRIP_STATES)
+
+    /** Rating is offered once, only on a terminal backend trip. */
+    val canRateTrip: Boolean
+        get() = !isBackend || backendTrip?.state == "COMPLETED"
+    val isCurrentTripRated: Boolean
+        get() = ratedTripId != null && ratedTripId == backendTripId
 
     /** Advisory quote labels; all null until a valid backend quote arrives. */
     val quoteFareLabel: String?
@@ -655,6 +828,137 @@ class ToiDemoState(
         }
     }
 
+    /**
+     * Loads the terminal receipt and adopts its frozen fare. Active rides never
+     * request a receipt; a failure leaves the snapshot fare on screen.
+     */
+    suspend fun refreshReceipt() {
+        if (!isBackend) return
+        val client = backend ?: return
+        val tripId = backendTripId ?: return
+        val state = backendTrip?.state ?: return
+        if (state !in TERMINAL_TRIP_STATES) return
+        if (receiptRequestInFlight) return
+        val generation = backendGeneration
+        receiptRequestInFlight = true
+        receiptState = ToiReceiptState.Loading
+        try {
+            val receipt = client.getReceipt(tripId).getOrNull()
+            if (generation != backendGeneration) return
+            if (receipt == null) {
+                receiptState = ToiReceiptState.Fallback
+                return
+            }
+            backendReceipt = receipt
+            receiptState = ToiReceiptState.Ready
+            backendFare = ToiBackendFare(
+                amountMinor = receipt.fare.fareMinor,
+                currency = receipt.fare.currency,
+            )
+            receipt.paymentMethod?.let { lastPaymentMethod = toiPaymentLabelForMethod(it) }
+            receipt.rating?.let { rating ->
+                ratedTripId = receipt.tripId
+                lastRating = rating.stars.coerceIn(0, 5)
+                lastTip = rating.tipMinor.coerceAtLeast(0L)
+            }
+        } finally {
+            receiptRequestInFlight = false
+            if (receiptState == ToiReceiptState.Loading) {
+                receiptState = ToiReceiptState.Fallback
+            }
+        }
+    }
+
+    /**
+     * Replaces the local history with the Rider-scoped backend page. A failure
+     * keeps the bundled records so the screen is never empty.
+     */
+    suspend fun refreshHistory(limit: Int = 20) {
+        if (!isBackend) return
+        val client = backend ?: return
+        if (historyRequestInFlight) return
+        val generation = backendGeneration
+        historyRequestInFlight = true
+        historyState = ToiHistoryState.Loading
+        try {
+            val page = client.getHistory(limit).getOrNull()
+            if (generation != backendGeneration) return
+            if (page == null) {
+                historyState = ToiHistoryState.Fallback
+                return
+            }
+            val records = page.items.mapIndexed { index, item ->
+                toiHistoryRecord(item, HISTORY_ID_BASE + index)
+            }
+            history.clear()
+            history.addAll(records)
+            historyNextCursor = page.nextCursor
+            historyState = ToiHistoryState.Ready
+        } finally {
+            historyRequestInFlight = false
+            if (historyState == ToiHistoryState.Loading) {
+                historyState = ToiHistoryState.Fallback
+            }
+        }
+    }
+
+    /**
+     * Loads the Trip-owned earnings projection for the requested window. Only
+     * the 1-day window updates the DriverHome "today" metrics; any failure
+     * keeps the previous values.
+     */
+    suspend fun refreshDriverEarnings(days: Int = earningsDays) {
+        if (!isBackend) return
+        val client = backend ?: return
+        if (earningsRequestInFlight) return
+        val window = days.coerceIn(1, MAX_EARNINGS_DAYS)
+        val generation = backendGeneration
+        earningsRequestInFlight = true
+        earningsState = ToiEarningsState.Loading
+        try {
+            val summary = client.getEarningsSummary(window).getOrNull()
+            val daily = client.getEarningsDaily(window).getOrNull()
+            if (generation != backendGeneration) return
+            if (summary == null && daily == null) {
+                earningsState = ToiEarningsState.Fallback
+                return
+            }
+            earningsDays = window
+            if (summary != null) earningsSummary = summary
+            if (daily != null) earningsDaily = daily
+            earningsState = ToiEarningsState.Ready
+            if (window == 1) {
+                val today = daily?.days?.firstOrNull()
+                when {
+                    summary != null -> {
+                        driverIncomeToday = summary.totalMinor
+                        driverTripsToday = summary.completedTrips
+                    }
+                    today != null -> {
+                        driverIncomeToday = today.totalMinor
+                        driverTripsToday = today.trips
+                    }
+                }
+            }
+        } finally {
+            earningsRequestInFlight = false
+            if (earningsState == ToiEarningsState.Loading) {
+                earningsState = ToiEarningsState.Fallback
+            }
+        }
+    }
+
+    /** Adopts the server rating aggregate when the Driver has any ratings. */
+    suspend fun refreshDriverRatingSummary() {
+        if (!isBackend) return
+        val client = backend ?: return
+        val summary = client.getDriverRatingSummary().getOrNull() ?: return
+        if (summary.ratingCount <= 0) return
+        backendRatingSummaryCount = summary.ratingCount
+        driverRatingCount = summary.ratingCount
+        driverRating = summary.averageStars.coerceIn(0.0, 5.0)
+    }
+
     fun navigate(target: ToiDemoScreen) {
         screen = target
         if (isBackend && target in POLLED_SCREENS) ensureBackendPolling()
@@ -720,6 +1024,11 @@ class ToiDemoState(
         backendOffer = null
         backendStage = null
         backendError = null
+        backendFare = null
+        backendReceipt = null
+        receiptState = ToiReceiptState.Idle
+        ratedTripId = null
+        dismissedOfferTripId = null
         backendStatus = "Đang tạo chuyến…"
         pickupPin = null
         pinExpiresAt = null
@@ -869,17 +1178,75 @@ class ToiDemoState(
 
     fun declineOffer() {
         screen = ToiDemoScreen.DriverHome
+        role = ToiRole.Driver
         if (isBackend) {
+            dismissedOfferTripId = backendOffer?.tripId
             backendOffer = null
+            backendStatus = "Đang chờ chuyến mới…"
+            ensureBackendPolling()
             showNotice("Đã bỏ qua trên màn hình; ưu đãi sẽ tự hết hạn trên backend.")
         } else {
             showNotice("Đã bỏ qua chuyến mẫu.")
         }
     }
 
+    /**
+     * Local mode just advances the stage. Backend mode records the arrival on
+     * the authoritative Trip row; a failure keeps the pickup stage and never
+     * fakes DRIVER_ARRIVED.
+     */
     fun arrivePickup() {
-        if (tripStage == ToiTripStage.DriverAssigned) {
+        if (!isBackend) {
+            if (tripStage == ToiTripStage.DriverAssigned) {
+                tripStage = ToiTripStage.ArrivedPickup
+            }
+            return
+        }
+
+        if (tripStage != ToiTripStage.DriverAssigned && tripStage != ToiTripStage.ArrivedPickup) return
+        if (backendBusy) return
+        val snapshot = backendTrip
+        val reservationId = snapshot?.reservationId
+        val tripId = snapshot?.tripId ?: backendTripId
+        if (snapshot == null || tripId.isNullOrBlank() || reservationId.isNullOrBlank()) {
+            showNotice("Chưa có chuyến từ backend để báo đến.")
+            refreshBackendOnce()
+            return
+        }
+        if (snapshot.state !in ARRIVABLE_STATES) {
+            backendStatus = "Đã ghi nhận điểm đón"
             tripStage = ToiTripStage.ArrivedPickup
+            return
+        }
+        val client = backend ?: return
+        val generation = backendGeneration
+        backendBusy = true
+        backendError = null
+        backendStatus = "Đang báo đến điểm đón…"
+        workScope().launch {
+            try {
+                val result = client.arrive(
+                    tripId = tripId,
+                    reservationId = reservationId,
+                    matchingRound = snapshot.matchingRound,
+                    expectedVersion = snapshot.statusVersion,
+                )
+                if (generation != backendGeneration) return@launch
+                val arrived = result.getOrNull()
+                if (arrived == null) {
+                    backendError = backendErrorMessage(result.exceptionOrNull())
+                    backendStatus = "Không báo được điểm đón"
+                    showNotice("Không báo được điểm đón: $backendError")
+                    refreshDriverSnapshotNow(client, generation)
+                    return@launch
+                }
+                applyBackendSnapshot(arrived)
+                tripStage = ToiTripStage.ArrivedPickup
+                backendStatus = "Đã đến điểm đón"
+                showNotice("Đã báo đến điểm đón.")
+            } finally {
+                if (generation == backendGeneration) backendBusy = false
+            }
         }
     }
 
@@ -953,7 +1320,9 @@ class ToiDemoState(
             refreshBackendOnce()
             return
         }
-        if (snapshot.state != "READY_TO_START") {
+        val startable = snapshot.state == "READY_TO_START" ||
+            (snapshot.state == "DRIVER_ARRIVED" && snapshot.isPaymentAuthorized)
+        if (!startable) {
             showNotice("Chuyến chưa sẵn sàng để bắt đầu (${snapshot.state}).")
             return
         }
@@ -1060,6 +1429,7 @@ class ToiDemoState(
                     screen = ToiDemoScreen.DriverComplete
                 }
                 backendStatus = "Chuyến đã hoàn tất"
+                refreshDriverEarnings(1)
             } finally {
                 if (generation == backendGeneration) backendBusy = false
             }
@@ -1115,6 +1485,7 @@ class ToiDemoState(
                         state.status == "RESERVED" ||
                         state.status == "ON_TRIP"
                     backendStatus = if (driverOnline) "Bạn đang trực tuyến" else "Bạn đã ngoại tuyến"
+                    if (goingOnline) ensureBackendPolling()
                     showNotice(if (driverOnline) "Bạn đang trực tuyến." else "Bạn đã chuyển sang ngoại tuyến.")
                 }
             } finally {
@@ -1126,6 +1497,7 @@ class ToiDemoState(
     fun switchToDriver() {
         role = ToiRole.Driver
         screen = ToiDemoScreen.DriverHome
+        if (isBackend) ensureBackendPolling()
     }
 
     fun switchToRider() {
@@ -1149,6 +1521,19 @@ class ToiDemoState(
         quoteState = ToiQuoteState.Idle
         quotePreview = null
         quoteRequestInFlight = false
+        backendFare = null
+        backendReceipt = null
+        receiptState = ToiReceiptState.Idle
+        ratedTripId = null
+        ratingBusy = false
+        historyState = ToiHistoryState.Idle
+        historyNextCursor = null
+        earningsState = ToiEarningsState.Idle
+        earningsDays = 1
+        earningsSummary = null
+        earningsDaily = null
+        backendRatingSummaryCount = 0
+        dismissedOfferTripId = null
         nearbyAdvisory = null
         nearbyRequestInFlight = false
         nearbySuppressed = false
@@ -1225,7 +1610,7 @@ class ToiDemoState(
                 rating = safeRating,
                 paymentMethod = paymentMethod,
                 discount = if (promoApplied) {
-                    (selectedService.baseFare - fareAmount).coerceAtLeast(0L)
+                    (selectedService.baseFare - localFareAmount).coerceAtLeast(0L)
                 } else {
                     0L
                 },
@@ -1234,6 +1619,54 @@ class ToiDemoState(
         val newCount = driverRatingCount + 1
         driverRating = ((driverRating * driverRatingCount) + safeRating) / newCount
         driverRatingCount = newCount
+
+        if (isBackend) {
+            submitBackendRating(safeRating, safeTip)
+        }
+    }
+
+    /**
+     * Posts the single rating allowed for this Trip. Local feedback is kept
+     * optimistically; a server rejection surfaces a notice without corrupting
+     * the local receipt. Repeated submissions for the same trip are ignored.
+     */
+    private fun submitBackendRating(rating: Int, tip: Long) {
+        val tripId = backendTripId ?: return
+        if (backendTrip?.state != "COMPLETED") {
+            showNotice("Chỉ đánh giá được chuyến đã hoàn tất.")
+            return
+        }
+        if (ratedTripId == tripId) {
+            showNotice("Chuyến này đã được đánh giá.")
+            return
+        }
+        if (ratingRequestInFlight) return
+        val client = backend ?: return
+        val generation = backendGeneration
+        ratingRequestInFlight = true
+        ratingBusy = true
+        workScope().launch {
+            try {
+                val result = client.rateRide(tripId, rating, tip)
+                if (generation != backendGeneration) return@launch
+                if (result.isSuccess) {
+                    ratedTripId = tripId
+                    refreshReceipt()
+                } else {
+                    val error = result.exceptionOrNull()
+                    if (error is ToiBackendException && error.code == "RATING_CONFLICT") {
+                        ratedTripId = tripId
+                        showNotice("Chuyến này đã có đánh giá trước đó.")
+                        refreshReceipt()
+                    } else {
+                        showNotice("Không gửi được đánh giá: ${backendErrorMessage(error)}")
+                    }
+                }
+            } finally {
+                ratingRequestInFlight = false
+                if (generation == backendGeneration) ratingBusy = false
+            }
+        }
     }
 
     fun showNotice(message: String) {
@@ -1251,6 +1684,8 @@ class ToiDemoState(
     fun seedScreen(target: ToiDemoScreen) {
         screen = target
         role = if (target.name.startsWith("Driver")) ToiRole.Driver else ToiRole.Rider
+        if (isBackend && target in POLLED_SCREENS) ensureBackendPolling()
+        if (isBackend && target == ToiDemoScreen.ActiveTrip) ensurePickupPin()
     }
 
     // ---------------------------------------------------------------------
@@ -1269,6 +1704,7 @@ class ToiDemoState(
                     ToiDemoScreen.Matching,
                     ToiDemoScreen.ActiveTrip,
                     -> pollRiderOnce(client, generation)
+                    ToiDemoScreen.DriverHome -> pollDriverHomeOnce(client, generation)
                     ToiDemoScreen.DriverOffer -> pollOfferOnce(client, generation)
                     ToiDemoScreen.DriverPickup,
                     ToiDemoScreen.DriverInTrip,
@@ -1323,6 +1759,7 @@ class ToiDemoState(
         val generation = backendGeneration
         workScope().launch {
             when (screen) {
+                ToiDemoScreen.DriverHome -> pollDriverHomeOnce(client, generation)
                 ToiDemoScreen.DriverOffer -> pollOfferOnce(client, generation)
                 ToiDemoScreen.DriverPickup,
                 ToiDemoScreen.DriverInTrip,
@@ -1341,10 +1778,10 @@ class ToiDemoState(
         val client = backend ?: return
         val generation = backendGeneration
         when (screen) {
+            ToiDemoScreen.DriverHome -> pollDriverHomeOnce(client, generation)
             ToiDemoScreen.DriverOffer -> pollOfferOnce(client, generation)
             ToiDemoScreen.DriverPickup,
             ToiDemoScreen.DriverInTrip,
-            ToiDemoScreen.DriverHome,
             -> pollDriverOnce(client, generation)
             else -> pollRiderOnce(client, generation)
         }
@@ -1355,8 +1792,16 @@ class ToiDemoState(
         val client = backend ?: return
         val generation = backendGeneration
         val key = bookingIdempotencyKey
+        val serviceTier = toiQuoteServiceTier(selectedServiceIndex)
+        val selectedPaymentMethod = toiQuotePaymentMethod(paymentMethod)
         workScope().launch {
-            val result = client.createRide(ToiDemoData.pickup, ToiDemoData.dropoff, key)
+            val result = client.createRide(
+                pickup = ToiDemoData.pickup,
+                dropoff = ToiDemoData.dropoff,
+                idempotencyKey = key,
+                serviceTier = serviceTier,
+                paymentMethod = selectedPaymentMethod,
+            )
             val snapshot = result.getOrNull()
             if (snapshot != null) {
                 // The Rider cancelled while CreateRide was still in flight:
@@ -1419,7 +1864,108 @@ class ToiDemoState(
         }
     }
 
+    /**
+     * DriverHome ticks both authoritative Driver surfaces: an assigned active
+     * ride wins over a new offer, then a CURRENT offer opens DriverOffer.
+     * Offers are only polled while the Driver is online.
+     */
+    private suspend fun pollDriverHomeOnce(client: ToiBackendClient, generation: Int) {
+        if (generation != backendGeneration || screen != ToiDemoScreen.DriverHome) return
+
+        val activeResult = client.getDriverActiveRide()
+        if (generation != backendGeneration || screen != ToiDemoScreen.DriverHome) return
+        val active = activeResult.getOrNull()
+        if (active != null) {
+            backendTripId = active.tripId
+            applyBackendSnapshot(active)
+            backendOffer = null
+            when (mapBackendTripStage(active.state)) {
+                ToiTripStage.DriverAssigned,
+                ToiTripStage.ArrivedPickup,
+                -> {
+                    screen = ToiDemoScreen.DriverPickup
+                    role = ToiRole.Driver
+                }
+                ToiTripStage.InTrip -> {
+                    screen = ToiDemoScreen.DriverInTrip
+                    role = ToiRole.Driver
+                }
+                else -> Unit
+            }
+            ensureBackendPolling()
+            return
+        }
+        val activeError = activeResult.exceptionOrNull()
+        if (activeError != null &&
+            !(activeError is ToiBackendException && activeError.code == "ACTIVE_TRIP_NOT_FOUND")
+        ) {
+            markBackendPollFailure(activeError, "Mất kết nối — đang thử lại…")
+            return
+        }
+
+        if (!driverOnline) {
+            backendStatus = "Bạn đã ngoại tuyến"
+            return
+        }
+
+        val offerResult = client.getOffer()
+        if (generation != backendGeneration || screen != ToiDemoScreen.DriverHome) return
+        val offerError = offerResult.exceptionOrNull()
+        if (offerError != null) {
+            markBackendPollFailure(offerError, "Không tải được chuyến mới")
+            return
+        }
+        backendError = null
+        val offer = offerResult.getOrNull()
+        if (offer == null) {
+            dismissedOfferTripId = null
+            backendOffer = null
+            backendStatus = "Đang chờ chuyến mới…"
+            return
+        }
+        if (offer.state.equals("EXPIRED", ignoreCase = true)) {
+            backendOffer = null
+            backendStatus = "Chuyến mời đã hết hạn"
+            return
+        }
+        if (offer.tripId == dismissedOfferTripId) {
+            backendStatus = "Đang chờ chuyến mới…"
+            return
+        }
+        backendOffer = offer
+        backendFare = null
+        backendStatus = "Có chuyến mới"
+        screen = ToiDemoScreen.DriverOffer
+        role = ToiRole.Driver
+    }
+
     private suspend fun pollOfferOnce(client: ToiBackendClient, generation: Int) {
+        // An assignment can arrive while the offer screen is open (accept on
+        // another driver surface). Active ride wins before offer rendering.
+        val active = client.getDriverActiveRide().getOrNull()
+        if (generation != backendGeneration) return
+        if (screen != ToiDemoScreen.DriverOffer) return
+        if (active != null) {
+            backendTripId = active.tripId
+            applyBackendSnapshot(active)
+            backendOffer = null
+            when (mapBackendTripStage(active.state)) {
+                ToiTripStage.DriverAssigned,
+                ToiTripStage.ArrivedPickup,
+                -> {
+                    screen = ToiDemoScreen.DriverPickup
+                    role = ToiRole.Driver
+                }
+                ToiTripStage.InTrip -> {
+                    screen = ToiDemoScreen.DriverInTrip
+                    role = ToiRole.Driver
+                }
+                else -> Unit
+            }
+            ensureBackendPolling()
+            return
+        }
+
         val result = client.getOffer()
         if (generation != backendGeneration) return
         if (screen != ToiDemoScreen.DriverOffer) return
@@ -1431,6 +1977,7 @@ class ToiDemoState(
         }
         backendError = null
         backendOffer = offer
+        if (offer != null) backendFare = null
         backendStatus = when {
             offer == null -> "Đang chờ chuyến mới…"
             offer.state == "EXPIRED" -> "Chuyến mời đã hết hạn"
@@ -1491,6 +2038,14 @@ class ToiDemoState(
         backendTripId = snapshot.tripId
         backendStage = snapshot.state
         backendError = null
+        snapshot.resolvedFare?.let { backendFare = it }
+        if (ratedTripId != null && ratedTripId != snapshot.tripId) {
+            ratedTripId = null
+        }
+        if (backendReceipt != null && backendReceipt?.tripId != snapshot.tripId) {
+            backendReceipt = null
+            receiptState = ToiReceiptState.Idle
+        }
         if (!(tripStage == ToiTripStage.ArrivedPickup && mapped == ToiTripStage.DriverAssigned)) {
             tripStage = mapped
         }
@@ -1694,10 +2249,15 @@ class ToiDemoState(
         val POLLED_SCREENS = setOf(
             ToiDemoScreen.Matching,
             ToiDemoScreen.ActiveTrip,
+            ToiDemoScreen.DriverHome,
             ToiDemoScreen.DriverOffer,
             ToiDemoScreen.DriverPickup,
             ToiDemoScreen.DriverInTrip,
         )
         val PIN_STATES = setOf("DRIVER_ACCEPTED", "READY_TO_START")
+        val ARRIVABLE_STATES = setOf("DRIVER_ACCEPTED", "READY_TO_START")
+        val TERMINAL_TRIP_STATES = setOf("COMPLETED", "CANCELLED", "MATCH_FAILED")
+        const val HISTORY_ID_BASE = 10_000L
+        const val MAX_EARNINGS_DAYS = 365
     }
 }
