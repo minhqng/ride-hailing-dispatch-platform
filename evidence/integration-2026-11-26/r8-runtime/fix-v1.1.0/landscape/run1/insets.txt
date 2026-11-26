@@ -1,0 +1,14 @@
+# Captured with: adb -s emulator-5554 shell dumpsys window
+# Source: dumpsys-window.txt (full dump retained in the local run directory)
+
+mImeHeight=623
+mImeInsetsConsumed=false
+InsetsSource id=3 type=ime frame=[136,394][1920,1080] visibleFrame=[136,394][1920,1080] visible=true flags= sideHint=BOTTOM boundingRects=null
+mSource=InsetsSource id=3 type=ime frame=[136,394][1920,1080] visibleFrame=[136,394][1920,1080] visible=true flags= sideHint=BOTTOM boundingRects=null
+mImeShowing=true mLastDrawn=true        showImePostLayout not scheduled, mImeRequester=null
+
+# Display:
+init=1080x1920 420dpi mMinSizeOfResizeableTaskDp=220 cur=1920x1080 app=1920x1080 rng=1080x1080-1920x1920
+
+# Navigation bar insets source:
+mSource=InsetsSource id=241d0001 type=navigationBars frame=[0,1017][1920,1080] visible=true flags=SUPPRESS_SCRIM|ANIMATE_RESIZING sideHint=BOTTOM boundingRects=null

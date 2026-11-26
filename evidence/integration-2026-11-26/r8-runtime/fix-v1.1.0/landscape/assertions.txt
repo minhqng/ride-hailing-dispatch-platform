@@ -1,0 +1,24 @@
+# Landscape-IME assertions (release 1.1.0, package dev.ridehailing.mobile)
+
+Sequence per run: force-stop -> wm user-rotation lock 0 -> am start -W -> wait 5 s -> wm user-rotation lock 1 -> wait 3 s -> tap account field -> input r8probe -> wait 3 s -> uiautomator dump + screencap + dumpsys window.
+
+== run1
+hierarchy rotation (pre-tap / after IME): 1 / 1
+account field: class=android.widget.EditText text='r8probe' bounds=[199,42][1857,184]
+Sign In text: bounds=[904,268][1017,311]
+Sign In clickable button: bounds=[63,226][1857,352] clickable=true enabled=true
+IME top: 394 (frame line: mSource=InsetsSource id=3 type=ime frame=[136,394][1920,1080] visibleFrame=[136,394][1920,1080] visible=true flags= sideHint=BOTTOM boundingRects=null)
+assert text exists=True; text bottom 311 < IME top 394; button bottom 352 < IME top 394
+verdict: PASS
+evidence: landscape/run1/after-ime.png, after-ime.xml, insets.txt, pre-tap.xml
+
+== run2
+hierarchy rotation (pre-tap / after IME): 1 / 1
+account field: class=android.widget.EditText text='r8probe' bounds=[199,42][1857,184]
+Sign In text: bounds=[904,268][1017,311]
+Sign In clickable button: bounds=[63,226][1857,352] clickable=true enabled=true
+IME top: 394 (frame line: mSource=InsetsSource id=3 type=ime frame=[136,394][1920,1080] visibleFrame=[136,394][1920,1080] visible=true flags= sideHint=BOTTOM boundingRects=null)
+assert text exists=True; text bottom 311 < IME top 394; button bottom 352 < IME top 394
+verdict: PASS
+evidence: landscape/run2/after-ime.png, after-ime.xml, insets.txt, pre-tap.xml
+

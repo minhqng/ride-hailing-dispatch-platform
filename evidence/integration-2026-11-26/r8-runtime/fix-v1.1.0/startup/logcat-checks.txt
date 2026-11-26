@@ -1,0 +1,8 @@
+# Startup FATAL/ANR checks (full logcat retained locally per run, not tracked)
+# Commands: adb logcat -c before launch; adb logcat -d after launch; grep patterns below.
+
+run 1: FATAL EXCEPTION=0; ANR=0; E AndroidRuntime=0; ClassCastException=0
+run 2: FATAL EXCEPTION=0; ANR=0; E AndroidRuntime=0; ClassCastException=0
+run 3: FATAL EXCEPTION=0; ANR=0; E AndroidRuntime=0; ClassCastException=0
+
+All runs: 0 FATAL EXCEPTION, 0 ANR, 0 E AndroidRuntime, 0 ClassCastException.
