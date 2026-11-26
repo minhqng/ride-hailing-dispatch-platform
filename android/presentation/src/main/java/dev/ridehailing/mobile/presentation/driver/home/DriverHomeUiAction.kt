@@ -33,6 +33,9 @@ sealed interface DriverHomeUiAction {
         val isEnabled: Boolean
     ) : DriverHomeUiAction
 
+    /** Reloads the Trip-owned gross earnings projection for [days] (1..365). */
+    data class RefreshEarnings(val days: Int = 30) : DriverHomeUiAction
+
 
     data object EndSession : DriverHomeUiAction
 }

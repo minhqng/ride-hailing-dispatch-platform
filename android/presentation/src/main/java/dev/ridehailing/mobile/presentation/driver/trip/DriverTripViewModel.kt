@@ -11,16 +11,20 @@ import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
 import dev.ridehailing.mobile.domain.trip.PickupVerificationState
+import dev.ridehailing.mobile.domain.trip.TripEventSource
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 import dev.ridehailing.mobile.domain.trip.TripStartGuard
+import dev.ridehailing.mobile.domain.trip.TripStreamEvent
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 
 /**
  * State holder and ViewModel for Driver Trip execution lifecycle (D-W10-01 through D-W10-10).
@@ -60,6 +64,11 @@ class DriverTripViewModel(
     private var isMutating: Boolean = false
     @Volatile private var sessionInvalidated = false
     private var removeInvalidationListener: (() -> Unit)? = null
+
+    /** SSE supplement to polling; fixtures/legacy repos keep polling only. */
+    private var eventJob: kotlinx.coroutines.Job? = null
+    private var eventTripId: String? = null
+    private var streamGeneration = 0L
 
     val canStartTrip: Boolean
         get() {
@@ -101,6 +110,20 @@ class DriverTripViewModel(
             return snapshot.state == "IN_PROGRESS"
         }
 
+    /**
+     * Arrival is allowed only on the exact current pre-start assignment.
+     * DRIVER_ARRIVED remains a render-only Accepted(hasArrived=true) state.
+     */
+    val canMarkArrived: Boolean
+        get() {
+            if (sessionInvalidated || isMutating) return false
+            val snapshot = lastKnownSnapshot ?: return false
+            if (driverId.isBlank() || reservationId.isBlank()) return false
+            if (snapshot.assignedDriverId != driverId) return false
+            if (snapshot.reservationId != reservationId) return false
+            return snapshot.state == "DRIVER_ACCEPTED"
+        }
+
     val isUnableConfirmationPending: Boolean
         get() = when (val state = _uiState.value) {
             is DriverTripUiState.Accepted -> state.showUnableConfirmation
@@ -113,6 +136,7 @@ class DriverTripViewModel(
             sessionInvalidated = true
             currentPickupVerification = PickupVerificationState.Unverified
             lastKnownSnapshot = null
+            stopEventStream()
             viewModelScope.coroutineContext.cancelChildren()
             _uiState.value = DriverTripUiState.Error("Session changed. Sign in and refresh your current Trip.")
         }
@@ -143,6 +167,7 @@ class DriverTripViewModel(
             DriverTripUiAction.DismissUnableToPickupConfirmation -> dismissUnableToPickupConfirmation()
             DriverTripUiAction.ConfirmUnableToPickup -> confirmUnableToPickup()
             is DriverTripUiAction.AcknowledgeSuperseded -> acknowledgeSuperseded(action.onComplete)
+            DriverTripUiAction.ConfirmArrival -> markArrived()
         }
     }
 
@@ -183,6 +208,7 @@ class DriverTripViewModel(
                 tripRepository.getDriverTripById(tripId).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
                     onSuccess = { snapshot ->
                         if (snapshot == null) {
+                            stopEventStream()
                             _uiState.value = DriverTripUiState.Error("Active trip not found on dispatch authority.")
                         } else {
                             resolveDriverIdentity(snapshot)
@@ -227,6 +253,42 @@ class DriverTripViewModel(
                     },
                     onFailure = { error ->
                         handleMutationFailure(error, pendingAction = "START")
+                    }
+                )
+            } finally {
+                isMutating = false
+            }
+        }
+    }
+
+    /**
+     * Canonical arrival command. It never starts the ride and never mutates
+     * Driver status; a typed failure is reconciled through the existing
+     * UnknownOutcome/Conflict/Error paths.
+     */
+    fun markArrived() {
+        val snapshot = lastKnownSnapshot ?: return
+        if (!canMarkArrived) return
+        isMutating = true
+        val current = _uiState.value as? DriverTripUiState.Accepted
+        if (current != null) {
+            _uiState.value = current.copy(isArriving = true)
+        }
+
+        viewModelScope.launch {
+            try {
+                tripRepository.arriveAtPickup(
+                    tripId = tripId,
+                    expectedVersion = snapshot.statusVersion,
+                    driverId = driverId,
+                    reservationId = reservationId
+                ).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
+                    onSuccess = { updated ->
+                        lastKnownSnapshot = updated
+                        mapSnapshotToUiState(updated)
+                    },
+                    onFailure = { error ->
+                        handleMutationFailure(error, pendingAction = "ARRIVED")
                     }
                 )
             } finally {
@@ -295,6 +357,7 @@ class DriverTripViewModel(
                             lastKnownSnapshot = snapshot
                             mapSnapshotToUiState(snapshot)
                         } else {
+                            stopEventStream()
                             _uiState.value = DriverTripUiState.Error("Failed to reconcile trip with dispatch authority.")
                         }
                     },
@@ -470,6 +533,21 @@ class DriverTripViewModel(
                     )
                 }
             }
+            "DRIVER_ARRIVED" -> {
+                if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
+                    currentPickupVerification = PickupVerificationState.Unverified
+                    _uiState.value = DriverTripUiState.Superseded(
+                        trip = info,
+                        reason = "Another driver has been assigned to this trip."
+                    )
+                } else {
+                    _uiState.value = DriverTripUiState.Accepted(
+                        trip = info,
+                        pickupVerificationState = currentPickupVerification,
+                        hasArrived = true
+                    )
+                }
+            }
             "READY_TO_START" -> {
                 if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
                     currentPickupVerification = PickupVerificationState.Unverified
@@ -546,10 +624,67 @@ class DriverTripViewModel(
                 )
             }
         }
+        if (snapshot.state in EVENT_TERMINAL_STATES || snapshot.state == "RECOVERING" ||
+            _uiState.value is DriverTripUiState.Superseded) {
+            stopEventStream()
+        } else {
+            ensureEventStream(snapshot)
+        }
+    }
+
+    private fun ensureEventStream(snapshot: TripSnapshot) {
+        if (snapshot.state in EVENT_TERMINAL_STATES || snapshot.state == "RECOVERING") {
+            stopEventStream()
+            return
+        }
+        val source = tripRepository as? TripEventSource ?: return
+        if (eventJob?.isActive == true && eventTripId == snapshot.tripId) return
+        stopEventStream()
+        val tripId = snapshot.tripId
+        val generation = ++streamGeneration
+        eventTripId = tripId
+        eventJob = viewModelScope.launch {
+            var backoffMs = INITIAL_EVENT_BACKOFF_MS
+            while (isActive && generation == streamGeneration && !sessionInvalidated) {
+                try {
+                    source.events(tripId, asDriver = true).collect { event ->
+                        if (!isActive || generation != streamGeneration) return@collect
+                        when (event) {
+                            TripStreamEvent.Heartbeat -> backoffMs = INITIAL_EVENT_BACKOFF_MS
+                            is TripStreamEvent.Snapshot -> {
+                                backoffMs = INITIAL_EVENT_BACKOFF_MS
+                                applyStreamSnapshot(event.snapshot, generation)
+                            }
+                        }
+                    }
+                    break
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    delay(backoffMs)
+                    backoffMs = (backoffMs * 2).coerceAtMost(MAX_EVENT_BACKOFF_MS)
+                }
+            }
+        }
+    }
+
+    private suspend fun applyStreamSnapshot(snapshot: TripSnapshot, generation: Long) {
+        if (generation != streamGeneration || snapshot.tripId != eventTripId) return
+        if (sessionInvalidated || isMutating) return
+        lastKnownSnapshot = snapshot
+        mapSnapshotToUiState(snapshot)
+    }
+
+    private fun stopEventStream() {
+        streamGeneration++
+        eventJob?.cancel()
+        eventJob = null
+        eventTripId = null
     }
 
     override fun onCleared() {
         removeInvalidationListener?.invoke()
+        stopEventStream()
         super.onCleared()
         val current = _uiState.value
         if (current is DriverTripUiState.Superseded || current is DriverTripUiState.Completed) {
@@ -563,6 +698,10 @@ class DriverTripViewModel(
     )
 
     companion object {
+        private const val INITIAL_EVENT_BACKOFF_MS = 1_000L
+        private const val MAX_EVENT_BACKOFF_MS = 15_000L
+        private val EVENT_TERMINAL_STATES = setOf("COMPLETED", "CANCELLED", "MATCH_FAILED")
+
         fun provideFactory(
             tripId: String,
             tripRepository: TripRepository,

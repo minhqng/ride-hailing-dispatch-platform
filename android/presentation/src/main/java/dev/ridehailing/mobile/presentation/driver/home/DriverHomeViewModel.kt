@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import dev.ridehailing.mobile.domain.auth.AuthRepository
+import dev.ridehailing.mobile.domain.driver.DriverEarningsRepository
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverSessionGrants
@@ -78,7 +79,8 @@ class DriverHomeViewModel(
         val errorMessage: String?,
         val isSessionActionRequired: Boolean,
         val isAccountPermissionRequired: Boolean,
-        val hasStatusCheckCompleted: Boolean
+        val hasStatusCheckCompleted: Boolean,
+        val earnings: DriverEarningsUiState
     )
 
     private data class MutationSlice(
@@ -121,6 +123,8 @@ class DriverHomeViewModel(
     private val _errorMessage = MutableStateFlow<String?>(null)
     private val _mutationAuthorityRequirement = MutableStateFlow(MutationAuthorityRequirement.NONE)
     private val _hasStatusCheckCompleted = MutableStateFlow(false)
+    private val _earnings = MutableStateFlow<DriverEarningsUiState>(DriverEarningsUiState.Unavailable)
+    private var earningsGeneration = 0L
     private val _sessionEnded = MutableStateFlow(false)
     /** True while [_errorMessage] is the conflict notice, so a confirming read can retire it. */
     private var conflictMessageActive = false
@@ -210,8 +214,9 @@ class DriverHomeViewModel(
         _driverState,
         backendReachabilityFlow,
         mutationFlow,
-        guardFlow
-    ) { dState, (isAvail, statusText, notice), mutation, guard ->
+        guardFlow,
+        _earnings
+    ) { dState, (isAvail, statusText, notice), mutation, guard, earnings ->
         StateSlice(
             driverState = dState,
             isBackendAvailable = isAvail,
@@ -224,7 +229,8 @@ class DriverHomeViewModel(
             errorMessage = mutation.errorMessage,
             isSessionActionRequired = guard.isSessionActionRequired,
             isAccountPermissionRequired = guard.isAccountPermissionRequired,
-            hasStatusCheckCompleted = guard.hasStatusCheckCompleted
+            hasStatusCheckCompleted = guard.hasStatusCheckCompleted,
+            earnings = earnings
         )
     }
 
@@ -254,7 +260,8 @@ class DriverHomeViewModel(
             isSessionActionRequired = slice.isSessionActionRequired,
             isAccountPermissionRequired = slice.isAccountPermissionRequired,
             hasStatusCheckCompleted = slice.hasStatusCheckCompleted,
-            errorMessage = slice.errorMessage
+            errorMessage = slice.errorMessage,
+            earnings = slice.earnings
         )
     }.stateIn(
         scope = viewModelScope,
@@ -283,9 +290,12 @@ class DriverHomeViewModel(
                 _hasStatusCheckCompleted.value = true
                 conflictMessageActive = false
                 _errorMessage.value = null
+                earningsGeneration++
+                _earnings.value = DriverEarningsUiState.Unavailable
             }
         }
         requestDriverStateRefresh()
+        loadEarnings()
     }
 
     /**
@@ -306,7 +316,9 @@ class DriverHomeViewModel(
                 _errorMessage.value = null
                 conflictMessageActive = false
                 requestDriverStateRefresh()
+                loadEarnings()
             }
+            is DriverHomeUiAction.RefreshEarnings -> loadEarnings(action.days)
             is DriverHomeUiAction.DismissError -> {
                 _errorMessage.value = null
                 conflictMessageActive = false
@@ -529,6 +541,49 @@ class DriverHomeViewModel(
     }
 
 
+    /**
+     * Trip-owned gross earnings read. A repository that does not implement
+     * [DriverEarningsRepository] (fixtures/legacy) keeps [Unavailable]; a
+     * backend 404 also resolves to Unavailable instead of a false zero income.
+     */
+    private fun loadEarnings(days: Int = 30) {
+        val repository = driverRepository as? DriverEarningsRepository ?: run {
+            _earnings.value = DriverEarningsUiState.Unavailable
+            return
+        }
+        if (endingSession) return
+        val period = days.coerceIn(1, 365)
+        val generation = ++earningsGeneration
+        _earnings.value = DriverEarningsUiState.Loading
+        viewModelScope.launch {
+            try {
+                val summary = repository.getEarningsSummary(period)
+                val daily = repository.getDailyEarnings(period)
+                if (generation != earningsGeneration || endingSession) return@launch
+                val failure = summary.exceptionOrNull() ?: daily.exceptionOrNull()
+                _earnings.value = when {
+                    failure is UnsupportedOperationException -> DriverEarningsUiState.Unavailable
+                    failure != null -> DriverEarningsUiState.Error(
+                        failure.message ?: "Unable to load earnings."
+                    )
+                    else -> DriverEarningsUiState.Loaded(
+                        summary = summary.getOrThrow(),
+                        daily = daily.getOrThrow(),
+                        periodDays = period
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (generation == earningsGeneration && !endingSession) {
+                    _earnings.value = DriverEarningsUiState.Error(
+                        error.message ?: "Unable to load earnings."
+                    )
+                }
+            }
+        }
+    }
+
     private fun beginRecovery(attempts: Int) {
         if (_isMutatingState.value || _isReconciling.value ||
             _isMutationOutcomeUnconfirmed.value || _isDriverStateStale.value ||
@@ -698,6 +753,8 @@ class DriverHomeViewModel(
         _hasStatusCheckCompleted.value = true
         conflictMessageActive = false
         _errorMessage.value = null
+        earningsGeneration++
+        _earnings.value = DriverEarningsUiState.Unavailable
         viewModelScope.launch {
             try {
                 authRepository.logout()

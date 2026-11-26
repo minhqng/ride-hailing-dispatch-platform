@@ -8,11 +8,26 @@ data class RiderBookingInput(
     val pickupLatitude: String = "",
     val pickupLongitude: String = "",
     val dropoffLatitude: String = "",
-    val dropoffLongitude: String = ""
+    val dropoffLongitude: String = "",
+    /** Commercial parity selection; defaults reproduce the legacy contract. */
+    val serviceTier: String = MOTORBIKE,
+    val paymentMethod: String = CASH
 ) {
     val isComplete: Boolean =
         pickupLatitude.isNotBlank() && pickupLongitude.isNotBlank() &&
             dropoffLatitude.isNotBlank() && dropoffLongitude.isNotBlank()
+
+    companion object {
+        const val MOTORBIKE = "MOTORBIKE"
+        const val CAR = "CAR"
+        const val LARGE_CAR = "LARGE_CAR"
+        const val CASH = "CASH"
+        const val CARD = "CARD"
+        const val WALLET = "WALLET"
+
+        val serviceTiers: List<String> = listOf(MOTORBIKE, CAR, LARGE_CAR)
+        val paymentMethods: List<String> = listOf(CASH, CARD, WALLET)
+    }
 }
 
 /**
@@ -47,7 +62,9 @@ sealed interface RiderBookingUiState {
         val statusVersion: Long,
         val fareAmountMinor: Long,
         val fareCurrency: String,
-        val createdAt: String
+        val createdAt: String,
+        val serviceTier: String? = null,
+        val paymentMethod: String? = null
     ) : RiderBookingUiState
 
     data class ValidationError(

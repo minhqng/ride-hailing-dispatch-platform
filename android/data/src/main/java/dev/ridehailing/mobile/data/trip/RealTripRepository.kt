@@ -3,18 +3,27 @@ package dev.ridehailing.mobile.data.trip
 import dev.ridehailing.mobile.data.remote.api.TripApiService
 import dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto
 import dev.ridehailing.mobile.data.remote.dto.GeoDto
+import dev.ridehailing.mobile.data.remote.dto.RateRideRequestDto
 import dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapper
 import dev.ridehailing.mobile.data.remote.mapper.PickupChallengeMapper
+import dev.ridehailing.mobile.data.remote.mapper.RideProductMapper
 import dev.ridehailing.mobile.data.remote.mapper.TripSnapshotMapper
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PickupChallenge
+import dev.ridehailing.mobile.domain.trip.RideHistoryPage
+import dev.ridehailing.mobile.domain.trip.RideProductRepository
+import dev.ridehailing.mobile.domain.trip.RideRating
+import dev.ridehailing.mobile.domain.trip.RideReceipt
+import dev.ridehailing.mobile.domain.trip.TripEventSource
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
+import dev.ridehailing.mobile.domain.trip.TripStreamEvent
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Production implementation of [TripRepository] connecting to the backend Gateway (D-W03-05).
@@ -26,8 +35,9 @@ import kotlinx.coroutines.CancellationException
  */
 class RealTripRepository(
     private val tripApiService: TripApiService,
-    private val isDriverSession: suspend () -> Boolean = { false }
-) : TripRepository {
+    private val isDriverSession: suspend () -> Boolean = { false },
+    private val eventSource: TripEventSource? = null
+) : TripRepository, RideProductRepository, TripEventSource {
 
     override suspend fun cancelTrip(tripId: String, expectedVersion: Long): Result<TripSnapshot> {
         return try {
@@ -162,13 +172,23 @@ class RealTripRepository(
         pickup: GeoPoint,
         dropoff: GeoPoint,
         idempotencyKey: String
+    ): Result<TripSnapshot> = createRide(pickup, dropoff, idempotencyKey, null, null)
+
+    override suspend fun createRide(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        idempotencyKey: String,
+        serviceTier: String?,
+        paymentMethod: String?
     ): Result<TripSnapshot> {
         return try {
             val response = tripApiService.createRide(
                 idempotencyKey = idempotencyKey,
                 body = CreateRideRequestDto(
                     pickup = GeoDto(latitude = pickup.latitude, longitude = pickup.longitude),
-                    dropoff = GeoDto(latitude = dropoff.latitude, longitude = dropoff.longitude)
+                    dropoff = GeoDto(latitude = dropoff.latitude, longitude = dropoff.longitude),
+                    serviceTier = serviceTier,
+                    paymentMethod = paymentMethod
                 )
             )
             if (response.isSuccessful) {
@@ -305,6 +325,119 @@ class RealTripRepository(
         } catch (e: IOException) {
             Result.failure(AppErrorException(AppError.UnknownOutcome(
                 message = "Ride rescue outcome is unknown. Refetch this Trip.", resourceId = tripId), e))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    /**
+     * Canonical arrival (POST /driver/rides/{tripId}/arrived).
+     * Mirrors start/complete fencing: only the exact current assignment and
+     * version may issue the command; a replay after the server already
+     * committed DRIVER_ARRIVED resolves as the same canonical snapshot.
+     */
+    override suspend fun arriveAtPickup(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String
+    ): Result<TripSnapshot> {
+        return try {
+            val snapshot = getDriverTripById(tripId).getOrThrow()
+            if (snapshot != null && snapshot.state == "DRIVER_ARRIVED" &&
+                snapshot.assignedDriverId == driverId && snapshot.reservationId == reservationId) {
+                return Result.success(snapshot)
+            }
+            if (snapshot == null || snapshot.assignedDriverId != driverId ||
+                snapshot.reservationId != reservationId ||
+                snapshot.state !in setOf("DRIVER_ACCEPTED", "READY_TO_START") ||
+                snapshot.statusVersion != expectedVersion) {
+                return Result.failure(AppErrorException(AppError.Conflict(
+                    message = "Assignment changed. Refresh this Trip.", resourceId = tripId,
+                    retryDirective = RetryDirective.REFRESH_RESOURCE)))
+            }
+            val identity = listOf("Arrived", tripId, reservationId, expectedVersion.toString())
+                .joinToString("|")
+            val operationId = java.util.UUID.nameUUIDFromBytes(identity.toByteArray(Charsets.UTF_8)).toString()
+            val body = dev.ridehailing.mobile.data.remote.api.DriverTripCommandDto(
+                operationId, reservationId, snapshot.matchingRound, expectedVersion)
+            val response = tripApiService.arrivedDriverTrip(tripId, body)
+            val responseBody = response.body()
+            if (response.isSuccessful && responseBody != null) {
+                Result.success(TripSnapshotMapper.toDomain(responseBody))
+            } else {
+                Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                    if (response.isSuccessful) 503 else response.code(),
+                    response.errorBody()?.string(), isMutating = true)))
+            }
+        } catch (e: CancellationException) { throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(AppError.UnknownOutcome(
+                message = "Arrival outcome is unknown. Refetch this Trip.", resourceId = tripId), e))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override fun events(tripId: String, asDriver: Boolean): Flow<TripStreamEvent> {
+        val source = eventSource
+            ?: return kotlinx.coroutines.flow.flow {
+                throw UnsupportedOperationException("Trip events are not wired.")
+            }
+        return source.events(tripId, asDriver)
+    }
+
+    override suspend fun getRideHistory(limit: Int, cursor: String?): Result<RideHistoryPage> {
+        return try {
+            val response = tripApiService.getRideHistory(limit.coerceIn(1, 100), cursor)
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(RideProductMapper.toDomain(body))
+            } else if (!response.isSuccessful && response.code() == 404) {
+                // Backend predates the history endpoint: let callers keep the
+                // v1 recovery-marker shell instead of showing an error.
+                Result.failure(UnsupportedOperationException("Ride history is not available on this backend."))
+            } else {
+                Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                    if (response.isSuccessful) 503 else response.code(),
+                    response.errorBody()?.string(), isMutating = false)))
+            }
+        } catch (e: CancellationException) { throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun getRideReceipt(tripId: String): Result<RideReceipt> {
+        return try {
+            val response = tripApiService.getRideReceipt(tripId)
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(RideProductMapper.toDomain(body))
+            } else {
+                Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                    if (response.isSuccessful) 503 else response.code(),
+                    response.errorBody()?.string(), isMutating = false)))
+            }
+        } catch (e: CancellationException) { throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun rateRide(tripId: String, stars: Int, tipMinor: Long): Result<RideRating> {
+        return try {
+            val response = tripApiService.rateRide(tripId, RateRideRequestDto(stars = stars, tipMinor = tipMinor))
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(RideProductMapper.toDomain(body))
+            } else {
+                Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                    if (response.isSuccessful) 503 else response.code(),
+                    response.errorBody()?.string(), isMutating = true)))
+            }
+        } catch (e: CancellationException) { throw e
+        } catch (e: IOException) {
+            // A lost POST rating response is outcome-unknown; retrying with the
+            // same body is idempotent server-side, but the caller reconciles the
+            // receipt rather than assuming success.
+            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = true), e))
         } catch (e: Exception) { Result.failure(e) }
     }
 }

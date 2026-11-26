@@ -98,6 +98,10 @@ internal fun MapFirstBookingForm(
     val dropoffPoint = parsePointOrNull(input.dropoffLatitude, input.dropoffLongitude)
     val pickupText = pickupPoint?.let(MapCoordinates::formatPoint) ?: "Chưa chọn"
     val dropoffText = dropoffPoint?.let(MapCoordinates::formatPoint) ?: "Chưa chọn"
+    // Spoken route summary: never use the select/unselect state word, which the
+    // accessibility checker treats as redundant description text.
+    val pickupDescription = pickupPoint?.let(MapCoordinates::formatPoint) ?: "Chưa xác định"
+    val dropoffDescription = dropoffPoint?.let(MapCoordinates::formatPoint) ?: "Chưa xác định"
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val compact = maxWidth < 360.dp || maxHeight < 420.dp
@@ -176,6 +180,8 @@ internal fun MapFirstBookingForm(
                         BookingSummaryCard(
                             pickupText = pickupText,
                             dropoffText = dropoffText,
+                            pickupDescription = pickupDescription,
+                            dropoffDescription = dropoffDescription,
                             mapVisible = mapVisible,
                             onChangePickup = {
                                 selectionTarget = MapPointTarget.PICKUP
@@ -222,6 +228,8 @@ internal fun MapFirstBookingForm(
                     BookingSummaryCard(
                         pickupText = pickupText,
                         dropoffText = dropoffText,
+                        pickupDescription = pickupDescription,
+                        dropoffDescription = dropoffDescription,
                         mapVisible = mapVisible,
                         onChangePickup = {
                             selectionTarget = MapPointTarget.PICKUP
@@ -276,6 +284,8 @@ internal fun MapFirstBookingForm(
 private fun BookingSummaryCard(
     pickupText: String,
     dropoffText: String,
+    pickupDescription: String,
+    dropoffDescription: String,
     mapVisible: Boolean,
     onChangePickup: () -> Unit,
     onChangeDropoff: () -> Unit,
@@ -302,7 +312,8 @@ private fun BookingSummaryCard(
             dropoffLabel = "Điểm đến",
             dropoffValue = dropoffText,
             modifier = Modifier.semantics {
-                contentDescription = "Điểm đón: $pickupText. Điểm đến: $dropoffText."
+                contentDescription =
+                    "Điểm đón: $pickupDescription. Điểm đến: $dropoffDescription."
             }
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
@@ -420,9 +431,7 @@ private fun SelectionTargets(
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .semantics {
-                    contentDescription =
-                        "Chọn lại điểm đón trên bản đồ. " +
-                            if (pickupSelected) "Điểm đón đã được chọn." else "Điểm đón chưa chọn."
+                    contentDescription = "Chọn lại điểm đón trên bản đồ"
                 },
             colors = FilterChipDefaults.filterChipColors(),
         )
@@ -438,9 +447,7 @@ private fun SelectionTargets(
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .semantics {
-                    contentDescription =
-                        "Chọn lại điểm đến trên bản đồ. " +
-                            if (dropoffSelected) "Điểm đến đã được chọn." else "Điểm đến chưa chọn."
+                    contentDescription = "Chọn lại điểm đến trên bản đồ"
                 },
             colors = FilterChipDefaults.filterChipColors(),
         )

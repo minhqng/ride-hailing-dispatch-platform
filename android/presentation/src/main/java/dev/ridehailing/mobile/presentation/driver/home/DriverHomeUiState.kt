@@ -84,7 +84,10 @@ sealed interface DriverHomeUiState {
         val isAccountPermissionRequired: Boolean = false,
 
         // Dimension 9: Transient Error Message
-        val errorMessage: String? = null
+        val errorMessage: String? = null,
+
+        // Dimension 10: Trip-owned gross earnings projection (driver income UI)
+        val earnings: DriverEarningsUiState = DriverEarningsUiState.Unavailable
     ) : DriverHomeUiState {
         private val isMutationFenced: Boolean
             get() = isMutatingState || isReconciling ||

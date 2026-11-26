@@ -35,6 +35,8 @@ class CreateRideUseCase(
         val key: String,
         val pickup: GeoPoint,
         val dropoff: GeoPoint,
+        val serviceTier: String? = null,
+        val paymentMethod: String? = null,
         val reattempted: Boolean = false
     )
 
@@ -47,9 +49,14 @@ class CreateRideUseCase(
      * Begins a new logical submit. Refuses with [CreateRideDecision.AlreadyInProgress] when a
      * previous submit is unresolved, so a duplicate tap can never mint a second key.
      */
-    suspend fun submit(pickup: GeoPoint, dropoff: GeoPoint): CreateRideDecision {
+    suspend fun submit(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        serviceTier: String? = null,
+        paymentMethod: String? = null
+    ): CreateRideDecision {
         if (pending != null) return CreateRideDecision.AlreadyInProgress
-        val submit = PendingSubmit(keyGenerator(), pickup, dropoff)
+        val submit = PendingSubmit(keyGenerator(), pickup, dropoff, serviceTier, paymentMethod)
         pending = submit
         return executeCreate(submit)
     }
@@ -64,7 +71,13 @@ class CreateRideUseCase(
     }
 
     private suspend fun executeCreate(submit: PendingSubmit): CreateRideDecision {
-        val result = tripRepository.createRide(submit.pickup, submit.dropoff, submit.key)
+        val result = tripRepository.createRide(
+            submit.pickup,
+            submit.dropoff,
+            submit.key,
+            submit.serviceTier,
+            submit.paymentMethod
+        )
         return result.fold(
             onSuccess = { snapshot ->
                 pending = null

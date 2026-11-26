@@ -92,6 +92,22 @@ class RiderBookingViewModel(
                 updateInput { copy(dropoffLatitude = action.value) }
             is RiderBookingUiAction.DropoffLongitudeChanged ->
                 updateInput { copy(dropoffLongitude = action.value) }
+            is RiderBookingUiAction.ServiceTierChanged ->
+                updateInput {
+                    if (action.value in RiderBookingInput.serviceTiers) {
+                        copy(serviceTier = action.value)
+                    } else {
+                        this
+                    }
+                }
+            is RiderBookingUiAction.PaymentMethodChanged ->
+                updateInput {
+                    if (action.value in RiderBookingInput.paymentMethods) {
+                        copy(paymentMethod = action.value)
+                    } else {
+                        this
+                    }
+                }
             is RiderBookingUiAction.MapPointSelected ->
                 updateInput { applyMapPoint(action.target, action.point) }
             is RiderBookingUiAction.SubmitRide -> submitRide()
@@ -161,7 +177,7 @@ class RiderBookingViewModel(
         _uiState.value = RiderBookingUiState.Submitting()
         viewModelScope.launch {
             try {
-                applyDecision(useCase.submit(coordinates.first, coordinates.second), input)
+                applyDecision(useCase.submit(coordinates.first, coordinates.second, input.serviceTier, input.paymentMethod), input)
             } finally {
                 submissionInFlight = false
             }
@@ -224,7 +240,9 @@ class RiderBookingViewModel(
                     statusVersion = decision.snapshot.statusVersion,
                     fareAmountMinor = decision.snapshot.fareAmountMinor,
                     fareCurrency = decision.snapshot.fareCurrency,
-                    createdAt = decision.snapshot.createdAt
+                    createdAt = decision.snapshot.createdAt,
+                    serviceTier = decision.snapshot.serviceTier ?: input.serviceTier,
+                    paymentMethod = decision.snapshot.paymentMethod ?: input.paymentMethod
                 )
             }
             // Ambiguous POST with no active Trip after the bounded automatic re-POST:

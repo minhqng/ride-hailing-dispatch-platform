@@ -51,6 +51,19 @@ interface TripRepository {
     ): Result<TripSnapshot>
 
     /**
+     * Commercial CreateRide extension (Trip product parity). Implementations
+     * that do not override this keep the exact legacy 3-argument contract, so
+     * fixture/old-backend behavior is unchanged. Null options omit the field.
+     */
+    suspend fun createRide(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        idempotencyKey: String,
+        serviceTier: String? = null,
+        paymentMethod: String? = null
+    ): Result<TripSnapshot> = createRide(pickup, dropoff, idempotencyKey)
+
+    /**
      * Advances Trip from READY_TO_START to IN_PROGRESS (docs/01 §6.11, RHI-022, D-W10-03).
      * Requires valid current assignment, payment authorization, and verified pickup challenge.
      * Duplicate call with same current assignment is idempotent (RHI-006).
@@ -63,6 +76,18 @@ interface TripRepository {
         pickupChallengeId: String? = null
     ): Result<TripSnapshot> =
         Result.failure(UnsupportedOperationException("StartTrip is unavailable."))
+
+    /**
+     * Canonical Driver arrival (POST /driver/rides/{tripId}/arrived).
+     * Fixture/legacy wiring keeps the previous failure behavior.
+     */
+    suspend fun arriveAtPickup(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String
+    ): Result<TripSnapshot> =
+        Result.failure(UnsupportedOperationException("Arrival is unavailable."))
 
     /**
      * Advances Trip from IN_PROGRESS to COMPLETED (docs/01 §6.12, RHI-023, D-W10-06).

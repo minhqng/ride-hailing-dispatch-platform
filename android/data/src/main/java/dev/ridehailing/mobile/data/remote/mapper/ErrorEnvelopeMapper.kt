@@ -43,6 +43,11 @@ object ErrorEnvelopeMapper {
                 resourceId = dto.resourceId,
                 retryDirective = directive
             )
+            "RATING_CONFLICT", "RATING_NOT_ALLOWED", "RECEIPT_NOT_AVAILABLE" -> AppError.Conflict(
+                message = dto.message,
+                resourceId = dto.resourceId,
+                retryDirective = directive
+            )
             "ACTIVE_TRIP_NOT_FOUND" -> AppError.Terminal(
                 message = dto.message,
                 retryDirective = directive

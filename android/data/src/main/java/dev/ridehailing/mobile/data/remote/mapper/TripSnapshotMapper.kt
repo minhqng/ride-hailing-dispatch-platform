@@ -51,7 +51,11 @@ object TripSnapshotMapper {
                 "CAPTURED" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.Captured()
                 "REQUIRES_REVIEW" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.PendingReview()
                 else -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.Unavailable
-            }
+            },
+            serviceTier = dto.serviceTier,
+            paymentMethod = dto.paymentMethod,
+            arrivedAt = dto.arrivedAt,
+            completedAt = dto.completedAt
         )
     }
 }

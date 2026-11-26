@@ -15,5 +15,8 @@ sealed interface DriverTripUiAction {
     data object DismissUnableToPickupConfirmation : DriverTripUiAction
     data object ConfirmUnableToPickup : DriverTripUiAction
     data class AcknowledgeSuperseded(val onComplete: () -> Unit = {}) : DriverTripUiAction
+
+    /** Canonical arrival: POST /driver/rides/{tripId}/arrived. */
+    data object ConfirmArrival : DriverTripUiAction
 }
 

@@ -6,10 +6,14 @@ import androidx.lifecycle.viewModelScope
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
+import dev.ridehailing.mobile.domain.trip.TripEventSource
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
+import dev.ridehailing.mobile.domain.trip.TripStreamEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,6 +87,15 @@ class RiderActiveTripViewModel(
     private var pickupPinKey: PickupPinKey? = null
     private var pickupPinRequestGeneration = 0L
     private var pickupPinJob: Job? = null
+
+    /**
+     * SSE snapshot subscription. It is a supplement to the existing polling:
+     * a transport failure reconnects with bounded exponential backoff, while
+     * Poll/refresh remains the fallback and remains untouched.
+     */
+    private var eventJob: Job? = null
+    private var eventTripId: String? = null
+    private var streamGeneration = 0L
 
     private data class PickupPinKey(
         val tripId: String,
@@ -295,6 +308,7 @@ class RiderActiveTripViewModel(
                             "been cancelled, or belong to another session.",
                         knownTripId = requestedTripId
                     )
+                    stopEventStream()
                 }
             } finally {
                 if (generation == loadGeneration) {
@@ -346,6 +360,7 @@ class RiderActiveTripViewModel(
         if (mapped is RiderActiveTripUiState.Canonical && mapped.isTerminal()) {
             // Server-confirmed end of the active Trip: clear the recovery
             // marker under the established verified rule, only when current.
+            stopEventStream()
             if (generation != loadGeneration) {
                 return true
             }
@@ -353,6 +368,8 @@ class RiderActiveTripViewModel(
                 recoveryPreferencesRepository?.clearActiveTripId()
             } catch (_: Exception) {
             }
+        } else {
+            ensureEventStream(snapshot)
         }
         return true
     }
@@ -450,6 +467,65 @@ class RiderActiveTripViewModel(
         }
     }
 
+    /**
+     * Subscribes to the canonical snapshot stream for one active backend Trip.
+     * Fixture/legacy repositories do not implement [TripEventSource], so the
+     * previous polling-only behavior is preserved. Reconnect uses bounded
+     * exponential backoff; a terminal snapshot cancels the stream.
+     */
+    private fun ensureEventStream(snapshot: TripSnapshot) {
+        if (snapshot.state in TERMINAL_STATES) {
+            stopEventStream()
+            return
+        }
+        val source = tripRepository as? TripEventSource ?: return
+        if (eventJob?.isActive == true && eventTripId == snapshot.tripId) return
+        stopEventStream()
+        val tripId = snapshot.tripId
+        val generation = ++streamGeneration
+        eventTripId = tripId
+        eventJob = viewModelScope.launch {
+            var backoffMs = INITIAL_EVENT_BACKOFF_MS
+            while (isActive && generation == streamGeneration) {
+                try {
+                    source.events(tripId, asDriver = false).collect { event ->
+                        if (!isActive || generation != streamGeneration) return@collect
+                        when (event) {
+                            TripStreamEvent.Heartbeat -> backoffMs = INITIAL_EVENT_BACKOFF_MS
+                            is TripStreamEvent.Snapshot -> {
+                                backoffMs = INITIAL_EVENT_BACKOFF_MS
+                                applyStreamSnapshot(event.snapshot, generation)
+                            }
+                        }
+                    }
+                    // Normal stream end: server terminal state or a 10-minute
+                    // server bound. Polling remains authoritative; do not spin.
+                    break
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    delay(backoffMs)
+                    backoffMs = (backoffMs * 2).coerceAtMost(MAX_EVENT_BACKOFF_MS)
+                }
+            }
+        }
+    }
+
+    private suspend fun applyStreamSnapshot(snapshot: TripSnapshot, generation: Long) {
+        if (generation != streamGeneration || snapshot.tripId != eventTripId) return
+        // StatusVersion fencing inside acceptSnapshot protects against an
+        // event older than a completed poll/manual refresh.
+        acceptSnapshot(snapshot, loadGeneration)
+        if (snapshot.state in TERMINAL_STATES) stopEventStream()
+    }
+
+    private fun stopEventStream() {
+        streamGeneration++
+        eventJob?.cancel()
+        eventJob = null
+        eventTripId = null
+    }
+
     private fun isExpired(pin: PickupPinUiState.Pin): Boolean = try {
         java.time.OffsetDateTime.parse(pin.expiresAt).toInstant().toEpochMilli() <= nowEpochMillis()
     } catch (_: java.time.DateTimeException) {
@@ -475,6 +551,9 @@ class RiderActiveTripViewModel(
         }
         val lastKnown = preserveLastKnown ?: lastKnownCanonicalForFailure()
         val error = (throwable as? AppErrorException)?.error
+        if (error is AppError.Auth || error is AppError.Permission || error is AppError.Terminal) {
+            stopEventStream()
+        }
         _uiState.value = when (error) {
             is AppError.Auth, is AppError.Permission ->
                 RiderActiveTripUiState.Unauthorized(
@@ -521,4 +600,15 @@ class RiderActiveTripViewModel(
         this is RiderActiveTripUiState.Completed ||
             this is RiderActiveTripUiState.Cancelled ||
             this is RiderActiveTripUiState.MatchFailed
+
+    override fun onCleared() {
+        stopEventStream()
+        super.onCleared()
+    }
+
+    private companion object {
+        const val INITIAL_EVENT_BACKOFF_MS = 1_000L
+        const val MAX_EVENT_BACKOFF_MS = 15_000L
+        val TERMINAL_STATES = setOf("COMPLETED", "CANCELLED", "MATCH_FAILED")
+    }
 }
