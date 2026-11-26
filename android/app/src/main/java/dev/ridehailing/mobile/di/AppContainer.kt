@@ -82,7 +82,7 @@ class DefaultAppContainer(
     private val identityDemo = if (transportConfig.isDebug) {
         DevelopmentIdentityDemo.create(
             transportConfig = transportConfig,
-            identityBaseUrl = "http://10.0.2.2:8081/",
+            identityBaseUrl = BuildConfig.IDENTITY_BASE_URL,
             demoPassword = BuildConfig.IDENTITY_DEMO_PASSWORD,
             lifecycleInvalidation = { driverLifecycleSessionStore.invalidate() },
             localStateCleanup = { recoveryPreferencesRepository.clearAll() }

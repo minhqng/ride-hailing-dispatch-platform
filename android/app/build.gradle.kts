@@ -26,6 +26,20 @@ android {
             "IDENTITY_DEMO_PASSWORD",
             "\"${project.findProperty("identityDemoPassword") ?: "ride-demo-local"}\""
         )
+        // Physical-device builds override these with -PgatewayBaseUrl=... and
+        // -PidentityBaseUrl=... (for example http://127.0.0.1:8080/ with
+        // `adb reverse`, or the workstation LAN address). Emulator defaults
+        // keep the 10.0.2.2 host alias.
+        buildConfigField(
+            "String",
+            "GATEWAY_BASE_URL",
+            "\"${project.findProperty("gatewayBaseUrl") ?: "http://10.0.2.2:8080/"}\""
+        )
+        buildConfigField(
+            "String",
+            "IDENTITY_BASE_URL",
+            "\"${project.findProperty("identityBaseUrl") ?: "http://10.0.2.2:8081/"}\""
+        )
     }
 
     buildTypes {

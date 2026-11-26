@@ -19,7 +19,10 @@ class RideHailingApp : Application() {
         val isDebug = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         container = DefaultAppContainer(
             context = this,
-            transportConfig = TransportConfig(isDebug = isDebug)
+            transportConfig = TransportConfig(
+                gatewayBaseUrl = BuildConfig.GATEWAY_BASE_URL,
+                isDebug = isDebug
+            )
         )
     }
 }
