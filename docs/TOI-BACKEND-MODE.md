@@ -98,9 +98,9 @@ pwsh -NoProfile -File scripts/demo/toi-backend-bootstrap.ps1
 ```
 
 Defaults: `fa9ccb21` is Rider (`screen home`), `R83Y203JYNV` is Driver
-(`screen driver`); gateway `http://127.0.0.1:8080/`, identity
-`http://127.0.0.1:8081/`; Rider and Driver tokens 60 minutes; Driver row
-`driver-demo`.
+(`screen driver`); gateway `http://127.0.0.1:8090/`, identity
+`http://127.0.0.1:8081/`; Rider and Driver tokens 7 days for the local demo
+(override `-TokenMinutes`); Driver row `driver-demo`.
 
 Common options:
 
@@ -128,14 +128,16 @@ What it does:
 - seeds `driver-demo` with `ON CONFLICT DO NOTHING`, recovers the Driver session
   when the epoch is zero, mints a Driver token with the server-issued
   epoch/session and calls `/driver/go-online` near Hồ Hoàn Kiếm;
-- best-effort `adb reverse tcp:8080` and `tcp:8081` on both devices;
+- best-effort `adb reverse tcp:8090` and `tcp:8081` on both devices (only for
+  USB/loopback mode; a Cloudflare Tunnel or LAN URL needs no reverse);
 - builds one debug APK with the loopback gateway/identity URLs, installs it on
   both devices and launches `ToiDemoActivity` with `--es screen home` (Rider)
   and `--es screen driver` (Driver), plus the token extras above;
 - keeps JWTs in process memory and a temporary service-token file outside the
   repo, and redacts them from command output.
 
-The 60-minute cap is enforced by `mint-token.py`; re-run the script when tokens
+`mint-token.py` allows up to 7 days for local demos; production must use
+short-lived credentials and a real refresh flow. Re-run the script when tokens
 expire. `-SkipBuild` reuses
 `android/app/build/outputs/apk/debug/app-debug.apk`. If the script reports
 `RESERVED`/`ON_TRIP`, finish the active trip or use `-Reset` (integration

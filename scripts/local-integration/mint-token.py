@@ -9,7 +9,7 @@ service.
 
 The signing key is read from INTEGRATION_AUTH_SIGNING_KEY (export it or source
 the untracked .env). The key is never printed, logged or committed. Tokens are
-bounded to at most 60 minutes.
+bounded to at most 7 days for local demos. Production credentials must be short-lived; never reuse this script for production.
 
 Known example/placeholder keys are rejected even when they satisfy the length
 rule. Replace the empty key in the untracked .env (keep one assignment; the
@@ -72,8 +72,8 @@ def main() -> int:
     parser.add_argument("--driver-session-id", default=None)
     args = parser.parse_args()
 
-    if not 1 <= args.minutes <= 60:
-        parser.error("--minutes must be between 1 and 60 (short-lived credentials only).")
+    if not 1 <= args.minutes <= 10080:
+        parser.error("--minutes must be between 1 and 10080 (7 days, local demo only).")
     if not args.subject.strip():
         parser.error("--subject must be non-empty.")
     if args.role == "Driver" and (args.driver_session_epoch is None or not args.driver_session_id):
