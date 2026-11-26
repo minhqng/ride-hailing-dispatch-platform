@@ -1,0 +1,41 @@
+{
+  "experiment": "E01-contention-curve",
+  "level": 1,
+  "repetition": 1,
+  "seed": 0,
+  "driverId": "contention-001-1-4ebeca27351b4a228bc347f02d2fac40",
+  "startedAtUtc": "2026-11-21T14:37:32.9073356+00:00",
+  "metadata": {
+    "commit": "unknown",
+    "runtime": ".NET 10.0.14",
+    "os": "Microsoft Windows 10.0.26200",
+    "processorCount": 12,
+    "availableMemoryBytes": 16312721408,
+    "postgresVersion": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13\u002B2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "testcontainers": "PostgreSql 18.6 (max_connections=300)",
+    "transport": "in-process application service over real PostgreSQL (no HTTP)"
+  },
+  "outcomes": [
+    {
+      "Ordinal": 0,
+      "Result": "reserved",
+      "Reason": null,
+      "TripId": "50a739fe-3707-4ef5-9d1a-7c44bae5ccdb",
+      "ReservationId": "0dc21940-d61a-4bea-acff-164358bf2f48",
+      "DurationMs": 214.5589
+    }
+  ],
+  "winnerReservationId": "0dc21940-d61a-4bea-acff-164358bf2f48",
+  "winnerCount": 1,
+  "conflictCount": 0,
+  "p50Ms": 214.5589,
+  "p95Ms": 214.5589,
+  "database": {
+    "driverStatus": "RESERVED",
+    "driverVersion": 1,
+    "currentReservationId": "0dc21940-d61a-4bea-acff-164358bf2f48",
+    "historyRows": 1,
+    "activeHistoryRows": 1
+  },
+  "invariantViolations": []
+}

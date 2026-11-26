@@ -1,0 +1,47 @@
+  Determining projects to restore...
+  Restored D:\ride-hailing-b-w16\backend\src\BuildingBlocks\Messaging\Messaging.csproj (in 966 ms).
+  Restored D:\ride-hailing-b-w16\backend\src\BuildingBlocks\Security\Security.csproj (in 970 ms).
+  Restored D:\ride-hailing-b-w16\backend\src\Services\Matching\Matching.csproj (in 1.37 sec).
+  Restored D:\ride-hailing-b-w16\backend\src\Services\Driver\Driver.csproj (in 1.37 sec).
+  Restored D:\ride-hailing-b-w16\backend\tests\Driver.Tests\Driver.Tests.csproj (in 1.61 sec).
+  Messaging -> D:\ride-hailing-b-w16\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Security -> D:\ride-hailing-b-w16\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Driver -> D:\ride-hailing-b-w16\backend\src\Services\Driver\bin\Release\net10.0\Driver.dll
+  Matching -> D:\ride-hailing-b-w16\backend\src\Services\Matching\bin\Release\net10.0\Matching.dll
+D:\ride-hailing-b-w16\backend\tests\Driver.Tests\DriverTripLifecycleTests.cs(821,9): warning xUnit2013: Do not use Assert.Equal() to check for collection size. Use Assert.Single instead. (https://xunit.net/xunit.analyzers/rules/xUnit2013) [D:\ride-hailing-b-w16\backend\tests\Driver.Tests\Driver.Tests.csproj]
+  Driver.Tests -> D:\ride-hailing-b-w16\backend\tests\Driver.Tests\bin\Release\net10.0\Driver.Tests.dll
+Test run for D:\ride-hailing-b-w16\backend\tests\Driver.Tests\bin\Release\net10.0\Driver.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)
+[xUnit.net 00:00:05.15]   Discovering: Driver.Tests
+[xUnit.net 00:00:05.57]   Discovered:  Driver.Tests
+[xUnit.net 00:00:05.69]   Starting:    Driver.Tests
+[testcontainers.org 00:00:02.33] Connected to Docker:
+  Host: npipe://./pipe/docker_engine
+  Server Version: 29.8.2
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7.36 GB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+[testcontainers.org 00:00:05.11] Docker container 6e922efd48f4 created
+[testcontainers.org 00:00:05.36] Start Docker container 6e922efd48f4
+[testcontainers.org 00:00:12.11] Wait for Docker container 6e922efd48f4 to complete readiness checks
+[testcontainers.org 00:00:12.28] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4
+[testcontainers.org 00:00:15.36] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4
+[testcontainers.org 00:00:17.78] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4
+[testcontainers.org 00:00:19.08] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4
+[testcontainers.org 00:00:20.46] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4
+[testcontainers.org 00:00:21.78] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4
+[testcontainers.org 00:00:23.04] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4
+[testcontainers.org 00:00:23.20] Docker container 6e922efd48f4 ready
+[testcontainers.org 00:00:35.65] Delete Docker container 6e922efd48f4
+  Passed Driver.Tests.ContentionCurveTests.E01_ContentionCurve_ExactlyOneWinner_AtEveryLevel [10 s]
+[xUnit.net 00:00:43.94]   Finished:    Driver.Tests
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 51.8315 Seconds
+Results File: D:\ride-hailing-b-w16\evidence\member-b\w16-final\raw\rehearsals\contention\run1\contention-run1.trx

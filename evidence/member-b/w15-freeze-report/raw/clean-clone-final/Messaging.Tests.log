@@ -1,0 +1,221 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Messaging -> D:\rh-w15-clean2\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Messaging.Tests -> D:\rh-w15-clean2\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll
+Test run for D:\rh-w15-clean2\backend\src\BuildingBlocks\Messaging.Tests\bin\Release\net10.0\Messaging.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)
+[xUnit.net 00:00:00.81]   Discovering: Messaging.Tests
+[xUnit.net 00:00:00.88]   Discovered:  Messaging.Tests
+[xUnit.net 00:00:00.94]   Starting:    Messaging.Tests
+[testcontainers.org 00:00:00.18] Connected to Docker:
+  Host: npipe://./pipe/docker_engine
+  Server Version: 29.8.2
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7.36 GB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+[testcontainers.org 00:00:00.57] Docker container 76abde3d2777 created
+[testcontainers.org 00:00:00.58] Docker container c982801f70e7 created
+[testcontainers.org 00:00:00.58] Docker container 79f815b310eb created
+[testcontainers.org 00:00:00.69] Start Docker container 76abde3d2777
+[testcontainers.org 00:00:00.69] Start Docker container 79f815b310eb
+[testcontainers.org 00:00:00.69] Start Docker container c982801f70e7
+  Passed Messaging.Tests.FaultPointTests.Barrier_signals_and_releases_once [456 ms]
+  Passed Messaging.Tests.FaultPointTests.Barrier_has_bounded_timeout_and_honors_cancellation [35 ms]
+  Passed Messaging.Tests.FaultPointTests.Production_cannot_enable_and_default_cannot_arm [1 ms]
+  Passed Messaging.Tests.RabbitBrokerSettingsTests.Development_may_explicitly_disable_tls_but_still_requires_credentials [891 ms]
+  Passed Messaging.Tests.RabbitBrokerSettingsTests.Production_factory_applies_vhost_tls_and_the_expected_server_name [5 ms]
+  Passed Messaging.Tests.RabbitBrokerSettingsTests.Production_requires_an_explicit_host_and_virtual_host [< 1 ms]
+  Passed Messaging.Tests.RabbitBrokerSettingsTests.Configured_tls_ca_file_must_exist [< 1 ms]
+  Passed Messaging.Tests.RabbitBrokerSettingsTests.Development_defaults_keep_the_local_no_tls_topology_usable [< 1 ms]
+  Passed Messaging.Tests.RabbitBrokerSettingsTests.Production_defaults_to_tls_on_the_tls_port_and_rejects_explicit_downgrade [< 1 ms]
+[testcontainers.org 00:00:01.14] Wait for Docker container 76abde3d2777 to complete readiness checks
+[testcontainers.org 00:00:01.17] Wait for Docker container c982801f70e7 to complete readiness checks
+[testcontainers.org 00:00:01.28] Wait for Docker container 79f815b310eb to complete readiness checks
+[testcontainers.org 00:00:09.50] Docker container c982801f70e7 ready
+[testcontainers.org 00:00:10.54] Docker container 76abde3d2777 ready
+[testcontainers.org 00:00:10.62] Docker container 79f815b310eb ready
+[testcontainers.org 00:00:12.99] Delete Docker container c982801f70e7
+  Passed Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: "not-a-uuid") [14 s]
+[testcontainers.org 00:00:13.71] Docker container 314bb22ae773 created
+[testcontainers.org 00:00:13.73] Start Docker container 314bb22ae773
+[testcontainers.org 00:00:14.07] Wait for Docker container 314bb22ae773 to complete readiness checks
+[testcontainers.org 00:00:14.30] Delete Docker container 79f815b310eb
+  Passed Messaging.Tests.RetryPolicyTests.Poison_is_parked_once_and_healthy_message_is_not_starved [16 s]
+  Passed Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: TransientDependency, attempt: 3, action: DeadLetter) [< 1 ms]
+  Passed Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: TransientDependency, attempt: 1, action: Retry) [< 1 ms]
+  Passed Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: PermanentSchema, attempt: 1, action: DeadLetter) [< 1 ms]
+  Passed Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: Duplicate, attempt: 1, action: Acknowledge) [< 1 ms]
+  Passed Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: AuthOrConfiguration, attempt: 1, action: DeadLetter) [< 1 ms]
+  Passed Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: UnknownSideEffect, attempt: 1, action: Reconcile) [< 1 ms]
+  Passed Messaging.Tests.RetryPolicyTests.Failure_classes_have_one_explicit_owner(failure: DomainConflict, attempt: 1, action: Reject) [< 1 ms]
+[testcontainers.org 00:00:15.00] Docker container 9dc77150cfd8 created
+[testcontainers.org 00:00:15.02] Start Docker container 9dc77150cfd8
+[testcontainers.org 00:00:15.34] Wait for Docker container 9dc77150cfd8 to complete readiness checks
+[testcontainers.org 00:00:19.03] Delete Docker container 76abde3d2777
+  Passed Messaging.Tests.RabbitTopologyRetryPolicyTests.Incompatible_retry_ttl_redeclare_is_rejected_without_message_loss [20 s]
+[testcontainers.org 00:00:19.90] Docker container ca927779370f created
+[testcontainers.org 00:00:19.92] Start Docker container ca927779370f
+[testcontainers.org 00:00:20.38] Wait for Docker container ca927779370f to complete readiness checks
+[testcontainers.org 00:00:22.37] Docker container 314bb22ae773 ready
+[testcontainers.org 00:00:23.61] Docker container 9dc77150cfd8 ready
+[testcontainers.org 00:00:25.22] Delete Docker container 314bb22ae773
+  Passed Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: "") [12 s]
+[testcontainers.org 00:00:26.01] Docker container 43232d1e2887 created
+[testcontainers.org 00:00:26.03] Start Docker container 43232d1e2887
+[testcontainers.org 00:00:26.40] Wait for Docker container 43232d1e2887 to complete readiness checks
+[testcontainers.org 00:00:28.67] Docker container ca927779370f ready
+[testcontainers.org 00:00:31.90] Delete Docker container ca927779370f
+  Passed Messaging.Tests.RabbitTopologyRetryPolicyTests.Configured_router_applies_broker_delay_routing_and_attempt_budget_together [12 s]
+[testcontainers.org 00:00:32.66] Docker container 26dd87d87c7e created
+[testcontainers.org 00:00:32.68] Start Docker container 26dd87d87c7e
+[testcontainers.org 00:00:32.99] Wait for Docker container 26dd87d87c7e to complete readiness checks
+[testcontainers.org 00:00:33.60] Docker container 43232d1e2887 ready
+[testcontainers.org 00:00:36.21] Delete Docker container 43232d1e2887
+  Passed Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: null) [10 s]
+[testcontainers.org 00:00:36.68] Delete Docker container 9dc77150cfd8
+[testcontainers.org 00:00:36.87] Docker container 8578ad362c3c created
+[testcontainers.org 00:00:36.89] Start Docker container 8578ad362c3c
+[testcontainers.org 00:00:37.22] Wait for Docker container 8578ad362c3c to complete readiness checks
+[testcontainers.org 00:00:37.43] Docker container 8d85768fce0a created
+[testcontainers.org 00:00:37.45] Start Docker container 8d85768fce0a
+[testcontainers.org 00:00:37.76] Wait for Docker container 8d85768fce0a to complete readiness checks
+  Passed Messaging.Tests.RetryPolicyTests.Transient_delivery_has_finite_delayed_attempts [22 s]
+[testcontainers.org 00:00:41.25] Docker container 26dd87d87c7e ready
+[testcontainers.org 00:00:43.80] Delete Docker container 26dd87d87c7e
+  Passed Messaging.Tests.RabbitTopologyRetryPolicyTests.Default_topology_declares_the_default_retry_ttl [11 s]
+[testcontainers.org 00:00:44.55] Docker container 3b7acb0509f7 created
+[testcontainers.org 00:00:44.57] Start Docker container 3b7acb0509f7
+[testcontainers.org 00:00:44.88] Wait for Docker container 3b7acb0509f7 to complete readiness checks
+[testcontainers.org 00:00:46.49] Docker container 8578ad362c3c ready
+[testcontainers.org 00:00:47.02] Docker container 8d85768fce0a ready
+[testcontainers.org 00:00:49.67] Delete Docker container 8578ad362c3c
+[testcontainers.org 00:00:50.04] Delete Docker container 8d85768fce0a
+  Passed Messaging.Tests.MessagingRuntimeTests.Invalid_transport_identity_stays_invalid_after_parking_and_redrive(transportId: "00000000-0000-0000-0000-000000000001") [13 s]
+[testcontainers.org 00:00:50.37] Docker container 7fc39fc7c975 created
+[testcontainers.org 00:00:50.39] Start Docker container 7fc39fc7c975
+[testcontainers.org 00:00:50.79] Wait for Docker container 7fc39fc7c975 to complete readiness checks
+[testcontainers.org 00:00:50.90] Docker container 1d54473cf8ff created
+[testcontainers.org 00:00:50.92] Start Docker container 1d54473cf8ff
+[testcontainers.org 00:00:51.29] Wait for Docker container 1d54473cf8ff to complete readiness checks
+  Passed Messaging.Tests.RetryPolicyTests.Error_transfer_preserves_transport_identity_and_separate_diagnostic_id(transportId: null) [13 s]
+[testcontainers.org 00:00:53.16] Docker container 3b7acb0509f7 ready
+[testcontainers.org 00:00:55.56] Delete Docker container 3b7acb0509f7
+  Passed Messaging.Tests.RabbitTopologyRetryPolicyTests.Configured_retry_delay_replaces_the_default_in_broker_topology [11 s]
+[testcontainers.org 00:00:56.39] Docker container b99dd0be8387 created
+[testcontainers.org 00:00:56.44] Start Docker container b99dd0be8387
+[testcontainers.org 00:00:56.84] Wait for Docker container b99dd0be8387 to complete readiness checks
+[testcontainers.org 00:01:00.09] Docker container 7fc39fc7c975 ready
+[testcontainers.org 00:01:00.69] Docker container 1d54473cf8ff ready
+[testcontainers.org 00:01:03.47] Delete Docker container 7fc39fc7c975
+  Passed Messaging.Tests.MessagingRuntimeTests.Ordinary_and_replacement_ride_requested_keys_route_to_distinct_queues [13 s]
+[testcontainers.org 00:01:04.49] Docker container 2f8987221c87 created
+[testcontainers.org 00:01:04.55] Start Docker container 2f8987221c87
+[testcontainers.org 00:01:04.76] Delete Docker container 1d54473cf8ff
+[testcontainers.org 00:01:04.95] Wait for Docker container 2f8987221c87 to complete readiness checks
+  Passed Messaging.Tests.RetryPolicyTests.Error_transfer_preserves_transport_identity_and_separate_diagnostic_id(transportId: "original-transport-id") [14 s]
+[testcontainers.org 00:01:05.64] Docker container 6d6213af1f10 created
+[testcontainers.org 00:01:05.68] Start Docker container 6d6213af1f10
+[testcontainers.org 00:01:06.36] Wait for Docker container 6d6213af1f10 to complete readiness checks
+[testcontainers.org 00:01:06.39] Docker container b99dd0be8387 ready
+[testcontainers.org 00:01:10.17] Delete Docker container b99dd0be8387
+  Passed Messaging.Tests.RabbitTopologyRetryPolicyTests.Empty_retry_queue_also_rejects_changed_delay_and_router_startup_keeps_original_topology [14 s]
+[testcontainers.org 00:01:15.72] Docker container 2f8987221c87 ready
+[testcontainers.org 00:01:16.03] Docker container 6d6213af1f10 ready
+[testcontainers.org 00:01:19.02] Delete Docker container 2f8987221c87
+  Passed Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: UnknownSideEffect, suffix: ".reconcile", expectedAttempts: 1) [15 s]
+[testcontainers.org 00:01:19.65] Docker container b89b840a5dbd created
+[testcontainers.org 00:01:19.67] Start Docker container b89b840a5dbd
+[testcontainers.org 00:01:19.97] Wait for Docker container b89b840a5dbd to complete readiness checks
+[testcontainers.org 00:01:27.16] Delete Docker container 6d6213af1f10
+[testcontainers.org 00:01:27.17] Docker container b89b840a5dbd ready
+  Passed Messaging.Tests.RetryPolicyTests.Expired_critical_retry_survives_temporarily_missing_destination [22 s]
+[testcontainers.org 00:01:29.45] Delete Docker container b89b840a5dbd
+  Passed Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: DomainConflict, suffix: ".rejected", expectedAttempts: 1) [10 s]
+[testcontainers.org 00:01:30.06] Docker container 9305e987893c created
+[testcontainers.org 00:01:30.07] Start Docker container 9305e987893c
+[testcontainers.org 00:01:30.32] Wait for Docker container 9305e987893c to complete readiness checks
+[testcontainers.org 00:01:36.49] Docker container 9305e987893c ready
+[testcontainers.org 00:01:38.77] Delete Docker container 9305e987893c
+  Passed Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: AuthOrConfiguration, suffix: ".dead", expectedAttempts: 1) [9 s]
+[testcontainers.org 00:01:39.34] Docker container c23156f59be4 created
+[testcontainers.org 00:01:39.35] Start Docker container c23156f59be4
+[testcontainers.org 00:01:39.61] Wait for Docker container c23156f59be4 to complete readiness checks
+[testcontainers.org 00:01:45.76] Docker container c23156f59be4 ready
+[testcontainers.org 00:01:48.02] Delete Docker container c23156f59be4
+  Passed Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: PermanentSchema, suffix: ".dead", expectedAttempts: 1) [9 s]
+[testcontainers.org 00:01:48.63] Docker container 2725825aa27f created
+[testcontainers.org 00:01:48.65] Start Docker container 2725825aa27f
+[testcontainers.org 00:01:48.90] Wait for Docker container 2725825aa27f to complete readiness checks
+[testcontainers.org 00:01:56.12] Docker container 2725825aa27f ready
+[testcontainers.org 00:02:08.93] Delete Docker container 2725825aa27f
+  Passed Messaging.Tests.MessagingRuntimeTests.Real_consumer_routes_failures_without_starving_healthy_work(failure: TransientDependency, suffix: ".dead", expectedAttempts: 3) [21 s]
+[testcontainers.org 00:02:09.76] Docker container 03ea017e2b02 created
+[testcontainers.org 00:02:09.78] Start Docker container 03ea017e2b02
+[testcontainers.org 00:02:10.10] Wait for Docker container 03ea017e2b02 to complete readiness checks
+[testcontainers.org 00:02:18.45] Docker container 03ea017e2b02 ready
+[testcontainers.org 00:02:22.31] Delete Docker container 03ea017e2b02
+  Passed Messaging.Tests.MessagingRuntimeTests.Broker_consumer_cancellation_is_visible_to_host [13 s]
+[testcontainers.org 00:02:23.29] Docker container 5863fb8dc1bc created
+[testcontainers.org 00:02:23.32] Start Docker container 5863fb8dc1bc
+[testcontainers.org 00:02:23.63] Wait for Docker container 5863fb8dc1bc to complete readiness checks
+[testcontainers.org 00:02:33.02] Docker container 5863fb8dc1bc ready
+[testcontainers.org 00:02:36.14] Delete Docker container 5863fb8dc1bc
+  Passed Messaging.Tests.MessagingRuntimeTests.Failure_after_ack_does_not_schedule_another_business_attempt [13 s]
+[testcontainers.org 00:02:36.88] Docker container db92536bc3e4 created
+[testcontainers.org 00:02:36.89] Start Docker container db92536bc3e4
+[testcontainers.org 00:02:37.26] Wait for Docker container db92536bc3e4 to complete readiness checks
+[testcontainers.org 00:02:45.57] Docker container db92536bc3e4 ready
+[testcontainers.org 00:02:49.30] Delete Docker container db92536bc3e4
+  Passed Messaging.Tests.MessagingRuntimeTests.Failed_error_transfer_does_not_ack_original [13 s]
+[testcontainers.org 00:02:50.07] Docker container 3a8568948903 created
+[testcontainers.org 00:02:50.09] Start Docker container 3a8568948903
+[testcontainers.org 00:02:50.50] Wait for Docker container 3a8568948903 to complete readiness checks
+[testcontainers.org 00:02:58.83] Docker container 3a8568948903 ready
+[testcontainers.org 00:03:02.50] Delete Docker container 3a8568948903
+  Passed Messaging.Tests.MessagingRuntimeTests.Failure_timestamps_describe_failure_not_delivery_start [13 s]
+[testcontainers.org 00:03:03.24] Docker container 3d9d3c614f8b created
+[testcontainers.org 00:03:03.26] Start Docker container 3d9d3c614f8b
+[testcontainers.org 00:03:03.63] Wait for Docker container 3d9d3c614f8b to complete readiness checks
+[testcontainers.org 00:03:10.87] Docker container 3d9d3c614f8b ready
+[testcontainers.org 00:03:13.43] Delete Docker container 3d9d3c614f8b
+  Passed Messaging.Tests.MessagingRuntimeTests.Unsupported_wire_version_never_enters_handler [10 s]
+[testcontainers.org 00:03:14.04] Docker container 5115eb00f7f9 created
+[testcontainers.org 00:03:14.07] Start Docker container 5115eb00f7f9
+[testcontainers.org 00:03:14.42] Wait for Docker container 5115eb00f7f9 to complete readiness checks
+[testcontainers.org 00:03:21.67] Docker container 5115eb00f7f9 ready
+[testcontainers.org 00:03:21.95] Delete Docker container 5115eb00f7f9
+  Passed Messaging.Tests.MessagingRuntimeTests.Publisher_distinguishes_confirm_unroutable_nack_and_connection_loss [8 s]
+[testcontainers.org 00:03:22.72] Docker container 8ca60289a418 created
+[testcontainers.org 00:03:22.73] Start Docker container 8ca60289a418
+[testcontainers.org 00:03:23.03] Wait for Docker container 8ca60289a418 to complete readiness checks
+[testcontainers.org 00:03:23.05] Execute "pg_isready --host localhost --dbname identity_db --username postgres" at Docker container 8ca60289a418
+[testcontainers.org 00:03:24.20] Execute "pg_isready --host localhost --dbname identity_db --username postgres" at Docker container 8ca60289a418
+[testcontainers.org 00:03:25.30] Execute "pg_isready --host localhost --dbname identity_db --username postgres" at Docker container 8ca60289a418
+[testcontainers.org 00:03:25.39] Docker container 8ca60289a418 ready
+[testcontainers.org 00:03:25.72] Delete Docker container 8ca60289a418
+  Passed Messaging.Tests.PostgresIsolationTests.Least_privilege_service_login_can_connect_only_to_its_database [3 s]
+[testcontainers.org 00:03:26.56] Docker container ac3a88c80b34 created
+[testcontainers.org 00:03:26.59] Start Docker container ac3a88c80b34
+[testcontainers.org 00:03:26.99] Wait for Docker container ac3a88c80b34 to complete readiness checks
+  Passed Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 1, messageType: " ", correlationId: "flow", aggregateId: "trip") [< 1 ms]
+  Passed Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 1, messageType: "TripUpdated", correlationId: "flow", aggregateId: " ") [1 ms]
+  Passed Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 0, messageType: "TripUpdated", correlationId: "flow", aggregateId: "trip") [< 1 ms]
+  Passed Messaging.Tests.MessagingContractTests.Envelope_rejects_missing_or_unsupported_identity(version: 1, messageType: "TripUpdated", correlationId: " ", aggregateId: "trip") [< 1 ms]
+  Passed Messaging.Tests.MessagingContractTests.Envelope_serializes_frozen_camel_case_contract [2 ms]
+[testcontainers.org 00:03:34.18] Docker container ac3a88c80b34 ready
+[testcontainers.org 00:03:37.65] Delete Docker container ac3a88c80b34
+  Passed Messaging.Tests.MessagingContractTests.Rabbit_topology_declaration_is_idempotent_on_real_broker [11 s]
+[xUnit.net 00:03:40.41]   Finished:    Messaging.Tests
+  Passed Messaging.Tests.MessagingContractTests.Trace_context_round_trips_through_transport_headers [9 ms]
+  Passed Messaging.Tests.MessagingContractTests.Rabbit_topology_is_versioned_durable_and_topic_based [1 ms]
+  Passed Messaging.Tests.MessagingContractTests.Envelope_accepts_v1_business_lineage [< 1 ms]
+
+Test Run Successful.
+Total tests: 52
+     Passed: 52
+ Total time: 3.7047 Minutes
+Results File: D:\ride-hailing-b-w15\evidence\member-b\w15-freeze-report\raw\clean-clone-final\Messaging.Tests.trx

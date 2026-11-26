@@ -1,0 +1,139 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="e4b1c34b-9370-4c55-a0c6-56488095543e" name="@DESKTOP-613GLG5 2026-11-21 14:25:26" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-21T14:25:26.7618578+00:00" queuing="2026-11-21T14:25:26.7618578+00:00" start="2026-11-21T14:25:25.1761044+00:00" finish="2026-11-21T14:25:28.4386502+00:00" />
+  <TestSettings name="default" id="add93a80-a970-453b-9be3-b2ccae4b6218">
+    <Deployment runDeploymentRoot="_DESKTOP-613GLG5_2026-11-21_14_25_26" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="e027fbb7-1436-4ace-8764-c62b8d60c9c1" testId="8586fbdc-7d16-ea4d-c7e3-9ef23b4a9dda" testName="DriverMatching.Integration.DriverChildProcessTests.AckWinnerRechecksExitBeforeReturningFromHeldContinuation" computerName="DESKTOP-613GLG5" duration="00:00:00.0067442" startTime="2026-11-21T14:25:26.6852895+00:00" endTime="2026-11-21T14:25:26.6924647+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e027fbb7-1436-4ace-8764-c62b8d60c9c1" />
+    <UnitTestResult executionId="9d4d1c27-adb6-4634-8313-e76b02db6c2a" testId="6ec95aa6-dc90-a435-7493-160a608f8318" testName="DriverMatching.Integration.DriverChildProcessTests.AckCancellationAndFinallyCleanupShareOneOwner" computerName="DESKTOP-613GLG5" duration="00:00:00.0091984" startTime="2026-11-21T14:25:26.6180316+00:00" endTime="2026-11-21T14:25:26.6275062+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9d4d1c27-adb6-4634-8313-e76b02db6c2a" />
+    <UnitTestResult executionId="2017ce5b-1715-40dd-92aa-12457ff9606d" testId="4df79fb4-a5bc-ea38-5ec5-b49d6337b98b" testName="DriverMatching.Integration.DriverChildProcessTests.CompletedAckFailureSurvivesConcurrentObservedExit(cancelled: True)" computerName="DESKTOP-613GLG5" duration="00:00:00.0057273" startTime="2026-11-21T14:25:26.6728492+00:00" endTime="2026-11-21T14:25:26.6790861+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2017ce5b-1715-40dd-92aa-12457ff9606d" />
+    <UnitTestResult executionId="5c439373-b3b2-45f0-823f-2fe54c9f3625" testId="9ca32e56-e1f5-500d-5f16-d1084e3fcec3" testName="DriverMatching.Integration.DriverChildProcessTests.ActualDriverEarlyExitReportsCodeAndStreamsBeforeAckTimeout" computerName="DESKTOP-613GLG5" duration="00:00:00.4410314" startTime="2026-11-21T14:25:26.1878390+00:00" endTime="2026-11-21T14:25:26.6172994+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5c439373-b3b2-45f0-823f-2fe54c9f3625" />
+    <UnitTestResult executionId="5f3d6215-b87b-4086-b04c-cecc3ddea8c9" testId="6ddc683e-c207-d7c4-a04e-ea70ce75bca9" testName="DriverMatching.Integration.DriverChildProcessTests.LargeBothPipeOutputIsDrainedAndDiagnosticsAreBounded" computerName="DESKTOP-613GLG5" duration="00:00:00.0196453" startTime="2026-11-21T14:25:26.6927155+00:00" endTime="2026-11-21T14:25:26.7131155+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5f3d6215-b87b-4086-b04c-cecc3ddea8c9" />
+    <UnitTestResult executionId="7f4e8b25-e77c-40da-99d8-a93c30f68201" testId="eea19181-54a4-0062-9a59-faa9dd5c8821" testName="DriverMatching.Integration.DriverChildProcessTests.CompletedAckFailureSurvivesConcurrentObservedExit(cancelled: False)" computerName="DESKTOP-613GLG5" duration="00:00:00.0050755" startTime="2026-11-21T14:25:26.6793371+00:00" endTime="2026-11-21T14:25:26.6849180+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7f4e8b25-e77c-40da-99d8-a93c30f68201" />
+    <UnitTestResult executionId="06501da2-4ccc-4699-a494-015f176fc86b" testId="8359168d-fbc7-f343-197d-92f83565dfe9" testName="DriverMatching.Integration.DriverChildProcessTests.ReaderFailureDoesNotReplacePrimaryAckCancellation" computerName="DESKTOP-613GLG5" duration="00:00:00.0357786" startTime="2026-11-21T14:25:26.6278831+00:00" endTime="2026-11-21T14:25:26.6643581+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="06501da2-4ccc-4699-a494-015f176fc86b" />
+    <UnitTestResult executionId="c6efb348-6396-44df-9517-4d02d9ed1033" testId="21e0010d-adba-6706-49cf-1e1411f0e9ce" testName="DriverMatching.Integration.DriverChildProcessTests.ExitAndConcurrentCleanupShareOneOwner" computerName="DESKTOP-613GLG5" duration="00:00:00.0414525" startTime="2026-11-21T14:25:26.1213034+00:00" endTime="2026-11-21T14:25:26.1733259+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c6efb348-6396-44df-9517-4d02d9ed1033" />
+    <UnitTestResult executionId="1aaad65d-5598-448e-9397-a78540c3bed9" testId="85373244-8767-0fea-68b3-7c99677b5ce7" testName="DriverMatching.Integration.DriverChildProcessTests.ParentExitWithInheritedPipesCancelsReadersWithinBudget" computerName="DESKTOP-613GLG5" duration="00:00:01.0394602" startTime="2026-11-21T14:25:26.7270817+00:00" endTime="2026-11-21T14:25:27.7535176+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1aaad65d-5598-448e-9397-a78540c3bed9" />
+    <UnitTestResult executionId="10bde02d-602c-4e14-a753-ad3297acebdf" testId="81ed3979-65d0-5a03-32bc-de338f2f2719" testName="DriverMatching.Integration.DriverChildProcessTests.CleanupFaultRetainsPrimaryAckExceptionAndSecondaryDetails" computerName="DESKTOP-613GLG5" duration="00:00:00.0074936" startTime="2026-11-21T14:25:26.6647548+00:00" endTime="2026-11-21T14:25:26.6725814+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="10bde02d-602c-4e14-a753-ad3297acebdf" />
+    <UnitTestResult executionId="1ac8d846-fda3-4580-93e1-441461955519" testId="51a46afd-fc89-bbe9-46ed-68d681772d72" testName="DriverMatching.Integration.DriverChildProcessTests.ObservedActualDriverExitWinsOverLaterCompletedAckBarrier" computerName="DESKTOP-613GLG5" duration="00:00:00.5271673" startTime="2026-11-21T14:25:27.7541866+00:00" endTime="2026-11-21T14:25:28.2821487+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1ac8d846-fda3-4580-93e1-441461955519" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.ActualDriverEarlyExitReportsCodeAndStreamsBeforeAckTimeout" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="9ca32e56-e1f5-500d-5f16-d1084e3fcec3">
+      <Execution id="5c439373-b3b2-45f0-823f-2fe54c9f3625" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="ActualDriverEarlyExitReportsCodeAndStreamsBeforeAckTimeout" />
+    </UnitTest>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.CompletedAckFailureSurvivesConcurrentObservedExit(cancelled: True)" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="4df79fb4-a5bc-ea38-5ec5-b49d6337b98b">
+      <Execution id="2017ce5b-1715-40dd-92aa-12457ff9606d" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="CompletedAckFailureSurvivesConcurrentObservedExit" />
+    </UnitTest>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.ReaderFailureDoesNotReplacePrimaryAckCancellation" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="8359168d-fbc7-f343-197d-92f83565dfe9">
+      <Execution id="06501da2-4ccc-4699-a494-015f176fc86b" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="ReaderFailureDoesNotReplacePrimaryAckCancellation" />
+    </UnitTest>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.LargeBothPipeOutputIsDrainedAndDiagnosticsAreBounded" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="6ddc683e-c207-d7c4-a04e-ea70ce75bca9">
+      <Execution id="5f3d6215-b87b-4086-b04c-cecc3ddea8c9" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="LargeBothPipeOutputIsDrainedAndDiagnosticsAreBounded" />
+    </UnitTest>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.AckCancellationAndFinallyCleanupShareOneOwner" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="6ec95aa6-dc90-a435-7493-160a608f8318">
+      <Execution id="9d4d1c27-adb6-4634-8313-e76b02db6c2a" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="AckCancellationAndFinallyCleanupShareOneOwner" />
+    </UnitTest>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.AckWinnerRechecksExitBeforeReturningFromHeldContinuation" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="8586fbdc-7d16-ea4d-c7e3-9ef23b4a9dda">
+      <Execution id="e027fbb7-1436-4ace-8764-c62b8d60c9c1" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="AckWinnerRechecksExitBeforeReturningFromHeldContinuation" />
+    </UnitTest>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.CleanupFaultRetainsPrimaryAckExceptionAndSecondaryDetails" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="81ed3979-65d0-5a03-32bc-de338f2f2719">
+      <Execution id="10bde02d-602c-4e14-a753-ad3297acebdf" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="CleanupFaultRetainsPrimaryAckExceptionAndSecondaryDetails" />
+    </UnitTest>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.ParentExitWithInheritedPipesCancelsReadersWithinBudget" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="85373244-8767-0fea-68b3-7c99677b5ce7">
+      <Execution id="1aaad65d-5598-448e-9397-a78540c3bed9" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="ParentExitWithInheritedPipesCancelsReadersWithinBudget" />
+    </UnitTest>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.CompletedAckFailureSurvivesConcurrentObservedExit(cancelled: False)" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="eea19181-54a4-0062-9a59-faa9dd5c8821">
+      <Execution id="7f4e8b25-e77c-40da-99d8-a93c30f68201" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="CompletedAckFailureSurvivesConcurrentObservedExit" />
+    </UnitTest>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.ExitAndConcurrentCleanupShareOneOwner" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="21e0010d-adba-6706-49cf-1e1411f0e9ce">
+      <Execution id="c6efb348-6396-44df-9517-4d02d9ed1033" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="ExitAndConcurrentCleanupShareOneOwner" />
+    </UnitTest>
+    <UnitTest name="DriverMatching.Integration.DriverChildProcessTests.ObservedActualDriverExitWinsOverLaterCompletedAckBarrier" storage="/mnt/d/rh-w15-clean2/backend/tests/drivermatching.integration/bin/release/net10.0/drivermatching.integration.dll" id="51a46afd-fc89-bbe9-46ed-68d681772d72">
+      <Execution id="1ac8d846-fda3-4580-93e1-441461955519" />
+      <TestMethod codeBase="/mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/bin/Release/net10.0/DriverMatching.Integration.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="DriverMatching.Integration.DriverChildProcessTests" name="ObservedActualDriverExitWinsOverLaterCompletedAckBarrier" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="8586fbdc-7d16-ea4d-c7e3-9ef23b4a9dda" executionId="e027fbb7-1436-4ace-8764-c62b8d60c9c1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ec95aa6-dc90-a435-7493-160a608f8318" executionId="9d4d1c27-adb6-4634-8313-e76b02db6c2a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4df79fb4-a5bc-ea38-5ec5-b49d6337b98b" executionId="2017ce5b-1715-40dd-92aa-12457ff9606d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9ca32e56-e1f5-500d-5f16-d1084e3fcec3" executionId="5c439373-b3b2-45f0-823f-2fe54c9f3625" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ddc683e-c207-d7c4-a04e-ea70ce75bca9" executionId="5f3d6215-b87b-4086-b04c-cecc3ddea8c9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="eea19181-54a4-0062-9a59-faa9dd5c8821" executionId="7f4e8b25-e77c-40da-99d8-a93c30f68201" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8359168d-fbc7-f343-197d-92f83565dfe9" executionId="06501da2-4ccc-4699-a494-015f176fc86b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="21e0010d-adba-6706-49cf-1e1411f0e9ce" executionId="c6efb348-6396-44df-9517-4d02d9ed1033" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="85373244-8767-0fea-68b3-7c99677b5ce7" executionId="1aaad65d-5598-448e-9397-a78540c3bed9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="81ed3979-65d0-5a03-32bc-de338f2f2719" executionId="10bde02d-602c-4e14-a753-ad3297acebdf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="51a46afd-fc89-bbe9-46ed-68d681772d72" executionId="1ac8d846-fda3-4580-93e1-441461955519" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="11" executed="11" passed="11" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)
+[xUnit.net 00:00:00.28]   Discovering: DriverMatching.Integration
+[xUnit.net 00:00:00.38]   Discovered:  DriverMatching.Integration
+[xUnit.net 00:00:00.41]   Starting:    DriverMatching.Integration
+termination requested for owned child tree.
+exit code=17.
+readers completed=True; stdout: EOF; characters=0; retained=0; stderr: EOF; characters=0; retained=0
+Actual Driver early exit detected in 0.425s: System.InvalidOperationException: Driver child failed while waiting up to 12 seconds for proxy publisher Basic.Ack. DLL='/mnt/d/rh-w15-clean2/backend/src/Services/Driver/bin/Release/net10.0/Driver.dll'; pid=756; exit code=134.
+readers completed=True; stdout: EOF; characters=0; retained=0; stderr: EOF; characters=626; retained=626
+stdout:
+stderr:
+Unhandled exception. System.InvalidOperationException: Invalid isolated Outbox relay configuration.
+   at MemberB.Outbox.IsolatedRelayOptions.Validate(String environment, IReadOnlySet`1 ownedEvents) in /mnt/d/rh-w15-clean2/backend/src/Services/DriverMatchingRelay/IsolatedRelayOptions.cs:line 44
+   at Driver.Messaging.DriverRelayRegistration.AddDriverIsolatedRelay(WebApplicationBuilder builder, Boolean databaseConfigured) in /mnt/d/rh-w15-clean2/backend/src/Services/Driver/Messaging/DriverOutboxWorker.cs:line 58
+   at Program.&lt;Main&gt;$(String[] args) in /mnt/d/rh-w15-clean2/backend/src/Services/Driver/Program.cs:line 112
+ ---&gt; System.InvalidOperationException: Driver child exited before successful ACK/exit arbitration; proxy publisher Basic.Ack does not establish child survival.
+   at DriverMatching.Integration.DriverChildProcess.WaitForAckAsync(Task ack) in /mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/DriverChildProcess.cs:line 64
+   at DriverMatching.Integration.DriverChildProcess.WaitForAckAsync(Task ack) in /mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/DriverChildProcess.cs:line 74
+   --- End of inner exception stack trace ---
+   at DriverMatching.Integration.DriverChildProcess.WaitForAckAsync(Task ack) in /mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/DriverChildProcess.cs:line 82
+   at Xunit.Assert.RecordExceptionAsync(Func`1 testCode) in /_/src/xunit.assert/Asserts/Record.cs:line 114
+exit code=134.
+readers completed=True; stdout: EOF; characters=0; retained=0; stderr: EOF; characters=626; retained=626
+termination requested for owned child tree.
+exit code=17.
+readers completed=True; stdout: EOF; characters=0; retained=0; stderr: EOF; characters=0; retained=0
+termination requested for owned child tree.
+exit code=137.
+readers completed=True; stdout: ObjectDisposedException: Cannot read from a closed TextReader.
+Object name: 'StreamReader'.; characters=0; retained=0; stderr: ObjectDisposedException: Cannot read from a closed TextReader.
+Object name: 'StreamReader'.; characters=0; retained=0
+terminate: System.IO.IOException: controlled cleanup failure
+   at DriverMatching.Integration.DriverChildProcessTests.&lt;&gt;c__DisplayClass7_0.&lt;CleanupFaultRetainsPrimaryAckExceptionAndSecondaryDetails&gt;b__0() in /mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/DriverChildProcessTests.cs:line 172
+   at DriverMatching.Integration.DriverChildProcess.CleanupCoreAsync() in /mnt/d/rh-w15-clean2/backend/tests/DriverMatching.Integration/DriverChildProcess.cs:line 101
+exit code=17.
+readers completed=True; stdout: EOF; characters=0; retained=0; stderr: EOF; characters=0; retained=0
+exit code=17.
+readers completed=True; stdout: EOF; characters=0; retained=0; stderr: EOF; characters=0; retained=0
+exit code=17.
+readers completed=True; stdout: EOF; characters=0; retained=0; stderr: EOF; characters=0; retained=0
+exit code=17.
+readers completed=True; stdout: EOF; characters=0; retained=0; stderr: EOF; characters=0; retained=0
+exit code=19.
+readers completed=True; stdout: EOF; characters=1048576; retained=32768; stderr: EOF; characters=1048576; retained=32768
+exit code=17.
+pipe EOF deadline exceeded (1 second); cancelling owned readers.
+readers completed=True; stdout: OperationCanceledException: The operation was canceled.; characters=0; retained=0; stderr: OperationCanceledException: The operation was canceled.; characters=0; retained=0
+exit code=134.
+readers completed=True; stdout: EOF; characters=0; retained=0; stderr: EOF; characters=626; retained=626
+[xUnit.net 00:00:02.61]   Finished:    DriverMatching.Integration
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

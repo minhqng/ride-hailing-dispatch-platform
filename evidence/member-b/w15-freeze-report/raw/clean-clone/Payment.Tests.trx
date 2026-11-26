@@ -1,0 +1,987 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="3f508303-f7d0-4039-bad9-ce69cd1e2673" name="admin@DESKTOP-613GLG5 2026-11-21 21:08:16" runUser="DESKTOP-613GLG5\admin" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-21T21:08:16.4354970+07:00" queuing="2026-11-21T21:08:16.4354975+07:00" start="2026-11-21T21:08:12.8476314+07:00" finish="2026-11-21T21:11:28.6382406+07:00" />
+  <TestSettings name="default" id="f8165c1e-02da-4e26-9023-91e505d5aba7">
+    <Deployment runDeploymentRoot="admin_DESKTOP-613GLG5_2026-11-21_21_08_16" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="eb601865-e9a2-43b2-8c6c-c96352c69546" testId="ddb5448a-a807-5236-db77-6e0e61c6d4c1" testName="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;TIMEOUT_BEFORE_EFFECT&quot;, expected: GatewayTimeout)" computerName="DESKTOP-613GLG5" duration="00:00:00.0253913" startTime="2026-11-21T21:08:17.5637990+07:00" endTime="2026-11-21T21:08:17.5894133+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="eb601865-e9a2-43b2-8c6c-c96352c69546" />
+    <UnitTestResult executionId="48c283c0-859c-4a8b-8b5b-5a0974cdaa31" testId="adf37d70-da62-c0e5-098c-adfaf134df1f" testName="Payment.Tests.PaymentDatabaseTests.Same_idempotency_key_replays_existing_result_and_conflicting_request_is_rejected" computerName="DESKTOP-613GLG5" duration="00:00:00.0005844" startTime="2026-11-21T21:08:24.2567360+07:00" endTime="2026-11-21T21:08:24.2569371+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="48c283c0-859c-4a8b-8b5b-5a0974cdaa31" />
+    <UnitTestResult executionId="c47f9eef-bbb4-4555-8e78-c264db7cdd66" testId="5827e01c-b36a-9114-c8c5-61068b2ab694" testName="Payment.Tests.PaymentOutboxTests.Non_confirm_never_marks_sent_and_restart_reuses_identity(outcome: Unroutable)" computerName="DESKTOP-613GLG5" duration="00:00:01.2376771" startTime="2026-11-21T21:08:15.8490436+07:00" endTime="2026-11-21T21:08:23.9615066+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c47f9eef-bbb4-4555-8e78-c264db7cdd66" />
+    <UnitTestResult executionId="9b0cb926-7ead-4046-a2c0-5bd04796d9c9" testId="37519580-dfc0-97ac-5a11-0b9ed929ad19" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: Decline)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000887" startTime="2026-11-21T21:08:16.7781507+07:00" endTime="2026-11-21T21:08:16.7782157+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9b0cb926-7ead-4046-a2c0-5bd04796d9c9" />
+    <UnitTestResult executionId="4ed58385-9e7d-4aed-8c7c-0613f3d3d5c8" testId="2ec1e1aa-c27b-9576-9f97-e109192f21f3" testName="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: TimeoutAfterEffect, expected: Captured)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000143" startTime="2026-11-21T21:08:16.4041337+07:00" endTime="2026-11-21T21:08:16.4041969+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4ed58385-9e7d-4aed-8c7c-0613f3d3d5c8" />
+    <UnitTestResult executionId="db4c7ef3-43cd-4997-8792-b0d4d057976b" testId="0d0420f8-ddae-7e43-aa33-67bd72e63e56" testName="Payment.Tests.PaymentContractTests.Duplicate_does_not_retry_pending_or_change_terminal_result(type: Void)" computerName="DESKTOP-613GLG5" duration="00:00:00.0010275" startTime="2026-11-21T21:08:16.7707748+07:00" endTime="2026-11-21T21:08:16.7708713+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="db4c7ef3-43cd-4997-8792-b0d4d057976b" />
+    <UnitTestResult executionId="06b1397f-d28d-4ae1-83a5-c92afdc9b2d7" testId="73ccbfae-4075-4922-f809-08ab0d298a8e" testName="Payment.Tests.PaymentConcurrencyTests.Reconcile_is_read_only_and_retry_keeps_operation_identity(mode: TimeoutBeforeEffect, outcome: &quot;PENDING&quot;, effect: False)" computerName="DESKTOP-613GLG5" duration="00:00:00.0112041" startTime="2026-11-21T21:08:29.9464252+07:00" endTime="2026-11-21T21:08:29.9578993+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="06b1397f-d28d-4ae1-83a5-c92afdc9b2d7" />
+    <UnitTestResult executionId="10d4090b-99f8-4f8f-97d6-b3932e0d4976" testId="0822e665-c5cc-b7d5-3fa0-619187da52f2" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: TimeoutBeforeEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.0005411" startTime="2026-11-21T21:08:16.7742717+07:00" endTime="2026-11-21T21:08:16.7746285+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="10d4090b-99f8-4f8f-97d6-b3932e0d4976" />
+    <UnitTestResult executionId="b24aea2a-9576-4457-991e-330337339689" testId="b1484ffb-f026-0898-0fb0-281489b7b67b" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 10, type: Capture)" computerName="DESKTOP-613GLG5" duration="00:00:00.0401595" startTime="2026-11-21T21:08:26.3525630+07:00" endTime="2026-11-21T21:08:26.3929838+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b24aea2a-9576-4457-991e-330337339689" />
+    <UnitTestResult executionId="f228ca6d-adb3-4948-9393-35f68eab5c7b" testId="1add4715-2fe9-5c6d-33e5-a393638955d4" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: TimeoutAfterEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000454" startTime="2026-11-21T21:08:16.7799927+07:00" endTime="2026-11-21T21:08:16.7800665+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f228ca6d-adb3-4948-9393-35f68eab5c7b" />
+    <UnitTestResult executionId="775b9f6e-352a-4bd6-9471-9cb64c94a52e" testId="2fa42b96-e15b-0344-736a-f4cd730c527e" testName="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;TIMEOUT_AFTER_EFFECT&quot;, expected: GatewayTimeout)" computerName="DESKTOP-613GLG5" duration="00:00:00.0342798" startTime="2026-11-21T21:08:17.5290823+07:00" endTime="2026-11-21T21:08:17.5635670+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="775b9f6e-352a-4bd6-9471-9cb64c94a52e" />
+    <UnitTestResult executionId="36cf5982-4674-4846-884e-09eea736d49b" testId="c64acde0-ee5f-a7a4-cba0-db0a0c5df822" testName="Payment.Tests.PaymentContractTests.Duplicate_does_not_retry_pending_or_change_terminal_result(type: Capture)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000801" startTime="2026-11-21T21:08:16.7713108+07:00" endTime="2026-11-21T21:08:16.7714409+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="36cf5982-4674-4846-884e-09eea736d49b" />
+    <UnitTestResult executionId="f2909322-80e1-4f03-b8f4-b7e7b84a466b" testId="19292759-2b2e-9536-3906-d4d91253c7ab" testName="Payment.Tests.PaymentHttpTests.Undefined_numeric_mode_is_rejected_for_new_and_replayed_commands(mode: &quot;-1&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0284939" startTime="2026-11-21T21:08:17.6307706+07:00" endTime="2026-11-21T21:08:17.6594605+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f2909322-80e1-4f03-b8f4-b7e7b84a466b" />
+    <UnitTestResult executionId="d3b4252a-5084-4a2c-952a-b9b5c375e062" testId="c5babde9-e022-89b0-8b02-bb779a10ed98" testName="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;SUCCESS&quot;, expected: OK)" computerName="DESKTOP-613GLG5" duration="00:00:00.0268577" startTime="2026-11-21T21:08:17.4760276+07:00" endTime="2026-11-21T21:08:17.5030270+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d3b4252a-5084-4a2c-952a-b9b5c375e062" />
+    <UnitTestResult executionId="247801ca-b108-45ba-8540-dd713300fe1f" testId="cfdf5b93-d1c5-be91-0782-9cfa394f9182" testName="Payment.Tests.PaymentMessageWorkerTests.Sustained_unrecoverable_outage_faults_observably_after_bounded_retries" computerName="DESKTOP-613GLG5" duration="00:00:30.0240004" startTime="2026-11-21T21:08:23.0576085+07:00" endTime="2026-11-21T21:08:53.0808131+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="247801ca-b108-45ba-8540-dd713300fe1f" />
+    <UnitTestResult executionId="54a96d77-28e8-4c0e-a338-bf5f2e237fba" testId="49815c2a-f40d-5840-ad76-7e95e2ae1174" testName="Payment.Tests.HealthTests.Ready_Returns200" computerName="DESKTOP-613GLG5" duration="00:00:00.0145999" startTime="2026-11-21T21:08:17.3903369+07:00" endTime="2026-11-21T21:08:17.4059347+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="54a96d77-28e8-4c0e-a338-bf5f2e237fba" />
+    <UnitTestResult executionId="ad4ec9be-9657-4a94-ad55-084b45f2df01" testId="89ac4ad8-43ce-a722-e3fd-38b804ead711" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 50, type: Authorize)" computerName="DESKTOP-613GLG5" duration="00:00:00.1901082" startTime="2026-11-21T21:08:26.1621392+07:00" endTime="2026-11-21T21:08:26.3524057+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ad4ec9be-9657-4a94-ad55-084b45f2df01" />
+    <UnitTestResult executionId="c0c23a04-0cff-465f-af66-2d5bb0f5f62f" testId="4db01a09-ffae-9cf0-a8b5-9dd0ee571f90" testName="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: Success, expected: Authorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000160" startTime="2026-11-21T21:08:16.4060485+07:00" endTime="2026-11-21T21:08:16.4061261+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c0c23a04-0cff-465f-af66-2d5bb0f5f62f" />
+    <UnitTestResult executionId="b63d8f04-c394-49ee-9dd4-58508e3c972e" testId="464687dc-3549-0184-2502-97bf2ebf0b0c" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Void, mode: TimeoutBeforeEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.4104430" startTime="2026-11-21T21:08:27.3850332+07:00" endTime="2026-11-21T21:08:27.7957233+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b63d8f04-c394-49ee-9dd4-58508e3c972e" />
+    <UnitTestResult executionId="9c4f7e93-698a-498f-ad56-3864ca6cde7d" testId="d386b54b-e3bd-fca2-bcab-374987b78614" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 10, type: Void)" computerName="DESKTOP-613GLG5" duration="00:00:00.1310489" startTime="2026-11-21T21:08:23.5119101+07:00" endTime="2026-11-21T21:08:23.6432911+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9c4f7e93-698a-498f-ad56-3864ca6cde7d" />
+    <UnitTestResult executionId="86d2d27b-a51b-498d-b26e-63250f570df0" testId="2f25a9f3-2f4a-ae04-054d-e89c3bd49a87" testName="Payment.Tests.PaymentOperationTests.Reusing_key_with_different_authorization_is_a_conflict" computerName="DESKTOP-613GLG5" duration="00:00:00.0051624" startTime="2026-11-21T21:08:16.4101085+07:00" endTime="2026-11-21T21:08:16.4102109+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="86d2d27b-a51b-498d-b26e-63250f570df0" />
+    <UnitTestResult executionId="1bfb0ad1-eac5-4899-9f35-fc0193bb76fe" testId="ef58513d-7410-eeec-43af-312cbb88a44d" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: SlowSuccess)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000450" startTime="2026-11-21T21:08:16.7798112+07:00" endTime="2026-11-21T21:08:16.7798715+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1bfb0ad1-eac5-4899-9f35-fc0193bb76fe" />
+    <UnitTestResult executionId="81ae88e6-c540-43fb-b2c3-fa0447128376" testId="7df3ff65-12af-0a17-8787-0f754b07792f" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: Transient503)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000749" startTime="2026-11-21T21:08:16.7766314+07:00" endTime="2026-11-21T21:08:16.7767564+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="81ae88e6-c540-43fb-b2c3-fa0447128376" />
+    <UnitTestResult executionId="cddeb3f0-6ff4-42fd-ab82-b1c7e829e044" testId="2b45a48a-0e9b-f56c-7afc-95e1a33791a6" testName="Payment.Tests.PaymentOperationTests.Execute_without_begin_does_not_mutate_provider_effect" computerName="DESKTOP-613GLG5" duration="00:00:00.0012711" startTime="2026-11-21T21:08:16.4071403+07:00" endTime="2026-11-21T21:08:16.4072187+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cddeb3f0-6ff4-42fd-ab82-b1c7e829e044" />
+    <UnitTestResult executionId="db64ef07-8be7-4935-8256-ec8a78fd453d" testId="fb67c99a-4131-d879-f366-a84ffb7bb471" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 100, type: Capture)" computerName="DESKTOP-613GLG5" duration="00:00:00.5092251" startTime="2026-11-21T21:08:25.1447264+07:00" endTime="2026-11-21T21:08:25.6542767+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="db64ef07-8be7-4935-8256-ec8a78fd453d" />
+    <UnitTestResult executionId="0f904ad9-a1b6-489c-ba42-707373c3e529" testId="fad8ff95-f3ed-212c-ea13-f09ee5bed3ca" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: Success)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000666" startTime="2026-11-21T21:08:16.7772349+07:00" endTime="2026-11-21T21:08:16.7773501+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0f904ad9-a1b6-489c-ba42-707373c3e529" />
+    <UnitTestResult executionId="a1035f3f-e244-4cb8-b1f6-63cae13bdd81" testId="4f04846a-821b-b0f1-11f9-f921aa72279f" testName="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Capture, mode: TimeoutBeforeEffect, name: &quot;PaymentCapturePending&quot;, status: &quot;CAPTURE_PENDING&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000425" startTime="2026-11-21T21:08:16.7703649+07:00" endTime="2026-11-21T21:08:16.7704815+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a1035f3f-e244-4cb8-b1f6-63cae13bdd81" />
+    <UnitTestResult executionId="24850a19-1b71-4e62-8020-264411324b02" testId="1fb17a42-e445-e871-dbb0-0a6e38a9f1e9" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: TimeoutAfterEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000497" startTime="2026-11-21T21:08:16.7777521+07:00" endTime="2026-11-21T21:08:16.7778185+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="24850a19-1b71-4e62-8020-264411324b02" />
+    <UnitTestResult executionId="01a07e63-81f7-4d2f-b072-28255a84a56f" testId="9d663e40-d17a-f96d-f67d-6032c4489f05" testName="Payment.Tests.PaymentHttpTests.Undefined_numeric_mode_is_rejected_for_new_and_replayed_commands(mode: &quot;999&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0403326" startTime="2026-11-21T21:08:17.5896989+07:00" endTime="2026-11-21T21:08:17.6304489+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="01a07e63-81f7-4d2f-b072-28255a84a56f" />
+    <UnitTestResult executionId="5398bc91-3e4b-476a-8a03-2c641cd92dee" testId="35336b54-9ff1-596e-f004-36f32b4320bf" testName="Payment.Tests.PaymentMessagingTests.Payment_commits_before_ack_and_carries_the_producer_trace" computerName="DESKTOP-613GLG5" duration="00:00:10.2573031" startTime="2026-11-21T21:08:47.7664021+07:00" endTime="2026-11-21T21:08:58.0238131+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5398bc91-3e4b-476a-8a03-2c641cd92dee" />
+    <UnitTestResult executionId="49ebce6f-0047-495a-a020-d6bdae8daf49" testId="30444255-9e1c-8019-a6c8-5ea526c43a07" testName="Payment.Tests.PaymentAuthorizeBudgetTests.Authorize_retry_budget_exhausts_to_requires_review(failure: TimeoutBeforeEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.9914899" startTime="2026-11-21T21:08:23.0575495+07:00" endTime="2026-11-21T21:08:24.0484600+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="49ebce6f-0047-495a-a020-d6bdae8daf49" />
+    <UnitTestResult executionId="69dbd7fe-901b-40c3-80da-d21a6b8096b2" testId="a565d8b1-27d8-fcb8-972c-f24389b0ade4" testName="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;DECLINE&quot;, expected: OK)" computerName="DESKTOP-613GLG5" duration="00:00:00.0354238" startTime="2026-11-21T21:08:17.4205107+07:00" endTime="2026-11-21T21:08:17.4543913+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="69dbd7fe-901b-40c3-80da-d21a6b8096b2" />
+    <UnitTestResult executionId="9c0dfe80-894c-4e45-9bb8-3ad461eb566f" testId="e74e7b6f-6e96-aac5-320f-af85cf93a494" testName="Payment.Tests.PaymentAuthorizeBudgetTests.Authorize_retry_budget_exhausts_to_requires_review(failure: Transient503)" computerName="DESKTOP-613GLG5" duration="00:00:00.6880739" startTime="2026-11-21T21:08:24.0486984+07:00" endTime="2026-11-21T21:08:24.7372326+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9c0dfe80-894c-4e45-9bb8-3ad461eb566f" />
+    <UnitTestResult executionId="f5c1f62a-0572-4ced-8afc-95722638c9d8" testId="457602d0-b960-d00e-8f19-d00a5868fc41" testName="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;empty-key&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0012158" startTime="2026-11-21T21:08:23.3875262+07:00" endTime="2026-11-21T21:08:23.3885351+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f5c1f62a-0572-4ced-8afc-95722638c9d8" />
+    <UnitTestResult executionId="d6059995-c3c8-4ab5-8602-a73c2e5977e2" testId="22f4eff7-97a8-c377-f6fa-8f554902fa28" testName="Payment.Tests.HealthTests.Live_Returns200" computerName="DESKTOP-613GLG5" duration="00:00:01.5112168" startTime="2026-11-21T21:08:15.8696902+07:00" endTime="2026-11-21T21:08:17.3866816+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d6059995-c3c8-4ab5-8602-a73c2e5977e2" />
+    <UnitTestResult executionId="0ceb281b-e1a5-425c-9d8e-8223212b08a6" testId="4128a407-e53b-2e19-2b87-90f5f84339e1" testName="Payment.Tests.PaymentOutboxTests.Non_confirm_never_marks_sent_and_restart_reuses_identity(outcome: Unknown)" computerName="DESKTOP-613GLG5" duration="00:00:00.0375173" startTime="2026-11-21T21:08:27.6180075+07:00" endTime="2026-11-21T21:08:30.9269454+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0ceb281b-e1a5-425c-9d8e-8223212b08a6" />
+    <UnitTestResult executionId="fd57ea90-aded-4b39-af95-2b114f3b5024" testId="04071ee9-f2c6-8dfd-aa02-82f33b730a4a" testName="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Void, mode: Success, name: &quot;PaymentVoided&quot;, status: &quot;VOIDED&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000549" startTime="2026-11-21T21:08:16.7677657+07:00" endTime="2026-11-21T21:08:16.7678368+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fd57ea90-aded-4b39-af95-2b114f3b5024" />
+    <UnitTestResult executionId="73e45a40-18e1-4d7f-b7a5-7086d0aea886" testId="2f0e7195-7b26-68ef-0c12-d473e1ec2308" testName="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Void, mode: Decline, name: &quot;PaymentRequiresReview&quot;, status: &quot;REQUIRES_REVIEW&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000376" startTime="2026-11-21T21:08:16.7696410+07:00" endTime="2026-11-21T21:08:16.7697961+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="73e45a40-18e1-4d7f-b7a5-7086d0aea886" />
+    <UnitTestResult executionId="6665b2a9-0e29-4955-b3b9-363e0168ca6f" testId="0a7c9be5-4748-730c-c5f3-a27ba3b6abe9" testName="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;invalid&quot;, expected: BadRequest)" computerName="DESKTOP-613GLG5" duration="00:00:00.0253991" startTime="2026-11-21T21:08:17.5032393+07:00" endTime="2026-11-21T21:08:17.5288223+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6665b2a9-0e29-4955-b3b9-363e0168ca6f" />
+    <UnitTestResult executionId="679969a2-97e6-4ffb-803b-308ba7b49339" testId="20c70c16-5ae5-4315-c78b-9c241cf2060e" testName="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: TimeoutBeforeEffect, expected: Authorizing)" computerName="DESKTOP-613GLG5" duration="00:00:00.0004885" startTime="2026-11-21T21:08:16.4028690+07:00" endTime="2026-11-21T21:08:16.4029875+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="679969a2-97e6-4ffb-803b-308ba7b49339" />
+    <UnitTestResult executionId="6afd8e90-9bfc-4f17-ad69-a3d7cc017535" testId="a20cb52d-c3d0-3b29-6f85-ac96ac79f73d" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 50, type: Void)" computerName="DESKTOP-613GLG5" duration="00:00:00.2048935" startTime="2026-11-21T21:08:25.9122994+07:00" endTime="2026-11-21T21:08:26.1174137+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6afd8e90-9bfc-4f17-ad69-a3d7cc017535" />
+    <UnitTestResult executionId="5e2285c1-eb8d-481e-9a04-cf29b977ea39" testId="b8685f0a-d9a8-4720-64e4-018f398a20a3" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 100, type: Void)" computerName="DESKTOP-613GLG5" duration="00:00:00.5835801" startTime="2026-11-21T21:08:24.5607147+07:00" endTime="2026-11-21T21:08:25.1445211+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5e2285c1-eb8d-481e-9a04-cf29b977ea39" />
+    <UnitTestResult executionId="83ff8331-533f-4ecb-98c8-1c83d42d13f0" testId="cf44941e-c5cc-e5f1-9399-07cfe643163f" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: TimeoutBeforeEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000475" startTime="2026-11-21T21:08:16.7795277+07:00" endTime="2026-11-21T21:08:16.7795745+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="83ff8331-533f-4ecb-98c8-1c83d42d13f0" />
+    <UnitTestResult executionId="fe39863e-5c1f-40a3-ab4d-bd3c8c7657e6" testId="8d655a5d-0d2c-ce44-aaf7-46f61de43882" testName="Payment.Tests.PaymentOutboxTests.Non_confirm_never_marks_sent_and_restart_reuses_identity(outcome: Nacked)" computerName="DESKTOP-613GLG5" duration="00:00:00.0290918" startTime="2026-11-21T21:08:23.9617607+07:00" endTime="2026-11-21T21:08:27.6177162+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fe39863e-5c1f-40a3-ab4d-bd3c8c7657e6" />
+    <UnitTestResult executionId="95e5f0f4-93e8-4b3a-bd84-9abe2f4e55fc" testId="3d6b5680-83fc-6f62-c582-4f0615e6dc5a" testName="Payment.Tests.PaymentOperationTests.Capture_uses_current_trip_authorization_identity" computerName="DESKTOP-613GLG5" duration="00:00:00.0003769" startTime="2026-11-21T21:08:16.4098552+07:00" endTime="2026-11-21T21:08:16.4099202+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="95e5f0f4-93e8-4b3a-bd84-9abe2f4e55fc" />
+    <UnitTestResult executionId="c28340d0-69e0-4d74-974f-77d8432f65a1" testId="61f61f0e-5065-44d3-178e-916346145491" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Authorize, mode: TimeoutAfterEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.4391440" startTime="2026-11-21T21:08:27.7959421+07:00" endTime="2026-11-21T21:08:28.2353549+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c28340d0-69e0-4d74-974f-77d8432f65a1" />
+    <UnitTestResult executionId="98fadacd-0786-43cc-8b3f-891994f9d82b" testId="014c0903-f519-cc42-61b3-0673c1081b0b" testName="Payment.Tests.PaymentDatabaseTests.PostgreSql_persists_payment_schema_and_unique_operation_key" computerName="DESKTOP-613GLG5" duration="00:00:08.4028627" startTime="2026-11-21T21:08:15.8489831+07:00" endTime="2026-11-21T21:08:24.2562708+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="98fadacd-0786-43cc-8b3f-891994f9d82b" />
+    <UnitTestResult executionId="4888a04c-0d71-4a0c-8fe6-738a10b63ca5" testId="31c785c1-5a19-ab71-8ff1-2d0e48ba17fe" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: Success)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000870" startTime="2026-11-21T21:08:16.7785268+07:00" endTime="2026-11-21T21:08:16.7785947+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4888a04c-0d71-4a0c-8fe6-738a10b63ca5" />
+    <UnitTestResult executionId="843cf969-69b6-4c5d-9a24-41b08c6bc486" testId="becf7790-9582-4525-0e2d-e831b6d351db" testName="Payment.Tests.PaymentOperationTests.Rehydrated_terminal_operation_cannot_execute_illegal_transition(type: Authorize, state: AuthFailed)" computerName="DESKTOP-613GLG5" duration="00:00:00.0003487" startTime="2026-11-21T21:08:16.4079918+07:00" endTime="2026-11-21T21:08:16.4080719+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="843cf969-69b6-4c5d-9a24-41b08c6bc486" />
+    <UnitTestResult executionId="59b49e4c-f796-4d98-b7b7-18a909191e9f" testId="146eff75-7669-2b2d-aec4-d08e470128e0" testName="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;wrong-aggregate&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0002996" startTime="2026-11-21T21:08:23.3898861+07:00" endTime="2026-11-21T21:08:23.3899618+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="59b49e4c-f796-4d98-b7b7-18a909191e9f" />
+    <UnitTestResult executionId="c2bc1fa1-4a22-4ce5-a95b-f8a3245e44f1" testId="ade9426a-72c6-310c-b356-8bee0096a438" testName="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;empty-trip&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0004146" startTime="2026-11-21T21:08:23.3903592+07:00" endTime="2026-11-21T21:08:23.3904438+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c2bc1fa1-4a22-4ce5-a95b-f8a3245e44f1" />
+    <UnitTestResult executionId="873a2c5e-ed39-463a-ab8d-0b0e0179aec2" testId="1c8eb2fd-5efd-9e32-f23e-ff0c00fef744" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: Transient503)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000419" startTime="2026-11-21T21:08:16.7748377+07:00" endTime="2026-11-21T21:08:16.7749423+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="873a2c5e-ed39-463a-ab8d-0b0e0179aec2" />
+    <UnitTestResult executionId="63dc5efd-f5e0-499e-a9b9-a05f86197740" testId="d9d7a562-17f4-c518-74c7-544888031ea9" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 100, type: Authorize)" computerName="DESKTOP-613GLG5" duration="00:00:00.9165805" startTime="2026-11-21T21:08:23.6435333+07:00" endTime="2026-11-21T21:08:24.5604314+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="63dc5efd-f5e0-499e-a9b9-a05f86197740" />
+    <UnitTestResult executionId="ce039b63-03d2-4554-8754-6ae0fb60db63" testId="d9248a47-c1ab-474a-f510-e4d8d2a703bd" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Void, mode: TimeoutAfterEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.5242677" startTime="2026-11-21T21:08:28.2357429+07:00" endTime="2026-11-21T21:08:28.7601601+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ce039b63-03d2-4554-8754-6ae0fb60db63" />
+    <UnitTestResult executionId="47dfdd71-43c1-4bed-9f6d-31b0401fee6b" testId="bd55ea49-41b8-ddd0-d028-326de2f0db42" testName="Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages" computerName="DESKTOP-613GLG5" duration="00:02:15.7294871" startTime="2026-11-21T21:09:04.1708221+07:00" endTime="2026-11-21T21:11:20.3222636+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="47dfdd71-43c1-4bed-9f6d-31b0401fee6b">
+      <Output>
+        <ErrorInfo>
+          <Message>System.Threading.Tasks.TaskCanceledException : A task was canceled.</Message>
+          <StackTrace>   at Payment.Tests.PaymentMessageWorkerTests.WaitForOperationAsync(PaymentRepository repo, String key, TimeSpan timeout) in D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs:line 57&#xD;
+   at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages() in D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs:line 110&#xD;
+   at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages() in D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs:line 116&#xD;
+   at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages() in D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs:line 116&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="0bc456fd-4995-4b6f-a032-d4a6678289be" testId="39f3035f-9545-89d3-d966-18bb85504007" testName="Payment.Tests.PaymentOutboxTests.Concurrent_relays_skip_locked_event_and_publish_real_persistent_envelope" computerName="DESKTOP-613GLG5" duration="00:00:10.0052315" startTime="2026-11-21T21:08:34.1428011+07:00" endTime="2026-11-21T21:08:48.6097512+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0bc456fd-4995-4b6f-a032-d4a6678289be" />
+    <UnitTestResult executionId="29b8ddd6-c693-4324-8665-db9cd420f2fc" testId="2ea24ca0-9dff-2d17-a815-34851e0d1cba" testName="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: Decline, expected: AuthFailed)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000212" startTime="2026-11-21T21:08:16.4032384+07:00" endTime="2026-11-21T21:08:16.4033693+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="29b8ddd6-c693-4324-8665-db9cd420f2fc" />
+    <UnitTestResult executionId="233433bf-77f6-471a-abb5-dbd58e932210" testId="a9683cdf-0a0b-7f21-1857-b40a65de3c3f" testName="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;bad-amount&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0097040" startTime="2026-11-21T21:08:23.3775627+07:00" endTime="2026-11-21T21:08:23.3872291+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="233433bf-77f6-471a-abb5-dbd58e932210" />
+    <UnitTestResult executionId="30c79646-71fd-4d21-83f9-ff68b53be756" testId="29f5df5a-59e3-2048-6b3a-577dc759e6b5" testName="Payment.Tests.PaymentInboxTests.Receipt_failure_rolls_back_operation_and_result" computerName="DESKTOP-613GLG5" duration="00:00:00.0312541" startTime="2026-11-21T21:08:23.5899745+07:00" endTime="2026-11-21T21:08:23.6214193+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="30c79646-71fd-4d21-83f9-ff68b53be756" />
+    <UnitTestResult executionId="c6011bd6-4be2-4915-8e13-8d95740d5c1d" testId="0ccd3ba9-e284-3521-84d7-a401c3f81448" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: Success)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000374" startTime="2026-11-21T21:08:16.7804567+07:00" endTime="2026-11-21T21:08:16.7805282+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c6011bd6-4be2-4915-8e13-8d95740d5c1d" />
+    <UnitTestResult executionId="737f1933-2104-46fb-9665-342ffdba560b" testId="00e50347-709c-d337-21ac-fa44e55c3b59" testName="Payment.Tests.PaymentOperationTests.Pending_capture_can_recover_with_the_same_identity(mode: TimeoutBeforeEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.0004404" startTime="2026-11-21T21:08:16.4075534+07:00" endTime="2026-11-21T21:08:16.4076185+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="737f1933-2104-46fb-9665-342ffdba560b" />
+    <UnitTestResult executionId="e7683dd4-af3d-4cc7-978c-9f8aaffa3b1e" testId="5bd6a406-6f53-ec40-e645-56db96d81807" testName="Payment.Tests.PaymentOperationTests.Void_after_capture_is_rejected_without_creating_a_second_terminal_effect" computerName="DESKTOP-613GLG5" duration="00:00:00.0043275" startTime="2026-11-21T21:08:16.4064994+07:00" endTime="2026-11-21T21:08:16.4065670+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e7683dd4-af3d-4cc7-978c-9f8aaffa3b1e" />
+    <UnitTestResult executionId="e49b8666-f963-4ae9-bb6e-32b84506418c" testId="2d64ae76-a48a-b52b-053c-8cabe8989dea" testName="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Authorize, mode: Success, name: &quot;PaymentAuthorized&quot;, status: &quot;AUTHORIZED&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0017573" startTime="2026-11-21T21:08:16.7651463+07:00" endTime="2026-11-21T21:08:16.7667846+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e49b8666-f963-4ae9-bb6e-32b84506418c" />
+    <UnitTestResult executionId="d8039590-1587-4de0-8348-ca985bfa5e37" testId="e22691e0-f1ac-1784-45ee-8df64f509056" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: Decline)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000282" startTime="2026-11-21T21:08:16.7802092+07:00" endTime="2026-11-21T21:08:16.7802822+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d8039590-1587-4de0-8348-ca985bfa5e37" />
+    <UnitTestResult executionId="b1c03271-1a34-4caf-8330-273c6a319c3a" testId="37be23b4-c4eb-e0d4-5ae5-d8073019f912" testName="Payment.Tests.PaymentEventAtomicityTests.Event_insert_failure_rolls_back_operation_and_same_key_can_recover" computerName="DESKTOP-613GLG5" duration="00:00:08.3075072" startTime="2026-11-21T21:08:15.8490216+07:00" endTime="2026-11-21T21:08:24.1606478+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b1c03271-1a34-4caf-8330-273c6a319c3a" />
+    <UnitTestResult executionId="989817be-610c-4139-868d-7efe252565f2" testId="777fb18a-55bb-01e6-7c97-316988cd66e7" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: TimeoutBeforeEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000535" startTime="2026-11-21T21:08:16.7783462+07:00" endTime="2026-11-21T21:08:16.7784125+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="989817be-610c-4139-868d-7efe252565f2" />
+    <UnitTestResult executionId="c54ad177-f5da-406c-9909-b27584c5aba2" testId="dfa7ed86-c5c8-d8ef-1e07-ae7912f5d51a" testName="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;missing-payload&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0003109" startTime="2026-11-21T21:08:23.3887231+07:00" endTime="2026-11-21T21:08:23.3889243+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c54ad177-f5da-406c-9909-b27584c5aba2" />
+    <UnitTestResult executionId="4b9cfd0f-c8f4-47db-830e-49acfeb516f1" testId="9c22d61d-a792-368d-bed8-b3351a629826" testName="Payment.Tests.PaymentConcurrencyTests.Reconcile_is_read_only_and_retry_keeps_operation_identity(mode: TimeoutAfterEffect, outcome: &quot;AUTHORIZED&quot;, effect: True)" computerName="DESKTOP-613GLG5" duration="00:00:00.0142392" startTime="2026-11-21T21:08:29.9318633+07:00" endTime="2026-11-21T21:08:29.9462739+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4b9cfd0f-c8f4-47db-830e-49acfeb516f1" />
+    <UnitTestResult executionId="e0877406-8de7-423c-8f83-17ff264dbd24" testId="97406275-b87e-dbdd-c90f-f1f1dd680ff8" testName="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: TimeoutBeforeEffect, expected: CapturePending)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000157" startTime="2026-11-21T21:08:16.4037541+07:00" endTime="2026-11-21T21:08:16.4038186+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e0877406-8de7-423c-8f83-17ff264dbd24" />
+    <UnitTestResult executionId="535ef0db-5239-4e0c-a7c2-bbc7ce8d23cb" testId="36e60e1b-94b4-0d38-a376-37c151624fc1" testName="Payment.Tests.PaymentMessageWorkerTests.Worker_cancellation_exits_cleanly" computerName="DESKTOP-613GLG5" duration="00:00:11.0893564" startTime="2026-11-21T21:08:53.0812899+07:00" endTime="2026-11-21T21:09:04.1706528+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="535ef0db-5239-4e0c-a7c2-bbc7ce8d23cb" />
+    <UnitTestResult executionId="23db6218-6db0-42c4-902e-15914c236be3" testId="45e2ed35-4ded-28db-1993-f688ba77d35b" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Capture, mode: TimeoutBeforeEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.3928749" startTime="2026-11-21T21:08:29.1674156+07:00" endTime="2026-11-21T21:08:29.5605080+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="23db6218-6db0-42c4-902e-15914c236be3" />
+    <UnitTestResult executionId="9f6b49e7-579f-4b4a-917c-97a25173bb2e" testId="ef841020-8388-f82d-b590-48bf0b608e56" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: Transient503)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000382" startTime="2026-11-21T21:08:16.7796565+07:00" endTime="2026-11-21T21:08:16.7797147+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9f6b49e7-579f-4b4a-917c-97a25173bb2e" />
+    <UnitTestResult executionId="705517d9-b1f7-4bd8-8245-8f30eed9989c" testId="8a8e6ad8-0caa-fec2-0463-296b18ec4d32" testName="Payment.Tests.PaymentOutboxTests.Closed_publish_channel_is_observable_and_new_publisher_recovers_pending_event" computerName="DESKTOP-613GLG5" duration="00:00:10.2945258" startTime="2026-11-21T21:08:48.6099194+07:00" endTime="2026-11-21T21:09:02.1166676+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="705517d9-b1f7-4bd8-8245-8f30eed9989c" />
+    <UnitTestResult executionId="3dcdb4cf-17ba-4757-8a3c-ab6da07ff91a" testId="b9e73c9c-ceba-0e15-8877-d6706e5e1637" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Authorize, mode: TimeoutBeforeEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.4065557" startTime="2026-11-21T21:08:28.7604234+07:00" endTime="2026-11-21T21:08:29.1672097+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3dcdb4cf-17ba-4757-8a3c-ab6da07ff91a" />
+    <UnitTestResult executionId="3723b245-bc62-4aa7-ade3-be954dc3717c" testId="2e775569-c94f-dfce-7c72-b4fda8f6f0a9" testName="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;bad-currency&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0005611" startTime="2026-11-21T21:08:23.3891241+07:00" endTime="2026-11-21T21:08:23.3895656+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3723b245-bc62-4aa7-ade3-be954dc3717c" />
+    <UnitTestResult executionId="17d72873-09df-4532-99ab-54a7a09b95cd" testId="fd6f6c09-ef09-785a-32f6-529f720a8a0a" testName="Payment.Tests.PaymentOperationTests.Followup_requires_matching_authorized_amount_and_currency(type: Void)" computerName="DESKTOP-613GLG5" duration="00:00:00.0003509" startTime="2026-11-21T21:08:16.4069214+07:00" endTime="2026-11-21T21:08:16.4069853+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="17d72873-09df-4532-99ab-54a7a09b95cd" />
+    <UnitTestResult executionId="ddfb6171-1eb4-471f-9576-56a256a4185c" testId="bf75659a-f234-01cb-5d75-473331aa4591" testName="Payment.Tests.PaymentConcurrencyTests.Capture_retry_budget_survives_restart_and_concurrent_retries(failure: Decline)" computerName="DESKTOP-613GLG5" duration="00:00:00.3022699" startTime="2026-11-21T21:08:26.7337627+07:00" endTime="2026-11-21T21:08:27.0361705+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ddfb6171-1eb4-471f-9576-56a256a4185c" />
+    <UnitTestResult executionId="257dc889-6293-4dfc-be13-1e473e796e9b" testId="65f0c4c2-8ef3-e47c-b938-e73dcbb971ad" testName="Payment.Tests.PaymentContractTests.Event_identity_is_stable_and_receipt_omits_provider_details(type: Void, name: &quot;PaymentVoided&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0230731" startTime="2026-11-21T21:08:16.7411882+07:00" endTime="2026-11-21T21:08:16.7642519+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="257dc889-6293-4dfc-be13-1e473e796e9b" />
+    <UnitTestResult executionId="6519270b-f0ec-49cf-b845-a948a82eef95" testId="70947065-f5dc-fac1-56c1-034f061f9c1b" testName="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;SLOW_SUCCESS&quot;, expected: OK)" computerName="DESKTOP-613GLG5" duration="00:00:00.0209051" startTime="2026-11-21T21:08:17.4546690+07:00" endTime="2026-11-21T21:08:17.4757886+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6519270b-f0ec-49cf-b845-a948a82eef95" />
+    <UnitTestResult executionId="1895fcce-123e-4eb1-b5f9-5ac5ea4cfd57" testId="bb380a52-f35d-aa07-f91f-0773fe4d2ca5" testName="Payment.Tests.PaymentHttpTests.Fault_endpoint_is_absent_outside_development" computerName="DESKTOP-613GLG5" duration="00:00:00.0140601" startTime="2026-11-21T21:08:17.6597247+07:00" endTime="2026-11-21T21:08:17.6741209+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1895fcce-123e-4eb1-b5f9-5ac5ea4cfd57" />
+    <UnitTestResult executionId="1794f736-65fa-4ed9-a479-1b898e097ed7" testId="4b0e7f97-4f1f-72f7-7533-2ddd1ce5890f" testName="Payment.Tests.PaymentOperationTests.Pending_capture_can_recover_with_the_same_identity(mode: Transient503)" computerName="DESKTOP-613GLG5" duration="00:00:00.0051252" startTime="2026-11-21T21:08:16.4073768+07:00" endTime="2026-11-21T21:08:16.4074402+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1794f736-65fa-4ed9-a479-1b898e097ed7" />
+    <UnitTestResult executionId="29ce3127-4491-42b6-802e-c6a29021fbbb" testId="cabe0e8a-53b5-9c97-36fd-885aa90a7d0d" testName="Payment.Tests.PaymentTelemetryTests.Replay_and_conflict_do_not_count_as_provider_attempts_or_new_unknowns" computerName="DESKTOP-613GLG5" duration="00:00:00.0595149" startTime="2026-11-21T21:11:28.2836040+07:00" endTime="2026-11-21T21:11:28.3373653+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="29ce3127-4491-42b6-802e-c6a29021fbbb" />
+    <UnitTestResult executionId="2b2ad6dd-5102-48a7-ba23-053baee1a701" testId="a8e41d53-29c7-d763-ff1c-9c15e44fdfbd" testName="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Capture, mode: Success, name: &quot;PaymentCaptured&quot;, status: &quot;CAPTURED&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0006242" startTime="2026-11-21T21:08:16.7669154+07:00" endTime="2026-11-21T21:08:16.7675210+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2b2ad6dd-5102-48a7-ba23-053baee1a701" />
+    <UnitTestResult executionId="9dfba3fe-da9f-4c5e-a8d3-0968a307d520" testId="1fe298aa-0e3d-c434-8c0a-ececad7d350a" testName="Payment.Tests.PaymentOperationTests.Capture_or_void_cannot_begin_without_authorization_is_enforced_by_payment_boundary" computerName="DESKTOP-613GLG5" duration="00:00:00.4987377" startTime="2026-11-21T21:08:15.8475051+07:00" endTime="2026-11-21T21:08:16.3563808+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9dfba3fe-da9f-4c5e-a8d3-0968a307d520" />
+    <UnitTestResult executionId="009c37bb-610e-446d-aa87-6e6d88faeaf0" testId="89b76a3a-be9f-44d4-f573-7bef52e690a4" testName="Payment.Tests.PaymentContractTests.Event_identity_is_stable_and_receipt_omits_provider_details(type: Capture, name: &quot;PaymentCaptured&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000710" startTime="2026-11-21T21:08:16.7648984+07:00" endTime="2026-11-21T21:08:16.7649705+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="009c37bb-610e-446d-aa87-6e6d88faeaf0" />
+    <UnitTestResult executionId="e1378c97-7666-4e6e-9d5d-71d9622475e2" testId="a258ea95-138a-c022-0ecb-31348c3c6753" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 10, type: Authorize)" computerName="DESKTOP-613GLG5" duration="00:00:00.0439529" startTime="2026-11-21T21:08:26.1176115+07:00" endTime="2026-11-21T21:08:26.1618697+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e1378c97-7666-4e6e-9d5d-71d9622475e2" />
+    <UnitTestResult executionId="b501eb45-cdd1-4201-b702-6db5ac3027f8" testId="b6eccba1-d367-ac13-b03e-22ff1e5b788d" testName="Payment.Tests.PaymentConcurrencyTests.Capture_retry_budget_survives_restart_and_concurrent_retries(failure: Transient503)" computerName="DESKTOP-613GLG5" duration="00:00:00.3399403" startTime="2026-11-21T21:08:26.3932157+07:00" endTime="2026-11-21T21:08:26.7334719+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b501eb45-cdd1-4201-b702-6db5ac3027f8" />
+    <UnitTestResult executionId="192378ec-333e-49ac-95a5-a95f6261bb38" testId="867997a4-260e-0153-805f-73bee5b27f5a" testName="Payment.Tests.PaymentContractTests.Duplicate_does_not_retry_pending_or_change_terminal_result(type: Authorize)" computerName="DESKTOP-613GLG5" duration="00:00:00.0003854" startTime="2026-11-21T21:08:16.7710418+07:00" endTime="2026-11-21T21:08:16.7711391+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="192378ec-333e-49ac-95a5-a95f6261bb38" />
+    <UnitTestResult executionId="2dc29e99-88e4-4a48-bbcc-33462a6ccbea" testId="0c7391dc-db76-01a8-1fad-f9383684ebe2" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 50, type: Capture)" computerName="DESKTOP-613GLG5" duration="00:00:00.2572858" startTime="2026-11-21T21:08:25.6545606+07:00" endTime="2026-11-21T21:08:25.9120703+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2dc29e99-88e4-4a48-bbcc-33462a6ccbea" />
+    <UnitTestResult executionId="eac973fd-92f7-4b94-9406-94b4c9f0e7bf" testId="015506dc-51f4-3136-041b-374d87fb23ae" testName="Payment.Tests.PaymentInboxTests.Named_post_effect_fault_loses_response_but_same_key_reconcile_survives" computerName="DESKTOP-613GLG5" duration="00:00:00.1974882" startTime="2026-11-21T21:08:23.1052107+07:00" endTime="2026-11-21T21:08:23.3036282+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="eac973fd-92f7-4b94-9406-94b4c9f0e7bf" />
+    <UnitTestResult executionId="75e6f923-c2fd-4ba4-a2eb-ec24c343ef4e" testId="ad51a643-9624-a8f4-e833-389e9068328a" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: Decline)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000538" startTime="2026-11-21T21:08:16.7779371+07:00" endTime="2026-11-21T21:08:16.7780136+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="75e6f923-c2fd-4ba4-a2eb-ec24c343ef4e" />
+    <UnitTestResult executionId="1eec1db1-543a-4cd4-ad9e-318c593bc87d" testId="6418f4aa-f73c-40c5-c9d0-798499cadcfb" testName="Payment.Tests.PaymentMessagingTests.Interrupted_before_commit_is_redelivered_without_payment_effect" computerName="DESKTOP-613GLG5" duration="00:00:09.9868985" startTime="2026-11-21T21:08:37.7797071+07:00" endTime="2026-11-21T21:08:47.7660038+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1eec1db1-543a-4cd4-ad9e-318c593bc87d" />
+    <UnitTestResult executionId="5bddab9d-f3c8-4c20-a9da-25cba9ba7a0d" testId="14aa0075-444a-a82f-f84f-c2bc846314a2" testName="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: Transient503, expected: CapturePending)" computerName="DESKTOP-613GLG5" duration="00:00:00.0056372" startTime="2026-11-21T21:08:16.4024788+07:00" endTime="2026-11-21T21:08:16.4026099+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5bddab9d-f3c8-4c20-a9da-25cba9ba7a0d" />
+    <UnitTestResult executionId="bc66fcdb-1c58-429a-afb6-fd0e87979509" testId="3bc954a6-6328-06a0-8591-a67facfedd32" testName="Payment.Tests.PaymentMessagingTests.Connection_loss_before_commit_is_observable_and_redelivers_original" computerName="DESKTOP-613GLG5" duration="00:00:14.3878047" startTime="2026-11-21T21:08:23.3915543+07:00" endTime="2026-11-21T21:08:37.7786716+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bc66fcdb-1c58-429a-afb6-fd0e87979509" />
+    <UnitTestResult executionId="e10da7b5-c69a-4f72-b095-4360d4e5f35b" testId="1815cb6d-c725-5ad7-18d1-2e180c0bdb39" testName="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: Transient503, expected: Authorizing)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000185" startTime="2026-11-21T21:08:16.4035608+07:00" endTime="2026-11-21T21:08:16.4036287+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e10da7b5-c69a-4f72-b095-4360d4e5f35b" />
+    <UnitTestResult executionId="e8365d0d-f526-49e7-8d12-27021d1a7a3c" testId="634b037b-78bf-bc34-67d8-426baa9e00eb" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: SlowSuccess)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000978" startTime="2026-11-21T21:08:16.7769823+07:00" endTime="2026-11-21T21:08:16.7770539+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e8365d0d-f526-49e7-8d12-27021d1a7a3c" />
+    <UnitTestResult executionId="3967e7f4-689a-43d6-b3d7-3f9994170dbb" testId="15e85c53-b5b2-1196-14cb-b48d044411b6" testName="Payment.Tests.PaymentContractTests.Event_identity_is_stable_and_receipt_omits_provider_details(type: Authorize, name: &quot;PaymentAuthorized&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0004669" startTime="2026-11-21T21:08:16.7644821+07:00" endTime="2026-11-21T21:08:16.7647566+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3967e7f4-689a-43d6-b3d7-3f9994170dbb" />
+    <UnitTestResult executionId="95367aa2-bc5f-44c1-8ac4-487cc492b894" testId="79a70365-2fbb-61d0-5909-30a65e3e2c96" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: SlowSuccess)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000690" startTime="2026-11-21T21:08:16.7775013+07:00" endTime="2026-11-21T21:08:16.7776029+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="95367aa2-bc5f-44c1-8ac4-487cc492b894" />
+    <UnitTestResult executionId="149fc958-f448-4893-9442-3845d51c96b1" testId="e1413643-5606-aaea-6e28-92bde3e93a25" testName="Payment.Tests.PaymentInboxTests.Commit_before_ack_failure_and_duplicate_publication_have_one_effect" computerName="DESKTOP-613GLG5" duration="00:00:14.3656246" startTime="2026-11-21T21:08:23.6217260+07:00" endTime="2026-11-21T21:08:37.9877272+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="149fc958-f448-4893-9442-3845d51c96b1" />
+    <UnitTestResult executionId="79dd51ee-37ac-48d9-a276-ba71c4324324" testId="5c477e05-b30e-fbe6-1a45-dcaed7b4b058" testName="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: Success, expected: Captured)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000167" startTime="2026-11-21T21:08:16.4039368+07:00" endTime="2026-11-21T21:08:16.4040039+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="79dd51ee-37ac-48d9-a276-ba71c4324324" />
+    <UnitTestResult executionId="7b8e92f0-08bd-4f4f-a8d5-72a7663abb4d" testId="ad4da19d-8d5f-8d07-7861-8e00401daf89" testName="Payment.Tests.PaymentOperationTests.Followup_requires_matching_authorized_amount_and_currency(type: Capture)" computerName="DESKTOP-613GLG5" duration="00:00:00.0017846" startTime="2026-11-21T21:08:16.4067411+07:00" endTime="2026-11-21T21:08:16.4068073+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7b8e92f0-08bd-4f4f-a8d5-72a7663abb4d" />
+    <UnitTestResult executionId="a343d3a4-33e0-4401-977c-8f9d3ef89514" testId="c7b28ac6-fe04-bff1-945a-ac399367071d" testName="Payment.Tests.PaymentOperationTests.Terminal_decline_replay_keeps_canonical_failure_code" computerName="DESKTOP-613GLG5" duration="00:00:00.0003191" startTime="2026-11-21T21:08:16.4077779+07:00" endTime="2026-11-21T21:08:16.4078393+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a343d3a4-33e0-4401-977c-8f9d3ef89514" />
+    <UnitTestResult executionId="8cdb218c-4c69-4471-8d8c-2c84159c9866" testId="81e1e530-4e5d-1cb8-dea8-610ccccdf86e" testName="Payment.Tests.PaymentConcurrencyTests.Capture_retry_budget_survives_restart_and_concurrent_retries(failure: TimeoutBeforeEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.3479291" startTime="2026-11-21T21:08:27.0364428+07:00" endTime="2026-11-21T21:08:27.3847894+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8cdb218c-4c69-4471-8d8c-2c84159c9866" />
+    <UnitTestResult executionId="f5a35f86-8b42-44d5-bece-8483722228c3" testId="10b46a0a-bef8-9fac-387e-a90ebd62ae50" testName="Payment.Tests.PaymentInboxTests.Concurrent_duplicate_and_changed_content_have_one_atomic_effect" computerName="DESKTOP-613GLG5" duration="00:00:00.2745725" startTime="2026-11-21T21:08:23.3042927+07:00" endTime="2026-11-21T21:08:23.5895779+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f5a35f86-8b42-44d5-bece-8483722228c3" />
+    <UnitTestResult executionId="d470693c-0083-47e2-8806-9dd7445cabb4" testId="28cc3c2d-da58-778f-8c62-9e9367b66e3b" testName="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: TimeoutAfterEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.0042933" startTime="2026-11-21T21:08:16.7718573+07:00" endTime="2026-11-21T21:08:16.7739993+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d470693c-0083-47e2-8806-9dd7445cabb4" />
+    <UnitTestResult executionId="a7436d64-1514-442c-b2c4-1d024faa8fc8" testId="178f9e07-d89c-96aa-bedf-e524dc9668f0" testName="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: TimeoutAfterEffect, expected: Authorized)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000148" startTime="2026-11-21T21:08:16.4043114+07:00" endTime="2026-11-21T21:08:16.4043996+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a7436d64-1514-442c-b2c4-1d024faa8fc8" />
+    <UnitTestResult executionId="0ab8c00d-9209-404b-9505-938b4aa69f15" testId="1a189adc-2d73-6e9f-b32b-d22b0518c8b1" testName="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;TRANSIENT_503&quot;, expected: ServiceUnavailable)" computerName="DESKTOP-613GLG5" duration="00:00:01.5650158" startTime="2026-11-21T21:08:15.8490611+07:00" endTime="2026-11-21T21:08:17.4184896+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0ab8c00d-9209-404b-9505-938b4aa69f15" />
+    <UnitTestResult executionId="a4499a0c-3fdd-496e-b489-166f2e9596f6" testId="922ff711-d4b6-10f3-f99b-a0e1609e4120" testName="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Authorize, mode: Decline, name: &quot;PaymentAuthorizationFailed&quot;, status: &quot;AUTH_FAILED&quot;)" computerName="DESKTOP-613GLG5" duration="00:00:00.0000438" startTime="2026-11-21T21:08:16.7700318+07:00" endTime="2026-11-21T21:08:16.7701557+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a4499a0c-3fdd-496e-b489-166f2e9596f6" />
+    <UnitTestResult executionId="32c839b1-7216-4762-a299-f1097ff59f08" testId="b35bdbd4-6428-9172-1e94-63dde24dc69d" testName="Payment.Tests.PaymentOutboxTests.Confirm_then_crash_rolls_back_sent_marker_and_republishes_same_id" computerName="DESKTOP-613GLG5" duration="00:00:00.0238658" startTime="2026-11-21T21:08:30.9271562+07:00" endTime="2026-11-21T21:08:34.1421906+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="32c839b1-7216-4762-a299-f1097ff59f08" />
+    <UnitTestResult executionId="8de18a4c-df57-45bf-bc98-c2401b852081" testId="2ef6ff60-22fe-405f-df96-c3686cbbb0a0" testName="Payment.Tests.PaymentOperationTests.Rehydrated_terminal_operation_cannot_execute_illegal_transition(type: Void, state: RequiresReview)" computerName="DESKTOP-613GLG5" duration="00:00:00.0003677" startTime="2026-11-21T21:08:16.4095731+07:00" endTime="2026-11-21T21:08:16.4096687+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8de18a4c-df57-45bf-bc98-c2401b852081" />
+    <UnitTestResult executionId="0f557d41-f6f0-4aee-9366-2479884f5cb3" testId="00e8e09b-9b0b-52fa-9809-a8e7fa5fb6bf" testName="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Capture, mode: TimeoutAfterEffect)" computerName="DESKTOP-613GLG5" duration="00:00:00.3706285" startTime="2026-11-21T21:08:29.5606508+07:00" endTime="2026-11-21T21:08:29.9315602+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0f557d41-f6f0-4aee-9366-2479884f5cb3" />
+    <UnitTestResult executionId="f71279b8-d9b5-4a66-8072-ac742c4f2bb8" testId="48dc5abf-73e8-c91a-361a-51cc4f672d45" testName="Payment.Tests.PaymentOperationTests.Timeout_after_effect_can_be_reconciled_by_same_operation" computerName="DESKTOP-613GLG5" duration="00:00:00.0126083" startTime="2026-11-21T21:08:16.4008349+07:00" endTime="2026-11-21T21:08:16.4010359+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f71279b8-d9b5-4a66-8072-ac742c4f2bb8" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;missing-payload&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="dfa7ed86-c5c8-d8ef-1e07-ae7912f5d51a">
+      <Execution id="c54ad177-f5da-406c-9909-b27584c5aba2" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessagingTests" name="Invalid_command_is_permanent_even_when_database_is_unreachable" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Authorize, mode: Success, name: &quot;PaymentAuthorized&quot;, status: &quot;AUTHORIZED&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="2d64ae76-a48a-b52b-053c-8cabe8989dea">
+      <Execution id="e49b8666-f963-4ae9-bb6e-32b84506418c" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="All_six_wire_events_have_stable_identity_and_safe_receipt" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;bad-currency&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="2e775569-c94f-dfce-7c72-b4fda8f6f0a9">
+      <Execution id="3723b245-bc62-4aa7-ade3-be954dc3717c" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessagingTests" name="Invalid_command_is_permanent_even_when_database_is_unreachable" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: SlowSuccess)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="ef58513d-7410-eeec-43af-312cbb88a44d">
+      <Execution id="1bfb0ad1-eac5-4899-9f35-fc0193bb76fe" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.HealthTests.Live_Returns200" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="22f4eff7-97a8-c377-f6fa-8f554902fa28">
+      <Execution id="d6059995-c3c8-4ab5-8602-a73c2e5977e2" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.HealthTests" name="Live_Returns200" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;invalid&quot;, expected: BadRequest)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="0a7c9be5-4748-730c-c5f3-a27ba3b6abe9">
+      <Execution id="6665b2a9-0e29-4955-b3b9-363e0168ca6f" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentHttpTests" name="Documented_provider_mode_returns_expected_http_status" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: Success)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="0ccd3ba9-e284-3521-84d7-a401c3f81448">
+      <Execution id="c6011bd6-4be2-4915-8e13-8d95740d5c1d" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: TimeoutAfterEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="28cc3c2d-da58-778f-8c62-9e9367b66e3b">
+      <Execution id="d470693c-0083-47e2-8806-9dd7445cabb4" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: TimeoutBeforeEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="777fb18a-55bb-01e6-7c97-316988cd66e7">
+      <Execution id="989817be-610c-4139-868d-7efe252565f2" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 100, type: Void)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="b8685f0a-d9a8-4720-64e4-018f398a20a3">
+      <Execution id="5e2285c1-eb8d-481e-9a04-cf29b977ea39" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_commands_have_one_persisted_operation_and_event" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentInboxTests.Commit_before_ack_failure_and_duplicate_publication_have_one_effect" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="e1413643-5606-aaea-6e28-92bde3e93a25">
+      <Execution id="149fc958-f448-4893-9442-3845d51c96b1" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentInboxTests" name="Commit_before_ack_failure_and_duplicate_publication_have_one_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;TIMEOUT_AFTER_EFFECT&quot;, expected: GatewayTimeout)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="2fa42b96-e15b-0344-736a-f4cd730c527e">
+      <Execution id="775b9f6e-352a-4bd6-9471-9cb64c94a52e" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentHttpTests" name="Documented_provider_mode_returns_expected_http_status" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentInboxTests.Concurrent_duplicate_and_changed_content_have_one_atomic_effect" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="10b46a0a-bef8-9fac-387e-a90ebd62ae50">
+      <Execution id="f5a35f86-8b42-44d5-bece-8483722228c3" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentInboxTests" name="Concurrent_duplicate_and_changed_content_have_one_atomic_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;DECLINE&quot;, expected: OK)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="a565d8b1-27d8-fcb8-972c-f24389b0ade4">
+      <Execution id="69dbd7fe-901b-40c3-80da-d21a6b8096b2" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentHttpTests" name="Documented_provider_mode_returns_expected_http_status" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;SUCCESS&quot;, expected: OK)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="c5babde9-e022-89b0-8b02-bb779a10ed98">
+      <Execution id="d3b4252a-5084-4a2c-952a-b9b5c375e062" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentHttpTests" name="Documented_provider_mode_returns_expected_http_status" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Rehydrated_terminal_operation_cannot_execute_illegal_transition(type: Void, state: RequiresReview)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="2ef6ff60-22fe-405f-df96-c3686cbbb0a0">
+      <Execution id="8de18a4c-df57-45bf-bc98-c2401b852081" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Rehydrated_terminal_operation_cannot_execute_illegal_transition" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 50, type: Capture)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="0c7391dc-db76-01a8-1fad-f9383684ebe2">
+      <Execution id="2dc29e99-88e4-4a48-bbcc-33462a6ccbea" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_commands_have_one_persisted_operation_and_event" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOutboxTests.Non_confirm_never_marks_sent_and_restart_reuses_identity(outcome: Nacked)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="8d655a5d-0d2c-ce44-aaf7-46f61de43882">
+      <Execution id="fe39863e-5c1f-40a3-ab4d-bd3c8c7657e6" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOutboxTests" name="Non_confirm_never_marks_sent_and_restart_reuses_identity" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: Decline)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="37519580-dfc0-97ac-5a11-0b9ed929ad19">
+      <Execution id="9b0cb926-7ead-4046-a2c0-5bd04796d9c9" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: Success, expected: Captured)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="5c477e05-b30e-fbe6-1a45-dcaed7b4b058">
+      <Execution id="79dd51ee-37ac-48d9-a276-ba71c4324324" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Provider_modes_have_deterministic_state_and_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Duplicate_does_not_retry_pending_or_change_terminal_result(type: Capture)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="c64acde0-ee5f-a7a4-cba0-db0a0c5df822">
+      <Execution id="36cf5982-4674-4846-884e-09eea736d49b" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Duplicate_does_not_retry_pending_or_change_terminal_result" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Followup_requires_matching_authorized_amount_and_currency(type: Capture)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="ad4da19d-8d5f-8d07-7861-8e00401daf89">
+      <Execution id="7b8e92f0-08bd-4f4f-a8d5-72a7663abb4d" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Followup_requires_matching_authorized_amount_and_currency" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Capture, mode: TimeoutBeforeEffect, name: &quot;PaymentCapturePending&quot;, status: &quot;CAPTURE_PENDING&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="4f04846a-821b-b0f1-11f9-f921aa72279f">
+      <Execution id="a1035f3f-e244-4cb8-b1f6-63cae13bdd81" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="All_six_wire_events_have_stable_identity_and_safe_receipt" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Authorize, mode: Decline, name: &quot;PaymentAuthorizationFailed&quot;, status: &quot;AUTH_FAILED&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="922ff711-d4b6-10f3-f99b-a0e1609e4120">
+      <Execution id="a4499a0c-3fdd-496e-b489-166f2e9596f6" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="All_six_wire_events_have_stable_identity_and_safe_receipt" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessagingTests.Interrupted_before_commit_is_redelivered_without_payment_effect" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="6418f4aa-f73c-40c5-c9d0-798499cadcfb">
+      <Execution id="1eec1db1-543a-4cd4-ad9e-318c593bc87d" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessagingTests" name="Interrupted_before_commit_is_redelivered_without_payment_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Terminal_decline_replay_keeps_canonical_failure_code" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="c7b28ac6-fe04-bff1-945a-ac399367071d">
+      <Execution id="a343d3a4-33e0-4401-977c-8f9d3ef89514" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Terminal_decline_replay_keeps_canonical_failure_code" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Capture_retry_budget_survives_restart_and_concurrent_retries(failure: Transient503)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="b6eccba1-d367-ac13-b03e-22ff1e5b788d">
+      <Execution id="b501eb45-cdd1-4201-b702-6db5ac3027f8" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Capture_retry_budget_survives_restart_and_concurrent_retries" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 50, type: Authorize)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="89ac4ad8-43ce-a722-e3fd-38b804ead711">
+      <Execution id="ad4ec9be-9657-4a94-ad55-084b45f2df01" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_commands_have_one_persisted_operation_and_event" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentDatabaseTests.Same_idempotency_key_replays_existing_result_and_conflicting_request_is_rejected" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="adf37d70-da62-c0e5-098c-adfaf134df1f">
+      <Execution id="48c283c0-859c-4a8b-8b5b-5a0974cdaa31" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentDatabaseTests" name="Same_idempotency_key_replays_existing_result_and_conflicting_request_is_rejected" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Reconcile_is_read_only_and_retry_keeps_operation_identity(mode: TimeoutAfterEffect, outcome: &quot;AUTHORIZED&quot;, effect: True)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="9c22d61d-a792-368d-bed8-b3351a629826">
+      <Execution id="4b9cfd0f-c8f4-47db-830e-49acfeb516f1" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Reconcile_is_read_only_and_retry_keeps_operation_identity" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessagingTests.Connection_loss_before_commit_is_observable_and_redelivers_original" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="3bc954a6-6328-06a0-8591-a67facfedd32">
+      <Execution id="bc66fcdb-1c58-429a-afb6-fd0e87979509" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessagingTests" name="Connection_loss_before_commit_is_observable_and_redelivers_original" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: Transient503)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="1c8eb2fd-5efd-9e32-f23e-ff0c00fef744">
+      <Execution id="873a2c5e-ed39-463a-ab8d-0b0e0179aec2" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentHttpTests.Undefined_numeric_mode_is_rejected_for_new_and_replayed_commands(mode: &quot;999&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="9d663e40-d17a-f96d-f67d-6032c4489f05">
+      <Execution id="01a07e63-81f7-4d2f-b072-28255a84a56f" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentHttpTests" name="Undefined_numeric_mode_is_rejected_for_new_and_replayed_commands" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Pending_capture_can_recover_with_the_same_identity(mode: Transient503)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="4b0e7f97-4f1f-72f7-7533-2ddd1ce5890f">
+      <Execution id="1794f736-65fa-4ed9-a479-1b898e097ed7" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Pending_capture_can_recover_with_the_same_identity" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Void, mode: Success, name: &quot;PaymentVoided&quot;, status: &quot;VOIDED&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="04071ee9-f2c6-8dfd-aa02-82f33b730a4a">
+      <Execution id="fd57ea90-aded-4b39-af95-2b114f3b5024" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="All_six_wire_events_have_stable_identity_and_safe_receipt" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Capture, mode: Success, name: &quot;PaymentCaptured&quot;, status: &quot;CAPTURED&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="a8e41d53-29c7-d763-ff1c-9c15e44fdfbd">
+      <Execution id="2b2ad6dd-5102-48a7-ba23-053baee1a701" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="All_six_wire_events_have_stable_identity_and_safe_receipt" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 100, type: Authorize)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="d9d7a562-17f4-c518-74c7-544888031ea9">
+      <Execution id="63dc5efd-f5e0-499e-a9b9-a05f86197740" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_commands_have_one_persisted_operation_and_event" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: Decline)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="e22691e0-f1ac-1784-45ee-8df64f509056">
+      <Execution id="d8039590-1587-4de0-8348-ca985bfa5e37" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOutboxTests.Closed_publish_channel_is_observable_and_new_publisher_recovers_pending_event" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="8a8e6ad8-0caa-fec2-0463-296b18ec4d32">
+      <Execution id="705517d9-b1f7-4bd8-8245-8f30eed9989c" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOutboxTests" name="Closed_publish_channel_is_observable_and_new_publisher_recovers_pending_event" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: Transient503)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="7df3ff65-12af-0a17-8787-0f754b07792f">
+      <Execution id="81ae88e6-c540-43fb-b2c3-fa0447128376" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: Success)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="fad8ff95-f3ed-212c-ea13-f09ee5bed3ca">
+      <Execution id="0f904ad9-a1b6-489c-ba42-707373c3e529" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Event_identity_is_stable_and_receipt_omits_provider_details(type: Capture, name: &quot;PaymentCaptured&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="89b76a3a-be9f-44d4-f573-7bef52e690a4">
+      <Execution id="009c37bb-610e-446d-aa87-6e6d88faeaf0" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Event_identity_is_stable_and_receipt_omits_provider_details" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOutboxTests.Confirm_then_crash_rolls_back_sent_marker_and_republishes_same_id" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="b35bdbd4-6428-9172-1e94-63dde24dc69d">
+      <Execution id="32c839b1-7216-4762-a299-f1097ff59f08" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOutboxTests" name="Confirm_then_crash_rolls_back_sent_marker_and_republishes_same_id" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 100, type: Capture)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="fb67c99a-4131-d879-f366-a84ffb7bb471">
+      <Execution id="db64ef07-8be7-4935-8256-ec8a78fd453d" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_commands_have_one_persisted_operation_and_event" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Timeout_after_effect_can_be_reconciled_by_same_operation" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="48dc5abf-73e8-c91a-361a-51cc4f672d45">
+      <Execution id="f71279b8-d9b5-4a66-8072-ac742c4f2bb8" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Timeout_after_effect_can_be_reconciled_by_same_operation" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 10, type: Authorize)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="a258ea95-138a-c022-0ecb-31348c3c6753">
+      <Execution id="e1378c97-7666-4e6e-9d5d-71d9622475e2" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_commands_have_one_persisted_operation_and_event" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOutboxTests.Non_confirm_never_marks_sent_and_restart_reuses_identity(outcome: Unknown)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="4128a407-e53b-2e19-2b87-90f5f84339e1">
+      <Execution id="0ceb281b-e1a5-425c-9d8e-8223212b08a6" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOutboxTests" name="Non_confirm_never_marks_sent_and_restart_reuses_identity" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Event_identity_is_stable_and_receipt_omits_provider_details(type: Authorize, name: &quot;PaymentAuthorized&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="15e85c53-b5b2-1196-14cb-b48d044411b6">
+      <Execution id="3967e7f4-689a-43d6-b3d7-3f9994170dbb" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Event_identity_is_stable_and_receipt_omits_provider_details" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Capture_retry_budget_survives_restart_and_concurrent_retries(failure: TimeoutBeforeEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="81e1e530-4e5d-1cb8-dea8-610ccccdf86e">
+      <Execution id="8cdb218c-4c69-4471-8d8c-2c84159c9866" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Capture_retry_budget_survives_restart_and_concurrent_retries" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessageWorkerTests.Sustained_unrecoverable_outage_faults_observably_after_bounded_retries" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="cfdf5b93-d1c5-be91-0782-9cfa394f9182">
+      <Execution id="247801ca-b108-45ba-8540-dd713300fe1f" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessageWorkerTests" name="Sustained_unrecoverable_outage_faults_observably_after_bounded_retries" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: TimeoutBeforeEffect, expected: CapturePending)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="97406275-b87e-dbdd-c90f-f1f1dd680ff8">
+      <Execution id="e0877406-8de7-423c-8f83-17ff264dbd24" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Provider_modes_have_deterministic_state_and_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 10, type: Capture)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="b1484ffb-f026-0898-0fb0-281489b7b67b">
+      <Execution id="b24aea2a-9576-4457-991e-330337339689" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_commands_have_one_persisted_operation_and_event" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Capture_or_void_cannot_begin_without_authorization_is_enforced_by_payment_boundary" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="1fe298aa-0e3d-c434-8c0a-ececad7d350a">
+      <Execution id="9dfba3fe-da9f-4c5e-a8d3-0968a307d520" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Capture_or_void_cannot_begin_without_authorization_is_enforced_by_payment_boundary" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: TimeoutAfterEffect, expected: Captured)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="2ec1e1aa-c27b-9576-9f97-e109192f21f3">
+      <Execution id="4ed58385-9e7d-4aed-8c7c-0613f3d3d5c8" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Provider_modes_have_deterministic_state_and_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Reconcile_is_read_only_and_retry_keeps_operation_identity(mode: TimeoutBeforeEffect, outcome: &quot;PENDING&quot;, effect: False)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="73ccbfae-4075-4922-f809-08ab0d298a8e">
+      <Execution id="06b1397f-d28d-4ae1-83a5-c92afdc9b2d7" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Reconcile_is_read_only_and_retry_keeps_operation_identity" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentHttpTests.Fault_endpoint_is_absent_outside_development" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="bb380a52-f35d-aa07-f91f-0773fe4d2ca5">
+      <Execution id="1895fcce-123e-4eb1-b5f9-5ac5ea4cfd57" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentHttpTests" name="Fault_endpoint_is_absent_outside_development" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: Success, expected: Authorized)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="4db01a09-ffae-9cf0-a8b5-9dd0ee571f90">
+      <Execution id="c0c23a04-0cff-465f-af66-2d5bb0f5f62f" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Provider_modes_have_deterministic_state_and_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;SLOW_SUCCESS&quot;, expected: OK)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="70947065-f5dc-fac1-56c1-034f061f9c1b">
+      <Execution id="6519270b-f0ec-49cf-b845-a948a82eef95" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentHttpTests" name="Documented_provider_mode_returns_expected_http_status" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Void_after_capture_is_rejected_without_creating_a_second_terminal_effect" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="5bd6a406-6f53-ec40-e645-56db96d81807">
+      <Execution id="e7683dd4-af3d-4cc7-978c-9f8aaffa3b1e" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Void_after_capture_is_rejected_without_creating_a_second_terminal_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Duplicate_does_not_retry_pending_or_change_terminal_result(type: Authorize)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="867997a4-260e-0153-805f-73bee5b27f5a">
+      <Execution id="192378ec-333e-49ac-95a5-a95f6261bb38" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Duplicate_does_not_retry_pending_or_change_terminal_result" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Capture, mode: TimeoutAfterEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="00e8e09b-9b0b-52fa-9809-a8e7fa5fb6bf">
+      <Execution id="0f557d41-f6f0-4aee-9366-2479884f5cb3" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_recovery_and_reconcile_preserve_one_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Pending_capture_can_recover_with_the_same_identity(mode: TimeoutBeforeEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="00e50347-709c-d337-21ac-fa44e55c3b59">
+      <Execution id="737f1933-2104-46fb-9665-342ffdba560b" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Pending_capture_can_recover_with_the_same_identity" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Event_identity_is_stable_and_receipt_omits_provider_details(type: Void, name: &quot;PaymentVoided&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="65f0c4c2-8ef3-e47c-b938-e73dcbb971ad">
+      <Execution id="257dc889-6293-4dfc-be13-1e473e796e9b" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Event_identity_is_stable_and_receipt_omits_provider_details" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;bad-amount&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="a9683cdf-0a0b-7f21-1857-b40a65de3c3f">
+      <Execution id="233433bf-77f6-471a-abb5-dbd58e932210" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessagingTests" name="Invalid_command_is_permanent_even_when_database_is_unreachable" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: TimeoutAfterEffect, expected: Authorized)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="178f9e07-d89c-96aa-bedf-e524dc9668f0">
+      <Execution id="a7436d64-1514-442c-b2c4-1d024faa8fc8" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Provider_modes_have_deterministic_state_and_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Duplicate_does_not_retry_pending_or_change_terminal_result(type: Void)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="0d0420f8-ddae-7e43-aa33-67bd72e63e56">
+      <Execution id="db4c7ef3-43cd-4997-8792-b0d4d057976b" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Duplicate_does_not_retry_pending_or_change_terminal_result" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;empty-key&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="457602d0-b960-d00e-8f19-d00a5868fc41">
+      <Execution id="f5c1f62a-0572-4ced-8afc-95722638c9d8" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessagingTests" name="Invalid_command_is_permanent_even_when_database_is_unreachable" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Authorize, mode: TimeoutBeforeEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="b9e73c9c-ceba-0e15-8877-d6706e5e1637">
+      <Execution id="3dcdb4cf-17ba-4757-8a3c-ab6da07ff91a" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_recovery_and_reconcile_preserve_one_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentInboxTests.Named_post_effect_fault_loses_response_but_same_key_reconcile_survives" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="015506dc-51f4-3136-041b-374d87fb23ae">
+      <Execution id="eac973fd-92f7-4b94-9406-94b4c9f0e7bf" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentInboxTests" name="Named_post_effect_fault_loses_response_but_same_key_reconcile_survives" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentHttpTests.Undefined_numeric_mode_is_rejected_for_new_and_replayed_commands(mode: &quot;-1&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="19292759-2b2e-9536-3906-d4d91253c7ab">
+      <Execution id="f2909322-80e1-4f03-b8f4-b7e7b84a466b" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentHttpTests" name="Undefined_numeric_mode_is_rejected_for_new_and_replayed_commands" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: TimeoutAfterEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="1fb17a42-e445-e871-dbb0-0a6e38a9f1e9">
+      <Execution id="24850a19-1b71-4e62-8020-264411324b02" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Execute_without_begin_does_not_mutate_provider_effect" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="2b45a48a-0e9b-f56c-7afc-95e1a33791a6">
+      <Execution id="cddeb3f0-6ff4-42fd-ab82-b1c7e829e044" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Execute_without_begin_does_not_mutate_provider_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: TimeoutBeforeEffect, expected: Authorizing)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="20c70c16-5ae5-4315-c78b-9c241cf2060e">
+      <Execution id="679969a2-97e6-4ffb-803b-308ba7b49339" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Provider_modes_have_deterministic_state_and_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Reusing_key_with_different_authorization_is_a_conflict" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="2f25a9f3-2f4a-ae04-054d-e89c3bd49a87">
+      <Execution id="86d2d27b-a51b-498d-b26e-63250f570df0" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Reusing_key_with_different_authorization_is_a_conflict" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: Transient503, expected: Authorizing)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="1815cb6d-c725-5ad7-18d1-2e180c0bdb39">
+      <Execution id="e10da7b5-c69a-4f72-b095-4360d4e5f35b" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Provider_modes_have_deterministic_state_and_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Capture_uses_current_trip_authorization_identity" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="3d6b5680-83fc-6f62-c582-4f0615e6dc5a">
+      <Execution id="95e5f0f4-93e8-4b3a-bd84-9abe2f4e55fc" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Capture_uses_current_trip_authorization_identity" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.All_six_wire_events_have_stable_identity_and_safe_receipt(type: Void, mode: Decline, name: &quot;PaymentRequiresReview&quot;, status: &quot;REQUIRES_REVIEW&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="2f0e7195-7b26-68ef-0c12-d473e1ec2308">
+      <Execution id="73e45a40-18e1-4d7f-b7a5-7086d0aea886" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="All_six_wire_events_have_stable_identity_and_safe_receipt" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.HealthTests.Ready_Returns200" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="49815c2a-f40d-5840-ad76-7e95e2ae1174">
+      <Execution id="54a96d77-28e8-4c0e-a338-bf5f2e237fba" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.HealthTests" name="Ready_Returns200" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: SlowSuccess)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="79a70365-2fbb-61d0-5909-30a65e3e2c96">
+      <Execution id="95367aa2-bc5f-44c1-8ac4-487cc492b894" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOutboxTests.Non_confirm_never_marks_sent_and_restart_reuses_identity(outcome: Unroutable)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="5827e01c-b36a-9114-c8c5-61068b2ab694">
+      <Execution id="c47f9eef-bbb4-4555-8e78-c264db7cdd66" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOutboxTests" name="Non_confirm_never_marks_sent_and_restart_reuses_identity" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: Decline)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="ad51a643-9624-a8f4-e833-389e9068328a">
+      <Execution id="75e6f923-c2fd-4ba4-a2eb-ec24c343ef4e" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: TimeoutBeforeEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="cf44941e-c5cc-e5f1-9399-07cfe643163f">
+      <Execution id="83ff8331-533f-4ecb-98c8-1c83d42d13f0" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Capture, mode: TimeoutBeforeEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="45e2ed35-4ded-28db-1993-f688ba77d35b">
+      <Execution id="23db6218-6db0-42c4-902e-15914c236be3" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_recovery_and_reconcile_preserve_one_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;empty-trip&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="ade9426a-72c6-310c-b356-8bee0096a438">
+      <Execution id="c2bc1fa1-4a22-4ce5-a95b-f8a3245e44f1" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessagingTests" name="Invalid_command_is_permanent_even_when_database_is_unreachable" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentAuthorizeBudgetTests.Authorize_retry_budget_exhausts_to_requires_review(failure: TimeoutBeforeEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="30444255-9e1c-8019-a6c8-5ea526c43a07">
+      <Execution id="49ebce6f-0047-495a-a020-d6bdae8daf49" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentAuthorizeBudgetTests" name="Authorize_retry_budget_exhausts_to_requires_review" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Void, mode: TimeoutBeforeEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="464687dc-3549-0184-2502-97bf2ebf0b0c">
+      <Execution id="b63d8f04-c394-49ee-9dd4-58508e3c972e" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_recovery_and_reconcile_preserve_one_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessagingTests.Invalid_command_is_permanent_even_when_database_is_unreachable(fault: &quot;wrong-aggregate&quot;)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="146eff75-7669-2b2d-aec4-d08e470128e0">
+      <Execution id="59b49e4c-f796-4d98-b7b7-18a909191e9f" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessagingTests" name="Invalid_command_is_permanent_even_when_database_is_unreachable" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 10, type: Void)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="d386b54b-e3bd-fca2-bcab-374987b78614">
+      <Execution id="9c4f7e93-698a-498f-ad56-3864ca6cde7d" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_commands_have_one_persisted_operation_and_event" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: Success)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="31c785c1-5a19-ab71-8ff1-2d0e48ba17fe">
+      <Execution id="4888a04c-0d71-4a0c-8fe6-738a10b63ca5" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Capture_retry_budget_survives_restart_and_concurrent_retries(failure: Decline)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="bf75659a-f234-01cb-5d75-473331aa4591">
+      <Execution id="ddfb6171-1eb4-471f-9576-56a256a4185c" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Capture_retry_budget_survives_restart_and_concurrent_retries" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Void, mode: TimeoutAfterEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="d9248a47-c1ab-474a-f510-e4d8d2a703bd">
+      <Execution id="ce039b63-03d2-4554-8754-6ae0fb60db63" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_recovery_and_reconcile_preserve_one_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentEventAtomicityTests.Event_insert_failure_rolls_back_operation_and_same_key_can_recover" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="37be23b4-c4eb-e0d4-5ae5-d8073019f912">
+      <Execution id="b1c03271-1a34-4caf-8330-273c6a319c3a" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentEventAtomicityTests" name="Event_insert_failure_rolls_back_operation_and_same_key_can_recover" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentTelemetryTests.Replay_and_conflict_do_not_count_as_provider_attempts_or_new_unknowns" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="cabe0e8a-53b5-9c97-36fd-885aa90a7d0d">
+      <Execution id="29ce3127-4491-42b6-802e-c6a29021fbbb" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentTelemetryTests" name="Replay_and_conflict_do_not_count_as_provider_attempts_or_new_unknowns" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentDatabaseTests.PostgreSql_persists_payment_schema_and_unique_operation_key" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="014c0903-f519-cc42-61b3-0673c1081b0b">
+      <Execution id="98fadacd-0786-43cc-8b3f-891994f9d82b" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentDatabaseTests" name="PostgreSql_persists_payment_schema_and_unique_operation_key" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessageWorkerTests.Worker_cancellation_exits_cleanly" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="36e60e1b-94b4-0d38-a376-37c151624fc1">
+      <Execution id="535ef0db-5239-4e0c-a7c2-bbc7ce8d23cb" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessageWorkerTests" name="Worker_cancellation_exits_cleanly" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: Transient503)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="ef841020-8388-f82d-b590-48bf0b608e56">
+      <Execution id="9f6b49e7-579f-4b4a-917c-97a25173bb2e" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Followup_requires_matching_authorized_amount_and_currency(type: Void)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="fd6f6c09-ef09-785a-32f6-529f720a8a0a">
+      <Execution id="17d72873-09df-4532-99ab-54a7a09b95cd" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Followup_requires_matching_authorized_amount_and_currency" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;TIMEOUT_BEFORE_EFFECT&quot;, expected: GatewayTimeout)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="ddb5448a-a807-5236-db77-6e0e61c6d4c1">
+      <Execution id="eb601865-e9a2-43b2-8c6c-c96352c69546" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentHttpTests" name="Documented_provider_mode_returns_expected_http_status" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_commands_have_one_persisted_operation_and_event(count: 50, type: Void)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="a20cb52d-c3d0-3b29-6f85-ac96ac79f73d">
+      <Execution id="6afd8e90-9bfc-4f17-ad69-a3d7cc017535" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_commands_have_one_persisted_operation_and_event" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Void, mode: SlowSuccess)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="634b037b-78bf-bc34-67d8-426baa9e00eb">
+      <Execution id="e8365d0d-f526-49e7-8d12-27021d1a7a3c" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Capture, mode: Transient503, expected: CapturePending)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="14aa0075-444a-a82f-f84f-c2bc846314a2">
+      <Execution id="5bddab9d-f3c8-4c20-a9da-25cba9ba7a0d" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Provider_modes_have_deterministic_state_and_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Capture, mode: TimeoutAfterEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="1add4715-2fe9-5c6d-33e5-a393638955d4">
+      <Execution id="f228ca6d-adb3-4948-9393-35f68eab5c7b" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="bd55ea49-41b8-ddd0-d028-326de2f0db42">
+      <Execution id="47dfdd71-43c1-4bed-9f6d-31b0401fee6b" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessageWorkerTests" name="Worker_recovers_across_three_spaced_broker_outages" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOutboxTests.Concurrent_relays_skip_locked_event_and_publish_real_persistent_envelope" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="39f3035f-9545-89d3-d966-18bb85504007">
+      <Execution id="0bc456fd-4995-4b6f-a032-d4a6678289be" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOutboxTests" name="Concurrent_relays_skip_locked_event_and_publish_real_persistent_envelope" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentHttpTests.Documented_provider_mode_returns_expected_http_status(mode: &quot;TRANSIENT_503&quot;, expected: ServiceUnavailable)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="1a189adc-2d73-6e9f-b32b-d22b0518c8b1">
+      <Execution id="0ab8c00d-9209-404b-9505-938b4aa69f15" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentHttpTests" name="Documented_provider_mode_returns_expected_http_status" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentMessagingTests.Payment_commits_before_ack_and_carries_the_producer_trace" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="35336b54-9ff1-596e-f004-36f32b4320bf">
+      <Execution id="5398bc91-3e4b-476a-8a03-2c641cd92dee" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentMessagingTests" name="Payment_commits_before_ack_and_carries_the_producer_trace" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentContractTests.Replay_preserves_every_canonical_result_and_timestamp(type: Authorize, mode: TimeoutBeforeEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="0822e665-c5cc-b7d5-3fa0-619187da52f2">
+      <Execution id="10d4090b-99f8-4f8f-97d6-b3932e0d4976" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentContractTests" name="Replay_preserves_every_canonical_result_and_timestamp" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Provider_modes_have_deterministic_state_and_effect(type: Authorize, mode: Decline, expected: AuthFailed)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="2ea24ca0-9dff-2d17-a815-34851e0d1cba">
+      <Execution id="29b8ddd6-c693-4324-8665-db9cd420f2fc" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Provider_modes_have_deterministic_state_and_effect" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentOperationTests.Rehydrated_terminal_operation_cannot_execute_illegal_transition(type: Authorize, state: AuthFailed)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="becf7790-9582-4525-0e2d-e831b6d351db">
+      <Execution id="843cf969-69b6-4c5d-9a24-41b08c6bc486" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentOperationTests" name="Rehydrated_terminal_operation_cannot_execute_illegal_transition" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentAuthorizeBudgetTests.Authorize_retry_budget_exhausts_to_requires_review(failure: Transient503)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="e74e7b6f-6e96-aac5-320f-af85cf93a494">
+      <Execution id="9c0dfe80-894c-4e45-9bb8-3ad461eb566f" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentAuthorizeBudgetTests" name="Authorize_retry_budget_exhausts_to_requires_review" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentInboxTests.Receipt_failure_rolls_back_operation_and_result" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="29f5df5a-59e3-2048-6b3a-577dc759e6b5">
+      <Execution id="30c79646-71fd-4d21-83f9-ff68b53be756" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentInboxTests" name="Receipt_failure_rolls_back_operation_and_result" />
+    </UnitTest>
+    <UnitTest name="Payment.Tests.PaymentConcurrencyTests.Concurrent_recovery_and_reconcile_preserve_one_effect(type: Authorize, mode: TimeoutAfterEffect)" storage="d:\rh-w15-clean\backend\tests\payment.tests\bin\release\net10.0\payment.tests.dll" id="61f61f0e-5065-44d3-178e-916346145491">
+      <Execution id="c28340d0-69e0-4d74-974f-77d8432f65a1" />
+      <TestMethod codeBase="D:\rh-w15-clean\backend\tests\Payment.Tests\bin\Release\net10.0\Payment.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Payment.Tests.PaymentConcurrencyTests" name="Concurrent_recovery_and_reconcile_preserve_one_effect" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="ddb5448a-a807-5236-db77-6e0e61c6d4c1" executionId="eb601865-e9a2-43b2-8c6c-c96352c69546" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="adf37d70-da62-c0e5-098c-adfaf134df1f" executionId="48c283c0-859c-4a8b-8b5b-5a0974cdaa31" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5827e01c-b36a-9114-c8c5-61068b2ab694" executionId="c47f9eef-bbb4-4555-8e78-c264db7cdd66" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="37519580-dfc0-97ac-5a11-0b9ed929ad19" executionId="9b0cb926-7ead-4046-a2c0-5bd04796d9c9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2ec1e1aa-c27b-9576-9f97-e109192f21f3" executionId="4ed58385-9e7d-4aed-8c7c-0613f3d3d5c8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0d0420f8-ddae-7e43-aa33-67bd72e63e56" executionId="db4c7ef3-43cd-4997-8792-b0d4d057976b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="73ccbfae-4075-4922-f809-08ab0d298a8e" executionId="06b1397f-d28d-4ae1-83a5-c92afdc9b2d7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0822e665-c5cc-b7d5-3fa0-619187da52f2" executionId="10d4090b-99f8-4f8f-97d6-b3932e0d4976" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b1484ffb-f026-0898-0fb0-281489b7b67b" executionId="b24aea2a-9576-4457-991e-330337339689" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1add4715-2fe9-5c6d-33e5-a393638955d4" executionId="f228ca6d-adb3-4948-9393-35f68eab5c7b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2fa42b96-e15b-0344-736a-f4cd730c527e" executionId="775b9f6e-352a-4bd6-9471-9cb64c94a52e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c64acde0-ee5f-a7a4-cba0-db0a0c5df822" executionId="36cf5982-4674-4846-884e-09eea736d49b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="19292759-2b2e-9536-3906-d4d91253c7ab" executionId="f2909322-80e1-4f03-b8f4-b7e7b84a466b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c5babde9-e022-89b0-8b02-bb779a10ed98" executionId="d3b4252a-5084-4a2c-952a-b9b5c375e062" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cfdf5b93-d1c5-be91-0782-9cfa394f9182" executionId="247801ca-b108-45ba-8540-dd713300fe1f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="49815c2a-f40d-5840-ad76-7e95e2ae1174" executionId="54a96d77-28e8-4c0e-a338-bf5f2e237fba" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="89ac4ad8-43ce-a722-e3fd-38b804ead711" executionId="ad4ec9be-9657-4a94-ad55-084b45f2df01" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4db01a09-ffae-9cf0-a8b5-9dd0ee571f90" executionId="c0c23a04-0cff-465f-af66-2d5bb0f5f62f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="464687dc-3549-0184-2502-97bf2ebf0b0c" executionId="b63d8f04-c394-49ee-9dd4-58508e3c972e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d386b54b-e3bd-fca2-bcab-374987b78614" executionId="9c4f7e93-698a-498f-ad56-3864ca6cde7d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2f25a9f3-2f4a-ae04-054d-e89c3bd49a87" executionId="86d2d27b-a51b-498d-b26e-63250f570df0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ef58513d-7410-eeec-43af-312cbb88a44d" executionId="1bfb0ad1-eac5-4899-9f35-fc0193bb76fe" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7df3ff65-12af-0a17-8787-0f754b07792f" executionId="81ae88e6-c540-43fb-b2c3-fa0447128376" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2b45a48a-0e9b-f56c-7afc-95e1a33791a6" executionId="cddeb3f0-6ff4-42fd-ab82-b1c7e829e044" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fb67c99a-4131-d879-f366-a84ffb7bb471" executionId="db64ef07-8be7-4935-8256-ec8a78fd453d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fad8ff95-f3ed-212c-ea13-f09ee5bed3ca" executionId="0f904ad9-a1b6-489c-ba42-707373c3e529" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4f04846a-821b-b0f1-11f9-f921aa72279f" executionId="a1035f3f-e244-4cb8-b1f6-63cae13bdd81" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1fb17a42-e445-e871-dbb0-0a6e38a9f1e9" executionId="24850a19-1b71-4e62-8020-264411324b02" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9d663e40-d17a-f96d-f67d-6032c4489f05" executionId="01a07e63-81f7-4d2f-b072-28255a84a56f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="35336b54-9ff1-596e-f004-36f32b4320bf" executionId="5398bc91-3e4b-476a-8a03-2c641cd92dee" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="30444255-9e1c-8019-a6c8-5ea526c43a07" executionId="49ebce6f-0047-495a-a020-d6bdae8daf49" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a565d8b1-27d8-fcb8-972c-f24389b0ade4" executionId="69dbd7fe-901b-40c3-80da-d21a6b8096b2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e74e7b6f-6e96-aac5-320f-af85cf93a494" executionId="9c0dfe80-894c-4e45-9bb8-3ad461eb566f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="457602d0-b960-d00e-8f19-d00a5868fc41" executionId="f5c1f62a-0572-4ced-8afc-95722638c9d8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="22f4eff7-97a8-c377-f6fa-8f554902fa28" executionId="d6059995-c3c8-4ab5-8602-a73c2e5977e2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4128a407-e53b-2e19-2b87-90f5f84339e1" executionId="0ceb281b-e1a5-425c-9d8e-8223212b08a6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="04071ee9-f2c6-8dfd-aa02-82f33b730a4a" executionId="fd57ea90-aded-4b39-af95-2b114f3b5024" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2f0e7195-7b26-68ef-0c12-d473e1ec2308" executionId="73e45a40-18e1-4d7f-b7a5-7086d0aea886" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0a7c9be5-4748-730c-c5f3-a27ba3b6abe9" executionId="6665b2a9-0e29-4955-b3b9-363e0168ca6f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="20c70c16-5ae5-4315-c78b-9c241cf2060e" executionId="679969a2-97e6-4ffb-803b-308ba7b49339" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a20cb52d-c3d0-3b29-6f85-ac96ac79f73d" executionId="6afd8e90-9bfc-4f17-ad69-a3d7cc017535" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b8685f0a-d9a8-4720-64e4-018f398a20a3" executionId="5e2285c1-eb8d-481e-9a04-cf29b977ea39" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cf44941e-c5cc-e5f1-9399-07cfe643163f" executionId="83ff8331-533f-4ecb-98c8-1c83d42d13f0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8d655a5d-0d2c-ce44-aaf7-46f61de43882" executionId="fe39863e-5c1f-40a3-ab4d-bd3c8c7657e6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3d6b5680-83fc-6f62-c582-4f0615e6dc5a" executionId="95e5f0f4-93e8-4b3a-bd84-9abe2f4e55fc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="61f61f0e-5065-44d3-178e-916346145491" executionId="c28340d0-69e0-4d74-974f-77d8432f65a1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="014c0903-f519-cc42-61b3-0673c1081b0b" executionId="98fadacd-0786-43cc-8b3f-891994f9d82b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="31c785c1-5a19-ab71-8ff1-2d0e48ba17fe" executionId="4888a04c-0d71-4a0c-8fe6-738a10b63ca5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="becf7790-9582-4525-0e2d-e831b6d351db" executionId="843cf969-69b6-4c5d-9a24-41b08c6bc486" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="146eff75-7669-2b2d-aec4-d08e470128e0" executionId="59b49e4c-f796-4d98-b7b7-18a909191e9f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ade9426a-72c6-310c-b356-8bee0096a438" executionId="c2bc1fa1-4a22-4ce5-a95b-f8a3245e44f1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1c8eb2fd-5efd-9e32-f23e-ff0c00fef744" executionId="873a2c5e-ed39-463a-ab8d-0b0e0179aec2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d9d7a562-17f4-c518-74c7-544888031ea9" executionId="63dc5efd-f5e0-499e-a9b9-a05f86197740" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d9248a47-c1ab-474a-f510-e4d8d2a703bd" executionId="ce039b63-03d2-4554-8754-6ae0fb60db63" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bd55ea49-41b8-ddd0-d028-326de2f0db42" executionId="47dfdd71-43c1-4bed-9f6d-31b0401fee6b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="39f3035f-9545-89d3-d966-18bb85504007" executionId="0bc456fd-4995-4b6f-a032-d4a6678289be" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2ea24ca0-9dff-2d17-a815-34851e0d1cba" executionId="29b8ddd6-c693-4324-8665-db9cd420f2fc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a9683cdf-0a0b-7f21-1857-b40a65de3c3f" executionId="233433bf-77f6-471a-abb5-dbd58e932210" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="29f5df5a-59e3-2048-6b3a-577dc759e6b5" executionId="30c79646-71fd-4d21-83f9-ff68b53be756" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0ccd3ba9-e284-3521-84d7-a401c3f81448" executionId="c6011bd6-4be2-4915-8e13-8d95740d5c1d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="00e50347-709c-d337-21ac-fa44e55c3b59" executionId="737f1933-2104-46fb-9665-342ffdba560b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5bd6a406-6f53-ec40-e645-56db96d81807" executionId="e7683dd4-af3d-4cc7-978c-9f8aaffa3b1e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2d64ae76-a48a-b52b-053c-8cabe8989dea" executionId="e49b8666-f963-4ae9-bb6e-32b84506418c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e22691e0-f1ac-1784-45ee-8df64f509056" executionId="d8039590-1587-4de0-8348-ca985bfa5e37" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="37be23b4-c4eb-e0d4-5ae5-d8073019f912" executionId="b1c03271-1a34-4caf-8330-273c6a319c3a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="777fb18a-55bb-01e6-7c97-316988cd66e7" executionId="989817be-610c-4139-868d-7efe252565f2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dfa7ed86-c5c8-d8ef-1e07-ae7912f5d51a" executionId="c54ad177-f5da-406c-9909-b27584c5aba2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9c22d61d-a792-368d-bed8-b3351a629826" executionId="4b9cfd0f-c8f4-47db-830e-49acfeb516f1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="97406275-b87e-dbdd-c90f-f1f1dd680ff8" executionId="e0877406-8de7-423c-8f83-17ff264dbd24" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="36e60e1b-94b4-0d38-a376-37c151624fc1" executionId="535ef0db-5239-4e0c-a7c2-bbc7ce8d23cb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="45e2ed35-4ded-28db-1993-f688ba77d35b" executionId="23db6218-6db0-42c4-902e-15914c236be3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ef841020-8388-f82d-b590-48bf0b608e56" executionId="9f6b49e7-579f-4b4a-917c-97a25173bb2e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8a8e6ad8-0caa-fec2-0463-296b18ec4d32" executionId="705517d9-b1f7-4bd8-8245-8f30eed9989c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b9e73c9c-ceba-0e15-8877-d6706e5e1637" executionId="3dcdb4cf-17ba-4757-8a3c-ab6da07ff91a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2e775569-c94f-dfce-7c72-b4fda8f6f0a9" executionId="3723b245-bc62-4aa7-ade3-be954dc3717c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fd6f6c09-ef09-785a-32f6-529f720a8a0a" executionId="17d72873-09df-4532-99ab-54a7a09b95cd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bf75659a-f234-01cb-5d75-473331aa4591" executionId="ddfb6171-1eb4-471f-9576-56a256a4185c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="65f0c4c2-8ef3-e47c-b938-e73dcbb971ad" executionId="257dc889-6293-4dfc-be13-1e473e796e9b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="70947065-f5dc-fac1-56c1-034f061f9c1b" executionId="6519270b-f0ec-49cf-b845-a948a82eef95" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bb380a52-f35d-aa07-f91f-0773fe4d2ca5" executionId="1895fcce-123e-4eb1-b5f9-5ac5ea4cfd57" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4b0e7f97-4f1f-72f7-7533-2ddd1ce5890f" executionId="1794f736-65fa-4ed9-a479-1b898e097ed7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cabe0e8a-53b5-9c97-36fd-885aa90a7d0d" executionId="29ce3127-4491-42b6-802e-c6a29021fbbb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a8e41d53-29c7-d763-ff1c-9c15e44fdfbd" executionId="2b2ad6dd-5102-48a7-ba23-053baee1a701" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1fe298aa-0e3d-c434-8c0a-ececad7d350a" executionId="9dfba3fe-da9f-4c5e-a8d3-0968a307d520" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="89b76a3a-be9f-44d4-f573-7bef52e690a4" executionId="009c37bb-610e-446d-aa87-6e6d88faeaf0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a258ea95-138a-c022-0ecb-31348c3c6753" executionId="e1378c97-7666-4e6e-9d5d-71d9622475e2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b6eccba1-d367-ac13-b03e-22ff1e5b788d" executionId="b501eb45-cdd1-4201-b702-6db5ac3027f8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="867997a4-260e-0153-805f-73bee5b27f5a" executionId="192378ec-333e-49ac-95a5-a95f6261bb38" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0c7391dc-db76-01a8-1fad-f9383684ebe2" executionId="2dc29e99-88e4-4a48-bbcc-33462a6ccbea" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="015506dc-51f4-3136-041b-374d87fb23ae" executionId="eac973fd-92f7-4b94-9406-94b4c9f0e7bf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ad51a643-9624-a8f4-e833-389e9068328a" executionId="75e6f923-c2fd-4ba4-a2eb-ec24c343ef4e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6418f4aa-f73c-40c5-c9d0-798499cadcfb" executionId="1eec1db1-543a-4cd4-ad9e-318c593bc87d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="14aa0075-444a-a82f-f84f-c2bc846314a2" executionId="5bddab9d-f3c8-4c20-a9da-25cba9ba7a0d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3bc954a6-6328-06a0-8591-a67facfedd32" executionId="bc66fcdb-1c58-429a-afb6-fd0e87979509" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1815cb6d-c725-5ad7-18d1-2e180c0bdb39" executionId="e10da7b5-c69a-4f72-b095-4360d4e5f35b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="634b037b-78bf-bc34-67d8-426baa9e00eb" executionId="e8365d0d-f526-49e7-8d12-27021d1a7a3c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="15e85c53-b5b2-1196-14cb-b48d044411b6" executionId="3967e7f4-689a-43d6-b3d7-3f9994170dbb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="79a70365-2fbb-61d0-5909-30a65e3e2c96" executionId="95367aa2-bc5f-44c1-8ac4-487cc492b894" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e1413643-5606-aaea-6e28-92bde3e93a25" executionId="149fc958-f448-4893-9442-3845d51c96b1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5c477e05-b30e-fbe6-1a45-dcaed7b4b058" executionId="79dd51ee-37ac-48d9-a276-ba71c4324324" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ad4da19d-8d5f-8d07-7861-8e00401daf89" executionId="7b8e92f0-08bd-4f4f-a8d5-72a7663abb4d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c7b28ac6-fe04-bff1-945a-ac399367071d" executionId="a343d3a4-33e0-4401-977c-8f9d3ef89514" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="81e1e530-4e5d-1cb8-dea8-610ccccdf86e" executionId="8cdb218c-4c69-4471-8d8c-2c84159c9866" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="10b46a0a-bef8-9fac-387e-a90ebd62ae50" executionId="f5a35f86-8b42-44d5-bece-8483722228c3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="28cc3c2d-da58-778f-8c62-9e9367b66e3b" executionId="d470693c-0083-47e2-8806-9dd7445cabb4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="178f9e07-d89c-96aa-bedf-e524dc9668f0" executionId="a7436d64-1514-442c-b2c4-1d024faa8fc8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1a189adc-2d73-6e9f-b32b-d22b0518c8b1" executionId="0ab8c00d-9209-404b-9505-938b4aa69f15" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="922ff711-d4b6-10f3-f99b-a0e1609e4120" executionId="a4499a0c-3fdd-496e-b489-166f2e9596f6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b35bdbd4-6428-9172-1e94-63dde24dc69d" executionId="32c839b1-7216-4762-a299-f1097ff59f08" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2ef6ff60-22fe-405f-df96-c3686cbbb0a0" executionId="8de18a4c-df57-45bf-bc98-c2401b852081" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="00e8e09b-9b0b-52fa-9809-a8e7fa5fb6bf" executionId="0f557d41-f6f0-4aee-9366-2479884f5cb3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="48dc5abf-73e8-c91a-361a-51cc4f672d45" executionId="f71279b8-d9b5-4a66-8072-ac742c4f2bb8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="112" executed="112" passed="111" failed="1" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)&#xD;
+[xUnit.net 00:00:01.09]   Discovering: Payment.Tests&#xD;
+[xUnit.net 00:00:01.17]   Discovered:  Payment.Tests&#xD;
+[xUnit.net 00:00:01.22]   Starting:    Payment.Tests&#xD;
+[testcontainers.org 00:00:00.31] Connected to Docker:&#xD;
+  Host: npipe://./pipe/docker_engine&#xD;
+  Server Version: 29.8.2&#xD;
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2&#xD;
+  API Version: 1.56&#xD;
+  Operating System: Docker Desktop&#xD;
+  Total Memory: 7.36 GB&#xD;
+  Labels: &#xD;
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Testing&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\rh-w15-clean\backend\src\Services\Payment&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+[testcontainers.org 00:00:01.00] Docker container 795a8d855302 created&#xD;
+[testcontainers.org 00:00:01.01] Docker container 18419e3c1246 created&#xD;
+[testcontainers.org 00:00:01.01] Docker container 400e87bb2ad2 created&#xD;
+[testcontainers.org 00:00:01.02] Docker container 21370be49070 created&#xD;
+[testcontainers.org 00:00:01.04] Docker container b73c935c2d7f created&#xD;
+[testcontainers.org 00:00:01.04] Docker container 0c92d1e1ce7e created&#xD;
+[testcontainers.org 00:00:01.04] Docker container 2062819ad5f7 created&#xD;
+[testcontainers.org 00:00:01.06] Docker container 43573b5637f4 created&#xD;
+[testcontainers.org 00:00:01.10] Start Docker container 43573b5637f4&#xD;
+[testcontainers.org 00:00:01.10] Start Docker container 21370be49070&#xD;
+[testcontainers.org 00:00:01.10] Start Docker container 18419e3c1246&#xD;
+[testcontainers.org 00:00:01.10] Start Docker container 0c92d1e1ce7e&#xD;
+[testcontainers.org 00:00:01.10] Start Docker container b73c935c2d7f&#xD;
+[testcontainers.org 00:00:01.10] Start Docker container 400e87bb2ad2&#xD;
+[testcontainers.org 00:00:01.10] Start Docker container 795a8d855302&#xD;
+[testcontainers.org 00:00:01.11] Start Docker container 2062819ad5f7&#xD;
+[testcontainers.org 00:00:01.48] Wait for Docker container 18419e3c1246 to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.50] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 18419e3c1246&#xD;
+[testcontainers.org 00:00:01.52] Wait for Docker container 400e87bb2ad2 to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.54] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 400e87bb2ad2&#xD;
+[testcontainers.org 00:00:01.58] Wait for Docker container 795a8d855302 to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.60] Execute "pg_isready --host localhost --dbname payment_db --username postgres" at Docker container 795a8d855302&#xD;
+[testcontainers.org 00:00:01.66] Wait for Docker container 43573b5637f4 to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.69] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 43573b5637f4&#xD;
+[testcontainers.org 00:00:01.74] Wait for Docker container 21370be49070 to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.78] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 21370be49070&#xD;
+[testcontainers.org 00:00:01.80] Wait for Docker container 2062819ad5f7 to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.83] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 2062819ad5f7&#xD;
+[testcontainers.org 00:00:01.87] Wait for Docker container 0c92d1e1ce7e to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.90] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0c92d1e1ce7e&#xD;
+[testcontainers.org 00:00:01.91] Wait for Docker container b73c935c2d7f to complete readiness checks&#xD;
+[testcontainers.org 00:00:01.93] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b73c935c2d7f&#xD;
+[testcontainers.org 00:00:02.70] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 18419e3c1246&#xD;
+[testcontainers.org 00:00:02.75] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 400e87bb2ad2&#xD;
+[testcontainers.org 00:00:02.79] Execute "pg_isready --host localhost --dbname payment_db --username postgres" at Docker container 795a8d855302&#xD;
+[testcontainers.org 00:00:02.94] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 43573b5637f4&#xD;
+[testcontainers.org 00:00:02.99] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 21370be49070&#xD;
+[testcontainers.org 00:00:03.07] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0c92d1e1ce7e&#xD;
+[testcontainers.org 00:00:03.09] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 2062819ad5f7&#xD;
+[testcontainers.org 00:00:03.10] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b73c935c2d7f&#xD;
+[testcontainers.org 00:00:03.84] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 18419e3c1246&#xD;
+[testcontainers.org 00:00:03.91] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 400e87bb2ad2&#xD;
+[testcontainers.org 00:00:03.93] Execute "pg_isready --host localhost --dbname payment_db --username postgres" at Docker container 795a8d855302&#xD;
+[testcontainers.org 00:00:04.06] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 43573b5637f4&#xD;
+[testcontainers.org 00:00:04.10] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 21370be49070&#xD;
+[testcontainers.org 00:00:04.22] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 2062819ad5f7&#xD;
+[testcontainers.org 00:00:04.22] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0c92d1e1ce7e&#xD;
+[testcontainers.org 00:00:04.24] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b73c935c2d7f&#xD;
+[testcontainers.org 00:00:04.92] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 18419e3c1246&#xD;
+[testcontainers.org 00:00:04.99] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 400e87bb2ad2&#xD;
+[testcontainers.org 00:00:05.01] Execute "pg_isready --host localhost --dbname payment_db --username postgres" at Docker container 795a8d855302&#xD;
+[testcontainers.org 00:00:05.15] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 43573b5637f4&#xD;
+[testcontainers.org 00:00:05.19] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 21370be49070&#xD;
+[testcontainers.org 00:00:05.30] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 2062819ad5f7&#xD;
+[testcontainers.org 00:00:05.31] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0c92d1e1ce7e&#xD;
+[testcontainers.org 00:00:05.33] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b73c935c2d7f&#xD;
+[testcontainers.org 00:00:06.00] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 18419e3c1246&#xD;
+[testcontainers.org 00:00:06.07] Docker container 18419e3c1246 ready&#xD;
+[testcontainers.org 00:00:06.07] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 400e87bb2ad2&#xD;
+[testcontainers.org 00:00:06.09] Execute "pg_isready --host localhost --dbname payment_db --username postgres" at Docker container 795a8d855302&#xD;
+[testcontainers.org 00:00:06.15] Docker container 400e87bb2ad2 ready&#xD;
+[testcontainers.org 00:00:06.17] Docker container 795a8d855302 ready&#xD;
+[testcontainers.org 00:00:06.24] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 43573b5637f4&#xD;
+[testcontainers.org 00:00:06.27] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 21370be49070&#xD;
+[testcontainers.org 00:00:06.32] Docker container 43573b5637f4 ready&#xD;
+[testcontainers.org 00:00:06.35] Docker container 21370be49070 ready&#xD;
+[testcontainers.org 00:00:06.39] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 2062819ad5f7&#xD;
+[testcontainers.org 00:00:06.41] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 0c92d1e1ce7e&#xD;
+[testcontainers.org 00:00:06.42] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b73c935c2d7f&#xD;
+[testcontainers.org 00:00:06.52] Docker container 2062819ad5f7 ready&#xD;
+[testcontainers.org 00:00:06.53] Docker container 0c92d1e1ce7e ready&#xD;
+[testcontainers.org 00:00:06.56] Docker container b73c935c2d7f ready&#xD;
+[testcontainers.org 00:00:06.73] Delete Docker container 21370be49070&#xD;
+[testcontainers.org 00:00:06.76] Delete Docker container 0c92d1e1ce7e&#xD;
+[testcontainers.org 00:00:06.81] Delete Docker container 795a8d855302&#xD;
+[testcontainers.org 00:00:07.02] Docker container a399bb0899fe created&#xD;
+[testcontainers.org 00:00:07.04] Start Docker container a399bb0899fe&#xD;
+[testcontainers.org 00:00:07.25] Docker container 3eac8814de03 created&#xD;
+[testcontainers.org 00:00:07.27] Start Docker container 3eac8814de03&#xD;
+[testcontainers.org 00:00:07.49] Wait for Docker container a399bb0899fe to complete readiness checks&#xD;
+[testcontainers.org 00:00:07.64] Docker container fcc87f30c815 created&#xD;
+[testcontainers.org 00:00:07.65] Start Docker container fcc87f30c815&#xD;
+[testcontainers.org 00:00:07.70] Wait for Docker container 3eac8814de03 to complete readiness checks&#xD;
+[testcontainers.org 00:00:08.03] Delete Docker container 400e87bb2ad2&#xD;
+[testcontainers.org 00:00:08.03] Wait for Docker container fcc87f30c815 to complete readiness checks&#xD;
+[testcontainers.org 00:00:08.06] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container fcc87f30c815&#xD;
+[testcontainers.org 00:00:09.20] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container fcc87f30c815&#xD;
+[testcontainers.org 00:00:10.31] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container fcc87f30c815&#xD;
+[testcontainers.org 00:00:10.39] Docker container fcc87f30c815 ready&#xD;
+[testcontainers.org 00:00:10.46] Delete Docker container fcc87f30c815&#xD;
+[testcontainers.org 00:00:11.10] Docker container b2bd12105b11 created&#xD;
+[testcontainers.org 00:00:11.11] Start Docker container b2bd12105b11&#xD;
+[testcontainers.org 00:00:11.38] Wait for Docker container b2bd12105b11 to complete readiness checks&#xD;
+[testcontainers.org 00:00:11.39] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b2bd12105b11&#xD;
+[testcontainers.org 00:00:12.51] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b2bd12105b11&#xD;
+[testcontainers.org 00:00:13.23] Delete Docker container b73c935c2d7f&#xD;
+[testcontainers.org 00:00:13.61] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container b2bd12105b11&#xD;
+[testcontainers.org 00:00:13.72] Docker container b2bd12105b11 ready&#xD;
+[testcontainers.org 00:00:13.80] Delete Docker container b2bd12105b11&#xD;
+[testcontainers.org 00:00:14.38] Docker container 942bb24b072c created&#xD;
+[testcontainers.org 00:00:14.39] Start Docker container 942bb24b072c&#xD;
+[testcontainers.org 00:00:14.64] Wait for Docker container 942bb24b072c to complete readiness checks&#xD;
+[testcontainers.org 00:00:14.66] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 942bb24b072c&#xD;
+[testcontainers.org 00:00:15.76] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 942bb24b072c&#xD;
+[testcontainers.org 00:00:16.74] Docker container a399bb0899fe ready&#xD;
+[testcontainers.org 00:00:16.84] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 942bb24b072c&#xD;
+[testcontainers.org 00:00:16.91] Docker container 942bb24b072c ready&#xD;
+[testcontainers.org 00:00:16.94] Docker container 3eac8814de03 ready&#xD;
+[testcontainers.org 00:00:16.98] Delete Docker container 942bb24b072c&#xD;
+[testcontainers.org 00:00:17.62] Docker container 5ceda06d6489 created&#xD;
+[testcontainers.org 00:00:17.63] Start Docker container 5ceda06d6489&#xD;
+[testcontainers.org 00:00:17.89] Wait for Docker container 5ceda06d6489 to complete readiness checks&#xD;
+[testcontainers.org 00:00:17.90] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5ceda06d6489&#xD;
+[testcontainers.org 00:00:18.99] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5ceda06d6489&#xD;
+[testcontainers.org 00:00:20.07] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5ceda06d6489&#xD;
+[testcontainers.org 00:00:20.46] Delete Docker container a399bb0899fe&#xD;
+[testcontainers.org 00:00:20.64] Delete Docker container 3eac8814de03&#xD;
+[testcontainers.org 00:00:21.19] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container 5ceda06d6489&#xD;
+[testcontainers.org 00:00:21.25] Delete Docker container 43573b5637f4&#xD;
+[testcontainers.org 00:00:21.37] Docker container fd34c3cfec7a created&#xD;
+[testcontainers.org 00:00:21.38] Docker container 5ceda06d6489 ready&#xD;
+[testcontainers.org 00:00:21.39] Start Docker container fd34c3cfec7a&#xD;
+[testcontainers.org 00:00:21.79] Wait for Docker container fd34c3cfec7a to complete readiness checks&#xD;
+[testcontainers.org 00:00:21.85] Docker container f106e6313408 created&#xD;
+[testcontainers.org 00:00:21.87] Start Docker container f106e6313408&#xD;
+[testcontainers.org 00:00:22.24] Wait for Docker container f106e6313408 to complete readiness checks&#xD;
+[testcontainers.org 00:00:27.97] Docker container fd34c3cfec7a ready&#xD;
+[testcontainers.org 00:00:28.40] Docker container f106e6313408 ready&#xD;
+[testcontainers.org 00:00:30.63] Delete Docker container fd34c3cfec7a&#xD;
+[testcontainers.org 00:00:31.04] Delete Docker container f106e6313408&#xD;
+[testcontainers.org 00:00:31.20] Docker container d20feef61f50 created&#xD;
+[testcontainers.org 00:00:31.21] Start Docker container d20feef61f50&#xD;
+[testcontainers.org 00:00:31.45] Wait for Docker container d20feef61f50 to complete readiness checks&#xD;
+[testcontainers.org 00:00:31.46] Delete Docker container 5ceda06d6489&#xD;
+[testcontainers.org 00:00:32.07] Docker container f1d962879e1b created&#xD;
+[testcontainers.org 00:00:32.08] Start Docker container f1d962879e1b&#xD;
+[testcontainers.org 00:00:32.33] Wait for Docker container f1d962879e1b to complete readiness checks&#xD;
+[testcontainers.org 00:00:32.35] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container f1d962879e1b&#xD;
+[testcontainers.org 00:00:33.44] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container f1d962879e1b&#xD;
+[testcontainers.org 00:00:34.54] Execute "pg_isready --host localhost --dbname postgres --username postgres" at Docker container f1d962879e1b&#xD;
+[testcontainers.org 00:00:34.63] Docker container f1d962879e1b ready&#xD;
+[testcontainers.org 00:00:34.86] Docker container 3ca3a41a85db created&#xD;
+[testcontainers.org 00:00:34.87] Start Docker container 3ca3a41a85db&#xD;
+[testcontainers.org 00:00:35.16] Wait for Docker container 3ca3a41a85db to complete readiness checks&#xD;
+[testcontainers.org 00:00:36.50] Docker container 3698b7976a15 created&#xD;
+[testcontainers.org 00:00:36.51] Start Docker container 3698b7976a15&#xD;
+[testcontainers.org 00:00:36.78] Wait for Docker container 3698b7976a15 to complete readiness checks&#xD;
+[testcontainers.org 00:00:38.65] Docker container d20feef61f50 ready&#xD;
+[testcontainers.org 00:00:40.84] Delete Docker container d20feef61f50&#xD;
+[testcontainers.org 00:00:41.27] Delete Docker container 2062819ad5f7&#xD;
+[testcontainers.org 00:00:42.35] Docker container 3ca3a41a85db ready&#xD;
+[testcontainers.org 00:00:43.96] Docker container 3698b7976a15 ready&#xD;
+[testcontainers.org 00:00:44.55] Delete Docker container 3ca3a41a85db&#xD;
+[testcontainers.org 00:00:44.96] Delete Docker container f1d962879e1b&#xD;
+[testcontainers.org 00:00:46.97] Delete Docker container 3698b7976a15&#xD;
+[testcontainers.org 00:00:47.60] Docker container 52131ce4df1c created&#xD;
+[testcontainers.org 00:00:47.61] Start Docker container 52131ce4df1c&#xD;
+[testcontainers.org 00:00:47.87] Wait for Docker container 52131ce4df1c to complete readiness checks&#xD;
+[testcontainers.org 00:00:54.03] Docker container 52131ce4df1c ready&#xD;
+[testcontainers.org 00:00:55.78] Execute "rabbitmqctl stop_app" at Docker container 52131ce4df1c&#xD;
+[testcontainers.org 00:01:02.75] Execute "rabbitmqctl start_app" at Docker container 52131ce4df1c&#xD;
+[testcontainers.org 00:01:13.63] Execute "rabbitmqctl stop_app" at Docker container 52131ce4df1c&#xD;
+[testcontainers.org 00:01:20.63] Execute "rabbitmqctl start_app" at Docker container 52131ce4df1c&#xD;
+[testcontainers.org 00:01:33.05] Execute "rabbitmqctl stop_app" at Docker container 52131ce4df1c&#xD;
+[testcontainers.org 00:01:41.77] Execute "rabbitmqctl start_app" at Docker container 52131ce4df1c&#xD;
+[testcontainers.org 00:02:45.03] Delete Docker container 52131ce4df1c&#xD;
+[xUnit.net 00:03:05.81]       System.Threading.Tasks.TaskCanceledException : A task was canceled.&#xD;
+[xUnit.net 00:03:05.81]       Stack Trace:&#xD;
+[xUnit.net 00:03:05.82]         D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs(57,0): at Payment.Tests.PaymentMessageWorkerTests.WaitForOperationAsync(PaymentRepository repo, String key, TimeSpan timeout)&#xD;
+[xUnit.net 00:03:05.82]         D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs(110,0): at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages()&#xD;
+[xUnit.net 00:03:05.82]         D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs(116,0): at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages()&#xD;
+[xUnit.net 00:03:05.82]         D:\rh-w15-clean\backend\tests\Payment.Tests\PaymentMessageWorkerTests.cs(116,0): at Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages()&#xD;
+[xUnit.net 00:03:05.82]         --- End of stack trace from previous location ---&#xD;
+[testcontainers.org 00:03:03.94] Delete Docker container 18419e3c1246&#xD;
+[xUnit.net 00:03:13.79]   Finished:    Payment.Tests&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="DESKTOP-613GLG5" outcome="Error" timestamp="2026-11-21T21:11:20.3970801+07:00">
+        <Text>[xUnit.net 00:03:05.79]     Payment.Tests.PaymentMessageWorkerTests.Worker_recovers_across_three_spaced_broker_outages [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

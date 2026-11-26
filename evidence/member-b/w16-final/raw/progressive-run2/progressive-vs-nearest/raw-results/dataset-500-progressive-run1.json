@@ -1,0 +1,71 @@
+{
+  "metadata": {
+    "commit": "unknown",
+    "runtime": ".NET 10.0.14",
+    "os": "Microsoft Windows 10.0.26200",
+    "processorCount": 12,
+    "evidenceLevel": "deterministic-simulation",
+    "progressivePolicy": {
+      "Version": "progressive-v1",
+      "S0": {
+        "RankingConfigVersion": "v1",
+        "RadiusMeters": 1000,
+        "CandidateBudget": 5,
+        "FreshnessThreshold": "00:01:00",
+        "RequiredCapability": null,
+        "MaxDiscoveryScan": 200
+      },
+      "S1": {
+        "RankingConfigVersion": "v1",
+        "RadiusMeters": 3000,
+        "CandidateBudget": 10,
+        "FreshnessThreshold": "00:01:00",
+        "RequiredCapability": null,
+        "MaxDiscoveryScan": 200
+      },
+      "S2": {
+        "RankingConfigVersion": "v1",
+        "RadiusMeters": 6000,
+        "CandidateBudget": 20,
+        "FreshnessThreshold": "00:01:00",
+        "RequiredCapability": null,
+        "MaxDiscoveryScan": 200
+      }
+    },
+    "baselinePolicy": "nearest-only over the S2 radius (distance ascending, no stages)",
+    "authorityModel": "SHA256 first byte % 100: 45/256 conflict, 30/256 rejection, 181/256 success before consumption",
+    "tripCount": 200,
+    "repetitions": 3
+  },
+  "datasetSize": 500,
+  "datasetHash": "e587d9a7a0826d377cc1ba54070526e7b4267da9da71e58d8018ff5f5f42a903",
+  "repetition": 1,
+  "policy": "progressive-s0-s1-s2",
+  "result": {
+    "Policy": "progressive-s0-s1-s2",
+    "DatasetSize": 500,
+    "DatasetHash": "e587d9a7a0826d377cc1ba54070526e7b4267da9da71e58d8018ff5f5f42a903",
+    "Trips": 200,
+    "Successes": 59,
+    "NoDriver": 141,
+    "SuccessRate": 0.295,
+    "TotalAttempts": 6084,
+    "AvgAttempts": 30.42,
+    "P50Attempts": 35,
+    "P95Attempts": 35,
+    "AvgFinalDistanceM": 727.8858802407675,
+    "P50FinalDistanceM": 815.8159527586944,
+    "P95FinalDistanceM": 1014.497528035262,
+    "StaleExcluded": 21242,
+    "AvgPolicyComputeMs": 0.26774000000000003,
+    "P95PolicyComputeMs": 0.45640000000000003,
+    "StageS0": 10,
+    "StageS1": 11,
+    "StageS2": 38,
+    "EligibleDrivers": 357,
+    "DistinctAssignedDrivers": 59,
+    "Utilization": 0.16526610644257703,
+    "MaxAssignmentsPerDriver": 1,
+    "InvariantViolations": 0
+  }
+}

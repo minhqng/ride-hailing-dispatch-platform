@@ -1,0 +1,282 @@
+{
+  "checkpoint": "B_W14_W16_F04_R1",
+  "repair_branch": "leader/repair-b-w14-w16-evidence",
+  "parent_repair_commit": "bc80c8c6512b3e71f0dd8c748ce61204e0c32560",
+  "parent_repair_tree": "f02918b57113b3796aefac763ead84d2bc57a3f5",
+  "checkpoint_commit": "the append commit on leader/repair-b-w14-w16-evidence; this file is committed with it",
+  "scope": "F-04-R1 only: correct historical distance precision (1 decimal) and distinguish the original W13 summary from the rounded-derived correction table",
+  "findings": {
+    "F-04-R1": {
+      "severity": "LOW",
+      "status": "corrected",
+      "distance_precision": "1 decimal = 0.1 m",
+      "distance_mean_rounding_bound_m": 0.05,
+      "attempts_precision": "2 decimals",
+      "attempts_mean_rounding_bound": 0.005,
+      "success_precision": "4 decimals",
+      "success_mean_rounding_bound": 0.00005,
+      "source_attribution": "original W13 comparison-summary.csv (published 4 decimals, reproduced exactly by W16) and rounded-derived corrected-uncapped-statistics.csv (small quantified differences within the actual per-run bounds)"
+    }
+  },
+  "sources": {
+    "w13_original_summary": {
+      "path": "w13-performance/progressive-vs-nearest/comparison-summary.csv",
+      "bytes": 2006,
+      "sha256": "0758b42e7aacd88ea7aafc95c7d420eafc3ee7534377159f938a1f1696ab16e9",
+      "git_blob": "d0cdd82c7abfcb9a255bb77c9c8b1a1394b98acb",
+      "git_revision": "8d4f596e8882d30ab74872b694b61b79e4b31803",
+      "role": "original W13 uncapped non-timing means at published 4 decimals"
+    },
+    "w13_per_run": {
+      "path": "w13-performance/progressive-vs-nearest/comparison.csv",
+      "bytes": 4484,
+      "sha256": "25639a4b3632e399f7b9a653c5c011a088e40cdcad22e39ff71f0c2242bf3e86",
+      "git_blob": "75f498171c7e66af58c6b056c382067cdec7e7d0",
+      "git_revision": "8d4f596e8882d30ab74872b694b61b79e4b31803",
+      "role": "per-run values; uncapped avg_final_distance_m stored at 1 decimal"
+    },
+    "w13_rounded_derived": {
+      "path": "w12-w13-review-repair/w13/corrected-uncapped-statistics.csv",
+      "bytes": 658,
+      "sha256": "b37aab16556b21d6045edcc0afb592f9d25ac2d10a102b9a40877992e81bdd1a",
+      "git_blob": "be7eb2f997a2a5f9cb369854fd4a01ef3c86b1b8",
+      "git_revision": "8d4f596e8882d30ab74872b694b61b79e4b31803",
+      "role": "reconstruction from rounded per-run values; not the original W13 summary"
+    },
+    "w16_summary": {
+      "path": "w16-final/raw/progressive/progressive-vs-nearest/comparison-summary.csv",
+      "bytes": 2006,
+      "sha256": "2289dbe884a1a8ba7d1c3d9aa2d6ccf4c951867c14e7f6a89fd742305da42428",
+      "git_blob": "da536da8205fb96a5bd309b5838b1b8b181d09c1",
+      "git_revision": "3ffc4f786f8205dd4dac6482002cf12f19593c3d",
+      "role": "W16 comparison summary"
+    },
+    "w13_primary_full_precision": {
+      "path": "w12-w13-review-repair/w13/corrected-progressive-statistics.csv",
+      "bytes": 2763,
+      "sha256": "0f4ce935fb349feae2ed2734b9a6e8a42a93afd984c9bf2ba9e27210dab09651",
+      "git_blob": "09f5aceb5b47b0313579f8e57a696002bd3d4752",
+      "git_revision": "8d4f596e8882d30ab74872b694b61b79e4b31803",
+      "role": "primary equal-budget full-precision reference"
+    }
+  },
+  "uncapped_comparison": {
+    "policy": "nearest-only-uncapped",
+    "sizes": [
+      50,
+      100,
+      300,
+      500
+    ],
+    "original_w13_summary_vs_w16": {
+      "status": "string-identical at published 4 decimals for success, attempts and mean distance at every size",
+      "max_abs_difference": 0.0
+    },
+    "rounded_derived_vs_w16": {
+      "max_abs_attempts": 0.0033,
+      "max_abs_mean_distance_m": 0.0353,
+      "max_abs_success": 0.0000333,
+      "within_actual_per_run_bounds": true
+    },
+    "four_size_values": [
+      {
+        "size": 50,
+        "success": {
+          "w13_original": 0.155,
+          "w16": 0.155,
+          "w13_rounded_derived": 0.155,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": 0.0
+        },
+        "attempts": {
+          "w13_original": 37.2217,
+          "w16": 37.2217,
+          "w13_rounded_derived": 37.22,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": 0.0017
+        },
+        "mean_distance_m": {
+          "w13_original": 2194.3555,
+          "w16": 2194.3555,
+          "w13_rounded_derived": 2194.3333333333335,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": 0.0221666666665
+        }
+      },
+      {
+        "size": 100,
+        "success": {
+          "w13_original": 0.3017,
+          "w16": 0.3017,
+          "w13_rounded_derived": 0.3016666666666667,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": 0.0000333333333
+        },
+        "attempts": {
+          "w13_original": 61.2633,
+          "w16": 61.2633,
+          "w13_rounded_derived": 61.26,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": 0.0033000000000
+        },
+        "mean_distance_m": {
+          "w13_original": 2086.9647,
+          "w16": 2086.9647,
+          "w13_rounded_derived": 2087.0,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": -0.0353
+        }
+      },
+      {
+        "size": 300,
+        "success": {
+          "w13_original": 0.8583,
+          "w16": 0.8583,
+          "w13_rounded_derived": 0.8583333333333334,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": -0.0000333333334
+        },
+        "attempts": {
+          "w13_original": 104.19,
+          "w16": 104.19,
+          "w13_rounded_derived": 104.19,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": 0.0
+        },
+        "mean_distance_m": {
+          "w13_original": 2042.6184,
+          "w16": 2042.6184,
+          "w13_rounded_derived": 2042.6333333333332,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": -0.0149333333332
+        }
+      },
+      {
+        "size": 500,
+        "success": {
+          "w13_original": 1.0,
+          "w16": 1.0,
+          "w13_rounded_derived": 1.0,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": 0.0
+        },
+        "attempts": {
+          "w13_original": 94.6117,
+          "w16": 94.6117,
+          "w13_rounded_derived": 94.61,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": 0.0017
+        },
+        "mean_distance_m": {
+          "w13_original": 1559.3761,
+          "w16": 1559.3761,
+          "w13_rounded_derived": 1559.3666666666668,
+          "diff_w16_minus_original": 0.0,
+          "diff_w16_minus_rounded": 0.0094333333332
+        }
+      }
+    ]
+  },
+  "primary_eight_rows": {
+    "non_timing_metrics": [
+      "success_rate",
+      "attempts",
+      "mean_distance",
+      "stages_s0_s1_s2",
+      "no_driver",
+      "utilization"
+    ],
+    "max_abs_difference": 0.0000374937,
+    "half_of_one_4dp_unit": 0.00005,
+    "status": "all eight rows reproduce the W16 values at published 4-decimal precision; not identical at unrounded numeric precision",
+    "rows": [
+      {
+        "size": 50,
+        "policy": "nearest-only",
+        "max_abs_difference": 0.0000345283
+      },
+      {
+        "size": 50,
+        "policy": "progressive-s0-s1-s2",
+        "max_abs_difference": 0.0000333333
+      },
+      {
+        "size": 100,
+        "policy": "nearest-only",
+        "max_abs_difference": 0.0000369369
+      },
+      {
+        "size": 100,
+        "policy": "progressive-s0-s1-s2",
+        "max_abs_difference": 0.0000369369
+      },
+      {
+        "size": 300,
+        "policy": "nearest-only",
+        "max_abs_difference": 0.0000333333
+      },
+      {
+        "size": 300,
+        "policy": "progressive-s0-s1-s2",
+        "max_abs_difference": 0.0000333333
+      },
+      {
+        "size": 500,
+        "policy": "nearest-only",
+        "max_abs_difference": 0.0000374937
+      },
+      {
+        "size": 500,
+        "policy": "progressive-s0-s1-s2",
+        "max_abs_difference": 0.0000374937
+      }
+    ]
+  },
+  "corrected_files": [
+    {
+      "path": "w14-w16-review-correction/sensitivity-precision-audit.md",
+      "original_commit": "bc80c8c6512b3e71f0dd8c748ce61204e0c32560",
+      "original_git_blob": "8ede1bd9a87fe561d282c5ba8a3bc4128ed02126",
+      "original_bytes": 2820,
+      "original_sha256": "19ef0344803a7af060c7da62c14e73ec8c6d036b9bc035bc93d733e5ebe446a1",
+      "corrected_bytes": 6193,
+      "corrected_sha256": "e6f9861a37573ea1bfe8d886ab01e11b5bc98e4768db63c969abf3577c139559",
+      "change": "distance precision corrected from 2 to 1 decimal; original W13 summary and rounded-derived table separated; three-claim wording and actual bounds added"
+    },
+    {
+      "path": "w14-w16-review-correction/README.md",
+      "original_commit": "bc80c8c6512b3e71f0dd8c748ce61204e0c32560",
+      "original_git_blob": "5c3c4f855d58e09bc94601dcd45a931db16ebae5",
+      "original_bytes": 5893,
+      "original_sha256": "e71ee6167623e3ea0001d51a893bdad95758e3e147c43cb70596722607e389f3",
+      "corrected_bytes": 8338,
+      "corrected_sha256": "ee3d7e03af8b4c6d108486f862ec7ca428e2422182e995950b3940b5fd24f534",
+      "change": "F-04 summary qualified; F-04-R1 index, manifest scope and verification guidance added"
+    }
+  ],
+  "manifest_scopes": {
+    "base_correction_manifest": {
+      "path": "w14-w16-review-correction/evidence-manifest.json",
+      "commit": "bc80c8c6512b3e71f0dd8c748ce61204e0c32560",
+      "bytes": 23554,
+      "sha256": "2caf813350d3d45b2ebed6158d8ad5e51dfdbe24effed062b790a3f7883c4b44",
+      "validates": "the bc80c8c checkpoint bytes only; its two F-04-R1 entries are historical and superseded by this addendum, and the other 27 entries remain valid"
+    },
+    "f04_r1_addendum": {
+      "path": "w14-w16-review-correction/f04-r1-addendum.json",
+      "validates": "the corrected F-04-R1 file bytes listed in corrected_files"
+    },
+    "original_w14_w15_w16_manifests": "remain bound to their original checkpoints; they do not verify corrected bytes"
+  },
+  "portable_supplement": {
+    "path": "w16-final/backup/backup-corrected.zip",
+    "bytes": 62270,
+    "sha256": "7cac63ef79a6e2201d88d9c8f8ca1e43d018fa35fb9056f78036e5ae4c8aeca4",
+    "status": "preserved unchanged; its copies of sensitivity-precision-audit.md and README.md are superseded for those paths",
+    "new_supplement_created": false,
+    "reason": "repository bytes plus this ledger are the authoritative corrected handoff; the existing archive is preserved unchanged"
+  },
+  "raw_evidence_unchanged": true,
+  "executable_source_unchanged": true,
+  "external_gates_unchanged": true
+}

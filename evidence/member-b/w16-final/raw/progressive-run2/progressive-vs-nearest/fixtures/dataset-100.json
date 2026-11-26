@@ -1,0 +1,809 @@
+{
+  "Seed": 20261031,
+  "Size": 100,
+  "Hash": "cced5ef1ddeac94654f006ea2ee15e74c3a14a3c47d5e0e4b1fcd5a4543fe35a",
+  "evaluatedAtUtc": "2026-10-31T12:00:00Z",
+  "driverCount": 100,
+  "drivers": [
+    {
+      "Id": "sim-driver-0000",
+      "Lat": 10.746459557718346,
+      "Lon": 106.68331191416566,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 3,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:24Z"
+    },
+    {
+      "Id": "sim-driver-0005",
+      "Lat": 10.781165916608725,
+      "Lon": 106.66805767490578,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 14,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:33Z"
+    },
+    {
+      "Id": "sim-driver-0010",
+      "Lat": 10.767014171193361,
+      "Lon": 106.69705192561916,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 3,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:22Z"
+    },
+    {
+      "Id": "sim-driver-0015",
+      "Lat": 10.782676762040554,
+      "Lon": 106.68811047532088,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 2,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:50Z"
+    },
+    {
+      "Id": "sim-driver-0020",
+      "Lat": 10.751729780693879,
+      "Lon": 106.70451017077524,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 14,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:51Z"
+    },
+    {
+      "Id": "sim-driver-0025",
+      "Lat": 10.770009539729454,
+      "Lon": 106.6906910562756,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 7,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:17Z"
+    },
+    {
+      "Id": "sim-driver-0030",
+      "Lat": 10.780720543320161,
+      "Lon": 106.68483791184883,
+      "DerivedStatus": "OFFLINE",
+      "ObservedDriverVersion": 18,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0035",
+      "Lat": 10.735295138335925,
+      "Lon": 106.66257161136883,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 6,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0040",
+      "Lat": 10.74769822747386,
+      "Lon": 106.70126759386355,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 7,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:54Z"
+    },
+    {
+      "Id": "sim-driver-0045",
+      "Lat": 10.776191324246671,
+      "Lon": 106.66658272517546,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 8,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:32Z"
+    },
+    {
+      "Id": "sim-driver-0050",
+      "Lat": 10.78513706802397,
+      "Lon": 106.67713300760003,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 20,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:36Z"
+    },
+    {
+      "Id": "sim-driver-0055",
+      "Lat": 10.772037807495817,
+      "Lon": 106.67067042101998,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 8,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:38Z"
+    },
+    {
+      "Id": "sim-driver-0060",
+      "Lat": 10.743492822828001,
+      "Lon": 106.69312114428269,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 17,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:48Z"
+    },
+    {
+      "Id": "sim-driver-0065",
+      "Lat": 10.786581112646303,
+      "Lon": 106.6885970973296,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 18,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:50Z"
+    },
+    {
+      "Id": "sim-driver-0070",
+      "Lat": 10.761551694583405,
+      "Lon": 106.69705483065269,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 5,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:41Z"
+    },
+    {
+      "Id": "sim-driver-0075",
+      "Lat": 10.786327293765419,
+      "Lon": 106.67670150015861,
+      "DerivedStatus": "OFFLINE",
+      "ObservedDriverVersion": 20,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0080",
+      "Lat": 10.77510742311464,
+      "Lon": 106.6785501391215,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 7,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:36Z"
+    },
+    {
+      "Id": "sim-driver-0085",
+      "Lat": 10.735529554762193,
+      "Lon": 106.68863972506563,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 16,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:33Z"
+    },
+    {
+      "Id": "sim-driver-0090",
+      "Lat": 10.768729167675474,
+      "Lon": 106.6635045635358,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 16,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0095",
+      "Lat": 10.760546197622803,
+      "Lon": 106.6800443347744,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 9,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:28Z"
+    },
+    {
+      "Id": "sim-driver-0100",
+      "Lat": 10.740129342377712,
+      "Lon": 106.7059730128967,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 15,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:44Z"
+    },
+    {
+      "Id": "sim-driver-0105",
+      "Lat": 10.763464864729189,
+      "Lon": 106.67020998326373,
+      "DerivedStatus": "ON_TRIP",
+      "ObservedDriverVersion": 15,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:32Z"
+    },
+    {
+      "Id": "sim-driver-0110",
+      "Lat": 10.788068874492808,
+      "Lon": 106.70078149254704,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 8,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:45Z"
+    },
+    {
+      "Id": "sim-driver-0115",
+      "Lat": 10.781408182796282,
+      "Lon": 106.70284241583936,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 5,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:23Z"
+    },
+    {
+      "Id": "sim-driver-0120",
+      "Lat": 10.770389287770442,
+      "Lon": 106.68147347518266,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 7,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:35Z"
+    },
+    {
+      "Id": "sim-driver-0125",
+      "Lat": 10.773201835582126,
+      "Lon": 106.69565280941438,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 18,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:43Z"
+    },
+    {
+      "Id": "sim-driver-0130",
+      "Lat": 10.769943735997632,
+      "Lon": 106.66122528003167,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 7,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:24Z"
+    },
+    {
+      "Id": "sim-driver-0135",
+      "Lat": 10.752783757224579,
+      "Lon": 106.6861945828503,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 4,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:22Z"
+    },
+    {
+      "Id": "sim-driver-0140",
+      "Lat": 10.74609230553596,
+      "Lon": 106.70430951248916,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 1,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:53Z"
+    },
+    {
+      "Id": "sim-driver-0145",
+      "Lat": 10.741101596836048,
+      "Lon": 106.68417068749535,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 2,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:21Z"
+    },
+    {
+      "Id": "sim-driver-0150",
+      "Lat": 10.772756418690904,
+      "Lon": 106.69263893665357,
+      "DerivedStatus": "ON_TRIP",
+      "ObservedDriverVersion": 2,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:22Z"
+    },
+    {
+      "Id": "sim-driver-0155",
+      "Lat": 10.742373205333656,
+      "Lon": 106.66995594863266,
+      "DerivedStatus": "RESERVED",
+      "ObservedDriverVersion": 10,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:55Z"
+    },
+    {
+      "Id": "sim-driver-0160",
+      "Lat": 10.76191696523359,
+      "Lon": 106.66577238653078,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 1,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:54Z"
+    },
+    {
+      "Id": "sim-driver-0165",
+      "Lat": 10.748326342453867,
+      "Lon": 106.69850692700665,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 7,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:53Z"
+    },
+    {
+      "Id": "sim-driver-0170",
+      "Lat": 10.771884156297373,
+      "Lon": 106.69373647900612,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 11,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:19Z"
+    },
+    {
+      "Id": "sim-driver-0175",
+      "Lat": 10.777317776898071,
+      "Lon": 106.70661025310383,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 18,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:24Z"
+    },
+    {
+      "Id": "sim-driver-0180",
+      "Lat": 10.744466457132003,
+      "Lon": 106.6706994715313,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 19,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:51Z"
+    },
+    {
+      "Id": "sim-driver-0185",
+      "Lat": 10.780934673570998,
+      "Lon": 106.68047660601674,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 8,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:23Z"
+    },
+    {
+      "Id": "sim-driver-0190",
+      "Lat": 10.735832741384783,
+      "Lon": 106.65998119954811,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 12,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:34Z"
+    },
+    {
+      "Id": "sim-driver-0195",
+      "Lat": 10.75372277662378,
+      "Lon": 106.6778867287435,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 14,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:28Z"
+    },
+    {
+      "Id": "sim-driver-0200",
+      "Lat": 10.742626825814893,
+      "Lon": 106.66021805754734,
+      "DerivedStatus": "OFFLINE",
+      "ObservedDriverVersion": 19,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:45Z"
+    },
+    {
+      "Id": "sim-driver-0205",
+      "Lat": 10.781875338128245,
+      "Lon": 106.66837939688348,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 15,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:21Z"
+    },
+    {
+      "Id": "sim-driver-0210",
+      "Lat": 10.739339285608539,
+      "Lon": 106.6938336905841,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 1,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:40Z"
+    },
+    {
+      "Id": "sim-driver-0215",
+      "Lat": 10.752435125691553,
+      "Lon": 106.67191065584446,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 6,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:19Z"
+    },
+    {
+      "Id": "sim-driver-0220",
+      "Lat": 10.767178838752294,
+      "Lon": 106.68877483100154,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 7,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:46Z"
+    },
+    {
+      "Id": "sim-driver-0225",
+      "Lat": 10.749555882958955,
+      "Lon": 106.66135488765704,
+      "DerivedStatus": "RESERVED",
+      "ObservedDriverVersion": 4,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:45Z"
+    },
+    {
+      "Id": "sim-driver-0230",
+      "Lat": 10.771960730917268,
+      "Lon": 106.66281671220707,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 6,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:42Z"
+    },
+    {
+      "Id": "sim-driver-0235",
+      "Lat": 10.776645756603985,
+      "Lon": 106.6742152826028,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 20,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:32Z"
+    },
+    {
+      "Id": "sim-driver-0240",
+      "Lat": 10.782114684722906,
+      "Lon": 106.6919922428918,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 20,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0245",
+      "Lat": 10.74081524038772,
+      "Lon": 106.70320217874935,
+      "DerivedStatus": "RESERVED",
+      "ObservedDriverVersion": 13,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:48Z"
+    },
+    {
+      "Id": "sim-driver-0250",
+      "Lat": 10.735411600915906,
+      "Lon": 106.69770400166917,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 14,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:17Z"
+    },
+    {
+      "Id": "sim-driver-0255",
+      "Lat": 10.787413160763874,
+      "Lon": 106.68836703402799,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 12,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:21Z"
+    },
+    {
+      "Id": "sim-driver-0260",
+      "Lat": 10.750685304916317,
+      "Lon": 106.69676395217598,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 13,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:31Z"
+    },
+    {
+      "Id": "sim-driver-0265",
+      "Lat": 10.76005741773502,
+      "Lon": 106.66380528773963,
+      "DerivedStatus": "OFFLINE",
+      "ObservedDriverVersion": 5,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:48Z"
+    },
+    {
+      "Id": "sim-driver-0270",
+      "Lat": 10.752230075958758,
+      "Lon": 106.69342546359377,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 2,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:17Z"
+    },
+    {
+      "Id": "sim-driver-0275",
+      "Lat": 10.772660315812407,
+      "Lon": 106.68773017435089,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 17,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:43Z"
+    },
+    {
+      "Id": "sim-driver-0280",
+      "Lat": 10.769259845847385,
+      "Lon": 106.68120261329422,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 4,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:16Z"
+    },
+    {
+      "Id": "sim-driver-0285",
+      "Lat": 10.770858508394966,
+      "Lon": 106.66571430275809,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 18,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0290",
+      "Lat": 10.782108091115537,
+      "Lon": 106.67153387205514,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 17,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:52Z"
+    },
+    {
+      "Id": "sim-driver-0295",
+      "Lat": 10.751692800457912,
+      "Lon": 106.68655523171907,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 10,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:25Z"
+    },
+    {
+      "Id": "sim-driver-0300",
+      "Lat": 10.782430934893634,
+      "Lon": 106.69744011696076,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 19,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:36Z"
+    },
+    {
+      "Id": "sim-driver-0305",
+      "Lat": 10.777566619392749,
+      "Lon": 106.66128656279123,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 9,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:34Z"
+    },
+    {
+      "Id": "sim-driver-0310",
+      "Lat": 10.782508829738717,
+      "Lon": 106.69090737978551,
+      "DerivedStatus": "OFFLINE",
+      "ObservedDriverVersion": 10,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:34Z"
+    },
+    {
+      "Id": "sim-driver-0315",
+      "Lat": 10.761823227736551,
+      "Lon": 106.70140791695584,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 9,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:17Z"
+    },
+    {
+      "Id": "sim-driver-0320",
+      "Lat": 10.741285416021146,
+      "Lon": 106.66864407488873,
+      "DerivedStatus": "ON_TRIP",
+      "ObservedDriverVersion": 1,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:30Z"
+    },
+    {
+      "Id": "sim-driver-0325",
+      "Lat": 10.776362028259488,
+      "Lon": 106.69690949493922,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 17,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0330",
+      "Lat": 10.746159436734933,
+      "Lon": 106.69929330317318,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 15,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:47Z"
+    },
+    {
+      "Id": "sim-driver-0335",
+      "Lat": 10.740971035006442,
+      "Lon": 106.67207413391074,
+      "DerivedStatus": "RESERVED",
+      "ObservedDriverVersion": 5,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:46Z"
+    },
+    {
+      "Id": "sim-driver-0340",
+      "Lat": 10.743286116747319,
+      "Lon": 106.69261196456087,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 17,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:42Z"
+    },
+    {
+      "Id": "sim-driver-0345",
+      "Lat": 10.757275541905443,
+      "Lon": 106.70688180094207,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 2,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:26Z"
+    },
+    {
+      "Id": "sim-driver-0350",
+      "Lat": 10.774318114983533,
+      "Lon": 106.68997983806999,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 20,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:16Z"
+    },
+    {
+      "Id": "sim-driver-0355",
+      "Lat": 10.736013004262473,
+      "Lon": 106.70215099852213,
+      "DerivedStatus": "OFFLINE",
+      "ObservedDriverVersion": 11,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:30Z"
+    },
+    {
+      "Id": "sim-driver-0360",
+      "Lat": 10.737784994174161,
+      "Lon": 106.6832149401392,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 13,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:39Z"
+    },
+    {
+      "Id": "sim-driver-0365",
+      "Lat": 10.743080918353089,
+      "Lon": 106.68522132711496,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 17,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:37Z"
+    },
+    {
+      "Id": "sim-driver-0370",
+      "Lat": 10.783918828327637,
+      "Lon": 106.69217247818465,
+      "DerivedStatus": "ON_TRIP",
+      "ObservedDriverVersion": 18,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:38Z"
+    },
+    {
+      "Id": "sim-driver-0375",
+      "Lat": 10.77559645093912,
+      "Lon": 106.68720963877635,
+      "DerivedStatus": "ON_TRIP",
+      "ObservedDriverVersion": 2,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:52Z"
+    },
+    {
+      "Id": "sim-driver-0380",
+      "Lat": 10.784809043148444,
+      "Lon": 106.65569272396374,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 9,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:42Z"
+    },
+    {
+      "Id": "sim-driver-0385",
+      "Lat": 10.77883464339461,
+      "Lon": 106.67085203087788,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 15,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0390",
+      "Lat": 10.77119575726995,
+      "Lon": 106.6644975116055,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 16,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:18Z"
+    },
+    {
+      "Id": "sim-driver-0395",
+      "Lat": 10.756286942182708,
+      "Lon": 106.68393751955355,
+      "DerivedStatus": "ON_TRIP",
+      "ObservedDriverVersion": 15,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:43Z"
+    },
+    {
+      "Id": "sim-driver-0400",
+      "Lat": 10.762409124101238,
+      "Lon": 106.70477141410288,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 16,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:21Z"
+    },
+    {
+      "Id": "sim-driver-0405",
+      "Lat": 10.765483940934057,
+      "Lon": 106.67861406125017,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 14,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:51Z"
+    },
+    {
+      "Id": "sim-driver-0410",
+      "Lat": 10.781608659128011,
+      "Lon": 106.66752763583722,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 19,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:31Z"
+    },
+    {
+      "Id": "sim-driver-0415",
+      "Lat": 10.76546994908176,
+      "Lon": 106.68554085797096,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 13,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:30Z"
+    },
+    {
+      "Id": "sim-driver-0420",
+      "Lat": 10.788392249046542,
+      "Lon": 106.66980259664301,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 6,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:20Z"
+    },
+    {
+      "Id": "sim-driver-0425",
+      "Lat": 10.76027685259901,
+      "Lon": 106.66139223557357,
+      "DerivedStatus": "ON_TRIP",
+      "ObservedDriverVersion": 2,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0430",
+      "Lat": 10.788216627941102,
+      "Lon": 106.67437711002928,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 1,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:18Z"
+    },
+    {
+      "Id": "sim-driver-0435",
+      "Lat": 10.759277167691979,
+      "Lon": 106.69782469642294,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 15,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0440",
+      "Lat": 10.7658434239723,
+      "Lon": 106.70701441546623,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 11,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:39Z"
+    },
+    {
+      "Id": "sim-driver-0445",
+      "Lat": 10.745285768444784,
+      "Lon": 106.67150833515382,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 9,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:46Z"
+    },
+    {
+      "Id": "sim-driver-0450",
+      "Lat": 10.788964173499478,
+      "Lon": 106.67454390041416,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 10,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:54Z"
+    },
+    {
+      "Id": "sim-driver-0455",
+      "Lat": 10.77557580648762,
+      "Lon": 106.69901661665831,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 9,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:42Z"
+    },
+    {
+      "Id": "sim-driver-0460",
+      "Lat": 10.756739052032,
+      "Lon": 106.70867634082198,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 19,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:27Z"
+    },
+    {
+      "Id": "sim-driver-0465",
+      "Lat": 10.772253688491533,
+      "Lon": 106.68116589925073,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 4,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:27Z"
+    },
+    {
+      "Id": "sim-driver-0470",
+      "Lat": 10.762032418917414,
+      "Lon": 106.69957425998271,
+      "DerivedStatus": "ON_TRIP",
+      "ObservedDriverVersion": 4,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:24Z"
+    },
+    {
+      "Id": "sim-driver-0475",
+      "Lat": 10.768863955166127,
+      "Lon": 106.7034731410446,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 17,
+      "LocationCapturedAtUtc": "2026-10-31T11:00:00Z"
+    },
+    {
+      "Id": "sim-driver-0480",
+      "Lat": 10.748510842132156,
+      "Lon": 106.69030253265859,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 18,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:27Z"
+    },
+    {
+      "Id": "sim-driver-0485",
+      "Lat": 10.73822030128316,
+      "Lon": 106.70255822405944,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 12,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:30Z"
+    },
+    {
+      "Id": "sim-driver-0490",
+      "Lat": 10.740913518772421,
+      "Lon": 106.66398423104593,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 4,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:31Z"
+    },
+    {
+      "Id": "sim-driver-0495",
+      "Lat": 10.767034893672,
+      "Lon": 106.70380758006257,
+      "DerivedStatus": "AVAILABLE",
+      "ObservedDriverVersion": 6,
+      "LocationCapturedAtUtc": "2026-10-31T11:59:36Z"
+    }
+  ]
+}

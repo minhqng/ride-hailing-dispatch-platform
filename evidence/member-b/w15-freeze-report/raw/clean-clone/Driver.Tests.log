@@ -1,0 +1,1217 @@
+  Messaging -> D:\rh-w15-clean\backend\src\BuildingBlocks\Messaging\bin\Release\net10.0\Messaging.dll
+  Security -> D:\rh-w15-clean\backend\src\BuildingBlocks\Security\bin\Release\net10.0\Security.dll
+  Driver -> D:\rh-w15-clean\backend\src\Services\Driver\bin\Release\net10.0\Driver.dll
+  Matching -> D:\rh-w15-clean\backend\src\Services\Matching\bin\Release\net10.0\Matching.dll
+  Driver.Tests -> D:\rh-w15-clean\backend\tests\Driver.Tests\bin\Release\net10.0\Driver.Tests.dll
+Test run for D:\rh-w15-clean\backend\tests\Driver.Tests\bin\Release\net10.0\Driver.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)
+[xUnit.net 00:00:01.66]   Discovering: Driver.Tests
+[xUnit.net 00:00:01.90]   Discovered:  Driver.Tests
+[xUnit.net 00:00:02.00]   Starting:    Driver.Tests
+  Passed Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08001") [430 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ServerSideTimeoutWithoutCallerCancel_IsDependencyUnavailable [430 ms]
+  Passed Driver.Tests.LocationIngestTests.NanOrMissingFields_Rejected [430 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08000") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08007") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08003") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "57P01") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "57P02") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08006") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "57P03") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "08P01") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.SharedDependencyStates_AreDependencyUnavailable(sqlState: "08004") [< 1 ms]
+  Passed Driver.Tests.LocationIngestTests.InvalidLon_Rejected(lon: -181) [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "23502") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "42P01") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "40P01") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "23505") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "23514") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "23503") [< 1 ms]
+  Passed Driver.Tests.LocationIngestTests.InvalidLon_Rejected(lon: 181) [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.BugClassStates_StayLoud(sqlState: "22001") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08000") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "23503") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "22001") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "40P01") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08004") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "57P03") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "23502") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08001") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "08P01") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08003") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "57P02") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "42P01") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "23514") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08006") [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.BugClassStates_StayLoud(sqlState: "23505") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "08007") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ConnectionAndShutdownStates_AreDependencyUnavailable(sqlState: "57P01") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ExactTimeoutException_IsDependency_DerivedTimeoutIsNot [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.QueryCanceledWithCallerCanceled_StaysCallerCancellation [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.ServerSideTimeoutWithoutCallerCancel_IsDependencyUnavailable [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.QueryCanceledWithCallerCanceled_StaysCallerCancellation [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.HistoryIdentityConflict_MapsOnlyHistoryPk [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ReservationIdentityConflict_IsConflictNotDependency [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.ReservationIdentityConflict_NotHistoryConflict [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.UnexpectedUniqueViolation_IsNeitherConflictNorDependency [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.UnexpectedUniqueViolation_IsNeitherHistoryConflictNorDependency [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.BareProgrammingError_IsNotDependency [< 1 ms]
+  Passed Driver.Tests.HistoryTaxonomyTests.BareProgrammingError_IsNotDependency [< 1 ms]
+  Passed Driver.Tests.ReserveDriverTaxonomyTests.ActiveTripConflict_IsConflictNotReplayNotDependency [< 1 ms]
+  Passed Driver.Tests.ProjectionGuardTests.OldVersion_DoesNotRegress [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.BoundedReasons_Accepted(reason: "rescue") [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.BoundedReasons_Accepted(reason: "released") [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.BoundedReasons_Accepted(reason: "expired") [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.BoundedReasons_Accepted(reason: "rejected") [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.BoundedReasons_Accepted(reason: "cancelled") [< 1 ms]
+  Passed Driver.Tests.DriverBoundaryTests.DbOptions_OwnsDriverDbOnly [558 ms]
+  Passed Driver.Tests.DriverBoundaryTests.FixtureContract_HasRequiredShape [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.ReleaseExact_EmptyIdentities_RejectedWithoutMutation [120 ms]
+  Passed Driver.Tests.LocationIngestTests.ConcurrentDuplicateMessageId_ExactlyOneWinner [128 ms]
+  Passed Driver.Tests.DriverFsmTests.Reserve_Release_OnTrip_Complete_LegalPath [565 ms]
+  Passed Driver.Tests.LocationIngestTests.InvalidLat_Rejected(lat: -91) [< 1 ms]
+  Passed Driver.Tests.ReserveDriverDomainTests.StructuralAggregate_UnchangedByW6Extension [566 ms]
+  Passed Driver.Tests.DriverFsmTests.IllegalTransitions_Rejected [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.StructuralRelease_UnchangedByW7Extension [< 1 ms]
+  Passed Driver.Tests.DriverFsmTests.GoOnline_RequiresOfflineAndFreshLocation [< 1 ms]
+  Passed Driver.Tests.LocationIngestTests.InvalidLat_Rejected(lat: 91) [< 1 ms]
+  Passed Driver.Tests.LocationIngestTests.DuplicateMessageId_SafeNoOp [< 1 ms]
+  Passed Driver.Tests.DriverFsmTests.GoOffline_OnlyFromAvailable [< 1 ms]
+  Passed Driver.Tests.LocationIngestTests.ValidSample_Accepted [< 1 ms]
+  Passed Driver.Tests.ReserveDriverDomainTests.FencedAggregate_AvailableWithIdentities_ReservesAndIncrementsExactlyOnce [1 ms]
+  Passed Driver.Tests.ReserveDriverDomainTests.FencedAggregate_RejectsEmptyIdentitiesWithoutMutation [< 1 ms]
+  Passed Driver.Tests.ReserveDriverDomainTests.FencedAggregate_RejectsNonAvailableWithoutMutation [< 1 ms]
+  Passed Driver.Tests.DriverRequestAbiCompatibilityTests.LegacySourceConstructionAndFourOutputDeconstructionExecute [568 ms]
+  Passed Driver.Tests.DriverRequestAbiCompatibilityTests.OriginalConstructorsAndExactFourOutputDeconstructSignaturesRemainAvailable [7 ms]
+  Passed Driver.Tests.ProjectionGuardTests.RedisFunction_AtomicGuardShape [132 ms]
+  Passed Driver.Tests.ProjectionGuardTests.SameSessionSameSeq_NewerCapturedAtWins [< 1 ms]
+  Passed Driver.Tests.ProjectionGuardTests.SameVersion_NewerLocationStillApplies [< 1 ms]
+  Passed Driver.Tests.ProjectionGuardTests.OldLocation_DoesNotBecomeNewest [< 1 ms]
+  Passed Driver.Tests.ProjectionGuardTests.DifferentSession_OlderCapturedAtDoesNotWin [< 1 ms]
+  Passed Driver.Tests.DriverRequestAbiCompatibilityTests.FiveArgumentAndInitOnlyLineageRetainRecordValueAndCloneSemantics [5 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.QueryValidation_BlankOrEmpty_FailsBeforeSideEffect [22 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.UnboundedReasons_Rejected(reason: "anything-else") [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.UnboundedReasons_Rejected(reason: "") [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.UnboundedReasons_Rejected(reason: "RELEASED") [< 1 ms]
+  Passed Driver.Tests.ReserveDriverDomainTests.Validation_BlankDriverId_FailsBeforeSideEffect(driverId: "", version: 0) [24 ms]
+  Passed Driver.Tests.ReserveDriverDomainTests.Validation_BlankDriverId_FailsBeforeSideEffect(driverId: "   ", version: 0) [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.ReleaseExact_StaleReservation_NeverFreesCurrent [4 ms]
+  Passed Driver.Tests.ReserveDriverDomainTests.FencedAggregate_SecondReserveWithoutRelease_Fails [1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.ReleaseExact_NonReserved_RejectedWithoutMutation [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.ReleaseExact_SecondReleaseWithoutReserve_Fails [< 1 ms]
+  Passed Driver.Tests.ReserveDriverDomainTests.Validation_EmptyTripOrReservationOrNegativeVersion_Fails [1 ms]
+[testcontainers.org 00:00:00.50] Connected to Docker:
+  Host: npipe://./pipe/docker_engine
+  Server Version: 29.8.2
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7.36 GB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+  Passed Driver.Tests.ReserveDriverDomainTests.OutcomeModel_ReplayCarriesIdentityAndVersion [7 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.Validation_UnboundedReason_FailsBeforeSideEffect [88 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.ReleaseExact_MatchingIdentity_ClearsAndIncrementsOnce [< 1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.Validation_BlankOrEmpty_FailsBeforeSideEffect [1 ms]
+  Passed Driver.Tests.DriverReleaseDomainTests.GoOfflineValidation_BlankOrNegative_FailsBeforeSideEffect [4 ms]
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:00.96] Docker container 2e4e1103d697 created
+[testcontainers.org 00:00:00.97] Docker container 254dd42b42e4 created
+[testcontainers.org 00:00:01.05] Start Docker container 254dd42b42e4
+[testcontainers.org 00:00:01.05] Start Docker container 2e4e1103d697
+[testcontainers.org 00:00:01.41] Wait for Docker container 2e4e1103d697 to complete readiness checks
+[testcontainers.org 00:00:01.43] Wait for Docker container 254dd42b42e4 to complete readiness checks
+[testcontainers.org 00:00:01.43] Execute "redis-cli ping" at Docker container 2e4e1103d697
+[testcontainers.org 00:00:01.44] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 254dd42b42e4
+  Passed Driver.Tests.HealthTests.Ready_WithoutDbConfig_Returns503 [2 s]
+  Passed Driver.Tests.HealthTests.Live_Returns200 [6 ms]
+[testcontainers.org 00:00:02.54] Execute "redis-cli ping" at Docker container 2e4e1103d697
+[testcontainers.org 00:00:02.58] Docker container 2e4e1103d697 ready
+[testcontainers.org 00:00:02.58] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 254dd42b42e4
+  Passed Driver.Tests.DriverTripProjectionRedisTests.Delayed_on_trip_location_cannot_restore_completion_eligibility_or_replace_fresh_available_location [44 ms]
+  Passed Driver.Tests.DriverTripProjectionRedisTests.New_library_coexists_with_loaded_v3_and_updater_selects_corrected_function [33 ms]
+  Passed Driver.Tests.DriverTripProjectionRedisTests.OnTrip_tracks_newer_locations_without_geo_or_business_version_changes [18 ms]
+  Passed Driver.Tests.DriverTripProjectionRedisTests.Recreated_updater_restores_missing_library_and_completion_waits_for_current_location [22 ms]
+  Passed Driver.Tests.DriverStatusProjectionRedisTests.StatusOnly_NonAvailable_RemovesGeoWithoutCoordinates(status: Reserved) [17 ms]
+  Passed Driver.Tests.DriverStatusProjectionRedisTests.StatusOnly_NonAvailable_RemovesGeoWithoutCoordinates(status: OnTrip) [15 ms]
+  Passed Driver.Tests.DriverStatusProjectionRedisTests.StatusOnly_NonAvailable_RemovesGeoWithoutCoordinates(status: Offline) [12 ms]
+  Passed Driver.Tests.DriverStatusProjectionRedisTests.LegacyProjectionDomain_IsRejectedWithoutWrite [14 ms]
+  Passed Driver.Tests.DriverStatusProjectionRedisTests.StatusOnly_Available_DoesNotGrantGeoUntilFreshCurrentVersionLocation [14 ms]
+  Passed Driver.Tests.DriverProjectionReorderTests.Fixed_orderings_preserve_authority_and_recover_geo_only_with_current_location(seed: 314159) [118 ms]
+  Passed Driver.Tests.DriverProjectionReorderTests.Fixed_orderings_preserve_authority_and_recover_geo_only_with_current_location(seed: 20261024) [72 ms]
+  Passed Driver.Tests.DriverProjectionReorderTests.Fixed_orderings_preserve_authority_and_recover_geo_only_with_current_location(seed: -1) [75 ms]
+  Passed Driver.Tests.DriverProjectionReorderTests.Fixed_orderings_preserve_authority_and_recover_geo_only_with_current_location(seed: 271828) [75 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.R5_LegitimateAvailableReturnsToGeo [21 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.R2_ReservedRemovesFromGeo [14 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.R11_AsymmetricCoordinate_CorrectGeoPos [14 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.CorruptStoredSequence_DegradedNoWrite [14 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.R1_AvailableFirstProjection_Indexed [12 ms]
+[testcontainers.org 00:00:03.66] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 254dd42b42e4
+[testcontainers.org 00:00:03.74] Docker container 254dd42b42e4 ready
+  Passed Driver.Tests.DriverProjectionRedisTests.NonAvailableFirstWrite_NeverInGeo(status: Reserved) [12 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.NonAvailableFirstWrite_NeverInGeo(status: OnTrip) [11 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.NonAvailableFirstWrite_NeverInGeo(status: Offline) [10 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.R10_DomainValidUnindexableLat_DegradedNotIndexed [11 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.R8_WrongTypeMetadataKey_SafeDegrade [15 ms]
+[testcontainers.org 00:00:05.57] Docker container 78329db75368 created
+[testcontainers.org 00:00:05.58] Start Docker container 78329db75368
+[testcontainers.org 00:00:05.80] Wait for Docker container 78329db75368 to complete readiness checks
+[testcontainers.org 00:00:05.81] Execute "redis-cli ping" at Docker container 78329db75368
+[testcontainers.org 00:00:05.85] Docker container 78329db75368 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (8ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:06.71] Delete Docker container 78329db75368
+[testcontainers.org 00:00:07.23] Docker container ed9d1fe688e1 created
+[testcontainers.org 00:00:07.24] Start Docker container ed9d1fe688e1
+[testcontainers.org 00:00:07.45] Wait for Docker container ed9d1fe688e1 to complete readiness checks
+[testcontainers.org 00:00:07.46] Execute "redis-cli ping" at Docker container ed9d1fe688e1
+[testcontainers.org 00:00:07.51] Docker container ed9d1fe688e1 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+  Passed Driver.Tests.Integration.DriverOnlineLocationApiTests.Second_GoOnline_Without_Offline_Is409 [836 ms]
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@driverId='?'], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version
+      FROM drivers AS d
+      WHERE d.driver_id = @driverId
+      LIMIT 2
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@driverId='?'], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version
+      FROM drivers AS d
+      WHERE d.driver_id = @driverId
+      LIMIT 2
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[p0='?'], CommandType='Text', CommandTimeout='30']
+      SELECT * FROM drivers WHERE driver_id = @p0 FOR UPDATE
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = DateTime), @p3='?' (DbType = Double), @p4='?' (DbType = Double), @p5='?' (DbType = Double), @p6='?', @p7='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      UPDATE drivers SET location_sequence_no = @p0, location_message_id = @p1,
+    location_captured_at = @p2, location_lat = @p3,
+    location_lon = @p4, location_accuracy_meters = @p5
+WHERE driver_id = @p6 AND session_epoch = @p7
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[p0='?'], CommandType='Text', CommandTimeout='30']
+      SELECT * FROM drivers WHERE driver_id = @p0 FOR UPDATE
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[p0='?'], CommandType='Text', CommandTimeout='30']
+      SELECT * FROM drivers WHERE driver_id = @p0 FOR UPDATE
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:08.25] Delete Docker container ed9d1fe688e1
+[testcontainers.org 00:00:08.74] Docker container d244b2f52b0a created
+[testcontainers.org 00:00:08.75] Start Docker container d244b2f52b0a
+[testcontainers.org 00:00:08.97] Wait for Docker container d244b2f52b0a to complete readiness checks
+[testcontainers.org 00:00:08.98] Execute "redis-cli ping" at Docker container d244b2f52b0a
+[testcontainers.org 00:00:09.03] Docker container d244b2f52b0a ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:09.13] Delete Docker container d244b2f52b0a
+  Passed Driver.Tests.Integration.DriverOnlineLocationApiTests.GoOnline_Then_State_Then_Location_Then_Offline [737 ms]
+  Passed Driver.Tests.Integration.DriverOnlineLocationApiTests.GoOnline_With_StaleFix_Is409_And_InvalidCoordinates_Are400 [92 ms]
+[testcontainers.org 00:00:09.65] Docker container 6e2717a025a4 created
+[testcontainers.org 00:00:09.67] Start Docker container 6e2717a025a4
+[testcontainers.org 00:00:09.89] Wait for Docker container 6e2717a025a4 to complete readiness checks
+[testcontainers.org 00:00:09.90] Execute "redis-cli ping" at Docker container 6e2717a025a4
+[testcontainers.org 00:00:09.95] Docker container 6e2717a025a4 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:10.04] Delete Docker container 6e2717a025a4
+  Passed Driver.Tests.DriverProjectionRedisTests.R12_RedisUnavailable_DegradedWithoutDomainEffect [6 s]
+  Passed Driver.Tests.DriverProjectionRedisTests.OlderVersionNewerLocation_LocationAdvancesStateRetained [14 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.NewerVersionStaleLocation_StateAdvancesGeoFailClosed [15 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.R9_WrongTypeGeoKey_NoPartialMetadataWrite [14 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.R3_StaleAvailableCannotResurrectGeo [16 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.InvalidLocationInput_DegradedWithoutRedisTouch [15 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.CorruptStoredVersion_DegradedNoWrite [17 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.UnknownStatusVocabulary_RejectedServerSide [15 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.R6_StaleLocation_CoordinateUnchanged [25 ms]
+[testcontainers.org 00:00:10.52] Docker container a60769b594b0 created
+[testcontainers.org 00:00:10.54] Start Docker container a60769b594b0
+[testcontainers.org 00:00:10.57] Docker container 2f149fada940 created
+[testcontainers.org 00:00:10.58] Start Docker container 2f149fada940
+[testcontainers.org 00:00:10.83] Wait for Docker container a60769b594b0 to complete readiness checks
+[testcontainers.org 00:00:10.85] Execute "redis-cli ping" at Docker container a60769b594b0
+[testcontainers.org 00:00:10.87] Wait for Docker container 2f149fada940 to complete readiness checks
+[testcontainers.org 00:00:10.89] Execute "redis-cli ping" at Docker container 2f149fada940
+[testcontainers.org 00:00:10.94] Docker container a60769b594b0 ready
+[testcontainers.org 00:00:10.97] Docker container 2f149fada940 ready
+[testcontainers.org 00:00:10.98] Delete Docker container a60769b594b0
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:11.12] Delete Docker container 2f149fada940
+  Passed Driver.Tests.DriverProjectionRedisTests.R4_EqualVersionAvailablePayload_DoesNotRegressReserved [15 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.R7_ExactReplay_DeterministicNoEffect [18 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.CorruptStoredTimestamp_HealsForward [15 ms]
+  Passed Driver.Tests.DriverProjectionRedisTests.StateSequence_AvailableReservedStaleEqualAvailable [18 ms]
+  Passed Driver.Tests.DriverProjectionFunctionLifecycleTests.F2_AlreadyPresent_NoReloadStillWorks [17 ms]
+  Passed Driver.Tests.DriverProjectionFunctionLifecycleTests.F4_MissingFunction_BoundedRecovery [28 ms]
+  Passed Driver.Tests.Integration.DriverOnlineLocationApiTests.Unauthenticated_Write_Is401_And_WrongRole_Is403 [78 ms]
+  Passed Driver.Tests.DriverProjectionFunctionLifecycleTests.F1_FreshRedis_LoadThenCall [1 s]
+[testcontainers.org 00:00:11.59] Docker container cc8dcd204923 created
+[testcontainers.org 00:00:11.61] Start Docker container cc8dcd204923
+[testcontainers.org 00:00:11.82] Docker container 50028aadbb44 created
+[testcontainers.org 00:00:11.87] Start Docker container 50028aadbb44
+[testcontainers.org 00:00:12.10] Wait for Docker container cc8dcd204923 to complete readiness checks
+[testcontainers.org 00:00:12.11] Execute "redis-cli ping" at Docker container cc8dcd204923
+[testcontainers.org 00:00:12.17] Docker container cc8dcd204923 ready
+[testcontainers.org 00:00:12.19] Delete Docker container cc8dcd204923
+[testcontainers.org 00:00:12.27] Wait for Docker container 50028aadbb44 to complete readiness checks
+[testcontainers.org 00:00:12.28] Execute "redis-cli ping" at Docker container 50028aadbb44
+[testcontainers.org 00:00:12.33] Docker container 50028aadbb44 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:12.46] Delete Docker container 50028aadbb44
+[testcontainers.org 00:00:12.66] Delete Docker container 2e4e1103d697
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.LegacyAvailableWithoutFence_GoOfflineBootstrapsFenceExactlyOnce [130 ms]
+  Passed Driver.Tests.DriverProjectionFunctionLifecycleTests.F3_RestartedRedis_LoaderRestores [1 s]
+  Passed Driver.Tests.DriverProjectionFunctionLifecycleTests.F5_ForeignLibrary_NoReplaceSafeFailure [28 ms]
+  Passed Driver.Tests.DriverOfflineLocationRaceTests.CaseA_OfflineFirst_LaterLocationRejected_NoGeoNoMetadataAdvance [25 ms]
+  Passed Driver.Tests.DriverOfflineLocationRaceTests.CaseC_StaleLocationAfterOffline_NoRegression [19 ms]
+  Passed Driver.Tests.DriverOfflineLocationRaceTests.CaseD_DuplicateReplay_Preserved [20 ms]
+  Passed Driver.Tests.DriverOfflineLocationRaceTests.CaseB_LocationFirst_ThenOffline_LocationApplied_FinalGeoAbsent [14 ms]
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.DelayedDifferentSessionGoOnline_CannotResurrectOfflineOrRestoreRedisMembership [112 ms]
+[testcontainers.org 00:00:12.98] Docker container a76153439f07 created
+[testcontainers.org 00:00:13.01] Start Docker container a76153439f07
+[testcontainers.org 00:00:13.27] Wait for Docker container a76153439f07 to complete readiness checks
+[testcontainers.org 00:00:13.28] Execute "redis-cli ping" at Docker container a76153439f07
+[testcontainers.org 00:00:13.34] Docker container a76153439f07 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:19.99] Delete Docker container a76153439f07
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.RedisFailureAfterPostgresCommit_ReturnsAuthoritativeSuccessWithDegradedHeader [6 s]
+[testcontainers.org 00:00:20.50] Docker container 351c6b06cefd created
+[testcontainers.org 00:00:20.52] Start Docker container 351c6b06cefd
+[testcontainers.org 00:00:20.77] Wait for Docker container 351c6b06cefd to complete readiness checks
+[testcontainers.org 00:00:20.78] Execute "redis-cli ping" at Docker container 351c6b06cefd
+[testcontainers.org 00:00:20.84] Docker container 351c6b06cefd ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:20.96] Delete Docker container 351c6b06cefd
+[testcontainers.org 00:00:21.49] Docker container bc17f3325093 created
+[testcontainers.org 00:00:21.50] Start Docker container bc17f3325093
+[testcontainers.org 00:00:21.83] Wait for Docker container bc17f3325093 to complete readiness checks
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.GoOfflineHttp_Replay_CommitsOnceAndReturnsCompatibleStateContract [106 ms]
+[testcontainers.org 00:00:21.85] Execute "redis-cli ping" at Docker container bc17f3325093
+[testcontainers.org 00:00:21.89] Docker container bc17f3325093 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:22.12] Delete Docker container bc17f3325093
+[testcontainers.org 00:00:22.59] Docker container 87fe882499a3 created
+[testcontainers.org 00:00:22.60] Start Docker container 87fe882499a3
+[testcontainers.org 00:00:22.83] Wait for Docker container 87fe882499a3 to complete readiness checks
+[testcontainers.org 00:00:22.84] Execute "redis-cli ping" at Docker container 87fe882499a3
+[testcontainers.org 00:00:22.88] Docker container 87fe882499a3 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:22.99] Delete Docker container 87fe882499a3
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.ReservedAndOnTrip_CannotGoOffline(status: "RESERVED") [209 ms]
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.ReservedAndOnTrip_CannotGoOffline(status: "ON_TRIP") [98 ms]
+[testcontainers.org 00:00:23.47] Docker container a1dbe248c29f created
+[testcontainers.org 00:00:23.48] Start Docker container a1dbe248c29f
+[testcontainers.org 00:00:23.70] Wait for Docker container a1dbe248c29f to complete readiness checks
+[testcontainers.org 00:00:23.71] Execute "redis-cli ping" at Docker container a1dbe248c29f
+[testcontainers.org 00:00:23.75] Docker container a1dbe248c29f ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:23.93] Delete Docker container a1dbe248c29f
+[testcontainers.org 00:00:24.44] Docker container 76676085c614 created
+[testcontainers.org 00:00:24.45] Start Docker container 76676085c614
+[testcontainers.org 00:00:24.80] Wait for Docker container 76676085c614 to complete readiness checks
+[testcontainers.org 00:00:24.82] Execute "redis-cli ping" at Docker container 76676085c614
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.HttpGoOfflineWins_ReserveConflictsWithoutHistory [166 ms]
+[testcontainers.org 00:00:24.88] Docker container 76676085c614 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:25.07] Delete Docker container 76676085c614
+[testcontainers.org 00:00:25.58] Docker container b9247f0b61fc created
+[testcontainers.org 00:00:25.59] Start Docker container b9247f0b61fc
+[testcontainers.org 00:00:25.85] Wait for Docker container b9247f0b61fc to complete readiness checks
+[testcontainers.org 00:00:25.86] Execute "redis-cli ping" at Docker container b9247f0b61fc
+[testcontainers.org 00:00:25.91] Docker container b9247f0b61fc ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:26.02] Delete Docker container b9247f0b61fc
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.ReserveWins_HttpGoOfflineConflictsWithoutDetaching [173 ms]
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.DuplicateGoOnline_UsesDurableCommandIdentityWithoutSecondTransition [102 ms]
+[testcontainers.org 00:00:26.53] Docker container 5c897151b7bc created
+[testcontainers.org 00:00:26.54] Start Docker container 5c897151b7bc
+[testcontainers.org 00:00:26.76] Wait for Docker container 5c897151b7bc to complete readiness checks
+[testcontainers.org 00:00:26.78] Execute "redis-cli ping" at Docker container 5c897151b7bc
+[testcontainers.org 00:00:26.83] Docker container 5c897151b7bc ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@driverId='?'], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version
+      FROM drivers AS d
+      WHERE d.driver_id = @driverId
+      LIMIT 2
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:26.95] Delete Docker container 5c897151b7bc
+[testcontainers.org 00:00:27.46] Docker container c6230d809228 created
+[testcontainers.org 00:00:27.47] Start Docker container c6230d809228
+[testcontainers.org 00:00:27.68] Wait for Docker container c6230d809228 to complete readiness checks
+[testcontainers.org 00:00:27.69] Execute "redis-cli ping" at Docker container c6230d809228
+[testcontainers.org 00:00:27.73] Docker container c6230d809228 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:27.85] Delete Docker container c6230d809228
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.HttpResponseLossAfterDurableCommit_IsTransportUncertaintyAndExactRetryDoesNotTransitionAgain [115 ms]
+[testcontainers.org 00:00:28.34] Docker container fbc019c6a00e created
+[testcontainers.org 00:00:28.35] Start Docker container fbc019c6a00e
+[testcontainers.org 00:00:28.57] Wait for Docker container fbc019c6a00e to complete readiness checks
+[testcontainers.org 00:00:28.58] Execute "redis-cli ping" at Docker container fbc019c6a00e
+[testcontainers.org 00:00:28.62] Docker container fbc019c6a00e ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:00:28.75] Delete Docker container fbc019c6a00e
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.MissingRow_GoOnlineFailsClosedWithoutInsertion [105 ms]
+  Passed Driver.Tests.Integration.DriverAuthoritativeLifecycleApiTests.ExistingOfflineRow_GoOnlineHttp_CommitsPostgresAndProjectsFreshLocation [115 ms]
+[testcontainers.org 00:00:29.91] Docker container d23b43daee43 created
+[testcontainers.org 00:00:29.92] Start Docker container d23b43daee43
+[testcontainers.org 00:00:30.13] Wait for Docker container d23b43daee43 to complete readiness checks
+[testcontainers.org 00:00:30.14] Execute "redis-cli ping" at Docker container d23b43daee43
+[testcontainers.org 00:00:30.19] Docker container d23b43daee43 ready
+[testcontainers.org 00:00:30.22] Delete Docker container d23b43daee43
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+  Passed Driver.Tests.W5LedgerHarnessTests.LedgerAttempt_FeedsDriverReservationVerbatim_AndFreezesMatchingState [681 ms]
+  Passed Driver.Tests.StaleRedisProofTests.StaleRedisAvailable_DoesNotCreateSecondOwner_AndOriginalReplays [23 ms]
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+  Passed Driver.Tests.Slice1HostAndDurabilityTests.FullSlice1Graph_Resolves_WithDbConfig [4 s]
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+  Passed Driver.Tests.Slice1HostAndDurabilityTests.ReconstructedServices_ReplayAndLookupFromDurableDatabase [53 ms]
+  Passed Driver.Tests.Slice1HostAndDurabilityTests.Ready_WithoutDbConfig_SignalsMissingDependency [82 ms]
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=W7-HOST-SLICE1 tripId=e4109b1a-293d-4fec-aca9-ab478a66d9b1 reservationId=5945e12d-f5ad-4333-bc33-2dff6da2a484 expectedVersion=0 resultingVersion=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Driver.Application.QueryReservationOutcomeService[0]
+      driver.reservation.query currently-owned driverId=W7-HOST-SLICE1 tripId=e4109b1a-293d-4fec-aca9-ab478a66d9b1 reservationId=5945e12d-f5ad-4333-bc33-2dff6da2a484
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@request_ReservationId='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT d.reservation_id, d.causation_id, d.completed_at, d.completion_causation_id, d.completion_correlation_id, d.completion_expected_version, d.completion_lineage_present, d.completion_lineage_round, d.completion_operation_id, d.completion_source, d.correlation_id, d.driver_id, d.matching_round, d.release_reason, d.released_at, d.reserved_at, d.start_causation_id, d.start_correlation_id, d.start_expected_version, d.start_lineage_present, d.start_lineage_round, d.start_operation_id, d.start_source, d.started_at, d.trip_id, d.version_at_completion, d.version_at_reserve, d.version_at_start
+      FROM driver_reservation_history AS d
+      WHERE d.reservation_id = @request_ReservationId
+      LIMIT 2
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReleaseDriverService[0]
+      driver.release released driverId=W7-HOST-SLICE1 tripId=e4109b1a-293d-4fec-aca9-ab478a66d9b1 reservationId=5945e12d-f5ad-4333-bc33-2dff6da2a484
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Driver.Application.QueryReservationOutcomeService[0]
+      driver.reservation.query historically-released driverId=W7-HOST-SLICE1 tripId=e4109b1a-293d-4fec-aca9-ab478a66d9b1 reservationId=5945e12d-f5ad-4333-bc33-2dff6da2a484
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+  Passed Driver.Tests.Slice1HostAndDurabilityTests.HostResolvedServices_ReserveReleaseQueryEndToEnd [20 s]
+  Passed Driver.Tests.ReserveDriverServiceTests.CorruptReservedShape_StaysLoud [10 ms]
+  Passed Driver.Tests.ReserveDriverServiceTests.CallerCancellation_PropagatesOCE [1 ms]
+  Passed Driver.Tests.ReserveDriverServiceTests.AvailableMatchingVersion_Reserves_AndIncrementsExactlyOnce [14 ms]
+  Passed Driver.Tests.ReserveDriverServiceTests.SameReservationContradictoryTrip_NeverReplaySuccess [17 ms]
+  Passed Driver.Tests.ReserveDriverServiceTests.NonReservableStatus_RejectsWithoutMutation(status: "OFFLINE") [30 ms]
+  Passed Driver.Tests.ReserveDriverServiceTests.NonReservableStatus_RejectsWithoutMutation(status: "ON_TRIP") [7 ms]
+  Passed Driver.Tests.ReserveDriverServiceTests.StaleExpectedVersion_ConflictsWithoutMutation [12 ms]
+  Passed Driver.Tests.ReserveDriverServiceTests.MissingDriver_PersistsDefinitiveRejection [6 ms]
+  Passed Driver.Tests.ReserveDriverServiceTests.SameReservationSameTrip_ReplaysWithoutSecondWrite [17 ms]
+  Passed Driver.Tests.ReserveDriverServiceTests.DifferentReservation_NeverSteals_RegardlessOfVersion [17 ms]
+  Passed Driver.Tests.ReserveDriverLockWaitTests.LoserWithSameReservation_SeesPostCommitRowAsReplay [33 ms]
+  Passed Driver.Tests.ReserveDriverLockWaitTests.LoserWithNewReservation_SeesPostCommitRowAsConflict [44 ms]
+  Passed Driver.Tests.ReserveDriverFailureTests.AmbiguousCommit_ThenSameRetry_ConvergesToReplay [11 ms]
+  Passed Driver.Tests.ReserveDriverFailureTests.DatabaseOutage_ReturnsDependencyUnavailable_NoFabricatedConflict [2 s]
+  Passed Driver.Tests.ReserveDriverFailureTests.ProjectionFailure_AfterCommit_KeepsAuthoritativeSuccess [13 ms]
+  Passed Driver.Tests.ReserveDriverConcurrencyTests.TwoDrivers_SameReservation_ExactlyOneOwner [60 ms]
+  Passed Driver.Tests.ReserveDriverConcurrencyTests.DifferentReservations_SameDriver_ExactlyOneWinner(n: 10) [120 ms]
+  Passed Driver.Tests.ReserveDriverConcurrencyTests.DifferentReservations_SameDriver_ExactlyOneWinner(n: 50) [449 ms]
+  Passed Driver.Tests.ReserveDriverConcurrencyTests.DifferentReservations_SameDriver_ExactlyOneWinner(n: 100) [833 ms]
+  Passed Driver.Tests.ReserveDriverConcurrencyTests.DifferentReservations_SameDriver_ExactlyOneWinner(n: 2) [41 ms]
+  Passed Driver.Tests.ReserveDriverConcurrencyTests.SameReservation_SameDriver_OneMutation_AllSucceed(n: 50) [480 ms]
+  Passed Driver.Tests.ReserveDriverConcurrencyTests.SameReservation_SameDriver_OneMutation_AllSucceed(n: 10) [115 ms]
+  Passed Driver.Tests.ReserveDriverConcurrencyTests.TwoDrivers_SameTrip_ExactlyOneActiveOwner [41 ms]
+  Passed Driver.Tests.ReservationHistoryTests.SameReservationContradictoryTrip_NeverReplay [16 ms]
+  Passed Driver.Tests.ReservationHistoryTests.ActiveHistoryWithAvailableRow_StaysLoud [11 ms]
+  Passed Driver.Tests.ReservationHistoryTests.SameReservationOnDifferentDriver_FencedByHistory [26 ms]
+  Passed Driver.Tests.ReservationHistoryTests.ReserveWithoutHistoryForCurrentReservation_StaysLoud [9 ms]
+  Passed Driver.Tests.ReservationHistoryTests.SuccessfulReserve_InsertsHistoryAtomically [15 ms]
+  Passed Driver.Tests.ReservationHistoryTests.HistoricallyReleasedReservation_NeverResurrects [17 ms]
+  Passed Driver.Tests.ReservationDecisionTests.DurableRejection_CannotBeUpdatedOrDeleted(sql: "UPDATE driver_reservation_decisions SET reason = '"···) [24 ms]
+  Passed Driver.Tests.ReservationDecisionTests.DurableRejection_CannotBeUpdatedOrDeleted(sql: "DELETE FROM driver_reservation_decisions WHERE res"···) [13 ms]
+  Passed Driver.Tests.ReservationDecisionTests.QueryWaitsForInFlightRejection_ThenObservesCommittedDecision [18 ms]
+  Passed Driver.Tests.ReservationDecisionTests.SchemaRollbackCannotErasePermanentRejectionFence [250 ms]
+  Passed Driver.Tests.ReservationAtomicityTests.Release_DriverUpdateFails_HistoryRolledBack [19 ms]
+  Passed Driver.Tests.ReservationAtomicityTests.Reserve_DriverUpdateFails_HistoryRolledBack [17 ms]
+  Passed Driver.Tests.ReservationAtomicityTests.Release_HistoryUpdateFails_DriverRolledBack [18 ms]
+  Passed Driver.Tests.ReservationAtomicityTests.Reserve_HistoryInsertFails_DriverUntouched [14 ms]
+  Passed Driver.Tests.ReleaseDriverServiceTests.ReleaseContradictoryHistory_StaysLoud [13 ms]
+  Passed Driver.Tests.ReleaseDriverServiceTests.ReleaseMissingDriver_ReturnsNotFound [3 ms]
+  Passed Driver.Tests.ReleaseDriverServiceTests.CallerCancellation_PropagatesOCE [< 1 ms]
+  Passed Driver.Tests.ReleaseDriverServiceTests.ReleaseOnAvailableWithoutHistory_IsNotApplicable [8 ms]
+  Passed Driver.Tests.ReleaseDriverServiceTests.ReleaseReplay_AfterRestart_FromDurableHistory [14 ms]
+  Passed Driver.Tests.ReleaseDriverServiceTests.DatabaseOutage_ReturnsDependencyUnavailable [6 s]
+  Passed Driver.Tests.ReleaseDriverServiceTests.ExactRelease_TransitionsAndCompletesHistoryAtomically [19 ms]
+  Passed Driver.Tests.ReleaseDriverServiceTests.ReleaseWrongReservation_NeverFreesCurrent [8 ms]
+  Passed Driver.Tests.ReleaseDriverServiceTests.ReleaseSameReservationWrongTrip_NeverFreesCurrent [10 ms]
+  Passed Driver.Tests.ReleaseDriverServiceTests.ReleaseReplay_NoSecondMutationOrHistoryUpdate [24 ms]
+  Passed Driver.Tests.ReleaseConcurrencyTests.TwoDrivers_SameReservation_HistoryArbiter_ExactlyOneOwner [66 ms]
+  Passed Driver.Tests.ReleaseConcurrencyTests.TwoDrivers_SameTrip_ExactlyOneOwner_WithHistory [67 ms]
+  Passed Driver.Tests.ReleaseConcurrencyTests.DualRelease_SingleTransition_BothObserveCompatibleOutcome [52 ms]
+  Passed Driver.Tests.ReleaseConcurrencyTests.AbaStaleRelease_NeverFreesNewerReservation [79 ms]
+  Passed Driver.Tests.ReleaseConcurrencyTests.ReleaseVsReserve_BothOrders_LegalFinalState [57 ms]
+  Passed Driver.Tests.QueryReservationOutcomeTests.SameReservationWrongDriverOrTrip_ReturnsContradictory_NeverSuccess [14 ms]
+  Passed Driver.Tests.QueryReservationOutcomeTests.ReleasedReservation_ReturnsHistoricallyReleased [19 ms]
+  Passed Driver.Tests.QueryReservationOutcomeTests.ReleasedThenReReserved_OldLookupHistorical_NewLookupCurrent [28 ms]
+  Passed Driver.Tests.QueryReservationOutcomeTests.UnknownReservation_ReturnsNotObserved_NonTerminal [10 ms]
+  Passed Driver.Tests.QueryReservationOutcomeTests.OtherCurrentOwner_ReturnsCurrentlyOwnedByOther [9 ms]
+  Passed Driver.Tests.QueryReservationOutcomeTests.CallerCancellation_PropagatesOCE [< 1 ms]
+  Passed Driver.Tests.QueryReservationOutcomeTests.CurrentOwnership_ReturnsCurrentlyOwned [10 ms]
+  Passed Driver.Tests.NotObservedRaceTests.QueryDuringUncommittedReserve_WaitsThenObservesOwned [67 ms]
+  Passed Driver.Tests.NotObservedRaceTests.QueryDuringUncommittedRelease_WaitsThenObservesHistorical [59 ms]
+  Passed Driver.Tests.HistoryMigrationTests.W6ActiveReservation_Upgrades_BackfilledReplayReleaseQuery [239 ms]
+  Passed Driver.Tests.HistoryMigrationTests.FreshDatabase_Migrates_HistoryInventoryExact [181 ms]
+  Passed Driver.Tests.HistoryMigrationTests.W7Down_RemovesOnlyHistoryObjects [284 ms]
+  Passed Driver.Tests.GoOfflineServiceTests.ReservedDriver_NeverDetached_NoRelease_NoIncrement [11 ms]
+  Passed Driver.Tests.GoOfflineServiceTests.StaleExpectedVersion_RejectedWithoutMutation [8 ms]
+  Passed Driver.Tests.GoOfflineServiceTests.AlreadyOffline_ReplaysWithoutSecondIncrement [15 ms]
+  Passed Driver.Tests.GoOfflineServiceTests.AvailableWithMatchingVersion_GoesOfflineOnce [12 ms]
+  Passed Driver.Tests.GoOfflineServiceTests.CallerCancellation_PropagatesOCE [1 ms]
+  Passed Driver.Tests.GoOfflineServiceTests.MissingDriver_ReturnsNotFound [4 ms]
+[testcontainers.org 00:01:07.74] Docker container e7cf46acf88d created
+[testcontainers.org 00:01:07.75] Start Docker container e7cf46acf88d
+[testcontainers.org 00:01:08.05] Wait for Docker container e7cf46acf88d to complete readiness checks
+[testcontainers.org 00:01:08.07] Execute "redis-cli ping" at Docker container e7cf46acf88d
+[testcontainers.org 00:01:08.13] Docker container e7cf46acf88d ready
+[testcontainers.org 00:01:08.17] Delete Docker container e7cf46acf88d
+  Passed Driver.Tests.GoOfflineReserveRaceTests.ReserveWinsFirst_GoOfflineConflicts_NoDetach [106 ms]
+  Passed Driver.Tests.GoOfflineReserveRaceTests.GoOfflineWinsFirst_ReserveConflicts_NoHistoryNoOwnership [138 ms]
+  Passed Driver.Tests.GoOfflineReserveRaceTests.TrueRace_ExactlyOneWinner_LegalLoser [51 ms]
+  Passed Driver.Tests.GoOfflineFenceAdvanceTests.CrossSessionAlreadyOffline_IsRejectedAndFenceUntouched [27 ms]
+[testcontainers.org 00:01:08.72] Docker container 71ff9420070e created
+[testcontainers.org 00:01:08.73] Start Docker container 71ff9420070e
+[testcontainers.org 00:01:09.02] Wait for Docker container 71ff9420070e to complete readiness checks
+[testcontainers.org 00:01:09.03] Execute "redis-cli ping" at Docker container 71ff9420070e
+[testcontainers.org 00:01:09.09] Docker container 71ff9420070e ready
+[testcontainers.org 00:01:09.13] Delete Docker container 71ff9420070e
+[testcontainers.org 00:01:09.61] Docker container 7b8918564ff7 created
+[testcontainers.org 00:01:09.62] Start Docker container 7b8918564ff7
+[testcontainers.org 00:01:09.87] Wait for Docker container 7b8918564ff7 to complete readiness checks
+[testcontainers.org 00:01:09.88] Execute "redis-cli ping" at Docker container 7b8918564ff7
+[testcontainers.org 00:01:09.93] Docker container 7b8918564ff7 ready
+[testcontainers.org 00:01:10.11] Delete Docker container 7b8918564ff7
+  Passed Driver.Tests.GoOfflineFenceAdvanceTests.ConcurrentNewerCommands_AdvanceMonotonically_UnderRowLock [29 ms]
+[testcontainers.org 00:01:10.62] Docker container 418e628a4a32 created
+[testcontainers.org 00:01:10.63] Start Docker container 418e628a4a32
+[testcontainers.org 00:01:10.86] Wait for Docker container 418e628a4a32 to complete readiness checks
+[testcontainers.org 00:01:10.87] Execute "redis-cli ping" at Docker container 418e628a4a32
+[testcontainers.org 00:01:10.92] Docker container 418e628a4a32 ready
+[testcontainers.org 00:01:10.95] Delete Docker container 418e628a4a32
+[testcontainers.org 00:01:11.44] Docker container b4f5d5226a8e created
+[testcontainers.org 00:01:11.45] Start Docker container b4f5d5226a8e
+[testcontainers.org 00:01:11.70] Wait for Docker container b4f5d5226a8e to complete readiness checks
+  Passed Driver.Tests.GoOfflineFenceAdvanceTests.ConnectionLostDuringFenceCommit_IsUnknownCommit_NotConclusiveRollback [176 ms]
+  Passed Driver.Tests.GoOfflineFenceAdvanceTests.SameSequenceDifferentMessageId_IsRejectedAsStale [19 ms]
+[testcontainers.org 00:01:11.72] Execute "redis-cli ping" at Docker container b4f5d5226a8e
+[testcontainers.org 00:01:11.79] Docker container b4f5d5226a8e ready
+[testcontainers.org 00:01:11.83] Delete Docker container b4f5d5226a8e
+[testcontainers.org 00:01:12.34] Docker container d4c3a3ea0038 created
+[testcontainers.org 00:01:12.34] Start Docker container d4c3a3ea0038
+[testcontainers.org 00:01:12.58] Wait for Docker container d4c3a3ea0038 to complete readiness checks
+[testcontainers.org 00:01:12.59] Execute "redis-cli ping" at Docker container d4c3a3ea0038
+[testcontainers.org 00:01:12.64] Docker container d4c3a3ea0038 ready
+[testcontainers.org 00:01:12.66] Delete Docker container d4c3a3ea0038
+[testcontainers.org 00:01:13.19] Docker container 000b26c6788f created
+[testcontainers.org 00:01:13.20] Start Docker container 000b26c6788f
+  Passed Driver.Tests.GoOfflineFenceAdvanceTests.ExactReplayOfAdvancedFence_IsIdempotent_NoSecondWrite [23 ms]
+  Passed Driver.Tests.GoOfflineFenceAdvanceTests.LegacyReservedRow_NewerSameSessionGoOffline_DoesNotReleaseOrWriteFence [10 ms]
+[testcontainers.org 00:01:13.48] Wait for Docker container 000b26c6788f to complete readiness checks
+[testcontainers.org 00:01:13.49] Execute "redis-cli ping" at Docker container 000b26c6788f
+[testcontainers.org 00:01:13.54] Docker container 000b26c6788f ready
+[testcontainers.org 00:01:13.59] Delete Docker container 000b26c6788f
+[testcontainers.org 00:01:14.13] Docker container 66baf86ee427 created
+[testcontainers.org 00:01:14.14] Start Docker container 66baf86ee427
+[testcontainers.org 00:01:14.40] Wait for Docker container 66baf86ee427 to complete readiness checks
+[testcontainers.org 00:01:14.42] Execute "redis-cli ping" at Docker container 66baf86ee427
+[testcontainers.org 00:01:14.47] Docker container 66baf86ee427 ready
+[testcontainers.org 00:01:14.54] Delete Docker container 66baf86ee427
+  Passed Driver.Tests.GoOfflineFenceAdvanceTests.LegacyOfflineRowWithoutFence_DoesNotBootstrapFence_AndLegacyGoOnlineRecovers [33 ms]
+[testcontainers.org 00:01:15.06] Docker container 73acd7297744 created
+[testcontainers.org 00:01:15.07] Start Docker container 73acd7297744
+[testcontainers.org 00:01:15.34] Wait for Docker container 73acd7297744 to complete readiness checks
+[testcontainers.org 00:01:15.35] Execute "redis-cli ping" at Docker container 73acd7297744
+[testcontainers.org 00:01:15.41] Docker container 73acd7297744 ready
+[testcontainers.org 00:01:15.53] Delete Docker container 73acd7297744
+[testcontainers.org 00:01:16.08] Docker container 1639313b4fbb created
+[testcontainers.org 00:01:16.11] Start Docker container 1639313b4fbb
+  Passed Driver.Tests.GoOfflineFenceAdvanceTests.FourCommandTrace_NewerAlreadyOfflineAdvancesFence_DeadGoOnlineRejected [55 ms]
+  Passed Driver.Tests.DriverTripLocationTests.Non_tracking_states_still_reject_valid_current_session(status: "RESERVED") [109 ms]
+[testcontainers.org 00:01:16.44] Wait for Docker container 1639313b4fbb to complete readiness checks
+[testcontainers.org 00:01:16.45] Execute "redis-cli ping" at Docker container 1639313b4fbb
+[testcontainers.org 00:01:16.51] Docker container 1639313b4fbb ready
+[testcontainers.org 00:01:16.56] Delete Docker container 1639313b4fbb
+[testcontainers.org 00:01:17.11] Docker container e1fc41cf2fa7 created
+[testcontainers.org 00:01:17.13] Start Docker container e1fc41cf2fa7
+[testcontainers.org 00:01:17.42] Wait for Docker container e1fc41cf2fa7 to complete readiness checks
+[testcontainers.org 00:01:17.43] Execute "redis-cli ping" at Docker container e1fc41cf2fa7
+[testcontainers.org 00:01:17.48] Docker container e1fc41cf2fa7 ready
+[testcontainers.org 00:01:17.55] Delete Docker container e1fc41cf2fa7
+  Passed Driver.Tests.DriverTripLocationTests.Non_tracking_states_still_reject_valid_current_session(status: "OFFLINE") [29 ms]
+[testcontainers.org 00:01:18.10] Docker container 8f936e574c28 created
+[testcontainers.org 00:01:18.12] Start Docker container 8f936e574c28
+[testcontainers.org 00:01:18.38] Wait for Docker container 8f936e574c28 to complete readiness checks
+[testcontainers.org 00:01:18.39] Execute "redis-cli ping" at Docker container 8f936e574c28
+[testcontainers.org 00:01:18.45] Docker container 8f936e574c28 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[p0='?'], CommandType='Text', CommandTimeout='30']
+      SELECT * FROM drivers WHERE driver_id = @p0 FOR UPDATE
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[p0='?'], CommandType='Text', CommandTimeout='30']
+      SELECT * FROM drivers WHERE driver_id = @p0 FOR UPDATE
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = DateTime), @p3='?' (DbType = Double), @p4='?' (DbType = Double), @p5='?' (DbType = Double), @p6='?', @p7='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      UPDATE drivers SET location_sequence_no = @p0, location_message_id = @p1,
+    location_captured_at = @p2, location_lat = @p3,
+    location_lon = @p4, location_accuracy_meters = @p5
+WHERE driver_id = @p6 AND session_epoch = @p7
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:01:18.57] Delete Docker container 8f936e574c28
+[testcontainers.org 00:01:19.13] Docker container 387f7f2acfe5 created
+[testcontainers.org 00:01:19.14] Start Docker container 387f7f2acfe5
+  Passed Driver.Tests.DriverTripLocationTests.OnTrip_rejects_wrong_epoch_forged_and_retired_sessions_without_persisting_sample [48 ms]
+  Passed Driver.Tests.DriverTripLocationTests.Http_on_trip_location_requires_driver_role_and_current_session_and_never_grants_geo [106 ms]
+[testcontainers.org 00:01:19.43] Wait for Docker container 387f7f2acfe5 to complete readiness checks
+[testcontainers.org 00:01:19.44] Execute "redis-cli ping" at Docker container 387f7f2acfe5
+[testcontainers.org 00:01:19.50] Docker container 387f7f2acfe5 ready
+[testcontainers.org 00:01:19.54] Delete Docker container 387f7f2acfe5
+[testcontainers.org 00:01:20.06] Docker container c7641ce89be9 created
+[testcontainers.org 00:01:20.07] Start Docker container c7641ce89be9
+[testcontainers.org 00:01:20.34] Wait for Docker container c7641ce89be9 to complete readiness checks
+[testcontainers.org 00:01:20.35] Execute "redis-cli ping" at Docker container c7641ce89be9
+[testcontainers.org 00:01:20.40] Docker container c7641ce89be9 ready
+[testcontainers.org 00:01:20.46] Delete Docker container c7641ce89be9
+  Passed Driver.Tests.DriverTripLocationTests.OnTrip_keeps_sequence_sample_identity_and_state_timestamp_guards [30 ms]
+  Passed Driver.Tests.DriverTripLocationTests.OnTrip_persists_tracking_without_changing_business_state_and_retry_repairs_projection [40 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.ProjectionFailureCannotUndoOrConvertACommittedLifecycleTransition [133 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartReplayAfterCompletionReportsOriginalReceiptAndProjectsOnlyCurrentState [90 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartThenReleaseIsNotAPrestartCompensationAndReleaseThenStartIsStale [68 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "wrong-trip") [31 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "wrong-reservation") [26 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "wrong-round") [28 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "offline") [17 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "unknown-round") [21 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "stale-version") [26 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartRejectsWrongIdentityRoundVersionOrStateWithoutMutation(testCase: "available") [17 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.OutboxFailureRollsBackTheWholeLifecycleTransition [32 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartFailsClosedOnDeniedUnknownUnavailableAndUnboundEvidence [36 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.TwoConcurrentDifferentOperationStartsProduceExactlyOneWinner [97 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartAndReleaseForceBothCommitOrderings(startWins: True) [166 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartAndReleaseForceBothCommitOrderings(startWins: False) [250 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StartPersistsExactTransitionHistoryAndOneImmutableIntent [63 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.TwoConcurrentSameOperationStartsProduceOneTransitionAndOneReplay [108 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.OperationIdentityReuseOnAnotherTupleOrDriverConflictsAndMintsNothing [49 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.LifecycleDowngradeRefusesToEraseDurableReceipts [234 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.ConcurrentStartAndReleaseLeaveExactlyOneCommittedMutation [157 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.CompletionClosesExactOnTripHistoryWithoutReleaseEvidenceOrSecondAvailabilityIntent [53 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.LostStartAndCompletionResponsesReconcileFromDurableState [71 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.NewStartAfterCompletionIsRejectedWithoutMutation [52 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.CompletionReplayAndStartReplayNeverDisturbNewerReservationOrHistoricalReceipts [71 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.StaleReservationCannotStartAfterNewerReservationExists [49 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.CompletionFailsClosedOnWrongTupleRoundVersionStateOrAuthority [96 ms]
+[testcontainers.org 00:01:23.13] Docker container e88f35ca73cd created
+[testcontainers.org 00:01:23.14] Start Docker container e88f35ca73cd
+[testcontainers.org 00:01:23.44] Wait for Docker container e88f35ca73cd to complete readiness checks
+[testcontainers.org 00:01:23.45] Execute "redis-cli ping" at Docker container e88f35ca73cd
+[testcontainers.org 00:01:23.51] Docker container e88f35ca73cd ready
+[testcontainers.org 00:01:23.58] Delete Docker container e88f35ca73cd
+[testcontainers.org 00:01:24.13] Docker container 16560689b856 created
+[testcontainers.org 00:01:24.15] Start Docker container 16560689b856
+  Passed Driver.Tests.DriverTripLifecycleTests.StaleCompletionCannotTouchANewerCurrentAssignment [76 ms]
+  Passed Driver.Tests.DriverTripLifecycleTests.InvalidCommandsFailBeforeAuthorityAndPersistNothing [20 ms]
+  Passed Driver.Tests.DriverSessionRecoveryTests.Recovery_preserves_every_business_field_and_retires_earlier_grant(status: "RESERVED") [50 ms]
+[testcontainers.org 00:01:24.42] Wait for Docker container 16560689b856 to complete readiness checks
+[testcontainers.org 00:01:24.43] Execute "redis-cli ping" at Docker container 16560689b856
+[testcontainers.org 00:01:24.49] Docker container 16560689b856 ready
+[testcontainers.org 00:01:24.55] Delete Docker container 16560689b856
+[testcontainers.org 00:01:25.07] Docker container 367c2a5a8dc5 created
+[testcontainers.org 00:01:25.09] Start Docker container 367c2a5a8dc5
+[testcontainers.org 00:01:25.36] Wait for Docker container 367c2a5a8dc5 to complete readiness checks
+[testcontainers.org 00:01:25.37] Execute "redis-cli ping" at Docker container 367c2a5a8dc5
+[testcontainers.org 00:01:25.43] Docker container 367c2a5a8dc5 ready
+[testcontainers.org 00:01:25.48] Delete Docker container 367c2a5a8dc5
+  Passed Driver.Tests.DriverSessionRecoveryTests.Recovery_preserves_every_business_field_and_retires_earlier_grant(status: "OFFLINE") [47 ms]
+  Passed Driver.Tests.DriverSessionRecoveryTests.Recovery_preserves_every_business_field_and_retires_earlier_grant(status: "AVAILABLE") [38 ms]
+[testcontainers.org 00:01:26.01] Docker container 38b968e02fa7 created
+[testcontainers.org 00:01:26.02] Start Docker container 38b968e02fa7
+[testcontainers.org 00:01:26.28] Wait for Docker container 38b968e02fa7 to complete readiness checks
+[testcontainers.org 00:01:26.29] Execute "redis-cli ping" at Docker container 38b968e02fa7
+[testcontainers.org 00:01:26.34] Docker container 38b968e02fa7 ready
+[testcontainers.org 00:01:26.39] Delete Docker container 38b968e02fa7
+[testcontainers.org 00:01:26.90] Docker container b4c91f42d867 created
+[testcontainers.org 00:01:26.91] Start Docker container b4c91f42d867
+[testcontainers.org 00:01:27.18] Wait for Docker container b4c91f42d867 to complete readiness checks
+[testcontainers.org 00:01:27.19] Execute "redis-cli ping" at Docker container b4c91f42d867
+[testcontainers.org 00:01:27.24] Docker container b4c91f42d867 ready
+  Passed Driver.Tests.DriverSessionRecoveryTests.Recovery_preserves_every_business_field_and_retires_earlier_grant(status: "ON_TRIP") [39 ms]
+[testcontainers.org 00:01:27.73] Delete Docker container b4c91f42d867
+[testcontainers.org 00:01:28.28] Docker container e6fc4e618cb0 created
+[testcontainers.org 00:01:28.30] Start Docker container e6fc4e618cb0
+[testcontainers.org 00:01:28.56] Wait for Docker container e6fc4e618cb0 to complete readiness checks
+[testcontainers.org 00:01:28.58] Execute "redis-cli ping" at Docker container e6fc4e618cb0
+[testcontainers.org 00:01:28.63] Docker container e6fc4e618cb0 ready
+[testcontainers.org 00:01:28.73] Delete Docker container e6fc4e618cb0
+  Passed Driver.Tests.DriverSessionRecoveryTests.Legacy_upgrade_preserves_fence_and_positive_epochs_block_destructive_rollback [463 ms]
+[testcontainers.org 00:01:29.24] Docker container 049c850e1dbb created
+[testcontainers.org 00:01:29.25] Start Docker container 049c850e1dbb
+[testcontainers.org 00:01:29.51] Wait for Docker container 049c850e1dbb to complete readiness checks
+[testcontainers.org 00:01:29.52] Execute "redis-cli ping" at Docker container 049c850e1dbb
+[testcontainers.org 00:01:29.57] Docker container 049c850e1dbb ready
+[testcontainers.org 00:01:29.61] Delete Docker container 049c850e1dbb
+[testcontainers.org 00:01:30.13] Docker container 0b8f4585e2ad created
+[testcontainers.org 00:01:30.15] Start Docker container 0b8f4585e2ad
+  Passed Driver.Tests.DriverSessionRecoveryTests.Epoch_and_version_are_both_required_and_no_legacy_or_forged_session_can_mutate_after_recovery [90 ms]
+  Passed Driver.Tests.DriverSessionRecoveryTests.Failed_save_rolls_back_epoch_and_operation_atomically [29 ms]
+[testcontainers.org 00:01:30.41] Wait for Docker container 0b8f4585e2ad to complete readiness checks
+[testcontainers.org 00:01:30.42] Execute "redis-cli ping" at Docker container 0b8f4585e2ad
+[testcontainers.org 00:01:30.47] Docker container 0b8f4585e2ad ready
+[testcontainers.org 00:01:30.52] Delete Docker container 0b8f4585e2ad
+[testcontainers.org 00:01:31.10] Docker container b56cef7d98c7 created
+[testcontainers.org 00:01:31.11] Start Docker container b56cef7d98c7
+[testcontainers.org 00:01:31.38] Wait for Docker container b56cef7d98c7 to complete readiness checks
+[testcontainers.org 00:01:31.39] Execute "redis-cli ping" at Docker container b56cef7d98c7
+[testcontainers.org 00:01:31.44] Docker container b56cef7d98c7 ready
+[testcontainers.org 00:01:31.48] Delete Docker container b56cef7d98c7
+  Passed Driver.Tests.DriverSessionRecoveryTests.Location_acceptance_and_recovery_serialize_at_authority_and_delayed_projection_keeps_new_epoch [35 ms]
+  Passed Driver.Tests.DriverSessionRecoveryTests.Lost_commit_response_is_unknown_and_durable_lookup_reconciles_without_new_epoch [28 ms]
+[testcontainers.org 00:01:32.00] Docker container b6591fd2ce61 created
+[testcontainers.org 00:01:32.02] Start Docker container b6591fd2ce61
+[testcontainers.org 00:01:32.30] Wait for Docker container b6591fd2ce61 to complete readiness checks
+[testcontainers.org 00:01:32.31] Execute "redis-cli ping" at Docker container b6591fd2ce61
+[testcontainers.org 00:01:32.37] Docker container b6591fd2ce61 ready
+[testcontainers.org 00:01:32.44] Delete Docker container b6591fd2ce61
+[testcontainers.org 00:01:33.07] Docker container 2889d1a11024 created
+[testcontainers.org 00:01:33.08] Start Docker container 2889d1a11024
+[testcontainers.org 00:01:33.38] Wait for Docker container 2889d1a11024 to complete readiness checks
+[testcontainers.org 00:01:33.39] Execute "redis-cli ping" at Docker container 2889d1a11024
+  Passed Driver.Tests.DriverSessionRecoveryTests.Concurrent_epoch_version_CAS_has_exactly_one_winner_and_operation_replay_does_not_rotate [65 ms]
+[testcontainers.org 00:01:33.47] Docker container 2889d1a11024 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:01:33.59] Delete Docker container 2889d1a11024
+[testcontainers.org 00:01:34.08] Docker container ebd79fef96b6 created
+[testcontainers.org 00:01:34.09] Start Docker container ebd79fef96b6
+[testcontainers.org 00:01:34.38] Wait for Docker container ebd79fef96b6 to complete readiness checks
+[testcontainers.org 00:01:34.39] Execute "redis-cli ping" at Docker container ebd79fef96b6
+[testcontainers.org 00:01:34.45] Docker container ebd79fef96b6 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.request_id, d.epoch, d.expected_epoch, d.expected_version, d.session_id
+      FROM driver_session_recoveries AS d
+      WHERE d.driver_id = @p AND d.request_id = @p1
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?' (DbType = Int64), @p6='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      UPDATE drivers SET session_epoch = @p0, lifecycle_session_id = @p1,
+    lifecycle_sequence_no = -1, lifecycle_message_id = @p2,
+    lifecycle_captured_at = @p3, lifecycle_command = 'SESSION_RECOVERY',
+    location_sequence_no = NULL, location_message_id = NULL, location_captured_at = NULL,
+    location_lat = NULL, location_lon = NULL, location_accuracy_meters = NULL
+WHERE driver_id = @p4 AND session_epoch = @p5 AND version = @p6
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?', @p1='?' (DbType = Guid), @p2='?' (DbType = Int64), @p3='?' (DbType = Int64), @p4='?' (DbType = Int32), @p5='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_session_recoveries (driver_id, request_id, epoch, expected_epoch, expected_version, session_id)
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5);
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@driverId='?'], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.created_at, d.lifecycle_captured_at, d.lifecycle_command, d.lifecycle_message_id, d.lifecycle_sequence_no, d.lifecycle_session_id, d.location_accuracy_meters, d.location_captured_at, d.location_lat, d.location_lon, d.location_message_id, d.location_sequence_no, d.reservation_id, d.reserved_trip_id, d.session_epoch, d.status, d.updated_at, d.version
+      FROM drivers AS d
+      WHERE d.driver_id = @driverId
+      LIMIT 2
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.request_id, d.epoch, d.expected_epoch, d.expected_version, d.session_id
+      FROM driver_session_recoveries AS d
+      WHERE d.driver_id = @p AND d.request_id = @p1
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.request_id, d.epoch, d.expected_epoch, d.expected_version, d.session_id
+      FROM driver_session_recoveries AS d
+      WHERE d.driver_id = @p AND d.request_id = @p1
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?' (DbType = Int64), @p6='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      UPDATE drivers SET session_epoch = @p0, lifecycle_session_id = @p1,
+    lifecycle_sequence_no = -1, lifecycle_message_id = @p2,
+    lifecycle_captured_at = @p3, lifecycle_command = 'SESSION_RECOVERY',
+    location_sequence_no = NULL, location_message_id = NULL, location_captured_at = NULL,
+    location_lat = NULL, location_lon = NULL, location_accuracy_meters = NULL
+WHERE driver_id = @p4 AND session_epoch = @p5 AND version = @p6
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?', @p1='?' (DbType = Guid), @p2='?' (DbType = Int64), @p3='?' (DbType = Int64), @p4='?' (DbType = Int32), @p5='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_session_recoveries (driver_id, request_id, epoch, expected_epoch, expected_version, session_id)
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5);
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.request_id, d.epoch, d.expected_epoch, d.expected_version, d.session_id
+      FROM driver_session_recoveries AS d
+      WHERE d.driver_id = @p AND d.request_id = @p1
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.request_id, d.epoch, d.expected_epoch, d.expected_version, d.session_id
+      FROM driver_session_recoveries AS d
+      WHERE d.driver_id = @p AND d.request_id = @p1
+      LIMIT 1
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:01:34.65] Delete Docker container ebd79fef96b6
+  Passed Driver.Tests.DriverSessionRecoveryHttpContractTests.Missing_production_bearer_scheme_does_not_trust_test_headers_or_an_arbitrary_session [102 ms]
+[testcontainers.org 00:01:35.17] Docker container 46f1e2614397 created
+[testcontainers.org 00:01:35.18] Start Docker container 46f1e2614397
+[testcontainers.org 00:01:35.45] Wait for Docker container 46f1e2614397 to complete readiness checks
+[testcontainers.org 00:01:35.46] Execute "redis-cli ping" at Docker container 46f1e2614397
+[testcontainers.org 00:01:35.51] Docker container 46f1e2614397 ready
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.request_id, d.epoch, d.expected_epoch, d.expected_version, d.session_id
+      FROM driver_session_recoveries AS d
+      WHERE d.driver_id = @p AND d.request_id = @p1
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?' (DbType = Int64), @p6='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      UPDATE drivers SET session_epoch = @p0, lifecycle_session_id = @p1,
+    lifecycle_sequence_no = -1, lifecycle_message_id = @p2,
+    lifecycle_captured_at = @p3, lifecycle_command = 'SESSION_RECOVERY',
+    location_sequence_no = NULL, location_message_id = NULL, location_captured_at = NULL,
+    location_lat = NULL, location_lon = NULL, location_accuracy_meters = NULL
+WHERE driver_id = @p4 AND session_epoch = @p5 AND version = @p6
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?', @p1='?' (DbType = Guid), @p2='?' (DbType = Int64), @p3='?' (DbType = Int64), @p4='?' (DbType = Int32), @p5='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_session_recoveries (driver_id, request_id, epoch, expected_epoch, expected_version, session_id)
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5);
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p='?', @p1='?' (DbType = Guid)], CommandType='Text', CommandTimeout='30']
+      SELECT d.driver_id, d.request_id, d.epoch, d.expected_epoch, d.expected_version, d.session_id
+      FROM driver_session_recoveries AS d
+      WHERE d.driver_id = @p AND d.request_id = @p1
+      LIMIT 1
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[testcontainers.org 00:01:35.63] Delete Docker container 46f1e2614397
+  Passed Driver.Tests.DriverSessionRecoveryHttpContractTests.Explicit_recovery_allows_returning_driver_but_ordinary_cross_session_commands_do_not [188 ms]
+  Passed Driver.Tests.DriverSessionRecoveryHttpContractTests.Recovery_routes_require_Driver_principal_and_lookup_never_exposes_other_owner [99 ms]
+  Passed Driver.Tests.DriverOutboxDowngradeConcurrencyTests.DowngradeFirstPreventsLaterWriterFromCommittingWithoutItsIntent(operation: "reserve") [431 ms]
+  Passed Driver.Tests.DriverOutboxDowngradeConcurrencyTests.DowngradeFirstPreventsLaterWriterFromCommittingWithoutItsIntent(operation: "offline") [386 ms]
+  Passed Driver.Tests.DriverOutboxDowngradeConcurrencyTests.DowngradeFirstPreventsLaterWriterFromCommittingWithoutItsIntent(operation: "release") [355 ms]
+  Passed Driver.Tests.DriverOutboxDowngradeConcurrencyTests.CommittedAuthoritativeWriterForcesPostLockGuardRejection(operation: "reserve", lineage: False) [297 ms]
+  Passed Driver.Tests.DriverOutboxDowngradeConcurrencyTests.CommittedAuthoritativeWriterForcesPostLockGuardRejection(operation: "reserve", lineage: True) [266 ms]
+  Passed Driver.Tests.DriverOutboxDowngradeConcurrencyTests.CommittedAuthoritativeWriterForcesPostLockGuardRejection(operation: "release", lineage: False) [291 ms]
+  Passed Driver.Tests.DriverOutboxDowngradeConcurrencyTests.CommittedAuthoritativeWriterForcesPostLockGuardRejection(operation: "offline", lineage: False) [301 ms]
+  Passed Driver.Tests.DriverOutboxDowngradeConcurrencyTests.ConcurrentLineageOnlyCommitCannotBeErasedByHistoryColumnDowngrade [289 ms]
+  Passed Driver.Tests.DriverOutboxDeliveryTests.FinalUnconfirmedAttemptParksWithoutInventingConfirmation(outcome: Nacked) [213 ms]
+  Passed Driver.Tests.DriverOutboxDeliveryTests.FinalUnconfirmedAttemptParksWithoutInventingConfirmation(outcome: Unroutable) [191 ms]
+  Passed Driver.Tests.DriverOutboxDeliveryTests.FinalUnconfirmedAttemptParksWithoutInventingConfirmation(outcome: Unknown) [210 ms]
+  Passed Driver.Tests.DriverOutboxDeliveryTests.LineageOnlyDowngradeCannotEraseOriginalContextWithoutAnOutboxRow [214 ms]
+  Passed Driver.Tests.DriverOutboxDeliveryTests.CompetingWorkersClaimOnceAndConfirmationRequiresCurrentToken [204 ms]
+  Passed Driver.Tests.DriverOutboxDeliveryTests.ImmutableIntentAndPopulatedDeliveryDowngradeAreDatabaseGuarded [255 ms]
+  Passed Driver.Tests.DriverOutboxDeliveryTests.FailedUpgradeRollsBackAllNewColumnsAndCanBeRetried [200 ms]
+  Passed Driver.Tests.DriverOutboxDeliveryTests.UnknownRetriesOnlyWhenDueThenExpiryReclaimsAndRejectsStaleSettlement [248 ms]
+  Passed Driver.Tests.DriverOutboxDeliveryTests.SkipLockedAllowsIndependentRowsWithoutWaitingForBusyRow [237 ms]
+  Passed Driver.Tests.DriverOutboxDeliveryTests.PopulatedMainUpgradePreservesHistoryNegativesSessionsAndLifecycleWithoutBackfill [325 ms]
+[testcontainers.org 00:01:41.40] Docker container 5c85bfaab428 created
+[testcontainers.org 00:01:41.42] Start Docker container 5c85bfaab428
+[testcontainers.org 00:01:41.75] Wait for Docker container 5c85bfaab428 to complete readiness checks
+[testcontainers.org 00:01:41.78] Execute "redis-cli ping" at Docker container 5c85bfaab428
+[testcontainers.org 00:01:41.88] Docker container 5c85bfaab428 ready
+  Passed Driver.Tests.DriverOutboxAtomicityTests.UniqueIntentFailureRollsBackBusinessMutation [31 ms]
+  Passed Driver.Tests.DriverOutboxAtomicityTests.FailedReleaseRollsBackExactOwnershipHistoryAndOutgoingIntent(afterInsert: True) [23 ms]
+  Passed Driver.Tests.DriverOutboxAtomicityTests.FailedReleaseRollsBackExactOwnershipHistoryAndOutgoingIntent(afterInsert: False) [15 ms]
+  Passed Driver.Tests.DriverOutboxAtomicityTests.LostReleaseCommitAcknowledgmentReplaysOriginalReleaseIdentity [29 ms]
+  Passed Driver.Tests.DriverOutboxAtomicityTests.NullFirstLineageRemainsNullAndReleaseDoesNotReuseReserveCausation [47 ms]
+  Passed Driver.Tests.DriverOutboxAtomicityTests.HistoricalReservationReplayDoesNotFabricateAnEvent [13 ms]
+  Passed Driver.Tests.DriverOutboxAtomicityTests.PermanentNegativeAndUnsupportedLifecycleCreateNoSuccessEvent [25 ms]
+  Passed Driver.Tests.DriverOutboxAtomicityTests.ReserveReleaseFreezeOriginalLineageAndReplayIdentity [54 ms]
+  Passed Driver.Tests.DriverOutboxAtomicityTests.FailureAroundOutboxSaveRollsBackStateAndHistory(afterInsert: True) [26 ms]
+[testcontainers.org 00:01:42.21] Delete Docker container 5c85bfaab428
+[testcontainers.org 00:01:42.77] Docker container 5b39b8442ed3 created
+[testcontainers.org 00:01:42.79] Start Docker container 5b39b8442ed3
+[testcontainers.org 00:01:43.06] Wait for Docker container 5b39b8442ed3 to complete readiness checks
+[testcontainers.org 00:01:43.07] Execute "redis-cli ping" at Docker container 5b39b8442ed3
+[testcontainers.org 00:01:43.13] Docker container 5b39b8442ed3 ready
+  Passed Driver.Tests.DriverOutboxAtomicityTests.FailureAroundOutboxSaveRollsBackStateAndHistory(afterInsert: False) [16 ms]
+  Passed Driver.Tests.DriverOutboxAtomicityTests.LostCommitAcknowledgmentReplaysOriginalDurableIntent [23 ms]
+  Passed Driver.Tests.DriverOnlineOutboxTests.GenuineTransitionsEmitOnceButReplayAndFenceOnlyUpdatesDoNot [38 ms]
+  Passed Driver.Tests.DriverOnlineOutboxTests.OnlineOfflineOutboxFailuresRollbackBusinessAndLifecycleFence(online: True, afterInsert: True) [21 ms]
+  Passed Driver.Tests.DriverOnlineOutboxTests.OnlineOfflineOutboxFailuresRollbackBusinessAndLifecycleFence(online: True, afterInsert: False) [10 ms]
+  Passed Driver.Tests.DriverOnlineOutboxTests.OnlineOfflineOutboxFailuresRollbackBusinessAndLifecycleFence(online: False, afterInsert: True) [12 ms]
+  Passed Driver.Tests.DriverOnlineOutboxTests.OnlineOfflineOutboxFailuresRollbackBusinessAndLifecycleFence(online: False, afterInsert: False) [9 ms]
+  Passed Driver.Tests.DriverOnlineOutboxTests.OfflineReserveRaceCommitsOneValidStateAndMatchingVersionedEvent [54 ms]
+[testcontainers.org 00:01:48.32] Delete Docker container 5b39b8442ed3
+  Passed Driver.Tests.DriverOnlineOutboxTests.RedisTimeoutAfterCommitReturnsCommittedSuccessAndOneIntent [5 s]
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+  Passed Driver.Tests.DriverMigrationTests.MigrationDown_IsScopedToDriversObjects [298 ms]
+  Passed Driver.Tests.DriverMigrationTests.EmptyDatabase_Migrates_AndOwnsOnlyDriversTable [177 ms]
+  Passed Driver.Tests.DriverMigrationTests.Constraints_Enforced_NullReservationAllowedWhenNotReserved [176 ms]
+  Passed Driver.Tests.DriverMigrationTests.UnprivilegedRole_CannotWriteDriverRows [199 ms]
+  Passed Driver.Tests.DriverHostTests.Ready_Returns200_WithDbConfig [51 ms]
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+  Passed Driver.Tests.DriverHostTests.HostBoot_PerformsNoAutoMigration [4 s]
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Int64)], CommandType='Text', CommandTimeout='30']
+      SELECT pg_advisory_xact_lock(@p0)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = Guid), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = Object), @p8='?', @p9='?', @p10='?' (DbType = DateTime), @p11='?' (DbType = Guid), @p12='?' (DbType = Int32), @p13='?', @p14='?' (DbType = DateTime), @p15='?' (DbType = DateTime), @p16='?' (DbType = Guid), @p17='?' (DbType = Int32), @p18='?' (DbType = Guid), @p19='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO driver_outbox ("MessageId", "AggregateVersion", "CausationId", "ConfirmedAt", "CorrelationId", "DeliveryState", "DriverId", "EnvelopeJson", "LastErrorCode", "LastOutcome", "LeaseExpiresAt", "LeaseToken", "MatchingRound", "MessageType", "NextAttemptAt", "OccurredAt", "ReservationId", "SchemaVersion", "TripId", "WorkerId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "AttemptCount";
+info: Driver.Application.ReserveDriverService[0]
+      driver.reserve reserved driverId=W6-HOST-E2E tripId=77d8b5c5-0c74-420e-b195-e5656ecec125 reservationId=5a761a9f-a73a-4694-8690-6fe127ef15a7 expectedVersion=0 resultingVersion=1
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+  Passed Driver.Tests.DriverHostTests.HostResolvedService_ReservesEndToEnd [9 s]
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\rh-w15-clean\backend\src\Services\Driver
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+  Passed Driver.Tests.DriverHostTests.ReservationGraph_Resolves_WithDbConfig [4 s]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: False, contender: "offline") [48 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: True, contender: "release") [39 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: False, contender: "reserve") [38 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: False, contender: "query") [46 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: True, contender: "query") [36 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Commit_lock_forces_contender_to_observe_committed_owner(release: True, contender: "reserve") [41 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Confirmed_commit_response_loss_reconciles_and_retries_original_identity(release: False) [62 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Confirmed_commit_response_loss_reconciles_and_retries_original_identity(release: True) [27 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Caller_cancellation_unwinds_gate_preserving_commit_boundary(value: 3) [25 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Caller_cancellation_unwinds_gate_preserving_commit_boundary(value: 2) [29 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Caller_cancellation_unwinds_gate_preserving_commit_boundary(value: 0) [29 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Caller_cancellation_unwinds_gate_preserving_commit_boundary(value: 1) [23 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Exact_operation_pauses_resumes_and_default_options_are_unaffected(value: 1) [15 s]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Exact_operation_pauses_resumes_and_default_options_are_unaffected(value: 0) [37 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Exact_operation_pauses_resumes_and_default_options_are_unaffected(value: 3) [15 s]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Exact_operation_pauses_resumes_and_default_options_are_unaffected(value: 2) [38 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Deadline_failure_is_unknown_and_history_reconciles_actual_commit(value: 0) [133 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Deadline_failure_is_unknown_and_history_reconciles_actual_commit(value: 2) [122 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Deadline_failure_is_unknown_and_history_reconciles_actual_commit(value: 1) [136 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Deadline_failure_is_unknown_and_history_reconciles_actual_commit(value: 3) [123 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Delayed_exact_release_waits_for_new_reserve_and_cannot_change_its_lineage [80 ms]
+  Passed Driver.Tests.DriverDeterministicFaultTests.Fault_activation_is_confined_to_test_assembly [1 ms]
+  Passed Driver.Tests.DriverCompensationTests.DuplicateConcurrentCompensationProducesOneTransitionAndOneReplay [86 ms]
+  Passed Driver.Tests.DriverCompensationTests.RepeatedCompensationIsIdempotentAndNeverRewritesTheFirstReason [31 ms]
+  Passed Driver.Tests.DriverCompensationTests.LostCompensationResponseReconcilesTheOriginalReservationIdentity [36 ms]
+  Passed Driver.Tests.DriverCompensationTests.DriverOutageDuringStartIsRetriedAgainstTheSameExactCommand [1 s]
+  Passed Driver.Tests.DriverCompensationTests.PreStartCompensationCannotUndoOnTripOrMintReleaseEvidence [37 ms]
+  Passed Driver.Tests.DriverCompensationTests.LateCompensationCannotReleaseANewerReservationOrRewriteHistory [42 ms]
+  Passed Driver.Tests.DriverCompensationTests.RepeatedCompensationAfterCompletionIsTerminalNotRelease [43 ms]
+[testcontainers.org 00:02:40.69] Delete Docker container 254dd42b42e4
+  Passed Driver.Tests.DriverCompensationTests.DriverOutageRemainsUnresolvedAndRetryReconcilesWithoutInventingState [1 s]
+  Passed Driver.Tests.DriverCompensationTests.PaymentAuthorizationFailureReleasesOnlyTheExactOriginalAssignment [30 ms]
+  Passed Driver.Tests.CommitOutcomeAmbiguityTests.BackendLostDuringCommit_ReturnsNonConclusiveOutcome [204 ms]
+[testcontainers.org 00:02:41.70] Docker container 8f690a4d5283 created
+[testcontainers.org 00:02:41.71] Start Docker container 8f690a4d5283
+[testcontainers.org 00:02:41.94] Wait for Docker container 8f690a4d5283 to complete readiness checks
+[testcontainers.org 00:02:41.95] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 8f690a4d5283
+[testcontainers.org 00:02:43.03] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 8f690a4d5283
+[testcontainers.org 00:02:44.12] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 8f690a4d5283
+[testcontainers.org 00:02:44.19] Docker container 8f690a4d5283 ready
+[testcontainers.org 00:02:45.47] Delete Docker container 8f690a4d5283
+  Passed Driver.Tests.DriverTelemetryTests.Exact_replay_is_labelled_replay_so_logical_success_stays_distinct [23 ms]
+  Passed Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(failure: "stop") [31 ms]
+  Passed Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(failure: "start") [21 ms]
+  Passed Driver.Tests.DriverTelemetryTests.Throwing_activity_or_logger_cannot_change_committed_outcome(failure: "log") [22 ms]
+  Passed Driver.Tests.DriverTelemetryTests.Unavailable_database_is_unknown_and_never_a_confirmed_outcome [1 s]
+  Passed Driver.Tests.DriverTelemetryTests.Stale_release_rejection_is_not_counted_as_success [7 ms]
+  Passed Driver.Tests.DriverTelemetryTests.Confirmed_reservation_increments_success_only [19 ms]
+  Passed Driver.Tests.DriverTelemetryTests.Throwing_metric_listener_cannot_change_committed_reserve_or_release [22 ms]
+  Passed Driver.Tests.DriverTelemetryTests.Occ_version_conflict_increments_conflict_not_unknown [8 ms]
+[testcontainers.org 00:02:46.07] Docker container da6e92366721 created
+[testcontainers.org 00:02:46.08] Start Docker container da6e92366721
+[testcontainers.org 00:02:46.32] Wait for Docker container da6e92366721 to complete readiness checks
+[testcontainers.org 00:02:46.33] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container da6e92366721
+[testcontainers.org 00:02:47.43] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container da6e92366721
+[testcontainers.org 00:02:48.51] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container da6e92366721
+[testcontainers.org 00:02:48.58] Docker container da6e92366721 ready
+[testcontainers.org 00:02:50.52] Delete Docker container da6e92366721
+[xUnit.net 00:02:54.34]   Finished:    Driver.Tests
+  Passed Driver.Tests.ContentionCurveTests.E01_ContentionCurve_ExactlyOneWinner_AtEveryLevel [1 s]
+
+Test Run Successful.
+Total tests: 380
+     Passed: 380
+ Total time: 2.9399 Minutes
+Results File: D:\ride-hailing-b-w15\evidence\member-b\w15-freeze-report\raw\clean-clone\Driver.Tests.trx

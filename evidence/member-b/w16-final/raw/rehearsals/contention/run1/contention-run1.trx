@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="69bc235d-b079-4983-864a-163779fc1cef" name="admin@DESKTOP-613GLG5 2026-11-21 21:37:42" runUser="DESKTOP-613GLG5\admin" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-21T21:37:42.1598918+07:00" queuing="2026-11-21T21:37:42.1598925+07:00" start="2026-11-21T21:36:50.7965143+07:00" finish="2026-11-21T21:37:42.6788118+07:00" />
+  <TestSettings name="default" id="408a91b3-fb81-4cce-9089-7499336c7957">
+    <Deployment runDeploymentRoot="admin_DESKTOP-613GLG5_2026-11-21_21_37_42" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="3c9f5765-099b-4262-9768-456b51055e96" testId="1c278a35-f8f8-7fc2-f68c-7a2b6ff2d20c" testName="Driver.Tests.ContentionCurveTests.E01_ContentionCurve_ExactlyOneWinner_AtEveryLevel" computerName="DESKTOP-613GLG5" duration="00:00:10.2206361" startTime="2026-11-21T21:37:31.6277264+07:00" endTime="2026-11-21T21:37:41.8466216+07:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3c9f5765-099b-4262-9768-456b51055e96" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Driver.Tests.ContentionCurveTests.E01_ContentionCurve_ExactlyOneWinner_AtEveryLevel" storage="d:\ride-hailing-b-w16\backend\tests\driver.tests\bin\release\net10.0\driver.tests.dll" id="1c278a35-f8f8-7fc2-f68c-7a2b6ff2d20c">
+      <Execution id="3c9f5765-099b-4262-9768-456b51055e96" />
+      <TestMethod codeBase="D:\ride-hailing-b-w16\backend\tests\Driver.Tests\bin\Release\net10.0\Driver.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Driver.Tests.ContentionCurveTests" name="E01_ContentionCurve_ExactlyOneWinner_AtEveryLevel" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="1c278a35-f8f8-7fc2-f68c-7a2b6ff2d20c" executionId="3c9f5765-099b-4262-9768-456b51055e96" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="1" executed="1" passed="1" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v4.0.0+05679a7ab5 (64-bit .NET 10.0.14)&#xD;
+[xUnit.net 00:00:05.15]   Discovering: Driver.Tests&#xD;
+[xUnit.net 00:00:05.57]   Discovered:  Driver.Tests&#xD;
+[xUnit.net 00:00:05.69]   Starting:    Driver.Tests&#xD;
+[testcontainers.org 00:00:02.33] Connected to Docker:&#xD;
+  Host: npipe://./pipe/docker_engine&#xD;
+  Server Version: 29.8.2&#xD;
+  Kernel Version: 6.18.58.1-microsoft-standard-WSL2&#xD;
+  API Version: 1.56&#xD;
+  Operating System: Docker Desktop&#xD;
+  Total Memory: 7.36 GB&#xD;
+  Labels: &#xD;
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli&#xD;
+[testcontainers.org 00:00:05.11] Docker container 6e922efd48f4 created&#xD;
+[testcontainers.org 00:00:05.36] Start Docker container 6e922efd48f4&#xD;
+[testcontainers.org 00:00:12.11] Wait for Docker container 6e922efd48f4 to complete readiness checks&#xD;
+[testcontainers.org 00:00:12.28] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4&#xD;
+[testcontainers.org 00:00:15.36] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4&#xD;
+[testcontainers.org 00:00:17.78] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4&#xD;
+[testcontainers.org 00:00:19.08] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4&#xD;
+[testcontainers.org 00:00:20.46] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4&#xD;
+[testcontainers.org 00:00:21.78] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4&#xD;
+[testcontainers.org 00:00:23.04] Execute "pg_isready --host localhost --dbname driver_db --username driver_app" at Docker container 6e922efd48f4&#xD;
+[testcontainers.org 00:00:23.20] Docker container 6e922efd48f4 ready&#xD;
+[testcontainers.org 00:00:35.65] Delete Docker container 6e922efd48f4&#xD;
+[xUnit.net 00:00:43.94]   Finished:    Driver.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>
