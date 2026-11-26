@@ -31,7 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -39,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -74,6 +78,7 @@ import dev.ridehailing.mobile.presentation.designsystem.theme.OnStatusSuccessCon
 import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccessContainer
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import kotlin.math.roundToInt
 
 /**
  * Driver Home screen platform layer (D-W04-08, docs/02 §2.4).
@@ -99,7 +104,9 @@ fun DriverHomeScreen(
     locationServicesChecker: LocationServicesChecker? = null,
     onSessionEnded: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {},
-    onNavigateToOffer: () -> Unit = {}
+    onNavigateToOffer: () -> Unit = {},
+    findRiderRequest: Int = 0,
+    onFindRiderRequestHandled: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val onAction = viewModel::onAction
@@ -222,7 +229,9 @@ fun DriverHomeScreen(
             )
         },
         onNavigateToTrip = onNavigateToTrip,
-        onNavigateToOffer = onNavigateToOffer
+        onNavigateToOffer = onNavigateToOffer,
+        findRiderRequest = findRiderRequest,
+        onFindRiderRequestHandled = onFindRiderRequestHandled
     )
 }
 
@@ -235,7 +244,9 @@ fun DriverHomeScreenContent(
     onOpenAppSettings: () -> Unit = { onAction(DriverHomeUiAction.OpenSettings) },
     onOpenLocationSettings: () -> Unit = { onAction(DriverHomeUiAction.EnableLocationServices) },
     onNavigateToTrip: (String) -> Unit = {},
-    onNavigateToOffer: () -> Unit = {}
+    onNavigateToOffer: () -> Unit = {},
+    findRiderRequest: Int = 0,
+    onFindRiderRequestHandled: () -> Unit = {}
 ) {
     MaterialTheme(colorScheme = ToiHomeColorScheme) {
         AppScaffold(modifier = modifier) { contentPadding ->
@@ -295,11 +306,23 @@ fun DriverHomeScreenContent(
 
                     val heroIsOnline = driverStatus == DriverStatus.AVAILABLE
 
+                    val scrollState = rememberScrollState()
+                    var statusCardOffsetPx by remember { mutableIntStateOf(0) }
+                    // "Tìm khách" is a navigation-only focus request from the
+                    // shell. It scrolls to the existing GoOnline card; it never
+                    // changes dispatch state or starts tracking.
+                    LaunchedEffect(findRiderRequest) {
+                        if (findRiderRequest > 0) {
+                            scrollState.animateScrollTo(statusCardOffsetPx)
+                            onFindRiderRequestHandled()
+                        }
+                    }
+
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(contentPadding)
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(scrollState)
                             .padding(horizontal = Spacing.screenHorizontal)
                             .padding(top = Spacing.large, bottom = Spacing.extraLarge),
                         verticalArrangement = Arrangement.spacedBy(Spacing.medium)
@@ -313,7 +336,15 @@ fun DriverHomeScreenContent(
                         )
 
                         SectionCard(
-                            modifier = Modifier.toiCard(elevation = 12.dp),
+                            modifier = Modifier
+                                .toiCard(elevation = 12.dp)
+                                .onGloballyPositioned { coordinates ->
+                                    statusCardOffsetPx = coordinates
+                                        .positionInParent()
+                                        .y
+                                        .roundToInt()
+                                        .coerceAtLeast(0)
+                                },
                             title = "Trạng thái nhận chuyến",
                             subtitle = "Bật nhận chuyến khi bạn sẵn sàng.",
                             containerColor = if (heroIsOnline) {

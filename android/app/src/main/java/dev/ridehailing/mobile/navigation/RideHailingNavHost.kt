@@ -27,10 +27,15 @@ import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.presentation.navigation.AuthGraph
 import dev.ridehailing.mobile.presentation.navigation.DriverGraph
+import dev.ridehailing.mobile.presentation.navigation.DriverHome
 import dev.ridehailing.mobile.presentation.navigation.RiderGraph
+import dev.ridehailing.mobile.presentation.navigation.RiderHome
 import dev.ridehailing.mobile.presentation.navigation.RootDestinationResolver
 import dev.ridehailing.mobile.presentation.navigation.authNavGraph
 import dev.ridehailing.mobile.presentation.navigation.driverNavGraph
+import dev.ridehailing.mobile.presentation.navigation.production.DriverTab
+import dev.ridehailing.mobile.presentation.navigation.production.RiderTab
+import dev.ridehailing.mobile.presentation.navigation.production.requestFindRiderFocus
 import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
@@ -137,6 +142,31 @@ fun RideHailingNavHost(
         }
     }
 
+    // TỚI v2 five-slot shell routing. Every top-level tab pops back to the
+    // graph's start destination, so Back from any tab returns home and tabs
+    // never accumulate an unbounded stack. RiderBooking is both the center
+    // slot and the existing Rider home CTA target.
+    val navigateRiderTab: (RiderTab) -> Unit = { tab ->
+        navController.navigate(tab.route()) {
+            popUpTo(RiderHome) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+    val navigateDriverTab: (DriverTab) -> Unit = { tab ->
+        navController.navigate(tab.route()) {
+            popUpTo(DriverHome) { inclusive = false }
+            launchSingleTop = true
+        }
+        if (tab.isPrimaryAction) {
+            // Focus only: DriverHome scrolls to its existing GoOnline card.
+            // No dispatch mutation and no second Driver authority is created.
+            val entry = navController.currentBackStackEntry
+            if (entry?.destination?.hasRoute<DriverHome>() == true) {
+                entry.requestFindRiderFocus()
+            }
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = preparedPlan?.rootGraph() ?: startDestination,
@@ -168,13 +198,22 @@ fun RideHailingNavHost(
             riderBookingViewModelFactory = riderBookingViewModelFactory,
             activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider,
             onNavigateToBooking = {
-                navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderBooking)
+                navigateRiderTab(RiderTab.BOOKING)
             },
             onNavigateToTrip = { tripId ->
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTrip(tripId))
             },
             onNavigateToHistory = {
-                navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTripHistory)
+                navigateRiderTab(RiderTab.TRIPS)
+            },
+            onNavigateToHome = {
+                navigateRiderTab(RiderTab.HOME)
+            },
+            onNavigateToPromotions = {
+                navigateRiderTab(RiderTab.PROMOTIONS)
+            },
+            onNavigateToAccount = {
+                navigateRiderTab(RiderTab.ACCOUNT)
             },
             onSessionEnded = {
                 // Best effort before leaving the authenticated graph; DELETE
@@ -238,6 +277,21 @@ fun RideHailingNavHost(
             },
             onNavigateToOffer = {
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.DriverOffer("current"))
+            },
+            onNavigateToHome = {
+                navigateDriverTab(DriverTab.HOME)
+            },
+            onNavigateToTrips = {
+                navigateDriverTab(DriverTab.TRIPS)
+            },
+            onNavigateToIncome = {
+                navigateDriverTab(DriverTab.INCOME)
+            },
+            onNavigateToAccount = {
+                navigateDriverTab(DriverTab.ACCOUNT)
+            },
+            onFindRider = {
+                navigateDriverTab(DriverTab.FIND_RIDER)
             },
             onNavigateBack = {
                 navController.popBackStack()
