@@ -12,6 +12,9 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import dev.ridehailing.mobile.data.remote.dto.SessionGrantDto
 import dev.ridehailing.mobile.data.remote.dto.SessionRecoveryRequestDto
+import dev.ridehailing.mobile.data.remote.dto.CurrentDriverOfferResponseDto
+import dev.ridehailing.mobile.data.remote.dto.DriverOfferRejectRequestDto
+import dev.ridehailing.mobile.data.remote.dto.DriverOfferRejectResponseDto
 
 /**
  * Retrofit service boundary for Driver endpoints matching the backend W05 contract
@@ -26,6 +29,18 @@ interface DriverApiService {
         @retrofit2.http.Header("Authorization") authorization: String,
         @Body body: dev.ridehailing.mobile.data.remote.dto.DriverAcceptRequestDto
     ): Response<dev.ridehailing.mobile.data.remote.dto.DriverAcceptResponseDto>
+
+    @GET("driver-offers/current")
+    suspend fun getCurrentOffer(
+        @retrofit2.http.Header("Authorization") authorization: String
+    ): Response<CurrentDriverOfferResponseDto>
+
+    @POST("rides/{tripId}/reject")
+    suspend fun rejectOffer(
+        @Path("tripId") tripId: String,
+        @retrofit2.http.Header("Authorization") authorization: String,
+        @Body body: DriverOfferRejectRequestDto
+    ): Response<DriverOfferRejectResponseDto>
 
     @POST("driver/runtime-operations/query")
     suspend fun queryRuntimeOperations(
