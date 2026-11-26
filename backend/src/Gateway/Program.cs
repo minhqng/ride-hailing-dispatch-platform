@@ -31,6 +31,10 @@ builder.Services.AddAuthorization(options =>
         .RequireAssertion(context => RuntimeAuthentication.Subject(context.User) is not null));
 });
 builder.Services.AddHttpClient("MobileProxy").ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+// SSE is long-lived: the default 100 s HttpClient timeout would cut every
+// stream. The route owns an idle read deadline instead, and redirects stay off.
+builder.Services.AddHttpClient("MobileStreamProxy", client => client.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 // The per-request deadline is owned by RoutingRoutes; the client itself must
 // not impose a second, different timeout.
 builder.Services.AddHttpClient<ValhallaTransport>(client => client.Timeout = Timeout.InfiniteTimeSpan)
