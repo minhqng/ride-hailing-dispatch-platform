@@ -7,8 +7,5 @@ services:
     ports:
       - "8002:8002"
     volumes:
-      - valhalla-data:/data
+      - ./data:/data
     restart: unless-stopped
-
-volumes:
-  valhalla-data:
