@@ -65,6 +65,19 @@ class EvidenceValidatorTest(unittest.TestCase):
             sha256=hashlib.sha256(self.artifact.read_bytes()).hexdigest())
         self.assertTrue(any("BROKEN_LINK:" in e for e in self.check()["failures"]))
 
+    def test_duplicate_manifest_path_fails(self):
+        self.manifest["files"].append(dict(self.manifest["files"][0]))
+        self.manifest["fileCount"] = 2
+        result = self.check()
+        self.assertIn("DUPLICATE_PATH: receipt.md", result["failures"])
+        self.assertEqual("FAIL", result["result"])
+
+    def test_missing_repository_reference_fails(self):
+        self.manifest["repositoryReferences"] = ["../plans/absent-plan.md"]
+        result = self.check()
+        self.assertIn("MISSING_REPOSITORY_REFERENCE: ../plans/absent-plan.md", result["failures"])
+        self.assertEqual("FAIL", result["result"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
