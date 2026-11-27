@@ -219,6 +219,8 @@ Sau khi dọn, kiểm tra lại `GET /rides/active` phải trả 404/empty.
 | Call driver, đặt hẹn giờ, multi-stop, saved places | **Chưa có** |
 | KYC upload, payout, refund | **Chưa có** |
 | Push/FCM/HyperIsland đầy đủ | **Một phần**, chưa verify end-to-end |
+| Deeplink/return URL thanh toán | **Không có** (chưa từng tích hợp provider) |
+| Deploy zero-cost Oracle/PC | **Config validated**, chưa deploy thật |
 | Full 2-device no-adb E2E | **NOT_RUN** |
 | CI, branch protection, Dependabot, secret scan | **Chưa có** |
 
@@ -235,6 +237,42 @@ Sau khi dọn, kiểm tra lại `GET /rides/active` phải trả 404/empty.
   theme phải giữ parity rider ↔ driver.
 
 ---
+
+### Thanh toán (payment) - hiện trạng
+
+- **Simulator**: Payment service chỉ authorize/capture/void giả lập qua RabbitMQ
+  worker. Không có tiền thật, không refund/chargeback.
+- **Không có deeplink thanh toán, không có return URL, không có app-link**:
+  - Không provider nào được tích hợp; ACB/Tingee đã **bị loại** khỏi phạm vi
+    pilot (xem `docs/09`, decision register).
+  - `android/app/src/main/AndroidManifest.xml` không có `intent-filter` cho
+    payment; deeplink hiện chỉ là entry notification (và đang deferred).
+  - App không mở app ngân hàng/ví; UI chỉ có "tiền mặt".
+- Receipt có thể hiện "Đã thu" theo `chargedMinor`, nhưng **chưa có**
+  `CASH_COLLECTED` / admin mark PAID / đối soát (backlog B-4).
+- Nếu muốn tích hợp thật, phải làm **đủ 5 bước** (hiện chưa có bước nào):
+  1. Chọn provider + hợp đồng/merchant.
+  2. Backend tạo payment link + return URL, verify chữ ký/IPN.
+  3. Deeplink `toi://payment/return` + `intent-filter` + handler idempotent
+     trong app.
+  4. State `PAID`/`CASH_COLLECTED` + đối soát + admin mark PAID.
+  5. Test hoàn tiền/void/hết hạn link.
+
+### Deploy zero-cost (Oracle / PC)
+
+- Bundle: `deploy/prod/compose.yaml`, `scripts/deploy/install-oracle-free.sh`;
+  hướng dẫn đầy đủ ở `docs/08`, mục 5.
+- Topology: Oracle Always Free Ampere A1 (2 OCPU / 12 GB) hoặc PC tại nhà.
+  Chỉ Caddy mở `80`/`443`; backend/DB/RabbitMQ/Valhalla chỉ trong mạng nội bộ
+  (`:8443`-`:8450`), TLS nội bộ, DuckDNS + Let's Encrypt.
+- **Trạng thái: mới validate config** (`docker compose config --quiet`,
+  `caddy validate`). **Chưa deploy thật**, không có receipt health qua domain.
+- Cảnh báo: Oracle có thể từ chối/khóa account Always Free; cần card thật để
+  xác minh (hold tạm, không trừ tiền); **không** chạy installer Oracle trên
+  Windows/WSL dev.
+- Khi deploy thật: trỏ DuckDNS về IP, set `TOI_TLS_DIR` + `DUCKDNS_TOKEN`, chạy
+  installer, kiểm tra `/health/ready` qua domain, rồi build APK trỏ domain đó
+  (không dùng quick tunnel).
 
 ## 8. Việc tiếp theo
 
