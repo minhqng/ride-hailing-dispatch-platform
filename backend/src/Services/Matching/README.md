@@ -69,7 +69,7 @@ suppression below three drivers per cell, anonymous count/distance buckets, and
 no driver ids, plates, reservation ids, or raw driver coordinates. Radius is
 clamped to 200-5000 m and cells to 20. It is advisory only and cannot assign a
 driver. Redis failure is `503`, never an empty result. See
-[docs/MATCHING-REALTIME.md](../../../../docs/MATCHING-REALTIME.md).
+[docs/07 — Matching/Ride Rescue](../../../../docs/07-product-features-and-flows.md).
 
 SSE invalidation is intentionally not added in this slice: Matching cannot
 prove Rider/Driver trip ownership without crossing the Trip boundary, and the

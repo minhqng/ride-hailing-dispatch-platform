@@ -21,8 +21,8 @@ never records unexecuted evidence as PASS.
    governance, capacity, risk register.
 6. `05A/05B/05C/05D-member-*.md` — individual playbooks (subordinate to 00–04).
 
-Supporting: `../README.md` (foundation status), `../CONTRIBUTING.md` (workflow),
-`identity-demo.md` (Development-only local identity/session slice; not production).
+Supporting: `../README.md` (pilot overview), `../CONTRIBUTING.md` (workflow),
+`11-TECH-DEBT-AND-PROD-READINESS.md` (debt register and production gates).
 
 ## Current delivery state (2026-11-27)
 
@@ -43,6 +43,8 @@ Supporting: `../README.md` (foundation status), `../CONTRIBUTING.md` (workflow),
 - `10-HANDOFF.md` - **bắt đầu ở đây nếu bạn tiếp quản**: môi trường đang chạy,
   tài khoản/secret ở đâu, build/release APK, chạy E2E, dữ liệu còn dở, việc P0
   tiếp theo, định nghĩa "bàn giao xong".
+- `11-TECH-DEBT-AND-PROD-READINESS.md` - sổ nợ kỹ thuật đầy đủ 132 mục
+  (backend, bảo mật, Android, ops, pháp lý) + gate GO/NO-GO + lộ trình trả nợ.
 
 Also kept: `DECISION-LOG.md` (decision history) and
 `RELEASE-NOTES-v1.2.1-pilot.md` (current release notes). Older release notes,

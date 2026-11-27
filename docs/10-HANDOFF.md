@@ -276,6 +276,10 @@ Sau khi dọn, kiểm tra lại `GET /rides/active` phải trả 404/empty.
 
 ## 8. Việc tiếp theo
 
+> **Sổ nợ đầy đủ + gate GO/NO-GO:** `docs/11-TECH-DEBT-AND-PROD-READINESS.md`
+> (132 mục: 30 P0, 64 P1, 38 P2). Mục 8 dưới đây chỉ là việc tức thời; trước khi
+> mở cho người dùng thật phải đóng nhóm P0 trong 11.
+
 ### P0 - phải xong trước khi demo cho người ngoài
 
 1. **Endpoint ổn định.** Chọn một: named Cloudflare Tunnel + domain,
