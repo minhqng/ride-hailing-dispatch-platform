@@ -15,7 +15,7 @@ is always `toi-prod`.
 | `../../scripts/deploy/healthcheck.sh` | Containers, internal services, public HTTPS, certificate, disk, backup age. |
 | `../../scripts/deploy/mint-service-tokens.sh` | Rotates the Trip/Driver/Matching HS256 service tokens. |
 
-Full runbook and cost/risk notes: [`docs/DEPLOY-ZERO-COST.md`](../../docs/DEPLOY-ZERO-COST.md).
+Full runbook and cost/risk notes: [`docs/08 — Operations`](../../docs/08-operations-testing-and-release.md).
 
 ## Quick start (Oracle Always Free Ubuntu VM)
 
@@ -128,7 +128,7 @@ TOI_IMAGE_TAG=pilot-<previous> docker compose --env-file deploy/prod/.env.prod \
 
 Database migrations run on startup (`DatabaseMigrate__OnStartup=true`). A
 rollback to an older binary after a forward migration is not guaranteed. Back
-up first and read `docs/DEPLOY-ZERO-COST.md` before updating.
+up first and read `docs/08-operations-testing-and-release.md` before updating.
 
 ## Safety
 
