@@ -44,8 +44,8 @@ Supporting: `../README.md` (foundation status), `../CONTRIBUTING.md` (workflow),
   tài khoản/secret ở đâu, build/release APK, chạy E2E, dữ liệu còn dở, việc P0
   tiếp theo, định nghĩa "bàn giao xong".
 
-Historical records kept: `DECISION-LOG.md`, `A-W06-assignment-handoff.md`,
-`RELEASE-NOTES-v1.1.0.md`, `RELEASE-NOTES-v1.2.0-pilot.md`,
-`RELEASE-NOTES-v1.2.1-pilot.md`. Loose pre-consolidation docs were removed;
-their content is now in 06–10 and remains in Git history.
+Also kept: `DECISION-LOG.md` (decision history) and
+`RELEASE-NOTES-v1.2.1-pilot.md` (current release notes). Older release notes,
+phase handoffs and pre-consolidation docs were removed from the working tree;
+their content lives in GitHub Releases and Git history.
 

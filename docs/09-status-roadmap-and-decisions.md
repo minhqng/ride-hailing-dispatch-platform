@@ -280,11 +280,11 @@ phẩm vận hành; thiếu payment thật/KYC/payout/HA/CI.
 
 | Nguồn | Dùng cho | Ghi chú |
 |---|---|---|
-| `docs/PILOT-BACKLOG.md` | P0/P1/P2, estimate, acceptance | Nguồn chính của mục 2 |
+| Mục 2 của tài liệu này | P0/P1/P2, estimate, acceptance | `PILOT-BACKLOG.md` cũ đã gộp vào đây; bản gốc còn trong Git history |
 | `docs/DECISION-LOG.md` | DEC chính thức | Không thay thế evidence |
-| `docs/RELEASE-NOTES-v1.1.0.md`, `docs/A-W06-assignment-handoff.md` | Baseline v1.1.0; reservation/OCC/replay | Baseline/handoff, không phải two-device |
-| `docs/SYSTEM-OVERVIEW.md`, `docs/ARCHITECTURE-TECHNICAL.md`, các `TRIP-*`/`MEMBERSHIP` | Trạng thái code, gap, quote/membership/chat/SSE | Ưu tiên code khi lệch |
-| `scripts/e2e/README.md`, `scripts/demo/README-driver-bot.md`, `docs/E2E-PILOT-CHECKLIST.md`, `DEPLOY-ZERO-COST.md` | Điều kiện chạy E2E/bot, exit demo, deploy/release | Chưa có receipt chạy; deploy mới validate config |
+| GitHub Release `v1.1.0` + Git history | Baseline v1.1.0; reservation/OCC/replay | File cũ đã xóa khỏi repo, vẫn còn trên GitHub Releases và Git history |
+| `docs/06-architecture-and-technology.md`, `docs/07-product-features-and-flows.md` | Kiến trúc, trạng thái code, gap, quote/membership/chat/SSE | Ưu tiên code khi lệch |
+| `scripts/e2e/README.md`, `scripts/demo/README-driver-bot.md`, `docs/08-operations-testing-and-release.md` | Điều kiện chạy E2E/bot, exit demo, deploy/release | Chưa có receipt deploy; deploy mới validate config |
 
 **Ghi chú cuối:** các con số 802/802, 197/197, 6/6, 1.168/1.177, 109/109 và
 1.274 test là **baseline/artifact đã ghi nhận**, không phải rerun của cây
