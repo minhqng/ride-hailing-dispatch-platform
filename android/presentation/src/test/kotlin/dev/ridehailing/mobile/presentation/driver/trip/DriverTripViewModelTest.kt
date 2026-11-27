@@ -6,6 +6,7 @@ import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.chat.ChatUnread
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
@@ -18,6 +19,7 @@ import dev.ridehailing.mobile.domain.trip.PickupVerificationState
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
+import dev.ridehailing.mobile.presentation.chat.TestChatRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -199,6 +201,31 @@ class DriverTripViewModelTest {
         createdAt = "2026-10-25T10:00:00Z",
         lastUpdatedAt = "2026-10-25T10:05:00Z"
     )
+
+    @Test
+    fun `chat unread badge polls while the active Trip screen is started and clears`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
+        val chat = TestChatRepository {
+            Result.success(ChatUnread(unreadCount = 2, lastMessageId = "m5"))
+        }
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-w10",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            chatRepository = chat
+        )
+        advanceUntilIdle()
+
+        viewModel.onAction(DriverTripUiAction.PollChatUnread)
+        advanceUntilIdle()
+
+        assertEquals(1, chat.unreadCalls)
+        assertEquals(2, viewModel.chatUnreadCount.value)
+
+        viewModel.onAction(DriverTripUiAction.ClearChatUnread)
+        assertEquals(0, viewModel.chatUnreadCount.value)
+    }
 
     private class FakeDriverLocationSource : DriverLocationSource {
         val sampleFlow = kotlinx.coroutines.flow.MutableSharedFlow<LocationSample>()

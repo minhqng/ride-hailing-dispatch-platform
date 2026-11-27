@@ -67,6 +67,20 @@ object ErrorEnvelopeMapper {
         }
     }
 
+    /**
+     * Returns the stable wire code from a parseable error envelope, or null.
+     * Callers keep the typed [AppError] for control flow and use this only to
+     * surface quote-specific codes such as `PROMO_INVALID`.
+     */
+    fun wireCode(rawBody: String?): String? {
+        if (rawBody.isNullOrBlank()) return null
+        return try {
+            json.decodeFromString<ErrorEnvelopeDto>(rawBody).code
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun parseRetryDirective(wireDirective: String): RetryDirective {
         return when (wireDirective) {
             "DO_NOT_RETRY" -> RetryDirective.DO_NOT_RETRY

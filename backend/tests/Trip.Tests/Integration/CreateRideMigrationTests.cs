@@ -47,17 +47,20 @@ public sealed class CreateRideMigrationTests
             Assert.Contains(applied, m => m.Contains("AddCommercialContract"));
             Assert.Contains(applied, m => m.Contains("AddArrivalAndCompletion"));
             Assert.Contains(applied, m => m.Contains("AddTripRating"));
+            Assert.Contains(applied, m => m.Contains("AddPricingEngine"));
+            Assert.Contains(applied, m => m.Contains("AddMembership"));
 
             var tables = await db.Database.SqlQueryRaw<string>(
                 """
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema = 'public' AND table_name IN
-                  ('trips', 'ride_create_keys', 'trip_quotes', 'trip_ratings')
+                  ('trips', 'ride_create_keys', 'trip_quotes', 'trip_ratings', 'rider_memberships')
                 """).ToListAsync();
             Assert.Contains("trips", tables);
             Assert.Contains("ride_create_keys", tables);
             Assert.Contains("trip_quotes", tables);
             Assert.Contains("trip_ratings", tables);
+            Assert.Contains("rider_memberships", tables);
 
             var commercialColumns = await db.Database.SqlQueryRaw<string>(
                 """
@@ -66,6 +69,37 @@ public sealed class CreateRideMigrationTests
                   AND column_name IN ('service_tier', 'payment_method', 'arrived_at', 'completed_at')
                 """).ToListAsync();
             Assert.Equal(4, commercialColumns.Count);
+
+            var pricingColumns = await db.Database.SqlQueryRaw<string>(
+                """
+                SELECT column_name FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'trips'
+                  AND column_name IN
+                    ('fare_base_minor', 'fare_distance_minor', 'fare_time_minor',
+                     'fare_booking_minor', 'fare_subtotal_minor', 'fare_min_adjustment_minor',
+                     'fare_surge_minor', 'fare_promo_discount_minor', 'fare_tax_minor',
+                     'fare_commission_minor', 'fare_driver_net_minor', 'promo_code')
+                """).ToListAsync();
+            Assert.Equal(12, pricingColumns.Count);
+
+            var quotePricingColumns = await db.Database.SqlQueryRaw<string>(
+                """
+                SELECT column_name FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'trip_quotes'
+                  AND column_name IN
+                    ('BaseMinor', 'SubtotalMinor', 'SurgeMinor', 'PromoDiscountMinor',
+                     'TaxMinor', 'CommissionMinor', 'DriverNetMinor', 'RouteHash',
+                     'DistanceSource', 'TaxMode')
+                """).ToListAsync();
+            Assert.Equal(10, quotePricingColumns.Count);
+
+            var membershipColumns = await db.Database.SqlQueryRaw<string>(
+                """
+                SELECT column_name FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = 'trips'
+                  AND column_name IN ('membership_tier', 'fare_membership_discount_minor')
+                """).ToListAsync();
+            Assert.Equal(2, membershipColumns.Count);
 
             // Idempotency uniqueness: composite PK on (rider_id, idempotency_key).
             var pkCols = await db.Database.SqlQueryRaw<string>(

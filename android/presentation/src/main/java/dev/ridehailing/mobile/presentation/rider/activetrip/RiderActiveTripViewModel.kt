@@ -3,13 +3,19 @@ package dev.ridehailing.mobile.presentation.rider.activetrip
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import dev.ridehailing.mobile.domain.chat.ChatRepository
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
+import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
+import dev.ridehailing.mobile.domain.trip.RouteRepository
 import dev.ridehailing.mobile.domain.trip.TripEventSource
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 import dev.ridehailing.mobile.domain.trip.TripStreamEvent
+import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
+import dev.ridehailing.mobile.presentation.geocode.ReverseGeocoder
+import dev.ridehailing.mobile.presentation.geocode.resolvePlaceLabel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -54,12 +60,75 @@ class RiderActiveTripViewModel(
     private val tripId: String,
     private val tripRepository: TripRepository? = null,
     private val recoveryPreferencesRepository: RecoveryPreferencesRepository? = null,
-    private val nowEpochMillis: () -> Long = { System.currentTimeMillis() }
+    private val nowEpochMillis: () -> Long = { System.currentTimeMillis() },
+    private val chatRepository: ChatRepository? = null,
+    private val routeRepository: RouteRepository? = null
 ) : ViewModel() {
 
     private val _uiState =
         MutableStateFlow<RiderActiveTripUiState>(RiderActiveTripUiState.Loading)
     val uiState: StateFlow<RiderActiveTripUiState> = _uiState.asStateFlow()
+
+    /** Server-derived unread count for the Trip chat button badge. */
+    private val _chatUnreadCount = MutableStateFlow(0)
+    val chatUnreadCount: StateFlow<Int> = _chatUnreadCount.asStateFlow()
+
+    /**
+     * Map overlay state: a road route only after a successful routing read and
+     * a driver dot only after a successful 200 location read. Failure/404 keeps
+     * both absent instead of drawing a straight line or a demo driver.
+     */
+    private val _mapState = MutableStateFlow(RiderActiveTripMapState())
+    val mapState: StateFlow<RiderActiveTripMapState> = _mapState.asStateFlow()
+
+    /**
+     * Reverse-geocoded pickup/dropoff labels for the sheet/pill. Resolution is
+     * independent of the canonical Trip state: a slow or failed label never
+     * delays or rewrites the server snapshot, and no coordinate is shown when a
+     * label is unavailable.
+     */
+    private val _placeLabels = MutableStateFlow(RiderActiveTripPlaceLabels())
+    val placeLabels: StateFlow<RiderActiveTripPlaceLabels> = _placeLabels.asStateFlow()
+
+    private var reverseGeocoder: ReverseGeocoder? = null
+    private var placeLabelKey: PlaceLabelKey? = null
+    private var placeLabelJob: Job? = null
+    private var placeLabelGeneration = 0L
+
+    private data class PlaceLabelKey(
+        val pickup: GeoPoint?,
+        val dropoff: GeoPoint?
+    )
+
+    /**
+     * Server-owned Driver profile for the current assignment. Read once on
+     * entry and once per canonical trip-state change (never on the poll tick);
+     * a 404 hides the card instead of substituting identity.
+     */
+    private val _driverProfile = MutableStateFlow<DriverProfileUiState>(DriverProfileUiState.Unknown)
+    val driverProfile: StateFlow<DriverProfileUiState> = _driverProfile.asStateFlow()
+
+    private data class DriverProfileKey(
+        val tripId: String,
+        val state: String,
+        val matchingRound: Int,
+        val driverId: String,
+    )
+
+    private var driverProfileKey: DriverProfileKey? = null
+    private var driverProfileJob: Job? = null
+    private var driverProfileGeneration = 0L
+    private var driverProfileDriverId: String? = null
+
+    private var chatUnreadInFlight = false
+    private var routeKey: RouteKey? = null
+    private var routeJob: Job? = null
+    private var routeGeneration = 0L
+    private var driverLocationJob: Job? = null
+    private var driverLocationInFlight = false
+    private var driverLocationGeneration = 0L
+
+    private data class RouteKey(val pickup: GeoPoint, val dropoff: GeoPoint)
 
     private var lastSeenTripId: String? = null
     private var lastSeenVersion: Long = Long.MIN_VALUE
@@ -97,6 +166,16 @@ class RiderActiveTripViewModel(
     private var eventTripId: String? = null
     private var streamGeneration = 0L
 
+    /**
+     * True while the canonical SSE channel is connected/collecting for the
+     * current Trip. The screen uses it to pick the canonical poll interval:
+     * a 15s safety fallback while SSE drives state, 5s when no healthy stream
+     * is available. It is false for legacy/fixture repositories that do not
+     * implement [TripEventSource].
+     */
+    private val _eventStreamActive = MutableStateFlow(false)
+    val eventStreamActive: StateFlow<Boolean> = _eventStreamActive.asStateFlow()
+
     private data class PickupPinKey(
         val tripId: String,
         val matchingRound: Int,
@@ -110,6 +189,17 @@ class RiderActiveTripViewModel(
     }
 
     /**
+     * Binds the shared reverse geocoder. Composition owns attachment (network
+     * needs are injected); tests attach a fake. If a canonical Trip is already
+     * on screen, its two endpoints are resolved immediately.
+     */
+    fun attachReverseGeocoder(geocoder: ReverseGeocoder) {
+        reverseGeocoder = geocoder
+        val info = lastKnownCanonical()?.trip ?: return
+        ensurePlaceLabels(info.pickup, info.dropoff, force = true)
+    }
+
+    /**
      * Production composition factory for the RiderTrip destination.
      * The instance is bound to one canonical [tripId] at navigation time;
      * repositories arrive downward from the application composition root.
@@ -119,7 +209,9 @@ class RiderActiveTripViewModel(
     class Factory(
         private val tripId: String,
         private val tripRepository: TripRepository,
-        private val recoveryPreferencesRepository: RecoveryPreferencesRepository
+        private val recoveryPreferencesRepository: RecoveryPreferencesRepository,
+        private val chatRepository: ChatRepository? = null,
+        private val routeRepository: RouteRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -129,7 +221,9 @@ class RiderActiveTripViewModel(
             return RiderActiveTripViewModel(
                 tripId = tripId,
                 tripRepository = tripRepository,
-                recoveryPreferencesRepository = recoveryPreferencesRepository
+                recoveryPreferencesRepository = recoveryPreferencesRepository,
+                chatRepository = chatRepository,
+                routeRepository = routeRepository
             ) as T
         }
     }
@@ -153,13 +247,52 @@ class RiderActiveTripViewModel(
             RiderActiveTripUiAction.Poll -> {
                 val current = _uiState.value as? RiderActiveTripUiState.Canonical
                 if (!refreshInFlight && current != null && !current.isTerminal()) loadActiveTrip(current)
+                // The screen's lifecycle-bound loop drives this call. It is
+                // a no-op outside IN_PROGRESS/terminal/background screens.
+                pollDriverLocation()
             }
             is RiderActiveTripUiAction.ResourceInvalidated -> {
                 if (action.tripId == lastKnownCanonical()?.trip?.tripId) refresh()
             }
             is RiderActiveTripUiAction.Refresh -> refresh()
             is RiderActiveTripUiAction.DismissError -> dismissTransientError()
+            RiderActiveTripUiAction.PollChatUnread -> pollChatUnread()
+            RiderActiveTripUiAction.ClearChatUnread -> _chatUnreadCount.value = 0
         }
+    }
+
+    /**
+     * Reads the server unread count only for a chat-eligible canonical Trip.
+     * Failures are silent and keep the last badge; a closed chat clears it.
+     */
+    private fun pollChatUnread() {
+        val repository = chatRepository ?: return
+        if (chatUnreadInFlight) return
+        val current = lastKnownCanonical()
+        if (current == null || !current.isChatEligible()) {
+            _chatUnreadCount.value = 0
+            return
+        }
+        val trip = current.trip.tripId
+        chatUnreadInFlight = true
+        viewModelScope.launch {
+            val result = repository.getUnread(trip)
+            chatUnreadInFlight = false
+            val unread = result.getOrNull()
+            if (unread != null) {
+                val latest = lastKnownCanonical()
+                if (latest?.trip?.tripId == trip && latest.isChatEligible()) {
+                    _chatUnreadCount.value = unread.unreadCount.coerceAtLeast(0)
+                }
+            } else if (result.exceptionOrNull().isChatTerminal()) {
+                _chatUnreadCount.value = 0
+            }
+        }
+    }
+
+    private fun Throwable?.isChatTerminal(): Boolean {
+        val failure = this as? AppErrorException ?: return false
+        return failure.wireCode == CHAT_CLOSED_CODE || failure.error is AppError.Terminal
     }
 
     private fun lastKnownCanonical(): RiderActiveTripUiState.Canonical? =
@@ -188,7 +321,7 @@ class RiderActiveTripViewModel(
             if (snapshot != null && snapshot.tripId == confirmed.lastKnown.trip.tripId) {
                 if (!acceptSnapshot(snapshot, generation)) {
                     _uiState.value = RiderActiveTripUiState.UnknownOutcome(
-                        "Cancellation is not confirmed. Check this ride again.", confirmed.lastKnown)
+                        "Chưa xác nhận được việc huỷ. Kiểm tra lại chuyến đi.", confirmed.lastKnown)
                 }
             } else {
                 // Refetch the exact resource after UNKNOWN or conflict. Never call
@@ -210,7 +343,7 @@ class RiderActiveTripViewModel(
                     return@launch
                 }
                 _uiState.value = RiderActiveTripUiState.UnknownOutcome(
-                    "Cancellation is not confirmed. Check this ride again.", confirmed.lastKnown)
+                    "Chưa xác nhận được việc huỷ. Kiểm tra lại chuyến đi.", confirmed.lastKnown)
             }
         }
     }
@@ -304,8 +437,8 @@ class RiderActiveTripViewModel(
                     }
                     if (generation != loadGeneration) return@launch
                     _uiState.value = RiderActiveTripUiState.TripNotFound(
-                        message = "No active ride found. It may have finished, " +
-                            "been cancelled, or belong to another session.",
+                        message = "Không tìm thấy chuyến đi đang diễn ra. Chuyến có thể đã kết thúc, " +
+                            "đã bị huỷ hoặc thuộc phiên khác.",
                         knownTripId = requestedTripId
                     )
                     stopEventStream()
@@ -357,9 +490,33 @@ class RiderActiveTripViewModel(
             return false
         }
         publishWithPickupPin(mapped, snapshot, refreshPickupPin)
+        // Labels are a presentation-only supplement: they never gate the
+        // canonical state and are rebuilt only when the endpoint pair changes
+        // (or on an explicit refresh).
+        ensurePlaceLabels(
+            pickup = snapshot.pickup,
+            dropoff = snapshot.dropoff,
+            force = refreshPickupPin
+        )
+        if (mapped is RiderActiveTripUiState.Canonical) {
+            ensureDriverProfile(mapped, force = refreshPickupPin)
+        } else {
+            clearDriverProfile()
+        }
+        // Route loading is independent of Trip polling: one read per canonical
+        // pickup/dropoff pair, retried only by an explicit Refresh after a
+        // failure. A failed route leaves the markers visible without a line.
+        ensureRoute(snapshot, force = refreshPickupPin)
+        // Location polling is driven by the screen's lifecycle-bound Poll loop
+        // loop while IN_PROGRESS. Any non-live state immediately hides the dot
+        // and no read is issued from a background stream callback.
+        if (mapped !is RiderActiveTripUiState.InProgress) {
+            clearDriverLocation()
+        }
         if (mapped is RiderActiveTripUiState.Canonical && mapped.isTerminal()) {
             // Server-confirmed end of the active Trip: clear the recovery
             // marker under the established verified rule, only when current.
+            _chatUnreadCount.value = 0
             stopEventStream()
             if (generation != loadGeneration) {
                 return true
@@ -478,7 +635,11 @@ class RiderActiveTripViewModel(
             stopEventStream()
             return
         }
-        val source = tripRepository as? TripEventSource ?: return
+        val source = tripRepository as? TripEventSource
+        if (source == null) {
+            _eventStreamActive.value = false
+            return
+        }
         if (eventJob?.isActive == true && eventTripId == snapshot.tripId) return
         stopEventStream()
         val tripId = snapshot.tripId
@@ -488,6 +649,9 @@ class RiderActiveTripViewModel(
             var backoffMs = INITIAL_EVENT_BACKOFF_MS
             while (isActive && generation == streamGeneration) {
                 try {
+                    if (generation == streamGeneration) {
+                        _eventStreamActive.value = true
+                    }
                     source.events(tripId, asDriver = false).collect { event ->
                         if (!isActive || generation != streamGeneration) return@collect
                         when (event) {
@@ -500,10 +664,16 @@ class RiderActiveTripViewModel(
                     }
                     // Normal stream end: server terminal state or a 10-minute
                     // server bound. Polling remains authoritative; do not spin.
+                    if (generation == streamGeneration) {
+                        _eventStreamActive.value = false
+                    }
                     break
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
+                    if (generation == streamGeneration) {
+                        _eventStreamActive.value = false
+                    }
                     delay(backoffMs)
                     backoffMs = (backoffMs * 2).coerceAtMost(MAX_EVENT_BACKOFF_MS)
                 }
@@ -524,6 +694,228 @@ class RiderActiveTripViewModel(
         eventJob?.cancel()
         eventJob = null
         eventTripId = null
+        if (_eventStreamActive.value) {
+            _eventStreamActive.value = false
+        }
+    }
+
+    /**
+     * Resolves the two real endpoints once per pickup/dropoff pair. The shared
+     * cache makes a repeated poll free, and a generation fence drops any late
+     * result after a newer pair (or an explicit refresh) replaced this one.
+     */
+    private fun ensurePlaceLabels(
+        pickup: GeoPoint?,
+        dropoff: GeoPoint?,
+        force: Boolean
+    ) {
+        if (pickup == null && dropoff == null) {
+            clearPlaceLabels()
+            return
+        }
+        val key = PlaceLabelKey(pickup = pickup, dropoff = dropoff)
+        if (!force && key == placeLabelKey) return
+        placeLabelKey = key
+        placeLabelJob?.cancel()
+        val generation = ++placeLabelGeneration
+
+        val geocoder = reverseGeocoder
+        if (geocoder == null) {
+            // No real geocoder attached: keep the neutral stop-name fallback.
+            _placeLabels.value = RiderActiveTripPlaceLabels(
+                pickup = pickup?.let { PlaceLabelUiState.Unavailable },
+                dropoff = dropoff?.let { PlaceLabelUiState.Unavailable }
+            )
+            return
+        }
+
+        _placeLabels.value = RiderActiveTripPlaceLabels(
+            pickup = pickup?.let { PlaceLabelUiState.Loading },
+            dropoff = dropoff?.let { PlaceLabelUiState.Loading }
+        )
+        placeLabelJob = viewModelScope.launch {
+            val pickupState = pickup?.let { resolvePlaceLabel(geocoder, it) }
+            if (generation != placeLabelGeneration) return@launch
+            val dropoffState = dropoff?.let { resolvePlaceLabel(geocoder, it) }
+            if (generation != placeLabelGeneration) return@launch
+            _placeLabels.value = RiderActiveTripPlaceLabels(
+                pickup = pickupState,
+                dropoff = dropoffState
+            )
+        }
+    }
+
+    private fun clearPlaceLabels() {
+        placeLabelGeneration++
+        placeLabelJob?.cancel()
+        placeLabelJob = null
+        placeLabelKey = null
+        if (_placeLabels.value != RiderActiveTripPlaceLabels()) {
+            _placeLabels.value = RiderActiveTripPlaceLabels()
+        }
+    }
+
+    /**
+     * Loads the real road route once per pickup/dropoff pair. The map never
+     * receives a locally interpolated fallback: [RiderTripRouteState.Unavailable]
+     * keeps `routePoints` empty so the UI can show markers only.
+     */
+    private fun ensureRoute(snapshot: TripSnapshot, force: Boolean) {
+        val repository = routeRepository ?: return
+        val key = RouteKey(snapshot.pickup, snapshot.dropoff)
+        if (!force && key == routeKey) return
+        val previousKey = routeKey
+        routeKey = key
+        routeJob?.cancel()
+        val generation = ++routeGeneration
+        val current = _mapState.value
+        _mapState.value = current.copy(
+            routePoints = if (previousKey == key) current.routePoints else emptyList(),
+            routeState = RiderTripRouteState.Loading
+        )
+        routeJob = viewModelScope.launch {
+            val result = try {
+                repository.getRoute(key.pickup, key.dropoff)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (generation != routeGeneration || key != routeKey) return@launch
+            val route = result?.getOrNull()
+            _mapState.value = _mapState.value.copy(
+                routePoints = route?.points ?: emptyList(),
+                routeState = if (route != null) {
+                    RiderTripRouteState.Loaded
+                } else {
+                    RiderTripRouteState.Unavailable
+                }
+            )
+        }
+    }
+
+    /**
+     * Reads the assigned driver's real device location. Only IN_PROGRESS is
+     * eligible; 404/error resolves to null and hides the marker, and every
+     * result is fenced by generation plus the latest canonical state so a late
+     * response can never repaint a dot after a terminal/background transition.
+     */
+    /**
+     * Reads the Rider-visible Driver profile once per trip entry and once per
+     * canonical state change. Repeated polls carry the same key and never
+     * issue a profile request. A manual refresh or an assignment change forces
+     * a new authenticated read. 404 hides the card; transient failure keeps a
+     * still-valid loaded profile for the same driver, otherwise hides it.
+     */
+    private fun ensureDriverProfile(
+        state: RiderActiveTripUiState.Canonical,
+        force: Boolean
+    ) {
+        val repository = tripRepository ?: return
+        val info = state.trip
+        val driverId = info.assignedDriverId?.takeIf { it.isNotBlank() }
+        if (!RiderActiveTripPresentation.profileEligible(state) || driverId == null) {
+            clearDriverProfile()
+            return
+        }
+        val key = DriverProfileKey(
+            tripId = info.tripId,
+            state = info.state,
+            matchingRound = info.matchingRound,
+            driverId = driverId
+        )
+        if (!force && key == driverProfileKey) return
+        driverProfileKey = key
+        driverProfileJob?.cancel()
+        val generation = ++driverProfileGeneration
+        val identityChanged = driverProfileDriverId != null && driverProfileDriverId != driverId
+        if (_driverProfile.value !is DriverProfileUiState.Loaded || identityChanged) {
+            _driverProfile.value = DriverProfileUiState.Loading
+        }
+        driverProfileJob = viewModelScope.launch {
+            val result = try {
+                repository.getDriverProfile(key.tripId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (generation != driverProfileGeneration || key != driverProfileKey) return@launch
+            val profile = result?.getOrNull()
+            when {
+                profile != null -> {
+                    driverProfileDriverId = profile.driverId
+                    _driverProfile.value = DriverProfileUiState.Loaded(profile)
+                }
+                result != null && result.isSuccess -> {
+                    driverProfileDriverId = null
+                    _driverProfile.value = DriverProfileUiState.Unavailable
+                }
+                else -> {
+                    val current = _driverProfile.value
+                    val keepLoaded = current is DriverProfileUiState.Loaded &&
+                        current.profile.driverId == driverId
+                    if (!keepLoaded) {
+                        driverProfileDriverId = null
+                        _driverProfile.value = DriverProfileUiState.Failed
+                    }
+                }
+            }
+        }
+    }
+
+    private fun clearDriverProfile() {
+        driverProfileGeneration++
+        driverProfileJob?.cancel()
+        driverProfileJob = null
+        driverProfileKey = null
+        driverProfileDriverId = null
+        if (_driverProfile.value !is DriverProfileUiState.Unknown) {
+            _driverProfile.value = DriverProfileUiState.Unknown
+        }
+    }
+
+    private fun pollDriverLocation() {
+        val current = lastKnownCanonical()
+        if (current !is RiderActiveTripUiState.InProgress) {
+            clearDriverLocation()
+            return
+        }
+        val repository = tripRepository ?: return
+        if (driverLocationInFlight) return
+        val tripId = current.trip.tripId
+        driverLocationInFlight = true
+        val generation = ++driverLocationGeneration
+        driverLocationJob = viewModelScope.launch {
+            val result = try {
+                repository.getDriverLocation(tripId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            driverLocationInFlight = false
+            if (generation != driverLocationGeneration) return@launch
+            val latest = lastKnownCanonical()
+            if (latest !is RiderActiveTripUiState.InProgress || latest.trip.tripId != tripId) {
+                clearDriverLocation()
+                return@launch
+            }
+            // success(null) is the 404 unavailable case; failure is hidden too.
+            _mapState.value = _mapState.value.copy(
+                driverLocation = result?.getOrNull()
+            )
+        }
+    }
+
+    private fun clearDriverLocation() {
+        driverLocationGeneration++
+        driverLocationJob?.cancel()
+        driverLocationJob = null
+        driverLocationInFlight = false
+        if (_mapState.value.driverLocation != null) {
+            _mapState.value = _mapState.value.copy(driverLocation = null)
+        }
     }
 
     private fun isExpired(pin: PickupPinUiState.Pin): Boolean = try {
@@ -552,6 +944,7 @@ class RiderActiveTripViewModel(
         val lastKnown = preserveLastKnown ?: lastKnownCanonicalForFailure()
         val error = (throwable as? AppErrorException)?.error
         if (error is AppError.Auth || error is AppError.Permission || error is AppError.Terminal) {
+            _chatUnreadCount.value = 0
             stopEventStream()
         }
         _uiState.value = when (error) {
@@ -577,7 +970,7 @@ class RiderActiveTripViewModel(
             is AppError.Conflict, is AppError.Validation, null ->
                 RiderActiveTripUiState.Inconsistent(
                     message = error?.message
-                        ?: "Unable to load the current ride status.",
+                        ?: "Không thể tải trạng thái chuyến đi hiện tại.",
                     lastKnown = lastKnown
                 )
         }
@@ -601,14 +994,31 @@ class RiderActiveTripViewModel(
             this is RiderActiveTripUiState.Cancelled ||
             this is RiderActiveTripUiState.MatchFailed
 
+    /**
+     * Chat is only open server-side for an assigned/active Trip; MATCHING,
+     * RECOVERING and terminal states must not poll a badge.
+     */
+    private fun RiderActiveTripUiState.Canonical.isChatEligible(): Boolean =
+        this is RiderActiveTripUiState.Assigned ||
+            this is RiderActiveTripUiState.Accepted ||
+            this is RiderActiveTripUiState.ReadyToStart ||
+            this is RiderActiveTripUiState.InProgress
+
     override fun onCleared() {
         stopEventStream()
+        routeGeneration++
+        routeJob?.cancel()
+        routeJob = null
+        clearDriverLocation()
+        clearDriverProfile()
+        clearPlaceLabels()
         super.onCleared()
     }
 
     private companion object {
         const val INITIAL_EVENT_BACKOFF_MS = 1_000L
         const val MAX_EVENT_BACKOFF_MS = 15_000L
+        const val CHAT_CLOSED_CODE = "CHAT_CLOSED"
         val TERMINAL_STATES = setOf("COMPLETED", "CANCELLED", "MATCH_FAILED")
     }
 }

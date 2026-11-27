@@ -70,6 +70,31 @@ public sealed class DriverStatusProjectionRedisTests
     }
 
     [Fact]
+    public async Task AvailableStatusWithLastLocation_RestoresGeoAtExactRevision()
+    {
+        await _host.FlushAsync();
+        const string id = "status-location-restore";
+        var t0 = new DateTime(2026, 10, 18, 12, 0, 0, DateTimeKind.Utc);
+        await _host.Updater.UpdateAsync(id, DriverStatus.Reserved, 7, Sample("reserve", 4, t0));
+        await _host.Updater.UpdateStatusAsync(id, DriverStatus.Available, 8);
+        Assert.False(await InGeoAsync(id));
+
+        var restored = await _host.Updater.UpdateStatusWithLocationAsync(
+            id, DriverStatus.Available, 8, 10.762622, 106.660172);
+
+        Assert.Equal(ProjectionResult.Applied, restored.Result);
+        Assert.True(await InGeoAsync(id));
+        // The original sample time is preserved; restore never fabricates freshness.
+        Assert.Equal(t0.ToString("o"), await _host.Db.HashGetAsync(_host.MetaKey(id), "capturedAt"));
+
+        await _host.Updater.UpdateStatusAsync(id, DriverStatus.Reserved, 9);
+        var stale = await _host.Updater.UpdateStatusWithLocationAsync(
+            id, DriverStatus.Available, 8, 10.762622, 106.660172);
+        Assert.Equal(ProjectionResult.IgnoredAsStale, stale.Result);
+        Assert.False(await InGeoAsync(id));
+    }
+
+    [Fact]
     public async Task LegacyProjectionDomain_IsRejectedWithoutWrite()
     {
         await _host.FlushAsync();

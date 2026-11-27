@@ -13,9 +13,10 @@ google-services.json
 .idea/
 *.iml
 
-# Release signing — never commit real keystores
+# Release signing - never commit real keystores or their passwords.
 *.jks
 *.keystore
+keystore.properties
 
 # .NET
 bin/
@@ -25,9 +26,17 @@ TestResults/
 *.suo
 .vs/
 
-# Environments and secrets — never commit
+# Environments and secrets - never commit
 .env
+.env.*
+!.env.example
+!deploy/prod/.env.prod.example
 *.pfx
+*.pem
+*.key
+*.p12
+service-account*.json
+access-token*
 
 # Python (local integration helpers)
 __pycache__/

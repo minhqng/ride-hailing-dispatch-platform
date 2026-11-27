@@ -97,6 +97,38 @@ public sealed class DriverProjectionUpdater
         return true;
     }
 
+    public async Task<bool> EnsureStatusLocationFunctionAsync(CancellationToken ct = default)
+    {
+        var db = _mux.GetDatabase();
+        RedisResult list;
+        try
+        {
+            list = await db.ExecuteAsync("FUNCTION", "LIST",
+                "LIBRARYNAME", RedisProjectionFunction.StatusLocationLibraryName).ConfigureAwait(false);
+        }
+        catch (RedisException ex)
+        {
+            throw new InvalidOperationException(
+                "Redis status/location projection function lookup failed.", ex);
+        }
+
+        if (IsLibraryPresent(list))
+            return false;
+
+        try
+        {
+            await db.ExecuteAsync("FUNCTION", "LOAD",
+                RedisProjectionFunction.StatusLocationLibrarySource).ConfigureAwait(false);
+        }
+        catch (RedisServerException ex) when (
+            ex.Message.Contains("already exists", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
     public async Task<ProjectionOutcome> UpdateAsync(
         string driverId,
         DriverStatus status,
@@ -202,6 +234,73 @@ public sealed class DriverProjectionUpdater
                 var result = await CallAsync(
                     db,
                     RedisProjectionFunction.StatusFunctionName,
+                    RedisProjectionFunction.MetaKey(driverId),
+                    RedisProjectionFunction.CandidatesGeoKey,
+                    args).ConfigureAwait(false);
+                return MapResult((int)result);
+            }
+            catch (Exception retry) when (retry is RedisException or OperationCanceledException or InvalidOperationException)
+            {
+                return DegradedFor(retry);
+            }
+        }
+        catch (Exception ex) when (ex is RedisException or OperationCanceledException)
+        {
+            return DegradedFor(ex);
+        }
+    }
+
+    /// <summary>
+    /// Applies a committed status/version and, only for AVAILABLE, restores
+    /// GEO membership at the Driver's last authoritative position. The stored
+    /// capturedAt is deliberately left unchanged, so Matching still excludes
+    /// positions older than its freshness threshold. Used by release and
+    /// completion transitions; an equal-version replay repairs missing GEO.
+    /// </summary>
+    public async Task<ProjectionOutcome> UpdateStatusWithLocationAsync(
+        string driverId,
+        DriverStatus status,
+        int aggregateVersion,
+        double latitude,
+        double longitude,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(driverId))
+            return new ProjectionOutcome(ProjectionResult.Degraded, "degraded:invalid-input:driverId");
+        if (aggregateVersion < 0)
+            return new ProjectionOutcome(ProjectionResult.Degraded, "degraded:invalid-input:version");
+        if (!double.IsFinite(latitude) || !double.IsFinite(longitude) ||
+            latitude is < -90 or > 90 || longitude is < -180 or > 180)
+            return new ProjectionOutcome(ProjectionResult.Degraded, "degraded:invalid-input:location");
+
+        var db = _mux.GetDatabase();
+        var args = new RedisValue[]
+        {
+            aggregateVersion.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ToDerivedStatus(status),
+            driverId,
+            latitude.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+            longitude.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+        };
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            var result = await CallAsync(
+                db,
+                RedisProjectionFunction.StatusLocationFunctionName,
+                RedisProjectionFunction.MetaKey(driverId),
+                RedisProjectionFunction.CandidatesGeoKey,
+                args).ConfigureAwait(false);
+            return MapResult((int)result);
+        }
+        catch (RedisServerException ex) when (IsMissingFunction(ex))
+        {
+            try
+            {
+                await EnsureStatusLocationFunctionAsync(ct).ConfigureAwait(false);
+                var result = await CallAsync(
+                    db,
+                    RedisProjectionFunction.StatusLocationFunctionName,
                     RedisProjectionFunction.MetaKey(driverId),
                     RedisProjectionFunction.CandidatesGeoKey,
                     args).ConfigureAwait(false);

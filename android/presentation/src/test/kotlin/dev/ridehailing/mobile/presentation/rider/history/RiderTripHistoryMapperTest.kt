@@ -39,6 +39,16 @@ class RiderTripHistoryMapperTest {
     }
 
     @Test
+    fun `canonical route coordinates pass through for the card summary`() {
+        val item = RiderTripHistoryMapper.map(snapshot("COMPLETED"))
+
+        assertEquals(10.772, item.pickup?.latitude ?: 0.0, 0.0)
+        assertEquals(106.698, item.pickup?.longitude ?: 0.0, 0.0)
+        assertEquals(10.818, item.dropoff?.latitude ?: 0.0, 0.0)
+        assertEquals(106.652, item.dropoff?.longitude ?: 0.0, 0.0)
+    }
+
+    @Test
     fun `non-terminal states present a pending receipt`() {
         listOf("MATCHING", "DRIVER_RESERVED", "DRIVER_ACCEPTED", "READY_TO_START", "IN_PROGRESS", "RECOVERING")
             .forEach { state ->

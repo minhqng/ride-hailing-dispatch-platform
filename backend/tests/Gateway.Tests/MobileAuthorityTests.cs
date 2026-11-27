@@ -148,6 +148,61 @@ public sealed class MobileAuthorityTests
         Assert.Equal("/driver/online", forwarded.Path);
     }
 
+    [Theory]
+    [InlineData("/driver/state")]
+    [InlineData("/driver/rides/active")]
+    [InlineData("/driver-offers/current")]
+    [InlineData("/driver/earnings/summary")]
+    public async Task UnapprovedDriver_IsForbiddenBeforeForwarding(string path)
+    {
+        var mobile = new FakeTripHandler();
+        var stream = new FakeTripHandler();
+        using var factory = MobileTestHost.Create(mobile, stream);
+        using var client = factory.CreateClient();
+
+        using var response = await client.SendAsync(MobileTestHost.Get(
+            path, "driver-1", "Driver", driverApproved: false));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("DRIVER_NOT_APPROVED", json.RootElement.GetProperty("code").GetString());
+        Assert.Empty(mobile.Requests);
+        Assert.Empty(stream.Requests);
+    }
+
+    [Fact]
+    public async Task UnapprovedDriverEvents_IsForbiddenBeforeUpstream()
+    {
+        var stream = new FakeTripHandler();
+        using var factory = MobileTestHost.Create(new FakeTripHandler(), stream);
+        using var client = factory.CreateClient();
+
+        using var response = await client.SendAsync(MobileTestHost.Get(
+            $"/driver/rides/{TripId}/events", "driver-1", "Driver", driverApproved: false));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("DRIVER_NOT_APPROVED", json.RootElement.GetProperty("code").GetString());
+        Assert.Empty(stream.Requests);
+    }
+
+    [Fact]
+    public async Task ApprovedDriver_ReachesDriverAndTripDriverRoutes()
+    {
+        var mobile = new FakeTripHandler();
+        using var factory = MobileTestHost.Create(mobile, new FakeTripHandler());
+        using var client = factory.CreateClient();
+
+        using var driverState = await client.SendAsync(MobileTestHost.Get(
+            "/driver/state", "driver-1", "Driver", driverApproved: true));
+        using var earnings = await client.SendAsync(MobileTestHost.Get(
+            "/driver/earnings/summary", "driver-1", "Driver", driverApproved: true));
+
+        Assert.Equal(HttpStatusCode.OK, driverState.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, earnings.StatusCode);
+        Assert.Equal(2, mobile.Requests.Count);
+    }
+
     [Fact]
     public async Task RiderEvents_StreamsChunksWithoutBufferingAndPreservesHeaders()
     {

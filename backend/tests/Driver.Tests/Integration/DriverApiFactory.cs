@@ -26,15 +26,28 @@ public sealed class DriverApiFactory : WebApplicationFactory<Program>
 {
     private readonly IConnectionMultiplexer _mux;
     private readonly string? _driverConnectionString;
+    private readonly IReadOnlyDictionary<string, string?>? _settings;
 
-    public DriverApiFactory(IConnectionMultiplexer mux, string? driverConnectionString = null)
+    public DriverApiFactory(
+        IConnectionMultiplexer mux,
+        string? driverConnectionString = null,
+        IReadOnlyDictionary<string, string?>? settings = null)
     {
         _mux = mux;
         _driverConnectionString = driverConnectionString;
+        _settings = settings;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        if (_settings is not null)
+        {
+            foreach (var (key, value) in _settings)
+                builder.UseSetting(key, value);
+            builder.ConfigureAppConfiguration((_, config) =>
+                config.AddInMemoryCollection(_settings));
+        }
+
         if (!string.IsNullOrWhiteSpace(_driverConnectionString))
         {
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(

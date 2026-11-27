@@ -2,6 +2,7 @@ package dev.ridehailing.mobile.presentation.map
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import org.maplibre.compose.camera.CameraMoveReason
@@ -30,6 +32,7 @@ import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.overlay.ExpandingAttributionButton
 import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.util.DpPadding
 import org.maplibre.compose.sources.GeoJsonSource
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
@@ -77,23 +80,53 @@ public fun RideMap(
     onReadinessChange: ((RideMapReadiness) -> Unit)? = null,
     route: List<GeoPoint> = emptyList(),
     driver: GeoPoint? = null,
+    currentLocation: GeoPoint? = null,
     nearbyDrivers: List<GeoPoint> = emptyList(),
     routeColor: Color = RideMapStyle.RouteColor,
     initialCenter: GeoPoint? = null,
     initialZoom: Double? = null,
+    /**
+     * Explicit camera recenter request. [recenterSignal] must change for the
+     * camera to move, so ordinary recomposition never steals a rider gesture.
+     */
+    recenterTarget: GeoPoint? = null,
+    recenterSignal: Int = 0,
+    recenterZoom: Double = 15.0,
+    /**
+     * Camera viewport insets. A floating sheet uses the bottom inset so the
+     * real location marker is centered in the visible map area, not hidden
+     * behind the sheet.
+     */
+    cameraTopPadding: Dp = 0.dp,
+    cameraBottomPadding: Dp = 0.dp,
+    /** Keeps the required attribution control above a floating sheet. */
+    attributionBottomPadding: Dp = 0.dp,
+    currentLocationColor: Color = RideMapStyle.CurrentLocationColor,
 ) {
     val latestOnTap by rememberUpdatedState(onMapTap)
+    val latestRecenterTarget by rememberUpdatedState(recenterTarget)
+    val cameraPadding = remember(cameraTopPadding, cameraBottomPadding) {
+        DpPadding(top = cameraTopPadding, bottom = cameraBottomPadding)
+    }
     // A unique style session prevents MapLibre from reusing a style instance
     // whose custom layers leaked from a previously disposed map screen.
     val styleSession = remember { System.nanoTime() }
 
-    val cameraSeed = remember(route, driver, initialCenter, initialZoom) {
+    val cameraSeed = remember(
+        route,
+        driver,
+        currentLocation,
+        initialCenter,
+        initialZoom,
+        cameraPadding,
+    ) {
         rideMapCameraSeed(
             route = route,
             driver = driver,
             initialCenter = initialCenter,
             initialZoom = initialZoom,
-        )
+            currentLocation = currentLocation,
+        ).copy(padding = cameraPadding)
     }
 
     val mapState = rememberMapState(
@@ -105,7 +138,9 @@ public fun RideMap(
             pickup = pickup,
             dropoff = dropoff,
             driver = driver,
+            currentLocation = currentLocation,
             nearbyDrivers = nearbyDrivers,
+            currentLocationColor = currentLocationColor,
         )
     }
 
@@ -120,6 +155,25 @@ public fun RideMap(
                 mapState.cameraMoveReason != CameraMoveReason.Gesture
             ) {
                 mapState.setCameraPosition(cameraSeed)
+            }
+        }
+    }
+
+    // An explicit recenter moves the camera exactly once per signal, even if
+    // the rider had previously panned away. The real fix stays the target.
+    LaunchedEffect(mapState, recenterSignal) {
+        if (recenterSignal > 0 && !mapState.isClosed) {
+            latestRecenterTarget?.let { target ->
+                mapState.setCameraPosition(
+                    CameraPosition(
+                        center = Position(
+                            longitude = target.longitude,
+                            latitude = target.latitude,
+                        ),
+                        zoom = recenterZoom,
+                        padding = cameraPadding,
+                    )
+                )
             }
         }
     }
@@ -172,7 +226,9 @@ public fun RideMap(
         // Required data attribution over the map surface.
         Box(modifier = Modifier.fillMaxSize()) {
             ExpandingAttributionButton(
-                modifier = Modifier.align(Alignment.BottomEnd),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = attributionBottomPadding),
             )
         }
     }
@@ -223,8 +279,25 @@ private fun RideMapMarkers(
     pickup: GeoPoint?,
     dropoff: GeoPoint?,
     driver: GeoPoint?,
+    currentLocation: GeoPoint?,
     nearbyDrivers: List<GeoPoint>,
+    currentLocationColor: Color,
 ) {
+    if (currentLocation != null) {
+        val source = rememberGeoJsonSource(GeoJsonData.Features(pointFeature(currentLocation)))
+        // The Rider/Driver's own device fix: proud colored disc with white
+        // casing and ink core, structurally distinct from trip pickup/dropoff.
+        MarkerSourceLayers(
+            id = "rider-current-location",
+            source = source,
+            discColor = currentLocationColor,
+            discRadius = 10.dp,
+            casingColor = RideMapStyle.MarkerCasingColor,
+            casingRadius = 15.dp,
+            coreColor = RideMapStyle.CurrentLocationCoreColor,
+            coreRadius = 4.dp,
+        )
+    }
     if (nearbyDrivers.isNotEmpty()) {
         val source = rememberGeoJsonSource(
             GeoJsonData.Features(

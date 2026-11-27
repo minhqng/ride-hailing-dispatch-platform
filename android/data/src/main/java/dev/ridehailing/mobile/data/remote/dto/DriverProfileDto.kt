@@ -1,0 +1,21 @@
+package dev.ridehailing.mobile.data.remote.dto
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Rider-visible Driver profile (`GET /rides/{tripId}/driver-profile`).
+ *
+ * A profile that cannot be resolved is a 404 envelope, never a body with
+ * placeholder identity. The optional fields stay nullable so the UI can say
+ * "Đang cập nhật" instead of inventing a name, vehicle or rating.
+ */
+@Serializable
+data class DriverProfileDto(
+    val driverId: String,
+    val displayName: String? = null,
+    val vehicleModel: String? = null,
+    val vehicleColor: String? = null,
+    val vehiclePlate: String? = null,
+    val ratingAverage: Double? = null,
+    val ratingCount: Int = 0,
+)

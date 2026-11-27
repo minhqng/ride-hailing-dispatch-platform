@@ -40,6 +40,55 @@ interface TripRepository {
         Result.failure(UnsupportedOperationException("Pickup challenge is unavailable."))
 
     /**
+     * Verifies the Rider's current Pickup PIN for [tripId] against the exact
+     * current assignment (`POST /driver/rides/{tripId}/pickup/verify`, Driver auth).
+     *
+     * [reservationId] and [pickupChallengeId] come from the canonical Driver Trip
+     * snapshot. The endpoint body carries only the challenge id and PIN; the
+     * Driver identity is derived server-side from the authenticated session.
+     * A successful result is the canonical Trip snapshot re-read after the
+     * server recorded verification, so StartTrip can carry its challenge id.
+     *
+     * Failures carry [PickupVerificationException] with a typed
+     * [PickupVerificationError]; default implementations keep fixture/legacy
+     * repositories honest by reporting verification as unavailable.
+     */
+    suspend fun verifyPickup(
+        tripId: String,
+        reservationId: String,
+        pickupChallengeId: String,
+        pin: String
+    ): Result<TripSnapshot> =
+        Result.failure(PickupVerificationException(
+            reason = PickupVerificationError.Unavailable(),
+            error = PickupVerificationError.Unavailable().toAppError(tripId)
+        ))
+
+    /**
+     * Reads the current assignment's real device location for [tripId]
+     * (`GET /rides/{tripId}/driver-location`, Rider auth).
+     *
+     * A `404 DRIVER_LOCATION_UNAVAILABLE` resolves to `Result.success(null)`;
+     * every other failure is typed. Callers must hide the driver marker rather
+     * than substitute a demo point. The default keeps fixture/legacy
+     * repositories honest by reporting "no location available".
+     */
+    suspend fun getDriverLocation(tripId: String): Result<DriverLocationSnapshot?> =
+        Result.success(null)
+
+    /**
+     * Reads the Rider-visible Driver profile for the current assignment
+     * (`GET /rides/{tripId}/driver-profile`, Rider auth).
+     *
+     * A `404 DRIVER_PROFILE_UNAVAILABLE` resolves to `Result.success(null)`;
+     * every other failure is typed. Callers hide the profile card rather than
+     * substitute a name, plate or rating. The default keeps fixture/legacy
+     * repositories honest by reporting "no profile available".
+     */
+    suspend fun getDriverProfile(tripId: String): Result<DriverProfileSnapshot?> =
+        Result.success(null)
+
+    /**
      * Creates a Rider ride under [idempotencyKey] (opaque, caller-owned, stable per logical
      * submit). Rider identity is derived server-side from auth context; pickup/dropoff carry
      * only Rider-controlled ride intent.
@@ -54,13 +103,19 @@ interface TripRepository {
      * Commercial CreateRide extension (Trip product parity). Implementations
      * that do not override this keep the exact legacy 3-argument contract, so
      * fixture/old-backend behavior is unchanged. Null options omit the field.
+     *
+     * [quoteId]/[promoCode] redeem a previously fetched server price lock; the
+     * backend freezes that exact quote. Both default to null so every existing
+     * caller keeps the legacy re-pricing behavior.
      */
     suspend fun createRide(
         pickup: GeoPoint,
         dropoff: GeoPoint,
         idempotencyKey: String,
         serviceTier: String? = null,
-        paymentMethod: String? = null
+        paymentMethod: String? = null,
+        quoteId: String? = null,
+        promoCode: String? = null
     ): Result<TripSnapshot> = createRide(pickup, dropoff, idempotencyKey)
 
     /**

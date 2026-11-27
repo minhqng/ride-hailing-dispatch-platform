@@ -7,8 +7,17 @@ sealed interface DriverTripUiAction {
     data object StartRide : DriverTripUiAction
     data object CompleteRide : DriverTripUiAction
     data object Refresh : DriverTripUiAction
+
+    /** Re-read only the map route after an unavailable/timeout result. */
+    data object RetryRoute : DriverTripUiAction
     data object ReconcileUnknown : DriverTripUiAction
     data class DriverGoOffline(val onComplete: () -> Unit = {}) : DriverTripUiAction
+
+    /** Pickup PIN digit edits from the Driver trip sheet. */
+    data class PinChanged(val digits: String) : DriverTripUiAction
+
+    /** Submit the current PIN to the server-authoritative verify endpoint. */
+    data object PinSubmit : DriverTripUiAction
 
     // Week 11 Ride Rescue actions (D-W11-01, D-W11-02, D-W11-04):
     data object RequestUnableToPickup : DriverTripUiAction
@@ -18,5 +27,11 @@ sealed interface DriverTripUiAction {
 
     /** Canonical arrival: POST /driver/rides/{tripId}/arrived. */
     data object ConfirmArrival : DriverTripUiAction
+
+    /** Server unread badge refresh while the Trip screen is STARTED. */
+    data object PollChatUnread : DriverTripUiAction
+
+    /** Chat was opened or the read cursor advanced; hide the badge now. */
+    data object ClearChatUnread : DriverTripUiAction
 }
 

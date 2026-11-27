@@ -1,31 +1,66 @@
 package dev.ridehailing.mobile.presentation.driver.trips
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.LocalTaxi
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ridehailing.mobile.domain.driver.DriverDailyEarnings
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
-import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatusIndicator
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
-import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
-import dev.ridehailing.mobile.presentation.designsystem.components.ScreenHeader
-import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
-import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
+import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
+import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
+import dev.ridehailing.mobile.presentation.designsystem.theme.CardShape
+import dev.ridehailing.mobile.presentation.designsystem.theme.PillShape
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 import dev.ridehailing.mobile.presentation.driver.home.DriverEarningsUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiAction
@@ -33,12 +68,116 @@ import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionToiColorScheme
 import dev.ridehailing.mobile.presentation.navigation.production.formatGrossAmount
+import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import dev.ridehailing.mobile.presentation.toi.ToiLogoMark
+import dev.ridehailing.mobile.presentation.toi.ToiStatusPill
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private val TripDayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
+private val TripDayYearFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+internal enum class DriverTripsFilter(val label: String) {
+    ALL("Tất cả"),
+    TODAY("Hôm nay"),
+    COMPLETED("Hoàn thành")
+}
 
 /**
- * Driver Trips tab. The production backend exposes the current Driver
- * assignment and a Trip-owned earnings aggregate, but no paginated Driver
- * history. This screen therefore shows only the current assignment and the
- * aggregate counts; it never fabricates a list of past trips.
+ * One real server-aggregated completed-trip day. The backend exposes the
+ * Driver's completed trips only as a daily gross projection; it does not
+ * expose a paginated per-trip history. Nothing here is synthesized.
+ */
+internal data class DriverTripDay(
+    val dateIso: String,
+    val label: String,
+    val trips: Int,
+    val paymentAuthorizedTrips: Int,
+    val capturedTrips: Int,
+    val grossFareMinor: Long,
+    val tipsMinor: Long,
+    val totalMinor: Long,
+    val currency: String
+)
+
+internal fun buildDriverTripDays(
+    daily: DriverDailyEarnings,
+    today: LocalDate = LocalDate.now()
+): List<DriverTripDay> = daily.days
+    .filter { it.trips > 0 }
+    .sortedByDescending { it.date }
+    .map { day ->
+        DriverTripDay(
+            dateIso = day.date,
+            label = driverTripDayLabel(day.date, today),
+            trips = day.trips,
+            paymentAuthorizedTrips = day.paymentAuthorizedTrips,
+            capturedTrips = day.capturedTrips,
+            grossFareMinor = day.grossFareMinor,
+            tipsMinor = day.tipsMinor,
+            totalMinor = day.totalMinor,
+            currency = daily.currency
+        )
+    }
+
+internal fun driverTripDayLabel(
+    dateIso: String,
+    today: LocalDate = LocalDate.now()
+): String {
+    val date = runCatching { LocalDate.parse(dateIso) }.getOrNull() ?: return dateIso
+    return when (date) {
+        today -> "Hôm nay"
+        today.minusDays(1) -> "Hôm qua"
+        else -> if (date.year == today.year) {
+            date.format(TripDayFormatter)
+        } else {
+            date.format(TripDayYearFormatter)
+        }
+    }
+}
+
+internal fun filterDriverTripDays(
+    days: List<DriverTripDay>,
+    filter: DriverTripsFilter,
+    today: LocalDate = LocalDate.now()
+): List<DriverTripDay> = when (filter) {
+    DriverTripsFilter.ALL,
+    DriverTripsFilter.COMPLETED -> days
+    DriverTripsFilter.TODAY -> days.filter { it.dateIso == today.toString() }
+}
+
+internal fun driverTripsCountLabel(
+    earnings: DriverEarningsUiState,
+    hasActiveTrip: Boolean
+): String? = when (earnings) {
+    is DriverEarningsUiState.Loaded -> "${earnings.summary.completedTrips} chuyến"
+    else -> if (hasActiveTrip) "Đang phục vụ" else null
+}
+
+internal fun driverTripStatusLabel(status: DriverStatus?): String = when (status) {
+    DriverStatus.OFFLINE -> "Đang ngoại tuyến"
+    DriverStatus.AVAILABLE -> "Đang trực tuyến"
+    DriverStatus.RESERVED -> "Đã giữ chuyến"
+    DriverStatus.ON_TRIP -> "Đang phục vụ"
+    null -> "Chưa xác định"
+}
+
+internal fun driverTripStatusStyle(status: DriverStatus?): StatusStyle = when (status) {
+    DriverStatus.ON_TRIP -> StatusStyle.SUCCESS
+    DriverStatus.RESERVED -> StatusStyle.WARNING
+    DriverStatus.AVAILABLE -> StatusStyle.NEUTRAL
+    DriverStatus.OFFLINE -> StatusStyle.NEUTRAL
+    null -> StatusStyle.NEUTRAL
+}
+
+/**
+ * Driver Trips tab. Production backend facts only: the current Driver
+ * assignment and the Trip-owned gross earnings projection. There is no
+ * paginated Driver trip history endpoint, so the list is the server's real
+ * daily aggregate; no trip, route or fare is invented.
+ *
+ * Visual layer: TỚI v2 (cream paper, ink type, coral/mint accents, rounded
+ * cards). ViewModel, actions and navigation stay unchanged.
  */
 @Composable
 fun DriverTripsScreen(
@@ -107,144 +246,866 @@ private fun DriverTripsContent(
     onNavigateToTrip: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val currentTripId = uiState.driverState?.currentTripId
+    var filterName by rememberSaveable { mutableStateOf(DriverTripsFilter.ALL.name) }
+    val filter = DriverTripsFilter.entries
+        .firstOrNull { it.name == filterName }
+        ?: DriverTripsFilter.ALL
+    var selectedDayIso by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.screenHorizontal)
-            .padding(top = Spacing.large, bottom = Spacing.extraLarge),
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-    ) {
-        ScreenHeader(
-            eyebrow = "Tài xế",
-            title = "Chuyến",
-            subtitle = "Chuyến đang phụ trách và tổng hợp từ máy chủ."
+    val earnings = uiState.earnings
+    val loaded = earnings as? DriverEarningsUiState.Loaded
+    val today = remember { LocalDate.now() }
+    val allDays = remember(loaded?.daily, today) {
+        loaded?.let { buildDriverTripDays(it.daily, today) }.orEmpty()
+    }
+    val visibleDays = remember(allDays, filter, today) {
+        filterDriverTripDays(allDays, filter, today)
+    }
+    val activeTripId = uiState.driverState?.currentTripId
+    val selectedDay = selectedDayIso?.let { iso -> allDays.firstOrNull { it.dateIso == iso } }
+    val hasCompletedHistory = loaded != null &&
+        (loaded.summary.completedTrips > 0 || allDays.isNotEmpty())
+    val globalEmpty = loaded != null && !hasCompletedHistory && activeTripId == null
+
+    Column(modifier = modifier.fillMaxSize()) {
+        TripsHeader(
+            countLabel = driverTripsCountLabel(earnings, activeTripId != null),
+            filter = filter,
+            onFilterChange = { filterName = it.name },
+            onRefresh = { onAction(DriverHomeUiAction.Refresh) }
         )
 
-        if (currentTripId != null) {
-            SectionCard(
-                title = "Chuyến đang phụ trách",
-                subtitle = "Thông tin được đồng bộ từ máy chủ."
-            ) {
-                Text(
-                    text = currentTripId,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = currentTripStatus(uiState.driverState.status),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                PrimaryButton(
-                    text = "Mở chuyến",
-                    onClick = { onNavigateToTrip(currentTripId) }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Spacing.screenHorizontal)
+                .padding(top = Spacing.medium, bottom = Spacing.extraLarge),
+            verticalArrangement = Arrangement.spacedBy(Spacing.medium - Spacing.extraSmall)
+        ) {
+            if (activeTripId != null && filter != DriverTripsFilter.COMPLETED) {
+                ActiveTripCard(
+                    tripId = activeTripId,
+                    driverStatus = uiState.driverState.status,
+                    onClick = { onNavigateToTrip(activeTripId) }
                 )
             }
-        } else {
-            SectionCard(
-                title = "Chưa có chuyến đang phụ trách",
-                subtitle = "Khi bạn nhận chuyến, thông tin chuyến sẽ xuất hiện tại đây."
-            ) {
-                Text(
-                    text = "Trạng thái nhận chuyến hiện tại: ${
-                        when (uiState.driverState?.status) {
-                            DriverStatus.AVAILABLE -> "Đang trực tuyến"
-                            DriverStatus.OFFLINE -> "Đang ngoại tuyến"
-                            DriverStatus.RESERVED -> "Đã giữ chuyến"
-                            DriverStatus.ON_TRIP -> "Đang phục vụ chuyến"
-                            null -> "Chưa xác định"
-                        }
-                    }",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
 
-        when (val earnings = uiState.earnings) {
-            is DriverEarningsUiState.Unavailable -> {
-                SectionCard(
-                    title = "Tổng hợp chuyến",
-                    subtitle = "Máy chủ chưa cung cấp dữ liệu tổng hợp."
-                ) {
-                    Text(
-                        text = "Lịch sử chuyến chi tiết chưa được máy chủ cung cấp " +
-                            "cho tài khoản này. Không có chuyến nào được tạo thay thế.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            is DriverEarningsUiState.Loading -> {
-                CheckingStatusIndicator(
-                    statusText = "Đang tải tổng hợp chuyến…",
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            is DriverEarningsUiState.Error -> {
-                SectionCard(
-                    title = "Không thể tải tổng hợp chuyến",
-                    subtitle = "Dữ liệu được đọc từ máy chủ."
-                ) {
-                    Text(
-                        text = earnings.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    SecondaryButton(
-                        text = "Thử tải lại",
-                        onClick = { onAction(DriverHomeUiAction.RefreshEarnings(30)) }
-                    )
-                }
-            }
-            is DriverEarningsUiState.Loaded -> {
-                SectionCard(
-                    title = "Tổng hợp chuyến",
-                    subtitle = "Số liệu máy chủ trong ${earnings.periodDays} ngày."
-                ) {
-                    InfoRow(
-                        label = "Chuyến hoàn thành",
-                        value = earnings.summary.completedTrips.toString()
-                    )
-                    InfoRow(
-                        label = "Đã uỷ quyền thanh toán",
-                        value = earnings.summary.paymentAuthorizedTrips.toString()
-                    )
-                    InfoRow(
-                        label = "Đã thu tiền",
-                        value = earnings.summary.capturedTrips.toString()
-                    )
-                    InfoRow(
-                        label = "Cước phí gộp",
-                        value = formatGrossAmount(
-                            earnings.summary.grossFareMinor,
-                            earnings.summary.currency
+            when (earnings) {
+                is DriverEarningsUiState.Loaded -> {
+                    if (hasCompletedHistory) {
+                        TripSummaryHero(earnings)
+                    }
+                    if (globalEmpty) {
+                        TripsEmptyCard(
+                            title = "Chưa có chuyến nào",
+                            message = "Khi bạn hoàn thành chuyến đầu tiên, tổng kết chuyến " +
+                                "sẽ xuất hiện tại đây.",
+                            actionText = "Làm mới",
+                            onActionClick = { onAction(DriverHomeUiAction.Refresh) }
                         )
+                    } else {
+                        TripsListHeading(
+                            periodDays = earnings.periodDays,
+                            dayCount = visibleDays.size,
+                            filter = filter
+                        )
+                        if (visibleDays.isEmpty()) {
+                            TripsEmptyCard(
+                                title = filterEmptyTitle(filter),
+                                message = filterEmptyMessage(filter),
+                                actionText = if (filter == DriverTripsFilter.ALL) {
+                                    "Làm mới"
+                                } else {
+                                    "Xem tất cả"
+                                },
+                                onActionClick = {
+                                    if (filter == DriverTripsFilter.ALL) {
+                                        onAction(DriverHomeUiAction.Refresh)
+                                    } else {
+                                        filterName = DriverTripsFilter.ALL.name
+                                    }
+                                }
+                            )
+                        } else {
+                            visibleDays.forEach { day ->
+                                TripDayCard(
+                                    day = day,
+                                    onClick = { selectedDayIso = day.dateIso }
+                                )
+                            }
+                        }
+                    }
+                }
+                is DriverEarningsUiState.Loading -> {
+                    TripsListHeading(
+                        periodDays = null,
+                        dayCount = null,
+                        filter = filter
                     )
-                    Text(
-                        text = "Máy chủ chỉ cung cấp số liệu tổng hợp; danh sách chi tiết " +
-                            "từng chuyến chưa khả dụng.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    TripsLoadingCard()
+                }
+                is DriverEarningsUiState.Error -> {
+                    TripsListHeading(
+                        periodDays = null,
+                        dayCount = null,
+                        filter = filter
+                    )
+                    TripsMessageCard(
+                        title = "Không thể tải tổng hợp chuyến",
+                        message = earnings.message,
+                        actionText = "Thử lại",
+                        onActionClick = {
+                            onAction(DriverHomeUiAction.RefreshEarnings(30))
+                        }
+                    )
+                }
+                DriverEarningsUiState.Unavailable -> {
+                    TripsListHeading(
+                        periodDays = null,
+                        dayCount = null,
+                        filter = filter
+                    )
+                    TripsMessageCard(
+                        title = "Chưa có dữ liệu chuyến",
+                        message = "Máy chủ chưa cung cấp tổng hợp chuyến cho tài khoản này. " +
+                            "Không có chuyến hoặc cước phí nào được tạo thay thế.",
+                        actionText = "Thử tải lại",
+                        onActionClick = {
+                            onAction(DriverHomeUiAction.RefreshEarnings(30))
+                        }
                     )
                 }
             }
+
+            Text(
+                text = "Tổng hợp từ các chuyến đã hoàn thành do máy chủ ghi nhận. " +
+                    "Danh sách chuyến chi tiết chưa được máy chủ cung cấp.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Spacing.extraSmall)
+            )
         }
+    }
 
-        SecondaryButton(
-            text = "Làm mới",
-            onClick = { onAction(DriverHomeUiAction.Refresh) }
+    selectedDay?.let { day ->
+        TripDayDetailDialog(
+            day = day,
+            onDismiss = { selectedDayIso = null }
         )
-
-        Spacer(modifier = Modifier.height(Spacing.large))
     }
 }
 
-private fun currentTripStatus(status: DriverStatus?): String = when (status) {
-    DriverStatus.RESERVED -> "Đã giữ chuyến, chờ đón khách."
-    DriverStatus.ON_TRIP -> "Đang phục vụ chuyến."
-    else -> "Chuyến hiện tại đang được máy chủ ghi nhận."
+@Composable
+private fun TripsHeader(
+    countLabel: String?,
+    filter: DriverTripsFilter,
+    onFilterChange: (DriverTripsFilter) -> Unit,
+    onRefresh: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color.White,
+        shadowElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.screenHorizontal, vertical = 14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ToiLogoMark(size = 36.dp)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp)
+                ) {
+                    Text(
+                        text = "Chuyến đi",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Chuyến đang phục vụ và tổng hợp từ máy chủ.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Muted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (countLabel != null) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    ToiStatusPill(
+                        text = countLabel,
+                        icon = Icons.Rounded.LocalTaxi,
+                        tint = ToiBrand.Teal
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(Spacing.medium))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+                ) {
+                    DriverTripsFilter.entries.forEach { entry ->
+                        TripFilterChip(
+                            label = entry.label,
+                            selected = filter == entry,
+                            onClick = { onFilterChange(entry) }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(Spacing.small))
+                RefreshButton(onClick = onRefresh)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TripFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(PillShape)
+            .selectable(
+                selected = selected,
+                role = Role.Tab,
+                onClick = onClick
+            ),
+        shape = PillShape,
+        color = if (selected) ToiBrand.Navy else Color.White,
+        contentColor = if (selected) Color.White else ToiBrand.Navy,
+        border = if (selected) null else BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun RefreshButton(onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = CircleShape,
+        color = ToiBrand.Sand,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Rounded.Refresh,
+                contentDescription = "Làm mới chuyến",
+                tint = ToiBrand.Navy,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActiveTripCard(
+    tripId: String,
+    driverStatus: DriverStatus?,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Teal.copy(alpha = 0.45f)),
+        shadowElevation = 2.dp
+    ) {
+        Column(modifier = Modifier.padding(Spacing.medium)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .background(ToiBrand.Teal, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalTaxi,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp)
+                ) {
+                    Text(
+                        text = "CHUYẾN ĐANG PHỤ TRÁCH",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                        color = ToiBrand.Teal,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Chuyến đang phục vụ",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Mã chuyến · $tripId",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = ToiBrand.Muted,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(Spacing.medium - Spacing.extraSmall))
+
+            HorizontalDivider(color = ToiBrand.Line)
+
+            Row(
+                modifier = Modifier.padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StatusChip(
+                    label = driverTripStatusLabel(driverStatus),
+                    style = driverTripStatusStyle(driverStatus)
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = "Mở chuyến",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ToiBrand.Teal,
+                    fontWeight = FontWeight.Bold
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier
+                        .padding(start = 2.dp)
+                        .size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TripSummaryHero(earnings: DriverEarningsUiState.Loaded) {
+    val summary = earnings.summary
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(ToiBrand.NavySoft, ToiBrand.Navy)
+                )
+            )
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "TỔNG KẾT ${earnings.periodDays} NGÀY",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.9.sp),
+                        color = Color.White.copy(alpha = 0.66f),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = formatGrossAmount(summary.totalMinor, summary.currency),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    Text(
+                        text = "${summary.completedTrips} chuyến hoàn thành · " +
+                            "cước phí và tip",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.72f)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(ToiBrand.Teal, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalTaxi,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                HeroMetric(
+                    value = summary.completedTrips.toString(),
+                    label = "chuyến",
+                    modifier = Modifier.weight(1f)
+                )
+                HeroMetric(
+                    value = summary.capturedTrips.toString(),
+                    label = "đã thu",
+                    modifier = Modifier.weight(1f)
+                )
+                HeroMetric(
+                    value = summary.paymentAuthorizedTrips.toString(),
+                    label = "uỷ quyền",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroMetric(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            color = Color.White,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.68f)
+        )
+    }
+}
+
+@Composable
+private fun TripsListHeading(
+    periodDays: Int?,
+    dayCount: Int?,
+    filter: DriverTripsFilter
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.extraSmall, vertical = Spacing.extraSmall),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = when (filter) {
+                    DriverTripsFilter.TODAY -> "Chuyến hôm nay"
+                    else -> "Chuyến hoàn thành"
+                },
+                style = MaterialTheme.typography.titleSmall,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = when {
+                    filter == DriverTripsFilter.TODAY ->
+                        "Chuyến hoàn thành trong ngày, theo máy chủ."
+                    periodDays != null -> "Số liệu máy chủ trong $periodDays ngày."
+                    else -> "Số liệu được đọc từ máy chủ."
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Muted
+            )
+        }
+        if (dayCount != null && dayCount > 0) {
+            Text(
+                text = "$dayCount ngày",
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Muted
+            )
+        }
+    }
+}
+
+@Composable
+private fun TripDayCard(
+    day: DriverTripDay,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line),
+        shadowElevation = 1.dp
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(ToiBrand.Mint, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalTaxi,
+                        contentDescription = null,
+                        tint = ToiBrand.Teal,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 10.dp)
+                ) {
+                    Text(
+                        text = day.label,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${day.trips} chuyến · ${day.capturedTrips} đã thu",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    StatusChip(
+                        label = "Hoàn thành",
+                        style = StatusStyle.SUCCESS,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = formatGrossAmount(day.totalMinor, day.currency),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "Tổng cộng",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Muted
+                    )
+                }
+            }
+
+            HorizontalDivider(
+                color = ToiBrand.Line,
+                modifier = Modifier.padding(top = 11.dp, bottom = 9.dp)
+            )
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Cước phí ${formatGrossAmount(day.grossFareMinor, day.currency)}" +
+                        " · Tip ${formatGrossAmount(day.tipsMinor, day.currency)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "Chi tiết",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Teal,
+                    fontWeight = FontWeight.Bold
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier
+                        .padding(start = 1.dp)
+                        .size(17.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TripsLoadingCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Row(
+            modifier = Modifier.padding(Spacing.cardPadding),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                color = ToiBrand.Teal,
+                trackColor = ToiBrand.Mint,
+                strokeWidth = 2.5.dp
+            )
+            Column(modifier = Modifier.padding(start = Spacing.medium)) {
+                Text(
+                    text = "Đang tải tổng hợp chuyến…",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Dữ liệu được đọc từ máy chủ.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TripsMessageCard(
+    title: String,
+    message: String,
+    actionText: String,
+    onActionClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Column(
+            modifier = Modifier.padding(Spacing.cardPadding),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .background(ToiBrand.Mint, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.LocalTaxi,
+                    contentDescription = null,
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Spacing.small)
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Spacing.extraSmall)
+            )
+            TextButton(
+                onClick = onActionClick,
+                colors = ButtonDefaults.textButtonColors(contentColor = ToiBrand.Teal)
+            ) {
+                Text(
+                    text = actionText,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TripsEmptyCard(
+    title: String,
+    message: String,
+    actionText: String,
+    onActionClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.large, vertical = Spacing.extraLarge),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .background(ToiBrand.Mint, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.LocalTaxi,
+                    contentDescription = null,
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Spacing.medium)
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Muted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = Spacing.extraSmall)
+            )
+            TextButton(
+                onClick = onActionClick,
+                colors = ButtonDefaults.textButtonColors(contentColor = ToiBrand.Teal)
+            ) {
+                Text(
+                    text = actionText,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TripDayDetailDialog(
+    day: DriverTripDay,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(26.dp),
+        containerColor = Color.White,
+        title = {
+            Column {
+                Text(
+                    text = "Chi tiết ngày",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = day.label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                StatusChip(
+                    label = "Hoàn thành",
+                    style = StatusStyle.SUCCESS
+                )
+                InfoRow(label = "Ngày", value = day.dateIso)
+                InfoRow(label = "Số chuyến", value = day.trips.toString())
+                InfoRow(
+                    label = "Đã uỷ quyền",
+                    value = day.paymentAuthorizedTrips.toString()
+                )
+                InfoRow(label = "Đã thu", value = day.capturedTrips.toString())
+                InfoRow(
+                    label = "Cước phí gộp",
+                    value = formatGrossAmount(day.grossFareMinor, day.currency)
+                )
+                InfoRow(
+                    label = "Tip",
+                    value = formatGrossAmount(day.tipsMinor, day.currency)
+                )
+                InfoRow(
+                    label = "Tổng cộng",
+                    value = formatGrossAmount(day.totalMinor, day.currency),
+                    valueColor = ToiBrand.Teal
+                )
+                Text(
+                    text = "Số liệu gộp từ các chuyến đã hoàn thành do máy chủ ghi nhận.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = ToiBrand.Teal)
+            ) {
+                Text(
+                    text = "Đóng",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    )
+}
+
+private fun filterEmptyTitle(filter: DriverTripsFilter): String = when (filter) {
+    DriverTripsFilter.TODAY -> "Hôm nay chưa có chuyến"
+    DriverTripsFilter.COMPLETED -> "Chưa có chuyến hoàn thành"
+    DriverTripsFilter.ALL -> "Chưa có chuyến hoàn thành"
+}
+
+private fun filterEmptyMessage(filter: DriverTripsFilter): String = when (filter) {
+    DriverTripsFilter.TODAY ->
+        "Hôm nay chưa có chuyến nào hoàn thành. Chuyến mới sẽ xuất hiện khi máy chủ ghi nhận."
+    DriverTripsFilter.COMPLETED ->
+        "Chưa có chuyến hoàn thành trong khoảng thời gian máy chủ cung cấp."
+    DriverTripsFilter.ALL ->
+        "Chuyến đã hoàn thành sẽ xuất hiện khi máy chủ ghi nhận. Bạn có thể làm mới để kiểm tra."
 }

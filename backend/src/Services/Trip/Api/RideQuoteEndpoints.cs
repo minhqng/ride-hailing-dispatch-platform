@@ -1,20 +1,17 @@
 using System.Text.Json;
 using Trip.Application;
+using Trip.Domain;
+using Trip.Domain.Membership;
 using Trip.Infrastructure.Persistence;
 
 namespace Trip.Api;
 
-// POST /quotes: authenticated Rider, fare preview. It accepts the same
-// pickup/dropoff JSON shape as POST /rides, plus optional serviceTier and
-// paymentMethod, but never creates a Trip. The returned quote is advisory:
-// CreateRide remains the authority, re-validates the points, re-prices and
-// freezes its own FareSnapshot. When a database is configured, quoteId is
-// recorded in trip_quotes so CreateRide can optionally validate it; without a
-// database the preview still works and the quote is simply not redeemable.
-//
-// The body is parsed explicitly (rather than model-bound) so missing fields,
-// malformed JSON and non-finite/overflowing numbers all return the stable
-// error envelope instead of a framework-generated 400.
+// POST /quotes: authenticated Rider, short-lived server-owned price lock.
+// The response carries the complete additive breakdown; the row in
+// trip_quotes carries the same frozen snapshot + route hash so CreateRide can
+// redeem the exact price without re-pricing. A routing outage in Production
+// fails closed with ROUTE_UNAVAILABLE. Without a Trip database the preview
+// still works but is not redeemable.
 public static class RideQuoteEndpoints
 {
     public static void MapRideQuoteEndpoints(this WebApplication app)
@@ -28,7 +25,10 @@ public static class RideQuoteEndpoints
         double DistanceKm,
         int EtaMinutes,
         DateTime ExpiresAt,
-        string QuoteVersion)
+        string QuoteVersion,
+        PricingBreakdownDto Pricing,
+        string? PromoCode,
+        string DistanceSource)
     {
         public static RideQuoteDto FromDomain(RideQuote quote) => new(
             quote.QuoteId,
@@ -40,11 +40,15 @@ public static class RideQuoteEndpoints
             quote.DistanceKm,
             quote.EtaMinutes,
             quote.ExpiresAt,
-            quote.QuoteVersion);
+            quote.QuoteVersion,
+            PricingBreakdownDto.From(quote.Fare),
+            quote.PromoCode,
+            quote.DistanceSource);
     }
 
     private static async Task<IResult> HandleQuoteAsync(
-        HttpContext http, TripDbContext db, CancellationToken ct)
+        HttpContext http, TripDbContext db, TripPricingService pricing,
+        MembershipService membership, CancellationToken ct)
     {
         JsonDocument document;
         try
@@ -81,52 +85,117 @@ public static class RideQuoteEndpoints
             }
 
             if (!TryReadOptionalString(root, "serviceTier", out var serviceTier, out var fieldError) ||
-                !TryReadOptionalString(root, "paymentMethod", out var paymentMethod, out fieldError))
+                !TryReadOptionalString(root, "paymentMethod", out var paymentMethod, out fieldError) ||
+                !TryReadOptionalString(root, "promoCode", out var promoCode, out fieldError))
             {
                 return BadRequest(http, ErrorCodes.ValidationFailed,
                     fieldError ?? "The request is invalid.");
             }
 
-            if (!RideQuotePolicy.TryCreate(
-                    pickupLatitude, pickupLongitude,
-                    dropoffLatitude, dropoffLongitude,
-                    DateTime.UtcNow, serviceTier, paymentMethod,
-                    out var quote,
-                    out var validationError))
+            GeoPoint pickupPoint;
+            GeoPoint dropoffPoint;
+            try
             {
-                return BadRequest(http, ErrorCodes.ValidationFailed,
-                    validationError ?? "The request is invalid.");
+                pickupPoint = new GeoPoint(pickupLatitude!.Value, pickupLongitude!.Value);
+                dropoffPoint = new GeoPoint(dropoffLatitude!.Value, dropoffLongitude!.Value);
+            }
+            catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
+            {
+                return BadRequest(http, ErrorCodes.ValidationFailed, ex.Message);
             }
 
-            // Best-effort redemption record. The quote contract remains
-            // advisory and works without a Trip database; when a database is
-            // configured, CreateRide can later validate the optional quoteId.
+            if (!TripServiceTier.TryNormalize(serviceTier, out var tier))
+                return BadRequest(http, ErrorCodes.ValidationFailed, "Unknown service tier.");
+            if (!TripPaymentMethod.TryNormalize(paymentMethod, out var payment))
+                return BadRequest(http, ErrorCodes.ValidationFailed, "Unknown payment method.");
+
+            var now = DateTime.UtcNow;
+            var quoteRiderId = RiderIdentity.TryGetAuthenticatedRiderId(http.User, out var authenticatedRider)
+                ? authenticatedRider
+                : null;
+            var benefit = quoteRiderId is null
+                ? MembershipBenefit.Bronze
+                : await membership.GetBenefitAsync(quoteRiderId, now, ct).ConfigureAwait(false);
+            var outcome = await pricing.PriceAsync(
+                pickupPoint, dropoffPoint, now, tier, promoCode,
+                cancellationToken: ct, membership: benefit).ConfigureAwait(false);
+
+            if (outcome.Status == PricingStatus.RouteUnavailable)
+            {
+                return Results.Json(new ErrorEnvelope(
+                    outcome.ErrorCode ?? ErrorCodes.RouteUnavailable,
+                    outcome.Message ?? "A route could not be calculated; retry the request.",
+                    RetryDirectives.RetrySameCommand,
+                    null,
+                    http.TraceIdentifier), statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
+            if (outcome.Status is PricingStatus.PromoRejected or PricingStatus.ValidationFailure)
+            {
+                return BadRequest(http, outcome.ErrorCode ?? ErrorCodes.ValidationFailed,
+                    outcome.Message ?? "The request is invalid.");
+            }
+
+            if (outcome.Pricing is null || outcome.Route is null)
+                return BadRequest(http, ErrorCodes.ValidationFailed, "The request could not be priced.");
+
+            var quote = new RideQuote(
+                Guid.NewGuid(),
+                FareSnapshot.FromPricing(outcome.Pricing, now) with
+                {
+                    DistanceSource = outcome.Route.Source,
+                    RouteHash = outcome.Route.RouteHash,
+                },
+                outcome.Route.DistanceMeters / 1000.0,
+                EtaMinutes(outcome.Route.DistanceMeters),
+                now.Add(RideQuotePolicy.Ttl),
+                RideQuotePolicy.QuoteVersion)
+            {
+                ServiceTier = tier,
+                PaymentMethod = payment,
+                PromoCode = outcome.Pricing.PromoCode,
+                RouteHash = outcome.Route.RouteHash,
+                DistanceSource = outcome.Route.Source,
+            };
+
             if (RiderIdentity.TryGetAuthenticatedRiderId(http.User, out var riderId))
             {
-                await TryPersistQuoteAsync(db, riderId, quote,
-                    pickupLatitude, pickupLongitude, dropoffLatitude, dropoffLongitude, ct)
-                    .ConfigureAwait(false);
+                var hasDatabase = HasDatabase(db);
+                var persisted = await TryPersistQuoteAsync(
+                    db, riderId, quote, pickupPoint, dropoffPoint, ct).ConfigureAwait(false);
+                if (hasDatabase && !persisted)
+                {
+                    return Results.Json(new ErrorEnvelope(
+                        ErrorCodes.InfrastructureError,
+                        "The quote could not be persisted; retry the request.",
+                        RetryDirectives.RetrySameCommand,
+                        null,
+                        http.TraceIdentifier), statusCode: StatusCodes.Status503ServiceUnavailable);
+                }
             }
 
             return Results.Ok(RideQuoteDto.FromDomain(quote));
         }
     }
 
-    private static async Task TryPersistQuoteAsync(
+    private static int EtaMinutes(double distanceMeters)
+    {
+        var distanceKm = distanceMeters / 1000.0;
+        var eta = (int)Math.Ceiling(distanceKm / RideQuotePolicy.AssumedAverageSpeedKmPerHour * 60.0);
+        return Math.Max(RideQuotePolicy.MinimumEtaMinutes, eta);
+    }
+
+    private static async Task<bool> TryPersistQuoteAsync(
         TripDbContext db, string riderId, RideQuote quote,
-        double pickupLatitude, double pickupLongitude,
-        double dropoffLatitude, double dropoffLongitude,
-        CancellationToken ct)
+        GeoPoint pickup, GeoPoint dropoff, CancellationToken ct)
     {
         try
         {
             db.Quotes.Add(TripQuote.Create(
-                quote.QuoteId, riderId,
-                pickupLatitude, pickupLongitude, dropoffLatitude, dropoffLongitude,
-                quote.ServiceTier, quote.PaymentMethod,
-                quote.Fare.AmountMinor, quote.Fare.Currency, quote.Fare.PriceVersion,
-                quote.DistanceKm, quote.EtaMinutes, quote.Fare.FrozenAt, quote.ExpiresAt));
+                quote, riderId, pickup, dropoff,
+                quote.ServiceTier, quote.PaymentMethod, quote.Fare.FrozenAt));
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            return true;
         }
         catch (OperationCanceledException)
         {
@@ -134,9 +203,22 @@ public static class RideQuoteEndpoints
         }
         catch
         {
-            // Advisory only: a missing/unavailable database must not turn a
-            // read-only preview into a failed quote. Redemption simply cannot
-            // be offered for this quoteId.
+            // Without a configured provider the preview remains read-only.
+            // With a provider the caller turns this into a retryable 503 so a
+            // client never receives a quoteId that cannot be redeemed.
+            return false;
+        }
+    }
+
+    private static bool HasDatabase(TripDbContext db)
+    {
+        try
+        {
+            return db.Database.ProviderName is not null;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
         }
     }
 
@@ -161,9 +243,9 @@ public static class RideQuoteEndpoints
     }
 
     private static bool TryReadCoordinate(
-        JsonElement point, string name, out double value, out string? error)
+        JsonElement point, string name, out double? value, out string? error)
     {
-        value = 0;
+        value = null;
         error = null;
 
         if (!point.TryGetProperty(name, out var element))
@@ -175,13 +257,14 @@ public static class RideQuoteEndpoints
         // TryGetDouble rejects 1e400/overflow. The finite check keeps any
         // representation the parser might accept out of the domain layer.
         if (element.ValueKind != JsonValueKind.Number ||
-            !element.TryGetDouble(out value) ||
-            !double.IsFinite(value))
+            !element.TryGetDouble(out var parsed) ||
+            !double.IsFinite(parsed))
         {
             error = "Coordinates must be finite numbers.";
             return false;
         }
 
+        value = parsed;
         return true;
     }
 

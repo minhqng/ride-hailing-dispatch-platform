@@ -12,6 +12,8 @@ public enum CreateRideStatus
     IdempotencyConflict,
     ActiveTripConflict,
     QuoteRejected,
+    PricingRejected,
+    PricingUnavailable,
     InfrastructureFailure,
 }
 
@@ -41,6 +43,13 @@ public sealed record CreateRideResult(
 
     public static CreateRideResult QuoteRejected(string code, string message) =>
         new(CreateRideStatus.QuoteRejected, null, null, message) { ErrorCode = code };
+
+    public static CreateRideResult PricingRejected(string code, string message) =>
+        new(CreateRideStatus.PricingRejected, null, null, message) { ErrorCode = code };
+
+    public static CreateRideResult PricingUnavailable(string code) =>
+        new(CreateRideStatus.PricingUnavailable, null, null,
+            "A route could not be calculated; retry the request.") { ErrorCode = code };
 
     public static CreateRideResult Failure() =>
         new(CreateRideStatus.InfrastructureFailure, null, null, null);

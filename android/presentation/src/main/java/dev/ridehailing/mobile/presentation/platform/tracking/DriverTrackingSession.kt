@@ -25,7 +25,11 @@ class DriverTrackingSession(
     uploader: DriverLocationUploader? = null,
     sessionGrants: DriverSessionGrants? = null
 ) {
-    val coordinator = DriverTrackingCoordinator(locationSource, uploader = uploader)
+    val coordinator = DriverTrackingCoordinator(
+        locationSource,
+        uploader = uploader,
+        sessionIdProvider = sessionGrants?.let { grants -> { grants.persistedSessionId() } }
+    )
 
     private val removeInvalidationListener: (() -> Unit)? = sessionGrants?.addInvalidationListener {
         release()

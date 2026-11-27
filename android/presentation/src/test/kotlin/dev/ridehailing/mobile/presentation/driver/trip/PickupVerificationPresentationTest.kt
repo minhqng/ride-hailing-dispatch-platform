@@ -35,9 +35,10 @@ class PickupVerificationPresentationTest {
     }
 
     @Test
-    fun wrongExpiredRevokedAndRefreshingAreDistinctAndUnverified() {
+    fun wrongLockedExpiredRevokedAndRefreshingAreDistinctAndUnverified() {
         val states = mapOf(
             PickupVerificationState.Failed("rejected") to PickupVerificationUiStatus.WRONG,
+            PickupVerificationState.Locked(30) to PickupVerificationUiStatus.LOCKED,
             PickupVerificationState.Expired to PickupVerificationUiStatus.EXPIRED,
             PickupVerificationState.Revoked to PickupVerificationUiStatus.REVOKED,
             PickupVerificationState.Refreshing to PickupVerificationUiStatus.REFRESHING
@@ -52,7 +53,7 @@ class PickupVerificationPresentationTest {
             assertTrue(presentation.supportingText.isNotBlank())
             messages.add(presentation.supportingText)
         }
-        assertEquals("Each failure state needs its own understandable message", 4, messages.size)
+        assertEquals("Each failure state needs its own understandable message", 5, messages.size)
     }
 
     @Test
@@ -64,12 +65,13 @@ class PickupVerificationPresentationTest {
         val blocked = listOf(
             PickupVerificationState.Verifying,
             PickupVerificationState.Verified("c", "t"),
+            PickupVerificationState.Locked(30),
             PickupVerificationState.Expired,
             PickupVerificationState.Revoked,
             PickupVerificationState.Refreshing
         ).map { it.toPresentation().acceptsPinEntry }
 
         assertEquals(listOf(true, true), retryable)
-        assertEquals(listOf(false, false, false, false, false), blocked)
+        assertEquals(listOf(false, false, false, false, false, false), blocked)
     }
 }

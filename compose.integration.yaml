@@ -42,6 +42,8 @@ services:
       ServiceIdentity__MatchingServiceSubject: ${INTEGRATION_MATCHING_SERVICE_SUBJECT:-matching-service}
       DriverAuthority__BaseUrl: http://driver:8080
       DriverAuthority__BearerToken: ${INTEGRATION_TRIP_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
+      # Trip-side pricing route metrics (same Valhalla host as Gateway).
+      Pricing__ValhallaBaseUrl: ${VALHALLA_BASE_URL:-http://valhalla:8002}
       Messaging__Enabled: "true"
       Messaging__Host: rabbitmq
       Messaging__Port: "5672"
@@ -146,6 +148,10 @@ services:
       Authentication__SigningKey: ${INTEGRATION_AUTH_SIGNING_KEY:?set in .env}
       Services__TripBaseUrl: http://trip:8080
       Services__DriverBaseUrl: http://driver:8080
+      # Identity owns login/register/refresh/logout; the gateway exposes /auth.
+      Services__IdentityBaseUrl: http://identity:8080
+      # Notification owns push installation registration.
+      Services__NotificationBaseUrl: http://notification:8080
       # Rider nearby projection is read-only and served by Matching.
       Services__MatchingBaseUrl: http://matching:8080
       # Same external Valhalla host as the base stack; not started here.
@@ -154,3 +160,5 @@ services:
       trip: { condition: service_healthy }
       driver: { condition: service_healthy }
       matching: { condition: service_healthy }
+      identity: { condition: service_healthy }
+      notification: { condition: service_healthy }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,20 +35,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * Shared production TỚI v2 bottom navigation: four regular tabs plus one
- * raised center action, green active treatment and a navigation-bar safe
- * inset. The same component serves Rider and Driver roots.
+ * Shared production TỚI bottom navigation: five slots with a raised coral
+ * action, a cream surface and a soft-peach selected pill. The same component
+ * serves Rider and Driver roots; callers may override the action accent.
  */
 @Composable
 fun ProductionBottomBar(
     tabs: List<ProductionTabSpec>,
     selectedSlot: Int,
     modifier: Modifier = Modifier,
+    accent: Color = ProductionCoral,
+    accentContainer: Color = ProductionPeach,
     onSelect: (ProductionTabSpec) -> Unit
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = Color.White,
+        color = ProductionShellSurface,
         shadowElevation = 18.dp
     ) {
         Row(
@@ -63,6 +66,7 @@ fun ProductionBottomBar(
                         label = tab.label,
                         icon = iconFor(tab),
                         selected = selectedSlot == tab.slot,
+                        accent = accent,
                         modifier = Modifier.weight(1.15f),
                         onClick = { onSelect(tab) }
                     )
@@ -71,6 +75,7 @@ fun ProductionBottomBar(
                         label = tab.label,
                         icon = iconFor(tab),
                         selected = selectedSlot == tab.slot,
+                        accentContainer = accentContainer,
                         modifier = Modifier.weight(1f),
                         onClick = { onSelect(tab) }
                     )
@@ -85,37 +90,39 @@ private fun ProductionNavTab(
     label: String,
     icon: ImageVector,
     selected: Boolean,
+    accentContainer: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val activeColor = ProductionGreen
-    val inactiveColor = ProductionMuted
+    // The deep coral keeps the 11sp labels above the 4.5:1 contrast bar on both
+    // the cream bar surface and the soft-peach selected pill.
+    val activeColor = ProductionCoralInk
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .clickable(role = Role.Tab, onClick = onClick)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
                 .background(
-                    color = if (selected) ProductionGreenContainer else Color.Transparent,
-                    shape = RoundedCornerShape(12.dp)
+                    color = if (selected) accentContainer else Color.Transparent,
+                    shape = RoundedCornerShape(percent = 50)
                 )
                 .padding(horizontal = 14.dp, vertical = 4.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) activeColor else inactiveColor,
+                tint = if (selected) activeColor else ProductionMuted,
                 modifier = Modifier.size(21.dp)
             )
         }
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (selected) activeColor else inactiveColor,
+            color = if (selected) activeColor else ProductionInk,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             modifier = Modifier.padding(top = 2.dp)
         )
@@ -127,6 +134,7 @@ private fun ProductionCenterAction(
     label: String,
     icon: ImageVector,
     selected: Boolean,
+    accent: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -139,7 +147,7 @@ private fun ProductionCenterAction(
                 .size(50.dp)
                 .clickable(role = Role.Button, onClick = onClick),
             shape = CircleShape,
-            color = ProductionGreen,
+            color = accent,
             contentColor = Color.White,
             shadowElevation = 10.dp
         ) {
@@ -155,7 +163,7 @@ private fun ProductionCenterAction(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = ProductionGreen,
+            color = ProductionCoralInk,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             modifier = Modifier.padding(top = 2.dp)
         )

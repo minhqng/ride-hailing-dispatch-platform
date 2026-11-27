@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
 using Trip.Domain;
+using Trip.Domain.Membership;
 using Trip.Infrastructure.Persistence;
 
 namespace Trip.Application;
@@ -38,9 +40,39 @@ namespace Trip.Application;
 // observed through CommittedRideReader (fresh context, separate
 // connection); anything less fails closed as InfrastructureFailure so a
 // later same-key retry can converge. A recheck outage also fails closed.
-public sealed class CreateRideHandler(TripRepository repository, CommittedRideReader committed,
-    TripMatchingAdmissionOptions? matchingAdmission = null)
+public sealed class CreateRideHandler
 {
+    private readonly TripRepository _repository;
+    private readonly CommittedRideReader _committed;
+    private readonly TripPricingService _pricing;
+    private readonly TripMatchingAdmissionOptions? _matchingAdmission;
+    private readonly MembershipService? _membership;
+
+    [ActivatorUtilitiesConstructor]
+    public CreateRideHandler(
+        TripRepository repository,
+        CommittedRideReader committed,
+        TripPricingService pricing,
+        TripMatchingAdmissionOptions? matchingAdmission = null,
+        MembershipService? membership = null)
+    {
+        _repository = repository;
+        _committed = committed;
+        _pricing = pricing;
+        _matchingAdmission = matchingAdmission;
+        _membership = membership;
+    }
+
+    // Test/tooling shape: deterministic straight-line pricing, surge off.
+    // Production DI always resolves the TripPricingService constructor above.
+    public CreateRideHandler(
+        TripRepository repository,
+        CommittedRideReader committed,
+        TripMatchingAdmissionOptions? matchingAdmission = null)
+        : this(repository, committed, TripPricingService.CreateDeterministic(), matchingAdmission)
+    {
+    }
+
     public async Task<CreateRideResult> HandleAsync(
         string riderId,
         string idempotencyKey,
@@ -52,7 +84,8 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
         string? serviceTier = null,
         string? paymentMethod = null,
         Guid? quoteId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? promoCode = null)
     {
         if (string.IsNullOrWhiteSpace(riderId) || riderId.Length > 128)
         {
@@ -85,12 +118,12 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
 
         var fingerprint = CreateRideFingerprint.Compute(
             pickup.Latitude, pickup.Longitude, dropoff.Latitude, dropoff.Longitude,
-            normalizedTier, normalizedPayment, quoteId);
+            normalizedTier, normalizedPayment, quoteId, promoCode);
         var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
 
         // Fast path (no transaction): an already-committed claim decides
         // replay vs conflict without creating anything.
-        var existing = await repository.FindClaimAsync(riderId, key, cancellationToken)
+        var existing = await _repository.FindClaimAsync(riderId, key, cancellationToken)
             .ConfigureAwait(false);
         if (existing is not null)
         {
@@ -109,11 +142,11 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
         // race replays instead of misreporting ActiveTripConflict. Each read
         // observes a fresh Read Committed snapshot, so a just-committed
         // winner is visible here.
-        var visibleActive = await repository.FindActiveTripIdAsync(riderId, cancellationToken)
+        var visibleActive = await _repository.FindActiveTripIdAsync(riderId, cancellationToken)
             .ConfigureAwait(false);
         if (visibleActive is not null)
         {
-            var lateClaim = await repository.FindClaimAsync(riderId, key, cancellationToken)
+            var lateClaim = await _repository.FindClaimAsync(riderId, key, cancellationToken)
                 .ConfigureAwait(false);
             if (lateClaim is not null)
             {
@@ -125,19 +158,17 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
             return CreateRideResult.ActiveConflict(visibleActive.Value);
         }
 
-        // Server-owned frozen fare: computed once for the winning attempt.
-        // Replays return the stored FareSnapshot and never recompute.
-        var fare = P0FarePolicy.Freeze(pickup, dropoff, now, normalizedTier);
-
-        // Optional quote redemption. Malformed/expired quotes are rejected
-        // before any write; a matching quote never becomes the price authority
-        // (the fare above is still the server's fresh freeze).
+        // Server-owned pricing. With a quoteId the persisted quote snapshot is
+        // the price authority after lock validation; without one the server
+        // prices the request from scratch. Replays return the stored
+        // FareSnapshot and never reach this block.
+        FareSnapshot fare;
         if (quoteId is { } requestedQuoteId)
         {
             TripQuote? quote;
             try
             {
-                quote = await repository.FindQuoteAsync(requestedQuoteId, riderId, cancellationToken)
+                quote = await _repository.FindQuoteAsync(requestedQuoteId, riderId, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException)
@@ -149,11 +180,55 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
                 return CreateRideResult.Failure();
             }
 
-            if (!TryValidateQuote(quote, pickup, dropoff, normalizedTier, normalizedPayment, fare, now,
+            // Route identity must still be provable at redemption. In
+            // Production a routing outage fails closed; Development/test may
+            // use the configured straight-line fallback.
+            var route = await _pricing.GetRouteAsync(
+                pickup, dropoff, normalizedTier, cancellationToken).ConfigureAwait(false);
+            if (route.Metrics is null)
+                return CreateRideResult.PricingUnavailable(RouteMetricsResult.RouteUnavailable);
+
+            if (!QuoteLockPolicy.TryValidate(
+                    quote, riderId, pickup, dropoff, normalizedTier, normalizedPayment,
+                    promoCode, route.Metrics, now, _pricing.PriceVersion,
                     out var quoteCode, out var quoteMessage))
             {
                 return CreateRideResult.QuoteRejected(quoteCode, quoteMessage);
             }
+
+            // Freeze the QUOTE price, not a fresh recomputation.
+            fare = quote!.ToFareSnapshot() with
+            {
+                FrozenAt = now,
+                DistanceMeters = quote.DistanceMeters,
+                DistanceSource = quote.DistanceSource,
+                RouteHash = quote.RouteHash,
+            };
+        }
+        else
+        {
+            var membership = _membership is null
+                ? MembershipBenefit.Bronze
+                : await _membership.GetBenefitAsync(riderId, now, cancellationToken)
+                    .ConfigureAwait(false);
+            var pricing = await _pricing.PriceAsync(
+                pickup, dropoff, now, normalizedTier, promoCode,
+                cancellationToken: cancellationToken, membership: membership).ConfigureAwait(false);
+            if (pricing.Status == PricingStatus.RouteUnavailable)
+                return CreateRideResult.PricingUnavailable(
+                    pricing.ErrorCode ?? RouteMetricsResult.RouteUnavailable);
+            if (pricing.Status is PricingStatus.PromoRejected or PricingStatus.ValidationFailure)
+                return CreateRideResult.PricingRejected(
+                    pricing.ErrorCode ?? "VALIDATION_FAILED",
+                    pricing.Message ?? "The request could not be priced.");
+            if (pricing.Pricing is null || pricing.Route is null)
+                return CreateRideResult.Failure();
+
+            fare = FareSnapshot.FromPricing(pricing.Pricing, now) with
+            {
+                DistanceSource = pricing.Route.Source,
+                RouteHash = pricing.Route.RouteHash,
+            };
         }
 
         Domain.Trip trip;
@@ -170,8 +245,8 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
 
         try
         {
-            var (claimed, winner) = await repository.TryCreateWithClaimAsync(
-                trip, key, fingerprint, now, matchingAdmission?.Enabled == true, cancellationToken).ConfigureAwait(false);
+            var (claimed, winner) = await _repository.TryCreateWithClaimAsync(
+                trip, key, fingerprint, now, _matchingAdmission?.Enabled == true, cancellationToken).ConfigureAwait(false);
 
             if (!claimed)
             {
@@ -202,7 +277,7 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
             RideCreateKey? committedWinner;
             try
             {
-                committedWinner = await committed.FindClaimAsync(riderId, key, cancellationToken)
+                committedWinner = await _committed.FindClaimAsync(riderId, key, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException)
@@ -224,7 +299,7 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
                 Domain.Trip? committedTrip;
                 try
                 {
-                    committedTrip = await committed.GetTripAsync(committedWinner.TripId, cancellationToken)
+                    committedTrip = await _committed.GetTripAsync(committedWinner.TripId, cancellationToken)
                         .ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
@@ -244,7 +319,7 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
             // Different-key same-Rider race lost: the partial unique index is
             // final authority, and our claim already rolled back with the
             // Trip (no orphan loser identity). Report the canonical winner.
-            var active = await repository.FindActiveTripIdAsync(riderId, cancellationToken)
+            var active = await _repository.FindActiveTripIdAsync(riderId, cancellationToken)
                 .ConfigureAwait(false);
             if (active is null) return CreateRideResult.Failure();
             TripTelemetry.RecordTransitionRejected("active_trip");
@@ -279,7 +354,7 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
         RideCreateKey? recheck;
         try
         {
-            recheck = await committed.FindClaimAsync(riderId, key, cancellationToken)
+            recheck = await _committed.FindClaimAsync(riderId, key, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -304,7 +379,7 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
         Domain.Trip? trip;
         try
         {
-            trip = await committed.GetTripAsync(recheck.TripId, cancellationToken)
+            trip = await _committed.GetTripAsync(recheck.TripId, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -321,59 +396,6 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
         return trip is null ? CreateRideResult.Failure() : CreateRideResult.Replay(trip);
     }
 
-    private static bool TryValidateQuote(
-        TripQuote? quote,
-        GeoPoint pickup,
-        GeoPoint dropoff,
-        string serviceTier,
-        string paymentMethod,
-        FareSnapshot currentFare,
-        DateTime now,
-        out string code,
-        out string message)
-    {
-        const double coordinateTolerance = 1e-9;
-
-        if (quote is null)
-        {
-            code = "QUOTE_INVALID";
-            message = "The quote does not exist for the Rider.";
-            return false;
-        }
-
-        if (now >= quote.ExpiresAt)
-        {
-            code = "QUOTE_EXPIRED";
-            message = "The quote has expired; request a fresh quote.";
-            return false;
-        }
-
-        if (Math.Abs(quote.PickupLatitude - pickup.Latitude) > coordinateTolerance ||
-            Math.Abs(quote.PickupLongitude - pickup.Longitude) > coordinateTolerance ||
-            Math.Abs(quote.DropoffLatitude - dropoff.Latitude) > coordinateTolerance ||
-            Math.Abs(quote.DropoffLongitude - dropoff.Longitude) > coordinateTolerance ||
-            !string.Equals(quote.ServiceTier, serviceTier, StringComparison.Ordinal) ||
-            !string.Equals(quote.PaymentMethod, paymentMethod, StringComparison.Ordinal))
-        {
-            code = "QUOTE_INVALID";
-            message = "The quote does not match this ride request.";
-            return false;
-        }
-
-        if (quote.FareAmountMinor != currentFare.AmountMinor ||
-            !string.Equals(quote.FareCurrency, currentFare.Currency, StringComparison.Ordinal) ||
-            !string.Equals(quote.FarePriceVersion, currentFare.PriceVersion, StringComparison.Ordinal))
-        {
-            code = "QUOTE_INVALID";
-            message = "The quoted fare is no longer valid; request a fresh quote.";
-            return false;
-        }
-
-        code = string.Empty;
-        message = string.Empty;
-        return true;
-    }
-
     private async Task<CreateRideResult> ResolveExistingClaimAsync(
         RideCreateKey claim, string fingerprint, CancellationToken ct)
     {
@@ -382,7 +404,7 @@ public sealed class CreateRideHandler(TripRepository repository, CommittedRideRe
             return CreateRideResult.Conflict(claim.TripId);
         }
 
-        var trip = await repository.GetAsync(claim.TripId, ct).ConfigureAwait(false);
+        var trip = await _repository.GetAsync(claim.TripId, ct).ConfigureAwait(false);
         if (trip is null)
         {
             // Atomicity invariant broken: committed claim without Trip.

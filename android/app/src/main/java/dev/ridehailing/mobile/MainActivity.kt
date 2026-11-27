@@ -53,7 +53,8 @@ class MainActivity : ComponentActivity() {
         )
         val riderBookingViewModelFactory = RiderBookingViewModel.Factory(
             tripRepository = container.tripRepository,
-            recoveryPreferencesRepository = container.recoveryPreferencesRepository
+            recoveryPreferencesRepository = container.recoveryPreferencesRepository,
+            quoteRepository = container.quoteRepository
         )
         // A-W05 active-trip composition: one narrow per-trip factory bound at
         // navigation time to the canonical RiderTrip(tripId) route. No
@@ -63,7 +64,9 @@ class MainActivity : ComponentActivity() {
                 RiderActiveTripViewModel.Factory(
                     tripId = tripId,
                     tripRepository = container.tripRepository,
-                    recoveryPreferencesRepository = container.recoveryPreferencesRepository
+                    recoveryPreferencesRepository = container.recoveryPreferencesRepository,
+                    chatRepository = container.chatRepository,
+                    routeRepository = container.routeRepository
                 )
             }
         // D-W09-06: read-only trip-activity/history shell composition, same

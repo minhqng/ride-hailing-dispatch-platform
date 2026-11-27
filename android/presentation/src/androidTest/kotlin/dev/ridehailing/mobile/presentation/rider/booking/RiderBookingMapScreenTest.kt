@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -55,7 +57,7 @@ class RiderBookingMapScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Đi đâu hôm nay?").assertExists()
+        composeTestRule.onNodeWithText("Bạn muốn đi đâu?").assertExists()
         composeTestRule.onNodeWithText("Điểm đón").assertExists()
         composeTestRule.onNodeWithText("Điểm đến").assertExists()
         composeTestRule.onNodeWithText("Chọn điểm đón").assertExists()
@@ -82,7 +84,7 @@ class RiderBookingMapScreenTest {
     }
 
     @Test
-    fun mapFirst_editing_summaryRowsShowBothCoordinates_whenComplete() {
+    fun mapFirst_editing_summaryUsesHumanTextAndHidesRawCoordinatesUntilDisclosure() {
         composeTestRule.setContent {
             RideHailingTheme {
                 MapFirstBookingForm(
@@ -99,14 +101,50 @@ class RiderBookingMapScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("10.772000, 106.698000").assertExists()
-        composeTestRule.onNodeWithText("10.818000, 106.652000").assertExists()
+        // A map/manual point without a resolved label must never print raw
+        // coordinates in the primary route summary.
+        composeTestRule.onAllNodesWithText("Vị trí đã chọn").onFirst().assertExists()
+        composeTestRule.onNodeWithText("Điểm đến đã chọn").assertExists()
+        composeTestRule.onNodeWithText("10.772000, 106.698000").assertDoesNotExist()
+        composeTestRule.onNodeWithText("10.818000, 106.652000").assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(
-                "Điểm đón: 10.772000, 106.698000. Điểm đến: 10.818000, 106.652000."
+                "Điểm đón: Vị trí đã chọn. Điểm đến: Điểm đến đã chọn."
             )
             .assertExists()
+
+        // Raw coordinates remain available only inside the explicit "Tọa độ"
+        // advanced section.
+        composeTestRule.onNodeWithText("Tọa độ").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("10.772000, 106.698000").assertExists()
+        composeTestRule.onNodeWithText("10.818000, 106.652000").assertExists()
         composeTestRule.onNodeWithText("Đặt xe").assertExists().assertIsEnabled()
+    }
+
+    @Test
+    fun mapFirst_editing_summaryPrefersSelectedLabels() {
+        composeTestRule.setContent {
+            RideHailingTheme {
+                MapFirstBookingForm(
+                    input = RiderBookingInput(
+                        pickupLatitude = "10.772",
+                        pickupLongitude = "106.698",
+                        dropoffLatitude = "10.818",
+                        dropoffLongitude = "106.652",
+                        pickupLabel = "Chợ Bến Thành",
+                        dropoffLabel = "Dinh Độc Lập",
+                    ),
+                    canSubmit = true,
+                    onAction = {},
+                    mapReadinessOverride = unavailableOverride
+                )
+            }
+        }
+
+        composeTestRule.onAllNodesWithText("Chợ Bến Thành").onFirst().assertExists()
+        composeTestRule.onAllNodesWithText("Dinh Độc Lập").onFirst().assertExists()
+        composeTestRule.onNodeWithText("10.772000, 106.698000").assertDoesNotExist()
+        composeTestRule.onNodeWithText("10.818000, 106.652000").assertDoesNotExist()
     }
 
     @Test
@@ -160,6 +198,47 @@ class RiderBookingMapScreenTest {
         composeTestRule.onNodeWithText("Chọn điểm đến").assertIsSelected()
         composeTestRule.onNodeWithContentDescription("Đổi điểm đón").performScrollTo().assertIsDisplayed().performClick()
         composeTestRule.onNodeWithText("Chọn điểm đón").assertIsSelected()
+    }
+
+    @Test
+    fun mapFirst_editing_serviceCardsAndFare_neverInventPricesWithoutQuote() {
+        composeTestRule.setContent {
+            RideHailingTheme {
+                MapFirstBookingForm(
+                    input = RiderBookingInput(),
+                    canSubmit = false,
+                    onAction = {},
+                    mapReadinessOverride = unavailableOverride
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Xe máy").assertExists()
+        composeTestRule.onNodeWithText("Ô tô").assertExists()
+        composeTestRule.onNodeWithText("Xe lớn").assertExists()
+        composeTestRule.onAllNodesWithText("Tính giá sau").onFirst().assertExists()
+        composeTestRule.onNodeWithText("Giảm 20% chuyến đầu tiên").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Đã áp dụng 20%").assertDoesNotExist()
+    }
+
+    @Test
+    fun mapFirst_editing_appliedPromo_showsRealCodeWithoutHardcodedPercent() {
+        composeTestRule.setContent {
+            RideHailingTheme {
+                MapFirstBookingForm(
+                    input = RiderBookingInput(
+                        promoCodeInput = "RIDE20",
+                        appliedPromoCode = "RIDE20"
+                    ),
+                    canSubmit = false,
+                    onAction = {},
+                    mapReadinessOverride = unavailableOverride
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Đã áp dụng: RIDE20").assertExists()
+        composeTestRule.onNodeWithText("Giảm 20% chuyến đầu tiên").assertDoesNotExist()
     }
 
     @Test

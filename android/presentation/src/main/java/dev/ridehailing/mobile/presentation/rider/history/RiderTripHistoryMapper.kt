@@ -34,7 +34,9 @@ object RiderTripHistoryMapper {
             serviceTier = snapshot.serviceTier,
             paymentMethod = snapshot.paymentMethod,
             arrivedAt = snapshot.arrivedAt,
-            completedAt = snapshot.completedAt
+            completedAt = snapshot.completedAt,
+            pickup = snapshot.pickup,
+            dropoff = snapshot.dropoff
         )
     }
 
@@ -57,7 +59,9 @@ object RiderTripHistoryMapper {
             serviceTier = item.serviceTier,
             paymentMethod = item.paymentMethod,
             arrivedAt = item.arrivedAt,
-            completedAt = item.completedAt
+            completedAt = item.completedAt,
+            pickup = item.pickup,
+            dropoff = item.dropoff
         )
     }
 }

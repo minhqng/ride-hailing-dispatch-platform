@@ -10,6 +10,20 @@ package dev.ridehailing.mobile.data.remote.client
  */
 interface RequestCredentialProvider {
     suspend fun getCredential(): RequestCredential?
+
+    /**
+     * Additional non-secret request headers bound to the current grant. The
+     * Driver backend validates these against the server-owned session so an
+     * Identity token (which carries no Driver session claims) cannot act on a
+     * superseded device session. Empty for providers without a grant.
+     */
+    suspend fun getAdditionalHeaders(): Map<String, String> = emptyMap()
+}
+
+/** Wire names for the server-owned Driver grant carried alongside Authorization. */
+object DriverSessionHeaders {
+    const val EPOCH = "X-Driver-Session-Epoch"
+    const val SESSION_ID = "X-Driver-Session-Id"
 }
 
 data class RequestCredential(

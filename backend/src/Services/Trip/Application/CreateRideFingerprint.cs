@@ -23,10 +23,11 @@ public static class CreateRideFingerprint
     public static string Compute(double pickupLat, double pickupLon, double dropoffLat, double dropoffLon,
         string serviceTier = Trip.Domain.TripServiceTier.Default,
         string paymentMethod = Trip.Domain.TripPaymentMethod.Default,
-        Guid? quoteId = null)
+        Guid? quoteId = null,
+        string? promoCode = null)
     {
         var canonical = CanonicalPreview(
-            pickupLat, pickupLon, dropoffLat, dropoffLon, serviceTier, paymentMethod, quoteId);
+            pickupLat, pickupLon, dropoffLat, dropoffLon, serviceTier, paymentMethod, quoteId, promoCode);
 
         var bytes = Encoding.UTF8.GetBytes(canonical);
         var hash = SHA256.HashData(bytes);
@@ -36,7 +37,8 @@ public static class CreateRideFingerprint
     public static string CanonicalPreview(double pickupLat, double pickupLon, double dropoffLat, double dropoffLon,
         string serviceTier = Trip.Domain.TripServiceTier.Default,
         string paymentMethod = Trip.Domain.TripPaymentMethod.Default,
-        Guid? quoteId = null)
+        Guid? quoteId = null,
+        string? promoCode = null)
     {
         var canonical = string.Join('|',
             pickupLat.ToString("G17", CultureInfo.InvariantCulture),
@@ -59,6 +61,11 @@ public static class CreateRideFingerprint
         if (quoteId is { } id)
         {
             canonical += "|quote:" + id.ToString("D");
+        }
+
+        if (!string.IsNullOrWhiteSpace(promoCode))
+        {
+            canonical += "|promo:" + promoCode.Trim().ToUpperInvariant();
         }
 
         return canonical;

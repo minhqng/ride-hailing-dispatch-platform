@@ -11,5 +11,12 @@ package dev.ridehailing.mobile.domain.error
  */
 class AppErrorException(
     val error: AppError,
-    cause: Throwable? = null
+    cause: Throwable? = null,
+    /**
+     * Stable wire envelope code (for example `PROMO_INVALID` or
+     * `ROUTE_UNAVAILABLE`) when the failure came from an HTTP error body.
+     * Presentation may show it next to the typed category, but must never
+     * parse [Exception.message] to recover it.
+     */
+    val wireCode: String? = null
 ) : Exception(error.message, cause)

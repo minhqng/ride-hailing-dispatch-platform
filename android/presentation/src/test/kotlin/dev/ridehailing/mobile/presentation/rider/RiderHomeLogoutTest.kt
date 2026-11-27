@@ -151,7 +151,7 @@ class RiderHomeLogoutTest {
 
         assertEquals(listOf("logout"), events)
         assertFalse("A failed sign-out must never look successful", viewModel.sessionEnded.value)
-        assertEquals("Sign-out could not finish. Retry Sign Out.", content(viewModel).statusMessage)
+        assertEquals("Không thể đăng xuất. Vui lòng thử lại.", content(viewModel).statusMessage)
 
         auth.failure = null
         viewModel.onAction(RiderHomeUiAction.EndSession)

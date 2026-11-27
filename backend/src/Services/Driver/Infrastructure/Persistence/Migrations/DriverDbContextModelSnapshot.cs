@@ -140,6 +140,11 @@ namespace Driver.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("display_name");
+
                     b.Property<DateTime?>("LifecycleCapturedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("lifecycle_captured_at");
@@ -208,6 +213,21 @@ namespace Driver.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<string>("VehicleColor")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("vehicle_color");
+
+                    b.Property<string>("VehicleModel")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("vehicle_model");
+
+                    b.Property<string>("VehiclePlate")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("vehicle_plate");
 
                     b.Property<int>("Version")
                         .HasColumnType("integer")

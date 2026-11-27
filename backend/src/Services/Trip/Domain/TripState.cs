@@ -32,6 +32,14 @@ public static class TripStateRules
     public static bool IsTerminal(TripState state) =>
         state is TripState.Completed or TripState.Cancelled or TripState.MatchFailed;
 
+    // Trip-scoped chat is available only once a Driver is assigned and until
+    // the Trip reaches a terminal state. MATCHING/RECOVERING have no current
+    // counterpart to talk to; the terminal states keep their history but
+    // reject new traffic with CHAT_CLOSED.
+    public static bool IsChatOpen(TripState state) =>
+        state is TripState.DriverReserved or TripState.DriverAccepted or
+            TripState.DriverArrived or TripState.ReadyToStart or TripState.InProgress;
+
     public static string ToCanonicalName(TripState state) => state switch
     {
         TripState.Matching => "MATCHING",

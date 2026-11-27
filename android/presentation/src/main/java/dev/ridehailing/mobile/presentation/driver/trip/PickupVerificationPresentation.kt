@@ -5,15 +5,15 @@ import dev.ridehailing.mobile.domain.trip.PickupVerificationState
 /**
  * Presentation mapping for the canonical pickup verification states (D-W12-04).
  *
- * These labels are reachable only from explicitly typed outcomes. The production
- * VerifyPickupPin transport and challenge refetch do not exist yet, so no HTTP
- * status is translated here and the screen exposes no verification action.
+ * These labels are reachable only from typed server outcomes produced by the
+ * authenticated verify transport. The screen never invents a verified state.
  */
 enum class PickupVerificationUiStatus {
     EDITING,
     SUBMITTING,
     VERIFIED,
     WRONG,
+    LOCKED,
     EXPIRED,
     REVOKED,
     REFRESHING
@@ -54,6 +54,13 @@ fun PickupVerificationState.toPresentation(): PickupVerificationPresentation = w
         chipLabel = "Chưa xác minh",
         supportingText = "Mã PIN không được chấp nhận. Hãy hỏi hành khách mã PIN hiện tại.",
         acceptsPinEntry = true,
+        isVerified = false
+    )
+    is PickupVerificationState.Locked -> PickupVerificationPresentation(
+        status = PickupVerificationUiStatus.LOCKED,
+        chipLabel = "Chưa xác minh",
+        supportingText = "Mã PIN đã bị khóa tạm thời do nhập sai quá nhiều lần.",
+        acceptsPinEntry = false,
         isVerified = false
     )
     PickupVerificationState.Expired -> PickupVerificationPresentation(

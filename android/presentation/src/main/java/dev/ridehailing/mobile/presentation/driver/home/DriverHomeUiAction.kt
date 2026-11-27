@@ -9,6 +9,11 @@ sealed interface DriverHomeUiAction {
     data object RequestPermission : DriverHomeUiAction
     data object OpenSettings : DriverHomeUiAction
     data object EnableLocationServices : DriverHomeUiAction
+    /**
+     * User-initiated retry of the UI-only map seed. Reads one freshest
+     * last-known fix; never starts tracking and never uploads.
+     */
+    data object RefreshLocation : DriverHomeUiAction
     data object GoOnline : DriverHomeUiAction
     data object GoOffline : DriverHomeUiAction
     data object RecoverSession : DriverHomeUiAction

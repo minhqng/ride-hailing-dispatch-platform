@@ -24,7 +24,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddConfiguredRideBearer(builder.Configuration);
 builder.Services.AddAuthorizationBuilder().AddPolicy(
     "Rider", policy => policy.RequireAuthenticatedUser().RequireRole(RiderIdentity.RiderRole))
-    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole))
+    // Approved Driver only. DriverService/MatchingService policies remain
+    // service-principal based and are deliberately not part of this gate.
+    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser()
+        .RequireRole(DriverIdentity.DriverRole)
+        .RequireAssertion(c => DriverApproval.IsApproved(c.User)))
     .AddPolicy("DriverService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "DriverService"))
     .AddPolicy("MatchingService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "MatchingService"));
 builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "DriverAuthority");
@@ -67,6 +71,46 @@ else
 }
 
 builder.Services.AddScoped<TripRepository>();
+
+// Trip-scoped chat: persistence lives in TripDbContext, the flood guard is a
+// process-local sliding window (pilot only; no distributed rate limiting).
+builder.Services.AddSingleton<TripChatRateLimiter>();
+builder.Services.AddScoped<TripChatService>();
+
+// Server-owned pricing engine: versioned table + Valhalla route metrics with
+// a bounded 2 s timeout and cache. Production fails closed with
+// ROUTE_UNAVAILABLE unless the explicit straight-line override is enabled.
+var pricingOptions = builder.Configuration
+    .GetSection(PricingOptions.SectionName).Get<PricingOptions>() ?? new PricingOptions();
+pricingOptions.Validate();
+builder.Services.AddSingleton(pricingOptions);
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<ValhallaRouteClient>((sp, client) =>
+{
+    var options = sp.GetRequiredService<PricingOptions>();
+    if (!string.IsNullOrWhiteSpace(options.ValhallaBaseUrl))
+    {
+        client.BaseAddress = new Uri(options.ValhallaBaseUrl.TrimEnd('/') + "/");
+    }
+
+    client.Timeout = TimeSpan.FromSeconds(options.RouteTimeoutSeconds);
+});
+builder.Services.AddScoped<IRouteMetricsProvider>(sp => new RouteMetricsProvider(
+    sp.GetRequiredService<ValhallaRouteClient>(),
+    sp.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(),
+    pricingOptions,
+    builder.Environment.IsDevelopment(),
+    sp.GetRequiredService<ILogger<RouteMetricsProvider>>()));
+builder.Services.AddScoped<TripPricingService>();
+
+// Rider membership is Trip-owned: rolling completed+paid stats resolve the
+// tier, one row persists overrides/computed tier, and config seeds rider-demo
+// as GOLD for the demo. No HTTP input can set the tier.
+var membershipOptions = builder.Configuration
+    .GetSection(MembershipOptions.SectionName).Get<MembershipOptions>() ?? new MembershipOptions();
+membershipOptions.Validate();
+builder.Services.AddSingleton(membershipOptions);
+builder.Services.AddScoped<MembershipService>();
 
 // Authenticated SSE snapshot stream. The clock and poll cadence are singleton
 // seams so tests can drive deterministic time; the source is scoped because it
@@ -205,9 +249,14 @@ app.MapGet("/health/ready", () => messagingEnabled && !app.Services.GetRequiredS
 app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundation" }));
 
 app.MapTripEndpoints();
+app.MapTripChatEndpoints();
 app.MapTripRealtimeEndpoints();
 app.MapRiderProductEndpoints();
+app.MapDriverLocationEndpoints();
+app.MapDriverProfileEndpoints();
 app.MapDriverEarningsEndpoints();
+app.MapMembershipEndpoints();
+app.MapPricingEndpoints();
 app.MapRideQuoteEndpoints();
 app.MapDriverTripEndpoints();
 app.MapPickupChallengeEndpoints();

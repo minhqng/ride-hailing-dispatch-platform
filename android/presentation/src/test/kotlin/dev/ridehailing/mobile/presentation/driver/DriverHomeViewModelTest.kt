@@ -1646,7 +1646,7 @@ class DriverHomeViewModelTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
         )
-        val grants = FakeSessionGrants()
+        val grants = FakeSessionGrants(persistedEpoch = 0L)
         val viewModel = createViewModel(sessionGrants = grants)
         testDispatcher.scheduler.advanceUntilIdle()
         grantPermissionsAndEnableGps(viewModel)
@@ -2004,7 +2004,7 @@ class DriverHomeViewModelTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
-        val grants = FakeSessionGrants()
+        val grants = FakeSessionGrants(persistedEpoch = 0L)
         val viewModel = createViewModel(sessionGrants = grants)
         testDispatcher.scheduler.advanceUntilIdle()
         grantPermissionsAndEnableGps(viewModel)
@@ -2033,7 +2033,7 @@ class DriverHomeViewModelTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
-        val grants = FakeSessionGrants()
+        val grants = FakeSessionGrants(persistedEpoch = 0L)
         val viewModel = createViewModel(sessionGrants = grants)
         testDispatcher.scheduler.advanceUntilIdle()
         grantPermissionsAndEnableGps(viewModel)
@@ -2134,7 +2134,7 @@ class DriverHomeViewModelTest {
         grantPermissionsAndEnableGps(viewModel)
 
         fakeRepository.goOnlineResult = Result.failure(
-            IllegalStateException("No location fix is available; cannot authorize GoOnline.")
+            IllegalStateException("Unexpected local preflight failure.")
         )
         fakeRepository.queryGate = CompletableDeferred()
         fakeRepository.stateResult = Result.success(

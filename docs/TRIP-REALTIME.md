@@ -1,7 +1,7 @@
 # Trip realtime snapshot stream (SSE)
 
-Status: implemented in Trip; no Gateway route, Android client, Matching,
-Driver, or compose change is part of this slice.
+Status: implemented in Trip, proxied by Gateway, and consumed by the Android
+Rider/Driver active-trip screens. No two-device or device/E2E claim.
 
 ## Endpoints
 
@@ -81,6 +81,18 @@ PIN, reservation/payment operation keys, bearer material, or database
 internals. The snapshot exposes only the Trip facts the same actor can already
 read from the canonical endpoint.
 
+## Clients and Gateway
+
+- Gateway proxies both endpoints with the authenticated Rider/Driver token,
+  disables response buffering, flushes each upstream chunk, preserves
+  `text/event-stream`/`Cache-Control`, and applies a configurable 10-minute idle
+  read timeout (`Gateway:EventStreamIdleTimeoutSeconds`).
+- Android `TripEventClient` reads the same frames over OkHttp for Rider and
+  Driver active-trip flows; the ViewModels reconnect with backoff and keep
+  canonical polling/refetch as fallback.
+- A non-2xx response, disconnect, or mid-stream failure ends the client stream;
+  the client reconnects and performs a fresh snapshot read.
+
 ## Tests
 
 No Docker is required for this slice's tests:
@@ -97,6 +109,10 @@ dotnet test backend/tests/Trip.Tests/Trip.Tests.csproj -c Release --nologo \
   the test-only auth scheme and a fake snapshot source (no PostgreSQL) to
   prove SSE headers, first-frame framing, 401/403/404 behavior, Rider and
   Driver ownership, and absence of PIN material.
+- Gateway tests cover authenticated SSE proxying and pending-Driver rejection;
+  Android `TripEventClientTest`, `RiderActiveTripEventStreamTest` and
+  `DriverTripEventStreamTest` cover framing, reconnect/fallback and driver
+  approval behavior.
 
 PostgreSQL-backed behavior is covered indirectly: the production source calls
 the same `CreateRideEndpoints.SnapshotAsync` and
@@ -118,6 +134,30 @@ the same `CreateRideEndpoints.SnapshotAsync` and
 - A database failure mid-stream aborts the connection; the client reconnects
   and performs a fresh canonical read. SSE is a hint/refresh channel, never
   correctness authority.
-- Before Android use, Gateway must be able to forward a long-lived stream
-  without its current request deadline. That transport change, Android
-  consumption, and compose wiring are intentionally outside this slice.
+- Android currently shares a 10-second OkHttp read timeout, shorter than the
+  15-second heartbeat; an idle stream may reconnect before the first heartbeat.
+  The ViewModel backoff recovers, but a dedicated SSE timeout is still pending
+  (`P1-7` in `docs/PRE-DEMO-AUDIT.md`).
+
+## Rider map current driver location
+
+`GET /rides/{tripId}/driver-location` (`Rider`) is a point-in-time map read
+alongside the stream. Trip requires ownership plus an active, assigned Trip,
+then calls Driver's service-only `GET /internal/driver/{driverId}/location`
+(`TripService`). Responses share `{driverId, latitude, longitude, capturedAt,
+accuracyMeters, status}`; a missing assignment or location is
+`404 DRIVER_LOCATION_UNAVAILABLE`, never a default coordinate. Foreign or
+missing Trip is `404 ACTIVE_TRIP_NOT_FOUND`.
+
+## Rider active-trip driver profile
+
+`GET /rides/{tripId}/driver-profile` (`Rider`) uses the same ownership plus
+active/assigned gate, then calls Driver's `GET /internal/driver/{driverId}/profile`
+(`TripService`). It returns `{driverId, displayName, vehicleModel,
+vehicleColor, vehiclePlate, ratingAverage, ratingCount}`. Profile columns are
+nullable and ratings come only from Trip-owned `trip_ratings` rows; with no
+ratings `ratingAverage` is `null` and `ratingCount` is `0`. A missing
+assignment/profile is `404 DRIVER_PROFILE_UNAVAILABLE`; foreign or missing
+Trip stays `404 ACTIVE_TRIP_NOT_FOUND`. Seed local demo values with
+`scripts/demo/seed-driver-profile.ps1 -DriverId <id>` plus any optional
+`-DisplayName/-VehicleModel/-VehicleColor/-VehiclePlate`.

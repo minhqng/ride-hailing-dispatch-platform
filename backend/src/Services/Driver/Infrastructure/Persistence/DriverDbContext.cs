@@ -79,6 +79,10 @@ public sealed class DriverDbContext : DbContext
             entity.Property(r => r.ReservedTripId).HasColumnName("reserved_trip_id");
             entity.Property(r => r.CreatedAt).HasColumnName("created_at");
             entity.Property(r => r.UpdatedAt).HasColumnName("updated_at");
+            entity.Property(r => r.DisplayName).HasColumnName("display_name").HasMaxLength(100);
+            entity.Property(r => r.VehicleModel).HasColumnName("vehicle_model").HasMaxLength(80);
+            entity.Property(r => r.VehicleColor).HasColumnName("vehicle_color").HasMaxLength(40);
+            entity.Property(r => r.VehiclePlate).HasColumnName("vehicle_plate").HasMaxLength(24);
             entity.Property(r => r.LifecycleSessionId).HasColumnName("lifecycle_session_id");
             entity.Property(r => r.LifecycleSequenceNo).HasColumnName("lifecycle_sequence_no");
             entity.Property(r => r.LifecycleMessageId).HasColumnName("lifecycle_message_id");

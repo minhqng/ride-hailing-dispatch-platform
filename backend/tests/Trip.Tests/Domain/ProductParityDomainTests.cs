@@ -14,8 +14,7 @@ public sealed class ProductParityDomainTests
 
     private static global::Trip.Domain.Trip Matching()
     {
-        var fare = P0FarePolicy.Freeze(
-            new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652), At);
+        var fare = PricingTestData.Fare();
         return global::Trip.Domain.Trip.Create(
             Guid.NewGuid(), "rider-parity-001",
             new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652), fare, At);
@@ -36,7 +35,7 @@ public sealed class ProductParityDomainTests
 
         Assert.Equal(TripServiceTier.Motorbike, trip.ServiceTier);
         Assert.Equal(TripPaymentMethod.Cash, trip.PaymentMethod);
-        Assert.Equal("p0-v1", trip.Fare.PriceVersion);
+        Assert.Equal("p1-v1", trip.Fare.PriceVersion);
         Assert.Null(trip.ArrivedAt);
         Assert.Null(trip.CompletedAt);
     }
@@ -44,15 +43,14 @@ public sealed class ProductParityDomainTests
     [Fact]
     public void Create_PersistsExplicitTierAndPaymentMethod()
     {
-        var fare = P0FarePolicy.Freeze(
-            new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652), At, TripServiceTier.Car);
+        var fare = PricingTestData.Fare(TripServiceTier.Car);
         var trip = global::Trip.Domain.Trip.Create(
             Guid.NewGuid(), "rider", new GeoPoint(10.772, 106.698),
             new GeoPoint(10.818, 106.652), fare, At, TripServiceTier.Car, TripPaymentMethod.Wallet);
 
         Assert.Equal(TripServiceTier.Car, trip.ServiceTier);
         Assert.Equal(TripPaymentMethod.Wallet, trip.PaymentMethod);
-        Assert.Equal("p0-v1-car", trip.Fare.PriceVersion);
+        Assert.Equal("p1-v1", trip.Fare.PriceVersion);
     }
 
     [Theory]
@@ -159,19 +157,16 @@ public sealed class ProductParityDomainTests
     [Fact]
     public void TierPricing_IsDeterministic_AndMotorbikeUnchanged()
     {
-        var motorbike = P0FarePolicy.Freeze(
-            new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652), At);
-        var car = P0FarePolicy.Freeze(
-            new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652), At, TripServiceTier.Car);
-        var large = P0FarePolicy.Freeze(
-            new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652), At, TripServiceTier.LargeCar);
+        var motorbike = PricingTestData.Fare();
+        var car = PricingTestData.Fare(TripServiceTier.Car);
+        var large = PricingTestData.Fare(TripServiceTier.LargeCar);
 
-        Assert.Equal(101000, motorbike.AmountMinor);
-        Assert.Equal("p0-v1", motorbike.PriceVersion);
-        Assert.Equal(152000, car.AmountMinor);
-        Assert.Equal("p0-v1-car", car.PriceVersion);
-        Assert.Equal(202000, large.AmountMinor);
-        Assert.Equal("p0-v1-large-car", large.PriceVersion);
+        Assert.Equal(80861, motorbike.AmountMinor);
+        Assert.Equal("p1-v1", motorbike.PriceVersion);
+        Assert.Equal(131153, car.AmountMinor);
+        Assert.Equal("p1-v1", car.PriceVersion);
+        Assert.Equal(175444, large.AmountMinor);
+        Assert.Equal("p1-v1", large.PriceVersion);
         Assert.True(car.AmountMinor > motorbike.AmountMinor);
         Assert.True(large.AmountMinor > car.AmountMinor);
     }
@@ -186,8 +181,8 @@ public sealed class ProductParityDomainTests
         Assert.Null(error);
         Assert.Equal(TripServiceTier.Car, quote.ServiceTier);
         Assert.Equal(TripPaymentMethod.Card, quote.PaymentMethod);
-        Assert.Equal(152000, quote.Fare.AmountMinor);
-        Assert.Equal("p0-v1-car", quote.Fare.PriceVersion);
+        Assert.Equal(131153, quote.Fare.AmountMinor);
+        Assert.Equal("p1-v1", quote.Fare.PriceVersion);
 
         Assert.False(RideQuotePolicy.TryCreate(
             10.772, 106.698, 10.818, 106.652, At,

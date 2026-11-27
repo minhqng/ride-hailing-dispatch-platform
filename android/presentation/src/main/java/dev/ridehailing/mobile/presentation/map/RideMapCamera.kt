@@ -22,8 +22,13 @@ internal fun rideMapCameraSeed(
     driver: GeoPoint?,
     initialCenter: GeoPoint?,
     initialZoom: Double?,
+    currentLocation: GeoPoint? = null,
 ): CameraPosition {
-    val fitPoints = if (driver == null) route else route + driver
+    val fitPoints = buildList {
+        addAll(route)
+        driver?.let(::add)
+        currentLocation?.let(::add)
+    }
     val bounds = fitBounds(fitPoints)
     val center = initialCenter ?: bounds?.center ?: RideMapStyle.DEMO_CENTER
     val zoom = initialZoom ?: bounds?.zoom ?: RideMapStyle.DEMO_ZOOM

@@ -13,6 +13,69 @@ public sealed record GeoDto(double Latitude, double Longitude);
 
 public sealed record FareDto(long AmountMinor, string Currency, string PriceVersion, DateTime FrozenAt);
 
+// Additive server-owned breakdown returned alongside every fare (quote,
+// create/replay snapshot, receipt, earnings). Legacy p0-v1 rows are projected
+// with base = frozen amount and distanceSource = LEGACY, never with invented
+// components.
+public sealed record PricingBreakdownDto(
+    string PriceVersion,
+    string Currency,
+    long BaseMinor,
+    long DistanceMinor,
+    long TimeMinor,
+    long BookingMinor,
+    long TollMinor,
+    long ParkingMinor,
+    long WaitingMinor,
+    long SubtotalMinor,
+    long MinFareAdjustmentMinor,
+    long SurgeMinor,
+    double SurgeMultiplier,
+    string? PromoCode,
+    long PromoDiscountMinor,
+    long TaxMinor,
+    string TaxMode,
+    long CommissionMinor,
+    long DriverNetMinor,
+    long TotalMinor,
+    double DistanceMeters,
+    double DurationSeconds,
+    string DistanceSource,
+    string MembershipTier,
+    long MembershipDiscountMinor)
+{
+    public static PricingBreakdownDto From(FareSnapshot fare)
+    {
+        var view = fare.BreakdownView();
+        return new PricingBreakdownDto(
+            view.PriceVersion,
+            view.Currency,
+            view.BaseMinor,
+            view.DistanceMinor,
+            view.TimeMinor,
+            view.BookingMinor,
+            view.TollMinor,
+            view.ParkingMinor,
+            view.WaitingMinor,
+            view.SubtotalMinor,
+            view.MinFareAdjustmentMinor,
+            view.SurgeMinor,
+            (double)view.SurgeMultiplier,
+            view.PromoCode,
+            view.PromoDiscountMinor,
+            view.TaxMinor,
+            view.TaxMode,
+            view.CommissionMinor,
+            view.DriverNetMinor,
+            view.TotalMinor,
+            view.DistanceMeters,
+            view.DurationSeconds,
+            view.DistanceSource,
+            view.MembershipTier,
+            view.MembershipDiscountMinor);
+    }
+}
+
 public sealed record TripSnapshotDto(
     Guid TripId,
     string State,
@@ -36,7 +99,8 @@ public sealed record TripSnapshotDto(
     string ServiceTier = Trip.Domain.TripServiceTier.Default,
     string PaymentMethod = Trip.Domain.TripPaymentMethod.Default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? ArrivedAt = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? CompletedAt = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? CompletedAt = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PricingBreakdownDto? Pricing = null)
 {
     public static TripSnapshotDto FromDomain(Domain.Trip trip) => new(
         trip.TripId,
@@ -56,7 +120,8 @@ public sealed record TripSnapshotDto(
         ServiceTier: trip.ServiceTier,
         PaymentMethod: trip.PaymentMethod,
         ArrivedAt: trip.ArrivedAt,
-        CompletedAt: trip.CompletedAt);
+        CompletedAt: trip.CompletedAt,
+        Pricing: PricingBreakdownDto.From(trip.Fare));
 }
 
 public sealed record CreateRideBody(
@@ -64,7 +129,8 @@ public sealed record CreateRideBody(
     GeoDto? Dropoff,
     string? ServiceTier = null,
     string? PaymentMethod = null,
-    Guid? QuoteId = null);
+    Guid? QuoteId = null,
+    string? PromoCode = null);
 
 // Stable error envelope: code drives client behavior, message is
 // human-readable only. No constraint names, SQL, connection strings, stack
@@ -99,5 +165,7 @@ public static class ErrorCodes
     public const string RescueUnknown = "RESCUE_UNKNOWN";
     public const string QuoteInvalid = "QUOTE_INVALID";
     public const string QuoteExpired = "QUOTE_EXPIRED";
+    public const string RouteUnavailable = "ROUTE_UNAVAILABLE";
+    public const string PromoInvalid = "PROMO_INVALID";
     public const string InfrastructureError = "INFRASTRUCTURE_ERROR";
 }

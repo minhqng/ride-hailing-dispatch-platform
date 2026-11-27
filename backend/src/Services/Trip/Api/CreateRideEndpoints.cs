@@ -77,7 +77,7 @@ public static class CreateRideEndpoints
             body.Pickup.Latitude, body.Pickup.Longitude,
             body.Dropoff.Latitude, body.Dropoff.Longitude,
             DateTime.UtcNow, body.ServiceTier, body.PaymentMethod, body.QuoteId,
-            ct).ConfigureAwait(false);
+            ct, body.PromoCode).ConfigureAwait(false);
 
         return result.Status switch
         {
@@ -90,6 +90,16 @@ public static class CreateRideEndpoints
             CreateRideStatus.QuoteRejected =>
                 BadRequest(http, result.ErrorCode ?? ErrorCodes.QuoteInvalid,
                     result.ValidationMessage ?? "The quote is invalid."),
+            CreateRideStatus.PricingRejected =>
+                BadRequest(http, result.ErrorCode ?? ErrorCodes.ValidationFailed,
+                    result.ValidationMessage ?? "The request could not be priced."),
+            CreateRideStatus.PricingUnavailable =>
+                Results.Json(new ErrorEnvelope(
+                    result.ErrorCode ?? ErrorCodes.RouteUnavailable,
+                    result.ValidationMessage ?? "A route could not be calculated; retry the request.",
+                    RetryDirectives.RetrySameCommand,
+                    null,
+                    http.TraceIdentifier), statusCode: StatusCodes.Status503ServiceUnavailable),
             CreateRideStatus.IdempotencyConflict =>
                 Results.Conflict(new ErrorEnvelope(
                     ErrorCodes.IdempotencyConflict,

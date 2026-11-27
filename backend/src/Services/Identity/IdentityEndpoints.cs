@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text;
+using System.Text.RegularExpressions;
 using Identity.Infrastructure.Persistence;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RideHailing.Security;
@@ -18,9 +20,23 @@ public static class IdentityEndpoints
 {
     private const int MaxPasswordLength = 1024;
     private const int MinPasswordLength = 8;
+    private const int MaxIdentifierLength = 128;
+    private const int MaxDisplayNameLength = 100;
+
+    private static readonly Regex EmailPattern = new(
+        @"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    // E.164: leading +, first digit non-zero, 8-15 total digits.
+    private static readonly Regex PhonePattern = new(
+        @"^\+[1-9]\d{7,14}$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public sealed record LoginRequest(string? AccountIdentifier, string? Password);
-    public sealed record CreateAccountRequest(string? AccountIdentifier, string? Password, string? Role);
+    public sealed record RegisterRequest(
+        string? AccountIdentifier, string? Password, string? Role, string? DisplayName);
+    public sealed record CreateAccountRequest(
+        string? AccountIdentifier, string? Password, string? Role, string? DisplayName = null);
     public sealed record RefreshRequest(string? RefreshToken);
     public sealed record MfaVerifyRequest(string? ChallengeToken, string? Code);
     public sealed record MfaActivateRequest(string? Code);
@@ -31,30 +47,56 @@ public static class IdentityEndpoints
         var auth = app.MapGroup("/auth");
 
         auth.MapPost("/login", async (
-            LoginRequest? request, IdentityDbContext db, IdentityPasswordHasher hasher,
-            IdentityTokenService tokens, CancellationToken cancellationToken) =>
+            LoginRequest? request, HttpContext http, IdentityDbContext db,
+            IdentityPasswordHasher hasher, IdentityTokenService tokens,
+            LoginAttemptLimiter limiter, CancellationToken cancellationToken) =>
         {
             if (request is null || string.IsNullOrWhiteSpace(request.AccountIdentifier) ||
                 string.IsNullOrEmpty(request.Password))
                 return InvalidRequest("accountIdentifier and password are required.");
 
-            var identifier = request.AccountIdentifier.Trim();
+            var identifier = NormalizeIdentifier(request.AccountIdentifier);
+            var rawIdentifier = request.AccountIdentifier.Trim();
+            var clientKey = ClientKey(http);
+            var now = DateTime.UtcNow;
+
+            // Reject oversized input before hashing; keep the response generic.
+            if (request.Password.Length > MaxPasswordLength)
+            {
+                limiter.RecordFailure(identifier, clientKey, now);
+                return InvalidCredentials();
+            }
+
+            // Generic lockout response: it does not disclose whether the
+            // identifier exists, only that this account+IP budget is spent.
+            if (limiter.IsLocked(identifier, clientKey, now))
+                return TooManyLoginAttempts();
+
+            // Legacy admin-created identifiers were stored with their original
+            // casing; prefer the normalized match and fall back without
+            // creating a second account for the same mailbox.
             var account = await db.Accounts.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.AccountId == identifier, cancellationToken);
+                .Where(x => x.AccountId == identifier || x.AccountId == rawIdentifier)
+                .OrderBy(x => x.AccountId == identifier ? 0 : 1)
+                .FirstOrDefaultAsync(cancellationToken);
 
             if (account is null)
             {
                 hasher.VerifyDummy(request.Password);
+                limiter.RecordFailure(identifier, clientKey, now);
                 return InvalidCredentials();
             }
 
             if (!hasher.Verify(request.Password, account.PasswordHash,
                     account.PasswordSalt, account.Iterations))
+            {
+                limiter.RecordFailure(identifier, clientKey, now);
                 return InvalidCredentials();
+            }
 
+            limiter.Reset(identifier, clientKey);
             if (account.Disabled) return AccountDisabled();
 
-            var now = DateTime.UtcNow;
             if (account.MfaEnabled)
             {
                 var challenge = tokens.CreateChallengeToken(account.AccountId, now);
@@ -62,7 +104,9 @@ public static class IdentityEndpoints
                 {
                     mfaRequired = true,
                     challengeToken = challenge.Token,
-                    expiresAt = challenge.ExpiresAt
+                    expiresAt = challenge.ExpiresAt,
+                    role = account.Role,
+                    driverApproved = account.Approved
                 });
             }
 
@@ -190,36 +234,45 @@ public static class IdentityEndpoints
             {
                 accountId = account.AccountId,
                 role = account.Role,
+                driverApproved = account.Approved,
+                displayName = account.DisplayName,
+                phone = account.Phone,
+                approved = account.Approved,
+                disabled = account.Disabled,
                 expiresAt = ExpiresAt(user),
                 mfaEnabled = account.MfaEnabled
             });
         }).RequireAuthorization();
 
-        auth.MapPost("/accounts", async (
-            HttpRequest http, CreateAccountRequest? request, IdentityDbContext db,
-            IdentityPasswordHasher hasher, IdentityProductionOptions production,
-            CancellationToken cancellationToken) =>
+        auth.MapPost("/register", async (
+            RegisterRequest? request, IdentityDbContext db, IdentityPasswordHasher hasher,
+            IdentityProductionOptions production, CancellationToken cancellationToken) =>
         {
-            if (!IsAdmin(http, production)) return AdminUnauthorized();
             if (request is null || string.IsNullOrWhiteSpace(request.AccountIdentifier) ||
                 string.IsNullOrEmpty(request.Password))
-                return InvalidRequest("accountIdentifier, password and role are required.");
+                return InvalidRequest("accountIdentifier and password are required.");
 
-            var accountId = request.AccountIdentifier.Trim();
-            if (accountId.Length > 128)
-                return InvalidRequest("accountIdentifier must be at most 128 characters.");
+            var accountId = NormalizeIdentifier(request.AccountIdentifier);
+            if (accountId.Length > MaxIdentifierLength || !IsValidIdentifier(accountId))
+                return InvalidRequest(
+                    "accountIdentifier must be a valid email address or E.164 phone number.");
             if (request.Password.Length is < MinPasswordLength or > MaxPasswordLength)
                 return InvalidRequest(
                     $"password must be between {MinPasswordLength} and {MaxPasswordLength} characters.");
             if (request.Role is not ("Rider" or "Driver"))
                 return InvalidRequest("role must be Rider or Driver.");
 
-            if (await db.Accounts.AnyAsync(x => x.AccountId == accountId, cancellationToken))
-                return Results.Json(new
-                {
-                    code = "ACCOUNT_EXISTS",
-                    message = "The account already exists."
-                }, statusCode: StatusCodes.Status409Conflict);
+            var displayName = string.IsNullOrWhiteSpace(request.DisplayName)
+                ? null
+                : request.DisplayName.Trim();
+            if (displayName is { Length: > MaxDisplayNameLength })
+                return InvalidRequest(
+                    $"displayName must be at most {MaxDisplayNameLength} characters.");
+
+            if (await db.Accounts.AnyAsync(
+                    x => x.AccountId == accountId || x.AccountId == request.AccountIdentifier.Trim(),
+                    cancellationToken))
+                return AccountExists();
 
             var now = DateTime.UtcNow;
             var hash = hasher.Hash(request.Password, production.PasswordIterations);
@@ -231,6 +284,11 @@ public static class IdentityEndpoints
                 PasswordSalt = hash.Salt,
                 Iterations = hash.Iterations,
                 Disabled = false,
+                // Riders are usable immediately. A Driver authenticates but
+                // stays pending until an operator approves the account.
+                Approved = request.Role == "Rider",
+                DisplayName = displayName,
+                Phone = PhonePattern.IsMatch(accountId) ? accountId : null,
                 MfaEnabled = false,
                 CreatedAt = now,
                 UpdatedAt = now
@@ -244,20 +302,115 @@ public static class IdentityEndpoints
             catch (DbUpdateException ex)
                 when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
             {
-                return Results.Json(new
-                {
-                    code = "ACCOUNT_EXISTS",
-                    message = "The account already exists."
-                }, statusCode: StatusCodes.Status409Conflict);
+                return AccountExists();
             }
 
-            return Results.Created($"/auth/accounts/{Uri.EscapeDataString(accountId)}", new
+            return Results.Created(
+                $"/auth/accounts/{Uri.EscapeDataString(accountId)}", AccountPayload(account));
+        }).RequireRateLimiting("auth-register");
+
+        auth.MapPost("/accounts", async (
+            HttpRequest http, CreateAccountRequest? request, IdentityDbContext db,
+            IdentityPasswordHasher hasher, IdentityProductionOptions production,
+            CancellationToken cancellationToken) =>
+        {
+            if (!IsAdmin(http, production)) return AdminUnauthorized();
+            if (request is null || string.IsNullOrWhiteSpace(request.AccountIdentifier) ||
+                string.IsNullOrEmpty(request.Password))
+                return InvalidRequest("accountIdentifier, password and role are required.");
+
+            var accountId = NormalizeIdentifier(request.AccountIdentifier);
+            if (accountId.Length > MaxIdentifierLength)
+                return InvalidRequest("accountIdentifier must be at most 128 characters.");
+            if (request.Password.Length is < MinPasswordLength or > MaxPasswordLength)
+                return InvalidRequest(
+                    $"password must be between {MinPasswordLength} and {MaxPasswordLength} characters.");
+            if (request.Role is not ("Rider" or "Driver"))
+                return InvalidRequest("role must be Rider or Driver.");
+            var displayName = string.IsNullOrWhiteSpace(request.DisplayName)
+                ? null
+                : request.DisplayName.Trim();
+            if (displayName is { Length: > MaxDisplayNameLength })
+                return InvalidRequest(
+                    $"displayName must be at most {MaxDisplayNameLength} characters.");
+
+            if (await db.Accounts.AnyAsync(
+                    x => x.AccountId == accountId || x.AccountId == request.AccountIdentifier.Trim(),
+                    cancellationToken))
+                return AccountExists();
+
+            var now = DateTime.UtcNow;
+            var hash = hasher.Hash(request.Password, production.PasswordIterations);
+            var account = new IdentityAccount
             {
-                accountId = account.AccountId,
-                role = account.Role,
-                disabled = account.Disabled,
-                createdAt = account.CreatedAt
-            });
+                AccountId = accountId,
+                Role = request.Role,
+                PasswordHash = hash.Hash,
+                PasswordSalt = hash.Salt,
+                Iterations = hash.Iterations,
+                // Admin-created accounts are trusted and start approved.
+                Disabled = false,
+                Approved = true,
+                DisplayName = displayName,
+                Phone = PhonePattern.IsMatch(accountId) ? accountId : null,
+                MfaEnabled = false,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+
+            db.Accounts.Add(account);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex)
+                when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                return AccountExists();
+            }
+
+            return Results.Created($"/auth/accounts/{Uri.EscapeDataString(accountId)}",
+                AccountPayload(account));
+        });
+
+        auth.MapPost("/accounts/{id}/approve", async (
+            string id, HttpRequest http, IdentityDbContext db,
+            IdentityProductionOptions production, CancellationToken cancellationToken) =>
+        {
+            if (!IsAdmin(http, production)) return AdminUnauthorized();
+
+            var account = await db.Accounts
+                .SingleOrDefaultAsync(x => x.AccountId == id, cancellationToken);
+            if (account is null) return AccountNotFound();
+
+            if (!account.Approved)
+            {
+                account.Approved = true;
+                account.UpdatedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync(cancellationToken);
+            }
+
+            return Results.Ok(AccountPayload(account));
+        });
+
+        auth.MapPost("/accounts/{id}/enable", async (
+            string id, HttpRequest http, IdentityDbContext db,
+            IdentityProductionOptions production, CancellationToken cancellationToken) =>
+        {
+            if (!IsAdmin(http, production)) return AdminUnauthorized();
+
+            var account = await db.Accounts
+                .SingleOrDefaultAsync(x => x.AccountId == id, cancellationToken);
+            if (account is null) return AccountNotFound();
+
+            if (account.Disabled)
+            {
+                account.Disabled = false;
+                account.UpdatedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync(cancellationToken);
+            }
+
+            return Results.Ok(AccountPayload(account));
         });
 
         auth.MapPost("/accounts/{id}/disable", async (
@@ -281,7 +434,7 @@ public static class IdentityEndpoints
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            return Results.Ok(new { accountId = account.AccountId, disabled = true });
+            return Results.Ok(AccountPayload(account));
         });
 
         auth.MapPost("/accounts/{id}/mfa/enroll", async (
@@ -363,12 +516,12 @@ public static class IdentityEndpoints
     {
         var refreshTokenId = Guid.NewGuid();
         var (accessToken, accessExpiresAt) = tokens.CreateAccessToken(
-            account.AccountId, account.Role, refreshTokenId, now);
+            account.AccountId, account.Role, account.Approved, refreshTokenId, now);
         var (refreshToken, refreshHash) = tokens.CreateRefreshToken();
         var refreshExpiresAt = now.Add(tokens.RefreshTokenLifetime);
 
         var pair = new IssuedTokenPair(accessToken, accessExpiresAt, refreshToken,
-            refreshExpiresAt, refreshTokenId, account.AccountId, account.Role);
+            refreshExpiresAt, refreshTokenId, account.AccountId, account.Role, account.Approved);
         var row = new RefreshToken
         {
             Id = refreshTokenId,
@@ -388,8 +541,34 @@ public static class IdentityEndpoints
         refreshToken = pair.RefreshToken,
         refreshTokenExpiresAt = pair.RefreshTokenExpiresAt,
         accountId = pair.AccountId,
-        role = pair.Role
+        role = pair.Role,
+        driverApproved = pair.DriverApproved,
+        approved = pair.DriverApproved
     };
+
+    private static object AccountPayload(IdentityAccount account) => new
+    {
+        accountId = account.AccountId,
+        role = account.Role,
+        approved = account.Approved,
+        driverApproved = account.Approved,
+        disabled = account.Disabled,
+        displayName = account.DisplayName,
+        phone = account.Phone,
+        createdAt = account.CreatedAt
+    };
+
+    private static string NormalizeIdentifier(string identifier)
+    {
+        var trimmed = identifier.Trim();
+        return trimmed.Contains('@') ? trimmed.ToLowerInvariant() : trimmed;
+    }
+
+    private static bool IsValidIdentifier(string identifier) =>
+        EmailPattern.IsMatch(identifier) || PhonePattern.IsMatch(identifier);
+
+    private static string ClientKey(HttpContext http) =>
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
     private static bool IsAdmin(HttpRequest request, IdentityProductionOptions options)
     {
@@ -417,6 +596,20 @@ public static class IdentityEndpoints
             code = "INVALID_CREDENTIALS",
             message = "The account identifier or password is invalid."
         }, statusCode: StatusCodes.Status401Unauthorized);
+
+    private static IResult AccountExists() =>
+        Results.Json(new
+        {
+            code = "ACCOUNT_EXISTS",
+            message = "The account already exists."
+        }, statusCode: StatusCodes.Status409Conflict);
+
+    private static IResult TooManyLoginAttempts() =>
+        Results.Json(new
+        {
+            code = "TOO_MANY_ATTEMPTS",
+            message = "Too many sign-in attempts. Try again later."
+        }, statusCode: StatusCodes.Status429TooManyRequests);
 
     private static IResult InvalidRefreshToken() =>
         Results.Json(new

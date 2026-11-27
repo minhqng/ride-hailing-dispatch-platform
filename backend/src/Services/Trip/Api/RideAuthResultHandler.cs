@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
+using RideHailing.Security;
 
 namespace Trip.Api;
 
@@ -34,11 +35,14 @@ public sealed class RideAuthResultHandler : IAuthorizationMiddlewareResultHandle
 
         if (authorizeResult.Forbidden)
         {
+            var unapprovedDriver = RequiresDriverPolicy(context) &&
+                DriverApproval.IsAuthenticatedDriver(context.User) &&
+                !DriverApproval.IsApproved(context.User);
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             context.Response.ContentType = "application/json";
             await context.Response.WriteAsJsonAsync(new ErrorEnvelope(
-                ErrorCodes.Forbidden,
-                "The Rider role is required.",
+                unapprovedDriver ? DriverApproval.ErrorCode : ErrorCodes.Forbidden,
+                unapprovedDriver ? DriverApproval.ForbiddenMessage : "The Rider role is required.",
                 RetryDirectives.ReauthOrUserAction,
                 null,
                 context.TraceIdentifier)).ConfigureAwait(false);
@@ -47,4 +51,8 @@ public sealed class RideAuthResultHandler : IAuthorizationMiddlewareResultHandle
 
         await _fallback.HandleAsync(next, context, policy, authorizeResult).ConfigureAwait(false);
     }
+
+    private static bool RequiresDriverPolicy(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetOrderedMetadata<IAuthorizeData>()
+            .Any(metadata => string.Equals(metadata.Policy, "Driver", StringComparison.Ordinal)) == true;
 }

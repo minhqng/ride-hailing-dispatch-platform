@@ -35,7 +35,14 @@ public static class RiderProductEndpoints
 
     public sealed record ReceiptFareDto(
         long FareMinor, long TipMinor, long DiscountMinor, long TotalMinor,
-        long ChargedMinor, string Currency);
+        long ChargedMinor, string Currency)
+    {
+        public long TaxMinor { get; init; }
+        public string TaxMode { get; init; } = FareSnapshot.TaxModeIncluded;
+        public long CommissionMinor { get; init; }
+        public long DriverNetMinor { get; init; }
+        public PricingBreakdownDto? Pricing { get; init; }
+    }
 
     public sealed record ReceiptPaymentDto(string Method, bool Authorized, string Status);
 
@@ -176,17 +183,30 @@ public static class RiderProductEndpoints
 
             var domain = TripMapper.ToDomain(record);
             var tip = rating?.TipMinor ?? 0;
-            const long discount = 0;
-            var total = domain.Fare.AmountMinor + tip - discount;
+            var discount = domain.Fare.PromoDiscountMinor;
+            var total = domain.Fare.AmountMinor + tip;
             var completed = record.State == "COMPLETED";
             var captureResolved = completed && saga?.CaptureResolved == true;
             var paymentStatus = captureResolved ? "CAPTURED" :
                 record.IsPaymentAuthorized ? "AUTHORIZED" :
                 completed ? "NOT_AUTHORIZED" : "NOT_CHARGED";
 
-            var distanceKm = P0FarePolicy.HaversineMeters(
-                domain.Pickup.Latitude, domain.Pickup.Longitude,
-                domain.Dropoff.Latitude, domain.Dropoff.Longitude) / 1000.0;
+            var distanceKm = domain.Fare.DistanceMeters > 0
+                ? domain.Fare.DistanceMeters / 1000.0
+                : P0FarePolicy.HaversineMeters(
+                    domain.Pickup.Latitude, domain.Pickup.Longitude,
+                    domain.Dropoff.Latitude, domain.Dropoff.Longitude) / 1000.0;
+
+            var receiptFare = new ReceiptFareDto(
+                domain.Fare.AmountMinor, tip, discount, total,
+                completed ? total : 0, domain.Fare.Currency)
+            {
+                TaxMinor = domain.Fare.TaxMinor,
+                TaxMode = domain.Fare.TaxMode,
+                CommissionMinor = domain.Fare.CommissionMinor,
+                DriverNetMinor = domain.Fare.EffectiveDriverNetMinor,
+                Pricing = PricingBreakdownDto.From(domain.Fare),
+            };
 
             return Results.Ok(new TripReceiptDto(
                 domain.TripId,
@@ -196,9 +216,7 @@ public static class RiderProductEndpoints
                 new GeoDto(domain.Pickup.Latitude, domain.Pickup.Longitude),
                 new GeoDto(domain.Dropoff.Latitude, domain.Dropoff.Longitude),
                 distanceKm,
-                new ReceiptFareDto(
-                    domain.Fare.AmountMinor, tip, discount, total,
-                    completed ? total : 0, domain.Fare.Currency),
+                receiptFare,
                 new ReceiptPaymentDto(domain.PaymentMethod, domain.IsPaymentAuthorized, paymentStatus),
                 domain.AssignedDriverId,
                 domain.CreatedAt,

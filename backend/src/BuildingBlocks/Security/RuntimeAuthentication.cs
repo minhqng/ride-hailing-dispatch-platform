@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -47,8 +48,68 @@ public static class RuntimeAuthentication
         return !string.IsNullOrWhiteSpace(subject) && user.IsInRole(role) && Subject(user) == subject;
     }
 
+    public const string DriverSessionEpochHeader = "X-Driver-Session-Epoch";
+    public const string DriverSessionIdHeader = "X-Driver-Session-Id";
+
     public static bool SessionMatches(ClaimsPrincipal user, long epoch, string? sessionId) =>
         long.TryParse(user.FindFirstValue("driver_session_epoch"), NumberStyles.None,
             CultureInfo.InvariantCulture, out var suppliedEpoch) && suppliedEpoch == epoch &&
         !string.IsNullOrWhiteSpace(sessionId) && user.FindFirstValue("driver_session_id") == sessionId;
+
+    /// <summary>
+    /// Session match for mobile requests. Production Identity tokens do not yet
+    /// carry Driver session claims, so an authenticated Driver may present the
+    /// current server-issued grant in dedicated headers instead. The values are
+    /// still compared to the server-owned assignment; absent or stale values
+    /// fail closed exactly like missing claims.
+    /// </summary>
+    public static bool SessionMatches(HttpContext http, long epoch, string? sessionId)
+    {
+        if (TryClaimSession(http.User, out var claimEpoch, out var claimSession))
+            return claimEpoch == epoch && claimSession == sessionId;
+        return HeaderSessionMatches(http, epoch, sessionId);
+    }
+
+    /// <summary>
+    /// Resolves the presented Driver grant from claims first, then headers.
+    /// Returns false when neither source carries a complete grant.
+    /// </summary>
+    public static bool TryDriverSession(ClaimsPrincipal user, HttpContext? http,
+        out long epoch, out string? sessionId)
+    {
+        if (TryClaimSession(user, out epoch, out sessionId)) return true;
+        if (http is not null &&
+            long.TryParse(http.Request.Headers[DriverSessionEpochHeader].FirstOrDefault(),
+                NumberStyles.None, CultureInfo.InvariantCulture, out epoch) &&
+            http.Request.Headers[DriverSessionIdHeader].FirstOrDefault() is { Length: > 0 } fromHeader)
+        {
+            sessionId = fromHeader;
+            return true;
+        }
+        epoch = 0;
+        sessionId = null;
+        return false;
+    }
+
+    private static bool TryClaimSession(ClaimsPrincipal user, out long epoch, out string? sessionId)
+    {
+        if (long.TryParse(user.FindFirstValue("driver_session_epoch"), NumberStyles.None,
+                CultureInfo.InvariantCulture, out epoch) &&
+            user.FindFirstValue("driver_session_id") is { Length: > 0 } fromClaim)
+        {
+            sessionId = fromClaim;
+            return true;
+        }
+        epoch = 0;
+        sessionId = null;
+        return false;
+    }
+
+    private static bool HeaderSessionMatches(HttpContext http, long epoch, string? sessionId) =>
+        !string.IsNullOrWhiteSpace(sessionId) &&
+        long.TryParse(http.Request.Headers[DriverSessionEpochHeader].FirstOrDefault(),
+            NumberStyles.None, CultureInfo.InvariantCulture, out var suppliedEpoch) &&
+        suppliedEpoch == epoch &&
+        string.Equals(http.Request.Headers[DriverSessionIdHeader].FirstOrDefault(), sessionId,
+            StringComparison.Ordinal);
 }

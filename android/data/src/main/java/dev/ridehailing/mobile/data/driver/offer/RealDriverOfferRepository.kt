@@ -14,6 +14,8 @@ import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRef
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -40,8 +42,17 @@ class LifecycleDriverOfferSessionSource(
 class RealDriverOfferRepository(
     private val api: DriverApiService,
     private val authority: DriverAcceptAuthority,
-    private val sessions: DriverOfferSessionSource
+    private val sessions: DriverOfferSessionSource,
+    /**
+     * First-use grant bootstrap. The Identity token carries no Driver session
+     * claims, so the offer surface cannot bind authority until the server grant
+     * is adopted. Invoked only when no durable grant exists; it never rotates
+     * an adopted grant.
+     */
+    private val ensureGrant: (suspend () -> Boolean)? = null
 ) : DriverOfferRepository, DriverAcceptContextRepository, DriverOfferAuthority {
+
+    private val grantBootstrapMutex = Mutex()
 
     override suspend fun getCurrentOffer(): Result<DriverOfferRef?> =
         currentOffer().map { query ->
@@ -52,8 +63,23 @@ class RealDriverOfferRepository(
         currentOffer().getOrNull()?.let { (it as? DriverOfferQuery.Current)?.offer?.context }
 
     override suspend fun currentOffer(): Result<DriverOfferQuery> {
-        val session = sessions.currentSession()
-            ?: return Result.failure(IllegalStateException("No authenticated Driver grant is bound."))
+        var session = sessions.currentSession()
+        if (session == null && ensureGrant != null) {
+            val granted = try {
+                grantBootstrapMutex.withLock {
+                    if (sessions.currentSession() != null) {
+                        true
+                    } else {
+                        ensureGrant()
+                    }
+                }
+            } catch (_: Exception) {
+                false
+            }
+            if (granted) session = sessions.currentSession()
+        }
+        if (session == null)
+            return Result.failure(IllegalStateException("No authenticated Driver grant is bound."))
         val authorization = authority.authorization(session)
             ?: return Result.failure(IllegalStateException("Driver session changed; refresh the offer."))
         return try {

@@ -49,7 +49,7 @@ class RiderBookingScreenTest {
             mapReadinessOverride = dev.ridehailing.mobile.presentation.map.RideMapReadiness.UNAVAILABLE
         )
 
-        composeTestRule.onNodeWithText("Đi đâu hôm nay?").assertExists()
+        composeTestRule.onNodeWithText("Bạn muốn đi đâu?").assertExists()
         composeTestRule.onNodeWithText("Đặt xe").assertExists()
         composeTestRule.onNodeWithText("Nhập tọa độ thủ công").performScrollTo().performClick()
 

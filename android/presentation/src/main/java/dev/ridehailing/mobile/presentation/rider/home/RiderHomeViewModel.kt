@@ -4,8 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import dev.ridehailing.mobile.domain.auth.AuthRepository
+import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
+import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingInput
+import dev.ridehailing.mobile.presentation.rider.booking.location.RiderDeviceLocationException
+import dev.ridehailing.mobile.presentation.rider.booking.location.RiderDeviceLocationFailure
+import dev.ridehailing.mobile.presentation.rider.booking.location.RiderDeviceLocationProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +29,8 @@ import java.io.IOException
  * - Identity-stale empty results (canonical no-active reply while the marker
  *   was replaced mid-read, CAS refusal) trigger a bounded reconciliation
  *   re-observation instead of converging to an obsolete empty state
- *   (D-W09-S4); the budget is finite and reset only by user refresh.
+ *   (D-W09-S4); the budget is finite per observation and every explicit or
+ *   automatic refresh starts a fresh bounded observation.
  * - Sign Out is a presentation entry point only: it delegates to the single
  *   [AuthRepository] owner, which clears the local session, invalidates the
  *   durable Driver lifecycle generation, and clears device-global recovery
@@ -46,6 +52,30 @@ class RiderHomeViewModel(
     val sessionEnded: StateFlow<Boolean> = _sessionEnded.asStateFlow()
 
     /**
+     * Real device-fix state for the Home map hero. Independent of Trip
+     * recovery: a slow or denied location never rewrites the canonical active
+     * Trip, and a failed fix never falls back to a demo coordinate.
+     */
+    private val _locationState =
+        MutableStateFlow<RiderHomeLocationState>(RiderHomeLocationState.Idle)
+    val locationState: StateFlow<RiderHomeLocationState> = _locationState.asStateFlow()
+
+    private var locationProvider: RiderDeviceLocationProvider? = null
+    private var locationGeneration = 0L
+
+    /** Real reverse-geocode seam; null in standalone tests unless attached. */
+    private var placeLabelProvider: RiderHomePlaceLabelProvider? = null
+
+    /** Canonical tier selection, preserved across content refreshes. */
+    private var selectedServiceTier: String = RiderBookingInput.MOTORBIKE
+
+    /** True only while an explicit recenter is waiting for its real fix. */
+    private var recenterRequested = false
+
+    /** Monotonic per explicit recenter, so every real confirmation can show. */
+    private var recenterToken = 0L
+
+    /**
      * Once sign-out starts, the old account's data must never be re-presented
      * or refreshed, even if the auth call fails. Only another explicit Sign Out
      * may follow, so an incomplete sign-out stays visible and retryable.
@@ -60,20 +90,138 @@ class RiderHomeViewModel(
      */
     private var loadGeneration = 0L
 
+    /**
+     * True while a canonical load (manual or automatic) is unsettled. Automatic
+     * refreshes skip instead of stacking a second read; an explicit user retry
+     * still starts a fresh generation so the existing retry semantics hold.
+     */
+    private var loadInFlight = false
+
     init {
         loadRiderState()
     }
 
+    /**
+     * Binds the real Android location adapter. Composition owns attachment
+     * (same precedent as RiderBookingViewModel); tests inject a fake so no OS
+     * permission or sensor is touched.
+     */
+    fun attachDeviceLocationProvider(provider: RiderDeviceLocationProvider) {
+        locationProvider = provider
+    }
+
+    /**
+     * Binds the real reverse-geocoder used for the location pill. Composition
+     * owns attachment (Android/network needs are injected), tests use a fake,
+     * and no label is fabricated when the provider is absent or fails.
+     */
+    fun attachPlaceLabelProvider(provider: RiderHomePlaceLabelProvider) {
+        placeLabelProvider = provider
+    }
+
     fun onAction(action: RiderHomeUiAction) {
         when (action) {
+            is RiderHomeUiAction.RefreshLocation -> {
+                recenterRequested = false
+                refreshLocation()
+            }
+            is RiderHomeUiAction.RecenterLocation -> {
+                if (endingSession || logoutInProgress || _sessionEnded.value) return
+                recenterRequested = true
+                refreshLocation()
+            }
+            is RiderHomeUiAction.SelectServiceTier -> selectServiceTier(action.tier)
             is RiderHomeUiAction.EndSession -> endSession()
             is RiderHomeUiAction.Refresh -> {
                 if (endingSession || logoutInProgress || _sessionEnded.value) return
                 loadRiderState()
             }
+            is RiderHomeUiAction.AutoRefresh -> {
+                if (endingSession || logoutInProgress || _sessionEnded.value) return
+                if (loadInFlight) return
+                loadRiderState(automatic = true)
+            }
             is RiderHomeUiAction.DismissError -> {
                 if (endingSession || logoutInProgress || _sessionEnded.value) return
-                _uiState.value = RiderHomeUiState.Content()
+                _uiState.value = RiderHomeUiState.Content(
+                    selectedServiceTier = selectedServiceTier
+                )
+            }
+        }
+    }
+
+    private fun selectServiceTier(tier: String) {
+        if (endingSession || logoutInProgress || _sessionEnded.value) return
+        if (tier !in RiderBookingInput.serviceTiers) return
+        selectedServiceTier = tier
+        val content = _uiState.value as? RiderHomeUiState.Content ?: return
+        _uiState.value = content.copy(selectedServiceTier = tier)
+    }
+
+    /**
+     * Reads one real fix. A new generation fences late results so a completed
+     * retry can never be overwritten by an older denial, and the last real fix
+     * stays on screen while a refresh is in flight. A successful fix may then
+     * attach a real reverse-geocoded label without ever inventing one.
+     */
+    private fun refreshLocation() {
+        val provider = locationProvider ?: return
+        val generation = ++locationGeneration
+        if (_locationState.value !is RiderHomeLocationState.Available) {
+            _locationState.value = RiderHomeLocationState.Locating
+        }
+        viewModelScope.launch {
+            val result = try {
+                provider.currentLocation()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Result.failure(error)
+            }
+            if (generation != locationGeneration) return@launch
+
+            val fix = result.getOrNull()
+            if (fix != null && fix.isValid) {
+                val point = GeoPoint(latitude = fix.latitude, longitude = fix.longitude)
+                val recentered = recenterRequested
+                recenterRequested = false
+                if (recentered) recenterToken += 1
+                _locationState.value = RiderHomeLocationState.Available(
+                    point = point,
+                    isRecentered = recentered,
+                    recenterToken = if (recentered) recenterToken else 0L
+                )
+                val label = try {
+                    // A numeric-only or coordinate-only geocode result has no
+                    // usable text; it must never reach the pill.
+                    placeLabelProvider?.labelFor(point)?.getOrNull()?.text
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                } ?: return@launch
+                if (generation != locationGeneration) return@launch
+                val current = _locationState.value as? RiderHomeLocationState.Available
+                    ?: return@launch
+                if (current.point == point) {
+                    _locationState.value = current.copy(label = label)
+                }
+                return@launch
+            }
+
+            recenterRequested = false
+            _locationState.value = when {
+                fix != null -> RiderHomeLocationState.Unavailable(
+                    "Vị trí nhận được không hợp lệ. Vui lòng thử lại."
+                )
+                (result.exceptionOrNull() as? RiderDeviceLocationException)?.reason ==
+                    RiderDeviceLocationFailure.PermissionDenied ->
+                    RiderHomeLocationState.PermissionDenied(
+                        "Cần quyền vị trí để hiển thị bản đồ quanh bạn."
+                    )
+                else -> RiderHomeLocationState.Unavailable(
+                    "Chưa lấy được vị trí hiện tại. Vui lòng thử lại."
+                )
             }
         }
     }
@@ -92,7 +240,10 @@ class RiderHomeViewModel(
         // Discard every read captured before the sign-out boundary; a late
         // result may not repaint the old account after session clearing.
         loadGeneration++
-        _uiState.value = RiderHomeUiState.Content(isSigningOut = true)
+        _uiState.value = RiderHomeUiState.Content(
+            isSigningOut = true,
+            selectedServiceTier = selectedServiceTier
+        )
         viewModelScope.launch {
             try {
                 authRepository.logout()
@@ -101,7 +252,8 @@ class RiderHomeViewModel(
                 throw cancelled
             } catch (_: Exception) {
                 _uiState.value = RiderHomeUiState.Content(
-                    statusMessage = "Sign-out could not finish. Retry Sign Out."
+                    statusMessage = "Không thể đăng xuất. Vui lòng thử lại.",
+                    selectedServiceTier = selectedServiceTier
                 )
             } finally {
                 logoutInProgress = false
@@ -109,13 +261,22 @@ class RiderHomeViewModel(
         }
     }
 
-    private fun loadRiderState(remainingReconciliations: Int = MAX_AUTOMATIC_RECONCILIATIONS) {
+    private fun loadRiderState(
+        remainingReconciliations: Int = MAX_AUTOMATIC_RECONCILIATIONS,
+        automatic: Boolean = false
+    ) {
         val generation = ++loadGeneration
+        loadInFlight = true
         viewModelScope.launch {
             try {
                 if (generation != loadGeneration) return@launch
 
-                _uiState.value = RiderHomeUiState.Loading
+                // An automatic tick keeps the settled screen visible; only a
+                // first read or an explicit retry shows the full-page loading
+                // state.
+                if (!automatic) {
+                    _uiState.value = RiderHomeUiState.Loading
+                }
 
                 val recoveryTripId = recoveryPreferencesRepository?.activeTripId?.firstOrNull()
                 if (generation != loadGeneration) return@launch
@@ -131,7 +292,8 @@ class RiderHomeViewModel(
                             _uiState.value = RiderHomeUiState.Content(
                                 activeTripId = tripSnapshot.tripId,
                                 activeTripState = tripSnapshot.state,
-                                isCheckingActiveTrip = false
+                                isCheckingActiveTrip = false,
+                                selectedServiceTier = selectedServiceTier
                             )
                         } else {
                             // Server confirmed no active Trip for the identity this read
@@ -150,7 +312,10 @@ class RiderHomeViewModel(
                                 // identity. Re-observe under a newer generation within
                                 // the remaining bounded budget instead of converging to
                                 // an obsolete empty state.
-                                loadRiderState(remainingReconciliations - 1)
+                                loadRiderState(
+                                    remainingReconciliations = remainingReconciliations - 1,
+                                    automatic = automatic
+                                )
                                 return@launch
                             }
                             if (!markerCleared) {
@@ -166,20 +331,28 @@ class RiderHomeViewModel(
                                         activeTripId = currentMarker,
                                         activeTripState = null,
                                         isCheckingActiveTrip = true,
-                                        statusMessage = "Checking ride status with server…"
+                                        statusMessage = "Đang kết nối để kiểm tra chuyến đi…",
+                                        selectedServiceTier = selectedServiceTier
                                     )
                                 } else {
-                                    RiderHomeUiState.Content()
+                                    RiderHomeUiState.Content(
+                                        selectedServiceTier = selectedServiceTier
+                                    )
                                 }
                                 return@launch
                             }
                             _uiState.value = RiderHomeUiState.Content(
                                 activeTripId = null,
                                 activeTripState = null,
-                                isCheckingActiveTrip = false
+                                isCheckingActiveTrip = false,
+                                selectedServiceTier = selectedServiceTier
                             )
                         }
                     } else {
+                        // A silent tick keeps the last confirmed Home state; the
+                        // next tick retries instead of downgrading the card or
+                        // inventing an error page over valid content.
+                        if (automatic) return@launch
                         // Network/auth/UNKNOWN is not proof of Trip termination: retain the
                         // recovery pointer and show an honest checking state.
                         val error = result.exceptionOrNull()
@@ -188,12 +361,14 @@ class RiderHomeViewModel(
                                 activeTripId = recoveryTripId,
                                 activeTripState = null,
                                 isCheckingActiveTrip = true,
-                                statusMessage = "Checking ride status with server…"
+                                statusMessage = "Đang kết nối để kiểm tra chuyến đi…",
+                                selectedServiceTier = selectedServiceTier
                             )
                         } else {
                             _uiState.value = RiderHomeUiState.Content(
                                 statusMessage = error?.message
-                                    ?: "Unable to synchronize active ride status."
+                                    ?: "Không thể cập nhật trạng thái chuyến đi.",
+                                selectedServiceTier = selectedServiceTier
                             )
                         }
                     }
@@ -201,14 +376,22 @@ class RiderHomeViewModel(
                     // Standalone shell scenario: display recovery pointer if present, otherwise clean content
                     _uiState.value = RiderHomeUiState.Content(
                         activeTripId = recoveryTripId,
-                        isCheckingActiveTrip = recoveryTripId != null
+                        isCheckingActiveTrip = recoveryTripId != null,
+                        selectedServiceTier = selectedServiceTier
                     )
                 }
             } catch (_: IOException) {
-                if (generation == loadGeneration) {
+                // An automatic tick must not replace settled content or an
+                // already-visible retry state with a fresh error screen; the
+                // next tick retries silently.
+                if (generation == loadGeneration && !automatic) {
                     _uiState.value = RiderHomeUiState.Error(
-                        "Unable to read or update ride recovery information. Refresh to try again."
+                        "Không thể đọc thông tin chuyến đi. Làm mới để thử lại."
                     )
+                }
+            } finally {
+                if (generation == loadGeneration) {
+                    loadInFlight = false
                 }
             }
         }

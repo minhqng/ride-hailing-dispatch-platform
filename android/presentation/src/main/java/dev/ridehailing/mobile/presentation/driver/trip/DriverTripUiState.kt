@@ -3,6 +3,7 @@ package dev.ridehailing.mobile.presentation.driver.trip
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
+import dev.ridehailing.mobile.domain.trip.PickupChallenge
 import dev.ridehailing.mobile.domain.trip.PickupVerificationState
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 
@@ -29,6 +30,10 @@ sealed interface DriverTripUiState {
         val fareCurrency: String,
         val pickup: GeoPoint,
         val dropoff: GeoPoint,
+        /** Human pickup label when a real one is available; never a coordinate. */
+        val pickupLabel: String? = null,
+        /** Human dropoff label when a real one is available; never a coordinate. */
+        val dropoffLabel: String? = null,
         val createdAt: String,
         val lastUpdatedAt: String,
         val serviceTier: String? = null,
@@ -64,18 +69,28 @@ sealed interface DriverTripUiState {
     data class Accepted(
         val trip: ActiveDriverTripInfo,
         val pickupVerificationState: PickupVerificationState = PickupVerificationState.Unverified,
+        /** Transient, in-memory-only PIN entry state; never persisted or logged. */
+        val pickupPin: PickupPinUiState = PickupPinUiState(),
         val isRefreshing: Boolean = false,
         val showUnableConfirmation: Boolean = false,
         /** DRIVER_ARRIVED is rendered as Accepted plus this server-confirmed flag. */
         val hasArrived: Boolean = false,
-        val isArriving: Boolean = false
+        val isArriving: Boolean = false,
+        /** Real road-routed geometry; empty until the routing read succeeds. */
+        val routePoints: List<GeoPoint> = emptyList(),
+        val routeState: DriverTripRouteState = DriverTripRouteState.Idle
     ) : DriverTripUiState
 
     data class ReadyToStart(
         val trip: ActiveDriverTripInfo,
         val pickupVerificationState: PickupVerificationState = PickupVerificationState.Unverified,
+        /** Transient, in-memory-only PIN entry state; never persisted or logged. */
+        val pickupPin: PickupPinUiState = PickupPinUiState(),
         val isRefreshing: Boolean = false,
-        val showUnableConfirmation: Boolean = false
+        val showUnableConfirmation: Boolean = false,
+        /** Real road-routed geometry; empty until the routing read succeeds. */
+        val routePoints: List<GeoPoint> = emptyList(),
+        val routeState: DriverTripRouteState = DriverTripRouteState.Idle
     ) : DriverTripUiState
 
     data class Starting(
@@ -87,7 +102,10 @@ sealed interface DriverTripUiState {
         val trip: ActiveDriverTripInfo,
         val driverStatus: DriverStatus = DriverStatus.ON_TRIP,
         val trackingState: dev.ridehailing.mobile.domain.driver.TrackingState = dev.ridehailing.mobile.domain.driver.TrackingState.Stopped,
-        val isRefreshing: Boolean = false
+        val isRefreshing: Boolean = false,
+        /** Real road-routed geometry; empty until the routing read succeeds. */
+        val routePoints: List<GeoPoint> = emptyList(),
+        val routeState: DriverTripRouteState = DriverTripRouteState.Idle
     ) : DriverTripUiState
 
     data class Completing(
@@ -133,5 +151,42 @@ sealed interface DriverTripUiState {
         val canRetry: Boolean = true,
         val lastKnownTrip: ActiveDriverTripInfo? = null
     ) : DriverTripUiState
+
+    /** In-memory PIN entry projection for the Driver trip sheet. */
+    data class PickupPinUiState(
+        val digits: String = "",
+        val isSubmitting: Boolean = false,
+        val error: PickupPinError? = null,
+        val attemptsRemaining: Int? = null
+    ) {
+        val canSubmit: Boolean
+            get() = digits.length == PIN_DIGITS && !isSubmitting
+
+        companion object {
+            const val PIN_DIGITS = PickupChallenge.PIN_DIGITS
+        }
+    }
+
+    /**
+     * Route overlay status for the Driver map. [Idle]/[Loading]/[Unavailable]
+     * always carry empty or previous real geometry; a straight pickup→dropoff
+     * fallback is never fabricated.
+     */
+    enum class DriverTripRouteState {
+        Idle,
+        Loading,
+        Loaded,
+        Unavailable,
+    }
+
+    /** Typed UI-facing verification failures; mirrors the W12 wire outcomes. */
+    sealed interface PickupPinError {
+        data class Invalid(val attemptsRemaining: Int? = null) : PickupPinError
+        data object Expired : PickupPinError
+        data object Revoked : PickupPinError
+        data class Locked(val retryAfterSeconds: Int? = null) : PickupPinError
+        data class StaleAssignment(val message: String) : PickupPinError
+        data class Failed(val message: String) : PickupPinError
+    }
 }
 

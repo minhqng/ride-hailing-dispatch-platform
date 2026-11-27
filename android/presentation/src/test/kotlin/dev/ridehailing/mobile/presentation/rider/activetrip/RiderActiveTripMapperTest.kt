@@ -88,6 +88,8 @@ class RiderActiveTripMapperTest {
 
         assertTrue(mapped is RiderActiveTripUiState.Matching)
         assertEquals("trip-mapper-1", (mapped as RiderActiveTripUiState.Matching).trip.tripId)
+        assertEquals(GeoPoint(10.772, 106.698), mapped.trip.pickup)
+        assertEquals(GeoPoint(10.818, 106.652), mapped.trip.dropoff)
     }
 
     @Test
@@ -105,6 +107,14 @@ class RiderActiveTripMapperTest {
         val mapped = RiderActiveTripMapper.map(assigned("DRIVER_ACCEPTED"))
 
         assertTrue(mapped is RiderActiveTripUiState.Accepted)
+    }
+
+    @Test
+    fun `DRIVER_ARRIVED maps to Accepted while preserving the canonical state`() {
+        val mapped = RiderActiveTripMapper.map(assigned("DRIVER_ARRIVED"))
+
+        assertTrue(mapped is RiderActiveTripUiState.Accepted)
+        assertEquals("DRIVER_ARRIVED", (mapped as RiderActiveTripUiState.Accepted).trip.state)
     }
 
     @Test

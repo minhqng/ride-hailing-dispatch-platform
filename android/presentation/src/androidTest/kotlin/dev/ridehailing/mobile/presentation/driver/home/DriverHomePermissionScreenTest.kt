@@ -127,7 +127,8 @@ class DriverHomePermissionScreenTest {
     }
 
     @Test
-    fun blockedGoOnline_showsHonestReason() {
+    fun blockedGoOnline_offersThePermissionActionInsteadOfADeadButton() {
+        var granted = false
         setContent(
             DriverHomeUiState.Content(
                 isBackendAvailable = true,
@@ -138,12 +139,24 @@ class DriverHomePermissionScreenTest {
                 ),
                 permissionState = PermissionState.Denied,
                 locationServiceState = LocationServiceState.Enabled
-            )
+            ),
+            onGrantLocationAccess = { granted = true }
         )
 
-        composeTestRule.onNodeWithText("Bật nhận chuyến").assertExists()
-        composeTestRule.onNodeWithText("Bật nhận chuyến").assertIsNotEnabled()
-        composeTestRule.onNodeWithText("Không thể bật nhận chuyến: Cần cấp quyền vị trí.").assertExists()
+        composeTestRule
+            .onNodeWithText("Không thể bật nhận chuyến: Cần cấp quyền vị trí.")
+            .performScrollTo()
+            .assertExists()
+        composeTestRule
+            .onNodeWithText("Cấp quyền vị trí để nhận chuyến")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
+        org.junit.Assert.assertTrue(
+            "A blocked GoOnline must route to the concrete permission fix.",
+            granted
+        )
     }
 
     @Test

@@ -26,11 +26,11 @@ namespace Driver.Application;
 ///
 /// Release-target policy (task §18; docs/01 §3.1 "according to policy"):
 /// success always lands AVAILABLE. OFFLINE is reachable only via explicit
-/// <c>GoOffline</c>. Rationale: the Driver DB owns no authoritative location
-/// validity to gate AVAILABLE, and candidate eligibility additionally
-/// requires fresh location — so a released AVAILABLE row without a fresh
-/// sample is merely ineligible, never unsafe. No location/session data is
-/// fabricated to justify any other target.
+/// <c>GoOffline</c>. Rationale: the Driver DB owns no location-validity gate
+/// for AVAILABLE; the post-commit projection re-indexes the last
+/// authoritative position at the new revision, and Matching freshness still
+/// excludes stale samples. No location/session data is fabricated to justify
+/// any other target.
 ///
 /// Replay/exactly-once (§19): the first success increments once and marks
 /// history once; a retry of the same (D,T,R) observes durable history and

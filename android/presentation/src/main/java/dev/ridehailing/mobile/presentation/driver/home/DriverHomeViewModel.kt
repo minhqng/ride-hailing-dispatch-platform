@@ -128,6 +128,11 @@ class DriverHomeViewModel(
     private val _sessionEnded = MutableStateFlow(false)
     /** True while [_errorMessage] is the conflict notice, so a confirming read can retire it. */
     private var conflictMessageActive = false
+    /** Latest observation of the durable Driver grant, refreshed from [sessionGrants]. */
+    private var sessionGrantBound = true
+    private var sessionBootstrapAttempted = false
+    private var sessionRotationDetected = false
+    private var resumeOnlineAfterRecovery = false
 
 
     val sessionEnded: StateFlow<Boolean> = _sessionEnded.asStateFlow()
@@ -280,6 +285,10 @@ class DriverHomeViewModel(
                 driverLocationUploader.clearSamples()
                 _driverState.value = null
                 _isBackendAvailable.value = false
+                sessionGrantBound = false
+                sessionBootstrapAttempted = false
+                sessionRotationDetected = false
+                resumeOnlineAfterRecovery = false
                 _backendStatusText.value = "Dispatch status unavailable"
                 _backendNotice.value =
                     "Driver dispatch service is disconnected. Background matching is currently unavailable."
@@ -365,6 +374,7 @@ class DriverHomeViewModel(
             }
             is DriverHomeUiAction.OpenSettings,
             is DriverHomeUiAction.EnableLocationServices -> Unit
+            is DriverHomeUiAction.RefreshLocation -> refreshLastKnownLocation()
         }
     }
 
@@ -448,7 +458,10 @@ class DriverHomeViewModel(
                         if (endingSession || capturedEpoch != authorityEpoch || mySequence != latestIssuedSequence) return@fold
                         when (rotated) {
                             true -> onGrantRotationDetected()
-                            false -> maybeResumeTracking(state, capturedEpoch, mySequence)
+                            false -> {
+                                maybeResumeTracking(state, capturedEpoch, mySequence)
+                                maybeBootstrapSessionGrant(state)
+                            }
                         }
                     },
                     onFailure = { error ->
@@ -584,10 +597,12 @@ class DriverHomeViewModel(
         }
     }
 
-    private fun beginRecovery(attempts: Int) {
+    private fun beginRecovery(attempts: Int, thenGoOnline: Boolean = false) {
         if (_isMutatingState.value || _isReconciling.value ||
             _isMutationOutcomeUnconfirmed.value || _isDriverStateStale.value ||
             endingSession) return
+        resumeOnlineAfterRecovery = thenGoOnline
+        sessionBootstrapAttempted = true
         authorityEpoch++
         activeQueries.toList().forEach { it.cancel() }
         activeQueries.clear()
@@ -597,6 +612,7 @@ class DriverHomeViewModel(
         trackingCoordinator.stopTracking()
         val recoveryEpoch = authorityEpoch
         viewModelScope.launch {
+            var resumeOnline = false
             try {
                 var attempt = 1
                 var outcome = driverRepository.recoverSession()
@@ -607,6 +623,8 @@ class DriverHomeViewModel(
                 if (endingSession || recoveryEpoch != authorityEpoch) return@launch
                 outcome.fold(
                     onSuccess = { state ->
+                        sessionGrantBound = true
+                        sessionRotationDetected = false
                         _driverState.value = state
                         _isBackendAvailable.value = true
                         _backendStatusText.value = "Dispatch Connected — ${state.status.name}"
@@ -620,10 +638,12 @@ class DriverHomeViewModel(
                         // grant, epoch, identity and prerequisite checks as
                         // continuity resume still decide whether capture starts.
                         maybeResumeTracking(state, recoveryEpoch)
+                        resumeOnline = resumeOnlineAfterRecovery && state.status == DriverStatus.OFFLINE
                     },
                     onFailure = { error ->
                         val confirmed = driverRepository.getDriverState().getOrNull()
                         if (endingSession || recoveryEpoch != authorityEpoch) return@fold
+                        sessionGrantBound = sessionGrants?.persistedSessionEpoch() != null
                         val authorized = confirmed != null && sessionGrants?.isCurrentGrantAuthorized(confirmed) == true
                         if (endingSession || recoveryEpoch != authorityEpoch) return@fold
                         if (authorized && confirmed != null) {
@@ -639,10 +659,15 @@ class DriverHomeViewModel(
                                 "Recovery not confirmed: ${error.message ?: "unknown failure"}.")
                         }
                         _errorMessage.value = error.message ?: "Driver session recovery could not be confirmed."
+                        resumeOnline = false
                     }
                 )
             } finally {
+                resumeOnlineAfterRecovery = false
                 _isMutatingState.value = false
+            }
+            if (resumeOnline && !endingSession && recoveryEpoch == authorityEpoch) {
+                goOnline()
             }
         }
     }
@@ -667,6 +692,7 @@ class DriverHomeViewModel(
 
 
     private fun onGrantRotationDetected() {
+        sessionRotationDetected = true
         if (trackingCoordinator.trackingState.value is TrackingState.RecoveryRequired) {
             // Already surfaced; a recovery may be in flight or awaited. A
             // persistent mismatch stays user-visible and retriable — no loop.
@@ -695,7 +721,30 @@ class DriverHomeViewModel(
         if (expectedReadSequence != null && expectedReadSequence != latestIssuedSequence) return
         if (!trackingCoordinator.canStartTracking(
                 permissionCoordinator.permissionState.value, _locationServiceState.value)) return
-        trackingCoordinator.startTracking(viewModelScope)
+        // Pass the server grant id when available; the coordinator fails closed
+        // when a production provider is wired but no grant exists.
+        trackingCoordinator.startTracking(viewModelScope, grants.persistedSessionId())
+    }
+
+    /**
+     * Fresh-client grant bootstrap (Identity tokens carry no Driver session
+     * claims). With no durably adopted grant and no active assignment, request
+     * exactly one server recovery so GoOnline, location upload, offers and
+     * accept all share one canonical server session id/epoch. A server-side
+     * rotation of an already adopted grant is never auto-recovered: that
+     * remains an explicit user action.
+     */
+    private suspend fun maybeBootstrapSessionGrant(state: DriverState) {
+        val grants = sessionGrants ?: return
+        val persisted = grants.persistedSessionEpoch()
+        sessionGrantBound = persisted != null
+        if (persisted != null || sessionBootstrapAttempted) return
+        if (endingSession || _isMutatingState.value || _isReconciling.value ||
+            _isMutationOutcomeUnconfirmed.value || _isDriverStateStale.value) return
+        if (state.currentTripId != null || state.currentReservationId != null) return
+        if (state.status != DriverStatus.OFFLINE && state.status != DriverStatus.AVAILABLE) return
+        sessionBootstrapAttempted = true
+        beginRecovery(recoveryAttempts)
     }
 
     private fun onTrackingPrerequisitesChanged() {
@@ -719,6 +768,19 @@ class DriverHomeViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * User-initiated map retry: reads one freshest last-known fix without
+     * starting dispatch tracking. Requires the same real prerequisites as
+     * capture; a missing permission or disabled location service is handled by
+     * the placeholder's dedicated action instead.
+     */
+    private fun refreshLastKnownLocation() {
+        if (endingSession || logoutInProgress) return
+        if (permissionCoordinator.permissionState.value !is PermissionState.Granted) return
+        if (_locationServiceState.value !is LocationServiceState.Enabled) return
+        trackingCoordinator.requestLastKnownSample(viewModelScope)
     }
 
     override fun onCleared() {
@@ -789,7 +851,39 @@ class DriverHomeViewModel(
         if (_driverState.value?.status != DriverStatus.OFFLINE) return false
         if (permissionCoordinator.permissionState.value !is PermissionState.Granted) return false
         if (_locationServiceState.value !is LocationServiceState.Enabled) return false
-        return (uiState.value as? DriverHomeUiState.Content)?.canGoOnline == true
+        // Raw flags above are the full authoritative gate; uiState.canGoOnline
+        // is the UX projection and may lag one combine emission. Rechecking the
+        // lagging projection here could silently swallow a valid tap (the
+        // device failure mode), so it is intentionally not consulted.
+        return true
+    }
+
+    /**
+     * Concrete reason for a rejected GoOnline tap, in product copy. Returns null
+     * only when a mutation is already in flight (the loading state is the
+     * feedback) or when no actionable explanation exists.
+     */
+    private fun onlineBlockedMessage(): String? = when {
+        _isMutatingState.value -> null
+        _isReconciling.value || _isMutationOutcomeUnconfirmed.value ->
+            "Trạng thái điều phối đang được xác nhận. Vui lòng chờ hoặc nhấn Làm mới."
+        _mutationAuthorityRequirement.value == MutationAuthorityRequirement.REAUTHENTICATION ->
+            "Phiên đăng nhập đã hết hiệu lực. Đăng xuất rồi đăng nhập lại để bật nhận chuyến."
+        _mutationAuthorityRequirement.value == MutationAuthorityRequirement.PERMISSION ->
+            "Tài khoản này không được phép thay đổi trạng thái điều phối."
+        _isDriverStateStale.value ->
+            "Trạng thái điều phối đã cũ. Nhấn Làm mới để tải lại."
+        !_isBackendAvailable.value ->
+            "Không thể kết nối dịch vụ điều phối. Kiểm tra kết nối và thử lại."
+        _driverState.value == null ->
+            "Chưa tải được trạng thái tài xế. Nhấn Làm mới để thử lại."
+        _driverState.value?.status != DriverStatus.OFFLINE ->
+            "Tài xế hiện không ở trạng thái ngoại tuyến."
+        permissionCoordinator.permissionState.value !is PermissionState.Granted ->
+            "Cần cấp quyền vị trí để bật nhận chuyến."
+        _locationServiceState.value !is LocationServiceState.Enabled ->
+            "Công tắc vị trí trên thiết bị đang tắt. Bật vị trí và thử lại."
+        else -> null
     }
 
     private fun offlineEntryAllowed(): Boolean {
@@ -799,7 +893,28 @@ class DriverHomeViewModel(
     }
 
     private fun goOnline() {
-        if (!onlineEntryAllowed()) return
+        if (!onlineEntryAllowed()) {
+            // A blocked tap must never be silent: expose the concrete reason so
+            // the screen can offer the matching recovery action (permission,
+            // location services, refresh, sign-in) instead of a dead button.
+            onlineBlockedMessage()?.let { message ->
+                _errorMessage.value = message
+                conflictMessageActive = false
+            }
+            return
+        }
+        if (sessionRotationDetected) {
+            _errorMessage.value =
+                "Phiên tài xế đã được làm mới trên máy chủ. Nhấn \"Khôi phục phiên tài xế\" trước khi bật nhận chuyến."
+            return
+        }
+        if (sessionGrants != null && !sessionGrantBound) {
+            // No server grant yet: bind it first, then continue this same
+            // intent. The tap is not a silent no-op; a failed recovery keeps
+            // its concrete error and stays retriable.
+            beginRecovery(recoveryAttempts, thenGoOnline = true)
+            return
+        }
 
         // Authority-attempt invalidation (D-W07-05): every accepted mutation attempt
         // invalidates older reads, including attempts that later fail. Synchronous on the
@@ -842,7 +957,8 @@ class DriverHomeViewModel(
                         _errorMessage.value = "Online dispatch confirmed, but background location tracking failed to start. Please check location settings."
                         return@fold
                     }
-                    val started = trackingCoordinator.startTracking(viewModelScope)
+                    val sessionId = sessionGrants?.persistedSessionId()
+                    val started = trackingCoordinator.startTracking(viewModelScope, sessionId)
                     if (!started && trackingCoordinator.trackingState.value !is TrackingState.Running) {
                         _errorMessage.value = "Online dispatch confirmed, but background location tracking failed to start. Please check location settings."
                     }
@@ -907,6 +1023,10 @@ class DriverHomeViewModel(
         if (endingSession || mutationEpoch != authorityEpoch) return
         val appError = (error as? AppErrorException)?.error
         when {
+            appError == null && isSessionPreconditionFailure(error) ->
+                finishSessionPreconditionFailure(mutationEpoch)
+            appError == null && isLocationPreconditionFailure(error) ->
+                finishLocationPreconditionFailure(mutationEpoch)
             appError == null -> startMutationReconciliation(
                 ReconciliationReason.UNCONFIRMED_MUTATION,
                 mutationEpoch
@@ -990,6 +1110,53 @@ class DriverHomeViewModel(
         }
         _errorMessage.value = definitiveMutationMessage(appError)
         _isMutatingState.value = false
+    }
+
+    /**
+     * A missing/stale device fix is a local pre-command failure: the production
+     * repository requests a bounded fresh fix and, when none arrives, returns
+     * before issuing HTTP. It must therefore not be treated as an unknown
+     * mutation outcome (which would fence dispatch and hide the real retry
+     * path). Retry stays available by tapping GoOnline again.
+     */
+    private fun isLocationPreconditionFailure(error: Throwable): Boolean {
+        if (error !is IllegalStateException) return false
+        val message = error.message ?: return false
+        return message.contains("location fix", ignoreCase = true) ||
+            message.contains("location source", ignoreCase = true)
+    }
+
+    /** A grant precondition is local, pre-HTTP: never fence it as an unknown outcome. */
+    private fun isSessionPreconditionFailure(error: Throwable): Boolean {
+        if (error !is IllegalStateException) return false
+        val message = error.message ?: return false
+        return message.contains("session recovery required", ignoreCase = true) ||
+            message.contains("another grant", ignoreCase = true) ||
+            message.contains("lifecycle session is bound", ignoreCase = true)
+    }
+
+    private fun finishSessionPreconditionFailure(mutationEpoch: Long) {
+        if (endingSession || mutationEpoch != authorityEpoch) return
+        sessionGrantBound = false
+        sessionRotationDetected = true
+        _isReconciling.value = false
+        _isMutationOutcomeUnconfirmed.value = false
+        _isDriverStateStale.value = false
+        conflictMessageActive = false
+        _isMutatingState.value = false
+        _errorMessage.value =
+            "Phiên tài xế chưa sẵn sàng để bật nhận chuyến. Nhấn \"Khôi phục phiên tài xế\" rồi thử lại."
+    }
+
+    private fun finishLocationPreconditionFailure(mutationEpoch: Long) {
+        if (endingSession || mutationEpoch != authorityEpoch) return
+        _isReconciling.value = false
+        _isMutationOutcomeUnconfirmed.value = false
+        _isDriverStateStale.value = false
+        conflictMessageActive = false
+        _isMutatingState.value = false
+        _errorMessage.value =
+            "Không thể lấy vị trí hiện tại để bật nhận chuyến. Kiểm tra GPS và thử lại."
     }
 
     private fun requiresAuthorityAction(appError: AppError): Boolean =

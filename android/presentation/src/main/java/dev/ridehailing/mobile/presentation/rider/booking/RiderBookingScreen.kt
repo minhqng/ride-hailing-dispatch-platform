@@ -14,18 +14,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -47,12 +48,13 @@ import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.theme.CardShape
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
-import dev.ridehailing.mobile.presentation.designsystem.theme.OnStatusSuccessContainer
 import dev.ridehailing.mobile.presentation.designsystem.theme.PillShape
-import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccessContainer
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 import dev.ridehailing.mobile.presentation.map.RideMapReadiness
+import dev.ridehailing.mobile.presentation.rider.booking.location.AndroidRiderDeviceLocationProvider
+import dev.ridehailing.mobile.presentation.rider.booking.location.hasRiderLocationPermission
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import kotlinx.coroutines.delay
 
 /**
  * Rider Booking screen for the A-W04 CreateRide vertical (docs/05A §8.3 A-W04-M02).
@@ -80,6 +82,36 @@ fun RiderBookingScreen(
         if (viewModelFactory != null) viewModel(factory = viewModelFactory) else viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // Production location wiring: bind the real Android adapter once and make
+    // the first GPS attempt on entry. A denial is surfaced as an explicit
+    // "Bật GPS" state; no coordinate is ever defaulted.
+    LaunchedEffect(viewModel, context) {
+        viewModel.attachDeviceLocationProvider(
+            AndroidRiderDeviceLocationProvider(context.applicationContext)
+        )
+        val editing = viewModel.uiState.value as? RiderBookingUiState.Editing ?: return@LaunchedEffect
+        if (hasRiderLocationPermission(context)) {
+            viewModel.onAction(RiderBookingUiAction.StartPickupLocation)
+        } else if (editing.input.pickupLatitude.isBlank()) {
+            viewModel.onAction(RiderBookingUiAction.PickupLocationPermissionDenied)
+        }
+    }
+
+    // Server expiry is authoritative. Wake exactly at `expiresAt` and mark the
+    // displayed quote stale; submission is blocked until "Cập nhật giá".
+    val displayedQuote = ((uiState as? RiderBookingUiState.Editing)?.quote
+        as? RiderQuoteUiState.Ready)?.takeIf { !it.stale }
+    LaunchedEffect(
+        displayedQuote?.quote?.quoteId,
+        displayedQuote?.quote?.expiresAt
+    ) {
+        val quote = displayedQuote ?: return@LaunchedEffect
+        val remainingMillis = quote.quote.expiresAt.toEpochMilli() - System.currentTimeMillis()
+        if (remainingMillis > 0) delay(remainingMillis)
+        viewModel.onAction(RiderBookingUiAction.QuoteExpired)
+    }
 
     RiderBookingScreenContent(
         uiState = uiState,
@@ -95,9 +127,10 @@ fun RiderBookingScreen(
  * (real OpenFreeMap map), keeping the manual coordinate fallback and every
  * canonical CreateRide state below untouched.
  *
- * Visual layer: TỚI v2 (cream paper, deep-green primary, ink type, mint accents,
- * rounded elevated cards). The theme is scoped to this screen only; the
- * ViewModel, actions, callbacks and navigation branches are unchanged.
+ * Visual layer: TỚI (warm sand page, navy ink, orange action, peach accents,
+ * floating white rounded cards over a full-bleed map). The theme is scoped to
+ * this screen only; the ViewModel, actions, callbacks and navigation branches
+ * are unchanged.
  */
 @Composable
 fun RiderBookingScreenContent(
@@ -108,77 +141,72 @@ fun RiderBookingScreenContent(
     mapReadinessOverride: RideMapReadiness? = null
 ) {
     MaterialTheme(colorScheme = ToiBookingColorScheme) {
-        AppScaffold(modifier = modifier) { contentPadding ->
-            when (uiState) {
-                is RiderBookingUiState.Editing -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
-                    ) {
-                        ToiBookingBrandBar(
-                            modifier = Modifier.padding(
-                                start = Spacing.screenHorizontal,
-                                end = Spacing.screenHorizontal,
-                                top = Spacing.medium,
-                                bottom = Spacing.small
+        when (val state = uiState) {
+            // Map-first TỚI surface: edge-to-edge map with floating white
+            // cards; the form owns its own safe-area insets.
+            is RiderBookingUiState.Editing -> {
+                MapFirstBookingForm(
+                    input = state.input,
+                    canSubmit = state.canSubmit,
+                    onAction = onAction,
+                    pickupLocation = state.pickupLocation,
+                    destinationQuery = state.destinationQuery,
+                    destinationSearch = state.destinationSearch,
+                    quoteState = state.quote,
+                    modifier = modifier.fillMaxSize(),
+                    mapReadinessOverride = mapReadinessOverride
+                )
+            }
+            else -> {
+                AppScaffold(modifier = modifier) { contentPadding ->
+                    when (state) {
+                        is RiderBookingUiState.Submitting -> {
+                            SubmittingContent(contentPadding = contentPadding)
+                        }
+                        is RiderBookingUiState.CheckingExistingTrip -> {
+                            CheckingExistingTripContent(contentPadding = contentPadding)
+                        }
+                        is RiderBookingUiState.Created -> {
+                            CreatedContent(
+                                uiState = state,
+                                onNavigateToTrip = onNavigateToTrip,
+                                contentPadding = contentPadding
                             )
-                        )
-                        MapFirstBookingForm(
-                            input = uiState.input,
-                            canSubmit = uiState.canSubmit,
-                            onAction = onAction,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            mapReadinessOverride = mapReadinessOverride
-                        )
-                    }
-                }
-                is RiderBookingUiState.Submitting -> {
-                    SubmittingContent(contentPadding = contentPadding)
-                }
-                is RiderBookingUiState.CheckingExistingTrip -> {
-                    CheckingExistingTripContent(contentPadding = contentPadding)
-                }
-                is RiderBookingUiState.Created -> {
-                    CreatedContent(
-                        uiState = uiState,
-                        onNavigateToTrip = onNavigateToTrip,
-                        contentPadding = contentPadding
-                    )
-                }
-                is RiderBookingUiState.ValidationError -> {
-                    BrandedErrorContent(contentPadding = contentPadding) {
-                        ErrorState(
-                            title = "Tọa độ không hợp lệ.",
-                            message = uiState.message,
-                            retryText = "Chỉnh sửa",
-                            onRetryClick = { onAction(RiderBookingUiAction.DismissError) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                        )
-                    }
-                }
-                is RiderBookingUiState.NetworkUnavailable -> {
-                    NetworkUnavailableContent(
-                        uiState = uiState,
-                        onAction = onAction,
-                        contentPadding = contentPadding
-                    )
-                }
-                is RiderBookingUiState.Failed -> {
-                    BrandedErrorContent(contentPadding = contentPadding) {
-                        ErrorState(
-                            title = "Không thể đặt xe",
-                            message = uiState.message,
-                            retryText = "Chỉnh sửa",
-                            onRetryClick = { onAction(RiderBookingUiAction.DismissError) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                        )
+                        }
+                        is RiderBookingUiState.ValidationError -> {
+                            BrandedErrorContent(contentPadding = contentPadding) {
+                                ErrorState(
+                                    title = "Tọa độ không hợp lệ.",
+                                    message = state.message,
+                                    retryText = "Chỉnh sửa",
+                                    onRetryClick = { onAction(RiderBookingUiAction.DismissError) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                )
+                            }
+                        }
+                        is RiderBookingUiState.NetworkUnavailable -> {
+                            NetworkUnavailableContent(
+                                uiState = state,
+                                onAction = onAction,
+                                contentPadding = contentPadding
+                            )
+                        }
+                        is RiderBookingUiState.Failed -> {
+                            BrandedErrorContent(contentPadding = contentPadding) {
+                                ErrorState(
+                                    title = "Không thể đặt xe",
+                                    message = state.message,
+                                    retryText = "Chỉnh sửa",
+                                    onRetryClick = { onAction(RiderBookingUiAction.DismissError) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                )
+                            }
+                        }
+                        is RiderBookingUiState.Editing -> Unit
                     }
                 }
             }
@@ -203,7 +231,7 @@ private fun SubmittingContent(contentPadding: PaddingValues) {
         ) {
             ToiBookingBrandBar()
             ToiBookingHeader(
-                title = "Đi đâu hôm nay?",
+                title = "Bạn muốn đi đâu?",
                 subtitle = "Yêu cầu đặt xe đang được gửi đi."
             )
             SectionCard(modifier = Modifier.toiBookingCard()) {
@@ -241,7 +269,7 @@ private fun CheckingExistingTripContent(contentPadding: PaddingValues) {
         ToiBookingBrandBar()
         ToiBookingHeader(
             title = "Đang kiểm tra chuyến đi",
-            subtitle = "Hệ thống kiểm tra lại trạng thái trên máy chủ trước khi cho phép thao tác."
+            subtitle = "Đang kết nối để xác nhận trạng thái trước khi cho phép thao tác."
         )
         SectionCard(
             modifier = Modifier.toiBookingCard(),
@@ -250,7 +278,7 @@ private fun CheckingExistingTripContent(contentPadding: PaddingValues) {
         ) {
             CheckingStatusIndicator(statusText = "Đang kiểm tra chuyến đi hiện có…")
             Text(
-                text = "Yêu cầu đặt xe có thể đã được ghi nhận trên máy chủ. Không có yêu cầu trùng lặp nào được tạo.",
+                text = "Yêu cầu đặt xe có thể đã được ghi nhận. Không có yêu cầu trùng lặp nào được tạo.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -372,7 +400,7 @@ private fun BrandedErrorContent(
     }
 }
 
-/** Compact TỚI wordmark strip: deep-green badge, amber dot, quiet tagline. */
+/** Floating TỚI wordmark chip with a quiet tagline. */
 @Composable
 private fun ToiBookingBrandBar(modifier: Modifier = Modifier) {
     Row(
@@ -380,26 +408,35 @@ private fun ToiBookingBrandBar(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shadowElevation = 4.dp
+            shape = RoundedCornerShape(18.dp),
+            color = Color.White,
+            contentColor = ToiBrand.Navy,
+            shadowElevation = 5.dp
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .background(ToiBrand.Navy, RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "t",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Black,
+                    )
+                }
                 Text(
                     text = ToiBrand.WORDMARK,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = (-0.4).sp
-                )
-                Box(
-                    modifier = Modifier
-                        .padding(start = 6.dp)
-                        .size(5.dp)
-                        .background(ToiBrand.Amber, CircleShape)
+                    letterSpacing = (-0.5).sp,
+                    color = ToiBrand.Navy,
+                    modifier = Modifier.padding(start = 5.dp)
                 )
             }
         }
@@ -412,7 +449,7 @@ private fun ToiBookingBrandBar(modifier: Modifier = Modifier) {
     }
 }
 
-/** Large Vietnamese heading with a mint eyebrow pill and optional support copy. */
+/** Large Vietnamese heading with a peach eyebrow pill and support copy. */
 @Composable
 private fun ToiBookingHeader(
     title: String,
@@ -439,7 +476,7 @@ private fun ToiBookingHeader(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.semantics { heading() }
         )
@@ -454,34 +491,37 @@ private fun ToiBookingHeader(
     }
 }
 
-/** Soft elevation for the white product cards over the cream page. */
+/** Soft elevation for the white product cards over the sand page. */
 private fun Modifier.toiBookingCard(elevation: Dp = 6.dp): Modifier =
     shadow(elevation = elevation, shape = CardShape, clip = false)
 
 /**
- * Light-only TỚI booking scheme. Theme files are owned by the design-system
- * integrator, so the cream/green/ink remap is scoped to this screen.
+ * Light-only TỚI booking scheme: navy ink, orange action, warm sand page,
+ * peach tints. Theme files are owned by the design-system integrator, so the
+ * remap stays scoped to this screen.
  */
 private val ToiBookingColorScheme = LightColorScheme.copy(
-    primary = Color(0xFF0F7A4A),
+    // Deep orange keeps white CTA labels above the 4.5:1 contrast gate while
+    // still reading as the TỚI coral action colour.
+    primary = Color(0xFFC2410C),
     onPrimary = Color.White,
-    primaryContainer = StatusSuccessContainer,
-    onPrimaryContainer = OnStatusSuccessContainer,
-    secondary = Color(0xFF0F7A4A),
+    primaryContainer = ToiBrand.Mint,
+    onPrimaryContainer = Color(0xFF7A2307),
+    secondary = ToiBrand.Navy,
     onSecondary = Color.White,
-    secondaryContainer = StatusSuccessContainer,
-    onSecondaryContainer = OnStatusSuccessContainer,
+    secondaryContainer = Color(0xFFE7ECF6),
+    onSecondaryContainer = ToiBrand.Navy,
     background = ToiBrand.Sand,
-    onBackground = ToiBrand.Ink,
+    onBackground = ToiBrand.Navy,
     surface = Color.White,
-    onSurface = ToiBrand.Ink,
-    surfaceVariant = Color(0xFFF1ECE4),
-    onSurfaceVariant = Color(0xFF5B6069),
+    onSurface = ToiBrand.Navy,
+    surfaceVariant = ToiBrand.Sand,
+    onSurfaceVariant = ToiBrand.Muted,
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFF4EFE8),
-    surfaceContainerHigh = Color(0xFFEDE6DD),
-    surfaceContainerHighest = Color(0xFFE6DED3),
+    surfaceContainer = ToiBrand.Sand,
+    surfaceContainerHigh = Color(0xFFEFE9E1),
+    surfaceContainerHighest = Color(0xFFE7E0D7),
     outline = ToiBrand.Muted,
     outlineVariant = ToiBrand.Line,
     error = Color(0xFFB3261E),

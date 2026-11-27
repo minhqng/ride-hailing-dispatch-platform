@@ -6,7 +6,19 @@ package dev.ridehailing.mobile.presentation.rider.history
  * detail actions for one Trip.
  */
 sealed interface RiderTripHistoryUiAction {
+    /**
+     * Explicit retry used only by the error surface. Normal history refreshes
+     * automatically while the screen is visible, so this is not a permanent
+     * manual-refresh affordance.
+     */
     data object Refresh : RiderTripHistoryUiAction
+
+    /**
+     * Silent automatic refresh (entry/resume and the 30s visible-screen loop).
+     * It keeps the current list, filters, pagination and any open receipt or
+     * rating dialog on screen while the first server page is re-read.
+     */
+    data object AutoRefresh : RiderTripHistoryUiAction
 
     /** Appends the next server page using the retained opaque cursor. */
     data object LoadMore : RiderTripHistoryUiAction

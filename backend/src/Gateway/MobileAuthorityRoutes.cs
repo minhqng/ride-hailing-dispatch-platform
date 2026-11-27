@@ -13,14 +13,30 @@ public static class MobileAuthorityRoutes
 
     public static void MapMobileAuthorityRoutes(this WebApplication app)
     {
-        foreach (var route in new[] { "/rides", "/rides/{**path}", "/driver/rides", "/driver/rides/{**path}", "/driver-offers/current" })
+        // Identity owns /auth (login/register/refresh/logout/session). The
+        // endpoints themselves enforce credentials; the public routes must not
+        // be rejected by the gateway before Identity can answer.
+        foreach (var route in new[] { "/auth", "/auth/{**path}" })
+            app.MapMethods(route, ["GET", "POST"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Identity", publicRoute: true));
+        // Rider membership projection is Trip-owned.
+        app.MapMethods("/membership/me", ["GET"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip", requiredRole: "Rider"));
+        // Rider home tier summary is Trip-owned and read-only.
+        app.MapMethods("/pricing/tiers", ["GET"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip", requiredRole: "Rider"));
+        // Notification device registration is Notification-owned.
+        foreach (var route in new[] { "/notifications", "/notifications/{**path}" })
+            app.MapMethods(route, ["GET", "POST", "PUT", "DELETE"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Notification"));
+        foreach (var route in new[] { "/rides", "/rides/{**path}" })
             app.MapMethods(route, ["GET", "POST"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip"));
+        // Driver-owned Trip routes require an approved Driver; a pending
+        // Driver token must never reach them even though its role is Driver.
+        foreach (var route in new[] { "/driver/rides", "/driver/rides/{**path}", "/driver-offers/current" })
+            app.MapMethods(route, ["GET", "POST"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip", requiredRole: "Driver"));
         // Trip owns the Driver earnings projections, while the remaining
         // /driver surface belongs to Driver. Literal routes take precedence
         // over the catch-all below; mapping them first keeps the split clear.
         foreach (var route in new[] { "/driver/earnings/summary", "/driver/earnings/daily" })
             app.MapMethods(route, ["GET"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip", requiredRole: "Driver"));
-        app.MapMethods("/driver/{**path}", ["GET", "POST"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Driver"));
+        app.MapMethods("/driver/{**path}", ["GET", "POST"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Driver", requiredRole: "Driver"));
         // Rider-only privacy-limited read model. Forwarded only when the
         // Matching authority URL is configured; the Matching service enforces
         // the same Rider policy again at its own edge.
@@ -36,9 +52,9 @@ public static class MobileAuthorityRoutes
         app.MapGet("/driver/rides/{tripId}/events", (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => StreamEventsAsync(h, clients, config, env, "Trip"));
     }
 
-    private static async Task ForwardAsync(HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env, string service, string? requiredRole = null)
+    private static async Task ForwardAsync(HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env, string service, string? requiredRole = null, bool publicRoute = false)
     {
-        if (!TryAuthorize(h, requiredRole, out var denied)) { await denied; return; }
+        if (!publicRoute && !TryAuthorize(h, requiredRole, out var denied)) { await denied; return; }
         if (!TryResolveServiceAddress(config, env, service, out var address))
         { await ErrorAsync(h, 503, "DEPENDENCY_UNAVAILABLE", "RECONCILE_EXISTING"); return; }
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(h.RequestAborted);
@@ -47,11 +63,13 @@ public static class MobileAuthorityRoutes
         {
             var target = new Uri(address, h.Request.Path + h.Request.QueryString);
             var path = target.AbsolutePath;
-            var allowed = service == "Driver" ? path.StartsWith("/driver/", StringComparison.Ordinal) :
+            var allowed = service == "Identity" ? path == "/auth" || path.StartsWith("/auth/", StringComparison.Ordinal) :
+                service == "Notification" ? path == "/notifications" || path.StartsWith("/notifications/", StringComparison.Ordinal) :
+                service == "Driver" ? path.StartsWith("/driver/", StringComparison.Ordinal) :
                 service == "Matching" ? path == "/nearby-drivers" :
                 path == "/rides" || path.StartsWith("/rides/", StringComparison.Ordinal) ||
                 path == "/driver/rides" || path.StartsWith("/driver/rides/", StringComparison.Ordinal) ||
-                path == "/driver-offers/current" || path == "/quotes" ||
+                path == "/driver-offers/current" || path == "/quotes" || path == "/membership/me" || path == "/pricing/tiers" ||
                 path == "/driver/earnings/summary" || path == "/driver/earnings/daily";
             if (!allowed) { await ErrorAsync(h, 404, "NOT_FOUND", "DO_NOT_RETRY"); return; }
             using var request = new HttpRequestMessage(new HttpMethod(h.Request.Method), target);
@@ -60,7 +78,7 @@ public static class MobileAuthorityRoutes
                 request.Content = new StreamContent(h.Request.Body);
                 if (h.Request.ContentType is { } type) request.Content.Headers.TryAddWithoutValidation("Content-Type", type);
             }
-            foreach (var header in new[] { "Authorization", "Idempotency-Key", "traceparent", "tracestate", "X-Correlation-Id" })
+            foreach (var header in new[] { "Authorization", "Idempotency-Key", "X-Identity-Admin-Key", "X-Driver-Session-Epoch", "X-Driver-Session-Id", "traceparent", "tracestate", "X-Correlation-Id" })
                 if (h.Request.Headers.TryGetValue(header, out var value)) request.Headers.TryAddWithoutValidation(header, value.ToArray());
             using var response = await clients.CreateClient("MobileProxy").SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
             h.Response.StatusCode = (int)response.StatusCode;
@@ -77,7 +95,10 @@ public static class MobileAuthorityRoutes
 
     private static async Task StreamEventsAsync(HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env, string service)
     {
-        if (!TryAuthorize(h, requiredRole: null, out var denied)) { await denied; return; }
+        var requiredRole = h.Request.Path.StartsWithSegments("/driver", StringComparison.OrdinalIgnoreCase)
+            ? "Driver"
+            : null;
+        if (!TryAuthorize(h, requiredRole, out var denied)) { await denied; return; }
         if (!TryResolveServiceAddress(config, env, service, out var address))
         { await ErrorAsync(h, 503, "DEPENDENCY_UNAVAILABLE", "RECONCILE_EXISTING"); return; }
 
@@ -176,6 +197,13 @@ public static class MobileAuthorityRoutes
         if (requiredRole is not null && !h.User.IsInRole(requiredRole))
         {
             denied = ErrorAsync(h, 403, "FORBIDDEN", "REAUTH_OR_USER_ACTION");
+            return false;
+        }
+        // Driver routes additionally require Identity's driverApproved claim.
+        // Service roles are already rejected above and cannot reach this gate.
+        if (requiredRole == "Driver" && !DriverApproval.IsApproved(h.User))
+        {
+            denied = ErrorAsync(h, 403, DriverApproval.ErrorCode, "REAUTH_OR_USER_ACTION");
             return false;
         }
         return true;

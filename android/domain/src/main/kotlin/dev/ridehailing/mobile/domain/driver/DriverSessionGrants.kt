@@ -8,6 +8,13 @@ interface DriverSessionGrants {
     /** Adopted server grant epoch for the bound account; null when no grant is bound (fresh install or legacy seam). */
     suspend fun persistedSessionEpoch(): Long?
 
+    /**
+     * Server-issued session id for the bound account, or null when no grant is
+     * bound. Callers must never substitute a locally generated id: the value
+     * is only the one durably adopted from the Driver grant.
+     */
+    suspend fun persistedSessionId(): String? = null
+
     suspend fun isCurrentGrantAuthorized(state: DriverState): Boolean {
         val epoch = persistedSessionEpoch() ?: return false
         return epoch > 0 && epoch == state.sessionEpoch && epoch !in retiredSessionEpochs()

@@ -68,7 +68,7 @@ public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
         var dropoff = new GeoPoint(10.818, 106.652);
         var trip = global::Trip.Domain.Trip.Create(
             Guid.NewGuid(), rider, pickup, dropoff,
-            P0FarePolicy.Freeze(pickup, dropoff, at, tier), at, tier, payment);
+            PricingTestData.Fare(tier, at), at, tier, payment);
         var reservation = Guid.NewGuid();
         Assert.True(trip.RecordDriverReservation(driver, reservation, 0, at.AddMinutes(1)));
         Assert.True(trip.RecordDriverAccepted(driver, reservation, 0, at.AddMinutes(2)));
@@ -95,7 +95,7 @@ public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
         var dropoff = new GeoPoint(10.818, 106.652);
         var trip = global::Trip.Domain.Trip.Create(
             Guid.NewGuid(), rider, pickup, dropoff,
-            P0FarePolicy.Freeze(pickup, dropoff, at), at);
+            PricingTestData.Fare(TripServiceTier.Motorbike, at), at);
         await using var db = new TripDbContext(Options);
         await new TripRepository(db).AddAsync(trip);
         return trip;
@@ -123,8 +123,12 @@ public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
         var body = await BodyAsync(created);
         Assert.Equal("CAR", Str(body, "serviceTier"));
         Assert.Equal("CARD", Str(body, "paymentMethod"));
-        Assert.Equal("p0-v1-car", body.GetProperty("fare").GetProperty("priceVersion").GetString());
-        Assert.Equal(152000, body.GetProperty("fare").GetProperty("amountMinor").GetInt64());
+        Assert.Equal("p1-v1", body.GetProperty("fare").GetProperty("priceVersion").GetString());
+        Assert.Equal(131153, body.GetProperty("fare").GetProperty("amountMinor").GetInt64());
+        var createPricing = body.GetProperty("pricing");
+        Assert.Equal(25_000, createPricing.GetProperty("baseMinor").GetInt64());
+        Assert.Equal(131_153, createPricing.GetProperty("totalMinor").GetInt64());
+        Assert.Equal("STRAIGHT_LINE", createPricing.GetProperty("distanceSource").GetString());
         var tripId = Str(body, "tripId");
 
         using var replay = await client.SendAsync(
@@ -211,6 +215,28 @@ public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
         var mismatchBody = await BodyAsync(mismatch);
         Assert.Equal("QUOTE_INVALID", Str(mismatchBody, "code"));
 
+        // A tampered stored amount is not redeemable as a frozen price.
+        var tamperRider = Rider();
+        using var tamperClient = Client(tamperRider);
+        using var tamperQuoteResponse = await tamperClient.PostAsJsonAsync("/quotes", new
+        {
+            pickup = new { latitude = 10.772, longitude = 106.698 },
+            dropoff = new { latitude = 10.818, longitude = 106.652 },
+            serviceTier = TripServiceTier.Car,
+            paymentMethod = TripPaymentMethod.Card,
+        });
+        var tamperQuoteId = Guid.Parse(Str(await BodyAsync(tamperQuoteResponse), "quoteId"));
+        await using (var db = new TripDbContext(Options))
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE trip_quotes SET \"FareAmountMinor\" = 1 WHERE \"QuoteId\" = {tamperQuoteId}");
+        }
+        using var tampered = await tamperClient.SendAsync(PostRide(
+            10.772, 106.698, 10.818, 106.652, Key(),
+            TripServiceTier.Car, TripPaymentMethod.Card, tamperQuoteId));
+        Assert.Equal(HttpStatusCode.BadRequest, tampered.StatusCode);
+        Assert.Equal("QUOTE_INVALID", Str(await BodyAsync(tampered), "code"));
+
         // Expired quote evidence is rejected before any write.
         var expiredRider = Rider();
         using var expiredClient = Client(expiredRider);
@@ -219,7 +245,7 @@ public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
         {
             db.Quotes.Add(TripQuote.Create(
                 expiredId, expiredRider, 10.772, 106.698, 10.818, 106.652,
-                TripServiceTier.Car, TripPaymentMethod.Card, 152000, "VND", "p0-v1-car",
+                TripServiceTier.Car, TripPaymentMethod.Card, 131153, "VND", "p1-v1",
                 7.2, 18, DateTime.UtcNow.AddMinutes(-10), DateTime.UtcNow.AddMinutes(-5)));
             await db.SaveChangesAsync();
         }
@@ -295,9 +321,14 @@ public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
         Assert.Equal("CAR", Str(body, "serviceTier"));
         Assert.Equal("CARD", Str(body, "paymentMethod"));
         Assert.Equal(driver, Str(body, "driverId"));
-        Assert.Equal(152000, body.GetProperty("fare").GetProperty("fareMinor").GetInt64());
+        Assert.Equal(131153, body.GetProperty("fare").GetProperty("fareMinor").GetInt64());
         Assert.Equal(15000, body.GetProperty("fare").GetProperty("tipMinor").GetInt64());
-        Assert.Equal(167000, body.GetProperty("fare").GetProperty("totalMinor").GetInt64());
+        Assert.Equal(146153, body.GetProperty("fare").GetProperty("totalMinor").GetInt64());
+        Assert.Equal(9715, body.GetProperty("fare").GetProperty("taxMinor").GetInt64());
+        Assert.Equal(24288, body.GetProperty("fare").GetProperty("commissionMinor").GetInt64());
+        Assert.Equal(97150, body.GetProperty("fare").GetProperty("driverNetMinor").GetInt64());
+        Assert.Equal("p1-v1",
+            body.GetProperty("fare").GetProperty("pricing").GetProperty("priceVersion").GetString());
         Assert.Equal("AUTHORIZED", body.GetProperty("payment").GetProperty("status").GetString());
         Assert.True(body.GetProperty("distanceKm").GetDouble() > 0);
         Assert.True(body.TryGetProperty("completedAt", out var completedAt) &&
@@ -392,6 +423,10 @@ public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
         Assert.Equal(15000, body.GetProperty("tipsMinor").GetInt64());
         Assert.Equal(first.Fare.AmountMinor + second.Fare.AmountMinor + 15000,
             body.GetProperty("totalMinor").GetInt64());
+        Assert.Equal(first.Fare.DriverNetMinor + second.Fare.DriverNetMinor,
+            body.GetProperty("driverNetMinor").GetInt64());
+        Assert.Equal(first.Fare.DriverNetMinor + second.Fare.DriverNetMinor + 15000,
+            body.GetProperty("netTotalMinor").GetInt64());
         Assert.Equal(2, body.GetProperty("byServiceTier").GetArrayLength());
 
         using var daily = await client.GetAsync("/driver/earnings/daily?days=30");

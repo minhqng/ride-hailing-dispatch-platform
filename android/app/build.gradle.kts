@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -8,6 +10,31 @@ plugins {
 // the local Firebase config exists so a clean clone still builds without it.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+}
+
+// Release signing credentials live in android/keystore.properties, which is
+// untracked (see docs/RELEASE-BUILD.md). The file is optional so debug builds
+// still work on a clean clone; without it, release output stays unsigned.
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.isFile) {
+        keystorePropertiesFile.inputStream().use { load(it) }
+    }
+}
+val releaseSigningKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+val hasReleaseSigning = keystorePropertiesFile.isFile &&
+    releaseSigningKeys.all { !keystoreProperties.getProperty(it).isNullOrBlank() }
+
+if (keystorePropertiesFile.isFile && !hasReleaseSigning) {
+    logger.warn(
+        "android/keystore.properties is incomplete (need ${releaseSigningKeys.joinToString()}); " +
+            "release APK/AAB will be unsigned."
+    )
+} else if (!keystorePropertiesFile.isFile) {
+    logger.warn(
+        "android/keystore.properties not found; debug builds are unaffected, " +
+            "but release APK/AAB will be unsigned. See docs/RELEASE-BUILD.md."
+    )
 }
 
 android {
@@ -49,15 +76,32 @@ android {
         )
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                // storeFile may be absolute or relative to the android/ root.
+                // Use forward slashes in keystore.properties (Java properties
+                // treats backslashes as escapes).
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // AGP 9.3+ optimization DSL: enables R8 code shrinking,
-            // optimization, obfuscation, and optimized resource shrinking,
-            // plus the built-in Android default keep rules. Debug stays
-            // unoptimized. Project-specific keeps, if ever required, belong in
-            // src/main/keepRules/*.keep rather than a legacy proguard file.
+            // Zero-cost sideload pilot: R8/minification and resource shrinking
+            // are intentionally deferred. Re-enable the AGP 9 optimization DSL
+            // (and remove the legacy flags below) before store submission.
+            isMinifyEnabled = false
+            isShrinkResources = false
             optimization {
-                enable = true
+                enable = false
+            }
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }

@@ -1,5 +1,7 @@
 package dev.ridehailing.mobile.data.auth.development
 
+import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
+import dev.ridehailing.mobile.data.remote.client.DriverSessionHeaders
 import dev.ridehailing.mobile.data.remote.client.RequestCredential
 import dev.ridehailing.mobile.data.remote.client.RequestCredentialProvider
 
@@ -11,7 +13,8 @@ import dev.ridehailing.mobile.data.remote.client.RequestCredentialProvider
  * is preserved after logout or expiry.
  */
 class DevelopmentRequestCredentialProvider(
-    private val sessionStore: DevelopmentSessionStore
+    private val sessionStore: DevelopmentSessionStore,
+    private val lifecycleSessionStore: DriverLifecycleSessionStore? = null
 ) : RequestCredentialProvider {
 
     override suspend fun getCredential(): RequestCredential? {
@@ -19,6 +22,14 @@ class DevelopmentRequestCredentialProvider(
         return RequestCredential(
             headerName = "Authorization",
             headerValue = "Bearer ${session.token}"
+        )
+    }
+
+    override suspend fun getAdditionalHeaders(): Map<String, String> {
+        val grant = runCatching { lifecycleSessionStore?.snapshot() }.getOrNull() ?: return emptyMap()
+        return mapOf(
+            DriverSessionHeaders.EPOCH to grant.epoch.toString(),
+            DriverSessionHeaders.SESSION_ID to grant.sessionId
         )
     }
 }

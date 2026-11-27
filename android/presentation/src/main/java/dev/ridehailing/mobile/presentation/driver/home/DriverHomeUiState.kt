@@ -9,6 +9,27 @@ import dev.ridehailing.mobile.domain.location.LocationSample
 import dev.ridehailing.mobile.domain.location.LocationUploadState
 
 /**
+ * Why the OFFLINE → AVAILABLE command is currently unavailable.
+ *
+ * The screen and the ViewModel share this single projection so a blocked
+ * GoOnline is never a silently disabled control: every non-[NONE] value maps
+ * to a specific user-facing reason (and, where the user can fix it, an action).
+ */
+enum class GoOnlineBlocker {
+    NONE,
+    PROCESSING,
+    CHECKING,
+    SESSION_ACTION,
+    ACCOUNT_PERMISSION,
+    STALE_STATE,
+    BACKEND_UNAVAILABLE,
+    UNKNOWN_STATE,
+    NOT_OFFLINE,
+    PERMISSION_MISSING,
+    LOCATION_SERVICES_DISABLED
+}
+
+/**
  * Screen UiState for Driver Home platform layer (D-W04-01, D-W04-08, D-W05-01, D-W05-04, D-W05-05, D-W05-06).
  *
  * Rules:
@@ -97,11 +118,22 @@ sealed interface DriverHomeUiState {
             get() = isSessionActionRequired || isAccountPermissionRequired
 
         // Authoritative business command eligibilities
-        val canGoOnline: Boolean get() = isBackendAvailable &&
-            driverState?.status == DriverStatus.OFFLINE &&
-            permissionState is PermissionState.Granted &&
-            locationServiceState is LocationServiceState.Enabled &&
-            !isMutationFenced && !isAuthorityActionRequired
+        val goOnlineBlocker: GoOnlineBlocker get() = when {
+            isMutatingState -> GoOnlineBlocker.PROCESSING
+            isReconciling || isMutationOutcomeUnconfirmed -> GoOnlineBlocker.CHECKING
+            isSessionActionRequired -> GoOnlineBlocker.SESSION_ACTION
+            isAccountPermissionRequired -> GoOnlineBlocker.ACCOUNT_PERMISSION
+            isDriverStateStale -> GoOnlineBlocker.STALE_STATE
+            !isBackendAvailable -> GoOnlineBlocker.BACKEND_UNAVAILABLE
+            driverState == null -> GoOnlineBlocker.UNKNOWN_STATE
+            driverState.status != DriverStatus.OFFLINE -> GoOnlineBlocker.NOT_OFFLINE
+            permissionState !is PermissionState.Granted -> GoOnlineBlocker.PERMISSION_MISSING
+            locationServiceState !is LocationServiceState.Enabled ->
+                GoOnlineBlocker.LOCATION_SERVICES_DISABLED
+            else -> GoOnlineBlocker.NONE
+        }
+
+        val canGoOnline: Boolean get() = goOnlineBlocker == GoOnlineBlocker.NONE
 
         val canGoOffline: Boolean get() = isBackendAvailable &&
             driverState?.status == DriverStatus.AVAILABLE &&

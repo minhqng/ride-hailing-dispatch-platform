@@ -1,7 +1,11 @@
 package dev.ridehailing.mobile.data.remote.api
 
 import dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto
+import dev.ridehailing.mobile.data.remote.dto.DriverLocationDto
+import dev.ridehailing.mobile.data.remote.dto.DriverProfileDto
 import dev.ridehailing.mobile.data.remote.dto.PickupChallengeDto
+import dev.ridehailing.mobile.data.remote.dto.PickupVerifyRequestDto
+import dev.ridehailing.mobile.data.remote.dto.PickupVerifyResponseDto
 import dev.ridehailing.mobile.data.remote.dto.RateRideRequestDto
 import dev.ridehailing.mobile.data.remote.dto.RideHistoryPageDto
 import dev.ridehailing.mobile.data.remote.dto.RideRatingDto
@@ -63,6 +67,31 @@ interface TripApiService {
     /** Rider-scoped current-assignment clear PIN (A-W12-M07). */
     @GET("rides/{tripId}/pickup-challenge")
     suspend fun getPickupChallenge(@Path("tripId") tripId: String): Response<PickupChallengeDto>
+
+    /**
+     * Driver-scoped Pickup PIN verification (W12). The body carries the current
+     * challenge id and PIN; assignment/session fencing is server-side.
+     */
+    @POST("driver/rides/{tripId}/pickup/verify")
+    suspend fun verifyDriverPickup(
+        @Path("tripId") tripId: String,
+        @Body body: PickupVerifyRequestDto
+    ): Response<PickupVerifyResponseDto>
+
+    /**
+     * Rider-scoped current-assignment device location. A live location is 200
+     * with [DriverLocationDto]; no location is 404 DRIVER_LOCATION_UNAVAILABLE.
+     */
+    @GET("rides/{tripId}/driver-location")
+    suspend fun getDriverLocation(@Path("tripId") tripId: String): Response<DriverLocationDto>
+
+    /**
+     * Rider-scoped Driver profile for the current assignment. 200 carries
+     * nullable identity/vehicle fields; no profile is 404
+     * DRIVER_PROFILE_UNAVAILABLE.
+     */
+    @GET("rides/{tripId}/driver-profile")
+    suspend fun getDriverProfile(@Path("tripId") tripId: String): Response<DriverProfileDto>
 
     @POST("rides")
     suspend fun createRide(

@@ -157,18 +157,21 @@ internal static class MobileTestHost
     }
 
     public static HttpRequestMessage Get(
-        string path, string? sub, string? role, string? authorization = null, string? lastEventId = null)
+        string path, string? sub, string? role, string? authorization = null, string? lastEventId = null,
+        bool? driverApproved = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, path);
         if (lastEventId is not null) request.Headers.TryAddWithoutValidation("Last-Event-ID", lastEventId);
-        return Authenticate(request, sub, role, authorization);
+        return Authenticate(request, sub, role, authorization, driverApproved);
     }
 
     private static HttpRequestMessage Authenticate(
-        HttpRequestMessage request, string? sub, string? role, string? authorization)
+        HttpRequestMessage request, string? sub, string? role, string? authorization,
+        bool? driverApproved = null)
     {
         if (sub is not null) request.Headers.Add("X-Test-Sub", sub);
         if (role is not null) request.Headers.Add("X-Test-Role", role);
+        if (driverApproved is false) request.Headers.Add("X-Test-Driver-Approved", "false");
         if (authorization is not null) request.Headers.TryAddWithoutValidation("Authorization", authorization);
         return request;
     }

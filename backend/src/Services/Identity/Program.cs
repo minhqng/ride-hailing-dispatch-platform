@@ -3,8 +3,10 @@
 // demo remains a separate, explicit flag (see docs/identity-demo.md).
 using Identity;
 using Identity.Infrastructure.Persistence;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using RideHailing.Security;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -54,6 +56,35 @@ builder.Services.AddConfiguredRideBearer(builder.Configuration);
 // Required even when both modes are disabled so UseAuthorization is valid.
 builder.Services.AddAuthorization();
 
+// Public registration is unauthenticated; a per-IP fixed window keeps a
+// single caller from creating unbounded accounts. Login lockout is enforced
+// separately per account+IP by LoginAttemptLimiter.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth-register", http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    options.OnRejected = (context, _) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json";
+        return new ValueTask(context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            code = "RATE_LIMITED",
+            message = "Too many requests. Try again later."
+        }));
+    };
+});
+if (productionEnabled)
+    builder.Services.AddSingleton<LoginAttemptLimiter>();
+
 var app = builder.Build();
 
 // Explicit, opt-in deployment migration step. Off by default so a host does
@@ -67,6 +98,7 @@ if (builder.Configuration.GetValue<bool>("Identity:Database:MigrateOnStartup"))
     migrationScope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.Migrate();
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

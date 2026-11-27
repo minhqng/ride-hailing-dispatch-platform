@@ -18,7 +18,13 @@ sealed interface DriverOfferUiState {
     data object Loading : DriverOfferUiState
 
     data class OfferReady(
-        val offer: DriverOfferRef
+        val offer: DriverOfferRef,
+        /**
+         * Optional real Trip projection. Null when the offer surface has not
+         * supplied it; the UI then shows explicit placeholders, never
+         * fabricated fare/address/route values.
+         */
+        val details: DriverOfferTripDetails? = null
     ) : DriverOfferUiState
 
     data class Accepting(

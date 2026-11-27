@@ -51,9 +51,9 @@ class BookingActivityRecreationTest {
                 scenario.onActivity { model.onAction(RiderBookingUiAction.PickupLongitudeChanged("181")) }
                 compose.onNodeWithText("-179.000000").assertDoesNotExist()
                 compose.onNodeWithText("Đặt xe").performClick()
-                compose.onNodeWithText("Coordinates are out of range: latitude -90..90, longitude -180..180.").assertExists()
+                compose.onNodeWithText("Tọa độ ngoài phạm vi: vĩ độ -90..90, kinh độ -180..180.").assertExists()
                 scenario.recreate()
-                compose.onNodeWithText("Coordinates are out of range: latitude -90..90, longitude -180..180.").assertExists()
+                compose.onNodeWithText("Tọa độ ngoài phạm vi: vĩ độ -90..90, kinh độ -180..180.").assertExists()
                 assertEquals(0, repository.createCalls.get())
                 scenario.onActivity {
                     model.onAction(RiderBookingUiAction.PickupLongitudeChanged("0"))

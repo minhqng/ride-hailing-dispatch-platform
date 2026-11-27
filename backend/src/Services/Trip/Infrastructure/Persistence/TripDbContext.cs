@@ -44,6 +44,15 @@ public sealed class TripDbContext : DbContext
     // At most one Rider rating per Trip.
     public DbSet<TripRating> Ratings => Set<TripRating>();
 
+    // One Trip-owned membership row per authenticated Rider subject.
+    public DbSet<RiderMembership> Memberships => Set<RiderMembership>();
+
+    // Append-only rider <-> assigned-driver text chat, scoped to one Trip.
+    public DbSet<TripChatMessage> ChatMessages => Set<TripChatMessage>();
+
+    // One monotonic read cursor per chat participant (Rider or assigned Driver).
+    public DbSet<TripChatRead> ChatReads => Set<TripChatRead>();
+
     // Stage durable invalidation intents before EF opens its atomic SaveChanges
     // transaction (or inside the caller's larger transaction). No network IO here.
     private void StageTripIntents()
@@ -163,6 +172,20 @@ public sealed class TripDbContext : DbContext
             entity.Property(x => x.FareCurrency).IsRequired().HasMaxLength(8);
             entity.Property(x => x.FarePriceVersion).IsRequired().HasMaxLength(32);
             entity.HasIndex(x => new { x.RiderId, x.ExpiresAt });
+            entity.Property(x => x.DistanceSource).HasMaxLength(16);
+            entity.Property(x => x.RouteHash).HasMaxLength(64);
+            entity.Property(x => x.TaxMode).HasMaxLength(16);
+            entity.Property(x => x.PromoCode).HasMaxLength(32);
+            entity.Property(x => x.MembershipTier).HasMaxLength(16);
+        });
+        modelBuilder.Entity<RiderMembership>(entity =>
+        {
+            entity.ToTable("rider_memberships");
+            entity.HasKey(x => x.RiderId);
+            entity.Property(x => x.RiderId).IsRequired().HasMaxLength(128);
+            entity.Property(x => x.Tier).IsRequired().HasMaxLength(16);
+            entity.Property(x => x.OverrideReason).HasMaxLength(64);
+            entity.HasIndex(x => x.Tier);
         });
         modelBuilder.Entity<TripRating>(entity =>
         {
@@ -174,6 +197,40 @@ public sealed class TripDbContext : DbContext
             entity.Property(x => x.TipMinor);
             entity.Property(x => x.CreatedAt);
             entity.HasIndex(x => new { x.DriverId, x.CreatedAt });
+            entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<TripChatMessage>(entity =>
+        {
+            entity.ToTable("trip_chat_messages");
+            entity.HasKey(x => x.MessageId);
+            entity.Property(x => x.MessageId).HasColumnName("id");
+            entity.Property(x => x.TripId).HasColumnName("trip_id");
+            entity.Property(x => x.SenderId).HasColumnName("sender_id").IsRequired();
+            entity.Property(x => x.SenderRole).HasColumnName("sender_role").IsRequired();
+            entity.Property(x => x.Body).HasColumnName("body").IsRequired().HasMaxLength(500);
+            entity.Property(x => x.ClientMessageId).HasColumnName("client_message_id").HasMaxLength(64);
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            // Chat polling is always "this Trip, oldest first, after cursor".
+            entity.HasIndex(x => new { x.TripId, x.CreatedAt, x.MessageId })
+                .HasDatabaseName("ix_trip_chat_messages_trip_created");
+            // Retry-safe sends: a sender may reuse a key only for the same body.
+            entity.HasIndex(x => new { x.TripId, x.SenderId, x.ClientMessageId })
+                .HasDatabaseName("ux_trip_chat_messages_client_key")
+                .IsUnique()
+                .HasFilter("client_message_id IS NOT NULL");
+            entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<TripChatRead>(entity =>
+        {
+            entity.ToTable("trip_chat_reads");
+            entity.HasKey(x => new { x.TripId, x.ParticipantRole, x.ParticipantId });
+            entity.Property(x => x.TripId).HasColumnName("trip_id");
+            entity.Property(x => x.ParticipantRole).HasColumnName("participant_role").IsRequired();
+            entity.Property(x => x.ParticipantId).HasColumnName("participant_id").IsRequired();
+            entity.Property(x => x.LastReadMessageId).HasColumnName("last_read_message_id");
+            entity.Property(x => x.LastReadAt).HasColumnName("last_read_at");
             entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
@@ -227,6 +284,30 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.FareCurrency).HasColumnName("fare_currency").HasMaxLength(8);
             entity.Property(r => r.FarePriceVersion).HasColumnName("fare_price_version").HasMaxLength(32);
             entity.Property(r => r.FareFrozenAt).HasColumnName("fare_frozen_at");
+            entity.Property(r => r.FareDistanceMeters).HasColumnName("fare_distance_meters");
+            entity.Property(r => r.FareDurationSeconds).HasColumnName("fare_duration_seconds");
+            entity.Property(r => r.FareDistanceSource).HasColumnName("fare_distance_source").HasMaxLength(16);
+            entity.Property(r => r.FareRouteHash).HasColumnName("fare_route_hash").HasMaxLength(64);
+            entity.Property(r => r.FareBaseMinor).HasColumnName("fare_base_minor");
+            entity.Property(r => r.FareDistanceMinor).HasColumnName("fare_distance_minor");
+            entity.Property(r => r.FareTimeMinor).HasColumnName("fare_time_minor");
+            entity.Property(r => r.FareBookingMinor).HasColumnName("fare_booking_minor");
+            entity.Property(r => r.FareTollMinor).HasColumnName("fare_toll_minor");
+            entity.Property(r => r.FareParkingMinor).HasColumnName("fare_parking_minor");
+            entity.Property(r => r.FareWaitingMinor).HasColumnName("fare_waiting_minor");
+            entity.Property(r => r.FareSubtotalMinor).HasColumnName("fare_subtotal_minor");
+            entity.Property(r => r.FareMinFareAdjustmentMinor).HasColumnName("fare_min_adjustment_minor");
+            entity.Property(r => r.FareSurgeMinor).HasColumnName("fare_surge_minor");
+            entity.Property(r => r.FareSurgeBps).HasColumnName("fare_surge_bps");
+            entity.Property(r => r.PromoCode).HasColumnName("promo_code").HasMaxLength(32);
+            entity.Property(r => r.FarePromoDiscountMinor).HasColumnName("fare_promo_discount_minor");
+            entity.Property(r => r.FareMembershipTier).HasColumnName("membership_tier").HasMaxLength(16);
+            entity.Property(r => r.FareMembershipDiscountMinor)
+                .HasColumnName("fare_membership_discount_minor");
+            entity.Property(r => r.FareTaxMinor).HasColumnName("fare_tax_minor");
+            entity.Property(r => r.FareTaxMode).HasColumnName("fare_tax_mode").HasMaxLength(16);
+            entity.Property(r => r.FareCommissionMinor).HasColumnName("fare_commission_minor");
+            entity.Property(r => r.FareDriverNetMinor).HasColumnName("fare_driver_net_minor");
             // W05 assignment/payment reference: nullable driver/reservation pair
             // (both null or both set), non-nullable authorization flag, nullable
             // operation key. No CHECK that would freeze future lifecycle vocabulary.

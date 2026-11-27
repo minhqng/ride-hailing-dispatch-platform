@@ -30,6 +30,9 @@ public sealed class IdentityDbContext : DbContext
             entity.Property(x => x.PasswordSalt).HasColumnName("password_salt").IsRequired();
             entity.Property(x => x.Iterations).HasColumnName("iterations");
             entity.Property(x => x.Disabled).HasColumnName("disabled");
+            entity.Property(x => x.Approved).HasColumnName("approved").HasDefaultValue(true);
+            entity.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(100);
+            entity.Property(x => x.Phone).HasColumnName("phone").HasMaxLength(32);
             entity.Property(x => x.MfaSecretEncrypted).HasColumnName("mfa_secret_encrypted");
             entity.Property(x => x.MfaEnabled).HasColumnName("mfa_enabled");
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
@@ -64,6 +67,15 @@ public sealed class IdentityAccount
     public string PasswordSalt { get; set; } = "";
     public int Iterations { get; set; }
     public bool Disabled { get; set; }
+    /// <summary>
+    /// Admin approval gate. Rider accounts are approved at registration;
+    /// Driver accounts remain false until an operator approves them. Login is
+    /// allowed while pending so the client can show a waiting state, but
+    /// driver operations are expected to reject a false claim.
+    /// </summary>
+    public bool Approved { get; set; } = true;
+    public string? DisplayName { get; set; }
+    public string? Phone { get; set; }
     public string? MfaSecretEncrypted { get; set; }
     public bool MfaEnabled { get; set; }
     public DateTime CreatedAt { get; set; }

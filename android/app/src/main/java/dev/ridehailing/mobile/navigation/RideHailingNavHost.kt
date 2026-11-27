@@ -23,14 +23,18 @@ import dev.ridehailing.mobile.di.AppContainer
 import dev.ridehailing.mobile.di.DefaultAppContainer
 import dev.ridehailing.mobile.domain.auth.SessionState
 import dev.ridehailing.mobile.domain.auth.UserRole
+import dev.ridehailing.mobile.domain.chat.ChatSenderRole
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.presentation.chat.TripChatViewModel
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.presentation.navigation.AuthGraph
 import dev.ridehailing.mobile.presentation.navigation.DriverGraph
 import dev.ridehailing.mobile.presentation.navigation.DriverHome
 import dev.ridehailing.mobile.presentation.navigation.RiderGraph
 import dev.ridehailing.mobile.presentation.navigation.RiderHome
+import dev.ridehailing.mobile.presentation.navigation.Register
 import dev.ridehailing.mobile.presentation.navigation.RootDestinationResolver
+import dev.ridehailing.mobile.presentation.navigation.TripChat
 import dev.ridehailing.mobile.presentation.navigation.authNavGraph
 import dev.ridehailing.mobile.presentation.navigation.driverNavGraph
 import dev.ridehailing.mobile.presentation.navigation.production.DriverTab
@@ -39,6 +43,7 @@ import dev.ridehailing.mobile.presentation.navigation.production.requestFindRide
 import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
+import dev.ridehailing.mobile.presentation.rider.membership.RiderMembershipViewModel
 import dev.ridehailing.mobile.presentation.navigation.RiderTrip
 import dev.ridehailing.mobile.presentation.startup.StartupRecoveryPlan
 import dev.ridehailing.mobile.service.LocationForegroundService
@@ -186,6 +191,12 @@ fun RideHailingNavHost(
                         popUpTo(AuthGraph) { inclusive = true }
                     }
                 }
+            },
+            onNavigateToRegister = {
+                navController.navigate(Register) { launchSingleTop = true }
+            },
+            onNavigateToLogin = {
+                navController.popBackStack()
             }
         )
         riderNavGraph(
@@ -196,7 +207,16 @@ fun RideHailingNavHost(
                     authRepository = container.authRepository
                 ),
             riderBookingViewModelFactory = riderBookingViewModelFactory,
-            activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider,
+            activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider
+                ?: { tripId ->
+                    RiderActiveTripViewModel.Factory(
+                        tripId = tripId,
+                        tripRepository = container.tripRepository,
+                        recoveryPreferencesRepository = container.recoveryPreferencesRepository,
+                        chatRepository = container.chatRepository,
+                        routeRepository = container.routeRepository
+                    )
+                },
             onNavigateToBooking = {
                 navigateRiderTab(RiderTab.BOOKING)
             },
@@ -223,7 +243,23 @@ fun RideHailingNavHost(
                     popUpTo(RiderGraph) { inclusive = true }
                 }
             },
-            riderTripHistoryViewModelFactory = riderTripHistoryViewModelFactory
+            riderTripHistoryViewModelFactory = riderTripHistoryViewModelFactory,
+            riderMembershipViewModelFactory = RiderMembershipViewModel.Factory(
+                container.membershipRepository
+            ),
+            chatViewModelFactoryProvider = { tripId ->
+                TripChatViewModel.Factory(
+                    tripId = tripId,
+                    viewerRole = ChatSenderRole.RIDER,
+                    chatRepository = container.chatRepository
+                )
+            },
+            onNavigateToChat = { tripId ->
+                navController.navigate(TripChat(tripId))
+            },
+            onNavigateBack = {
+                navController.popBackStack()
+            }
         )
         driverNavGraph(
             driverHomeViewModelFactory = {
@@ -268,12 +304,24 @@ fun RideHailingNavHost(
                         tripRepository = container.tripRepository,
                         driverRepository = container.driverRepository,
                         trackingCoordinator = trackingCoordinator,
-                        sessionGrants = container.driverSessionGrants
+                        sessionGrants = container.driverSessionGrants,
+                        chatRepository = container.chatRepository,
+                        routeRepository = container.routeRepository
                     )
                 )
             },
             onNavigateToTrip = { tripId ->
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.DriverTrip(tripId))
+            },
+            chatViewModelFactoryProvider = { tripId ->
+                TripChatViewModel.Factory(
+                    tripId = tripId,
+                    viewerRole = ChatSenderRole.DRIVER,
+                    chatRepository = container.chatRepository
+                )
+            },
+            onNavigateToChat = { tripId ->
+                navController.navigate(TripChat(tripId))
             },
             onNavigateToOffer = {
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.DriverOffer("current"))

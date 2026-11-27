@@ -57,6 +57,113 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.ToTable("ride_create_keys", (string)null);
                 });
 
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.RiderMembership", b =>
+                {
+                    b.Property<string>("RiderId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsOverride")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("OverrideReason")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Tier")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("RiderId");
+
+                    b.HasIndex("Tier");
+
+                    b.ToTable("rider_memberships", (string)null);
+                });
+
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripChatMessage", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("body");
+
+                    b.Property<string>("ClientMessageId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("client_message_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("SenderId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sender_id");
+
+                    b.Property<string>("SenderRole")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("sender_role");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("MessageId");
+
+                    b.HasIndex("TripId", "CreatedAt", "MessageId")
+                        .HasDatabaseName("ix_trip_chat_messages_trip_created");
+
+                    b.HasIndex("TripId", "SenderId", "ClientMessageId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_trip_chat_messages_client_key")
+                        .HasFilter("client_message_id IS NOT NULL");
+
+                    b.ToTable("trip_chat_messages", (string)null);
+                });
+
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripChatRead", b =>
+                {
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<string>("ParticipantRole")
+                        .HasColumnType("text")
+                        .HasColumnName("participant_role");
+
+                    b.Property<string>("ParticipantId")
+                        .HasColumnType("text")
+                        .HasColumnName("participant_id");
+
+                    b.Property<DateTime>("LastReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_read_at");
+
+                    b.Property<Guid>("LastReadMessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_read_message_id");
+
+                    b.HasKey("TripId", "ParticipantRole", "ParticipantId");
+
+                    b.ToTable("trip_chat_reads", (string)null);
+                });
+
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripCleanupIntent", b =>
                 {
                     b.Property<Guid>("TripId")
@@ -384,16 +491,42 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<long>("BaseMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("BookingMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CommissionMinor")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<double>("DistanceKm")
                         .HasColumnType("double precision");
 
+                    b.Property<double>("DistanceMeters")
+                        .HasColumnType("double precision");
+
+                    b.Property<long>("DistanceMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DistanceSource")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long>("DriverNetMinor")
+                        .HasColumnType("bigint");
+
                     b.Property<double>("DropoffLatitude")
                         .HasColumnType("double precision");
 
                     b.Property<double>("DropoffLongitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("DurationSeconds")
                         .HasColumnType("double precision");
 
                     b.Property<int>("EtaMinutes")
@@ -415,6 +548,20 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<long>("MembershipDiscountMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("MembershipTier")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long>("MinFareAdjustmentMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ParkingMinor")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("PaymentMethod")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -426,15 +573,53 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.Property<double>("PickupLongitude")
                         .HasColumnType("double precision");
 
+                    b.Property<string>("PromoCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("PromoDiscountMinor")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("RiderId")
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
+                    b.Property<string>("RouteHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<string>("ServiceTier")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<long>("SubtotalMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SurgeBps")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("SurgeMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TaxMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TaxMode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long>("TimeMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TollMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("WaitingMinor")
+                        .HasColumnType("bigint");
 
                     b.HasKey("QuoteId");
 
@@ -519,19 +704,111 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("fare_amount_minor");
 
+                    b.Property<long?>("FareBaseMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_base_minor");
+
+                    b.Property<long?>("FareBookingMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_booking_minor");
+
+                    b.Property<long?>("FareCommissionMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_commission_minor");
+
                     b.Property<string>("FareCurrency")
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)")
                         .HasColumnName("fare_currency");
 
+                    b.Property<double?>("FareDistanceMeters")
+                        .HasColumnType("double precision")
+                        .HasColumnName("fare_distance_meters");
+
+                    b.Property<long?>("FareDistanceMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_distance_minor");
+
+                    b.Property<string>("FareDistanceSource")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("fare_distance_source");
+
+                    b.Property<long?>("FareDriverNetMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_driver_net_minor");
+
+                    b.Property<double?>("FareDurationSeconds")
+                        .HasColumnType("double precision")
+                        .HasColumnName("fare_duration_seconds");
+
                     b.Property<DateTime?>("FareFrozenAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fare_frozen_at");
+
+                    b.Property<long?>("FareMembershipDiscountMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_membership_discount_minor");
+
+                    b.Property<string>("FareMembershipTier")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("membership_tier");
+
+                    b.Property<long?>("FareMinFareAdjustmentMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_min_adjustment_minor");
+
+                    b.Property<long?>("FareParkingMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_parking_minor");
 
                     b.Property<string>("FarePriceVersion")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("fare_price_version");
+
+                    b.Property<long?>("FarePromoDiscountMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_promo_discount_minor");
+
+                    b.Property<string>("FareRouteHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fare_route_hash");
+
+                    b.Property<long?>("FareSubtotalMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_subtotal_minor");
+
+                    b.Property<int?>("FareSurgeBps")
+                        .HasColumnType("integer")
+                        .HasColumnName("fare_surge_bps");
+
+                    b.Property<long?>("FareSurgeMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_surge_minor");
+
+                    b.Property<long?>("FareTaxMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_tax_minor");
+
+                    b.Property<string>("FareTaxMode")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("fare_tax_mode");
+
+                    b.Property<long?>("FareTimeMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_time_minor");
+
+                    b.Property<long?>("FareTollMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_toll_minor");
+
+                    b.Property<long?>("FareWaitingMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("fare_waiting_minor");
 
                     b.Property<bool>("IsPaymentAuthorized")
                         .HasColumnType("boolean")
@@ -576,6 +853,11 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.Property<double?>("PickupLongitude")
                         .HasColumnType("double precision")
                         .HasColumnName("pickup_longitude");
+
+                    b.Property<string>("PromoCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("promo_code");
 
                     b.Property<int>("RescueCount")
                         .HasColumnType("integer")
@@ -759,6 +1041,24 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("trip_sagas", (string)null);
+                });
+
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripChatMessage", b =>
+                {
+                    b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripChatRead", b =>
+                {
+                    b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripCleanupIntent", b =>

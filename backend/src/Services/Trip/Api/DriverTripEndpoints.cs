@@ -18,8 +18,8 @@ public static class DriverTripEndpoints
         app.MapGet("/driver/rides/active", (HttpContext h, TripDbContext db, DriverAuthorityClient driver, CancellationToken ct) => ReadAsync(null, h, db, driver, ct)).RequireAuthorization("Driver");
         app.MapGet("/driver/rides/{tripId:guid}", (Guid tripId, HttpContext h, TripDbContext db, DriverAuthorityClient driver, CancellationToken ct) => ReadAsync(tripId, h, db, driver, ct)).RequireAuthorization("Driver");
         app.MapPost("/driver/rides/{tripId:guid}/arrived", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, CancellationToken ct) => ArrivedAsync(tripId, body, h, db, driver, ct)).RequireAuthorization("Driver");
-        app.MapPost("/driver/rides/{tripId:guid}/start", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, PickupChallengeService pickup, CancellationToken ct) => CommandAsync(tripId, body, h, db, driver, pickup, true, ct)).RequireAuthorization("Driver");
-        app.MapPost("/driver/rides/{tripId:guid}/complete", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, PickupChallengeService pickup, CancellationToken ct) => CommandAsync(tripId, body, h, db, driver, pickup, false, ct)).RequireAuthorization("Driver");
+        app.MapPost("/driver/rides/{tripId:guid}/start", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, PickupChallengeService pickup, MembershipService membership, CancellationToken ct) => CommandAsync(tripId, body, h, db, driver, pickup, membership, true, ct)).RequireAuthorization("Driver");
+        app.MapPost("/driver/rides/{tripId:guid}/complete", (Guid tripId, CommandBody body, HttpContext h, TripDbContext db, DriverAuthorityClient driver, PickupChallengeService pickup, MembershipService membership, CancellationToken ct) => CommandAsync(tripId, body, h, db, driver, pickup, membership, false, ct)).RequireAuthorization("Driver");
         app.MapPost("/internal/trip/driver-authority", AuthorityAsync).RequireAuthorization("DriverService");
     }
 
@@ -30,19 +30,26 @@ public static class DriverTripEndpoints
         try
         {
             var session = await driver.AssignmentAsync(actor, ct);
-            if (session is null || !RuntimeAuthentication.SessionMatches(h.User, session.SessionEpoch, session.SessionId))
-                return Error(h, 403, "DRIVER_SESSION_INVALID", RetryDirectives.ReauthOrUserAction);
+            var sessionMatches = session is not null &&
+                RuntimeAuthentication.SessionMatches(h, session.SessionEpoch, session.SessionId);
             var query = db.Trips.AsNoTracking().Where(x => x.AssignedDriverId == actor);
             query = id is { } tripId ? query.Where(x => x.TripId == tripId) :
                 query.Where(x => x.State != "COMPLETED" && x.State != "CANCELLED" && x.State != "MATCH_FAILED");
             var row = await query.OrderByDescending(x => x.CreatedAt).FirstOrDefaultAsync(ct);
+            // Read-only projection: an authenticated approved Driver may view a trip
+            // currently assigned to that same driver even when a different device
+            // session owns the assignment (e.g. demo bot). Mutations stay fenced by
+            // the session check below.
+            if (!sessionMatches && row is null)
+                return Error(h, 403, "DRIVER_SESSION_INVALID", RetryDirectives.ReauthOrUserAction);
             return row is null ? Error(h, 404, "ACTIVE_TRIP_NOT_FOUND", RetryDirectives.DoNotRetry) : Results.Ok(await SnapshotAsync(db, row, ct));
         }
         catch (Exception ex) when (Unavailable(ex, ct)) { return Error(h, 503, "DEPENDENCY_UNAVAILABLE", RetryDirectives.RetrySameCommand); }
     }
 
     private static async Task<IResult> CommandAsync(Guid tripId, CommandBody body, HttpContext h, TripDbContext db,
-        DriverAuthorityClient driver, PickupChallengeService pickup, bool start, CancellationToken ct)
+        DriverAuthorityClient driver, PickupChallengeService pickup, MembershipService membership,
+        bool start, CancellationToken ct)
     {
         var actor = RuntimeAuthentication.Subject(h.User);
         if (actor is null) return Error(h, 401, "UNAUTHENTICATED", RetryDirectives.ReauthOrUserAction);
@@ -52,7 +59,7 @@ public static class DriverTripEndpoints
         {
             // The synchronous authority query precedes the local transaction.
             var assignment = await driver.AssignmentAsync(actor, ct);
-            if (assignment is null || !RuntimeAuthentication.SessionMatches(h.User, assignment.SessionEpoch, assignment.SessionId))
+            if (assignment is null || !RuntimeAuthentication.SessionMatches(h, assignment.SessionEpoch, assignment.SessionId))
                 return Error(h, 403, "DRIVER_SESSION_INVALID", RetryDirectives.ReauthOrUserAction);
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({body.OperationId.ToString()}, 0))", ct);
@@ -115,6 +122,9 @@ public static class DriverTripEndpoints
             PickupChallengeService.RevokeCurrent(db, trip, now);
             // Repository stages Saga/capture and outbox inside this same transaction.
             await new TripRepository(db).SaveAsync(trip, ct);
+            // Idempotent membership recompute inside the completion
+            // transaction; a repeated completion never duplicates the row.
+            await membership.ApplyCompletionAsync(row.RiderId, now, ct).ConfigureAwait(false);
             await tx.CommitAsync(ct);
             await h.RequestServices.GetRequiredService<TripDriverDispatch>().DispatchAsync(body.OperationId, ct);
             h.Response.Headers["X-Operation-Outcome"] = "Applied";
@@ -134,7 +144,7 @@ public static class DriverTripEndpoints
         try
         {
             var assignment = await driver.AssignmentAsync(actor, ct);
-            if (assignment is null || !RuntimeAuthentication.SessionMatches(h.User, assignment.SessionEpoch, assignment.SessionId))
+            if (assignment is null || !RuntimeAuthentication.SessionMatches(h, assignment.SessionEpoch, assignment.SessionId))
                 return Error(h, 403, "DRIVER_SESSION_INVALID", RetryDirectives.ReauthOrUserAction);
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await db.Database.ExecuteSqlInterpolatedAsync(

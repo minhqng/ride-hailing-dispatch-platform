@@ -11,45 +11,73 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoral
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoralInk
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandInk
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandLine
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandMuted
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandPeach
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandSand
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandSurface
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandTeal
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
-import dev.ridehailing.mobile.presentation.designsystem.theme.OnStatusSuccessContainer
-import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccessContainer
 
-// Production TỚI v2 palette shared by the shell and its new tab screens.
-val ProductionGreen = Color(0xFF0F7A4A)
-val ProductionGreenContainer = StatusSuccessContainer
-val ProductionSand = Color(0xFFF7F4EF)
-val ProductionInk = Color(0xFF0E1220)
-val ProductionMuted = Color(0xFF6A6F78)
-val ProductionLine = Color(0xFFE9E2DA)
+// Production TỚI palette shared by the shell and its new tab screens.
+val ProductionCoral = BrandCoral
+val ProductionCoralInk = BrandCoralInk
+val ProductionPeach = BrandPeach
+val ProductionSand = BrandSand
+val ProductionInk = BrandInk
+val ProductionMuted = BrandMuted
+val ProductionLine = BrandLine
+val ProductionShellSurface = BrandSurface
+val ProductionTeal = BrandTeal
 
 /**
- * Production TỚI v2 light scheme for the shell-owned tab screens. Home and
- * history keep their existing scoped schemes; this one lets the new tabs share
- * one green/cream/ink surface instead of duplicating private copies.
+ * Rider shell accent from the original TỚI palette. The alias is kept for the
+ * navigation graphs that already pass a per-shell accent.
+ */
+val ProductionRiderOrange = ProductionCoral
+val ProductionRiderOrangeContainer = ProductionPeach
+
+/**
+ * Legacy names retained for the shell-owned tab screens. Their values now point
+ * at the old-TỚI coral so those screens inherit the warm brand without any
+ * screen-file changes.
+ */
+val ProductionGreen = ProductionCoral
+val ProductionGreenContainer = ProductionPeach
+
+/**
+ * Production TỚI light scheme for the shell-owned tab screens. Home and history
+ * keep their existing scoped schemes; this one lets the new tabs share the
+ * sand, cream, navy and coral palette instead of duplicating private copies.
  */
 val ProductionToiColorScheme = LightColorScheme.copy(
-    primary = ProductionGreen,
+    primary = ProductionCoral,
     onPrimary = Color.White,
-    primaryContainer = ProductionGreenContainer,
-    onPrimaryContainer = OnStatusSuccessContainer,
-    secondary = ProductionGreen,
+    primaryContainer = ProductionPeach,
+    onPrimaryContainer = Color(0xFF4A1206),
+    secondary = ProductionTeal,
     onSecondary = Color.White,
-    secondaryContainer = ProductionGreenContainer,
-    onSecondaryContainer = OnStatusSuccessContainer,
+    secondaryContainer = Color(0xFFC9F2EA),
+    onSecondaryContainer = Color(0xFF03332E),
     background = ProductionSand,
     onBackground = ProductionInk,
-    surface = Color.White,
+    surface = ProductionShellSurface,
     onSurface = ProductionInk,
     surfaceVariant = Color(0xFFF1ECE4),
     onSurfaceVariant = Color(0xFF5B6069),
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFF4EFE8),
-    surfaceContainerHigh = Color(0xFFEDE6DD),
-    surfaceContainerHighest = Color(0xFFE6DED3),
-    outline = ProductionMuted,
-    outlineVariant = ProductionLine
+    surfaceContainerLow = Color(0xFFFFFDF9),
+    surfaceContainer = Color(0xFFF6F1E8),
+    surfaceContainerHigh = Color(0xFFEFE7DC),
+    surfaceContainerHighest = Color(0xFFE8DED2),
+    outline = Color(0xFF5B6069),
+    outlineVariant = ProductionLine,
+    inverseSurface = ProductionInk,
+    inverseOnSurface = ProductionSand,
+    inversePrimary = Color(0xFFFFB4A2)
 )
 
 /**
@@ -64,6 +92,8 @@ fun ProductionRootScaffold(
     selected: ProductionTabSpec,
     onSelect: (ProductionTabSpec) -> Unit,
     modifier: Modifier = Modifier,
+    accent: Color = ProductionCoral,
+    accentContainer: Color = ProductionPeach,
     content: @Composable () -> Unit
 ) {
     MaterialTheme(colorScheme = ProductionToiColorScheme) {
@@ -75,6 +105,8 @@ fun ProductionRootScaffold(
                 ProductionBottomBar(
                     tabs = tabs,
                     selectedSlot = selected.slot,
+                    accent = accent,
+                    accentContainer = accentContainer,
                     onSelect = onSelect
                 )
             }

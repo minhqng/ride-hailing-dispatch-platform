@@ -37,7 +37,7 @@ public sealed class GoOfflineFenceAdvanceTests : IAsyncLifetime
         new(options, DriverBuilders.Clock(), _redis.Updater);
 
     private GoOfflineService OfflineService(DbContextOptions<DriverDbContext> options) =>
-        new(options, DriverBuilders.Clock(), new RedisDriverReservationProjection(_redis.Updater));
+        new(options, DriverBuilders.Clock(), new RedisDriverReservationProjection(_redis.Updater, options));
 
     private static async Task SeedOfflineWithCompleteFenceAsync(
         DbContextOptions<DriverDbContext> options,

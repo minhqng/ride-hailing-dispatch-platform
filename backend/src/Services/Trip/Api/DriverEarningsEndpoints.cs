@@ -24,7 +24,13 @@ public static class DriverEarningsEndpoints
     }
 
     public sealed record TierEarningsDto(
-        string ServiceTier, int Trips, long GrossFareMinor, long TipsMinor, long TotalMinor);
+        string ServiceTier, int Trips, long GrossFareMinor, long TipsMinor, long TotalMinor)
+    {
+        public long TaxMinor { get; init; }
+        public long CommissionMinor { get; init; }
+        public long DriverNetMinor { get; init; }
+        public long NetTotalMinor { get; init; }
+    }
 
     public sealed record DriverEarningsSummaryDto(
         string DriverId,
@@ -37,7 +43,13 @@ public static class DriverEarningsEndpoints
         long GrossFareMinor,
         long TipsMinor,
         long TotalMinor,
-        IReadOnlyList<TierEarningsDto> ByServiceTier);
+        IReadOnlyList<TierEarningsDto> ByServiceTier)
+    {
+        public long TaxMinor { get; init; }
+        public long CommissionMinor { get; init; }
+        public long DriverNetMinor { get; init; }
+        public long NetTotalMinor { get; init; }
+    }
 
     public sealed record DailyEarningsDto(
         string Date,
@@ -46,7 +58,13 @@ public static class DriverEarningsEndpoints
         int CapturedTrips,
         long GrossFareMinor,
         long TipsMinor,
-        long TotalMinor);
+        long TotalMinor)
+    {
+        public long TaxMinor { get; init; }
+        public long CommissionMinor { get; init; }
+        public long DriverNetMinor { get; init; }
+        public long NetTotalMinor { get; init; }
+    }
 
     public sealed record DriverDailyEarningsDto(
         string DriverId,
@@ -57,7 +75,8 @@ public static class DriverEarningsEndpoints
 
     private sealed record EarningRow(
         Guid TripId, string ServiceTier, string Currency, long FareMinor,
-        bool Authorized, bool Captured, DateTime OccurredAt, long TipMinor);
+        bool Authorized, bool Captured, DateTime OccurredAt, long TipMinor,
+        long TaxMinor, long CommissionMinor, long DriverNetMinor);
 
     private static async Task<IResult> HandleSummaryAsync(
         HttpContext http, TripDbContext db, CancellationToken ct, int? days = null)
@@ -73,12 +92,22 @@ public static class DriverEarningsEndpoints
         {
             var rows = await LoadAsync(db, driverId, from, to, ct);
             var currency = rows.Count == 0 ? "VND" : rows[0].Currency;
+            var tax = rows.Sum(x => x.TaxMinor);
+            var commission = rows.Sum(x => x.CommissionMinor);
+            var driverNet = rows.Sum(x => x.DriverNetMinor);
+            var tips = rows.Sum(x => x.TipMinor);
             var byTier = rows
                 .GroupBy(x => x.ServiceTier)
                 .OrderBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => new TierEarningsDto(
                     g.Key, g.Count(), g.Sum(x => x.FareMinor), g.Sum(x => x.TipMinor),
-                    g.Sum(x => x.FareMinor + x.TipMinor)))
+                    g.Sum(x => x.FareMinor + x.TipMinor))
+                {
+                    TaxMinor = g.Sum(x => x.TaxMinor),
+                    CommissionMinor = g.Sum(x => x.CommissionMinor),
+                    DriverNetMinor = g.Sum(x => x.DriverNetMinor),
+                    NetTotalMinor = g.Sum(x => x.DriverNetMinor + x.TipMinor),
+                })
                 .ToList();
 
             return Results.Ok(new DriverEarningsSummaryDto(
@@ -90,9 +119,15 @@ public static class DriverEarningsEndpoints
                 rows.Count(x => x.Authorized),
                 rows.Count(x => x.Captured),
                 rows.Sum(x => x.FareMinor),
-                rows.Sum(x => x.TipMinor),
+                tips,
                 rows.Sum(x => x.FareMinor + x.TipMinor),
-                byTier));
+                byTier)
+            {
+                TaxMinor = tax,
+                CommissionMinor = commission,
+                DriverNetMinor = driverNet,
+                NetTotalMinor = driverNet + tips,
+            });
         }
         catch (Exception ex) when (IsUnavailable(ex, ct))
         {
@@ -124,7 +159,13 @@ public static class DriverEarningsEndpoints
                     g.Count(x => x.Captured),
                     g.Sum(x => x.FareMinor),
                     g.Sum(x => x.TipMinor),
-                    g.Sum(x => x.FareMinor + x.TipMinor)))
+                    g.Sum(x => x.FareMinor + x.TipMinor))
+                {
+                    TaxMinor = g.Sum(x => x.TaxMinor),
+                    CommissionMinor = g.Sum(x => x.CommissionMinor),
+                    DriverNetMinor = g.Sum(x => x.DriverNetMinor),
+                    NetTotalMinor = g.Sum(x => x.DriverNetMinor + x.TipMinor),
+                })
                 .ToList();
 
             return Results.Ok(new DriverDailyEarningsDto(driverId, currency, from, to, byDay));
@@ -147,6 +188,9 @@ public static class DriverEarningsEndpoints
                 x.ServiceTier,
                 x.FareCurrency,
                 x.FareAmountMinor,
+                x.FareTaxMinor,
+                x.FareCommissionMinor,
+                x.FareDriverNetMinor,
                 x.IsPaymentAuthorized,
                 x.MatchingRound,
                 OccurredAt = x.CompletedAt ?? x.UpdatedAt,
@@ -176,7 +220,11 @@ public static class DriverEarningsEndpoints
             x.IsPaymentAuthorized,
             captured.Contains(x.TripId),
             DateTime.SpecifyKind(x.OccurredAt, DateTimeKind.Utc),
-            tips.GetValueOrDefault(x.TripId))).ToList();
+            tips.GetValueOrDefault(x.TripId),
+            x.FareTaxMinor ?? 0,
+            x.FareCommissionMinor ?? 0,
+            x.FareDriverNetMinor is > 0 ? x.FareDriverNetMinor.Value : (x.FareAmountMinor ?? 0)))
+            .ToList();
     }
 
     private static bool TryWindow(
