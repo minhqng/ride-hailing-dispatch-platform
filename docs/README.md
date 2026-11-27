@@ -26,15 +26,23 @@ Supporting: `../README.md` (foundation status), `../CONTRIBUTING.md` (workflow),
 
 ## Current delivery state (2026-11-27)
 
-`main` contains the v1.1.0 release baseline **plus** the TỚI v2 debug demo,
-backend demo mode, self-hosted Valhalla and an iOS scaffold. The contracts
-`00`-`05D` still own production semantics; the demo does not rewrite them.
+`main` contains the pilot implementation: production auth, pricing P1/P2, membership, trip chat, real GPS/OSM map UI, realtime/SSE, driver profile and the zero-cost deploy bundle. The contracts `00`-`05D` still own production semantics; the pilot does not rewrite them.
 
-- `DEMO-READINESS-2026-11-26.md` - demo gap matrix and morning checklist.
-- `TOI-BACKEND-MODE.md` - run the v2 UI against real Trip/Driver tokens.
-- `AUDIT-2026-11-27.md` - full documentation audit and stale-doc findings.
-- `BACKLOG.md` - remaining product/backend/release work with acceptance criteria.
-- `UI-OVERHAUL-v1.2.md` - **superseded** navy/teal v1 shell (kept for history).
+
+
+Start here:
+
+- `SYSTEM-OVERVIEW.md` - product, architecture, flows, features, limits.
+- `ARCHITECTURE-TECHNICAL.md` - deep technical architecture and tradeoffs.
+- `DEMO-PRESENTATION.md` - presentation script, Q&A, screenshot placeholders.
+- `PILOT-BACKLOG.md` - remaining P0/P1/P2 work with acceptance criteria.
+- `E2E-PILOT-CHECKLIST.md` - standalone no-adb demo/test checklist.
+
+Service/operation references:
+
+- `PRICING-ENGINE.md`, `MEMBERSHIP.md`, `TRIP-QUOTE.md`, `TRIP-CHAT.md`,
+  `TRIP-REALTIME.md`, `TRIP-EARNINGS.md`, `MATCHING-REALTIME.md`.
+- `DEPLOY-ZERO-COST.md`, `RELEASE-BUILD.md`.
+- `TOI-BACKEND-MODE.md`, `local-docker-wsl.md`, `identity-demo.md`.
 - `../infra/routing/valhalla/README.md` - self-hosted route/matrix/map-matching.
-- `../ios/ToiDemo/README.md` - SwiftUI/Live Activity scaffold; not built here.
 
