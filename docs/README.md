@@ -30,19 +30,18 @@ Supporting: `../README.md` (foundation status), `../CONTRIBUTING.md` (workflow),
 
 
 
-Start here:
+## Post-05D series (pilot)
 
-- `SYSTEM-OVERVIEW.md` - product, architecture, flows, features, limits.
-- `ARCHITECTURE-TECHNICAL.md` - deep technical architecture and tradeoffs.
-- `DEMO-PRESENTATION.md` - presentation script, Q&A, screenshot placeholders.
-- `PILOT-BACKLOG.md` - remaining P0/P1/P2 work with acceptance criteria.
-- `E2E-PILOT-CHECKLIST.md` - standalone no-adb demo/test checklist.
+- `06-architecture-and-technology.md` - system context, services, Android,
+  data/messaging, realtime/security, deployment, tradeoffs.
+- `07-product-features-and-flows.md` - rider/driver features, pricing,
+  membership, matching/rescue, chat, receipt, demo script.
+- `08-operations-testing-and-release.md` - environments, migrations/tokens,
+  APK release, API/bot E2E, zero-cost deploy, troubleshooting.
+- `09-status-roadmap-and-decisions.md` - verified status, P0/P1/P2, blockers,
+  decision register, go/no-go.
 
-Service/operation references:
-
-- `PRICING-ENGINE.md`, `MEMBERSHIP.md`, `TRIP-QUOTE.md`, `TRIP-CHAT.md`,
-  `TRIP-REALTIME.md`, `TRIP-EARNINGS.md`, `MATCHING-REALTIME.md`.
-- `DEPLOY-ZERO-COST.md`, `RELEASE-BUILD.md`.
-- `TOI-BACKEND-MODE.md`, `local-docker-wsl.md`, `identity-demo.md`.
-- `../infra/routing/valhalla/README.md` - self-hosted route/matrix/map-matching.
+Historical records kept: `DECISION-LOG.md`, `A-W06-assignment-handoff.md`,
+`RELEASE-NOTES-v1.1.0.md`. Loose pre-consolidation docs were removed; their
+content is now in 06–09 and remains in Git history.
 
