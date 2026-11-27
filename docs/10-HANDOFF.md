@@ -222,6 +222,18 @@ Sau khi dọn, kiểm tra lại `GET /rides/active` phải trả 404/empty.
 | Full 2-device no-adb E2E | **NOT_RUN** |
 | CI, branch protection, Dependabot, secret scan | **Chưa có** |
 
+### Quy tắc dữ liệu & demo
+
+- **Không** hiển thị dữ liệu giả cho người dùng: mọi giá, chuyến, thu nhập, thành
+  viên đều đọc từ API. Không hard-code số trong UI.
+- Seed chỉ qua script có kiểm soát: `scripts/demo/seed-demo.ps1`,
+  `seed-driver-profile.ps1`, `reset-demo.ps1` (chạy trên môi trường demo, không
+  chạy trên dữ liệu thật).
+- Kịch bản demo 8-10 phút + fallback: `docs/07`, mục 8. Không tự nghĩ kịch bản mới
+  khi chưa chạy thử.
+- UI rider/driver đã overhaul theo phong cách TỚI cũ (sand/navy/coral); đổi
+  theme phải giữ parity rider ↔ driver.
+
 ---
 
 ## 8. Việc tiếp theo
@@ -265,11 +277,55 @@ Sau khi dọn, kiểm tra lại `GET /rides/active` phải trả 404/empty.
 | Driver bot | `scripts/demo/driver_bot.py` |
 | Local stack | `compose.yaml`, `compose.integration.yaml`, `.env` |
 | Deploy 0đ | `deploy/prod/compose.yaml`, `scripts/deploy/install-oracle-free.sh` |
-| Docs | `docs/00`-`05D` (contract), `06`-`09` (pilot), `10` (file này) |
+| Docs | `docs/00`-`05D` (contract), `06`-`10` (pilot + handoff) |
 
 ---
 
-## 10. Troubleshooting nhanh
+## 10. GitHub & repo housekeeping
+
+### 10.1 Đã dọn
+
+| Việc | Trạng thái |
+|---|---|
+| Local branches | Chỉ còn `main` (đã xóa 32 branch cũ) |
+| Remote branches | Chỉ còn `main` (đã xóa `leader/checkpoint/D-W12-W14-in-progress`, `leader/integration-v1.1`, `leader/ui-v2-toi` và 4 `feature/*`) |
+| Worktrees cũ | Đã `checkout --detach`; thư mục vẫn còn trên đĩa, dọn bằng `git worktree remove` khi không cần |
+| Tags | `v1.0.0`, `v1.1.0`, `pilot-2026-11-27`, `v1.2.0-pilot`, `v1.2.1-pilot` |
+| Release | `v1.2.1-pilot` = Latest + APK; `v1.2.0-pilot` = superseded và **đã rút APK**; `v1.1.0`, `v1.0.0` giữ nguyên |
+| Docs | 17 file: `00`-`05D`, `06`-`10`, `README`, `DECISION-LOG`, release notes hiện tại |
+| File rác tracked | Không có APK/keystore/`.env` trong git (đều untracked) |
+
+**Chính sách tag:** tag đã publish thì **không move**. Có docs mới sau release thì
+tạo commit docs riêng, không sửa tag cũ.
+
+### 10.2 Backup phải chuyển ra khỏi `%TEMP%`
+
+| Artifact | Đường dẫn hiện tại | Cách dùng |
+|---|---|---|
+| Bundle toàn bộ refs cũ (~20 MB) | `%TEMP%\opencode\toi-branches-backup-20261127-1744.bundle` | `git bundle unbundle <file>` |
+| WIP patch 3 worktree cũ | `%TEMP%\opencode\branch-wip-backup-*\*.patch` | `git apply <file>` |
+
+⚠️ `%TEMP%` có thể bị Storage Sense/Windows dọn. **Copy 2 thứ này ra ổ ngoài
+hoặc cloud** trước khi bàn giao thật.
+
+### 10.3 Chưa làm (nợ GitHub)
+
+| Việc | Vì sao |
+|---|---|
+| Branch protection cho `main` (require PR, no force push, no delete) | Tránh mất lịch sử |
+| CI: build backend + Android + compose config | Hiện không có gì chặn regression |
+| Dependabot: NuGet, Gradle, Actions, Docker | CVE + version trôi |
+| Secret scanning + push protection, `gitleaks` trên history | Repo private nhưng vẫn nên bật |
+| `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, issue/PR templates | Repo chuyên nghiệp |
+| GitHub Issues từ backlog mục 8 + milestone | Theo dõi P0/P1 thực tế |
+| Topics + description cho repo | Dễ tìm, dễ giới thiệu |
+
+Repo **private** (~22 MB): người nhận phải được add collaborator mới tải được
+release asset.
+
+---
+
+## 11. Troubleshooting nhanh
 
 | Triệu chứng | Kiểm tra |
 |---|---|
@@ -283,7 +339,7 @@ Sau khi dọn, kiểm tra lại `GET /rides/active` phải trả 404/empty.
 
 ---
 
-## 11. Định nghĩa "đã bàn giao xong"
+## 12. Định nghĩa "đã bàn giao xong"
 
 - [ ] `docker ps` đủ 11 container healthy, `health/ready` local = 200
 - [ ] Tunnel hiện tại = 200 và login thật qua tunnel thành công
@@ -291,4 +347,6 @@ Sau khi dọn, kiểm tra lại `GET /rides/active` phải trả 404/empty.
 - [ ] `GET /rides/active` không còn trip mở
 - [ ] APK `v1.2.1-pilot` cài được trên máy sạch, đăng nhập được
 - [ ] Chạy lại `python scripts/e2e/toi_pilot_e2e.py` = 56/56
-- [ ] Người nhận đọc xong 06-09 + file này, biết 3 việc P0 tiếp theo
+- [ ] Backup bundle + WIP patch đã copy ra khỏi `%TEMP%`
+- [ ] Người nhận biết `main` chỉ còn 1 branch, tag nào là release hiện tại
+- [ ] Người nhận đọc xong 06-10 + file này, biết 3 việc P0 tiếp theo
