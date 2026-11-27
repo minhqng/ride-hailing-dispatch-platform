@@ -40,8 +40,12 @@ Supporting: `../README.md` (foundation status), `../CONTRIBUTING.md` (workflow),
   APK release, API/bot E2E, zero-cost deploy, troubleshooting.
 - `09-status-roadmap-and-decisions.md` - verified status, P0/P1/P2, blockers,
   decision register, go/no-go.
+- `10-HANDOFF.md` - **bắt đầu ở đây nếu bạn tiếp quản**: môi trường đang chạy,
+  tài khoản/secret ở đâu, build/release APK, chạy E2E, dữ liệu còn dở, việc P0
+  tiếp theo, định nghĩa "bàn giao xong".
 
 Historical records kept: `DECISION-LOG.md`, `A-W06-assignment-handoff.md`,
-`RELEASE-NOTES-v1.1.0.md`. Loose pre-consolidation docs were removed; their
-content is now in 06–09 and remains in Git history.
+`RELEASE-NOTES-v1.1.0.md`, `RELEASE-NOTES-v1.2.0-pilot.md`,
+`RELEASE-NOTES-v1.2.1-pilot.md`. Loose pre-consolidation docs were removed;
+their content is now in 06–10 and remains in Git history.
 
