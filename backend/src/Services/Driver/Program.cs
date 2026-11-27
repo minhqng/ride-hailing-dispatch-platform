@@ -43,7 +43,11 @@ builder.Services.AddSingleton(new DriverDbOptions());
 // their test-only scheme in ConfigureTestServices.
 builder.Services.AddConfiguredRideBearer(builder.Configuration);
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.DriverRole))
+    // Approved Driver only. Internal TripService/MatchingService policies stay
+    // service-principal based and are deliberately not part of this gate.
+    .AddPolicy("Driver", policy => policy.RequireAuthenticatedUser()
+        .RequireRole(DriverIdentity.DriverRole)
+        .RequireAssertion(c => DriverApproval.IsApproved(c.User)))
     .AddPolicy("TripService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "TripService"))
     .AddPolicy("MatchingService", RuntimeAuthentication.ServicePolicy(builder.Configuration, "MatchingService"))
     .AddPolicy("ReservationEvidenceReader", policy => policy.RequireAuthenticatedUser()
@@ -95,9 +99,12 @@ if (driverDbConfigured)
     builder.Services.AddDbContext<DriverDbContext>(options => options.UseNpgsql(driverConnection));
     builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
-    // Status-only projection never invents coordinates; AVAILABLE stays
-    // GEO-ineligible until a later fresh authorized location sample.
-    builder.Services.AddSingleton<IDriverReservationProjection, RedisDriverReservationProjection>();
+    // Status projection never invents coordinates: non-AVAILABLE transitions
+    // remove GEO, while release/completion to AVAILABLE re-indexes the last
+    // authoritative position at the new revision (bounded by matching
+    // freshness). Scoped because the projection reads that position from the
+    // Driver database.
+    builder.Services.AddScoped<IDriverReservationProjection, RedisDriverReservationProjection>();
 
     // Scoped services each use the same Driver-owned persistence boundary;
     // no service writes another service database.

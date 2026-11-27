@@ -6,9 +6,9 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -35,8 +35,8 @@ class LoginScreenTest {
         }
 
         composeTestRule.onNodeWithText("tới").assertExists()
-        // The redesigned login page shows "Đăng nhập" both as a heading and on
-        // the CTA. The submit control is the clickable node with that text.
+        // The redesigned login page uses a welcome headline; "Đăng nhập" is the
+        // submit control, selected here by its text and click action.
         composeTestRule.onNode(hasText("Đăng nhập") and hasClickAction())
             .assertExists()
             .assertIsNotEnabled()
@@ -105,5 +105,65 @@ class LoginScreenTest {
         composeTestRule.onNodeWithText("Thử lại").assertExists().performClick()
 
         assertTrue("Clicking Retry must emit Retry action", retried)
+    }
+
+    @Test
+    fun loginScreen_registerLink_dispatchesNavigation() {
+        var navigated = false
+
+        composeTestRule.setContent {
+            RideHailingTheme {
+                LoginScreenContent(
+                    uiState = AuthUiState.Content(),
+                    onAction = {},
+                    onNavigateToRegister = { navigated = true }
+                )
+            }
+        }
+
+        composeTestRule
+            .onNodeWithContentDescription("Mở màn hình đăng ký tài khoản")
+            .assertExists()
+            .assertHasClickAction()
+            .performClick()
+
+        assertTrue("Register link must request registration navigation", navigated)
+    }
+
+    @Test
+    fun loginScreen_passwordFieldOffersAccessibleVisibilityToggle() {
+        composeTestRule.setContent {
+            RideHailingTheme {
+                LoginScreenContent(
+                    uiState = AuthUiState.Content(password = "secret"),
+                    onAction = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Hiện mật khẩu").assertExists().performClick()
+        composeTestRule.onNodeWithContentDescription("Ẩn mật khẩu").assertExists()
+    }
+
+    @Test
+    fun loginScreen_pendingDriver_showsWaitingCardAndActions() {
+        var lastAction: AuthUiAction? = null
+
+        composeTestRule.setContent {
+            RideHailingTheme {
+                LoginScreenContent(
+                    uiState = AuthUiState.DriverPendingApproval(displayName = "Anh"),
+                    onAction = { lastAction = it }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Hồ sơ tài xế đang chờ duyệt").assertExists()
+        composeTestRule.onNodeWithText("Đang chờ duyệt").assertExists()
+        composeTestRule.onNodeWithText("Kiểm tra lại").assertExists().performClick()
+        assertTrue(lastAction is AuthUiAction.CheckApproval)
+
+        composeTestRule.onNodeWithText("Đăng xuất").assertExists().performClick()
+        assertTrue(lastAction is AuthUiAction.Logout)
     }
 }

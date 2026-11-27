@@ -4,19 +4,26 @@ import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import dev.ridehailing.mobile.domain.chat.ChatRepository
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
+import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
+import dev.ridehailing.mobile.domain.trip.PickupVerificationError
+import dev.ridehailing.mobile.domain.trip.PickupVerificationException
 import dev.ridehailing.mobile.domain.trip.PickupVerificationState
+import dev.ridehailing.mobile.domain.trip.RouteRepository
 import dev.ridehailing.mobile.domain.trip.TripEventSource
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 import dev.ridehailing.mobile.domain.trip.TripStartGuard
 import dev.ridehailing.mobile.domain.trip.TripStreamEvent
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +32,7 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import java.time.OffsetDateTime
 
 /**
  * State holder and ViewModel for Driver Trip execution lifecycle (D-W10-01 through D-W10-10).
@@ -38,7 +46,8 @@ import kotlinx.coroutines.isActive
  * - Tracking stays active throughout RESERVED and ON_TRIP, and cleanly halts on OFFLINE (D-W10-09, D-W10-10).
  * - Mutations are protected with synchronous in-flight guards against duplicate/concurrent taps.
  * - Authoritative local tracking state is observed directly without assuming active FGS from Trip status alone.
- * - Pickup challenge verification in production fails closed until W12 server integration.
+ * - Pickup verification is server-authoritative through the W12 verify endpoint; the PIN is
+ *   transient UI memory and is never persisted, logged or put in navigation arguments.
  */
 class DriverTripViewModel(
     val tripId: String,
@@ -47,7 +56,9 @@ class DriverTripViewModel(
     private val tripRepository: TripRepository,
     private val driverRepository: DriverRepository? = null,
     private val trackingCoordinator: DriverTrackingCoordinator? = null,
-    private val sessionGrants: dev.ridehailing.mobile.domain.driver.DriverSessionGrants? = null
+    private val sessionGrants: dev.ridehailing.mobile.domain.driver.DriverSessionGrants? = null,
+    private val chatRepository: ChatRepository? = null,
+    private val routeRepository: RouteRepository? = null
 ) : ViewModel() {
 
     var driverId: String = driverId
@@ -58,6 +69,12 @@ class DriverTripViewModel(
     private val _uiState = MutableStateFlow<DriverTripUiState>(DriverTripUiState.Loading)
     val uiState: StateFlow<DriverTripUiState> = _uiState.asStateFlow()
 
+    /** Server-derived unread count for the Trip chat button badge. */
+    private val _chatUnreadCount = MutableStateFlow(0)
+    val chatUnreadCount: StateFlow<Int> = _chatUnreadCount.asStateFlow()
+
+    private var chatUnreadInFlight = false
+
     private var currentPickupVerification: PickupVerificationState = PickupVerificationState.Unverified
     private var verifiedAssignmentContext: VerifiedAssignmentContext? = null
     private var lastKnownSnapshot: TripSnapshot? = null
@@ -65,10 +82,33 @@ class DriverTripViewModel(
     @Volatile private var sessionInvalidated = false
     private var removeInvalidationListener: (() -> Unit)? = null
 
+    // Transient PIN entry memory. Never persisted, logged or exposed outside UiState.
+    private var pinDigits: String = ""
+    private var pinSubmitting: Boolean = false
+    private var pinError: DriverTripUiState.PickupPinError? = null
+    private var pickupAttemptsRemaining: Int? = null
+    private var failedChallengeId: String? = null
+    private var challengeRefreshInFlight: Boolean = false
+
     /** SSE supplement to polling; fixtures/legacy repos keep polling only. */
     private var eventJob: kotlinx.coroutines.Job? = null
     private var eventTripId: String? = null
     private var streamGeneration = 0L
+
+    /**
+     * Map route overlay. Geometry is only ever replaced by a successful
+     * authenticated routing read; failures keep the previous real points (or
+     * none) and never interpolate pickup→dropoff.
+     */
+    private data class RouteEndpoints(val pickup: GeoPoint, val dropoff: GeoPoint)
+
+    private var routeEndpoints: RouteEndpoints? = null
+    private var routeTriggerState: String? = null
+    private var routePoints: List<GeoPoint> = emptyList()
+    private var routeState: DriverTripUiState.DriverTripRouteState =
+        DriverTripUiState.DriverTripRouteState.Idle
+    private var routeJob: Job? = null
+    private var routeGeneration = 0L
 
     val canStartTrip: Boolean
         get() {
@@ -135,8 +175,11 @@ class DriverTripViewModel(
         removeInvalidationListener = sessionGrants?.addInvalidationListener {
             sessionInvalidated = true
             currentPickupVerification = PickupVerificationState.Unverified
+            clearPickupPin(clearState = false)
             lastKnownSnapshot = null
+            _chatUnreadCount.value = 0
             stopEventStream()
+            stopRoute()
             viewModelScope.coroutineContext.cancelChildren()
             _uiState.value = DriverTripUiState.Error("Session changed. Sign in and refresh your current Trip.")
         }
@@ -160,7 +203,8 @@ class DriverTripViewModel(
         when (action) {
             DriverTripUiAction.StartRide -> startRide()
             DriverTripUiAction.CompleteRide -> completeRide()
-            DriverTripUiAction.Refresh -> loadTrip()
+            DriverTripUiAction.Refresh -> loadTrip(forceRoute = true)
+            DriverTripUiAction.RetryRoute -> retryRoute()
             DriverTripUiAction.ReconcileUnknown -> reconcileUnknown()
             is DriverTripUiAction.DriverGoOffline -> driverGoOffline(action.onComplete)
             DriverTripUiAction.RequestUnableToPickup -> requestUnableToPickup()
@@ -168,7 +212,50 @@ class DriverTripViewModel(
             DriverTripUiAction.ConfirmUnableToPickup -> confirmUnableToPickup()
             is DriverTripUiAction.AcknowledgeSuperseded -> acknowledgeSuperseded(action.onComplete)
             DriverTripUiAction.ConfirmArrival -> markArrived()
+            DriverTripUiAction.PollChatUnread -> pollChatUnread()
+            DriverTripUiAction.ClearChatUnread -> _chatUnreadCount.value = 0
+            is DriverTripUiAction.PinChanged -> onPinChanged(action.digits)
+            DriverTripUiAction.PinSubmit -> onPinSubmit()
         }
+    }
+
+    /**
+     * Reads the server unread count only while the Driver Trip is in a
+     * chat-eligible active state. Failures are silent; a closed chat clears it.
+     */
+    private fun pollChatUnread() {
+        val repository = chatRepository ?: return
+        if (sessionInvalidated || chatUnreadInFlight) return
+        val current = _uiState.value
+        val eligible = current is DriverTripUiState.Accepted ||
+            current is DriverTripUiState.ReadyToStart ||
+            current is DriverTripUiState.InProgress
+        if (!eligible) {
+            _chatUnreadCount.value = 0
+            return
+        }
+        chatUnreadInFlight = true
+        viewModelScope.launch {
+            val result = repository.getUnread(tripId)
+            chatUnreadInFlight = false
+            val unread = result.getOrNull()
+            if (unread != null) {
+                val latest = _uiState.value
+                if (latest is DriverTripUiState.Accepted ||
+                    latest is DriverTripUiState.ReadyToStart ||
+                    latest is DriverTripUiState.InProgress
+                ) {
+                    _chatUnreadCount.value = unread.unreadCount.coerceAtLeast(0)
+                }
+            } else if (result.exceptionOrNull().isChatTerminal()) {
+                _chatUnreadCount.value = 0
+            }
+        }
+    }
+
+    private fun Throwable?.isChatTerminal(): Boolean {
+        val failure = this as? AppErrorException ?: return false
+        return failure.wireCode == CHAT_CLOSED_CODE || failure.error is AppError.Terminal
     }
 
     private suspend fun resolveDriverIdentity(trip: TripSnapshot? = null) {
@@ -198,7 +285,7 @@ class DriverTripViewModel(
         }
     }
 
-    private fun loadTrip() {
+    private fun loadTrip(forceRoute: Boolean = false) {
         if (sessionInvalidated || isMutating) return
         isMutating = true
         _uiState.value = DriverTripUiState.Loading
@@ -209,11 +296,13 @@ class DriverTripViewModel(
                     onSuccess = { snapshot ->
                         if (snapshot == null) {
                             stopEventStream()
+                            stopRoute()
                             _uiState.value = DriverTripUiState.Error("Active trip not found on dispatch authority.")
                         } else {
                             resolveDriverIdentity(snapshot)
                             lastKnownSnapshot = snapshot
-                            mapSnapshotToUiState(snapshot)
+                            mapSnapshotToUiState(snapshot, forceRoute = forceRoute)
+                            fetchPickupChallengeOnEntryIfRequired(snapshot)
                         }
                     },
                     onFailure = { error ->
@@ -266,8 +355,7 @@ class DriverTripViewModel(
      * Driver status; a typed failure is reconciled through the existing
      * UnknownOutcome/Conflict/Error paths.
      */
-    fun markArrived() {
-        val snapshot = lastKnownSnapshot ?: return
+    fun markArrived() {        val snapshot = lastKnownSnapshot ?: return
         if (!canMarkArrived) return
         isMutating = true
         val current = _uiState.value as? DriverTripUiState.Accepted
@@ -295,6 +383,309 @@ class DriverTripViewModel(
                 isMutating = false
             }
         }
+    }
+
+    private fun onPinChanged(rawDigits: String) {
+        if (sessionInvalidated) return
+        val current = _uiState.value
+        if (current !is DriverTripUiState.Accepted && current !is DriverTripUiState.ReadyToStart) return
+        if (currentPickupVerification is PickupVerificationState.Verified ||
+            currentPickupVerification is PickupVerificationState.Verifying ||
+            currentPickupVerification is PickupVerificationState.Locked ||
+            currentPickupVerification is PickupVerificationState.Expired ||
+            currentPickupVerification is PickupVerificationState.Revoked
+        ) {
+            return
+        }
+        val filtered = rawDigits.filter { it in '0'..'9' }
+            .take(DriverTripUiState.PickupPinUiState.PIN_DIGITS)
+        pinDigits = filtered
+        // Editing after a rejection re-arms the same PIN and clears the local
+        // error; the server remains the only verification authority.
+        if (pinError != null || currentPickupVerification is PickupVerificationState.Failed) {
+            pinError = null
+            pickupAttemptsRemaining = null
+            currentPickupVerification = PickupVerificationState.Unverified
+            failedChallengeId = null
+        }
+        syncPickupPinUiState()
+        if (filtered.length == DriverTripUiState.PickupPinUiState.PIN_DIGITS &&
+            currentPickupVerification is PickupVerificationState.Unverified
+        ) {
+            submitPickupPin()
+        }
+    }
+
+    private fun onPinSubmit() {
+        val current = _uiState.value
+        if (current !is DriverTripUiState.Accepted && current !is DriverTripUiState.ReadyToStart) return
+        if (currentPickupVerification is PickupVerificationState.Verified ||
+            currentPickupVerification is PickupVerificationState.Verifying ||
+            currentPickupVerification is PickupVerificationState.Locked ||
+            currentPickupVerification is PickupVerificationState.Expired ||
+            currentPickupVerification is PickupVerificationState.Revoked
+        ) {
+            return
+        }
+        submitPickupPin()
+    }
+
+    private fun submitPickupPin() {
+        val snapshot = lastKnownSnapshot ?: return
+        if (sessionInvalidated || isMutating) return
+        if (pinDigits.length != DriverTripUiState.PickupPinUiState.PIN_DIGITS) return
+        if (currentPickupVerification is PickupVerificationState.Verified ||
+            currentPickupVerification is PickupVerificationState.Verifying ||
+            currentPickupVerification is PickupVerificationState.Locked
+        ) {
+            return
+        }
+        val reservationId = snapshot.reservationId
+        if (reservationId.isNullOrBlank()) {
+            pinError = DriverTripUiState.PickupPinError.Failed(
+                "Chuyến đi chưa có mã đặt chỗ hiện tại. Hãy làm mới chuyến."
+            )
+            syncPickupPinUiState()
+            return
+        }
+        val challengeId = snapshot.pickupChallengeId
+        if (challengeId.isNullOrBlank()) {
+            pinError = DriverTripUiState.PickupPinError.Failed(
+                "Đang làm mới mã PIN. Vui lòng thử lại sau giây lát."
+            )
+            syncPickupPinUiState()
+            refreshPickupChallenge()
+            return
+        }
+        if (isPickupChallengeExpired(snapshot.pickupPinExpiresAt)) {
+            currentPickupVerification = PickupVerificationState.Expired
+            pinError = DriverTripUiState.PickupPinError.Expired
+            pinDigits = ""
+            failedChallengeId = challengeId
+            syncPickupPinUiState()
+            refreshPickupChallenge()
+            return
+        }
+
+        isMutating = true
+        pinSubmitting = true
+        pinError = null
+        currentPickupVerification = PickupVerificationState.Verifying
+        syncPickupPinUiState()
+
+        viewModelScope.launch {
+            try {
+                tripRepository.verifyPickup(
+                    tripId = tripId,
+                    reservationId = reservationId,
+                    pickupChallengeId = challengeId,
+                    pin = pinDigits
+                ).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
+                    onSuccess = { updated ->
+                        pinSubmitting = false
+                        pinDigits = ""
+                        pinError = null
+                        pickupAttemptsRemaining = null
+                        failedChallengeId = null
+                        currentPickupVerification = PickupVerificationState.Verified(
+                            challengeId = updated.pickupChallengeId ?: challengeId,
+                            verifiedAt = updated.lastUpdatedAt
+                        )
+                        verifiedAssignmentContext = VerifiedAssignmentContext(
+                            reservationId = updated.reservationId,
+                            matchingRound = updated.matchingRound
+                        )
+                        lastKnownSnapshot = updated
+                        mapSnapshotToUiState(updated)
+                    },
+                    onFailure = { error ->
+                        handlePickupVerificationFailure(error, challengeId)
+                    }
+                )
+            } finally {
+                isMutating = false
+            }
+        }
+    }
+
+    private fun handlePickupVerificationFailure(error: Throwable, challengeId: String) {
+        pinSubmitting = false
+        pickupAttemptsRemaining = null
+        var refreshChallenge = false
+        when (val reason = (error as? PickupVerificationException)?.reason) {
+            is PickupVerificationError.InvalidPin -> {
+                pickupAttemptsRemaining = reason.remainingAttempts
+                pinError = DriverTripUiState.PickupPinError.Invalid(reason.remainingAttempts)
+                currentPickupVerification = PickupVerificationState.Failed(
+                    reason = "PIN rejected",
+                    remainingAttempts = reason.remainingAttempts
+                )
+                failedChallengeId = challengeId
+            }
+            is PickupVerificationError.Locked -> {
+                pinError = DriverTripUiState.PickupPinError.Locked(reason.retryAfterSeconds)
+                currentPickupVerification = PickupVerificationState.Locked(reason.retryAfterSeconds)
+                pinDigits = ""
+                failedChallengeId = challengeId
+            }
+            PickupVerificationError.Expired -> {
+                pinError = DriverTripUiState.PickupPinError.Expired
+                currentPickupVerification = PickupVerificationState.Expired
+                pinDigits = ""
+                failedChallengeId = challengeId
+                refreshChallenge = true
+            }
+            PickupVerificationError.Revoked -> {
+                pinError = DriverTripUiState.PickupPinError.Revoked
+                currentPickupVerification = PickupVerificationState.Revoked
+                pinDigits = ""
+                failedChallengeId = challengeId
+                refreshChallenge = true
+            }
+            is PickupVerificationError.StaleAssignment -> {
+                pinError = DriverTripUiState.PickupPinError.StaleAssignment(
+                    "Chuyến đi đã thay đổi. Hãy làm mới trạng thái hiện tại."
+                )
+                currentPickupVerification = PickupVerificationState.Revoked
+                pinDigits = ""
+                failedChallengeId = challengeId
+                refreshChallenge = true
+            }
+            PickupVerificationError.NotFound -> {
+                pinError = DriverTripUiState.PickupPinError.Expired
+                currentPickupVerification = PickupVerificationState.Expired
+                pinDigits = ""
+                failedChallengeId = challengeId
+                refreshChallenge = true
+            }
+            is PickupVerificationError.Unavailable -> {
+                val message = reason.message
+                pinError = DriverTripUiState.PickupPinError.Failed(message)
+                currentPickupVerification = PickupVerificationState.Failed(message)
+            }
+            null -> {
+                val message = error.message ?: "Không thể xác minh mã PIN. Vui lòng thử lại."
+                pinError = DriverTripUiState.PickupPinError.Failed(message)
+                currentPickupVerification = PickupVerificationState.Failed(message)
+            }
+        }
+        syncPickupPinUiState()
+        if (refreshChallenge) refreshPickupChallenge()
+    }
+
+    /**
+     * Re-reads the canonical Driver Trip after entry or an expired/revoked
+     * challenge. The Rider PIN read is deliberately never used here: the
+     * Driver only needs the current challenge id/expiry, and must not learn the
+     * Rider's clear PIN.
+     */
+    private fun refreshPickupChallenge() {
+        if (sessionInvalidated || challengeRefreshInFlight) return
+        val snapshot = lastKnownSnapshot ?: return
+        if (snapshot.state !in PRE_START_TRIP_STATES) return
+        challengeRefreshInFlight = true
+        viewModelScope.launch {
+            try {
+                tripRepository.getDriverTripById(tripId)
+                    .also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }
+                    .fold(
+                        onSuccess = { refreshed ->
+                            if (refreshed != null && !sessionInvalidated) {
+                                lastKnownSnapshot = refreshed
+                                mapSnapshotToUiState(refreshed)
+                            }
+                        },
+                        onFailure = { error ->
+                            if (pinError is DriverTripUiState.PickupPinError.Expired ||
+                                pinError is DriverTripUiState.PickupPinError.Revoked
+                            ) {
+                                pinError = DriverTripUiState.PickupPinError.Failed(
+                                    error.message ?: "Không thể làm mới mã PIN."
+                                )
+                                syncPickupPinUiState()
+                            }
+                        }
+                    )
+            } finally {
+                challengeRefreshInFlight = false
+            }
+        }
+    }
+
+    /**
+     * Entry-time challenge fetch. The initial Trip read normally carries
+     * pickupChallengeId; a null id is re-read once so a newly issued challenge
+     * is not missed, and an already-expired challenge is refreshed rather than
+     * rendered as usable.
+     */
+    private fun fetchPickupChallengeOnEntryIfRequired(snapshot: TripSnapshot) {
+        if (sessionInvalidated) return
+        if (snapshot.state !in PRE_START_TRIP_STATES) return
+        if (currentPickupVerification.isVerified) return
+        if (snapshot.pickupChallengeId.isNullOrBlank()) {
+            refreshPickupChallenge()
+            return
+        }
+        if (isPickupChallengeExpired(snapshot.pickupPinExpiresAt)) {
+            currentPickupVerification = PickupVerificationState.Expired
+            pinError = DriverTripUiState.PickupPinError.Expired
+            pinDigits = ""
+            failedChallengeId = snapshot.pickupChallengeId
+            syncPickupPinUiState()
+            refreshPickupChallenge()
+        }
+    }
+
+    private fun isPickupChallengeExpired(expiresAt: String?): Boolean {
+        if (expiresAt.isNullOrBlank()) return false
+        val expiryMillis = try {
+            OffsetDateTime.parse(expiresAt).toInstant().toEpochMilli()
+        } catch (_: Exception) {
+            try {
+                java.time.Instant.parse(expiresAt).toEpochMilli()
+            } catch (_: Exception) {
+                try {
+                    java.time.LocalDateTime.parse(expiresAt)
+                        .toInstant(java.time.ZoneOffset.UTC)
+                        .toEpochMilli()
+                } catch (_: Exception) {
+                    // Fail closed: a malformed expiry must never keep a PIN usable.
+                    return true
+                }
+            }
+        }
+        return expiryMillis <= System.currentTimeMillis()
+    }
+
+    private fun syncPickupPinUiState() {
+        when (val current = _uiState.value) {
+            is DriverTripUiState.Accepted -> _uiState.value = current.copy(
+                pickupVerificationState = currentPickupVerification,
+                pickupPin = pickupPinUiState()
+            )
+            is DriverTripUiState.ReadyToStart -> _uiState.value = current.copy(
+                pickupVerificationState = currentPickupVerification,
+                pickupPin = pickupPinUiState()
+            )
+            else -> Unit
+        }
+    }
+
+    private fun pickupPinUiState(): DriverTripUiState.PickupPinUiState =
+        DriverTripUiState.PickupPinUiState(
+            digits = pinDigits,
+            isSubmitting = pinSubmitting,
+            error = pinError,
+            attemptsRemaining = pickupAttemptsRemaining
+        )
+
+    private fun clearPickupPin(clearState: Boolean = true) {
+        pinDigits = ""
+        pinSubmitting = false
+        pinError = null
+        pickupAttemptsRemaining = null
+        failedChallengeId = null
+        if (clearState) syncPickupPinUiState()
     }
 
     fun completeRide() {
@@ -434,12 +825,17 @@ class DriverTripViewModel(
     }
 
     /**
-     * Strictly quarantined test seam for simulating verified pickup in test/debug fixtures.
-     * In production, pickup verification fails closed until W12 server challenge integration.
+     * Strictly quarantined test seam for simulating pickup verification outcomes.
+     * Production uses the authenticated verify transport and its typed outcomes.
      */
     @VisibleForTesting(otherwise = VisibleForTesting.NONE)
     fun setPickupVerificationForTesting(state: PickupVerificationState) {
         currentPickupVerification = state
+        if (state is PickupVerificationState.Verified) {
+            pinDigits = ""
+            pinError = null
+            pickupAttemptsRemaining = null
+        }
         verifiedAssignmentContext = if (state is PickupVerificationState.Verified) {
             lastKnownSnapshot?.let { VerifiedAssignmentContext(it.reservationId, it.matchingRound) }
         } else {
@@ -504,7 +900,10 @@ class DriverTripViewModel(
         }
     }
 
-    private fun mapSnapshotToUiState(snapshot: TripSnapshot) {
+    private fun mapSnapshotToUiState(snapshot: TripSnapshot, forceRoute: Boolean = false) {
+        if (snapshot.state !in PRE_START_TRIP_STATES) {
+            clearPickupPin(clearState = false)
+        }
         // A verified challenge is bound to the assignment it verified; a new
         // reservation or matching round supersedes it (RHI-029, RHI-030).
         if (currentPickupVerification.isVerified) {
@@ -515,27 +914,57 @@ class DriverTripViewModel(
             ) {
                 currentPickupVerification = PickupVerificationState.Unverified
                 verifiedAssignmentContext = null
+                clearPickupPin(clearState = false)
+            }
+        }
+        // A canonical VERIFIED snapshot is server evidence even when the local
+        // verify response was lost (process recreation / timeout replay).
+        val verifiedChallengeId = snapshot.pickupChallengeId
+        if (snapshot.state in PRE_START_TRIP_STATES &&
+            snapshot.pickupVerificationState == "VERIFIED" &&
+            !verifiedChallengeId.isNullOrBlank() &&
+            currentPickupVerification !is PickupVerificationState.Verifying &&
+            !currentPickupVerification.isVerified
+        ) {
+            currentPickupVerification = PickupVerificationState.Verified(
+                challengeId = verifiedChallengeId,
+                verifiedAt = snapshot.lastUpdatedAt
+            )
+            verifiedAssignmentContext = VerifiedAssignmentContext(
+                reservationId = snapshot.reservationId,
+                matchingRound = snapshot.matchingRound
+            )
+            pinDigits = ""
+            pinError = null
+            pickupAttemptsRemaining = null
+            failedChallengeId = null
+        }
+        // A failed/expired/locked challenge is bound to its challenge id. A
+        // canonical refresh that carries a different id re-arms entry.
+        if (currentPickupVerification !is PickupVerificationState.Unverified &&
+            currentPickupVerification !is PickupVerificationState.Verifying &&
+            !currentPickupVerification.isVerified
+        ) {
+            val activeChallenge = snapshot.pickupChallengeId
+            if (activeChallenge != null && failedChallengeId != null &&
+                activeChallenge != failedChallengeId
+            ) {
+                currentPickupVerification = PickupVerificationState.Unverified
+                pinError = null
+                pinDigits = ""
+                pickupAttemptsRemaining = null
+                failedChallengeId = null
             }
         }
         val info = DriverTripUiState.ActiveDriverTripInfo.fromDomain(snapshot)
+        val routeSeed = routeEndpoints == RouteEndpoints(snapshot.pickup, snapshot.dropoff)
+        val seededRoutePoints = if (routeSeed) routePoints else emptyList()
+        val seededRouteState = if (routeSeed) routeState else DriverTripUiState.DriverTripRouteState.Idle
         when (snapshot.state) {
             "DRIVER_ACCEPTED" -> {
                 if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
                     currentPickupVerification = PickupVerificationState.Unverified
-                    _uiState.value = DriverTripUiState.Superseded(
-                        trip = info,
-                        reason = "Another driver has been assigned to this trip."
-                    )
-                } else {
-                    _uiState.value = DriverTripUiState.Accepted(
-                        trip = info,
-                        pickupVerificationState = currentPickupVerification
-                    )
-                }
-            }
-            "DRIVER_ARRIVED" -> {
-                if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
-                    currentPickupVerification = PickupVerificationState.Unverified
+                    clearPickupPin(clearState = false)
                     _uiState.value = DriverTripUiState.Superseded(
                         trip = info,
                         reason = "Another driver has been assigned to this trip."
@@ -544,13 +973,35 @@ class DriverTripViewModel(
                     _uiState.value = DriverTripUiState.Accepted(
                         trip = info,
                         pickupVerificationState = currentPickupVerification,
-                        hasArrived = true
+                        pickupPin = pickupPinUiState(),
+                        routePoints = seededRoutePoints,
+                        routeState = seededRouteState
+                    )
+                }
+            }
+            "DRIVER_ARRIVED" -> {
+                if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
+                    currentPickupVerification = PickupVerificationState.Unverified
+                    clearPickupPin(clearState = false)
+                    _uiState.value = DriverTripUiState.Superseded(
+                        trip = info,
+                        reason = "Another driver has been assigned to this trip."
+                    )
+                } else {
+                    _uiState.value = DriverTripUiState.Accepted(
+                        trip = info,
+                        pickupVerificationState = currentPickupVerification,
+                        pickupPin = pickupPinUiState(),
+                        hasArrived = true,
+                        routePoints = seededRoutePoints,
+                        routeState = seededRouteState
                     )
                 }
             }
             "READY_TO_START" -> {
                 if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
                     currentPickupVerification = PickupVerificationState.Unverified
+                    clearPickupPin(clearState = false)
                     _uiState.value = DriverTripUiState.Superseded(
                         trip = info,
                         reason = "Another driver has been assigned to this trip."
@@ -558,7 +1009,10 @@ class DriverTripViewModel(
                 } else {
                     _uiState.value = DriverTripUiState.ReadyToStart(
                         trip = info,
-                        pickupVerificationState = currentPickupVerification
+                        pickupVerificationState = currentPickupVerification,
+                        pickupPin = pickupPinUiState(),
+                        routePoints = seededRoutePoints,
+                        routeState = seededRouteState
                     )
                 }
             }
@@ -574,7 +1028,9 @@ class DriverTripViewModel(
                     _uiState.value = DriverTripUiState.InProgress(
                         trip = info,
                         driverStatus = DriverStatus.ON_TRIP,
-                        trackingState = tracking
+                        trackingState = tracking,
+                        routePoints = seededRoutePoints,
+                        routeState = seededRouteState
                     )
                 }
             }
@@ -626,10 +1082,108 @@ class DriverTripViewModel(
         }
         if (snapshot.state in EVENT_TERMINAL_STATES || snapshot.state == "RECOVERING" ||
             _uiState.value is DriverTripUiState.Superseded) {
+            _chatUnreadCount.value = 0
             stopEventStream()
         } else {
             ensureEventStream(snapshot)
         }
+        val routeVisible = _uiState.value is DriverTripUiState.Accepted ||
+            _uiState.value is DriverTripUiState.ReadyToStart ||
+            _uiState.value is DriverTripUiState.InProgress
+        if (routeVisible) {
+            ensureRoute(snapshot, force = forceRoute)
+        } else {
+            stopRoute()
+        }
+    }
+
+    /**
+     * Loads the real road route once per pickup/dropoff pair and canonical Trip
+     * state change. A manual refresh/retry forces a new read. Failures resolve to
+     * [DriverTripUiState.DriverTripRouteState.Unavailable] with no points, so the
+     * map keeps its markers and never draws a fabricated straight line.
+     */
+    private fun ensureRoute(snapshot: TripSnapshot, force: Boolean = false) {
+        val endpoints = RouteEndpoints(snapshot.pickup, snapshot.dropoff)
+        val alreadyRequested =
+            routeEndpoints == endpoints && routeTriggerState == snapshot.state
+        if (!force && alreadyRequested) return
+        val repository = routeRepository
+        if (repository == null) {
+            routeEndpoints = null
+            routeTriggerState = null
+            routePoints = emptyList()
+            routeState = DriverTripUiState.DriverTripRouteState.Idle
+            applyRouteToUiState()
+            return
+        }
+        val endpointsChanged = routeEndpoints != endpoints
+        routeEndpoints = endpoints
+        routeTriggerState = snapshot.state
+        if (endpointsChanged) routePoints = emptyList()
+        routeState = DriverTripUiState.DriverTripRouteState.Loading
+        applyRouteToUiState()
+        routeJob?.cancel()
+        val generation = ++routeGeneration
+        routeJob = viewModelScope.launch {
+            val result = try {
+                repository.getRoute(endpoints.pickup, endpoints.dropoff)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (generation != routeGeneration || routeEndpoints != endpoints) return@launch
+            val route = result?.getOrNull()
+            routePoints = route?.points ?: emptyList()
+            routeState = if (route != null) {
+                DriverTripUiState.DriverTripRouteState.Loaded
+            } else {
+                DriverTripUiState.DriverTripRouteState.Unavailable
+            }
+            applyRouteToUiState()
+        }
+    }
+
+    private fun retryRoute() {
+        if (sessionInvalidated) return
+        val snapshot = lastKnownSnapshot ?: return
+        val current = _uiState.value
+        if (current !is DriverTripUiState.Accepted &&
+            current !is DriverTripUiState.ReadyToStart &&
+            current !is DriverTripUiState.InProgress
+        ) {
+            return
+        }
+        ensureRoute(snapshot, force = true)
+    }
+
+    private fun applyRouteToUiState() {
+        when (val current = _uiState.value) {
+            is DriverTripUiState.Accepted -> _uiState.value = current.copy(
+                routePoints = routePoints,
+                routeState = routeState
+            )
+            is DriverTripUiState.ReadyToStart -> _uiState.value = current.copy(
+                routePoints = routePoints,
+                routeState = routeState
+            )
+            is DriverTripUiState.InProgress -> _uiState.value = current.copy(
+                routePoints = routePoints,
+                routeState = routeState
+            )
+            else -> Unit
+        }
+    }
+
+    private fun stopRoute() {
+        routeGeneration++
+        routeJob?.cancel()
+        routeJob = null
+        routeEndpoints = null
+        routeTriggerState = null
+        routePoints = emptyList()
+        routeState = DriverTripUiState.DriverTripRouteState.Idle
     }
 
     private fun ensureEventStream(snapshot: TripSnapshot) {
@@ -685,6 +1239,8 @@ class DriverTripViewModel(
     override fun onCleared() {
         removeInvalidationListener?.invoke()
         stopEventStream()
+        stopRoute()
+        clearPickupPin(clearState = false)
         super.onCleared()
         val current = _uiState.value
         if (current is DriverTripUiState.Superseded || current is DriverTripUiState.Completed) {
@@ -700,7 +1256,11 @@ class DriverTripViewModel(
     companion object {
         private const val INITIAL_EVENT_BACKOFF_MS = 1_000L
         private const val MAX_EVENT_BACKOFF_MS = 15_000L
+        private const val CHAT_CLOSED_CODE = "CHAT_CLOSED"
         private val EVENT_TERMINAL_STATES = setOf("COMPLETED", "CANCELLED", "MATCH_FAILED")
+        private val PRE_START_TRIP_STATES = setOf(
+            "DRIVER_RESERVED", "DRIVER_ACCEPTED", "DRIVER_ARRIVED", "READY_TO_START"
+        )
 
         fun provideFactory(
             tripId: String,
@@ -709,7 +1269,9 @@ class DriverTripViewModel(
             reservationId: String = "",
             driverRepository: DriverRepository? = null,
             trackingCoordinator: DriverTrackingCoordinator? = null,
-            sessionGrants: dev.ridehailing.mobile.domain.driver.DriverSessionGrants? = null
+            sessionGrants: dev.ridehailing.mobile.domain.driver.DriverSessionGrants? = null,
+            chatRepository: ChatRepository? = null,
+            routeRepository: RouteRepository? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -720,7 +1282,9 @@ class DriverTripViewModel(
                     tripRepository = tripRepository,
                     driverRepository = driverRepository,
                     trackingCoordinator = trackingCoordinator,
-                    sessionGrants = sessionGrants
+                    sessionGrants = sessionGrants,
+                    chatRepository = chatRepository,
+                    routeRepository = routeRepository
                 ) as T
             }
         }

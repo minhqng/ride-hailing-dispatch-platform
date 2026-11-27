@@ -2,6 +2,10 @@ using Trip.Domain;
 
 namespace Trip.Application;
 
+// Legacy P0 fare policy. Production quote/CreateRide pricing moved to
+// PricingEngine/PricingTable p1-v1; this class remains only so old fixtures
+// and persisted p0-v1 snapshots keep a frozen, testable definition.
+//
 // Deterministic P0 fare policy for CreateRide (IMPLEMENTATION DECISION).
 //
 // Canonical constraints (docs/00 §3.6, docs/01 §1.1): server-owned,
@@ -81,16 +85,6 @@ public static class P0FarePolicy
         return new FareSnapshot(amount, Currency, priceVersion, nowUtc);
     }
 
-    public static double HaversineMeters(double lat1, double lon1, double lat2, double lon2)
-    {
-        static double ToRad(double deg) => deg * Math.PI / 180.0;
-
-        var dLat = ToRad(lat2 - lat1);
-        var dLon = ToRad(lon2 - lon1);
-        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
-                Math.Cos(ToRad(lat1)) * Math.Cos(ToRad(lat2)) *
-                Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
-        var c = 2 * Math.Asin(Math.Min(1.0, Math.Sqrt(a)));
-        return EarthRadiusMeters * c;
-    }
+    public static double HaversineMeters(double lat1, double lon1, double lat2, double lon2) =>
+        GeoMath.HaversineMeters(lat1, lon1, lat2, lon2);
 }

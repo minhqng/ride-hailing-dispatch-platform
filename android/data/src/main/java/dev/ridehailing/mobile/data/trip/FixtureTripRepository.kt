@@ -5,8 +5,11 @@ import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PickupChallenge
+import dev.ridehailing.mobile.domain.trip.PickupVerificationError
+import dev.ridehailing.mobile.domain.trip.PickupVerificationException
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
+import dev.ridehailing.mobile.domain.trip.toAppError
 
 /**
  * Deterministic fixture adapter for [TripRepository] used during offline debug testing (D-W03-05).
@@ -34,6 +37,7 @@ class FixtureTripRepository(
 
     private var lastSupersededDriverId: String? = null
     private var lastSupersededReservationId: String? = null
+    private var fixturePinFailures = 0
 
     override suspend fun getActiveTrip(): Result<TripSnapshot?> {
         return Result.success(fixtureSnapshot)
@@ -62,12 +66,57 @@ class FixtureTripRepository(
         }
         return Result.success(
             PickupChallenge(
-                challengeId = "fixture-challenge-$tripId",
-                pin = "246810",
+                challengeId = current.pickupChallengeId ?: "fixture-challenge-$tripId",
+                pin = FIXTURE_PIN,
                 expiresAt = "2099-12-31T23:59:59Z",
                 state = "ACTIVE"
             )
         )
+    }
+
+    /**
+     * Deterministic debug verification. The production transport remains the
+     * only authority; this fixture mirrors its success/wrong/locked outcomes so
+     * the demo PIN card exercises the same ViewModel path.
+     */
+    override suspend fun verifyPickup(
+        tripId: String,
+        reservationId: String,
+        pickupChallengeId: String,
+        pin: String
+    ): Result<TripSnapshot> {
+        val current = fixtureSnapshot
+        val expectedChallenge = current?.pickupChallengeId ?: "fixture-challenge-$tripId"
+        if (current == null || current.tripId != tripId ||
+            current.assignedDriverId == null || current.reservationId != reservationId ||
+            pickupChallengeId != expectedChallenge) {
+            val reason = PickupVerificationError.StaleAssignment(tripId)
+            return Result.failure(
+                PickupVerificationException(reason, reason.toAppError(tripId))
+            )
+        }
+        if (pin != FIXTURE_PIN) {
+            fixturePinFailures++
+            if (fixturePinFailures >= FIXTURE_MAX_ATTEMPTS) {
+                val reason = PickupVerificationError.Locked(FIXTURE_LOCK_SECONDS)
+                fixturePinFailures = 0
+                return Result.failure(
+                    PickupVerificationException(reason, reason.toAppError(tripId))
+                )
+            }
+            val remaining = FIXTURE_MAX_ATTEMPTS - fixturePinFailures
+            val reason = PickupVerificationError.InvalidPin(remaining)
+            return Result.failure(
+                PickupVerificationException(reason, reason.toAppError(tripId))
+            )
+        }
+        fixturePinFailures = 0
+        val updated = current.copy(
+            pickupChallengeId = pickupChallengeId,
+            pickupVerificationState = "VERIFIED"
+        )
+        fixtureSnapshot = updated
+        return Result.success(updated)
     }
 
     override suspend fun createRide(
@@ -266,6 +315,9 @@ class FixtureTripRepository(
     }
 
     companion object {
+        private const val FIXTURE_PIN = "246810"
+        private const val FIXTURE_MAX_ATTEMPTS = 3
+        private const val FIXTURE_LOCK_SECONDS = 30
         /**
          * Matches Member A's trip-snapshot-matching.json fixture from origin/feature/A-W03-trip-foundation.
          */

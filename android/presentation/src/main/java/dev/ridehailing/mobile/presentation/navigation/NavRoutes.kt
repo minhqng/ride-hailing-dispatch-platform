@@ -63,3 +63,7 @@ data class DriverTrip(val tripId: String)
 
 @Serializable
 data class TripDetail(val tripId: String)
+
+/** Shared Rider/Driver Trip chat destination; only the stable tripId travels. */
+@Serializable
+data class TripChat(val tripId: String)

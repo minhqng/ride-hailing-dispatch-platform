@@ -4,9 +4,9 @@ using Xunit;
 
 namespace Trip.Tests.Domain;
 
-// Pure unit proofs for the read-only P0 quote policy (no DB, no web).
-// Pins the shared fare policy/version, deterministic distance/ETA, expiry
-// window and validation behavior.
+// Pure unit proofs for the synchronous quote factory used by tests/tooling.
+// Pins the shared p1-v1 fare policy, deterministic straight-line distance/ETA,
+// expiry window and validation behavior. Production HTTP uses TripPricingService.
 public sealed class RideQuotePolicyTests
 {
     private static readonly DateTime Now =
@@ -29,14 +29,14 @@ public sealed class RideQuotePolicyTests
         var quote = CreateQuote();
 
         Assert.NotEqual(Guid.Empty, quote.QuoteId);
-        Assert.Equal(101000, quote.Fare.AmountMinor);
+        Assert.Equal(80861, quote.Fare.AmountMinor);
         Assert.Equal("VND", quote.Fare.Currency);
-        Assert.Equal("p0-v1", quote.Fare.PriceVersion);
+        Assert.Equal("p1-v1", quote.Fare.PriceVersion);
         Assert.Equal(Now, quote.Fare.FrozenAt);
         Assert.InRange(quote.DistanceKm, 7.1, 7.2);
         Assert.True(quote.EtaMinutes >= 1);
         Assert.Equal(Now.AddMinutes(5), quote.ExpiresAt);
-        Assert.Equal("quote-v1", quote.QuoteVersion);
+        Assert.Equal("quote-v2", quote.QuoteVersion);
     }
 
     [Fact]
@@ -64,9 +64,10 @@ public sealed class RideQuotePolicyTests
             out var error);
 
         Assert.True(created, error);
-        Assert.Equal(15_000, quote.Fare.AmountMinor);
+        Assert.Equal(20_000, quote.Fare.AmountMinor);
         Assert.Equal(0, quote.DistanceKm);
         Assert.Equal(1, quote.EtaMinutes);
+        Assert.Equal(6_000, quote.Fare.MinFareAdjustmentMinor);
     }
 
     [Theory]

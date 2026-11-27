@@ -14,6 +14,7 @@ import dev.ridehailing.mobile.notification.InstallationIdProvider
 import dev.ridehailing.mobile.data.remote.client.NoOpRequestCredentialProvider
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.auth.SessionProvider
+import dev.ridehailing.mobile.domain.chat.ChatRepository
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverSessionGrants
@@ -22,7 +23,10 @@ import dev.ridehailing.mobile.domain.driver.offer.DriverOfferAuthority
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
+import dev.ridehailing.mobile.domain.membership.MembershipRepository
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
+import dev.ridehailing.mobile.domain.trip.QuoteRepository
+import dev.ridehailing.mobile.domain.trip.RouteRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingSession
 
@@ -34,6 +38,10 @@ interface AppContainer {
     val sessionProvider: SessionProvider
     val authRepository: AuthRepository
     val tripRepository: TripRepository
+    val routeRepository: RouteRepository
+    val quoteRepository: QuoteRepository
+    val chatRepository: ChatRepository
+    val membershipRepository: MembershipRepository
     val recoveryPreferencesRepository: RecoveryPreferencesRepository
     val transportConfig: TransportConfig
     val driverLocationSource: DriverLocationSource
@@ -79,7 +87,7 @@ class DefaultAppContainer(
 
     /**
      * Development-only identity demo. It is constructed only for debug builds;
-     * release builds stay on the fail-closed DefaultAuthRepository. The demo
+     * all other builds use the production Identity wiring below. The demo
      * password comes from an untracked Gradle property and is never a
      * production credential.
      */
@@ -88,6 +96,7 @@ class DefaultAppContainer(
             transportConfig = transportConfig,
             identityBaseUrl = BuildConfig.IDENTITY_BASE_URL,
             demoPassword = BuildConfig.IDENTITY_DEMO_PASSWORD,
+            lifecycleSessionStore = driverLifecycleSessionStore,
             lifecycleInvalidation = { driverLifecycleSessionStore.invalidate() },
             localStateCleanup = { recoveryPreferencesRepository.clearAll() }
         )
@@ -95,14 +104,67 @@ class DefaultAppContainer(
         null
     }
 
-    private val credentials = identityDemo?.credentialProvider ?: NoOpRequestCredentialProvider()
+    /**
+     * Production Identity wiring. The debug demo keeps its isolated session;
+     * every other build uses the real Identity service and app-private token
+     * storage. The authenticator refreshes once on a 401 for all gateway
+     * repositories.
+     */
+    private val productionAuth = if (identityDemo == null) {
+        DataModule.createProductionAuthRepository(
+            context = context,
+            config = transportConfig,
+            identityBaseUrl = BuildConfig.IDENTITY_BASE_URL,
+            lifecycleSessionStore = driverLifecycleSessionStore,
+            recoveryPreferencesRepository = recoveryPreferencesRepository,
+            preClearCleanup = { pushTokenCoordinator.unregister() }
+        )
+    } else {
+        null
+    }
+
+    private val credentials = identityDemo?.credentialProvider
+        ?: productionAuth?.credentialProvider
+        ?: NoOpRequestCredentialProvider()
+
+    private val authenticator = productionAuth?.authenticator
 
     override val authRepository: AuthRepository =
         identityDemo?.authRepository
+            ?: productionAuth?.authRepository
             ?: DataModule.createAuthRepository(driverLifecycleSessionStore, recoveryPreferencesRepository)
     override val sessionProvider: SessionProvider = authRepository
     override val tripRepository: TripRepository =
-        DataModule.createTripRepository(transportConfig, sessionProvider, credentials = credentials)
+        DataModule.createTripRepository(
+            transportConfig,
+            sessionProvider,
+            credentials = credentials,
+            authenticator = authenticator
+        )
+    override val routeRepository: RouteRepository =
+        DataModule.createRouteRepository(
+            transportConfig,
+            credentials = credentials,
+            authenticator = authenticator
+        )
+    override val quoteRepository: QuoteRepository =
+        DataModule.createQuoteRepository(
+            transportConfig,
+            credentials = credentials,
+            authenticator = authenticator
+        )
+    override val chatRepository: ChatRepository =
+        DataModule.createChatRepository(
+            transportConfig,
+            credentials = credentials,
+            authenticator = authenticator
+        )
+    override val membershipRepository: MembershipRepository =
+        DataModule.createMembershipRepository(
+            transportConfig,
+            credentials = credentials,
+            authenticator = authenticator
+        )
     override val driverLocationSource: DriverLocationSource =
         DataModule.createDriverLocationSource(context, driverLifecycleSessionStore)
     override val locationServicesChecker: LocationServicesChecker =
@@ -112,20 +174,24 @@ class DefaultAppContainer(
             transportConfig,
             driverLocationSource,
             driverLifecycleSessionStore,
-            credentials = credentials
+            credentials = credentials,
+            authenticator = authenticator
         )
     override val driverLocationUploader: DriverLocationUploader =
         DataModule.createDriverLocationUploader(
             transportConfig,
             sessionGrants = driverSessionGrants,
-            credentials = credentials
+            credentials = credentials,
+            authenticator = authenticator
         )
     override val driverOfferRepository: DriverOfferRepository =
         DataModule.createDriverOfferRepository(
             transportConfig,
             sessionProvider,
             driverLifecycleSessionStore,
-            credentials = credentials
+            credentials = credentials,
+            authenticator = authenticator,
+            drivers = driverRepository
         )
     override val driverOfferAuthority: DriverOfferAuthority? =
         driverOfferRepository as? DriverOfferAuthority
@@ -146,7 +212,8 @@ class DefaultAppContainer(
         )
     override val driverAcceptCommands = DataModule.createDriverAcceptCommands(
         context, transportConfig, sessionProvider, driverLifecycleSessionStore, driverRepository, tripRepository,
-        credentials = credentials
+        credentials = credentials,
+        authenticator = authenticator
     )
     override val driverTrackingSession: DriverTrackingSession =
         DriverTrackingSession(

@@ -54,7 +54,7 @@ public sealed class CreateRideTests
         Assert.NotEqual(Guid.Empty, result.Trip.TripId);
         Assert.Equal(1, result.Trip.Version);
         Assert.Equal("MATCHING", TripStateRules.ToCanonicalName(result.Trip.State));
-        Assert.Equal("p0-v1", result.Trip.Fare.PriceVersion);
+        Assert.Equal("p1-v1", result.Trip.Fare.PriceVersion);
 
         db.ChangeTracker.Clear();
         var trips = await db.Trips.CountAsync(r => r.RiderId == rider);

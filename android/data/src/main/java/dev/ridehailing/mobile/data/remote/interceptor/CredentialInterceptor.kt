@@ -16,15 +16,16 @@ class CredentialInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
         val credential = runBlocking { credentialProvider.getCredential() }
+        val headers = runBlocking { credentialProvider.getAdditionalHeaders() }
 
-        val request = if (credential != null && credential.headerValue.isNotBlank()) {
-            originalRequest.newBuilder()
-                .header(credential.headerName, credential.headerValue)
-                .build()
-        } else {
-            originalRequest
+        var builder = originalRequest.newBuilder()
+        if (credential != null && credential.headerValue.isNotBlank()) {
+            builder = builder.header(credential.headerName, credential.headerValue)
+        }
+        headers.forEach { (name, value) ->
+            if (value.isNotBlank()) builder = builder.header(name, value)
         }
 
-        return chain.proceed(request)
+        return chain.proceed(builder.build())
     }
 }

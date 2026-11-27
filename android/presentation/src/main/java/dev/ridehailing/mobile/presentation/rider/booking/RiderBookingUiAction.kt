@@ -2,6 +2,7 @@ package dev.ridehailing.mobile.presentation.rider.booking
 
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.map.MapPointTarget
+import dev.ridehailing.mobile.presentation.rider.booking.search.RiderPlaceSuggestion
 
 /**
  * Screen UiActions for Rider booking (A-W04-M02, D-W02-04 conventions).
@@ -18,6 +19,21 @@ sealed interface RiderBookingUiAction {
     data class ServiceTierChanged(val value: String) : RiderBookingUiAction
     data class PaymentMethodChanged(val value: String) : RiderBookingUiAction
 
+    /** Types into the promo field; the code is only used after [ApplyPromoCode]. */
+    data class PromoCodeChanged(val value: String) : RiderBookingUiAction
+
+    /** Applies the trimmed promo code and asks the server for a new quote. */
+    data object ApplyPromoCode : RiderBookingUiAction
+
+    /** Removes the applied promo and asks the server for an un-discounted quote. */
+    data object RemovePromoCode : RiderBookingUiAction
+
+    /** Explicit "Cập nhật giá" / retry for the current inputs. */
+    data object RefreshQuote : RiderBookingUiAction
+
+    /** Sent by the screen when the displayed quote passes its server expiry. */
+    data object QuoteExpired : RiderBookingUiAction
+
     /**
      * W14 map slice: one point was selected (or re-selected) on the map.
      * Carries an already-validated [GeoPoint]; the ViewModel formats it into
@@ -28,6 +44,27 @@ sealed interface RiderBookingUiAction {
         val target: MapPointTarget,
         val point: GeoPoint,
     ) : RiderBookingUiAction
+
+    /**
+     * Automatic first attempt on screen entry. Unlike [RefreshPickupLocation]
+     * it never overwrites an already resolved real pickup point.
+     */
+    data object StartPickupLocation : RiderBookingUiAction
+
+    /** Explicit "Bật GPS"/"Cập nhật vị trí" request (always reads a fresh real fix). */
+    data object RefreshPickupLocation : RiderBookingUiAction
+
+    /** The runtime permission dialog was denied or dismissed. */
+    data object PickupLocationPermissionDenied : RiderBookingUiAction
+
+    /** Typed destination query; the ViewModel debounces real OSM search. */
+    data class DestinationQueryChanged(val value: String) : RiderBookingUiAction
+
+    /** A real OSM result was chosen; it becomes the canonical dropoff point. */
+    data class DestinationSelected(val place: RiderPlaceSuggestion) : RiderBookingUiAction
+
+    /** Re-runs the current query immediately after an error/empty result. */
+    data object RetryDestinationSearch : RiderBookingUiAction
 
     /** Starts a new logical submit (new idempotency key) from an input-bearing state. */
     data object SubmitRide : RiderBookingUiAction

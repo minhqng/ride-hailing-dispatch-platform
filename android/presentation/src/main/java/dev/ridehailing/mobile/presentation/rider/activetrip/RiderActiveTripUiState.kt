@@ -1,5 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.activetrip
 
+import dev.ridehailing.mobile.domain.map.GeoPoint
+
 /**
  * Screen-level state model for the Rider active-trip experience
  * (A-W05-M01, docs/05A §9.2 A-W05-M01/M02).
@@ -44,7 +46,13 @@ sealed interface RiderActiveTripUiState {
         val matchingStatus: String? = null,
         val serviceTier: String? = null,
         val paymentMethod: String? = null,
-        val arrivedAt: String? = null
+        val arrivedAt: String? = null,
+        /** Backend pickup point, never inferred locally. */
+        val pickup: GeoPoint? = null,
+        /** Backend dropoff point, never inferred locally. */
+        val dropoff: GeoPoint? = null,
+        /** Canonical backend state verbatim (for factual copy), never inferred. */
+        val state: String = ""
     )
 
     data class CancelConfirm(val lastKnown: Canonical) : RiderActiveTripUiState

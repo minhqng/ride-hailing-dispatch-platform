@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.RideReceipt
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import org.junit.Rule
 import org.junit.Test
@@ -35,6 +37,27 @@ class RiderTripHistoryScreenTest {
         lastUpdatedAt = "2026-10-25T09:05:00Z",
         isPaymentAuthorized = isPaymentAuthorized,
         receiptState = receiptState
+    )
+
+    private fun cashReceipt() = RideReceipt(
+        tripId = "trip-hist-1",
+        state = "COMPLETED",
+        serviceTier = "CAR",
+        paymentMethod = "CASH",
+        pickup = GeoPoint(10.772, 106.698),
+        dropoff = GeoPoint(10.818, 106.652),
+        distanceKm = 7.17,
+        fareMinor = 152000L,
+        tipMinor = 10000L,
+        discountMinor = 20000L,
+        totalMinor = 142000L,
+        chargedMinor = 0L,
+        currency = "VND",
+        paymentAuthorized = false,
+        paymentStatus = "NOT_CHARGED",
+        driverId = "driver-a",
+        requestedAt = "2026-10-25T09:00:00Z",
+        completedAt = "2026-10-25T09:05:00Z"
     )
 
     private fun setContent(state: RiderTripHistoryUiState, onAction: (RiderTripHistoryUiAction) -> Unit = {}) {
@@ -80,14 +103,95 @@ class RiderTripHistoryScreenTest {
         )
         composeTestRule.onNodeWithText("Lịch sử chuyến đi").assertIsDisplayed()
         composeTestRule.onNodeWithText("Đã hoàn thành").assertIsDisplayed()
-        composeTestRule.onNodeWithText("trip-hist-1").assertIsDisplayed()
-        composeTestRule.onNodeWithText("185000 VND").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Mã chuyến: trip-hist-1").assertIsDisplayed()
+        composeTestRule.onNodeWithText("185.000 ₫").assertIsDisplayed()
         composeTestRule.onNodeWithText(
             "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận."
         ).assertIsDisplayed()
         composeTestRule.onNodeWithText(
-            "Hoá đơn sẽ xuất hiện khi dịch vụ thanh toán được kết nối."
+            "Hoá đơn chưa sẵn sàng cho chuyến này."
         ).assertIsDisplayed()
+    }
+
+    @Test
+    fun content_terminalTripRequestsReceiptOnDemand() {
+        val actions = mutableListOf<RiderTripHistoryUiAction>()
+        setContent(RiderTripHistoryUiState.Content(trips = listOf(item())), actions::add)
+        composeTestRule.onNodeWithText("Xem hoá đơn").performClick()
+        composeTestRule.runOnIdle {
+            org.junit.Assert.assertEquals(
+                listOf<RiderTripHistoryUiAction>(RiderTripHistoryUiAction.LoadReceipt("trip-hist-1")),
+                actions
+            )
+        }
+    }
+
+    @Test
+    fun content_cashReceiptShowsFactsWithoutClaimingCapture() {
+        setContent(
+            RiderTripHistoryUiState.Content(
+                trips = listOf(item()),
+                receipt = RiderReceiptUiState.Loaded(cashReceipt())
+            )
+        )
+        composeTestRule.onNodeWithText("Hoá đơn chuyến đi").assertIsDisplayed()
+        composeTestRule.onNodeWithText("152.000 ₫").assertIsDisplayed()
+        composeTestRule.onNodeWithText("-20.000 ₫").assertIsDisplayed()
+        composeTestRule.onNodeWithText("+10.000 ₫").assertIsDisplayed()
+        composeTestRule.onNodeWithText("142.000 ₫").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Tiền mặt").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Thanh toán tiền mặt").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Chưa thu tiền").assertIsDisplayed()
+        composeTestRule.onNodeWithText("TỚI chưa ghi nhận thu tiền mặt.").assertIsDisplayed()
+    }
+
+    @Test
+    fun content_completedReceiptOffersRatingAndDispatchesIt() {
+        val actions = mutableListOf<RiderTripHistoryUiAction>()
+        setContent(
+            RiderTripHistoryUiState.Content(
+                trips = listOf(item()),
+                receipt = RiderReceiptUiState.Loaded(cashReceipt())
+            ),
+            actions::add
+        )
+        composeTestRule.onNodeWithText("Đánh giá ngay").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Gửi đánh giá").performScrollTo().performClick()
+        composeTestRule.runOnIdle {
+            org.junit.Assert.assertEquals(
+                listOf(
+                    RiderTripHistoryUiAction.SubmitRating(
+                        tripId = "trip-hist-1",
+                        stars = 5,
+                        tipMinor = 0L
+                    )
+                ),
+                actions
+            )
+        }
+    }
+
+    @Test
+    fun content_receiptErrorRetriesTheSelectedTrip() {
+        val actions = mutableListOf<RiderTripHistoryUiAction>()
+        setContent(
+            RiderTripHistoryUiState.Content(
+                trips = listOf(item()),
+                receipt = RiderReceiptUiState.Error(
+                    message = "Receipt is not available yet.",
+                    tripId = "trip-hist-1"
+                )
+            ),
+            actions::add
+        )
+        composeTestRule.onNodeWithText("Không thể tải hoá đơn").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Thử lại").performClick()
+        composeTestRule.runOnIdle {
+            org.junit.Assert.assertEquals(
+                listOf<RiderTripHistoryUiAction>(RiderTripHistoryUiAction.LoadReceipt("trip-hist-1")),
+                actions
+            )
+        }
     }
 
     @Test
@@ -120,12 +224,8 @@ class RiderTripHistoryScreenTest {
     }
 
     @Test
-    fun content_refreshActionDispatched() {
-        val actions = mutableListOf<RiderTripHistoryUiAction>()
-        setContent(RiderTripHistoryUiState.Content(trips = listOf(item())), actions::add)
-        composeTestRule.onNodeWithText("Làm mới").performClick()
-        composeTestRule.runOnIdle {
-            org.junit.Assert.assertEquals(listOf<RiderTripHistoryUiAction>(RiderTripHistoryUiAction.Refresh), actions)
-        }
+    fun content_hasNoNormalManualRefreshAction() {
+        setContent(RiderTripHistoryUiState.Content(trips = listOf(item())))
+        composeTestRule.onNodeWithText("Làm mới").assertDoesNotExist()
     }
 }

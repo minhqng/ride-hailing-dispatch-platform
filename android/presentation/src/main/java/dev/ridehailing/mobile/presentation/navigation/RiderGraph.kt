@@ -1,9 +1,19 @@
 package dev.ridehailing.mobile.presentation.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ridehailing.mobile.presentation.chat.TripChatScreen
+import dev.ridehailing.mobile.presentation.chat.TripChatViewModel
+import dev.ridehailing.mobile.presentation.navigation.production.ProductionRiderOrange
+import dev.ridehailing.mobile.presentation.navigation.production.ProductionRiderOrangeContainer
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionRootScaffold
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionTabSpec
 import dev.ridehailing.mobile.presentation.navigation.production.RiderRootTabs
@@ -13,6 +23,7 @@ import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScree
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreen
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
+import dev.ridehailing.mobile.presentation.rider.membership.RiderMembershipViewModel
 import dev.ridehailing.mobile.presentation.rider.promotions.RiderPromotionsScreen
 
 /**
@@ -48,12 +59,16 @@ fun NavGraphBuilder.riderNavGraph(
     riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
     activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null,
     riderTripHistoryViewModelFactory: dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModel.Factory? = null,
+    riderMembershipViewModelFactory: RiderMembershipViewModel.Factory? = null,
     onNavigateToBooking: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {},
     onNavigateToHistory: () -> Unit = {},
     onNavigateToHome: () -> Unit = {},
     onNavigateToPromotions: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
+    onNavigateToChat: (String) -> Unit = {},
+    chatViewModelFactoryProvider: ((String) -> TripChatViewModel.Factory)? = null,
+    onNavigateBack: () -> Unit = {},
     onSessionEnded: () -> Unit = {}
 ) {
     val onSelectTab: (RiderTab) -> Unit = { tab ->
@@ -76,13 +91,17 @@ fun NavGraphBuilder.riderNavGraph(
             ProductionRootScaffold(
                 tabs = RiderRootTabs,
                 selected = RiderTab.HOME,
-                onSelect = onSelectSpec
+                onSelect = onSelectSpec,
+                accent = ProductionRiderOrange,
+                accentContainer = ProductionRiderOrangeContainer
             ) {
                 dev.ridehailing.mobile.presentation.rider.home.RiderHomeScreen(
                     viewModelFactory = riderHomeViewModelFactory,
                     onNavigateToBooking = onNavigateToBooking,
                     onNavigateToTrip = onNavigateToTrip,
                     onNavigateToHistory = onNavigateToHistory,
+                    onNavigateToPromotions = onNavigateToPromotions,
+                    onNavigateToAccount = onNavigateToAccount,
                     onSessionEnded = onSessionEnded
                 )
             }
@@ -91,7 +110,9 @@ fun NavGraphBuilder.riderNavGraph(
             ProductionRootScaffold(
                 tabs = RiderRootTabs,
                 selected = RiderTab.TRIPS,
-                onSelect = onSelectSpec
+                onSelect = onSelectSpec,
+                accent = ProductionRiderOrange,
+                accentContainer = ProductionRiderOrangeContainer
             ) {
                 dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreen(
                     viewModelFactory = riderTripHistoryViewModelFactory
@@ -102,7 +123,9 @@ fun NavGraphBuilder.riderNavGraph(
             ProductionRootScaffold(
                 tabs = RiderRootTabs,
                 selected = RiderTab.BOOKING,
-                onSelect = onSelectSpec
+                onSelect = onSelectSpec,
+                accent = ProductionRiderOrange,
+                accentContainer = ProductionRiderOrangeContainer
             ) {
                 RiderBookingScreen(
                     viewModelFactory = riderBookingViewModelFactory,
@@ -114,7 +137,9 @@ fun NavGraphBuilder.riderNavGraph(
             ProductionRootScaffold(
                 tabs = RiderRootTabs,
                 selected = RiderTab.PROMOTIONS,
-                onSelect = onSelectSpec
+                onSelect = onSelectSpec,
+                accent = ProductionRiderOrange,
+                accentContainer = ProductionRiderOrangeContainer
             ) {
                 RiderPromotionsScreen()
             }
@@ -123,10 +148,13 @@ fun NavGraphBuilder.riderNavGraph(
             ProductionRootScaffold(
                 tabs = RiderRootTabs,
                 selected = RiderTab.ACCOUNT,
-                onSelect = onSelectSpec
+                onSelect = onSelectSpec,
+                accent = ProductionRiderOrange,
+                accentContainer = ProductionRiderOrangeContainer
             ) {
                 RiderAccountScreen(
                     viewModelFactory = riderHomeViewModelFactory,
+                    membershipViewModelFactory = riderMembershipViewModelFactory,
                     onSessionEnded = onSessionEnded
                 )
             }
@@ -134,7 +162,28 @@ fun NavGraphBuilder.riderNavGraph(
         composable<RiderTrip> { backStackEntry ->
             val route = backStackEntry.toRoute<RiderTrip>()
             val factory = activeTripViewModelFactoryProvider?.invoke(route.tripId)
-            RiderActiveTripScreen(viewModelFactory = factory)
+            RiderActiveTripScreen(
+                viewModelFactory = factory,
+                onNavigateToChat = onNavigateToChat,
+                onNavigateBack = onNavigateBack
+            )
+        }
+        composable<TripChat> { backStackEntry ->
+            val route = backStackEntry.toRoute<TripChat>()
+            val factory = chatViewModelFactoryProvider?.invoke(route.tripId)
+            if (factory != null) {
+                TripChatScreen(
+                    viewModel = viewModel(factory = factory),
+                    onNavigateBack = onNavigateBack
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "Trip Chat: ${route.tripId}")
+                }
+            }
         }
     }
 }

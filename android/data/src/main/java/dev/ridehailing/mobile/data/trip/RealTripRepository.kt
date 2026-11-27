@@ -3,16 +3,25 @@ package dev.ridehailing.mobile.data.trip
 import dev.ridehailing.mobile.data.remote.api.TripApiService
 import dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto
 import dev.ridehailing.mobile.data.remote.dto.GeoDto
+import dev.ridehailing.mobile.data.remote.dto.PickupVerifyRequestDto
 import dev.ridehailing.mobile.data.remote.dto.RateRideRequestDto
+import dev.ridehailing.mobile.data.remote.mapper.DriverLocationMapper
+import dev.ridehailing.mobile.data.remote.mapper.DriverProfileMapper
 import dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapper
 import dev.ridehailing.mobile.data.remote.mapper.PickupChallengeMapper
+import dev.ridehailing.mobile.data.remote.mapper.PickupVerificationMapper
 import dev.ridehailing.mobile.data.remote.mapper.RideProductMapper
 import dev.ridehailing.mobile.data.remote.mapper.TripSnapshotMapper
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.DriverLocationSnapshot
+import dev.ridehailing.mobile.domain.trip.DriverProfileSnapshot
 import dev.ridehailing.mobile.domain.trip.PickupChallenge
+import dev.ridehailing.mobile.domain.trip.PickupVerificationError
+import dev.ridehailing.mobile.domain.trip.PickupVerificationException
+import dev.ridehailing.mobile.domain.trip.toAppError
 import dev.ridehailing.mobile.domain.trip.RideHistoryPage
 import dev.ridehailing.mobile.domain.trip.RideProductRepository
 import dev.ridehailing.mobile.domain.trip.RideRating
@@ -168,18 +177,231 @@ class RealTripRepository(
         }
     }
 
+    /**
+     * Driver-scoped Pickup PIN verification (W12). The pre-read fences the
+     * outgoing command against the current reservation/challenge; the server
+     * remains final authority. A lost response is retry-safe because the same
+     * current challenge/PIN resolves as an idempotent verified replay.
+     */
+    override suspend fun verifyPickup(
+        tripId: String,
+        reservationId: String,
+        pickupChallengeId: String,
+        pin: String
+    ): Result<TripSnapshot> {
+        if (tripId.isBlank() || reservationId.isBlank() || pickupChallengeId.isBlank() ||
+            pin.length != PickupChallenge.PIN_DIGITS || !pin.all { it in '0'..'9' }
+        ) {
+            val reason = PickupVerificationError.InvalidPin()
+            return Result.failure(
+                PickupVerificationException(
+                    reason = reason,
+                    error = AppError.Validation(
+                        message = "Enter the 6-digit pickup PIN.",
+                        retryDirective = RetryDirective.DO_NOT_RETRY
+                    )
+                )
+            )
+        }
+        return try {
+            val read = getDriverTripById(tripId)
+            val current = read.getOrNull()
+            if (current == null) {
+                val cause = read.exceptionOrNull()
+                if (cause != null) {
+                    return Result.failure(
+                        PickupVerificationException(
+                            reason = PickupVerificationError.Unavailable(
+                                cause.message ?: "Pickup verification is unavailable."
+                            ),
+                            error = AppError.Transient(
+                                message = cause.message ?: "Pickup verification is unavailable.",
+                                retryDirective = RetryDirective.RETRY_SAME_COMMAND
+                            ),
+                            cause = cause
+                        )
+                    )
+                }
+                return Result.failure(
+                    PickupVerificationException(
+                        reason = PickupVerificationError.NotFound,
+                        error = PickupVerificationError.NotFound.toAppError(tripId)
+                    )
+                )
+            }
+            if (current.reservationId != reservationId ||
+                current.assignedDriverId.isNullOrBlank() ||
+                (current.pickupChallengeId != null &&
+                    current.pickupChallengeId != pickupChallengeId)
+            ) {
+                val reason = PickupVerificationError.StaleAssignment(tripId)
+                return Result.failure(
+                    PickupVerificationException(
+                        reason = reason,
+                        error = reason.toAppError(tripId)
+                    )
+                )
+            }
+            if (current.pickupVerificationState == "VERIFIED" &&
+                current.pickupChallengeId == pickupChallengeId
+            ) {
+                return Result.success(current)
+            }
+
+            val response = tripApiService.verifyDriverPickup(
+                tripId,
+                PickupVerifyRequestDto(challengeId = pickupChallengeId, pin = pin)
+            )
+            if (!response.isSuccessful) {
+                return Result.failure(
+                    PickupVerificationMapper.toFailure(
+                        statusCode = response.code(),
+                        rawBody = response.errorBody()?.string(),
+                        resourceId = tripId
+                    )
+                )
+            }
+            val body = response.body()
+            if (body == null || !body.verified) {
+                return Result.failure(
+                    PickupVerificationMapper.toFailure(
+                        statusCode = 503,
+                        rawBody = null,
+                        resourceId = tripId
+                    )
+                )
+            }
+            // Re-read the canonical snapshot so StartTrip carries the server's
+            // verified challenge id/version. If the read fails, the verified
+            // acknowledgement is still authoritative and is applied to the
+            // already-fenced snapshot rather than fabricating other fields.
+            val refreshed = getDriverTripById(tripId).getOrNull()
+            Result.success(
+                refreshed ?: current.copy(
+                    pickupChallengeId = body.challengeId ?: pickupChallengeId,
+                    pickupVerificationState = "VERIFIED"
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            // Retrying the same challenge/PIN is safe: the server replays an
+            // already-verified current challenge as VERIFIED.
+            Result.failure(
+                PickupVerificationException(
+                    reason = PickupVerificationError.Unavailable(
+                        "Pickup verification outcome is unavailable. Retry the same PIN."
+                    ),
+                    error = AppError.Transient(
+                        message = "Pickup verification outcome is unavailable. Retry the same PIN.",
+                        retryDirective = RetryDirective.RETRY_SAME_COMMAND
+                    ),
+                    cause = e
+                )
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Rider-scoped current-assignment device location. Only a successful 200
+     * body becomes a snapshot; 404 (DRIVER_LOCATION_UNAVAILABLE) reads as
+     * `success(null)` and every failure stays a failure. Callers hide the
+     * driver marker instead of substituting a default coordinate.
+     */
+    override suspend fun getDriverLocation(tripId: String): Result<DriverLocationSnapshot?> {
+        if (isDriverSession()) {
+            return Result.failure(
+                AppErrorException(
+                    AppError.Permission("Driver location is only available to the Rider.")
+                )
+            )
+        }
+        return try {
+            val response = tripApiService.getDriverLocation(tripId)
+            when {
+                response.code() == 404 -> Result.success(null)
+                response.isSuccessful && response.body() != null ->
+                    Result.success(DriverLocationMapper.toDomain(response.body()!!))
+                response.isSuccessful -> Result.success(null)
+                else -> Result.failure(
+                    AppErrorException(
+                        ErrorEnvelopeMapper.mapHttpError(
+                            statusCode = response.code(),
+                            rawBody = response.errorBody()?.string(),
+                            isMutating = false
+                        )
+                    )
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(
+                AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e)
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Rider-scoped Driver profile for the current assignment. A 404
+     * (DRIVER_PROFILE_UNAVAILABLE, including a foreign/missing Trip) reads as
+     * `success(null)` and hides the profile card; every other failure stays
+     * typed so the UI never substitutes a fabricated identity.
+     */
+    override suspend fun getDriverProfile(tripId: String): Result<DriverProfileSnapshot?> {
+        if (isDriverSession()) {
+            return Result.failure(
+                AppErrorException(
+                    AppError.Permission("Driver profile is only available to the Rider.")
+                )
+            )
+        }
+        return try {
+            val response = tripApiService.getDriverProfile(tripId)
+            when {
+                response.code() == 404 -> Result.success(null)
+                response.isSuccessful && response.body() != null ->
+                    Result.success(DriverProfileMapper.toDomain(response.body()!!))
+                response.isSuccessful -> Result.success(null)
+                else -> Result.failure(
+                    AppErrorException(
+                        ErrorEnvelopeMapper.mapHttpError(
+                            statusCode = response.code(),
+                            rawBody = response.errorBody()?.string(),
+                            isMutating = false
+                        )
+                    )
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(
+                AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e)
+            )
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun createRide(
         pickup: GeoPoint,
         dropoff: GeoPoint,
         idempotencyKey: String
-    ): Result<TripSnapshot> = createRide(pickup, dropoff, idempotencyKey, null, null)
+    ): Result<TripSnapshot> = createRide(pickup, dropoff, idempotencyKey, null, null, null, null)
 
     override suspend fun createRide(
         pickup: GeoPoint,
         dropoff: GeoPoint,
         idempotencyKey: String,
         serviceTier: String?,
-        paymentMethod: String?
+        paymentMethod: String?,
+        quoteId: String?,
+        promoCode: String?
     ): Result<TripSnapshot> {
         return try {
             val response = tripApiService.createRide(
@@ -188,7 +410,9 @@ class RealTripRepository(
                     pickup = GeoDto(latitude = pickup.latitude, longitude = pickup.longitude),
                     dropoff = GeoDto(latitude = dropoff.latitude, longitude = dropoff.longitude),
                     serviceTier = serviceTier,
-                    paymentMethod = paymentMethod
+                    paymentMethod = paymentMethod,
+                    quoteId = quoteId,
+                    promoCode = promoCode
                 )
             )
             if (response.isSuccessful) {
@@ -216,7 +440,12 @@ class RealTripRepository(
                     rawBody = errorBody,
                     isMutating = true
                 )
-                Result.failure(AppErrorException(appError))
+                Result.failure(
+                    AppErrorException(
+                        error = appError,
+                        wireCode = ErrorEnvelopeMapper.wireCode(errorBody)
+                    )
+                )
             }
         } catch (e: CancellationException) {
             throw e

@@ -86,7 +86,8 @@ public sealed record IssuedTokenPair(
     DateTime RefreshTokenExpiresAt,
     Guid RefreshTokenId,
     string AccountId,
-    string Role);
+    string Role,
+    bool DriverApproved);
 
 public sealed record MfaChallengeToken(string Token, DateTime ExpiresAt);
 
@@ -108,7 +109,7 @@ public sealed class IdentityTokenService
     public TimeSpan RefreshTokenLifetime => _options.RefreshTokenLifetime;
 
     public (string Token, DateTime ExpiresAt) CreateAccessToken(
-        string accountId, string role, Guid refreshTokenId, DateTime now)
+        string accountId, string role, bool driverApproved, Guid refreshTokenId, DateTime now)
     {
         var expiresAt = now.Add(_options.AccessTokenLifetime);
         var descriptor = new SecurityTokenDescriptor
@@ -122,6 +123,10 @@ public sealed class IdentityTokenService
             {
                 ["sub"] = accountId,
                 ["role"] = role,
+                // Driver operations must gate on this claim. A pending Driver
+                // can authenticate (to show the waiting state) but is not
+                // approved to accept work.
+                ["driverApproved"] = driverApproved,
                 ["jti"] = Guid.NewGuid().ToString("N"),
                 ["sid"] = refreshTokenId.ToString("N")
             },

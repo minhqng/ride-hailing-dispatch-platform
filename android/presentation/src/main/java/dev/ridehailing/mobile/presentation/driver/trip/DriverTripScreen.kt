@@ -3,6 +3,7 @@ package dev.ridehailing.mobile.presentation.driver.trip
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,22 +11,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -34,7 +40,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -44,11 +54,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
+import dev.ridehailing.mobile.domain.trip.PickupChallenge
 import dev.ridehailing.mobile.domain.trip.PickupVerificationState
+import dev.ridehailing.mobile.presentation.chat.chatButtonLabel
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.ConflictStateView
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
@@ -67,7 +82,18 @@ import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccessConta
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import dev.ridehailing.mobile.presentation.toi.ToiTripBackButton
+import dev.ridehailing.mobile.presentation.toi.ToiTripContactPill
+import dev.ridehailing.mobile.presentation.toi.ToiTripHeadline
+import dev.ridehailing.mobile.presentation.toi.ToiTripInfoNote
+import dev.ridehailing.mobile.presentation.toi.ToiTripPaymentRow
+import dev.ridehailing.mobile.presentation.toi.ToiTripProgressRail
+import dev.ridehailing.mobile.presentation.toi.ToiTripRecenterButton
+import dev.ridehailing.mobile.presentation.toi.ToiTripSheet
+import dev.ridehailing.mobile.presentation.toi.ToiTripStatusPill
+import dev.ridehailing.mobile.presentation.toi.ToiTripStops
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
+import kotlinx.coroutines.delay
 
 /**
  * Driver Trip execution screen (docs/05D §14, D-W10-01 through D-W10-10).
@@ -77,7 +103,8 @@ import dev.ridehailing.mobile.presentation.toi.ToiWordmark
  * - StartRide is disabled until READY_TO_START, payment authorized, and pickup verified (RHI-022).
  * - Authoritative local tracking state is rendered during IN_PROGRESS.
  * - COMPLETED displays truthful payment receipt status without synthetic operation keys (RHI-023).
- * - Pickup challenge verification in production fails closed until W12 server integration.
+ * - Pickup PIN entry is wired to the server-authoritative W12 verify endpoint; Start remains
+ *   disabled until the server confirms verification.
  * - Start/Complete/Unable actions live in a sticky [TripActionBar]; the body always scrolls
  *   independently so compact and landscape viewports keep the primary action reachable.
  *
@@ -90,12 +117,25 @@ import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 fun DriverTripScreen(
     viewModel: DriverTripViewModel,
     modifier: Modifier = Modifier,
-    onNavigateBack: () -> Unit = {}
+    onNavigateBack: () -> Unit = {},
+    onNavigateToChat: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val chatUnreadCount by viewModel.chatUnreadCount.collectAsStateWithLifecycle()
     val canStart = viewModel.canStartTrip
     val canComplete = viewModel.canCompleteTrip
     val canReportUnable = viewModel.canReportUnableToPickup
+    val canMarkArrived = viewModel.canMarkArrived
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(lifecycleOwner, viewModel) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                viewModel.onAction(DriverTripUiAction.PollChatUnread)
+                delay(CHAT_UNREAD_POLL_INTERVAL_MS)
+            }
+        }
+    }
 
     BackHandler(enabled = uiState is DriverTripUiState.Superseded) {
         viewModel.onAction(DriverTripUiAction.AcknowledgeSuperseded(onNavigateBack))
@@ -107,8 +147,12 @@ fun DriverTripScreen(
         canComplete = canComplete,
         onAction = viewModel::onAction,
         onNavigateBack = onNavigateBack,
+        onNavigateToChat = onNavigateToChat,
         modifier = modifier,
-        canReportUnable = canReportUnable
+        canReportUnable = canReportUnable,
+        canMarkArrived = canMarkArrived,
+        chatUnreadCount = chatUnreadCount,
+        onChatOpened = { viewModel.onAction(DriverTripUiAction.ClearChatUnread) }
     )
 }
 
@@ -120,35 +164,49 @@ fun DriverTripScreenContent(
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit = {},
     canReportUnable: Boolean = false,
-    canComplete: Boolean = true
+    canComplete: Boolean = true,
+    canMarkArrived: Boolean = false,
+    onNavigateToChat: (String) -> Unit = {},
+    chatUnreadCount: Int = 0,
+    onChatOpened: () -> Unit = {}
 ) {
+    val primaryAction = DriverTripPresentation.primaryAction(
+        state = uiState,
+        canStart = canStart,
+        canComplete = canComplete,
+        canMarkArrived = canMarkArrived
+    )
+    val showUnable = uiState is DriverTripUiState.Accepted ||
+        uiState is DriverTripUiState.ReadyToStart
+
     MaterialTheme(colorScheme = ToiTripColorScheme) {
         AppScaffold(
             modifier = modifier,
+            contentWindowInsets = WindowInsets(0),
             bottomBar = {
-                when (uiState) {
-                    is DriverTripUiState.Accepted -> TripActionBar(
-                        primaryText = "Bắt đầu chuyến (Đang chờ xác thực)",
-                        primaryEnabled = false,
-                        onPrimaryClick = {},
-                        secondaryText = "Không thể đón khách",
+                if (primaryAction != null) {
+                    TripActionBar(
+                        primaryText = primaryAction.text,
+                        primaryEnabled = primaryAction.enabled,
+                        onPrimaryClick = {
+                            when (primaryAction.kind) {
+                                DriverTripPresentation.PrimaryKind.ARRIVE ->
+                                    onAction(DriverTripUiAction.ConfirmArrival)
+                                DriverTripPresentation.PrimaryKind.START ->
+                                    onAction(DriverTripUiAction.StartRide)
+                                DriverTripPresentation.PrimaryKind.COMPLETE ->
+                                    onAction(DriverTripUiAction.CompleteRide)
+                                DriverTripPresentation.PrimaryKind.WAIT -> Unit
+                            }
+                        },
+                        secondaryText = if (showUnable) "Không thể đón khách" else null,
                         secondaryEnabled = canReportUnable,
-                        onSecondaryClick = { onAction(DriverTripUiAction.RequestUnableToPickup) }
+                        onSecondaryClick = if (showUnable) {
+                            { onAction(DriverTripUiAction.RequestUnableToPickup) }
+                        } else {
+                            null
+                        }
                     )
-                    is DriverTripUiState.ReadyToStart -> TripActionBar(
-                        primaryText = "Bắt đầu chuyến",
-                        primaryEnabled = canStart,
-                        onPrimaryClick = { onAction(DriverTripUiAction.StartRide) },
-                        secondaryText = "Không thể đón khách",
-                        secondaryEnabled = canReportUnable,
-                        onSecondaryClick = { onAction(DriverTripUiAction.RequestUnableToPickup) }
-                    )
-                    is DriverTripUiState.InProgress -> TripActionBar(
-                        primaryText = "Hoàn thành chuyến",
-                        primaryEnabled = canComplete,
-                        onPrimaryClick = { onAction(DriverTripUiAction.CompleteRide) }
-                    )
-                    else -> Unit
                 }
             }
         ) { contentPadding ->
@@ -161,31 +219,45 @@ fun DriverTripScreenContent(
                 }
                 is DriverTripUiState.Starting -> {
                     ToiTripLoadingState(
-                        message = "Starting ride…",
+                        message = "Đang bắt đầu chuyến…",
                         modifier = Modifier.padding(contentPadding)
                     )
                 }
                 is DriverTripUiState.Completing -> {
                     ToiTripLoadingState(
-                        message = "Completing ride…",
+                        message = "Đang hoàn thành chuyến…",
                         modifier = Modifier.padding(contentPadding)
                     )
                 }
                 is DriverTripUiState.ReportingUnableToPickup -> {
                     ToiTripLoadingState(
-                        message = "Reporting unable to pick up…",
+                        message = "Đang báo không thể đón…",
                         modifier = Modifier.padding(contentPadding)
                     )
                 }
                 is DriverTripUiState.Accepted -> {
-                    ActiveTripLayout(
-                        trip = uiState.trip,
-                        headerChip = "Tài xế đã nhận chuyến" to StatusStyle.NEUTRAL,
-                        phaseTitle = "Đang chờ xác thực thanh toán",
-                        noticeText = "Chờ máy chủ xác nhận thanh toán trước khi bắt đầu.",
-                        pickupVerification = uiState.pickupVerificationState,
-                        modifier = Modifier.padding(contentPadding)
-                    )
+                    val copy = DriverTripPresentation.copy(uiState)
+                    if (copy != null) {
+                        ActiveTripLayout(
+                            trip = uiState.trip,
+                            copy = copy,
+                            pickupVerification = uiState.pickupVerificationState,
+                            pickupPin = uiState.pickupPin,
+                            onPinChanged = { onAction(DriverTripUiAction.PinChanged(it)) },
+                            onPinSubmit = { onAction(DriverTripUiAction.PinSubmit) },
+                            hasArrived = uiState.hasArrived,
+                            routePoints = uiState.routePoints,
+                            routeState = uiState.routeState,
+                            onRetryRoute = { onAction(DriverTripUiAction.RetryRoute) },
+                            onChatClick = {
+                                onChatOpened()
+                                onNavigateToChat(uiState.trip.tripId)
+                            },
+                            chatUnreadCount = chatUnreadCount,
+                            onNavigateBack = onNavigateBack,
+                            modifier = Modifier.padding(contentPadding)
+                        )
+                    }
                     if (uiState.showUnableConfirmation) {
                         UnableToPickupConfirmationDialog(
                             onConfirm = { onAction(DriverTripUiAction.ConfirmUnableToPickup) },
@@ -194,17 +266,27 @@ fun DriverTripScreenContent(
                     }
                 }
                 is DriverTripUiState.ReadyToStart -> {
-                    ActiveTripLayout(
-                        trip = uiState.trip,
-                        headerChip = "Sẵn sàng khởi hành" to StatusStyle.SUCCESS,
-                        phaseTitle = "Chuyến đã sẵn sàng khởi hành",
-                        noticeText = if (uiState.pickupVerificationState.isVerified)
-                            "Đã xác thực thanh toán và mã PIN. Sẵn sàng khởi hành."
-                        else
-                            "Đã xác thực thanh toán. Cần xác minh mã PIN trước khi khởi hành.",
-                        pickupVerification = uiState.pickupVerificationState,
-                        modifier = Modifier.padding(contentPadding)
-                    )
+                    val copy = DriverTripPresentation.copy(uiState)
+                    if (copy != null) {
+                        ActiveTripLayout(
+                            trip = uiState.trip,
+                            copy = copy,
+                            pickupVerification = uiState.pickupVerificationState,
+                            pickupPin = uiState.pickupPin,
+                            onPinChanged = { onAction(DriverTripUiAction.PinChanged(it)) },
+                            onPinSubmit = { onAction(DriverTripUiAction.PinSubmit) },
+                            routePoints = uiState.routePoints,
+                            routeState = uiState.routeState,
+                            onRetryRoute = { onAction(DriverTripUiAction.RetryRoute) },
+                            onChatClick = {
+                                onChatOpened()
+                                onNavigateToChat(uiState.trip.tripId)
+                            },
+                            chatUnreadCount = chatUnreadCount,
+                            onNavigateBack = onNavigateBack,
+                            modifier = Modifier.padding(contentPadding)
+                        )
+                    }
                     if (uiState.showUnableConfirmation) {
                         UnableToPickupConfirmationDialog(
                             onConfirm = { onAction(DriverTripUiAction.ConfirmUnableToPickup) },
@@ -220,24 +302,24 @@ fun DriverTripScreenContent(
                             "Dịch vụ vị trí nền đang hoạt động."
                         )
                         is TrackingState.Starting -> Triple(
-                            "Tracking: Starting",
+                            "Theo dõi: Đang khởi động",
                             StatusStyle.WARNING,
-                            "Starting foreground location tracking…"
+                            "Đang khởi động dịch vụ vị trí nền…"
                         )
                         is TrackingState.Stopping -> Triple(
-                            "Tracking: Stopping",
+                            "Theo dõi: Đang dừng",
                             StatusStyle.WARNING,
-                            "Stopping foreground location tracking…"
+                            "Đang dừng dịch vụ vị trí nền…"
                         )
                         is TrackingState.RecoveryRequired -> Triple(
-                            "Tracking: Recovery Required",
+                            "Theo dõi: Cần khôi phục",
                             StatusStyle.ERROR,
-                            "Tracking recovery required: ${tracking.reason}"
+                            "Cần khôi phục dịch vụ vị trí nền: ${tracking.reason}"
                         )
                         is TrackingState.Error -> Triple(
-                            "Tracking: Error",
+                            "Theo dõi: Lỗi",
                             StatusStyle.ERROR,
-                            "Tracking error: ${tracking.message}"
+                            "Lỗi dịch vụ vị trí nền: ${tracking.message}"
                         )
                         is TrackingState.Stopped -> Triple(
                             "Theo dõi: Đã tắt",
@@ -246,15 +328,26 @@ fun DriverTripScreenContent(
                         )
                     }
 
-                    ActiveTripLayout(
-                        trip = uiState.trip,
-                        headerChip = "Đang di chuyển" to StatusStyle.SUCCESS,
-                        phaseTitle = "Chuyến đang di chuyển",
-                        trackingChip = trackingLabel to trackingStyle,
-                        noticeText = trackingNotice,
-                        pickupVerification = null,
-                        modifier = Modifier.padding(contentPadding)
-                    )
+                    val copy = DriverTripPresentation.copy(uiState)
+                    if (copy != null) {
+                        ActiveTripLayout(
+                            trip = uiState.trip,
+                            copy = copy,
+                            pickupVerification = null,
+                            trackingLabel = trackingLabel,
+                            trackingNotice = trackingNotice,
+                            routePoints = uiState.routePoints,
+                            routeState = uiState.routeState,
+                            onRetryRoute = { onAction(DriverTripUiAction.RetryRoute) },
+                            onChatClick = {
+                                onChatOpened()
+                                onNavigateToChat(uiState.trip.tripId)
+                            },
+                            chatUnreadCount = chatUnreadCount,
+                            onNavigateBack = onNavigateBack,
+                            modifier = Modifier.padding(contentPadding)
+                        )
+                    }
                 }
                 is DriverTripUiState.Completed -> {
                     CompletedTripContent(
@@ -316,7 +409,7 @@ fun DriverTripScreenContent(
                         )
                         ErrorState(
                             message = uiState.lastKnownTrip?.let {
-                                "${uiState.message}\nLast confirmed Trip: ${it.tripId} (version ${it.statusVersion})."
+                                "${uiState.message}\nMã chuyến đã xác nhận: ${it.tripId}."
                             } ?: uiState.message,
                             onRetryClick = { onAction(DriverTripUiAction.Refresh) },
                             modifier = Modifier
@@ -400,292 +493,311 @@ private fun TripActionBar(
 @Composable
 private fun ActiveTripLayout(
     trip: DriverTripUiState.ActiveDriverTripInfo,
-    headerChip: Pair<String, StatusStyle>,
-    phaseTitle: String,
-    noticeText: String,
+    copy: DriverTripPresentation.Copy,
     pickupVerification: PickupVerificationState?,
     modifier: Modifier = Modifier,
-    trackingChip: Pair<String, StatusStyle>? = null
+    pickupPin: DriverTripUiState.PickupPinUiState = DriverTripUiState.PickupPinUiState(),
+    onPinChanged: (String) -> Unit = {},
+    onPinSubmit: () -> Unit = {},
+    hasArrived: Boolean = false,
+    trackingLabel: String? = null,
+    trackingNotice: String? = null,
+    routePoints: List<GeoPoint> = emptyList(),
+    routeState: DriverTripUiState.DriverTripRouteState = DriverTripUiState.DriverTripRouteState.Idle,
+    onRetryRoute: () -> Unit = {},
+    onChatClick: (() -> Unit)? = null,
+    chatUnreadCount: Int = 0,
+    onNavigateBack: () -> Unit = {}
 ) {
+    var recenterSignal by remember(trip.tripId) { mutableIntStateOf(0) }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val mapHeight = when {
-            maxHeight < 480.dp -> 0.dp
-            maxHeight < 640.dp -> 132.dp
-            else -> (maxHeight * 0.34f).coerceIn(180.dp, 300.dp)
-        }
+        val mapHeight = (maxHeight * 0.56f).coerceAtLeast(190.dp)
+        val mapCenter = GeoPoint(
+            latitude = (trip.pickup.latitude + trip.dropoff.latitude) / 2.0,
+            longitude = (trip.pickup.longitude + trip.dropoff.longitude) / 2.0,
+        )
+        val recenterTarget = if (copy.progressStep >= 2) trip.dropoff else trip.pickup
 
         Column(modifier = Modifier.fillMaxSize()) {
-            if (mapHeight > 0.dp) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(mapHeight)
+            ) {
+                RideMap(
+                    pickup = trip.pickup,
+                    dropoff = trip.dropoff,
+                    onMapTap = {},
+                    contentDescription = "Bản đồ chuyến đi hiện tại của tài xế.",
+                    route = routePoints,
+                    initialCenter = mapCenter,
+                    initialZoom = 12.8,
+                    recenterTarget = recenterTarget,
+                    recenterSignal = recenterSignal,
+                    recenterZoom = 15.0,
+                    attributionBottomPadding = 10.dp,
+                    modifier = Modifier.fillMaxSize()
+                )
+
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(mapHeight)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    )
-                    RideMap(
-                        pickup = trip.pickup,
-                        dropoff = trip.dropoff,
-                        onMapTap = {},
-                        contentDescription = "Bản đồ chuyến đi hiện tại của tài xế.",
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(104.dp)
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color.White.copy(alpha = 0.92f),
-                                        Color.Transparent
-                                    )
+                        .height(120.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.88f),
+                                    Color.White.copy(alpha = 0.28f),
+                                    Color.Transparent
                                 )
                             )
+                        )
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    ToiTripBackButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.align(Alignment.TopStart)
                     )
-                    Surface(
-                        modifier = Modifier.padding(Spacing.medium),
-                        shape = RoundedCornerShape(22.dp),
-                        color = Color.White.copy(alpha = 0.94f),
-                        shadowElevation = 6.dp
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(
-                                horizontal = 12.dp,
-                                vertical = 7.dp
-                            )
-                        ) {
-                            ToiWordmark(markSize = 26.dp)
-                        }
-                    }
+                    ToiTripStatusPill(
+                        status = copy.pillStatus,
+                        detail = copy.pillDetail,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(horizontal = 52.dp)
+                    )
                 }
+
+                when (routeState) {
+                    DriverTripUiState.DriverTripRouteState.Loading -> DriverMapRouteChip(
+                        text = "Đang tải lộ trình…",
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 14.dp, bottom = 14.dp)
+                    )
+                    DriverTripUiState.DriverTripRouteState.Unavailable -> DriverMapRouteChip(
+                        text = "Chưa tải được lộ trình — chỉ hiển thị điểm đón/đến. Chạm để thử lại.",
+                        onClick = onRetryRoute,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 14.dp, bottom = 14.dp)
+                    )
+                    DriverTripUiState.DriverTripRouteState.Idle,
+                    DriverTripUiState.DriverTripRouteState.Loaded -> Unit
+                }
+
+                ToiTripRecenterButton(
+                    onClick = { recenterSignal++ },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 14.dp, bottom = 14.dp)
+                )
             }
 
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 24.dp
+            ToiTripSheet(
+                modifier = Modifier.weight(1f),
+                resetKey = copy
             ) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .padding(top = 10.dp)
-                            .width(42.dp)
-                            .height(4.dp)
-                            .background(ToiBrand.Line, CircleShape)
-                            .align(Alignment.CenterHorizontally)
+                ToiTripHeadline(headline = copy.headline, subtitle = copy.subtitle)
+
+                DriverCustomerCard(
+                    trip = trip,
+                    onChatClick = onChatClick,
+                    chatUnreadCount = chatUnreadCount
+                )
+
+                ToiTripProgressRail(currentStep = copy.progressStep)
+
+                if (pickupVerification != null) {
+                    PickupVerificationCard(
+                        state = pickupVerification,
+                        pin = pickupPin,
+                        onPinChanged = onPinChanged,
+                        onPinSubmit = onPinSubmit
                     )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = Spacing.screenHorizontal)
-                            .padding(top = Spacing.medium, bottom = Spacing.large),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-                    ) {
-                        ScreenHeader(
-                            eyebrow = "Tài xế",
-                            title = "Chuyến hiện tại",
-                            subtitle = "Thông tin chuyến do máy chủ xác nhận."
-                        )
-
-                        ToiTripStatusHero(
-                            headerChip = headerChip,
-                            phaseTitle = phaseTitle,
-                            noticeText = noticeText,
-                            trackingChip = trackingChip
-                        )
-
-                        TripRouteCard(trip = trip)
-
-                        if (pickupVerification != null) {
-                            PickupVerificationCard(pickupVerification)
-                        }
-
-                        TripFactsCard(trip = trip)
-
-                        Spacer(modifier = Modifier.height(Spacing.small))
-                    }
                 }
+
+                if (trackingLabel != null) {
+                    TrackingNoteCard(
+                        label = trackingLabel,
+                        notice = trackingNotice.orEmpty()
+                    )
+                }
+
+                ToiTripStops(
+                    pickupValue = DriverTripPresentation.pickupLabel(trip),
+                    dropoffValue = DriverTripPresentation.dropoffLabel(trip)
+                )
+
+                ToiTripPaymentRow(
+                    methodLabel = DriverTripPresentation.paymentLabel(trip),
+                    fareLabel = DriverTripPresentation.fareLabel(trip)
+                )
+
+                if (!hasArrived && copy.progressStep == 0) {
+                    ToiTripInfoNote(
+                        text = "Tới điểm hẹn, dùng nút \"Đã đến điểm đón\" bên dưới."
+                    )
+                }
+                ToiTripInfoNote(
+                    text = "Không thể đón khách nếu không liên lạc được với khách."
+                )
             }
         }
     }
 }
 
+/**
+ * Honest route availability chip. A failed read keeps the marker-only map and
+ * offers an explicit retry instead of inventing a straight line.
+ */
 @Composable
-private fun ToiTripStatusHero(
-    headerChip: Pair<String, StatusStyle>,
-    phaseTitle: String,
-    noticeText: String,
+private fun DriverMapRouteChip(
+    text: String,
     modifier: Modifier = Modifier,
-    trackingChip: Pair<String, StatusStyle>? = null
+    onClick: (() -> Unit)? = null
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shadowElevation = 8.dp
+        modifier = modifier
+            .padding(end = 64.dp)
+            .clickable(enabled = onClick != null) { onClick?.invoke() },
+        shape = RoundedCornerShape(12.dp),
+        color = Color.White.copy(alpha = 0.94f),
+        contentColor = ToiBrand.Navy,
+        shadowElevation = 3.dp
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small)
-        ) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                verticalArrangement = Arrangement.spacedBy(Spacing.small)
-            ) {
-                StatusChip(label = headerChip.first, style = headerChip.second)
-                if (trackingChip != null) {
-                    StatusChip(label = trackingChip.first, style = trackingChip.second)
-                }
-            }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier
+                .padding(horizontal = 10.dp, vertical = 7.dp)
+                .testTag("driver_trip_route_status")
+        )
+    }
+}
+
+/**
+ * Customer card. TỚI does not expose passenger identity or phone to the
+ * Driver, so the card shows only the brand label plus real fare/payment and
+ * the existing chat entry. Call stays explicitly disabled.
+ */
+@Composable
+private fun DriverCustomerCard(
+    trip: DriverTripUiState.ActiveDriverTripInfo,
+    onChatClick: (() -> Unit)?,
+    chatUnreadCount: Int,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        .size(54.dp)
+                        .background(ToiBrand.Navy, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.DirectionsCar,
+                        imageVector = Icons.Rounded.Person,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(24.dp)
+                        tint = Color.White,
+                        modifier = Modifier.size(25.dp)
                     )
                 }
-                Text(
-                    text = phaseTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(start = Spacing.medium)
+                        .padding(start = 12.dp)
+                ) {
+                    Text(
+                        text = "Khách TỚI",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${DriverTripPresentation.fareLabel(trip)} · " +
+                            DriverTripPresentation.paymentLabel(trip),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Muted
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ToiTripContactPill(
+                    icon = Icons.Rounded.Phone,
+                    text = "Chưa hỗ trợ gọi",
+                    enabled = false,
+                    modifier = Modifier.weight(1f)
+                )
+                ToiTripContactPill(
+                    icon = Icons.Rounded.ChatBubble,
+                    text = if (chatUnreadCount > 0) "Nhắn tin ($chatUnreadCount)" else "Nhắn tin",
+                    enabled = onChatClick != null,
+                    onClick = { onChatClick?.invoke() },
+                    modifier = Modifier.weight(1f)
                 )
             }
-            Text(
-                text = noticeText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
-            )
         }
     }
 }
 
 @Composable
-private fun TripRouteCard(
-    trip: DriverTripUiState.ActiveDriverTripInfo,
-    modifier: Modifier = Modifier
-) {
-    SectionCard(
-        modifier = modifier,
-        title = "Lộ trình"
-    ) {
-        TripStopRow(
-            icon = Icons.Rounded.MyLocation,
-            label = "Điểm đón",
-            value = formatGeoPoint(trip.pickup)
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-        )
-        TripStopRow(
-            icon = Icons.Rounded.Place,
-            label = "Điểm trả",
-            value = formatGeoPoint(trip.dropoff)
-        )
-    }
-}
-
-@Composable
-private fun TripStopRow(
-    icon: ImageVector,
+private fun TrackingNoteCard(
     label: String,
-    value: String,
-    modifier: Modifier = Modifier
+    notice: String,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        shape = RoundedCornerShape(16.dp),
+        color = ToiBrand.Sand
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(19.dp)
-            )
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp)
-        ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.titleSmall,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold
             )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            if (notice.isNotBlank()) {
+                Text(
+                    text = notice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun TripFactsCard(
-    trip: DriverTripUiState.ActiveDriverTripInfo,
-    modifier: Modifier = Modifier
-) {
-    SectionCard(
-        modifier = modifier,
-        title = "Thông tin chuyến"
-    ) {
-        InfoRow(
-            label = "Mã chuyến",
-            value = trip.tripId
-        )
-        InfoRow(
-            label = "Giá cước",
-            value = "${trip.fareAmountMinor} ${trip.fareCurrency}"
-        )
-        InfoRow(
-            label = "Thanh toán",
-            value = if (trip.isPaymentAuthorized) "Đã xác thực" else "Chưa xác thực"
-        )
-        trip.assignedDriverId?.let { InfoRow(label = "Tài xế", value = it) }
-        trip.reservationId?.let { InfoRow(label = "Mã giữ chỗ", value = it) }
     }
 }
 
 @Composable
 private fun PickupVerificationCard(
     state: PickupVerificationState,
+    pin: DriverTripUiState.PickupPinUiState,
+    onPinChanged: (String) -> Unit,
+    onPinSubmit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val verification = state.toPresentation()
     val style = when (verification.status) {
         PickupVerificationUiStatus.VERIFIED -> StatusStyle.SUCCESS
         PickupVerificationUiStatus.WRONG,
+        PickupVerificationUiStatus.LOCKED,
         PickupVerificationUiStatus.EXPIRED,
         PickupVerificationUiStatus.REVOKED -> StatusStyle.ERROR
         PickupVerificationUiStatus.SUBMITTING,
@@ -696,36 +808,62 @@ private fun PickupVerificationCard(
         PickupVerificationUiStatus.VERIFIED -> "Đã xác minh"
         else -> "Chưa xác minh"
     }
-    val containerColor = if (verification.isVerified) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLowest
+    val failedState = state as? PickupVerificationState.Failed
+    val lockedState = state as? PickupVerificationState.Locked
+    val pinErrorText = when (val error = pin.error) {
+        is DriverTripUiState.PickupPinError.Invalid -> buildString {
+            append("Mã PIN không đúng.")
+            (error.attemptsRemaining ?: pin.attemptsRemaining)?.let {
+                append(" Còn $it lần thử.")
+            }
+        }
+        DriverTripUiState.PickupPinError.Expired ->
+            "Mã PIN đã hết hạn. Đang làm mới mã PIN…"
+        DriverTripUiState.PickupPinError.Revoked ->
+            "Hãy làm mới chuyến để nhận mã PIN mới."
+        is DriverTripUiState.PickupPinError.Locked ->
+            error.retryAfterSeconds?.let { "Thử lại sau $it giây." }
+                ?: "Vui lòng thử lại sau."
+        is DriverTripUiState.PickupPinError.StaleAssignment -> error.message
+        is DriverTripUiState.PickupPinError.Failed -> error.message
+        null -> when {
+            failedState?.remainingAttempts != null ->
+                "Còn ${failedState.remainingAttempts} lần thử."
+            lockedState?.retryAfterSeconds != null ->
+                "Thử lại sau ${lockedState.retryAfterSeconds} giây."
+            else -> null
+        }
+    }
+    val pinSupportingText = when (verification.status) {
+        PickupVerificationUiStatus.SUBMITTING -> "Đang gửi mã PIN…"
+        PickupVerificationUiStatus.EDITING,
+        PickupVerificationUiStatus.WRONG -> "Nhập đủ ${PickupChallenge.PIN_DIGITS} chữ số để gửi."
+        else -> "Mã PIN mới sẽ khả dụng sau khi chuyến được làm mới."
     }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = CardShape,
-        color = containerColor,
+        shape = RoundedCornerShape(20.dp),
+        color = if (verification.isVerified) ToiBrand.Mint else ToiBrand.Sand,
         border = BorderStroke(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-        ),
-        shadowElevation = 1.dp
+            color = if (verification.isVerified) {
+                ToiBrand.Teal.copy(alpha = 0.28f)
+            } else {
+                ToiBrand.Line
+            }
+        )
     ) {
         Column(
-            modifier = Modifier.padding(Spacing.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(42.dp)
                         .background(
-                            color = if (verification.isVerified) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
+                            color = if (verification.isVerified) ToiBrand.Teal else Color.White,
                             shape = CircleShape
                         ),
                     contentAlignment = Alignment.Center
@@ -733,12 +871,8 @@ private fun PickupVerificationCard(
                     Icon(
                         imageVector = Icons.Rounded.Key,
                         contentDescription = null,
-                        tint = if (verification.isVerified) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.size(21.dp)
+                        tint = if (verification.isVerified) Color.White else ToiBrand.Teal,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
                 Column(
@@ -749,12 +883,13 @@ private fun PickupVerificationCard(
                     Text(
                         text = "Mã PIN đón khách",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Mã PIN do hành khách cung cấp cho chuyến này.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = ToiBrand.Muted
                     )
                 }
             }
@@ -764,13 +899,24 @@ private fun PickupVerificationCard(
                 modifier = Modifier.testTag("pickup_verification_status")
             )
             Text(
-                text = if (state == PickupVerificationState.Unverified)
-                    "Chưa thể xác minh mã PIN. Chuyến đi chỉ có thể bắt đầu sau khi máy chủ xác minh."
-                else verification.supportingText,
+                text = verification.supportingText,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ToiBrand.Muted,
                 modifier = Modifier.testTag("pickup_verification_message")
             )
+            if (!verification.isVerified) {
+                PickupPinEntry(
+                    expectedLength = PickupChallenge.PIN_DIGITS,
+                    onSubmit = { onPinSubmit() },
+                    resetKey = state,
+                    enabled = verification.acceptsPinEntry && !pin.isSubmitting,
+                    errorMessage = pinErrorText,
+                    supportingText = pinSupportingText,
+                    value = pin.digits,
+                    onValueChange = onPinChanged,
+                    isSubmitting = pin.isSubmitting
+                )
+            }
         }
     }
 }
@@ -991,9 +1137,6 @@ private fun ToiTripBrandBar(modifier: Modifier = Modifier) {
     }
 }
 
-private fun formatGeoPoint(point: GeoPoint): String =
-    "Lat ${point.latitude}, Lon ${point.longitude}"
-
 /**
  * Displays the exact screen copy for the known replacement reason while leaving
  * every other server/state message untouched.
@@ -1049,14 +1192,14 @@ private fun UnableToPickupConfirmationDialog(
  * integrator, so the green/cream/ink remap is scoped to this screen.
  */
 private val ToiTripColorScheme = LightColorScheme.copy(
-    primary = Color(0xFF0F7A4A),
+    primary = ToiBrand.Teal,
     onPrimary = Color.White,
-    primaryContainer = StatusSuccessContainer,
-    onPrimaryContainer = OnStatusSuccessContainer,
-    secondary = Color(0xFF0F7A4A),
+    primaryContainer = ToiBrand.Mint,
+    onPrimaryContainer = ToiBrand.Navy,
+    secondary = ToiBrand.Teal,
     onSecondary = Color.White,
-    secondaryContainer = StatusSuccessContainer,
-    onSecondaryContainer = OnStatusSuccessContainer,
+    secondaryContainer = ToiBrand.Mint,
+    onSecondaryContainer = ToiBrand.Navy,
     background = ToiBrand.Sand,
     onBackground = ToiBrand.Navy,
     surface = Color.White,
@@ -1071,3 +1214,5 @@ private val ToiTripColorScheme = LightColorScheme.copy(
     outline = ToiBrand.Muted,
     outlineVariant = ToiBrand.Line
 )
+
+private const val CHAT_UNREAD_POLL_INTERVAL_MS = 5_000L

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
+using RideHailing.Security;
 
 namespace Driver.Api;
 
@@ -33,16 +34,25 @@ public sealed class DriverAuthResultHandler : IAuthorizationMiddlewareResultHand
 
         if (authorizeResult.Forbidden)
         {
+            var unapprovedDriver = RequiresDriverPolicy(context) &&
+                DriverApproval.IsAuthenticatedDriver(context.User) &&
+                !DriverApproval.IsApproved(context.User);
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             context.Response.ContentType = "application/json";
             await context.Response.WriteAsJsonAsync(new
             {
-                code = "FORBIDDEN",
-                message = "The Driver role is required.",
+                code = unapprovedDriver ? DriverApproval.ErrorCode : "FORBIDDEN",
+                message = unapprovedDriver
+                    ? DriverApproval.ForbiddenMessage
+                    : "The Driver role is required.",
             }).ConfigureAwait(false);
             return;
         }
 
         await _fallback.HandleAsync(next, context, policy, authorizeResult).ConfigureAwait(false);
     }
+
+    private static bool RequiresDriverPolicy(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetOrderedMetadata<IAuthorizeData>()
+            .Any(metadata => string.Equals(metadata.Policy, "Driver", StringComparison.Ordinal)) == true;
 }

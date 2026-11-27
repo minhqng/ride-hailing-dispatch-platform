@@ -1,7 +1,9 @@
 package dev.ridehailing.mobile.presentation.rider.history
 
+import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.RideRating
 import dev.ridehailing.mobile.domain.trip.RideReceipt
+import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
 
 /**
  * Screen UiState for the Rider trip-activity/history shell (D-W09-06).
@@ -31,9 +33,25 @@ sealed interface RiderTripHistoryUiState {
         val nextCursor: String? = null,
         val isLoadingMore: Boolean = false,
         val paginationError: String? = null,
-        val receipt: RiderReceiptUiState? = null
+        val receipt: RiderReceiptUiState? = null,
+        /**
+         * Reverse-geocoded pickup/dropoff labels per Trip. The map is updated
+         * asynchronously after the server list renders; an absent entry means
+         * no resolution was requested (render the neutral stop label).
+         */
+        val placeLabels: Map<String, TripPlaceLabels> = emptyMap()
     ) : RiderTripHistoryUiState
 }
+
+/**
+ * Label state for the two canonical endpoints of one history item. The list is
+ * never blocked on these reads: each side independently moves from [Loading]
+ * to a real label or to the neutral stop-name fallback.
+ */
+data class TripPlaceLabels(
+    val pickup: PlaceLabelUiState = PlaceLabelUiState.Loading,
+    val dropoff: PlaceLabelUiState = PlaceLabelUiState.Loading
+)
 
 /**
  * One canonically confirmed Trip in the activity shell.
@@ -55,7 +73,10 @@ data class TripHistoryItem(
     val serviceTier: String? = null,
     val paymentMethod: String? = null,
     val arrivedAt: String? = null,
-    val completedAt: String? = null
+    val completedAt: String? = null,
+    /** Canonical coordinates; null only on legacy payloads without a route. */
+    val pickup: GeoPoint? = null,
+    val dropoff: GeoPoint? = null
 )
 
 /**
@@ -78,7 +99,9 @@ enum class ReceiptPresentation {
 sealed interface RiderReceiptUiState {
     data object Loading : RiderReceiptUiState
     data class Loaded(val receipt: RideReceipt) : RiderReceiptUiState
-    data class Error(val message: String) : RiderReceiptUiState
+
+    /** [tripId] keeps the failed read retryable without guessing the selection. */
+    data class Error(val message: String, val tripId: String? = null) : RiderReceiptUiState
     data class RatingSubmitting(val receipt: RideReceipt) : RiderReceiptUiState
     data class RatingSubmitted(val receipt: RideReceipt, val rating: RideRating) : RiderReceiptUiState
     data class RatingFailed(val receipt: RideReceipt, val message: String) : RiderReceiptUiState

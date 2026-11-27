@@ -26,6 +26,12 @@ public sealed class TripApiFactory : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // Deterministic test pricing: no Valhalla dependency and no local-time
+        // surge bucket. Production defaults remain fail-closed/enabled.
+        builder.UseSetting("Pricing:ValhallaBaseUrl", "");
+        builder.UseSetting("Pricing:AllowStraightLineFallback", "true");
+        builder.UseSetting("Pricing:Surge:Enabled", "false");
+
         builder.ConfigureTestServices(services =>
         {
             services.AddAuthentication(options =>

@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.data.auth.development
 
 import dev.ridehailing.mobile.data.config.TransportConfig
+import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
 import dev.ridehailing.mobile.data.remote.client.RequestCredentialProvider
 import dev.ridehailing.mobile.domain.auth.AuthRepository
@@ -20,6 +21,7 @@ object DevelopmentIdentityDemo {
         identityBaseUrl: String,
         demoPassword: String,
         sessionStore: DevelopmentSessionStore = InMemoryDevelopmentSessionStore(),
+        lifecycleSessionStore: DriverLifecycleSessionStore? = null,
         lifecycleInvalidation: (suspend () -> Unit)? = null,
         localStateCleanup: (suspend () -> Unit)? = null
     ): DevelopmentIdentityDemoWiring {
@@ -32,7 +34,7 @@ object DevelopmentIdentityDemo {
         val normalizedBaseUrl = identityBaseUrl.trimEnd('/') + "/"
         val identityConfig = transportConfig.copy(gatewayBaseUrl = normalizedBaseUrl)
 
-        val credentialProvider = DevelopmentRequestCredentialProvider(sessionStore)
+        val credentialProvider = DevelopmentRequestCredentialProvider(sessionStore, lifecycleSessionStore)
         val client = HttpClientFactory.createOkHttpClient(
             identityConfig,
             credentialProvider = credentialProvider

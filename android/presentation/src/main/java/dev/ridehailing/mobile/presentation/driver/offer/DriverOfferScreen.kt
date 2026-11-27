@@ -1,22 +1,50 @@
 package dev.ridehailing.mobile.presentation.driver.offer
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,28 +55,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult
-import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.EmptyState
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
-import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
-import dev.ridehailing.mobile.presentation.designsystem.components.ScreenHeader
-import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
-import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
-import dev.ridehailing.mobile.presentation.designsystem.theme.CardShape
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
-import dev.ridehailing.mobile.presentation.designsystem.theme.OnStatusSuccessContainer
-import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccessContainer
-import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
+import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import dev.ridehailing.mobile.presentation.toi.ToiTripBackButton
+import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -63,19 +94,32 @@ import kotlinx.coroutines.delay
  * - Reject/Expire call the server through the ViewModel. The countdown only
  *   requests Expire after the displayed server deadline; it never expires an
  *   offer locally, and [DriverOfferActionUiState.NotExpired] remains possible.
+ * - Fare, distance, ETA and addresses render only from a real
+ *   [DriverOfferTripDetails] projection. When the offer wire omits them the
+ *   sheet shows explicit placeholders.
  *
- * Visual layer: TỚI v2 (cream paper, green primary, ink type, navy hero card,
- * rounded elevation). Presentation only; ViewModel, state, actions and
- * navigation are untouched. The light scheme is scoped to this screen.
+ * Visual layer: old TỚI language (sand paper, navy ink, coral-orange action,
+ * rounded cards, map-first offer sheet). Presentation only; ViewModel, state,
+ * actions and navigation are untouched.
  */
 @Composable
 fun DriverOfferScreen(
     viewModel: DriverOfferViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateBack: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val acceptState by viewModel.acceptState.collectAsStateWithLifecycle()
     val actionState by viewModel.actionState.collectAsStateWithLifecycle()
+
+    // A detail destination must always be exitable. When the caller owns the
+    // navigation callback we invoke it; otherwise fall back to the Activity /
+    // NavHost back dispatcher so the visible control still works.
+    val backDispatcher =
+        LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val exit: () -> Unit = onNavigateBack ?: {
+        backDispatcher?.onBackPressed()
+    }
 
     DriverOfferScreenContent(
         uiState,
@@ -88,7 +132,8 @@ fun DriverOfferScreen(
         viewModel::retryPendingAccept,
         actionState,
         viewModel::reject,
-        viewModel::expire
+        viewModel::expire,
+        exit
     )
 
     // The displayed deadline is server metadata. Passing it only *requests*
@@ -115,94 +160,240 @@ internal fun DriverOfferScreenContent(
     actionState: DriverOfferActionUiState = DriverOfferActionUiState.Unavailable,
     onReject: () -> Unit = {},
     onExpire: () -> Unit = {},
+    onNavigateBack: () -> Unit = {},
 ) {
+    BackHandler(onBack = onNavigateBack)
     MaterialTheme(colorScheme = ToiOfferColorScheme) {
-        AppScaffold(modifier = modifier) { contentPadding ->
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(ToiBrand.Sand)
+        ) {
             when (val state = uiState) {
-                is DriverOfferUiState.Loading -> {
-                    LoadingState(
-                        message = "Đang tải chuyến xe mới…",
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
-                    )
+                is DriverOfferUiState.Loading -> OfferStandaloneState(
+                    onNavigateBack = onNavigateBack
+                ) {
+                    LoadingState(message = "Đang tải ưu đãi mới…")
                 }
                 is DriverOfferUiState.OfferReady -> {
                     val deadline =
                         (actionState as? DriverOfferActionUiState.Available)?.offer?.expiresAt
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = Spacing.screenHorizontal)
-                            .padding(top = Spacing.large, bottom = Spacing.extraLarge),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-                    ) {
-                        ToiOfferBrandBar()
-                        ScreenHeader(
-                            eyebrow = "Tài xế",
-                            title = "Chuyến xe mới",
-                            subtitle = "Ưu đãi hiện tại từ điều phối."
-                        )
-                        OfferHeroCard(
-                            tripId = state.offer.tripId,
-                            deadline = deadline
-                        )
-                        OfferRouteCard()
-                        DriverAcceptStatus(acceptState, onAccept, onReconcile, onRetryPending)
-                        DriverOfferActionStatus(actionState, onReject, onExpire)
-                        SecondaryButton(
-                            text = "Làm mới",
-                            onClick = onRefresh,
-                            modifier = Modifier.padding(top = Spacing.small)
-                        )
-                        Spacer(modifier = Modifier.height(Spacing.small))
-                    }
+                    OfferReadyContent(
+                        tripId = state.offer.tripId,
+                        details = state.details,
+                        deadline = deadline,
+                        acceptState = acceptState,
+                        onAccept = onAccept,
+                        onReconcile = onReconcile,
+                        onRetryPending = onRetryPending,
+                        actionState = actionState,
+                        onReject = onReject,
+                        onExpire = onExpire,
+                        onRefresh = onRefresh,
+                        onNavigateBack = onNavigateBack
+                    )
                 }
-                is DriverOfferUiState.NoCurrentOffer -> {
+                is DriverOfferUiState.NoCurrentOffer -> OfferStandaloneState(
+                    onNavigateBack = onNavigateBack
+                ) {
                     EmptyState(
                         title = "Không có chuyến mới",
                         message = "Điều phối chưa có chuyến nào cho bạn.",
                         actionText = "Làm mới",
-                        onActionClick = onRefresh,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
+                        onActionClick = onRefresh
                     )
                 }
-                is DriverOfferUiState.Refreshing -> {
-                    LoadingState(
-                        message = "Đang làm mới chuyến xe…",
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
-                    )
+                is DriverOfferUiState.Refreshing -> OfferStandaloneState(
+                    onNavigateBack = onNavigateBack
+                ) {
+                    LoadingState(message = "Đang làm mới ưu đãi…")
                 }
-                is DriverOfferUiState.Error -> {
+                is DriverOfferUiState.Error -> OfferStandaloneState(
+                    onNavigateBack = onNavigateBack
+                ) {
                     ErrorState(
-                        title = "Không thể tải chuyến xe",
+                        title = "Không thể tải ưu đãi",
                         message = state.message,
                         retryText = "Thử lại",
-                        onRetryClick = onRetry,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
+                        onRetryClick = onRetry
                     )
                 }
                 is DriverOfferUiState.Accepting,
                 is DriverOfferUiState.Rejecting,
                 is DriverOfferUiState.ExpiredConflict -> {
                     // Query slice never emits lifecycle states; fail closed if observed.
-                    ErrorState(
-                        title = "Trạng thái chuyến xe không khả dụng",
-                        message = "Làm mới để tải lại chuyến hiện tại.",
-                        retryText = "Làm mới",
-                        onRetryClick = onRefresh,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
+                    OfferStandaloneState(onNavigateBack = onNavigateBack) {
+                        ErrorState(
+                            title = "Trạng thái ưu đãi không khả dụng",
+                            message = "Làm mới để tải lại ưu đãi hiện tại.",
+                            retryText = "Làm mới",
+                            onRetryClick = onRefresh
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- Offer ready */
+
+@Composable
+private fun OfferReadyContent(
+    tripId: String,
+    details: DriverOfferTripDetails?,
+    deadline: Instant?,
+    acceptState: DriverAcceptUiState,
+    onAccept: () -> Unit,
+    onReconcile: () -> Unit,
+    onRetryPending: () -> Unit,
+    actionState: DriverOfferActionUiState,
+    onReject: () -> Unit,
+    onExpire: () -> Unit,
+    onRefresh: () -> Unit,
+    onNavigateBack: () -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        OfferMapBackground(
+            details = details,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ToiBrand.Sand)
+        )
+
+        // Keeps the white top pills readable over map tiles.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(168.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.92f),
+                            Color.White.copy(alpha = 0.40f),
+                            Color.Transparent
+                        )
                     )
+                )
+        )
+
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OfferBackButton(onNavigateBack)
+            Spacer(modifier = Modifier.width(8.dp))
+            OfferBrandPill()
+            Spacer(modifier = Modifier.weight(1f))
+            OfferCountdownPill(deadline)
+        }
+
+        OfferSheet(
+            tripId = tripId,
+            details = details,
+            acceptState = acceptState,
+            onAccept = onAccept,
+            onReconcile = onReconcile,
+            onRetryPending = onRetryPending,
+            actionState = actionState,
+            onReject = onReject,
+            onExpire = onExpire,
+            onRefresh = onRefresh,
+            onNavigateBack = onNavigateBack,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .heightIn(max = maxHeight * 0.72f)
+        )
+    }
+}
+
+@Composable
+private fun OfferBackButton(onClick: () -> Unit) {
+    ToiTripBackButton(
+        onClick = onClick,
+        modifier = Modifier
+            .testTag("driver_offer_back_button")
+            .semantics { contentDescription = DriverOfferExit.BACK_DESCRIPTION }
+    )
+}
+
+@Composable
+private fun OfferBrandPill() {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Color.White.copy(alpha = 0.96f),
+        shadowElevation = 6.dp
+    ) {
+        Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
+            ToiWordmark(markSize = 24.dp)
+        }
+    }
+}
+
+@Composable
+private fun OfferCountdownPill(deadline: Instant?) {
+    val remainingSeconds = rememberRemainingSeconds(deadline)
+    val live = deadline != null && remainingSeconds > 0
+    val urgent = live && remainingSeconds <= 10
+    val accent = when {
+        !live -> Color.White.copy(alpha = 0.42f)
+        urgent -> ToiBrand.TealBright
+        else -> ToiBrand.Amber
+    }
+    val label = when {
+        deadline == null -> "Chờ hạn máy chủ"
+        remainingSeconds == 0L -> "Đã tới hạn"
+        else -> "Còn ${formatOfferCountdown(remainingSeconds)}"
+    }
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = ToiBrand.Navy,
+        shadowElevation = 10.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 8.dp, top = 7.dp, end = 14.dp, bottom = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .background(accent.copy(alpha = 0.16f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Schedule,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Column(modifier = Modifier.padding(start = 8.dp)) {
+                Text(
+                    text = "Chuyến mới",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.62f),
+                    fontWeight = FontWeight.Medium
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontSize = 14.sp,
+                        color = accent,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                    if (live) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        PulsingDot(color = accent)
+                    }
                 }
             }
         }
@@ -210,31 +401,494 @@ internal fun DriverOfferScreenContent(
 }
 
 @Composable
+private fun PulsingDot(color: Color) {
+    val transition = rememberInfiniteTransition(label = "offerLiveDot")
+    val alpha by transition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 820),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "offerLiveDotAlpha"
+    )
+    Box(
+        modifier = Modifier
+            .size(6.dp)
+            .background(color.copy(alpha = alpha), CircleShape)
+    )
+}
+
+/* ---------------------------------------------------------------- Map surface */
+
+@Composable
+private fun OfferMapBackground(
+    details: DriverOfferTripDetails?,
+    modifier: Modifier = Modifier
+) {
+    val pickup = details?.pickup
+    val dropoff = details?.dropoff
+    val route = details?.route.orEmpty()
+
+    if (pickup != null || dropoff != null || route.size >= 2) {
+        RideMap(
+            pickup = pickup,
+            dropoff = dropoff,
+            onMapTap = {},
+            modifier = modifier,
+            contentDescription = "Bản đồ ưu đãi chuyến mới",
+            route = route,
+            initialCenter = pickup ?: dropoff,
+            initialZoom = 14.6
+        )
+    } else {
+        OfferMapPlaceholder(modifier = modifier)
+    }
+}
+
+/**
+ * Decorative sand map when the server has not supplied coordinates. It draws
+ * only abstract blocks/roads, never a route or a pin that could be mistaken for
+ * the real trip.
+ */
+@Composable
+private fun OfferMapPlaceholder(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFFF1EAE1), ToiBrand.Sand)
+                )
+            )
+            .semantics {
+                contentDescription = "Bản đồ ưu đãi; máy chủ chưa gửi vị trí đón và trả"
+            }
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val width = size.width
+            val height = size.height
+
+            // Pale river band.
+            drawLine(
+                color = Color(0xFFDCEBE5).copy(alpha = 0.9f),
+                start = Offset(width * 0.72f, -20f),
+                end = Offset(width * 0.54f, height * 0.62f),
+                strokeWidth = width * 0.16f,
+                cap = StrokeCap.Round
+            )
+
+            // City blocks.
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.52f),
+                topLeft = Offset(width * 0.05f, height * 0.08f),
+                size = Size(width * 0.32f, height * 0.14f),
+                cornerRadius = CornerRadius(22f, 22f)
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.44f),
+                topLeft = Offset(width * 0.60f, height * 0.05f),
+                size = Size(width * 0.30f, height * 0.16f),
+                cornerRadius = CornerRadius(26f, 26f)
+            )
+            drawRoundRect(
+                color = Color(0xFFE7EFE3).copy(alpha = 0.82f),
+                topLeft = Offset(width * 0.08f, height * 0.30f),
+                size = Size(width * 0.26f, height * 0.13f),
+                cornerRadius = CornerRadius(30f, 30f)
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.48f),
+                topLeft = Offset(width * 0.42f, height * 0.27f),
+                size = Size(width * 0.30f, height * 0.12f),
+                cornerRadius = CornerRadius(20f, 20f)
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.42f),
+                topLeft = Offset(width * 0.16f, height * 0.50f),
+                size = Size(width * 0.32f, height * 0.11f),
+                cornerRadius = CornerRadius(24f, 24f)
+            )
+
+            // Roads.
+            drawLine(
+                color = Color.White.copy(alpha = 0.88f),
+                start = Offset(-20f, height * 0.24f),
+                end = Offset(width + 20f, height * 0.18f),
+                strokeWidth = 24f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = Color.White.copy(alpha = 0.84f),
+                start = Offset(width * 0.36f, -20f),
+                end = Offset(width * 0.47f, height * 0.70f),
+                strokeWidth = 20f,
+                cap = StrokeCap.Round
+            )
+            drawLine(
+                color = Color.White.copy(alpha = 0.70f),
+                start = Offset(-20f, height * 0.46f),
+                end = Offset(width + 20f, height * 0.42f),
+                strokeWidth = 12f,
+                cap = StrokeCap.Round
+            )
+        }
+
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 116.dp, start = 24.dp, end = 24.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White.copy(alpha = 0.94f),
+            shadowElevation = 5.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .background(ToiBrand.Mint, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Place,
+                        contentDescription = null,
+                        tint = ToiBrand.Teal,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Column(modifier = Modifier.padding(start = 8.dp)) {
+                    Text(
+                        text = "Lộ trình chuyến mới",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Chưa có vị trí từ máy chủ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Muted
+                    )
+                }
+            }
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- Bottom sheet */
+
+@Composable
+private fun OfferSheet(
+    tripId: String,
+    details: DriverOfferTripDetails?,
+    acceptState: DriverAcceptUiState,
+    onAccept: () -> Unit,
+    onReconcile: () -> Unit,
+    onRetryPending: () -> Unit,
+    actionState: DriverOfferActionUiState,
+    onReject: () -> Unit,
+    onExpire: () -> Unit,
+    onRefresh: () -> Unit,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        color = Color.White,
+        shadowElevation = 28.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 8.dp, bottom = 18.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .width(42.dp)
+                    .height(4.dp)
+                    .background(ToiBrand.Line, CircleShape)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            OfferSheetHeader(tripId = tripId, onRefresh = onRefresh)
+            Spacer(modifier = Modifier.height(14.dp))
+            OfferFareBlock(details = details)
+            Spacer(modifier = Modifier.height(14.dp))
+            OfferRouteCard(details = details)
+            Spacer(modifier = Modifier.height(16.dp))
+            DriverAcceptStatus(
+                state = acceptState,
+                onAccept = onAccept,
+                onReconcile = onReconcile,
+                onRetryPending = onRetryPending,
+                onNavigateBack = onNavigateBack
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            DriverOfferActionStatus(
+                state = actionState,
+                onReject = onReject,
+                onExpire = onExpire
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+    }
+}
+
+@Composable
+private fun OfferSheetHeader(
+    tripId: String,
+    onRefresh: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Chuyến mới",
+                style = MaterialTheme.typography.titleLarge,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.4).sp
+            )
+            Text(
+                text = "Ưu đãi hiện tại từ điều phối",
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Muted
+            )
+            Text(
+                text = "Mã chuyến ${shortTripReference(tripId)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+        Surface(
+            modifier = Modifier
+                .size(42.dp)
+                .clickable(onClick = onRefresh),
+            shape = CircleShape,
+            color = ToiBrand.Sand
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = "Làm mới ưu đãi",
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OfferFareBlock(details: DriverOfferTripDetails?) {
+    val fareText = details?.let { detail ->
+        val amount = detail.fareAmountMinor
+        val currency = detail.fareCurrency
+        if (amount != null && !currency.isNullOrBlank()) {
+            formatOfferFare(amount, currency)
+        } else {
+            null
+        }
+    }
+    val distanceText = details?.distanceMeters
+        ?.let { "Cách ${formatOfferDistance(it)}" }
+        ?: "Cách —"
+    val etaText = details?.etaSeconds
+        ?.let(::formatOfferEta)
+        ?: "— phút"
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Giá cước",
+                style = MaterialTheme.typography.labelMedium,
+                color = ToiBrand.Muted
+            )
+            Text(
+                text = fareText ?: "—",
+                style = MaterialTheme.typography.displaySmall,
+                fontSize = 34.sp,
+                lineHeight = 38.sp,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-1).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (fareText == null) {
+                Text(
+                    text = "Máy chủ chưa gửi giá cước",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted
+                )
+            }
+        }
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
+        ) {
+            OfferInfoChip(icon = Icons.Rounded.DirectionsCar, text = distanceText)
+            OfferInfoChip(icon = Icons.Rounded.Schedule, text = etaText)
+        }
+    }
+}
+
+@Composable
+private fun OfferInfoChip(
+    icon: ImageVector,
+    text: String
+) {
+    Surface(
+        shape = CircleShape,
+        color = ToiBrand.Sand
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = ToiBrand.Teal,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Navy,
+                modifier = Modifier.padding(start = 4.dp),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun OfferRouteCard(details: DriverOfferTripDetails?) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = ToiBrand.Sand
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+        ) {
+            OfferStopRow(
+                icon = Icons.Rounded.MyLocation,
+                title = "Điểm đón",
+                value = details?.pickupLabel?.takeIf { it.isNotBlank() },
+                iconBackground = ToiBrand.Mint,
+                iconTint = ToiBrand.Teal
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 46.dp)
+                    .height(1.dp)
+                    .background(ToiBrand.Line)
+            )
+            OfferStopRow(
+                icon = Icons.Rounded.Place,
+                title = "Điểm trả",
+                value = details?.dropoffLabel?.takeIf { it.isNotBlank() },
+                iconBackground = Color.White,
+                iconTint = ToiBrand.Navy
+            )
+        }
+    }
+}
+
+@Composable
+private fun OfferStopRow(
+    icon: ImageVector,
+    title: String,
+    value: String?,
+    iconBackground: Color,
+    iconTint: Color
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(iconBackground, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 10.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Muted,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = value ?: "Chưa có địa chỉ từ máy chủ",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (value == null) ToiBrand.Muted else ToiBrand.Navy,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- Actions */
+
+@Composable
 private fun DriverAcceptStatus(
     state: DriverAcceptUiState,
     onAccept: () -> Unit,
     onReconcile: () -> Unit,
-    onRetryPending: () -> Unit
+    onRetryPending: () -> Unit,
+    onNavigateBack: () -> Unit
 ) {
     when (state) {
         DriverAcceptUiState.Unavailable -> OfferNoticeCard(
             message = "Cần xác nhận chuyến hiện tại và phiên đăng nhập trước khi nhận.",
-            accent = MaterialTheme.colorScheme.outline
+            accent = ToiBrand.Muted
         )
-        is DriverAcceptUiState.Ready -> PrimaryButton(
+        is DriverAcceptUiState.Ready -> OfferAcceptButton(
             text = "Nhận chuyến",
-            onClick = onAccept,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
+            onClick = onAccept
         )
-        DriverAcceptUiState.Submitting -> OfferNoticeCard(
-            message = "Đang gửi yêu cầu nhận chuyến…",
-            accent = MaterialTheme.colorScheme.primary
+        DriverAcceptUiState.Submitting -> OfferAcceptButton(
+            text = "Đang nhận chuyến…",
+            onClick = {},
+            enabled = false,
+            loading = true
         )
         DriverAcceptUiState.Checking -> OfferNoticeCard(
             message = "Đang kiểm tra phân công…",
-            accent = MaterialTheme.colorScheme.primary
+            accent = ToiBrand.Teal,
+            loading = true
         )
         is DriverAcceptUiState.Outcome -> {
             val message = when (state.result) {
@@ -254,60 +908,88 @@ private fun DriverAcceptStatus(
             }
             val accent = when (state.result) {
                 is DriverAcceptResult.Acknowledged,
-                is DriverAcceptResult.Confirmed -> MaterialTheme.colorScheme.primary
+                is DriverAcceptResult.Confirmed -> ToiBrand.Online
                 is DriverAcceptResult.Unknown,
-                DriverAcceptResult.Conflict -> MaterialTheme.colorScheme.tertiary
+                DriverAcceptResult.Conflict -> ToiBrand.Amber
                 DriverAcceptResult.SessionChanged,
                 DriverAcceptResult.Rejected -> MaterialTheme.colorScheme.error
-                else -> MaterialTheme.colorScheme.outline
+                else -> ToiBrand.Muted
             }
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toiCard(elevation = 5.dp),
-                shape = CardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ) {
-                Column(
-                    modifier = Modifier.padding(Spacing.medium),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.small)
+            OfferNoticeCard(message = message, accent = accent) {
+                if (DriverOfferExit.showsHomeAction(state)) {
+                    OfferCompactButton(
+                        text = DriverOfferExit.HOME_ACTION_LABEL,
+                        onClick = onNavigateBack,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .testTag("driver_offer_home_button")
+                    )
+                }
+                if (state.result is DriverAcceptResult.Unknown ||
+                    state.result is DriverAcceptResult.Acknowledged
                 ) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 6.dp)
-                                .size(8.dp)
-                                .background(accent, CircleShape)
-                        )
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(start = 10.dp)
-                        )
-                    }
-                    if (state.result is DriverAcceptResult.Unknown ||
-                        state.result is DriverAcceptResult.Acknowledged
-                    ) {
-                        PrimaryButton(
-                            text = "Kiểm tra trạng thái nhận chuyến",
-                            onClick = onReconcile,
-                            modifier = Modifier.padding(top = Spacing.extraSmall)
-                        )
-                    }
-                    if (state.result is DriverAcceptResult.Unknown &&
-                        state.retryAvailable
-                    ) {
-                        SecondaryButton(
-                            text = "Thử lại yêu cầu nhận chuyến",
-                            onClick = onRetryPending,
-                            modifier = Modifier.padding(top = Spacing.extraSmall)
-                        )
-                    }
+                    OfferCompactButton(
+                        text = "Kiểm tra trạng thái nhận chuyến",
+                        onClick = onReconcile,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                if (state.result is DriverAcceptResult.Unknown &&
+                    state.retryAvailable
+                ) {
+                    OfferCompactOutlineButton(
+                        text = "Thử lại yêu cầu nhận chuyến",
+                        onClick = onRetryPending,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OfferAcceptButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !loading,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = ToiBrand.Teal,
+            contentColor = Color.White,
+            disabledContainerColor = ToiBrand.Teal.copy(alpha = 0.58f),
+            disabledContentColor = Color.White.copy(alpha = 0.92f)
+        ),
+        contentPadding = PaddingValues(horizontal = 18.dp)
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                color = Color.White,
+                strokeWidth = 2.dp
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.DirectionsCar,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.ExtraBold
+        )
     }
 }
 
@@ -323,11 +1005,17 @@ private fun DriverOfferActionStatus(
     onExpire: () -> Unit
 ) {
     val enabled = state is DriverOfferActionUiState.Available
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(ToiBrand.Line)
+        )
         Text(
             text = when (state) {
                 is DriverOfferActionUiState.Available ->
-                    "Ưu đãi hết hạn lúc ${state.offer.expiresAt} (giờ máy chủ)."
+                    "Hạn ưu đãi ${formatOfferServerDeadline(state.offer.expiresAt)}."
                 DriverOfferActionUiState.Unavailable ->
                     "Chưa thể từ chối/hết hạn cho đến khi máy chủ xác nhận chuyến hiện tại."
                 DriverOfferActionUiState.Rejecting -> "Đang gửi từ chối…"
@@ -342,181 +1030,62 @@ private fun DriverOfferActionStatus(
                     "Máy chủ chưa xác nhận từ chối/hết hạn. Làm mới và thử lại."
             },
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.extraSmall)
+            color = ToiBrand.Muted,
+            modifier = Modifier.padding(horizontal = 2.dp)
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            SecondaryButton(
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OfferOutlineAction(
                 text = "Từ chối",
+                icon = Icons.Rounded.Close,
+                enabled = enabled,
                 onClick = onReject,
-                enabled = enabled,
                 modifier = Modifier.weight(1f)
             )
-            SecondaryButton(
+            OfferOutlineAction(
                 text = "Hết hạn ngay",
-                onClick = onExpire,
+                icon = Icons.Rounded.Schedule,
                 enabled = enabled,
+                onClick = onExpire,
                 modifier = Modifier.weight(1f)
             )
         }
     }
 }
 
-/**
- * Countdown-first offer hero. The production offer projection only carries the
- * trip reference and the server deadline, so the countdown is the one truthful
- * anchor metric; no fare, ETA or stop address is invented here.
- */
 @Composable
-private fun OfferHeroCard(
-    tripId: String,
-    deadline: Instant?
+private fun OfferOutlineAction(
+    text: String,
+    icon: ImageVector,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val remainingSeconds = rememberRemainingSeconds(deadline)
-    val hasDeadline = deadline != null
-    val urgent = hasDeadline && remainingSeconds in 1..10
-    val countdownColor = when {
-        !hasDeadline -> Color.White.copy(alpha = 0.38f)
-        urgent || remainingSeconds == 0L -> ToiBrand.TealBright
-        else -> ToiBrand.Amber
-    }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = CardShape,
-        color = ToiBrand.Navy,
-        contentColor = Color.White,
-        shadowElevation = 12.dp
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (enabled) ToiBrand.Line else ToiBrand.Line.copy(alpha = 0.55f)
+        ),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = ToiBrand.Navy,
+            disabledContentColor = ToiBrand.Muted.copy(alpha = 0.55f)
+        ),
+        contentPadding = PaddingValues(horizontal = 8.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-        ) {
-            OfferReadyPill()
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
-                Text(
-                    text = "Thời gian còn lại",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.68f)
-                )
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = if (hasDeadline) formatCountdown(remainingSeconds) else "--:--",
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 44.sp,
-                        lineHeight = 48.sp,
-                        letterSpacing = (-1).sp,
-                        color = countdownColor
-                    )
-                    if (hasDeadline && (urgent || remainingSeconds == 0L)) {
-                        Text(
-                            text = if (remainingSeconds == 0L) "Đã tới hạn" else "Sắp tới hạn",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = countdownColor,
-                            modifier = Modifier.padding(start = Spacing.small, bottom = 8.dp)
-                        )
-                    }
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Color.White.copy(alpha = 0.14f))
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)) {
-                Text(
-                    text = "Mã chuyến",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.62f)
-                )
-                Text(
-                    text = tripId,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.White.copy(alpha = 0.92f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun OfferReadyPill() {
-    Row(
-        modifier = Modifier
-            .background(
-                color = Color.White.copy(alpha = 0.10f),
-                shape = RoundedCornerShape(percent = 50)
-            )
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .background(ToiBrand.OnlineBright, CircleShape)
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(15.dp)
         )
+        Spacer(modifier = Modifier.width(5.dp))
         Text(
-            text = "Sẵn sàng nhận",
-            style = MaterialTheme.typography.labelMedium,
-            color = Color.White,
-            modifier = Modifier.padding(start = Spacing.small)
-        )
-    }
-}
-
-@Composable
-private fun OfferRouteCard() {
-    SectionCard(
-        modifier = Modifier.toiCard(elevation = 5.dp),
-        title = "Lộ trình chuyến mới",
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RoutePoint(
-                label = "Điểm đón",
-                color = MaterialTheme.colorScheme.secondary
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = Spacing.medium)
-                    .height(1.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant)
-            )
-            RoutePoint(
-                label = "Điểm trả",
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-        Text(
-            text = "Kiểm tra kỹ điểm đón và lộ trình trước khi nhận chuyến.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun RoutePoint(
-    label: String,
-    color: Color
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .background(color, CircleShape)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 6.dp)
+            text = text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
         )
     }
 }
@@ -524,74 +1093,152 @@ private fun RoutePoint(
 @Composable
 private fun OfferNoticeCard(
     message: String,
-    accent: Color
+    accent: Color,
+    modifier: Modifier = Modifier,
+    loading: Boolean = false,
+    actions: @Composable ColumnScope.() -> Unit = {}
 ) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toiCard(elevation = 5.dp),
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = ToiBrand.Sand
     ) {
-        Row(
-            modifier = Modifier.padding(Spacing.medium),
-            verticalAlignment = Alignment.Top
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 6.dp)
-                    .size(8.dp)
-                    .background(accent, CircleShape)
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 10.dp)
-            )
+            Row(verticalAlignment = Alignment.Top) {
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(14.dp),
+                        color = accent,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .size(8.dp)
+                            .background(accent, CircleShape)
+                    )
+                }
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ToiBrand.Navy,
+                    modifier = Modifier.padding(start = 10.dp)
+                )
+            }
+            actions()
         }
     }
 }
 
 @Composable
-private fun ToiOfferBrandBar() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+private fun OfferCompactButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(46.dp),
+        shape = RoundedCornerShape(15.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = ToiBrand.Navy,
+            contentColor = Color.White
+        ),
+        contentPadding = PaddingValues(horizontal = 14.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.primary,
-            shadowElevation = 4.dp
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = ToiBrand.WORDMARK,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-0.4).sp,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-                Box(
-                    modifier = Modifier
-                        .padding(start = 6.dp)
-                        .size(5.dp)
-                        .background(ToiBrand.Amber, CircleShape)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = ToiBrand.TAGLINE,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 2
         )
     }
 }
+
+@Composable
+private fun OfferCompactOutlineButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(46.dp),
+        shape = RoundedCornerShape(15.dp),
+        border = BorderStroke(1.dp, ToiBrand.Line),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = ToiBrand.Navy),
+        contentPadding = PaddingValues(horizontal = 14.dp)
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 2
+        )
+    }
+}
+
+/* ---------------------------------------------------------------- Standalone states */
+
+@Composable
+private fun OfferStandaloneState(
+    onNavigateBack: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ToiBrand.Sand)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OfferBackButton(onNavigateBack)
+            Spacer(modifier = Modifier.width(8.dp))
+            OfferBrandPill()
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = ToiBrand.TAGLINE,
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Muted
+            )
+        }
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = Color.White,
+            shadowElevation = 10.dp
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- Countdown */
 
 @Composable
 private fun rememberRemainingSeconds(deadline: Instant?): Long {
@@ -615,29 +1262,20 @@ private fun secondsUntil(deadline: Instant?): Long =
         Duration.between(Instant.now(), it).seconds.coerceAtLeast(0L)
     } ?: 0L
 
-private fun formatCountdown(totalSeconds: Long): String {
-    val safe = totalSeconds.coerceAtLeast(0L)
-    val minutes = safe / 60
-    val seconds = safe % 60
-    return "${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}"
-}
-
-private fun Modifier.toiCard(elevation: Dp = 6.dp): Modifier =
-    shadow(elevation = elevation, shape = CardShape, clip = false)
-
 /**
- * Light-only TỚI offer scheme. Theme files are owned by the design-system
- * integrator, so the cream/green/ink remap is scoped to this screen.
+ * Old TỚI offer scheme: warm sand paper, navy ink, coral-orange action and a
+ * mint accent. Theme files are owned by the design-system integrator, so this
+ * remap stays scoped to the offer screen.
  */
 private val ToiOfferColorScheme = LightColorScheme.copy(
-    primary = Color(0xFF0F7A4A),
+    primary = ToiBrand.Teal,
     onPrimary = Color.White,
-    primaryContainer = StatusSuccessContainer,
-    onPrimaryContainer = OnStatusSuccessContainer,
-    secondary = Color(0xFF0F7A4A),
+    primaryContainer = ToiBrand.Mint,
+    onPrimaryContainer = ToiBrand.Navy,
+    secondary = ToiBrand.Teal,
     onSecondary = Color.White,
-    secondaryContainer = StatusSuccessContainer,
-    onSecondaryContainer = OnStatusSuccessContainer,
+    secondaryContainer = ToiBrand.Mint,
+    onSecondaryContainer = ToiBrand.Navy,
     tertiary = ToiBrand.Amber,
     onTertiary = ToiBrand.Navy,
     background = ToiBrand.Sand,
@@ -645,12 +1283,16 @@ private val ToiOfferColorScheme = LightColorScheme.copy(
     surface = Color.White,
     onSurface = ToiBrand.Navy,
     surfaceVariant = Color(0xFFF1ECE4),
-    onSurfaceVariant = Color(0xFF5B6069),
+    onSurfaceVariant = ToiBrand.Muted,
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
     surfaceContainer = Color(0xFFF4EFE8),
     surfaceContainerHigh = Color(0xFFEDE6DD),
     surfaceContainerHighest = Color(0xFFE6DED3),
+    error = Color(0xFFB42318),
+    onError = Color.White,
+    errorContainer = Color(0xFFFDE8E4),
+    onErrorContainer = Color(0xFF7A1A12),
     outline = ToiBrand.Muted,
     outlineVariant = ToiBrand.Line
 )

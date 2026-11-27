@@ -19,10 +19,7 @@ internal static class TripMapper
             trip.Pickup.Longitude,
             trip.Dropoff.Latitude,
             trip.Dropoff.Longitude,
-            trip.Fare.AmountMinor,
-            trip.Fare.Currency,
-            trip.Fare.PriceVersion,
-            trip.Fare.FrozenAt,
+            trip.Fare,
             trip.CreatedAt,
             trip.UpdatedAt,
             trip.AssignedDriverId,
@@ -48,10 +45,7 @@ internal static class TripMapper
             trip.Pickup.Longitude,
             trip.Dropoff.Latitude,
             trip.Dropoff.Longitude,
-            trip.Fare.AmountMinor,
-            trip.Fare.Currency,
-            trip.Fare.PriceVersion,
-            trip.Fare.FrozenAt,
+            trip.Fare,
             trip.UpdatedAt,
             trip.AssignedDriverId,
             trip.ReservationId,
@@ -89,6 +83,34 @@ internal static class TripMapper
 
         try
         {
+            var fare = new FareSnapshot(fareAmount, fareCurrency, farePriceVersion, fareFrozenAt)
+            {
+                DistanceMeters = record.FareDistanceMeters ?? 0,
+                DurationSeconds = record.FareDurationSeconds ?? 0,
+                DistanceSource = record.FareDistanceSource ?? FareSnapshot.DistanceSourceLegacy,
+                RouteHash = record.FareRouteHash,
+                BaseMinor = record.FareBaseMinor ?? 0,
+                DistanceMinor = record.FareDistanceMinor ?? 0,
+                TimeMinor = record.FareTimeMinor ?? 0,
+                BookingMinor = record.FareBookingMinor ?? 0,
+                TollMinor = record.FareTollMinor ?? 0,
+                ParkingMinor = record.FareParkingMinor ?? 0,
+                WaitingMinor = record.FareWaitingMinor ?? 0,
+                SubtotalMinor = record.FareSubtotalMinor ?? 0,
+                MinFareAdjustmentMinor = record.FareMinFareAdjustmentMinor ?? 0,
+                SurgeMinor = record.FareSurgeMinor ?? 0,
+                SurgeBps = record.FareSurgeBps ?? 0,
+                PromoCode = record.PromoCode,
+                PromoDiscountMinor = record.FarePromoDiscountMinor ?? 0,
+                MembershipTier = record.FareMembershipTier ?? FareSnapshot.MembershipTierBronze,
+                MembershipDiscountMinor = record.FareMembershipDiscountMinor ?? 0,
+                TaxMinor = record.FareTaxMinor ?? 0,
+                TaxMode = record.FareTaxMode ?? FareSnapshot.TaxModeIncluded,
+                CommissionMinor = record.FareCommissionMinor ?? 0,
+                DriverNetMinor = record.FareDriverNetMinor ?? 0,
+            };
+            fare.ValidateBreakdown();
+
             return Domain.Trip.Rehydrate(
                 record.TripId,
                 record.RiderId,
@@ -97,7 +119,7 @@ internal static class TripMapper
                 record.Version,
                 new GeoPoint(pickupLat, pickupLon),
                 new GeoPoint(dropoffLat, dropoffLon),
-                new FareSnapshot(fareAmount, fareCurrency, farePriceVersion, fareFrozenAt),
+                fare,
                 record.CreatedAt,
                 record.UpdatedAt,
                 record.AssignedDriverId,

@@ -36,7 +36,7 @@ class RealDriverOfferRepositoryTest {
     @Before fun setUp() { server = MockWebServer(); server.start() }
     @After fun tearDown() { server.shutdown() }
 
-    private fun repository() = RealDriverOfferRepository(
+    private fun repository(ensureGrant: (suspend () -> Boolean)? = null) = RealDriverOfferRepository(
         HttpClientFactory.createRetrofit(
             TransportConfig(
                 gatewayBaseUrl = server.url("/").toString(), isDebug = false,
@@ -50,7 +50,8 @@ class RealDriverOfferRepositoryTest {
             ).newBuilder().retryOnConnectionFailure(false).build()
         ).create(DriverApiService::class.java),
         authority,
-        sessionSource
+        sessionSource,
+        ensureGrant = ensureGrant
     )
 
     private fun offerJson(outcome: String = "CURRENT", offer: String? = null) = """
@@ -148,5 +149,28 @@ class RealDriverOfferRepositoryTest {
         assertTrue(repo.currentOffer().isFailure)
         assertTrue(repo.getCurrentOffer().isFailure)
         assertNull(repo.currentContext())
+    }
+
+    @Test fun missingGrantBootstrapsTheServerGrantBeforeQuerying() = runTest {
+        currentSession = null
+        var ensureCalls = 0
+        server.enqueue(MockResponse().setBody(offerJson(offer = currentOfferJson)))
+        val repo = repository(ensureGrant = {
+            ensureCalls++
+            currentSession = session
+            true
+        })
+
+        val query = repo.currentOffer().getOrThrow() as DriverOfferQuery.Current
+        assertEquals(1, ensureCalls)
+        assertEquals(session, query.offer.context.session)
+        assertEquals("/driver-offers/current", server.takeRequest().path)
+    }
+
+    @Test fun failedGrantBootstrapStaysAFailureWithoutNetwork() = runTest {
+        currentSession = null
+        val repo = repository(ensureGrant = { false })
+        assertTrue(repo.currentOffer().isFailure)
+        assertEquals(0, server.requestCount)
     }
 }

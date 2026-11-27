@@ -6,6 +6,11 @@ import androidx.lifecycle.viewModelScope
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.RideProductRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
+import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
+import dev.ridehailing.mobile.presentation.geocode.ReverseGeocoder
+import dev.ridehailing.mobile.presentation.geocode.placeLabelCacheKey
+import dev.ridehailing.mobile.presentation.geocode.resolvePlaceLabel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,13 +45,35 @@ class RiderTripHistoryViewModel(
     private var receiptRequestGeneration = 0L
     private var loadedCursor: String? = null
 
+    /** True while any list read is unsettled; automatic ticks skip, not stack. */
+    private var loadInFlight = false
+
+    /** Real reverse-geocode seam; null until composition attaches it. */
+    private var reverseGeocoder: ReverseGeocoder? = null
+    private var placeLabelJob: Job? = null
+    private var placeLabelGeneration = 0L
+
     init {
         load()
+    }
+
+    /**
+     * Binds the shared reverse geocoder. Composition owns attachment (network
+     * needs are injected); tests attach a fake, and a missing geocoder leaves
+     * the neutral stop-name fallback instead of inventing a place.
+     */
+    fun attachReverseGeocoder(geocoder: ReverseGeocoder) {
+        reverseGeocoder = geocoder
+        // A list may already be on screen when attachment happens (screen
+        // composition runs after init); resolve only its unresolved stops.
+        val content = _uiState.value as? RiderTripHistoryUiState.Content ?: return
+        if (content.trips.isNotEmpty()) resolvePlaceLabels()
     }
 
     fun onAction(action: RiderTripHistoryUiAction) {
         when (action) {
             RiderTripHistoryUiAction.Refresh -> load()
+            RiderTripHistoryUiAction.AutoRefresh -> autoRefresh()
             RiderTripHistoryUiAction.LoadMore -> loadMore()
             is RiderTripHistoryUiAction.LoadReceipt -> loadReceipt(action.tripId)
             RiderTripHistoryUiAction.DismissReceipt -> dismissReceipt()
@@ -55,10 +82,29 @@ class RiderTripHistoryViewModel(
         }
     }
 
-    private fun load() {
+    /**
+     * Automatic tick: refresh the list in place without a full-page spinner or
+     * closing the receipt/rating overlay. Skips while another read or a
+     * pagination append is unsettled so requests never stack.
+     */
+    private fun autoRefresh() {
+        if (loadInFlight) return
+        val current = _uiState.value
+        if (current is RiderTripHistoryUiState.Content && current.isLoadingMore) return
+        load(automatic = true)
+    }
+
+    private fun load(automatic: Boolean = false) {
         val generation = ++loadGeneration
-        receiptRequestGeneration++
-        loadedCursor = null
+        if (!automatic) {
+            // An explicit retry/first load replaces the page, so a pending
+            // receipt read belongs to the state being replaced.
+            receiptRequestGeneration++
+            loadedCursor = null
+        }
+        placeLabelGeneration++
+        placeLabelJob?.cancel()
+        loadInFlight = true
         viewModelScope.launch {
             try {
                 if (generation != loadGeneration) return@launch
@@ -66,13 +112,18 @@ class RiderTripHistoryViewModel(
                 val repository = tripRepository
                 if (repository == null) {
                     // Standalone shell: no canonical authority reachable; honest
-                    // empty presentation, never a fabricated history.
-                    _uiState.value = RiderTripHistoryUiState.Empty(
-                        message = "Trip activity is unavailable in this environment."
-                    )
+                    // empty presentation, never a fabricated history. An
+                    // automatic tick leaves the settled screen untouched.
+                    if (!automatic) {
+                        _uiState.value = RiderTripHistoryUiState.Empty(
+                            message = "Lịch sử chuyến đi chưa khả dụng trong môi trường này."
+                        )
+                    }
                     return@launch
                 }
-                _uiState.value = RiderTripHistoryUiState.Loading
+                if (!automatic) {
+                    _uiState.value = RiderTripHistoryUiState.Loading
+                }
 
                 val product = repository as? RideProductRepository
                 if (product != null) {
@@ -81,13 +132,15 @@ class RiderTripHistoryViewModel(
                     val failure = history.exceptionOrNull()
                     if (failure is UnsupportedOperationException) {
                         // Backend predates the history endpoint: preserve v1.
-                        loadLegacy(generation)
+                        loadLegacy(generation, automatic)
                         return@launch
                     }
                     if (failure != null) {
-                        _uiState.value = RiderTripHistoryUiState.Error(
-                            failure.message ?: "Unable to load trip activity."
-                        )
+                        if (!automatic) {
+                            _uiState.value = RiderTripHistoryUiState.Error(
+                                failure.message ?: "Không thể tải lịch sử chuyến đi."
+                            )
+                        }
                         return@launch
                     }
                     val page = history.getOrThrow()
@@ -95,28 +148,73 @@ class RiderTripHistoryViewModel(
                     val trips = page.items.map(RiderTripHistoryMapper::map)
                     if (trips.isEmpty()) {
                         clearStaleMarker()
+                        if (generation != loadGeneration) return@launch
                         _uiState.value = RiderTripHistoryUiState.Empty(
-                            message = "No rides are available for this account yet."
+                            message = "Tài khoản này chưa có chuyến đi nào."
                         )
                     } else {
-                        _uiState.value = RiderTripHistoryUiState.Content(
-                            trips = trips,
+                        publishTrips(
+                            freshTrips = trips,
                             notice = HISTORY_NOTICE,
-                            nextCursor = page.nextCursor
+                            serverNextCursor = page.nextCursor,
+                            automatic = automatic
                         )
                     }
                     return@launch
                 }
 
-                loadLegacy(generation)
+                loadLegacy(generation, automatic)
             } catch (_: IOException) {
-                if (generation == loadGeneration) {
+                // Automatic failures keep the settled list/dialog visible; the
+                // visible error card still offers an explicit retry.
+                if (generation == loadGeneration && !automatic) {
                     _uiState.value = RiderTripHistoryUiState.Error(
-                        "Unable to read or update ride recovery information. Refresh to try again."
+                        "Không thể đọc hoặc cập nhật thông tin khôi phục chuyến đi. Hãy làm mới để thử lại."
                     )
+                }
+            } finally {
+                if (generation == loadGeneration) {
+                    loadInFlight = false
                 }
             }
         }
+    }
+
+    /**
+     * Publishes a fresh first page while preserving what the rider already
+     * owns: any additionally loaded pages/cursor, per-Trip place labels, the
+     * pagination error, and an open receipt/rating overlay.
+     */
+    private fun publishTrips(
+        freshTrips: List<TripHistoryItem>,
+        notice: String,
+        serverNextCursor: String?,
+        automatic: Boolean
+    ) {
+        val base = if (automatic) {
+            _uiState.value as? RiderTripHistoryUiState.Content
+        } else {
+            null
+        }
+        val freshIds = freshTrips.mapTo(mutableSetOf()) { it.tripId }
+        val retained = base?.trips?.filter { it.tripId !in freshIds }.orEmpty()
+        val trips = freshTrips + retained
+        val placeLabels = trips.associate { trip ->
+            trip.tripId to (
+                base?.placeLabels?.get(trip.tripId)
+                    ?: initialPlaceLabelsFor(trip)
+                )
+        }
+        _uiState.value = RiderTripHistoryUiState.Content(
+            trips = trips,
+            notice = notice,
+            nextCursor = if (retained.isNotEmpty()) base?.nextCursor else serverNextCursor,
+            isLoadingMore = false,
+            paginationError = base?.paginationError,
+            receipt = base?.receipt,
+            placeLabels = placeLabels
+        )
+        resolvePlaceLabels()
     }
 
     /**
@@ -124,7 +222,7 @@ class RiderTripHistoryViewModel(
      * recovery pointer is a hint only, and exactly the server-confirmed Trips
      * are presented.
      */
-    private suspend fun loadLegacy(generation: Long) {
+    private suspend fun loadLegacy(generation: Long, automatic: Boolean = false) {
         val repository = tripRepository ?: return
         val marker = recoveryPreferencesRepository?.activeTripId?.firstOrNull()
         if (generation != loadGeneration) return
@@ -137,9 +235,11 @@ class RiderTripHistoryViewModel(
             if (generation != loadGeneration) return
             val byIdSnapshot = byId.getOrNull()
             if (byId.isFailure) {
-                _uiState.value = RiderTripHistoryUiState.Error(
-                    byId.exceptionOrNull()?.message ?: "Unable to load trip activity."
-                )
+                if (!automatic) {
+                    _uiState.value = RiderTripHistoryUiState.Error(
+                        byId.exceptionOrNull()?.message ?: "Không thể tải lịch sử chuyến đi."
+                    )
+                }
                 return
             }
             if (byIdSnapshot != null) {
@@ -150,9 +250,11 @@ class RiderTripHistoryViewModel(
 
         val liveRideConfirmed = pointerConfirmed && !confirmed.single().stateIsTerminal
         if (liveRideConfirmed) {
-            _uiState.value = RiderTripHistoryUiState.Content(
-                trips = confirmed,
-                notice = HISTORY_LIMIT_NOTICE
+            publishTrips(
+                freshTrips = confirmed,
+                notice = HISTORY_LIMIT_NOTICE,
+                serverNextCursor = null,
+                automatic = automatic
             )
             return
         }
@@ -161,9 +263,11 @@ class RiderTripHistoryViewModel(
         if (generation != loadGeneration) return
         val activeSnapshot = active.getOrNull()
         if (active.isFailure && confirmed.isEmpty()) {
-            _uiState.value = RiderTripHistoryUiState.Error(
-                active.exceptionOrNull()?.message ?: "Unable to load trip activity."
-            )
+            if (!automatic) {
+                _uiState.value = RiderTripHistoryUiState.Error(
+                    active.exceptionOrNull()?.message ?: "Không thể tải lịch sử chuyến đi."
+                )
+            }
             return
         }
         if (activeSnapshot != null) {
@@ -178,14 +282,16 @@ class RiderTripHistoryViewModel(
             recoveryPreferencesRepository?.clearActiveTripIdIfMatches(marker)
             if (generation != loadGeneration) return
         }
-        _uiState.value = if (confirmed.isEmpty()) {
-            RiderTripHistoryUiState.Empty(
-                message = "No rides are available for this account yet."
+        if (confirmed.isEmpty()) {
+            _uiState.value = RiderTripHistoryUiState.Empty(
+                message = "Tài khoản này chưa có chuyến đi nào."
             )
         } else {
-            RiderTripHistoryUiState.Content(
-                trips = confirmed,
-                notice = HISTORY_LIMIT_NOTICE
+            publishTrips(
+                freshTrips = confirmed,
+                notice = HISTORY_LIMIT_NOTICE,
+                serverNextCursor = null,
+                automatic = automatic
             )
         }
     }
@@ -204,24 +310,117 @@ class RiderTripHistoryViewModel(
             result.fold(
                 onSuccess = { page ->
                     val known = content.trips.mapTo(mutableSetOf()) { it.tripId }
-                    val merged = content.trips + page.items
+                    val added = page.items
                         .filter { known.add(it.tripId) }
                         .map(RiderTripHistoryMapper::map)
+                    val merged = content.trips + added
+                    val labels = content.placeLabels.toMutableMap()
+                    added.forEach { trip ->
+                        labels.getOrPut(trip.tripId) { initialPlaceLabelsFor(trip) }
+                    }
                     loadedCursor = page.nextCursor
                     _uiState.value = content.copy(
                         trips = merged,
                         nextCursor = page.nextCursor,
                         isLoadingMore = false,
-                        paginationError = null
+                        paginationError = null,
+                        placeLabels = labels
                     )
+                    resolvePlaceLabels()
                 },
                 onFailure = { error ->
                     _uiState.value = content.copy(
                         isLoadingMore = false,
-                        paginationError = error.message ?: "Unable to load more rides."
+                        paginationError = error.message ?: "Không thể tải thêm chuyến đi."
                     )
                 }
             )
+        }
+    }
+
+    private fun initialPlaceLabelsFor(trip: TripHistoryItem): TripPlaceLabels =
+        TripPlaceLabels(
+            pickup = if (trip.pickup != null) {
+                PlaceLabelUiState.Loading
+            } else {
+                PlaceLabelUiState.Unavailable
+            },
+            dropoff = if (trip.dropoff != null) {
+                PlaceLabelUiState.Loading
+            } else {
+                PlaceLabelUiState.Unavailable
+            }
+        )
+
+    /**
+     * Streams real pickup/dropoff labels into the already-rendered list. Reads
+     * are sequential, bounded per page and de-duplicated by rounded coordinate;
+     * the shared geocoder adds its successful-result LRU. A new list load
+     * increments the generation and cancels this job, so a late label from an
+     * obsolete list can never repaint the current one.
+     */
+    private fun resolvePlaceLabels() {
+        val geocoder = reverseGeocoder ?: return
+        val content = _uiState.value as? RiderTripHistoryUiState.Content ?: return
+        val trips = content.trips
+        if (trips.isEmpty()) return
+        val generation = ++placeLabelGeneration
+        placeLabelJob?.cancel()
+        placeLabelJob = viewModelScope.launch {
+            val resolvedByKey = mutableMapOf<String, PlaceLabelUiState>()
+            var requests = 0
+            for (trip in trips) {
+                if (generation != placeLabelGeneration) return@launch
+                val current = _uiState.value as? RiderTripHistoryUiState.Content
+                    ?: return@launch
+                if (current.trips.none { it.tripId == trip.tripId }) continue
+                val labels = current.placeLabels[trip.tripId] ?: continue
+                var pickup = labels.pickup
+                var dropoff = labels.dropoff
+
+                val pickupPoint = trip.pickup
+                val pickupKey = pickupPoint?.let(::placeLabelCacheKey)
+                if (pickup == PlaceLabelUiState.Loading && pickupPoint != null && pickupKey != null) {
+                    pickup = resolvedByKey[pickupKey] ?: run {
+                        if (requests >= MAX_PLACE_LABEL_REQUESTS) {
+                            PlaceLabelUiState.Unavailable
+                        } else {
+                            requests++
+                            resolvePlaceLabel(geocoder, pickupPoint)
+                                .also { resolvedByKey[pickupKey] = it }
+                        }
+                    }
+                }
+                if (generation != placeLabelGeneration) return@launch
+
+                val dropoffPoint = trip.dropoff
+                val dropoffKey = dropoffPoint?.let(::placeLabelCacheKey)
+                if (dropoff == PlaceLabelUiState.Loading && dropoffPoint != null && dropoffKey != null) {
+                    dropoff = resolvedByKey[dropoffKey] ?: run {
+                        if (requests >= MAX_PLACE_LABEL_REQUESTS) {
+                            PlaceLabelUiState.Unavailable
+                        } else {
+                            requests++
+                            resolvePlaceLabel(geocoder, dropoffPoint)
+                                .also { resolvedByKey[dropoffKey] = it }
+                        }
+                    }
+                }
+                if (generation != placeLabelGeneration) return@launch
+                if (pickup == labels.pickup && dropoff == labels.dropoff) continue
+
+                val latest = _uiState.value as? RiderTripHistoryUiState.Content
+                    ?: return@launch
+                if (latest.trips.none { it.tripId == trip.tripId }) continue
+                _uiState.value = latest.copy(
+                    placeLabels = latest.placeLabels + (
+                        trip.tripId to TripPlaceLabels(
+                            pickup = pickup,
+                            dropoff = dropoff
+                        )
+                    )
+                )
+            }
         }
     }
 
@@ -230,7 +429,10 @@ class RiderTripHistoryViewModel(
         val product = tripRepository as? RideProductRepository
         if (product == null) {
             _uiState.value = current.copy(
-                receipt = RiderReceiptUiState.Error("Receipts are unavailable in this environment.")
+                receipt = RiderReceiptUiState.Error(
+                    message = "Hoá đơn chưa khả dụng trong môi trường này.",
+                    tripId = tripId
+                )
             )
             return
         }
@@ -247,7 +449,8 @@ class RiderTripHistoryViewModel(
                 onFailure = { error ->
                     _uiState.value = content.copy(
                         receipt = RiderReceiptUiState.Error(
-                            error.message ?: "Unable to load the receipt."
+                            message = error.message ?: "Không thể tải hoá đơn.",
+                            tripId = tripId
                         )
                     )
                 }
@@ -276,7 +479,7 @@ class RiderTripHistoryViewModel(
             _uiState.value = current.copy(
                 receipt = RiderReceiptUiState.RatingFailed(
                     receipt,
-                    "Choose a rating between 1 and 5 stars."
+                    "Hãy chọn số sao từ 1 đến 5."
                 )
             )
             return
@@ -284,7 +487,7 @@ class RiderTripHistoryViewModel(
         val product = tripRepository as? RideProductRepository
         if (product == null) {
             _uiState.value = current.copy(
-                receipt = RiderReceiptUiState.RatingFailed(receipt, "Ratings are unavailable in this environment.")
+                receipt = RiderReceiptUiState.RatingFailed(receipt, "Đánh giá chưa khả dụng trong môi trường này.")
             )
             return
         }
@@ -307,7 +510,7 @@ class RiderTripHistoryViewModel(
                     _uiState.value = latest.copy(
                         receipt = RiderReceiptUiState.RatingFailed(
                             receipt,
-                            error.message ?: "Unable to submit the rating."
+                            error.message ?: "Không thể gửi đánh giá."
                         )
                     )
                 }
@@ -322,6 +525,13 @@ class RiderTripHistoryViewModel(
         } catch (_: Exception) {
             // Recovery hint cleanup is best-effort; the server list is authority.
         }
+    }
+
+    override fun onCleared() {
+        placeLabelGeneration++
+        placeLabelJob?.cancel()
+        placeLabelJob = null
+        super.onCleared()
     }
 
     /**
@@ -348,10 +558,13 @@ class RiderTripHistoryViewModel(
 
     private companion object {
         const val HISTORY_PAGE_SIZE = 20
+        /** Upper bound on unique stop lookups per page; cached repeats are free. */
+        const val MAX_PLACE_LABEL_REQUESTS = 32
         const val HISTORY_NOTICE =
-            "Showing your most recent rides from the server. Older rides load as you scroll."
+            "Đang hiển thị các chuyến đi gần đây nhất từ máy chủ. " +
+                "Các chuyến cũ hơn sẽ tải khi bạn cuộn xuống."
         const val HISTORY_LIMIT_NOTICE =
-            "Until the ride history service is connected, this view shows the " +
-                "rides the server can confirm for this account."
+            "Khi dịch vụ lịch sử chuyến đi chưa được kết nối, màn hình này chỉ " +
+                "hiển thị những chuyến đi mà máy chủ xác nhận cho tài khoản của bạn."
     }
 }

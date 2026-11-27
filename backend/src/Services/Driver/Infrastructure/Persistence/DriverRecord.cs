@@ -35,6 +35,16 @@ public sealed class DriverRecord
 
     public DateTime UpdatedAt { get; private set; }
 
+    // Optional Rider-visible profile. Nullable on purpose: the authority never
+    // invents a name, vehicle or plate for a Driver that has none.
+    public string? DisplayName { get; private set; }
+
+    public string? VehicleModel { get; private set; }
+
+    public string? VehicleColor { get; private set; }
+
+    public string? VehiclePlate { get; private set; }
+
     // Durable mobile lifecycle fence. These values are established only by a
     // successful GoOnline command and advanced by a same-session GoOffline
     // command. They are not location-projection metadata and never mint a

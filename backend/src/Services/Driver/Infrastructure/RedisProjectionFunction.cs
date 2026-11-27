@@ -36,6 +36,14 @@ public static class RedisProjectionFunction
     public const string SessionFunctionName = "fence_driver_session_v4";
     public const string AuthorityDomain = "postgres-v1";
 
+    // Availability restore keeps the existing v4 library untouched (Redis never
+    // replaces an already-loaded library). Release/completion transitions use
+    // this function to re-index the last authoritative position at the exact
+    // new status revision; the location hash itself is not rewritten, so
+    // matching freshness still bounds eligibility by the real capturedAt.
+    public const string StatusLocationLibraryName = "driver_projection_status_location_v1";
+    public const string StatusLocationFunctionName = "update_driver_status_with_location_v1";
+
     /// <summary>
     /// B-owned key namespace. Only these two keys are ever touched.
     /// No key names are generated inside the function.
@@ -284,5 +292,77 @@ public static class RedisProjectionFunction
         redis.register_function('update_driver_projection_v4', update_driver_projection)
         redis.register_function('update_driver_status_v4', update_driver_status)
         redis.register_function('fence_driver_session_v4', fence_driver_session)
+        """;
+
+    public const string StatusLocationLibrarySource = """
+        #!lua name=driver_projection_status_location_v1
+        -- Atomic availability restore at an exact authoritative revision.
+        -- KEYS[1] metadata hash, KEYS[2] candidate GEO zset.
+        -- ARGS: 1 aggregateVersion, 2 derivedStatus, 3 member (driverId),
+        -- 4 latitude, 5 longitude.
+        --
+        -- The caller supplies the last Driver-authoritative position, never an
+        -- invented coordinate. Only the status/version metadata is advanced;
+        -- capturedAt/deviceSessionId/sequenceNo stay untouched so Matching's
+        -- freshness check still uses the real sample time. Equal-version replay
+        -- repairs missing GEO membership for an already-AVAILABLE revision.
+        local function update_driver_status_with_location(keys, args)
+          if #keys ~= 2 or #args ~= 5 then
+            return -2
+          end
+          local ver = tonumber(args[1])
+          local status = args[2]
+          local lat = tonumber(args[4])
+          local lon = tonumber(args[5])
+          if ver == nil or ver < 0 or args[3] == nil or args[3] == '' or lat == nil or lon == nil then
+            return -2
+          end
+          if status ~= 'AVAILABLE' and status ~= 'OFFLINE'
+              and status ~= 'RESERVED' and status ~= 'ON_TRIP' then
+            return -2
+          end
+          local meta_type = redis.call('TYPE', keys[1]).ok
+          local geo_type = redis.call('TYPE', keys[2]).ok
+          if (meta_type ~= 'none' and meta_type ~= 'hash')
+              or (geo_type ~= 'none' and geo_type ~= 'zset') then
+            return -1
+          end
+          local stored_status = redis.call('HGET', keys[1], 'derivedStatus')
+          local stored_domain = redis.call('HGET', keys[1], 'projectionAuthority')
+          -- Restore is only possible from an existing PostgreSQL-authority row;
+          -- never synthesize a projection row from a stale location alone.
+          if stored_status == false or stored_domain ~= 'postgres-v1' then
+            if stored_status ~= false then return -4 end
+            return 0
+          end
+          local stored_ver = tonumber(redis.call('HGET', keys[1], 'aggregateVersion') or '0')
+          if stored_ver == nil then
+            return -3
+          end
+          if ver < stored_ver then
+            return 0
+          end
+          if ver == stored_ver and not (status == 'AVAILABLE' and stored_status == 'AVAILABLE') then
+            return 0
+          end
+          if ver > stored_ver then
+            redis.call('HSET', keys[1],
+              'projectionAuthority', 'postgres-v1',
+              'derivedStatus', status,
+              'aggregateVersion', args[1])
+          end
+          local indexable = lon >= -180 and lon <= 180
+              and lat >= -85.05112878 and lat <= 85.05112878
+          if status == 'AVAILABLE' and indexable then
+            redis.call('GEOADD', keys[2], lon, lat, args[3])
+            return 1
+          end
+          redis.call('ZREM', keys[2], args[3])
+          if status == 'AVAILABLE' then
+            return 2
+          end
+          return 1
+        end
+        redis.register_function('update_driver_status_with_location_v1', update_driver_status_with_location)
         """;
 }

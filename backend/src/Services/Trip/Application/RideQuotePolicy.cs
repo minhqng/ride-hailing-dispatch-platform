@@ -1,25 +1,13 @@
 using Trip.Domain;
+using Trip.Domain.Pricing;
 
 namespace Trip.Application;
 
-// Read-only P0 fare quote over the SAME deterministic fare policy used by
-// CreateRide (P0FarePolicy, price version "p0-v1"). IMPLEMENTATION DECISION:
-//
-//   quote version = "quote-v1"
-//   ttl           = 5 minutes
-//   distance      = Haversine straight-line km (no routing provider)
-//   eta           = ceil(distanceKm / 25 km/h), minimum 1 minute
-//
-// A quote is NOT authority and is never persisted. quoteId is an opaque
-// correlation value for the caller only; CreateRide ignores it, recomputes
-// the fare from its own validated pickup/dropoff and freezes a fresh
-// FareSnapshot. Repeating a quote request is therefore safe and may return a
-// new quoteId; only CreateRide is idempotent.
-//
-// ETA is a deterministic P0 estimate, not a routing promise. No map, traffic,
-// surge or promo input exists in this policy. Optional tier/payment context
-// extends the additive commercial contract without changing the response shape
-// or making the quote authoritative.
+// Server-owned quote snapshot. A quote is now a real, short-lived price lock:
+// CreateRide redeems its frozen snapshot after validating owner, expiry,
+// route hash, tier, payment method and promo. QuoteVersion "quote-v2" marks
+// the locked contract; old advisory quote-v1 IDs are never persisted by this
+// code.
 public sealed record RideQuote(
     Guid QuoteId,
     FareSnapshot Fare,
@@ -28,20 +16,28 @@ public sealed record RideQuote(
     DateTime ExpiresAt,
     string QuoteVersion)
 {
-    // Additive commercial context. Defaults keep the original advisory quote
-    // contract for clients that omit these fields entirely.
     public string ServiceTier { get; init; } = TripServiceTier.Default;
 
     public string PaymentMethod { get; init; } = TripPaymentMethod.Default;
+
+    public string? PromoCode { get; init; }
+
+    public string RouteHash { get; init; } = string.Empty;
+
+    public string DistanceSource { get; init; } = FareSnapshot.DistanceSourceLegacy;
+
+    public PricingBreakdownView Pricing => Fare.BreakdownView();
 }
 
+// Synchronous, straight-line quote factory kept for pure unit proofs and
+// deterministic tooling. Production HTTP uses TripPricingService, which
+// resolves Valhalla/fallback policy and deployment-owned surge/promo config.
 public static class RideQuotePolicy
 {
-    public const string QuoteVersion = "quote-v1";
+    public const string QuoteVersion = "quote-v2";
 
     public static readonly TimeSpan Ttl = TimeSpan.FromMinutes(5);
 
-    // Straight-line urban baseline for the P0 estimate only. Not canonical.
     public const double AssumedAverageSpeedKmPerHour = 25.0;
 
     public const int MinimumEtaMinutes = 1;
@@ -115,26 +111,24 @@ public static class RideQuotePolicy
         }
 
         var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
-        var distanceMeters = P0FarePolicy.HaversineMeters(
-            pickup.Latitude, pickup.Longitude,
-            dropoff.Latitude, dropoff.Longitude);
-        var distanceKm = distanceMeters / 1000.0;
+        var route = new StraightLineRouteMetricsProvider(DeterministicOptions)
+            .GetAsync(pickup, dropoff, tier)
+            .GetAwaiter().GetResult().Metrics!;
+        var policy = DeterministicOptions.CreatePolicy(surgeBps: 0);
+        var pricing = PricingEngine.Calculate(policy, new PricingInputs(
+            tier, route.DistanceMeters, route.DurationSeconds, now));
 
-        // Same fare policy/version as CreateRide: the quote previews exactly
-        // what CreateRide will freeze when called with the same points and a
-        // moment later (the amount does not depend on time).
-        var fare = P0FarePolicy.Freeze(pickup, dropoff, now, tier);
-
-        var etaMinutes = (int)Math.Ceiling(
-            distanceKm / AssumedAverageSpeedKmPerHour * 60.0);
-        if (etaMinutes < MinimumEtaMinutes)
-        {
-            etaMinutes = MinimumEtaMinutes;
-        }
+        var distanceKm = route.DistanceMeters / 1000.0;
+        var etaMinutes = (int)Math.Ceiling(distanceKm / AssumedAverageSpeedKmPerHour * 60.0);
+        if (etaMinutes < MinimumEtaMinutes) etaMinutes = MinimumEtaMinutes;
 
         quote = new RideQuote(
             Guid.NewGuid(),
-            fare,
+            FareSnapshot.FromPricing(pricing, now) with
+            {
+                DistanceSource = route.Source,
+                RouteHash = route.RouteHash,
+            },
             distanceKm,
             etaMinutes,
             now.Add(Ttl),
@@ -142,7 +136,23 @@ public static class RideQuotePolicy
         {
             ServiceTier = tier,
             PaymentMethod = payment,
+            RouteHash = route.RouteHash,
+            DistanceSource = route.Source,
         };
         return true;
+    }
+
+    private static readonly PricingOptions DeterministicOptions = CreateOptions();
+
+    private static PricingOptions CreateOptions()
+    {
+        var options = new PricingOptions
+        {
+            AllowStraightLineFallback = true,
+            Surge = new SurgeOptions { Enabled = false },
+            Promos = [],
+        };
+        options.Validate();
+        return options;
     }
 }

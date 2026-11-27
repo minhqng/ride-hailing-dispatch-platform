@@ -14,4 +14,6 @@ sealed interface RiderActiveTripUiAction {
     data class ResourceInvalidated(val tripId: String) : RiderActiveTripUiAction
     data object Refresh : RiderActiveTripUiAction
     data object DismissError : RiderActiveTripUiAction
+    data object PollChatUnread : RiderActiveTripUiAction
+    data object ClearChatUnread : RiderActiveTripUiAction
 }

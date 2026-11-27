@@ -210,6 +210,9 @@ services:
       # Trip-owned database only (docs/02 §12). Password arrives from .env;
       # never commit credentials. Other services are untouched by W3.
       ConnectionStrings__TripDatabase: Host=postgres;Database=${POSTGRES_DB_TRIP:-trip_db};Username=trip_app;Password=${TRIP_DB_PASSWORD:?set in .env}
+      # Server-owned pricing route metrics. The container resolves Valhalla on
+      # the integration network; production should proxy via the Gateway.
+      Pricing__ValhallaBaseUrl: ${VALHALLA_BASE_URL:-http://valhalla:8002}
 
   matching:
     <<: *backend

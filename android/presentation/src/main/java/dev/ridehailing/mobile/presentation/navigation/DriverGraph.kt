@@ -8,11 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
+import dev.ridehailing.mobile.presentation.chat.TripChatScreen
+import dev.ridehailing.mobile.presentation.chat.TripChatViewModel
 import dev.ridehailing.mobile.presentation.driver.account.DriverAccountScreen
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeScreen
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
@@ -55,7 +58,9 @@ fun NavGraphBuilder.driverNavGraph(
     locationServicesChecker: LocationServicesChecker? = null,
     driverOfferViewModelFactory: (@Composable (String) -> DriverOfferViewModel)? = null,
     driverTripViewModelFactory: (@Composable (String) -> DriverTripViewModel)? = null,
+    chatViewModelFactoryProvider: ((String) -> TripChatViewModel.Factory)? = null,
     onNavigateToTrip: (String) -> Unit = {},
+    onNavigateToChat: (String) -> Unit = {},
     onNavigateToOffer: () -> Unit = {},
     onNavigateToHome: () -> Unit = {},
     onNavigateToTrips: () -> Unit = {},
@@ -153,7 +158,8 @@ fun NavGraphBuilder.driverNavGraph(
             if (factory != null) {
                 DriverTripScreen(
                     viewModel = factory(route.tripId),
-                    onNavigateBack = onNavigateBack
+                    onNavigateBack = onNavigateBack,
+                    onNavigateToChat = onNavigateToChat
                 )
             } else {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -164,6 +170,20 @@ fun NavGraphBuilder.driverNavGraph(
         composable<TripDetail> { backStackEntry ->
             val route = backStackEntry.toRoute<TripDetail>()
             TripDetailContent(route.tripId)
+        }
+        composable<TripChat> { backStackEntry ->
+            val route = backStackEntry.toRoute<TripChat>()
+            val factory = chatViewModelFactoryProvider?.invoke(route.tripId)
+            if (factory != null) {
+                TripChatScreen(
+                    viewModel = viewModel(factory = factory),
+                    onNavigateBack = onNavigateBack
+                )
+            } else {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = "Trip Chat: ${route.tripId}")
+                }
+            }
         }
     }
 }

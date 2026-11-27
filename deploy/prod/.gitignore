@@ -1,0 +1,12 @@
+# Never commit the filled pilot environment or generated key material.
+.env.prod
+.env.prod.*
+!.env.prod.example
+*.crt
+*.key
+*.pem
+*.csr
+*.srl
+*.gz
+*.dump
+*.sql

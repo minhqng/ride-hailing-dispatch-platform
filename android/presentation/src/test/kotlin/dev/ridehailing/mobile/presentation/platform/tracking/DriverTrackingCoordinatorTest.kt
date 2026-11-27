@@ -104,6 +104,54 @@ class DriverTrackingCoordinatorTest {
             accuracyMeters = 4.0f
         )
 
+    private class RecordingUploader : dev.ridehailing.mobile.domain.driver.DriverLocationUploader {
+        val samples = mutableListOf<LocationSample>()
+        override val uploadState: kotlinx.coroutines.flow.StateFlow<dev.ridehailing.mobile.domain.location.LocationUploadState> =
+            kotlinx.coroutines.flow.MutableStateFlow(dev.ridehailing.mobile.domain.location.LocationUploadState.Idle)
+        override fun enqueueSample(sample: LocationSample): Boolean {
+            samples += sample
+            return true
+        }
+        override fun clearSamples() {
+            samples.clear()
+        }
+    }
+
+    @Test
+    fun `requestLastKnownSample seeds the map without starting tracking or uploading`() = runTest {
+        val sample = validLocationSample()
+        val fakeSource = FakeDriverLocationSource().apply {
+            finiteFlow = flowOf(sample)
+        }
+        val uploader = RecordingUploader()
+        val coordinator = DriverTrackingCoordinator(fakeSource, uploader = uploader)
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+
+        coordinator.requestLastKnownSample(testScope)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(sample, coordinator.lastSample.value)
+        assertEquals(
+            "A UI-only seed must never change the tracking lifecycle",
+            TrackingState.Stopped,
+            coordinator.trackingState.value
+        )
+        assertTrue("A UI-only seed must never upload", uploader.samples.isEmpty())
+    }
+
+    @Test
+    fun `requestLastKnownSample timeout leaves the no-fix state intact`() = runTest {
+        val fakeSource = FakeDriverLocationSource()
+        val coordinator = DriverTrackingCoordinator(fakeSource)
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+
+        coordinator.requestLastKnownSample(testScope)
+        testScheduler.advanceUntilIdle()
+
+        assertNull("No fix must stay no fix; never invent a coordinate", coordinator.lastSample.value)
+        assertEquals(TrackingState.Stopped, coordinator.trackingState.value)
+    }
+
     @Test
     fun `initial tracking state is Stopped and lastSample is null`() {
         val fakeSource = FakeDriverLocationSource()
@@ -268,5 +316,36 @@ class DriverTrackingCoordinatorTest {
             TrackingState.Stopped,
             coordinator.trackingState.value
         )
+    }
+
+    @Test
+    fun `tracking UI uses the server grant id when a provider is wired`() = runTest {
+        val fakeSource = FakeDriverLocationSource()
+        val coordinator = DriverTrackingCoordinator(
+            fakeSource,
+            sessionIdProvider = { "98f48e36-a986-4926-86a3-f1bb90b6e83c" }
+        )
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+
+        coordinator.startTracking(testScope)
+        testScheduler.advanceUntilIdle()
+
+        val running = coordinator.trackingState.value as TrackingState.Running
+        assertEquals("98f48e36-a986-4926-86a3-f1bb90b6e83c", running.sessionId)
+    }
+
+    @Test
+    fun `missing server grant fails closed instead of inventing a session`() = runTest {
+        val fakeSource = FakeDriverLocationSource()
+        val coordinator = DriverTrackingCoordinator(fakeSource, sessionIdProvider = { null })
+        val testScope = TestScope(StandardTestDispatcher(testScheduler))
+
+        assertTrue(coordinator.startTracking(testScope))
+        testScheduler.advanceUntilIdle()
+
+        val state = coordinator.trackingState.value
+        assertTrue("No local UUID may stand in for a missing grant", state is TrackingState.Error)
+        assertTrue((state as TrackingState.Error).message.contains("session grant"))
+        assertNull(coordinator.lastSample.value)
     }
 }

@@ -1,5 +1,7 @@
 using Driver.Domain;
 using Driver.Infrastructure;
+using Driver.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace Driver.Application;
 
@@ -76,15 +78,23 @@ public sealed class DeferredDriverReservationProjection : IDriverReservationProj
 /// <summary>
 /// Production post-commit status projection. This is deliberately separate
 /// from location ingress: an authoritative status change never invents a
-/// coordinate and AVAILABLE stays GEO-ineligible until a fresh authorized
-/// sample is later accepted by <see cref="DriverProjectionUpdater"/>.
+/// coordinate. For AVAILABLE transitions the Driver's last authoritative
+/// position is re-indexed at the new revision so a released or completed
+/// Driver is immediately discoverable again; capturedAt is not rewritten, so
+/// Matching freshness still excludes genuinely stale positions.
 /// </summary>
 public sealed class RedisDriverReservationProjection : IDriverReservationProjection
 {
     private readonly DriverProjectionUpdater _updater;
+    private readonly DbContextOptions<DriverDbContext> _dbOptions;
 
-    public RedisDriverReservationProjection(DriverProjectionUpdater updater) =>
+    public RedisDriverReservationProjection(
+        DriverProjectionUpdater updater,
+        DbContextOptions<DriverDbContext> dbOptions)
+    {
         _updater = updater ?? throw new ArgumentNullException(nameof(updater));
+        _dbOptions = dbOptions ?? throw new ArgumentNullException(nameof(dbOptions));
+    }
 
     public async Task<ReservationProjectionOutcome> RefreshAsync(
         string driverId,
@@ -92,9 +102,54 @@ public sealed class RedisDriverReservationProjection : IDriverReservationProject
         int version,
         CancellationToken ct = default)
     {
-        var outcome = await _updater.UpdateStatusAsync(driverId, status, version, ct).ConfigureAwait(false);
+        ProjectionOutcome outcome;
+        if (status == DriverStatus.Available)
+        {
+            var location = await ReadLastLocationAsync(driverId, ct).ConfigureAwait(false);
+            outcome = location is { } position
+                ? await _updater.UpdateStatusWithLocationAsync(
+                    driverId, status, version, position.Latitude, position.Longitude, ct).ConfigureAwait(false)
+                : await _updater.UpdateStatusAsync(driverId, status, version, ct).ConfigureAwait(false);
+        }
+        else
+        {
+            outcome = await _updater.UpdateStatusAsync(driverId, status, version, ct).ConfigureAwait(false);
+        }
+
         return outcome.Result is ProjectionResult.Applied or ProjectionResult.IgnoredAsStale
             ? new ReservationProjectionOutcome(ReservationProjectionResult.Applied, outcome.Reason)
             : new ReservationProjectionOutcome(ReservationProjectionResult.Degraded, outcome.Reason);
+    }
+
+    private async Task<(double Latitude, double Longitude)?> ReadLastLocationAsync(
+        string driverId,
+        CancellationToken ct)
+    {
+        try
+        {
+            await using var db = new DriverDbContext(_dbOptions);
+            var row = await db.Drivers.AsNoTracking()
+                .Where(d => d.DriverId == driverId)
+                .Select(d => new { d.LocationLat, d.LocationLon, d.LocationCapturedAt })
+                .SingleOrDefaultAsync(ct).ConfigureAwait(false);
+            if (row?.LocationLat is not { } latitude ||
+                row.LocationLon is not { } longitude ||
+                row.LocationCapturedAt is null)
+            {
+                return null;
+            }
+
+            return (latitude, longitude);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            // Projection is derived: a location-read failure degrades discovery,
+            // never the authoritative status transition that already committed.
+            return null;
+        }
     }
 }

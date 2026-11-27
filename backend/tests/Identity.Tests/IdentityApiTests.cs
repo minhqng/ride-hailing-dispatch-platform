@@ -33,11 +33,17 @@ public sealed class IdentityApiTests : IClassFixture<IdentityTestHost>
         DateTime RefreshTokenExpiresAt,
         string AccountId,
         string Role,
+        bool DriverApproved,
+        bool Approved,
         bool MfaRequired,
         string? ChallengeToken);
 
-    private sealed record SessionBody(string AccountId, string Role, DateTime? ExpiresAt, bool MfaEnabled);
-    private sealed record CreatedBody(string AccountId, string Role, bool Disabled, DateTime CreatedAt);
+    private sealed record SessionBody(
+        string AccountId, string Role, bool DriverApproved, string? DisplayName,
+        string? Phone, bool Approved, bool Disabled, DateTime? ExpiresAt, bool MfaEnabled);
+    private sealed record CreatedBody(
+        string AccountId, string Role, bool Approved, bool Disabled, string? DisplayName,
+        string? Phone, DateTime CreatedAt);
     private sealed record EnrollBody(string AccountId, string Secret, string OtpauthUrl);
     private sealed record ErrorBody(string Code, string Message);
 
@@ -77,6 +83,19 @@ public sealed class IdentityApiTests : IClassFixture<IdentityTestHost>
         }, admin: true);
     }
 
+    private static async Task<HttpResponseMessage> RegisterAsync(
+        HttpClient client, string accountId, string password = "correct-horse-battery",
+        string role = "Rider", string? displayName = null)
+    {
+        return await PostJsonAsync(client, "/auth/register", new
+        {
+            accountIdentifier = accountId,
+            password,
+            role,
+            displayName
+        });
+    }
+
     private static async Task<TokenBody> LoginAsync(HttpClient client, string accountId,
         string password = "correct-horse-battery")
     {
@@ -100,6 +119,7 @@ public sealed class IdentityApiTests : IClassFixture<IdentityTestHost>
         var tokens = await LoginAsync(_client, accountId);
         Assert.Equal(accountId, tokens.AccountId);
         Assert.Equal("Rider", tokens.Role);
+        Assert.True(tokens.DriverApproved);
         Assert.Equal("Bearer", tokens.TokenType);
         Assert.False(string.IsNullOrWhiteSpace(tokens.AccessToken));
         Assert.False(string.IsNullOrWhiteSpace(tokens.RefreshToken));
@@ -112,6 +132,8 @@ public sealed class IdentityApiTests : IClassFixture<IdentityTestHost>
         Assert.NotNull(session);
         Assert.Equal(accountId, session.AccountId);
         Assert.Equal("Rider", session.Role);
+        Assert.True(session.DriverApproved);
+        Assert.False(session.Disabled);
         Assert.NotNull(session.ExpiresAt);
         Assert.True(session.ExpiresAt > DateTime.UtcNow);
         Assert.False(session.MfaEnabled);
@@ -239,6 +261,7 @@ public sealed class IdentityApiTests : IClassFixture<IdentityTestHost>
         Assert.NotNull(body);
         Assert.Equal(accountId, body.AccountId);
         Assert.False(body.Disabled);
+        Assert.True(body.Approved);
 
         var duplicate = await CreateAccountAsync(_client, accountId);
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
@@ -325,6 +348,170 @@ public sealed class IdentityApiTests : IClassFixture<IdentityTestHost>
     }
 
     [Fact]
+    public async Task Register_Rider_IsApprovedImmediately_AndCanLogin()
+    {
+        var accountId = NewAccountId("new-rider") + "@example.test";
+        var created = await RegisterAsync(_client, accountId, displayName: "  Ngọc Anh  ");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var body = await created.Content.ReadFromJsonAsync<CreatedBody>();
+        Assert.NotNull(body);
+        Assert.Equal("Rider", body.Role);
+        Assert.True(body.Approved);
+        Assert.False(body.Disabled);
+        Assert.Equal("Ngọc Anh", body.DisplayName);
+
+        var tokens = await LoginAsync(_client, accountId);
+        Assert.Equal("Rider", tokens.Role);
+        Assert.True(tokens.DriverApproved);
+
+        var session = await (await GetAsync(_client, "/auth/session", tokens.AccessToken))
+            .Content.ReadFromJsonAsync<SessionBody>();
+        Assert.NotNull(session);
+        Assert.True(session.Approved);
+        Assert.Equal("Ngọc Anh", session.DisplayName);
+    }
+
+    [Fact]
+    public async Task Register_PhoneIdentifier_StoresE164Phone()
+    {
+        var phone = $"+8490{Random.Shared.Next(1_000_000, 9_999_999)}";
+        var created = await RegisterAsync(_client, phone);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var body = await created.Content.ReadFromJsonAsync<CreatedBody>();
+        Assert.NotNull(body);
+        Assert.Equal(phone, body.AccountId);
+        Assert.Equal(phone, body.Phone);
+        Assert.True(body.Approved);
+
+        var tokens = await LoginAsync(_client, phone);
+        var session = await (await GetAsync(_client, "/auth/session", tokens.AccessToken))
+            .Content.ReadFromJsonAsync<SessionBody>();
+        Assert.NotNull(session);
+        Assert.Equal(phone, session.Phone);
+    }
+
+    [Fact]
+    public async Task Register_DuplicateAccount_Returns409()
+    {
+        var accountId = NewAccountId("duplicate") + "@example.test";
+        Assert.Equal(HttpStatusCode.Created, (await RegisterAsync(_client, accountId)).StatusCode);
+
+        var duplicate = await RegisterAsync(_client, accountId);
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        var error = await duplicate.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("ACCOUNT_EXISTS", error?.Code);
+    }
+
+    [Fact]
+    public async Task Register_InvalidIdentifierPasswordOrRole_Returns400()
+    {
+        var invalidIdentifier = await RegisterAsync(_client, "not-an-email-or-phone", "correct-horse-battery");
+        Assert.Equal(HttpStatusCode.BadRequest, invalidIdentifier.StatusCode);
+
+        var shortPassword = await RegisterAsync(
+            _client, NewAccountId("short") + "@example.test", "short");
+        Assert.Equal(HttpStatusCode.BadRequest, shortPassword.StatusCode);
+
+        var badRole = await RegisterAsync(
+            _client, NewAccountId("role") + "@example.test", role: "Admin");
+        Assert.Equal(HttpStatusCode.BadRequest, badRole.StatusCode);
+    }
+
+    [Fact]
+    public async Task Register_Driver_StartsPending_LoginAllowed_UntilAdminApproves()
+    {
+        var accountId = NewAccountId("new-driver") + "@example.test";
+        var created = await RegisterAsync(_client, accountId, role: "Driver");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var createdBody = await created.Content.ReadFromJsonAsync<CreatedBody>();
+        Assert.NotNull(createdBody);
+        Assert.Equal("Driver", createdBody.Role);
+        Assert.False(createdBody.Approved);
+
+        // Login is allowed so the client can show the waiting-for-approval
+        // state; the token/claim makes the driver unapproved.
+        var pendingTokens = await LoginAsync(_client, accountId);
+        Assert.Equal("Driver", pendingTokens.Role);
+        Assert.False(pendingTokens.DriverApproved);
+        Assert.False(pendingTokens.Approved);
+
+        var pendingSession = await (await GetAsync(_client, "/auth/session",
+            pendingTokens.AccessToken)).Content.ReadFromJsonAsync<SessionBody>();
+        Assert.NotNull(pendingSession);
+        Assert.False(pendingSession.DriverApproved);
+
+        var approve = await PostJsonAsync(_client,
+            $"/auth/accounts/{Uri.EscapeDataString(accountId)}/approve", admin: true);
+        Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
+
+        // Session reads live approval state; a fresh login carries it in the token.
+        var approvedSession = await (await GetAsync(_client, "/auth/session",
+            pendingTokens.AccessToken)).Content.ReadFromJsonAsync<SessionBody>();
+        Assert.NotNull(approvedSession);
+        Assert.True(approvedSession.DriverApproved);
+
+        var approvedTokens = await LoginAsync(_client, accountId);
+        Assert.True(approvedTokens.DriverApproved);
+
+        var approveWithoutAdmin = await PostJsonAsync(_client,
+            $"/auth/accounts/{Uri.EscapeDataString(accountId)}/approve");
+        Assert.Equal(HttpStatusCode.Unauthorized, approveWithoutAdmin.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_FiveFailures_LocksAccountWithGeneric429()
+    {
+        var accountId = NewAccountId("lockout");
+        Assert.Equal(HttpStatusCode.Created, (await CreateAccountAsync(_client, accountId)).StatusCode);
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var wrong = await PostJsonAsync(_client, "/auth/login", new
+            {
+                accountIdentifier = accountId,
+                password = "definitely-wrong-password"
+            });
+            Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
+            var error = await wrong.Content.ReadFromJsonAsync<ErrorBody>();
+            Assert.Equal("INVALID_CREDENTIALS", error?.Code);
+        }
+
+        var locked = await PostJsonAsync(_client, "/auth/login", new
+        {
+            accountIdentifier = accountId,
+            password = "correct-horse-battery"
+        });
+        Assert.Equal((HttpStatusCode)429, locked.StatusCode);
+        var lockedError = await locked.Content.ReadFromJsonAsync<ErrorBody>();
+        Assert.Equal("TOO_MANY_ATTEMPTS", lockedError?.Code);
+    }
+
+    [Fact]
+    public async Task Admin_CanEnableDisabledAccount()
+    {
+        var accountId = NewAccountId("enable");
+        Assert.Equal(HttpStatusCode.Created, (await CreateAccountAsync(_client, accountId)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await PostJsonAsync(_client, $"/auth/accounts/{accountId}/disable", admin: true)).StatusCode);
+
+        var disabledLogin = await PostJsonAsync(_client, "/auth/login", new
+        {
+            accountIdentifier = accountId,
+            password = "correct-horse-battery"
+        });
+        Assert.Equal((HttpStatusCode)423, disabledLogin.StatusCode);
+
+        var enable = await PostJsonAsync(_client, $"/auth/accounts/{accountId}/enable", admin: true);
+        Assert.Equal(HttpStatusCode.OK, enable.StatusCode);
+        var body = await enable.Content.ReadFromJsonAsync<CreatedBody>();
+        Assert.NotNull(body);
+        Assert.False(body.Disabled);
+
+        var enabledTokens = await LoginAsync(_client, accountId);
+        Assert.Equal(accountId, enabledTokens.AccountId);
+    }
+
+    [Fact]
     public async Task ProductionEndpoints_AreNotMapped_WhenFlagIsDisabled()
     {
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -350,6 +537,7 @@ public sealed class IdentityApiTests : IClassFixture<IdentityTestHost>
 
         var applied = await db.Database.GetAppliedMigrationsAsync();
         Assert.Contains("20261126090000_InitialIdentity", applied);
+        Assert.Contains("20261127120000_AccountApprovalAndProfile", applied);
 
         var connection = db.Database.GetDbConnection();
         await connection.OpenAsync();
@@ -359,7 +547,7 @@ public sealed class IdentityApiTests : IClassFixture<IdentityTestHost>
             select count(*) from information_schema.columns
             where table_schema = 'public' and table_name = 'identity_accounts'
             """;
-        Assert.Equal(10L, (long)(await columns.ExecuteScalarAsync())!);
+        Assert.Equal(13L, (long)(await columns.ExecuteScalarAsync())!);
 
         await using var tokenColumns = connection.CreateCommand();
         tokenColumns.CommandText = """

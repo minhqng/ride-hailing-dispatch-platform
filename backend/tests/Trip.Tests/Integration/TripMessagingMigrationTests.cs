@@ -45,7 +45,11 @@ public sealed class TripMessagingMigrationTests(TripPostgresFixture fixture)
                 var migration = assembly.CreateMigration(entry.Value, db.Database.ProviderName!);
                 foreach (var command in generator.Generate(migration.UpOperations, migration.TargetModel))
                     await db.Database.ExecuteSqlRawAsync(command.CommandText);
-                var version = (string)migration.TargetModel.FindAnnotation("ProductVersion")!.Value!;
+                // Hand-written additive migrations may omit a design-time target
+                // model; fall back to the provider's current product version so
+                // the history row still records a valid version.
+                var version = (string?)migration.TargetModel.FindAnnotation("ProductVersion")?.Value
+                    ?? (string)db.Model.FindAnnotation("ProductVersion")!.Value!;
                 await db.Database.ExecuteSqlRawAsync(history.GetInsertScript(new HistoryRow(entry.Key, version)));
             }
             var beforeHistory = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
@@ -59,9 +63,16 @@ public sealed class TripMessagingMigrationTests(TripPostgresFixture fixture)
                 INSERT INTO trips (trip_id,rider_id,state,matching_round,version,created_at,updated_at,
                     pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,
                     fare_amount_minor,fare_currency,fare_price_version,fare_frozen_at,
-                    assigned_driver_id,reservation_id,is_payment_authorized)
+                    assigned_driver_id,reservation_id,is_payment_authorized,
+                    fare_distance_meters,fare_duration_seconds,fare_distance_source,fare_route_hash,
+                    fare_base_minor,fare_distance_minor,fare_time_minor,fare_booking_minor,
+                    fare_toll_minor,fare_parking_minor,fare_waiting_minor,fare_subtotal_minor,
+                    fare_min_adjustment_minor,fare_surge_minor,fare_surge_bps,promo_code,
+                    fare_promo_discount_minor,fare_tax_minor,fare_tax_mode,fare_commission_minor,
+                    fare_driver_net_minor,membership_tier,fare_membership_discount_minor)
                 VALUES ({tripId},'upgrade-rider','CANCELLED',3,7,{now},{now},10,106,11,106,
-                    10000,'VND','v1',{now},'upgrade-driver',{reservationId},false);
+                    10000,'VND','v1',{now},'upgrade-driver',{reservationId},false,
+                    0,0,'LEGACY',null,0,0,0,0,0,0,0,0,0,0,0,null,0,0,'INCLUDED',0,0,'BRONZE',0);
                 INSERT INTO ride_create_keys (rider_id,idempotency_key,request_fingerprint,trip_id,created_at)
                 VALUES ('upgrade-rider','upgrade-key','original-fingerprint',{tripId},{now});
                 INSERT INTO trip_cleanup_intents ("TripId","Kind","Identity","DriverId","MatchingRound","CreatedAt",

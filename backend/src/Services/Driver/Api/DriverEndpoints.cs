@@ -23,6 +23,15 @@ public static class DriverEndpoints
         app.MapPost("/driver/location", HandleLocationAsync).RequireAuthorization("Driver");
         app.MapPost("/driver/session-recoveries", HandleRecoveryAsync).RequireAuthorization("Driver");
         app.MapGet("/driver/session-recoveries/{requestId:guid}", HandleRecoveryLookupAsync).RequireAuthorization("Driver");
+        // Service-to-service current location read for Trip's Rider map. It is
+        // read-only and scoped to Driver's own authority: unknown drivers and
+        // rows without a complete location both fail closed as unavailable.
+        app.MapGet("/internal/driver/{driverId}/location", HandleInternalLocationAsync)
+            .RequireAuthorization("TripService");
+        // Service-to-service Rider-visible profile read. Only configured
+        // fields are returned; unknown drivers fail closed as unavailable.
+        app.MapGet("/internal/driver/{driverId}/profile", HandleInternalProfileAsync)
+            .RequireAuthorization("TripService");
         // service-to-service release surface for the Trip
         // cancellation cleanup executor. Same authorization boundary as the
         // Driver endpoints (authenticated, role-gated); the caller identity
@@ -200,6 +209,81 @@ public static class DriverEndpoints
         DriverSessionRecoveryStatus.Unknown => CommitUnknown(),
         _ => AuthorityUnavailable()
     };
+
+    /// <summary>
+    /// Read-only authoritative location for one Driver. The Trip service is the
+    /// only caller; the response never invents coordinates and an incomplete
+    /// row is indistinguishable from an unknown Driver.
+    /// </summary>
+    private static async Task<IResult> HandleInternalLocationAsync(
+        string driverId, IServiceProvider services, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(driverId) || driverId.Length > 128)
+            return DriverLocationUnavailable();
+
+        var db = services.GetService<DriverDbContext>();
+        if (db is null) return AuthorityUnavailable();
+
+        var row = await db.Drivers.AsNoTracking()
+            .Where(x => x.DriverId == driverId)
+            .Select(x => new
+            {
+                x.DriverId,
+                x.Status,
+                x.LocationLat,
+                x.LocationLon,
+                x.LocationCapturedAt,
+                x.LocationAccuracyMeters,
+            })
+            .SingleOrDefaultAsync(ct).ConfigureAwait(false);
+
+        if (row?.LocationLat is not { } latitude ||
+            row.LocationLon is not { } longitude ||
+            row.LocationCapturedAt is not { } capturedAt ||
+            !double.IsFinite(latitude) || !double.IsFinite(longitude) ||
+            capturedAt == default)
+            return DriverLocationUnavailable();
+
+        return Results.Ok(new DriverLocationContract(
+            row.DriverId, latitude, longitude, capturedAt,
+            row.LocationAccuracyMeters, row.Status));
+    }
+
+    private static IResult DriverLocationUnavailable() =>
+        Results.Json(new { code = "DRIVER_LOCATION_UNAVAILABLE" },
+            statusCode: StatusCodes.Status404NotFound);
+
+    /// <summary>
+    /// Read-only authoritative profile for one Driver. The Trip service is the
+    /// only caller; an unknown Driver is indistinguishable from one without a
+    /// profile, and no name/vehicle/plate is ever synthesized.
+    /// </summary>
+    private static async Task<IResult> HandleInternalProfileAsync(
+        string driverId, IServiceProvider services, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(driverId) || driverId.Length > 128)
+            return DriverProfileUnavailable();
+
+        var db = services.GetService<DriverDbContext>();
+        if (db is null) return AuthorityUnavailable();
+
+        var profile = await db.Drivers.AsNoTracking()
+            .Where(x => x.DriverId == driverId)
+            .Select(x => new DriverProfileContract(
+                x.DriverId,
+                x.DisplayName,
+                x.VehicleModel,
+                x.VehicleColor,
+                x.VehiclePlate,
+                x.Status))
+            .SingleOrDefaultAsync(ct).ConfigureAwait(false);
+
+        return profile is null ? DriverProfileUnavailable() : Results.Ok(profile);
+    }
+
+    private static IResult DriverProfileUnavailable() =>
+        Results.Json(new { code = "DRIVER_PROFILE_UNAVAILABLE" },
+            statusCode: StatusCodes.Status404NotFound);
 
     private static async Task<IResult> HandleLocationAsync(HttpContext http, LocationBody? body,
         IServiceProvider services, CancellationToken ct)

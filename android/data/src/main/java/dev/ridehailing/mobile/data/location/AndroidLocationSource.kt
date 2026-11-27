@@ -20,6 +20,17 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 /**
+ * Snapshot of a platform last-known fix. Kept free of [Location] so local JVM
+ * tests can exercise freshness/selection without a device harness.
+ */
+data class LastKnownLocationFix(
+    val latitude: Double,
+    val longitude: Double,
+    val capturedAtMillis: Long,
+    val accuracyMeters: Float? = null
+)
+
+/**
  * Concrete Android adapter implementing [DriverLocationSource] (D-W04-04).
  *
  * Rules:
@@ -28,6 +39,11 @@ import java.util.UUID
  *   - Fine permission granted: prefers GPS -> Network -> Passive.
  *   - Coarse-only permission granted: prefers Network -> Passive (never selects GPS).
  *   - No location permission granted: returns no provider / closes flow deterministically.
+ * - Before subscribing to updates, reads the freshest usable `getLastKnownLocation`
+ *   among GPS/Network/Passive and emits it immediately. A cold GPS start therefore
+ *   cannot make the single-update GoOnline request time out while a usable network
+ *   fix already exists. Last-known fixes older than [lastKnownMaxAgeMillis] are
+ *   rejected, preserving the server's stale-fix gate.
  * - Stable [deviceSessionId] generated per active tracking session flow.
  * - Monotonic [sequenceNo] incremented per valid location sample.
  * - Validates coordinate ranges before emission.
@@ -51,6 +67,15 @@ class AndroidLocationSource(
             emptyList()
         }
     },
+    /**
+     * Maximum age of a last-known fix that may be accepted as an initial
+     * emission. The Driver backend rejects GoOnline fixes older than two
+     * minutes; stay inside that window so a last-known fallback can never be
+     * the reason a server-side stale-fix rejection is triggered.
+     */
+    private val lastKnownMaxAgeMillis: Long = DEFAULT_LAST_KNOWN_MAX_AGE_MILLIS,
+    private val lastKnownFixReader: (locationManager: LocationManager, provider: String) -> LastKnownLocationFix? =
+        { manager, provider -> readPlatformLastKnownFix(manager, provider) },
     private val locationUpdateRegistrar: (
         locationManager: LocationManager,
         provider: String,
@@ -66,6 +91,41 @@ class AndroidLocationSource(
 ) : DriverLocationSource {
 
     companion object {
+        /**
+         * 110 seconds leaves margin under the Driver backend's two-minute
+         * GoOnline fix-age policy plus request latency.
+         */
+        const val DEFAULT_LAST_KNOWN_MAX_AGE_MILLIS: Long = 110_000L
+
+        private const val FUTURE_SKEW_TOLERANCE_MILLIS: Long = 60_000L
+
+        @SuppressLint("MissingPermission")
+        private fun readPlatformLastKnownFix(
+            manager: LocationManager,
+            provider: String
+        ): LastKnownLocationFix? {
+            val location: Location = try {
+                manager.getLastKnownLocation(provider)
+            } catch (_: SecurityException) {
+                return null
+            } catch (_: Exception) {
+                return null
+            } ?: return null
+            val accuracy = if (location.hasAccuracy() && location.accuracy >= 0f &&
+                location.accuracy.isFinite()
+            ) {
+                location.accuracy
+            } else {
+                null
+            }
+            return LastKnownLocationFix(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                capturedAtMillis = location.time,
+                accuracyMeters = accuracy
+            )
+        }
+
         @SuppressLint("MissingPermission")
         private fun defaultRegisterUpdates(
             manager: LocationManager,
@@ -129,6 +189,59 @@ class AndroidLocationSource(
                 null
             }
 
+            suspend fun buildSample(
+                latitude: Double,
+                longitude: Double,
+                capturedAt: Long,
+                accuracy: Float?
+            ): LocationSample? {
+                // The shared store serializes allocation across the initial
+                // GoOnline collector, restarted tracking collectors and
+                // GoOffline. A superseded generation (invalidated scope)
+                // fails the allocation and the sample is skipped rather
+                // than appearing under the new account's session; legacy
+                // test adapters retain local identities.
+                val identity = try {
+                    lifecycleSessionStore?.nextCommandIdentity(expectedGeneration = startGeneration)
+                        ?: DriverLifecycleSessionStore.CommandIdentity(sessionId, sequenceNo++)
+                } catch (_: Exception) {
+                    return null
+                }
+                return try {
+                    LocationSample(
+                        messageId = idGenerator(),
+                        deviceSessionId = identity.sessionId,
+                        sequenceNo = identity.sequenceNo,
+                        latitude = latitude,
+                        longitude = longitude,
+                        capturedAt = capturedAt,
+                        accuracyMeters = accuracy,
+                        sessionEpoch = identity.epoch
+                    )
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+            }
+
+            // Seed the collector with the freshest usable platform fix BEFORE
+            // subscribing. This is what keeps the GoOnline single-update
+            // request from timing out on a cold GPS start and what lets Driver
+            // Home draw real map tiles immediately. The fix is still requested
+            // below, so a more accurate fresh update replaces this seed.
+            val lastKnownFix = freshestUsableLastKnownFix(
+                locationManager = locationManager,
+                hasFineLocation = hasFine,
+                hasCoarseLocation = hasCoarse
+            )
+            if (lastKnownFix != null) {
+                buildSample(
+                    latitude = lastKnownFix.latitude,
+                    longitude = lastKnownFix.longitude,
+                    capturedAt = lastKnownFix.capturedAtMillis,
+                    accuracy = lastKnownFix.accuracyMeters
+                )?.let { trySend(it) }
+            }
+
             val listener = object : LocationListener {
                 override fun onLocationChanged(location: Location) {
                     val lat = location.latitude
@@ -145,34 +258,8 @@ class AndroidLocationSource(
                         null
                     }
 
-                    // The shared store serializes allocation across the initial
-                    // GoOnline collector, restarted tracking collectors and
-                    // GoOffline. A superseded generation (invalidated scope)
-                    // fails the allocation and the sample is skipped rather
-                    // than appearing under the new account's session; legacy
-                    // test adapters retain local identities.
                     launch {
-                        val identity = try {
-                            lifecycleSessionStore?.nextCommandIdentity(expectedGeneration = startGeneration)
-                                ?: DriverLifecycleSessionStore.CommandIdentity(sessionId, sequenceNo++)
-                        } catch (_: Exception) {
-                            return@launch
-                        }
-                        val sample = try {
-                            LocationSample(
-                                messageId = idGenerator(),
-                                deviceSessionId = identity.sessionId,
-                                sequenceNo = identity.sequenceNo,
-                                latitude = lat,
-                                longitude = lon,
-                                capturedAt = capturedAt,
-                                accuracyMeters = accuracy,
-                                sessionEpoch = identity.epoch
-                            )
-                        } catch (_: IllegalArgumentException) {
-                            null
-                        }
-                        if (sample != null) trySend(sample)
+                        buildSample(lat, lon, capturedAt, accuracy)?.let { trySend(it) }
                     }
                 }
 
@@ -204,6 +291,57 @@ class AndroidLocationSource(
             close()
             return@callbackFlow
         }
+    }
+
+    /**
+     * Freshest last-known fix within [lastKnownMaxAgeMillis]. A stale
+     * last-known fix is intentionally NOT emitted: GoOnline must still fail
+     * honestly rather than send a fix the Driver backend will reject.
+     */
+    private fun freshestUsableLastKnownFix(
+        locationManager: LocationManager,
+        hasFineLocation: Boolean,
+        hasCoarseLocation: Boolean
+    ): LastKnownLocationFix? {
+        val now = timeProvider()
+        return lastKnownProviders(hasFineLocation, hasCoarseLocation)
+            .mapNotNull { candidateProvider ->
+                try {
+                    lastKnownFixReader(locationManager, candidateProvider)
+                } catch (_: SecurityException) {
+                    null
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            .filter { it.isUsable(now) }
+            .maxByOrNull { it.capturedAtMillis }
+    }
+
+    internal fun lastKnownProviders(
+        hasFineLocation: Boolean,
+        hasCoarseLocation: Boolean
+    ): List<String> {
+        if (!hasFineLocation && !hasCoarseLocation) return emptyList()
+        val providers = mutableListOf<String>()
+        // GPS last-known is fine-location data. Coarse-only must never select it.
+        if (hasFineLocation) providers += LocationManager.GPS_PROVIDER
+        providers += LocationManager.NETWORK_PROVIDER
+        providers += LocationManager.PASSIVE_PROVIDER
+        return providers
+    }
+
+    private fun LastKnownLocationFix.isUsable(nowMillis: Long): Boolean {
+        if (!latitude.isFinite() || !longitude.isFinite()) return false
+        if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return false
+        if (capturedAtMillis <= 0L) return false
+        accuracyMeters?.let { accuracy ->
+            if (!accuracy.isFinite() || accuracy < 0f) return false
+        }
+        val age = nowMillis - capturedAtMillis
+        // A small future timestamp can be clock skew; a wild one is unusable.
+        if (age < -FUTURE_SKEW_TOLERANCE_MILLIS) return false
+        return age <= lastKnownMaxAgeMillis
     }
 
     internal fun selectBestProvider(

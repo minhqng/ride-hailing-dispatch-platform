@@ -1,18 +1,22 @@
 package dev.ridehailing.mobile.presentation.driver.trip
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
 import dev.ridehailing.mobile.domain.trip.PickupVerificationState
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -173,6 +177,75 @@ class DriverTripScreenTest {
             .assertIsEnabled()
             .performClick()
         assertEquals(listOf(DriverTripUiAction.ReconcileUnknown), actions)
+    }
+
+    @Test
+    fun readyToStart_pinEntryWiresDigitsAndSubmitAction() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        val pinState = mutableStateOf(DriverTripUiState.PickupPinUiState())
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.ReadyToStart(
+                        trip = sampleTrip,
+                        pickupVerificationState = PickupVerificationState.Unverified,
+                        pickupPin = pinState.value
+                    ),
+                    canStart = false,
+                    onAction = { action ->
+                        actions.add(action)
+                        when (action) {
+                            is DriverTripUiAction.PinChanged ->
+                                pinState.value = pinState.value.copy(digits = action.digits)
+                            DriverTripUiAction.PinSubmit ->
+                                pinState.value = pinState.value.copy(isSubmitting = true)
+                            else -> Unit
+                        }
+                    }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag("pickup_pin_input")
+            .performScrollTo()
+            .performTextInput("123456")
+        assertTrue(
+            "Typed digits must flow through PinChanged",
+            actions.any { it is DriverTripUiAction.PinChanged && it.digits == "123456" }
+        )
+        composeTestRule.onNodeWithTag("pickup_pin_submit")
+            .assertIsEnabled()
+            .performClick()
+        assertTrue(
+            "The submit button must dispatch PinSubmit",
+            actions.contains(DriverTripUiAction.PinSubmit)
+        )
+    }
+
+    @Test
+    fun readyToStart_wrongPinShowsAttemptsAndKeepsEntryEditable() {
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.ReadyToStart(
+                        trip = sampleTrip,
+                        pickupVerificationState = PickupVerificationState.Failed("rejected", 2),
+                        pickupPin = DriverTripUiState.PickupPinUiState(
+                            digits = "000000",
+                            error = DriverTripUiState.PickupPinError.Invalid(2),
+                            attemptsRemaining = 2
+                        )
+                    ),
+                    canStart = false,
+                    onAction = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Mã PIN không đúng. Còn 2 lần thử.").assertExists()
+        composeTestRule.onNodeWithTag("pickup_pin_input").assertIsEnabled()
+        composeTestRule.onNodeWithTag("pickup_pin_submit").assertIsEnabled()
+        composeTestRule.onNodeWithTag("driver_trip_primary_button").assertIsNotEnabled()
     }
 
     @Test

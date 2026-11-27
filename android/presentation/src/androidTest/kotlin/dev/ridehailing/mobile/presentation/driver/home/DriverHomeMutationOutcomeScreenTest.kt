@@ -42,14 +42,13 @@ class DriverHomeMutationOutcomeScreenTest {
         )
 
         composeTestRule.onNodeWithText("Đang kiểm tra").assertExists()
-        composeTestRule.onNodeWithText("Driver Authority: Checking with dispatch…").assertExists()
         assertFalse(
             "In-flight reconciliation must not display a confirmed dispatch connection",
             composeTestRule.onAllNodesWithText("Đã kết nối điều phối", substring = true)
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         )
-        composeTestRule.onNodeWithText("Bật nhận chuyến").performScrollTo().assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Đang xác nhận trạng thái…").performScrollTo().assertIsNotEnabled()
         composeTestRule
             .onNodeWithText(
                 "Không thể bật nhận chuyến: Trạng thái điều phối đang được xác nhận. Nhấn Làm mới nếu chưa cập nhật."
@@ -70,11 +69,10 @@ class DriverHomeMutationOutcomeScreenTest {
         )
 
         composeTestRule.onNodeWithText("Đang kiểm tra").assertExists()
-        composeTestRule.onNodeWithText("Driver Authority: Last known OFFLINE (unconfirmed)").assertExists()
         composeTestRule
             .onNodeWithText("Status unconfirmed. Tap Refresh to check your current dispatch state.")
             .assertExists()
-        composeTestRule.onNodeWithText("Bật nhận chuyến").performScrollTo().assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Đang xác nhận trạng thái…").performScrollTo().assertIsNotEnabled()
         composeTestRule
             .onNodeWithText(
                 "Không thể bật nhận chuyến: Trạng thái điều phối đang được xác nhận. Nhấn Làm mới nếu chưa cập nhật."
@@ -104,7 +102,6 @@ class DriverHomeMutationOutcomeScreenTest {
         )
 
         composeTestRule.onNodeWithText("Trạng thái cũ").assertExists()
-        composeTestRule.onNodeWithText("Driver Authority: Last known AVAILABLE (stale)").assertExists()
         composeTestRule.onNodeWithText("Tắt nhận chuyến").performScrollTo().assertIsNotEnabled()
         composeTestRule
             .onNodeWithText("Không thể tắt nhận chuyến: Trạng thái điều phối đã cũ. Nhấn Làm mới để tải lại.")
@@ -125,7 +122,6 @@ class DriverHomeMutationOutcomeScreenTest {
         )
 
         composeTestRule.onNodeWithText("Cần đăng nhập").assertExists()
-        composeTestRule.onNodeWithText("Driver Authority: Last known OFFLINE (access action required)").assertExists()
         composeTestRule
             .onNodeWithText("Your session is no longer authorized. Sign out and sign in again to change dispatch status.")
             .assertExists()
@@ -172,8 +168,8 @@ class DriverHomeMutationOutcomeScreenTest {
         setContent(DriverHomeUiState.Content())
 
         composeTestRule.onNodeWithText("Chưa kiểm tra trạng thái").assertExists()
-        composeTestRule.onNodeWithText("Dispatch status not checked").assertExists()
-        composeTestRule.onNodeWithText("Dispatch status has not been confirmed yet.").assertExists()
+        composeTestRule.onNodeWithText("CHI TIẾT KỸ THUẬT").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Driver Authority", substring = true).assertDoesNotExist()
         assertFalse(
             "Reachability must not be asserted before the first read",
             composeTestRule.onAllNodesWithText("disconnected", substring = true)

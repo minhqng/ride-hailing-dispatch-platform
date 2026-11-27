@@ -51,4 +51,8 @@ object RideMapStyle {
 
     /** Nearby driver: small muted disc, visually subordinate to the driver marker. */
     val NearbyDriverColor = Color(0xFFA79A8E)
+
+    /** The user's own real device fix: teal disc, never a demo point. */
+    val CurrentLocationColor = Color(0xFF0F7A4A)
+    val CurrentLocationCoreColor = Color(0xFF0E1220)
 }

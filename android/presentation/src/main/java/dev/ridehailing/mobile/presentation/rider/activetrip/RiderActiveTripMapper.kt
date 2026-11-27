@@ -31,10 +31,12 @@ object RiderActiveTripMapper {
     }
 
     fun map(snapshot: TripSnapshot): RiderActiveTripUiState {
-        if ((snapshot.matchingStage == null) != (snapshot.matchingStatus == null) ||
-            (snapshot.matchingStage != null && snapshot.matchingStage !in setOf("S0", "S1", "S2")) ||
-            (snapshot.matchingStatus != null && snapshot.matchingStatus !in setOf("OPEN", "EXHAUSTED", "UNKNOWN"))) {
-            return RiderActiveTripUiState.Inconsistent("Chưa xác định được tiến trình tìm kiếm; hãy làm mới chuyến.")
+        if (snapshot.state == "MATCHING" || snapshot.state == "RECOVERING") {
+            if ((snapshot.matchingStage == null) != (snapshot.matchingStatus == null) ||
+                (snapshot.matchingStage != null && snapshot.matchingStage !in setOf("S0", "S1", "S2")) ||
+                (snapshot.matchingStatus != null && snapshot.matchingStatus !in setOf("OPEN", "EXHAUSTED", "UNKNOWN"))) {
+                return RiderActiveTripUiState.Inconsistent("Chưa xác định được tiến trình tìm kiếm; hãy làm mới chuyến.")
+            }
         }
         val hasDriver = snapshot.assignedDriverId != null
         val hasReservation = snapshot.reservationId != null
@@ -61,7 +63,10 @@ object RiderActiveTripMapper {
             matchingStatus = snapshot.matchingStatus,
             serviceTier = snapshot.serviceTier,
             paymentMethod = snapshot.paymentMethod,
-            arrivedAt = snapshot.arrivedAt
+            arrivedAt = snapshot.arrivedAt,
+            pickup = snapshot.pickup,
+            dropoff = snapshot.dropoff,
+            state = snapshot.state
         )
         return when (snapshot.state) {
             "MATCHING" -> RiderActiveTripUiState.Matching(info)

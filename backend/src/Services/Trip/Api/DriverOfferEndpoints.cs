@@ -55,7 +55,7 @@ public static class DriverOfferEndpoints
                 assignment.MatchingRound is not { } round)
                 return Results.Ok(new CurrentOfferReply("NONE", null, now));
 
-            if (!RuntimeAuthentication.SessionMatches(http.User, assignment.SessionEpoch, assignment.SessionId))
+            if (!RuntimeAuthentication.SessionMatches(http, assignment.SessionEpoch, assignment.SessionId))
                 return Error(http, 403, "DRIVER_SESSION_INVALID", RetryDirectives.ReauthOrUserAction);
             // Reserved without Driver's authoritative start time cannot yield
             // an expiry. Fail closed instead of inventing a deadline or
@@ -105,7 +105,7 @@ public static class DriverOfferEndpoints
                 assignment.MatchingRound != body.MatchingRound ||
                 assignment.Version != body.ExpectedVersion)
                 return Error(http, 409, "STALE_OFFER", RetryDirectives.RefreshResource, tripId);
-            if (!RuntimeAuthentication.SessionMatches(http.User, assignment.SessionEpoch, assignment.SessionId))
+            if (!RuntimeAuthentication.SessionMatches(http, assignment.SessionEpoch, assignment.SessionId))
                 return Error(http, 403, "DRIVER_SESSION_INVALID", RetryDirectives.ReauthOrUserAction);
             if (!string.Equals(body.CorrelationId, DriverOfferPolicy.CorrelationId(body.ReservationId),
                     StringComparison.Ordinal))

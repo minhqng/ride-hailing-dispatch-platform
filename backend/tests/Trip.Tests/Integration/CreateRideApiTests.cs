@@ -94,7 +94,7 @@ public sealed class CreateRideApiTests : IClassFixture<TripApiFactory>
         Assert.True(body.TryGetProperty("tripId", out _));
         Assert.True(body.TryGetProperty("statusVersion", out var v) && v.GetInt64() == 1);
         Assert.True(body.TryGetProperty("fare", out var fare));
-        Assert.True(fare.TryGetProperty("priceVersion", out var pv) && pv.GetString() == "p0-v1");
+        Assert.True(fare.TryGetProperty("priceVersion", out var pv) && pv.GetString() == "p1-v1");
         Assert.True(body.TryGetProperty("pickup", out _));
         Assert.True(body.TryGetProperty("dropoff", out _));
         Assert.True(body.TryGetProperty("matchingRound", out _));

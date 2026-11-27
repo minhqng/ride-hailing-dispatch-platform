@@ -33,16 +33,21 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
  * Driver pickup PIN entry (D-W12-02 / D-W12-10 / D-W12-12).
  *
  * Durable invariants:
- * - The PIN is a one-time, assignment-bound challenge secret (RHI-029). It lives only in
- *   transient composition state: never saved state, persistence, navigation arguments,
- *   ViewModel state, logs, or telemetry (ARCH-RH-016). Changing [resetKey] (assignment or
- *   session context) discards it; it never survives process recreation.
+ * - The PIN is a one-time, assignment-bound challenge secret (RHI-029). The Driver
+ *   trip screen keeps supplied digits only in the in-memory ViewModel UiState via
+ *   [value]/[onValueChange]; they are never saved state, persistence, navigation
+ *   arguments, logs, or telemetry (ARCH-RH-016). Standalone callers keep them in
+ *   composition state. Changing [resetKey] discards local entry; it never survives
+ *   process recreation.
  * - [onSubmit] is a presentation event only. Verification is server-authoritative
  *   (ARCH-RH-016); this component never produces a verified state and never enables
  *   StartTrip (RHI-022, RHI-030). The owning layer must call VerifyPickupPin and apply the
  *   server outcome.
  * - [expectedLength] is supplied by the owning layer from the pickup challenge contract;
  *   no PIN length policy is invented here.
+ * - When [value]/[onValueChange] are supplied the field is host-controlled (the
+ *   DriverTripViewModel owns the transient digits); otherwise it keeps its local
+ *   composition state for standalone use.
  *
  * System-bar insets are owned by the host scaffold; only IME padding is applied here so
  * the submit action stays reachable while the keyboard is visible (D-W12-10).
@@ -54,17 +59,28 @@ fun PickupPinEntry(
     modifier: Modifier = Modifier,
     resetKey: Any? = null,
     enabled: Boolean = true,
-    errorMessage: String? = null
+    errorMessage: String? = null,
+    supportingText: String? = null,
+    value: String? = null,
+    onValueChange: ((String) -> Unit)? = null,
+    isSubmitting: Boolean = false
 ) {
     require(expectedLength > 0) { "expectedLength must come from the challenge contract and be positive" }
 
-    var pin by remember(resetKey) { mutableStateOf("") }
+    var localPin by remember(resetKey) { mutableStateOf("") }
+    val pin = value ?: localPin
     // A repeated tap on the same completed PIN cannot emit concurrent submissions.
     // Editing the PIN or changing the assignment/session key re-arms the action.
     var dispatchedPin by remember(resetKey, enabled) { mutableStateOf<String?>(null) }
 
+    fun updatePin(input: String) {
+        val filtered = input.filter { it in '0'..'9' }.take(expectedLength)
+        if (onValueChange != null) onValueChange(filtered) else localPin = filtered
+        if (filtered != dispatchedPin) dispatchedPin = null
+    }
+
     fun submitIfComplete() {
-        if (enabled && pin.length == expectedLength && pin != dispatchedPin) {
+        if (enabled && !isSubmitting && pin.length == expectedLength && pin != dispatchedPin) {
             dispatchedPin = pin
             onSubmit(pin)
         }
@@ -77,10 +93,7 @@ fun PickupPinEntry(
         SectionCard(contentSpacing = Spacing.small) {
             OutlinedTextField(
                 value = pin,
-                onValueChange = { input ->
-                    pin = input.filter { it in '0'..'9' }.take(expectedLength)
-                    if (pin != dispatchedPin) dispatchedPin = null
-                },
+                onValueChange = ::updatePin,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("pickup_pin_input"),
@@ -92,7 +105,10 @@ fun PickupPinEntry(
                 ),
                 label = { Text("Mã PIN đón khách") },
                 supportingText = {
-                    Text(errorMessage ?: "Nhập mã PIN của hành khách để xác minh trước khi bắt đầu.")
+                    Text(
+                        errorMessage ?: supportingText
+                        ?: "Nhập mã PIN của hành khách để xác minh trước khi bắt đầu."
+                    )
                 },
                 isError = errorMessage != null,
                 singleLine = true,
@@ -114,8 +130,8 @@ fun PickupPinEntry(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.small)
             ) {
                 TextButton(
-                    onClick = { pin = ""; dispatchedPin = null },
-                    enabled = enabled && pin.isNotEmpty(),
+                    onClick = { updatePin(""); dispatchedPin = null },
+                    enabled = enabled && !isSubmitting && pin.isNotEmpty(),
                     colors = ButtonDefaults.textButtonColors(
                         disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
@@ -126,9 +142,9 @@ fun PickupPinEntry(
                     Text("Xoá")
                 }
                 PrimaryButton(
-                    text = "Gửi mã PIN",
+                    text = if (isSubmitting) "Đang gửi…" else "Gửi mã PIN",
                     onClick = { submitIfComplete() },
-                    enabled = enabled && pin.length == expectedLength,
+                    enabled = enabled && !isSubmitting && pin.length == expectedLength,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("pickup_pin_submit")

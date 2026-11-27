@@ -432,6 +432,7 @@ class DriverLifecycleSessionStore(private val preferences: DataStore<Preferences
 class DriverLifecycleSessionGrants(private val store: DriverLifecycleSessionStore) : DriverSessionGrants {
     override fun addInvalidationListener(listener: (String?) -> Unit): () -> Unit = store.addInvalidationListener(listener)
     override suspend fun persistedSessionEpoch(): Long? = store.snapshot()?.epoch
+    override suspend fun persistedSessionId(): String? = store.snapshot()?.sessionId
     override suspend fun retiredSessionEpochs(): Set<Long> = store.retiredSessionEpochs()
     override suspend fun isCurrentGrantAuthorized(state: dev.ridehailing.mobile.domain.driver.DriverState): Boolean {
         return store.isCurrentGrantAuthorized(state.driverId, state.sessionEpoch)

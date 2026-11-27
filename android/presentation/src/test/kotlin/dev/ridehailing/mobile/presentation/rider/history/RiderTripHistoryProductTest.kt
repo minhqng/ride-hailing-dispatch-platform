@@ -238,6 +238,122 @@ class RiderTripHistoryProductTest {
     }
 
     @Test
+    fun `backend history content notice is Vietnamese`() = runTest {
+        val repo = ProductTripRepository()
+        repo.pages.addLast(Result.success(RideHistoryPage(listOf(item("trip-1")), null)))
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+
+        assertEquals(
+            "Đang hiển thị các chuyến đi gần đây nhất từ máy chủ. " +
+                "Các chuyến cũ hơn sẽ tải khi bạn cuộn xuống.",
+            content(vm).notice
+        )
+    }
+
+    @Test
+    fun `backend history empty message is Vietnamese`() = runTest {
+        val repo = ProductTripRepository()
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue(state is RiderTripHistoryUiState.Empty)
+        assertEquals(
+            "Tài khoản này chưa có chuyến đi nào.",
+            (state as RiderTripHistoryUiState.Empty).message
+        )
+    }
+
+    @Test
+    fun `standalone history shell empty message is Vietnamese`() = runTest {
+        val vm = RiderTripHistoryViewModel(null, null)
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue(state is RiderTripHistoryUiState.Empty)
+        assertEquals(
+            "Lịch sử chuyến đi chưa khả dụng trong môi trường này.",
+            (state as RiderTripHistoryUiState.Empty).message
+        )
+    }
+
+    @Test
+    fun `pagination failure fallback is Vietnamese`() = runTest {
+        val repo = ProductTripRepository()
+        repo.pages.addLast(Result.success(RideHistoryPage(listOf(item("trip-1")), "cursor-1")))
+        repo.pages.addLast(Result.failure(IllegalStateException()))
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+
+        vm.onAction(RiderTripHistoryUiAction.LoadMore)
+        advanceUntilIdle()
+
+        assertEquals("Không thể tải thêm chuyến đi.", content(vm).paginationError)
+    }
+
+    @Test
+    fun `receipt failure fallback is Vietnamese`() = runTest {
+        val repo = ProductTripRepository()
+        repo.pages.addLast(Result.success(RideHistoryPage(listOf(item("trip-1")), null)))
+        repo.receiptResult = Result.failure(IllegalStateException())
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+
+        vm.onAction(RiderTripHistoryUiAction.LoadReceipt("trip-1"))
+        advanceUntilIdle()
+
+        val state = content(vm).receipt
+        assertTrue(state is RiderReceiptUiState.Error)
+        assertEquals("Không thể tải hoá đơn.", (state as RiderReceiptUiState.Error).message)
+        assertEquals("trip-1", state.tripId)
+    }
+
+    @Test
+    fun `out-of-range rating fails with Vietnamese copy and never writes`() = runTest {
+        val repo = ProductTripRepository()
+        repo.pages.addLast(Result.success(RideHistoryPage(listOf(item("trip-1")), null)))
+        repo.receiptResult = Result.success(receipt())
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+
+        vm.onAction(RiderTripHistoryUiAction.LoadReceipt("trip-1"))
+        advanceUntilIdle()
+        vm.onAction(RiderTripHistoryUiAction.SubmitRating("trip-1", 0, 0L))
+        advanceUntilIdle()
+
+        val state = content(vm).receipt
+        assertTrue(state is RiderReceiptUiState.RatingFailed)
+        assertEquals(
+            "Hãy chọn số sao từ 1 đến 5.",
+            (state as RiderReceiptUiState.RatingFailed).message
+        )
+        assertEquals(0, repo.ratingCalls)
+    }
+
+    @Test
+    fun `rating failure fallback is Vietnamese`() = runTest {
+        val repo = ProductTripRepository()
+        repo.pages.addLast(Result.success(RideHistoryPage(listOf(item("trip-1")), null)))
+        repo.receiptResult = Result.success(receipt())
+        repo.ratingResult = Result.failure(IllegalStateException())
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+
+        vm.onAction(RiderTripHistoryUiAction.LoadReceipt("trip-1"))
+        advanceUntilIdle()
+        vm.onAction(RiderTripHistoryUiAction.SubmitRating("trip-1", 5, 0L))
+        advanceUntilIdle()
+
+        val state = content(vm).receipt
+        assertTrue(state is RiderReceiptUiState.RatingFailed)
+        assertEquals(
+            "Không thể gửi đánh giá.",
+            (state as RiderReceiptUiState.RatingFailed).message
+        )
+    }
+
+    @Test
     fun `non-capability repository does not call history and keeps v1 behavior`() = runTest {
         val legacy = object : TripRepository {
             override suspend fun getActiveTrip(): Result<TripSnapshot?> = Result.failure(IOException("offline"))

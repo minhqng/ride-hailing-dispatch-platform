@@ -99,7 +99,8 @@ class RiderActiveTripScreenTest {
 
         composeTestRule.onNodeWithText("Đang tìm tài xế").assertIsDisplayed()
         composeTestRule.onNodeWithText("Đang tìm tài xế phù hợp…").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Làm mới trạng thái").performScrollTo().assertIsDisplayed()
+        // Canonical state refreshes automatically; only error surfaces retry.
+        composeTestRule.onNodeWithText("Làm mới trạng thái").assertDoesNotExist()
     }
 
     @Test
@@ -162,13 +163,10 @@ class RiderActiveTripScreenTest {
     }
 
     @Test
-    fun refresh_invokesRefreshEvent() {
-        val actions = mutableListOf<RiderActiveTripUiAction>()
-        setContent(RiderActiveTripUiState.Matching(info()), onAction = { actions.add(it) })
+    fun canonicalState_hasNoNormalManualRefreshButton() {
+        setContent(RiderActiveTripUiState.Matching(info()))
 
-        composeTestRule.onNodeWithText("Làm mới trạng thái").performScrollTo().assertIsDisplayed().performClick()
-
-        assertEquals(listOf(RiderActiveTripUiAction.Refresh), actions)
+        composeTestRule.onNodeWithText("Làm mới trạng thái").assertDoesNotExist()
     }
 
     @Test

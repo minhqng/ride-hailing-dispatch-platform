@@ -1,3 +1,5 @@
+using Trip.Domain;
+
 namespace Trip.Infrastructure.Persistence;
 
 // W3 mechanical persistence record for one logical ride lifecycle.
@@ -56,6 +58,54 @@ public sealed class TripRecord
 
     public DateTime? FareFrozenAt { get; private set; }
 
+    // p1-v1 additive fare snapshot. Zero/null for legacy p0-v1 rows; readers
+    // use FareSnapshot.HasBreakdown to choose the explicit legacy projection.
+    public double? FareDistanceMeters { get; private set; }
+
+    public double? FareDurationSeconds { get; private set; }
+
+    public string? FareDistanceSource { get; private set; }
+
+    public string? FareRouteHash { get; private set; }
+
+    public long? FareBaseMinor { get; private set; }
+
+    public long? FareDistanceMinor { get; private set; }
+
+    public long? FareTimeMinor { get; private set; }
+
+    public long? FareBookingMinor { get; private set; }
+
+    public long? FareTollMinor { get; private set; }
+
+    public long? FareParkingMinor { get; private set; }
+
+    public long? FareWaitingMinor { get; private set; }
+
+    public long? FareSubtotalMinor { get; private set; }
+
+    public long? FareMinFareAdjustmentMinor { get; private set; }
+
+    public long? FareSurgeMinor { get; private set; }
+
+    public int? FareSurgeBps { get; private set; }
+
+    public string? PromoCode { get; private set; }
+
+    public long? FarePromoDiscountMinor { get; private set; }
+
+    public string? FareMembershipTier { get; private set; }
+
+    public long? FareMembershipDiscountMinor { get; private set; }
+
+    public long? FareTaxMinor { get; private set; }
+
+    public string? FareTaxMode { get; private set; }
+
+    public long? FareCommissionMinor { get; private set; }
+
+    public long? FareDriverNetMinor { get; private set; }
+
     // W05 assignment/payment reference (docs/01 §1.4, §3.2). Both driver and
     // reservation are null (no assignment) or both set (one active assignment,
     // RHI-003). Retained after terminal states for exact cleanup evidence;
@@ -106,10 +156,7 @@ public sealed class TripRecord
         double pickupLongitude,
         double dropoffLatitude,
         double dropoffLongitude,
-        long fareAmountMinor,
-        string fareCurrency,
-        string farePriceVersion,
-        DateTime fareFrozenAtUtc,
+        FareSnapshot fare,
         DateTime updatedAtUtc,
         string? assignedDriverId = null,
         Guid? reservationId = null,
@@ -121,6 +168,8 @@ public sealed class TripRecord
         string serviceTier = "MOTORBIKE", string paymentMethod = "CASH",
         DateTime? arrivedAtUtc = null, DateTime? completedAtUtc = null)
     {
+        ArgumentNullException.ThrowIfNull(fare);
+
         State = state;
         ServiceTier = serviceTier;
         PaymentMethod = paymentMethod;
@@ -136,10 +185,33 @@ public sealed class TripRecord
         PickupLongitude = pickupLongitude;
         DropoffLatitude = dropoffLatitude;
         DropoffLongitude = dropoffLongitude;
-        FareAmountMinor = fareAmountMinor;
-        FareCurrency = fareCurrency;
-        FarePriceVersion = farePriceVersion;
-        FareFrozenAt = DateTime.SpecifyKind(fareFrozenAtUtc, DateTimeKind.Utc);
+        FareAmountMinor = fare.AmountMinor;
+        FareCurrency = fare.Currency;
+        FarePriceVersion = fare.PriceVersion;
+        FareFrozenAt = DateTime.SpecifyKind(fare.FrozenAt, DateTimeKind.Utc);
+        FareDistanceMeters = fare.DistanceMeters;
+        FareDurationSeconds = fare.DurationSeconds;
+        FareDistanceSource = fare.DistanceSource;
+        FareRouteHash = fare.RouteHash;
+        FareBaseMinor = fare.BaseMinor;
+        FareDistanceMinor = fare.DistanceMinor;
+        FareTimeMinor = fare.TimeMinor;
+        FareBookingMinor = fare.BookingMinor;
+        FareTollMinor = fare.TollMinor;
+        FareParkingMinor = fare.ParkingMinor;
+        FareWaitingMinor = fare.WaitingMinor;
+        FareSubtotalMinor = fare.SubtotalMinor;
+        FareMinFareAdjustmentMinor = fare.MinFareAdjustmentMinor;
+        FareSurgeMinor = fare.SurgeMinor;
+        FareSurgeBps = fare.SurgeBps;
+        PromoCode = fare.PromoCode;
+        FarePromoDiscountMinor = fare.PromoDiscountMinor;
+        FareMembershipTier = fare.MembershipTier;
+        FareMembershipDiscountMinor = fare.MembershipDiscountMinor;
+        FareTaxMinor = fare.TaxMinor;
+        FareTaxMode = fare.TaxMode;
+        FareCommissionMinor = fare.CommissionMinor;
+        FareDriverNetMinor = fare.DriverNetMinor;
         UpdatedAt = DateTime.SpecifyKind(updatedAtUtc, DateTimeKind.Utc);
         AssignedDriverId = assignedDriverId;
         ReservationId = reservationId;
@@ -166,10 +238,7 @@ public sealed class TripRecord
         double pickupLongitude,
         double dropoffLatitude,
         double dropoffLongitude,
-        long fareAmountMinor,
-        string fareCurrency,
-        string farePriceVersion,
-        DateTime fareFrozenAtUtc,
+        FareSnapshot fare,
         DateTime createdAtUtc,
         DateTime updatedAtUtc,
         string? assignedDriverId = null,
@@ -184,6 +253,7 @@ public sealed class TripRecord
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
+        ArgumentNullException.ThrowIfNull(fare);
 
         var record = new TripRecord
         {
@@ -195,7 +265,7 @@ public sealed class TripRecord
         record.ApplyAuthoritySnapshot(
             state, matchingRound, version,
             pickupLatitude, pickupLongitude, dropoffLatitude, dropoffLongitude,
-            fareAmountMinor, fareCurrency, farePriceVersion, fareFrozenAtUtc, updatedAtUtc,
+            fare, updatedAtUtc,
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
             rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId,

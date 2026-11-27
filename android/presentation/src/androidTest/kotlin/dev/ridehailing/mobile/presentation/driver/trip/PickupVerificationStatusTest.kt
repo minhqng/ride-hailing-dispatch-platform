@@ -58,10 +58,11 @@ class PickupVerificationStatusTest {
         }
 
         val cases = listOf(
-            PickupVerificationState.Unverified to "Chưa thể xác minh mã PIN. Chuyến đi chỉ có thể bắt đầu sau khi máy chủ xác minh.",
+            PickupVerificationState.Unverified to "Nhập mã PIN của hành khách để xác minh trước khi bắt đầu.",
             PickupVerificationState.Verifying to "Đang xác minh mã PIN với dịch vụ điều phối…",
             PickupVerificationState.Verified("challenge-w12", "2026-11-25T00:05:00Z") to "Đã xác minh mã PIN cho chuyến hiện tại.",
             PickupVerificationState.Failed("rejected") to "Mã PIN không được chấp nhận. Hãy hỏi hành khách mã PIN hiện tại.",
+            PickupVerificationState.Locked(30) to "Mã PIN đã bị khóa tạm thời do nhập sai quá nhiều lần.",
             PickupVerificationState.Expired to "Mã PIN đã hết hạn. Hãy đề nghị hành khách làm mới mã.",
             PickupVerificationState.Revoked to "Mã PIN không còn hiệu lực cho chuyến hiện tại.",
             PickupVerificationState.Refreshing to "Đang kiểm tra trạng thái xác minh mã PIN…"
@@ -83,21 +84,42 @@ class PickupVerificationStatusTest {
     }
 
     @Test
-    fun productionUnavailableScreenDoesNotInviteNonfunctionalPinEntry() {
+    fun unverifiedScreenShowsAnEditablePinEntry() {
         compose.setContent {
             RideHailingTheme {
                 DriverTripScreenContent(
                     uiState = DriverTripUiState.ReadyToStart(
                         trip = DriverTripUiState.ActiveDriverTripInfo.fromDomain(trip),
-                        pickupVerificationState = PickupVerificationState.Unverified
+                        pickupVerificationState = PickupVerificationState.Unverified,
+                        pickupPin = DriverTripUiState.PickupPinUiState()
                     ), canStart = false, onAction = {}, canComplete = false
                 )
             }
         }
-        compose.onNodeWithText("Chưa thể xác minh mã PIN. Chuyến đi chỉ có thể bắt đầu sau khi máy chủ xác minh.").assertExists()
+        compose.onNodeWithText("Nhập mã PIN của hành khách để xác minh trước khi bắt đầu.").assertExists()
         compose.onNodeWithTag("driver_trip_primary_button").assertIsNotEnabled()
-        compose.onNodeWithTag("pickup_pin_input").assertDoesNotExist()
-        compose.onNodeWithTag("pickup_pin_submit").assertDoesNotExist()
-        compose.onNodeWithText("Nhập mã PIN của hành khách để xác minh trước khi bắt đầu.").assertDoesNotExist()
+        compose.onNodeWithTag("pickup_pin_input").assertExists().assertIsEnabled()
+        compose.onNodeWithTag("pickup_pin_submit").assertExists().assertIsNotEnabled()
+        compose.onNodeWithText("Nhập đủ 6 chữ số để gửi.").assertExists()
+    }
+
+    @Test
+    fun lockedScreenDisablesEntryAndShowsRetryDelay() {
+        compose.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.ReadyToStart(
+                        trip = DriverTripUiState.ActiveDriverTripInfo.fromDomain(trip),
+                        pickupVerificationState = PickupVerificationState.Locked(30),
+                        pickupPin = DriverTripUiState.PickupPinUiState(
+                            error = DriverTripUiState.PickupPinError.Locked(30)
+                        )
+                    ), canStart = false, onAction = {}, canComplete = false
+                )
+            }
+        }
+        compose.onNodeWithText("Thử lại sau 30 giây.").assertExists()
+        compose.onNodeWithTag("pickup_pin_input").assertIsNotEnabled()
+        compose.onNodeWithTag("pickup_pin_submit").assertIsNotEnabled()
     }
 }

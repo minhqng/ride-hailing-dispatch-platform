@@ -2,12 +2,13 @@ package dev.ridehailing.mobile.presentation.rider.promotions
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -15,9 +16,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalOffer
+import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,88 +32,124 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
-import dev.ridehailing.mobile.presentation.designsystem.components.ScreenHeader
-import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
-import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
-import dev.ridehailing.mobile.presentation.navigation.production.ProductionGreen
-import dev.ridehailing.mobile.presentation.navigation.production.ProductionGreenContainer
-import dev.ridehailing.mobile.presentation.navigation.production.ProductionInk
-import dev.ridehailing.mobile.presentation.navigation.production.ProductionLine
-import dev.ridehailing.mobile.presentation.navigation.production.ProductionToiColorScheme
+import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
+import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 
 /**
- * Static TỚI promotions tab. There is no production promotion repository on
- * this backend, so this screen intentionally offers information only: it has
- * no apply/claim action that could pretend a server-side discount exists.
+ * Truthful promotions tab in the original TỚI gradient/card language.
+ *
+ * The production backend exposes no promotion list on this screen, so there is
+ * no apply/claim action and no fake code, percentage or expiry. The only real
+ * promotion path is entering and validating a code on the Booking screen; this
+ * screen explains that path and where the resulting discount is visible.
+ *
+ * Because no server feed or loader exists, this tab intentionally has no
+ * auto-refresh loop: polling here would only spend battery without new data.
  */
 @Composable
 fun RiderPromotionsScreen(modifier: Modifier = Modifier) {
-    MaterialTheme(colorScheme = ProductionToiColorScheme) {
+    MaterialTheme(colorScheme = ToiPromotionsColorScheme) {
         AppScaffold(modifier = modifier) { contentPadding ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Spacing.screenHorizontal)
-                    .padding(top = Spacing.large, bottom = Spacing.extraLarge),
-                verticalArrangement = Arrangement.spacedBy(Spacing.medium)
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 14.dp, bottom = 26.dp)
             ) {
-                ScreenHeader(
-                    eyebrow = "Ưu đãi",
-                    title = "Ưu đãi dành cho bạn",
-                    subtitle = "Thông tin chương trình TỚI tham khảo trên thiết bị."
-                )
+                PromotionsHeader()
 
+                Spacer(modifier = Modifier.height(12.dp))
                 PromoHero()
 
-                PromoOfferCard(
-                    icon = Icons.Rounded.TwoWheeler,
-                    title = "Giảm 15.000đ cho Xe máy",
-                    description = "Chương trình dành cho chuyến Xe máy tiếp theo của bạn.",
-                    code = "XEMAY15"
+                Spacer(modifier = Modifier.height(18.dp))
+                PromotionsSectionLabel(text = "Cách nhận ưu đãi")
+
+                PromoTruthCard()
+
+                Spacer(modifier = Modifier.height(10.dp))
+                PromoStepCard(
+                    step = "Bước 1",
+                    icon = Icons.Rounded.LocalOffer,
+                    title = "Nhập mã ở bước đặt xe",
+                    description = "Mở màn hình Đặt xe, nhập điểm đón, điểm đến rồi nhập mã ưu đãi."
                 )
 
-                PromoOfferCard(
+                Spacer(modifier = Modifier.height(10.dp))
+                PromoStepCard(
+                    step = "Bước 2",
                     icon = Icons.Rounded.Schedule,
-                    title = "Miễn phí huỷ chuyến",
-                    description = "Huỷ trong 5 phút đầu, không mất phí.",
-                    code = "FREECANCEL"
+                    title = "Kiểm tra giá trước khi xác nhận",
+                    description = "Giá chuyến và mức giảm, nếu có, hiển thị trước khi bạn đặt."
                 )
 
-                SectionCard(
-                    title = "Điều kiện áp dụng",
-                    subtitle = "Thông tin tham khảo trên thiết bị."
-                ) {
-                    Text(
-                        text = "Mỗi ưu đãi chỉ dùng một lần cho một chuyến. " +
-                            "Ưu đãi không quy đổi thành tiền mặt.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Máy chủ chưa cung cấp dịch vụ áp dụng mã ưu đãi, " +
-                            "nên màn hình này chỉ hiển thị thông tin chương trình.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Spacer(modifier = Modifier.height(10.dp))
+                PromoStepCard(
+                    step = "Sau chuyến",
+                    icon = Icons.Rounded.ReceiptLong,
+                    title = "Đối chiếu trong hoá đơn",
+                    description = "Hoá đơn trong Lịch sử chuyến đi ghi rõ ưu đãi và số tiền đã thu."
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+                PromoConditionsCard()
+
+                Text(
+                    text = "TỚI · Ưu đãi chỉ áp dụng sau khi máy chủ xác nhận mã.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    modifier = Modifier.padding(start = 4.dp, top = 12.dp)
+                )
             }
         }
     }
 }
 
 @Composable
-private fun PromoHero(modifier: Modifier = Modifier) {
+private fun PromotionsHeader() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "ƯU ĐÃI",
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Teal,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Mã ưu đãi",
+                style = MaterialTheme.typography.titleLarge,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Mã được nhập và xác nhận ở bước đặt xe.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Muted,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+        ToiWordmark(markSize = 26.dp)
+    }
+}
+
+@Composable
+private fun PromoHero() {
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(
                 Brush.linearGradient(
-                    colors = listOf(ProductionInk, ProductionGreen)
+                    colors = listOf(ToiBrand.Navy, ToiBrand.Teal)
                 )
             )
             .padding(horizontal = 18.dp, vertical = 18.dp)
@@ -119,19 +157,21 @@ private fun PromoHero(modifier: Modifier = Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "ƯU ĐÃI THAM KHẢO",
+                    text = "TỚI · ƯU ĐÃI",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.75f)
+                    color = Color.White.copy(alpha = 0.72f),
+                    letterSpacing = 1.2.sp
                 )
                 Text(
-                    text = "Giảm 20% chuyến đầu tiên",
+                    text = "Mã ưu đãi nhập khi đặt xe",
                     style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 2.dp)
                 )
                 Text(
-                    text = "Mã TỚI20 · Áp dụng cho Xe máy và Ô tô",
+                    text = "Không có mã mặc định. Mức giảm, nếu có, được hiển thị " +
+                        "trước khi bạn xác nhận chuyến.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f),
                     modifier = Modifier.padding(top = 4.dp)
@@ -155,69 +195,209 @@ private fun PromoHero(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PromoOfferCard(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    code: String,
-    modifier: Modifier = Modifier
-) {
+private fun PromoTruthCard() {
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
         color = Color.White,
-        contentColor = ProductionInk,
-        border = BorderStroke(1.dp, ProductionLine)
+        border = BorderStroke(1.dp, ToiBrand.Line)
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.medium),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small)
-        ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .background(ProductionGreenContainer, CircleShape),
+                        .background(ToiBrand.Mint, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = icon,
+                        imageVector = Icons.Rounded.LocalOffer,
                         contentDescription = null,
-                        tint = ProductionGreen,
+                        tint = ToiBrand.Teal,
                         modifier = Modifier.size(21.dp)
                     )
                 }
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(start = Spacing.small)
+                        .padding(start = 12.dp)
                 ) {
                     Text(
-                        text = title,
+                        text = "Ưu đãi được xác nhận khi đặt xe",
                         style = MaterialTheme.typography.titleSmall,
-                        color = ProductionInk,
+                        color = ToiBrand.Navy,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = description,
+                        text = "Màn hình này không hiển thị mã hay mức giảm mặc định.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp)
+                        color = ToiBrand.Muted
                     )
                 }
             }
+
             Surface(
-                shape = CircleShape,
-                color = ProductionGreenContainer
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = ToiBrand.Sand
             ) {
                 Text(
-                    text = "Mã $code",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ProductionGreen,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    text = "Không có nút áp dụng tại đây. Bạn nhập mã ở bước đặt xe " +
+                        "để hệ thống kiểm tra.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Navy,
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp)
                 )
             }
         }
     }
 }
+
+@Composable
+private fun PromoStepCard(
+    step: String,
+    icon: ImageVector,
+    title: String,
+    description: String
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(ToiBrand.Mint, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                Surface(
+                    modifier = Modifier.padding(top = 6.dp),
+                    shape = CircleShape,
+                    color = ToiBrand.Sand
+                ) {
+                    Text(
+                        text = step,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Teal,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PromoConditionsCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier.size(17.dp)
+                )
+                Text(
+                    text = "Lưu ý",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+            }
+            Text(
+                text = "Ưu đãi chỉ được áp dụng khi hệ thống xác nhận mã bạn nhập " +
+                    "ở bước đặt xe.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Muted,
+                textAlign = TextAlign.Start,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Text(
+                text = "Mức giảm, nếu có, hiển thị trước khi bạn xác nhận chuyến và " +
+                    "được ghi lại trong hoá đơn.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Muted,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PromotionsSectionLabel(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = ToiBrand.Muted,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(start = 4.dp, bottom = 6.dp)
+    )
+}
+
+/**
+ * Scoped light TỚI scheme for the promotions tab. Theme ownership stays in the
+ * design system; this only remaps the Material roles used by the cards.
+ */
+private val ToiPromotionsColorScheme = LightColorScheme.copy(
+    primary = ToiBrand.Teal,
+    onPrimary = Color.White,
+    primaryContainer = ToiBrand.Mint,
+    onPrimaryContainer = ToiBrand.Teal,
+    secondary = ToiBrand.Navy,
+    onSecondary = Color.White,
+    secondaryContainer = ToiBrand.Mint,
+    onSecondaryContainer = ToiBrand.Navy,
+    background = ToiBrand.Sand,
+    onBackground = ToiBrand.Navy,
+    surface = Color.White,
+    onSurface = ToiBrand.Navy,
+    surfaceVariant = ToiBrand.Sand,
+    onSurfaceVariant = ToiBrand.Muted,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = ToiBrand.Sand,
+    surfaceContainerHigh = Color(0xFFF1ECE4),
+    surfaceContainerHighest = Color(0xFFEAE3D9),
+    outline = ToiBrand.Muted,
+    outlineVariant = ToiBrand.Line
+)

@@ -9,11 +9,14 @@ import dev.ridehailing.mobile.domain.location.LocationCaptureConfig
 import dev.ridehailing.mobile.domain.location.LocationSample
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 /**
@@ -35,7 +38,14 @@ import java.util.UUID
 class DriverTrackingCoordinator(
     private val locationSource: DriverLocationSource,
     private val captureConfig: LocationCaptureConfig = LocationCaptureConfig(),
-    private val uploader: DriverLocationUploader? = null
+    private val uploader: DriverLocationUploader? = null,
+    /**
+     * Canonical server grant id for the UI/telemetry session. Production wires
+     * the durable Driver grant; a null value (legacy tests) keeps the explicit
+     * caller-supplied id. A production provider that yields no grant fails
+     * closed instead of displaying or uploading a locally invented session id.
+     */
+    private val sessionIdProvider: (suspend () -> String?)? = null
 ) {
     private val _trackingState = MutableStateFlow<TrackingState>(TrackingState.Stopped)
     val trackingState: StateFlow<TrackingState> = _trackingState.asStateFlow()
@@ -44,6 +54,7 @@ class DriverTrackingCoordinator(
     val lastSample: StateFlow<LocationSample?> = _lastSample.asStateFlow()
 
     private var trackingJob: Job? = null
+    private var previewJob: Job? = null
     private var collectorGeneration = 0L
 
     fun canStartTracking(
@@ -58,7 +69,7 @@ class DriverTrackingCoordinator(
 
     fun startTracking(
         scope: CoroutineScope,
-        sessionId: String = UUID.randomUUID().toString()
+        sessionId: String? = null
     ): Boolean {
         // RecoveryRequired refuses capture: only a confirmed recovery
         // (clearRecoveryRequired → Stopped) may unlock tracking again.
@@ -71,10 +82,26 @@ class DriverTrackingCoordinator(
         _trackingState.value = TrackingState.Starting
         val generation = ++collectorGeneration
         trackingJob?.cancel()
+        // A UI-only seed read must never compete with the authoritative
+        // tracking collector or land after tracking ownership changed.
+        previewJob?.cancel()
+        previewJob = null
 
         trackingJob = scope.launch {
+            // The displayed/uploaded session id is always the server grant.
+            // Never mint a local UUID when the production provider exists.
+            val canonicalSessionId = sessionId ?: sessionIdProvider?.invoke()
+            if (generation != collectorGeneration) return@launch
+            if (canonicalSessionId.isNullOrBlank() && sessionIdProvider != null) {
+                if (generation == collectorGeneration) {
+                    _trackingState.value = TrackingState.Error(
+                        "Driver session grant is not available; recover the Driver session before tracking."
+                    )
+                }
+                return@launch
+            }
             _trackingState.value = TrackingState.Running(
-                sessionId = sessionId,
+                sessionId = canonicalSessionId ?: UUID.randomUUID().toString(),
                 startedAt = System.currentTimeMillis()
             )
             try {
@@ -105,8 +132,48 @@ class DriverTrackingCoordinator(
         return true
     }
 
+    /**
+     * UI-only one-shot seed for the Driver Home map.
+     *
+     * Collects at most one emission from the location source and retains it
+     * for display. The Android source emits the freshest usable last-known fix
+     * immediately, so this returns even when a fresh GPS update is slow. It
+     * never changes [trackingState], never enqueues an upload and never mints
+     * a session: identity allocation remains the source's responsibility.
+     * Used only by an explicit user retry, never as background capture.
+     */
+    fun requestLastKnownSample(scope: CoroutineScope) {
+        if (_trackingState.value is TrackingState.Running ||
+            _trackingState.value is TrackingState.Starting
+        ) {
+            return
+        }
+        if (previewJob?.isActive == true) return
+        val generation = collectorGeneration
+        previewJob = scope.launch {
+            try {
+                val sample = withTimeoutOrNull(PREVIEW_TIMEOUT_MILLIS) {
+                    locationSource.updates(captureConfig).firstOrNull()
+                }
+                if (sample != null && generation == collectorGeneration &&
+                    _trackingState.value !is TrackingState.Running &&
+                    _trackingState.value !is TrackingState.Starting
+                ) {
+                    _lastSample.value = sample
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A preview failure is not a tracking failure: the placeholder
+                // stays with its retry action and truthful no-fix copy.
+            }
+        }
+    }
+
     fun stopTracking() {
         collectorGeneration++
+        previewJob?.cancel()
+        previewJob = null
         if (_trackingState.value is TrackingState.Stopped) return
 
         _trackingState.value = TrackingState.Stopping
@@ -149,6 +216,17 @@ class DriverTrackingCoordinator(
      * identity/session ends so a later account can never observe it.
      */
     fun clearRetainedState() {
+        previewJob?.cancel()
+        previewJob = null
         _lastSample.value = null
+    }
+
+    private companion object {
+        /**
+         * Bounded wait for a UI seed. The Android source emits last-known
+         * immediately; this only caps a genuinely absent fix so the retry
+         * action cannot start an indefinite collector.
+         */
+        const val PREVIEW_TIMEOUT_MILLIS = 5_000L
     }
 }

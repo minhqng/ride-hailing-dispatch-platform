@@ -49,6 +49,13 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
         {
             claims.Add(new Claim(ClaimTypes.Role, role));
             claims.Add(new Claim("role", role));
+            if (role == "Driver")
+            {
+                // Production Identity always emits driverApproved; default the
+                // test principal to approved and let a test opt out.
+                var approved = Request.Headers["X-Test-Driver-Approved"].FirstOrDefault() ?? "true";
+                claims.Add(new Claim("driverApproved", approved));
+            }
         }
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme));

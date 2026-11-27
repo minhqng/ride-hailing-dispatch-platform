@@ -53,7 +53,7 @@ public static class PickupChallengeEndpoints
         try
         {
             var assignment = await driver.AssignmentAsync(actor, ct);
-            if (assignment is null || !RuntimeAuthentication.SessionMatches(h.User, assignment.SessionEpoch, assignment.SessionId))
+            if (assignment is null || !RuntimeAuthentication.SessionMatches(h, assignment.SessionEpoch, assignment.SessionId))
                 return Error(h, 403, "DRIVER_SESSION_INVALID", RetryDirectives.ReauthOrUserAction, tripId);
             if (assignment.TripId != tripId || assignment.Status != "RESERVED")
                 return Error(h, 409, "STALE_ASSIGNMENT", RetryDirectives.RefreshResource, tripId);

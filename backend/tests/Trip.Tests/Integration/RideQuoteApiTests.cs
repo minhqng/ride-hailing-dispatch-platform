@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Xunit;
 
 namespace Trip.Tests.Integration;
@@ -64,12 +65,27 @@ public sealed class RideQuoteApiTests : IClassFixture<TripApiFactory>
         var body = await BodyAsync(response);
 
         Assert.True(Guid.TryParse(Str(body, "quoteId"), out _));
-        Assert.Equal("quote-v1", Str(body, "quoteVersion"));
+        Assert.Equal("quote-v2", Str(body, "quoteVersion"));
 
         Assert.True(body.TryGetProperty("fare", out var fare));
-        Assert.Equal(101000, fare.GetProperty("amountMinor").GetInt64());
+        Assert.Equal(80861, fare.GetProperty("amountMinor").GetInt64());
         Assert.Equal("VND", fare.GetProperty("currency").GetString());
-        Assert.Equal("p0-v1", fare.GetProperty("priceVersion").GetString());
+        Assert.Equal("p1-v1", fare.GetProperty("priceVersion").GetString());
+
+        Assert.True(body.TryGetProperty("pricing", out var pricing));
+        Assert.Equal(12_000, pricing.GetProperty("baseMinor").GetInt64());
+        Assert.Equal(2_000, pricing.GetProperty("bookingMinor").GetInt64());
+        Assert.Equal(80_861, pricing.GetProperty("totalMinor").GetInt64());
+        Assert.Equal("STRAIGHT_LINE", pricing.GetProperty("distanceSource").GetString());
+        Assert.Equal(
+            pricing.GetProperty("baseMinor").GetInt64() +
+            pricing.GetProperty("distanceMinor").GetInt64() +
+            pricing.GetProperty("timeMinor").GetInt64() +
+            pricing.GetProperty("bookingMinor").GetInt64() +
+            pricing.GetProperty("minFareAdjustmentMinor").GetInt64() +
+            pricing.GetProperty("surgeMinor").GetInt64() -
+            pricing.GetProperty("promoDiscountMinor").GetInt64(),
+            pricing.GetProperty("totalMinor").GetInt64());
 
         Assert.True(body.GetProperty("distanceKm").GetDouble() > 7.0);
         Assert.True(body.GetProperty("etaMinutes").GetInt32() >= 1);
@@ -191,5 +207,78 @@ public sealed class RideQuoteApiTests : IClassFixture<TripApiFactory>
         var body = await BodyAsync(response);
         Assert.Equal("FORBIDDEN", Str(body, "code"));
         Assert.Equal("REAUTH_OR_USER_ACTION", Str(body, "retryDirective"));
+    }
+
+    private HttpClient ClientWithSettings(params (string Key, string Value)[] settings)
+    {
+        var host = _factory.WithWebHostBuilder(builder =>
+        {
+            foreach (var (key, value) in settings) builder.UseSetting(key, value);
+        });
+        var client = host.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Sub", Rider());
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Rider");
+        return client;
+    }
+
+    [Fact]
+    public async Task PromoCode_IsServerValidated_AndBreakdownCarriesDiscount()
+    {
+        using var client = ClientWithSettings(
+            ("Pricing:Promos:0:Code", "toi10"),
+            ("Pricing:Promos:0:Percent", "10"),
+            ("Pricing:Promos:0:MaxDiscountMinor", "20000"),
+            ("Pricing:Promos:0:MinSubtotalMinor", "0"),
+            ("Pricing:Promos:0:ValidFromUtc", "2020-01-01T00:00:00Z"),
+            ("Pricing:Promos:0:ValidToUtc", "2100-01-01T00:00:00Z"));
+
+        using var response = await client.PostAsJsonAsync("/quotes", new
+        {
+            pickup = new { latitude = 10.772, longitude = 106.698 },
+            dropoff = new { latitude = 10.818, longitude = 106.652 },
+            serviceTier = "CAR",
+            paymentMethod = "CARD",
+            promoCode = "ToI10",
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Equal("TOI10", Str(body, "promoCode"));
+        var pricing = body.GetProperty("pricing");
+        Assert.Equal(13_115, pricing.GetProperty("promoDiscountMinor").GetInt64());
+        Assert.Equal(118_038, pricing.GetProperty("totalMinor").GetInt64());
+    }
+
+    [Fact]
+    public async Task InvalidPromo_Returns400PromoInvalid()
+    {
+        using var client = RiderClient();
+        using var response = await client.PostAsJsonAsync("/quotes", new
+        {
+            pickup = new { latitude = 10.772, longitude = 106.698 },
+            dropoff = new { latitude = 10.818, longitude = 106.652 },
+            promoCode = "NOPE",
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("PROMO_INVALID", Str(await BodyAsync(response), "code"));
+    }
+
+    [Fact]
+    public async Task RouteUnavailable_FailsClosed_With503()
+    {
+        using var client = ClientWithSettings(
+            ("Pricing:ValhallaBaseUrl", "http://127.0.0.1:1"),
+            ("Pricing:AllowStraightLineFallback", "false"),
+            ("Pricing:StraightLineFallbackInDevelopment", "false"),
+            ("Pricing:RouteTimeoutSeconds", "1"));
+
+        using var response = await client.SendAsync(
+            Quote(10.772, 106.698, 10.818, 106.652));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Equal("ROUTE_UNAVAILABLE", Str(body, "code"));
+        Assert.Equal("RETRY_SAME_COMMAND", Str(body, "retryDirective"));
     }
 }

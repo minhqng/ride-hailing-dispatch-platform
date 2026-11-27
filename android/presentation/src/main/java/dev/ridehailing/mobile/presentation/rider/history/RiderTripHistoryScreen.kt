@@ -2,6 +2,7 @@ package dev.ridehailing.mobile.presentation.rider.history
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,22 +14,37 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LocalTaxi
+import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.TwoWheeler
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,36 +52,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
-import dev.ridehailing.mobile.presentation.designsystem.components.EmptyState
-import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
-import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
-import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
-import dev.ridehailing.mobile.presentation.designsystem.components.ScreenHeader
-import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
-import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
-import dev.ridehailing.mobile.presentation.designsystem.theme.CardShape
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
-import dev.ridehailing.mobile.presentation.designsystem.theme.OnStatusSuccessContainer
-import dev.ridehailing.mobile.presentation.designsystem.theme.PillShape
-import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccessContainer
-import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
+import dev.ridehailing.mobile.presentation.geocode.NominatimReverseGeocoder
+import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
+import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import dev.ridehailing.mobile.presentation.toi.ToiInfoChip
+import dev.ridehailing.mobile.presentation.toi.ToiStatusPill
+import dev.ridehailing.mobile.presentation.toi.ToiWordmark
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
- * Read-only Rider trip-activity/history shell (D-W09-06) with honest
- * receipt/payment states (D-W09-07). Routes carry the stable tripId only.
+ * Read-only Rider trip history with the original TỚI visual language.
  *
- * Visual layer: TỚI v2 (cream paper, green primary, ink type, rounded elevated
- * cards). Only presentation changes; ViewModel, actions, text and navigation
- * are untouched. The light TỚI scheme is scoped to this screen.
+ * The screen renders only canonical server facts: the list, fares, states and
+ * honest payment copy come from the repository. The receipt sheet loads the
+ * real receipt on demand and the rating dialog writes the single allowed
+ * COMPLETED-trip rating. No Trip, receipt, discount or payment outcome is
+ * invented locally.
  */
+internal val RiderTripHistoryRefreshInterval: Duration = 30.seconds
+
 @Composable
 fun RiderTripHistoryScreen(
     modifier: Modifier = Modifier,
@@ -77,6 +95,23 @@ fun RiderTripHistoryScreen(
     }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val reverseGeocoder = remember { NominatimReverseGeocoder() }
+
+    // Composition owns the real adapter; no label work happens on the main
+    // thread and tests render ScreenContent without opening a socket.
+    LaunchedEffect(viewModel, reverseGeocoder) {
+        viewModel.attachReverseGeocoder(reverseGeocoder)
+    }
+
+    // History has no push channel. Refresh on entry/resume and every 30s while
+    // this destination is visible; the ViewModel merges the first page so the
+    // selected filter, loaded pages and an open receipt/rating dialog survive.
+    AutoRefreshEffect(
+        interval = RiderTripHistoryRefreshInterval,
+        key = viewModel
+    ) {
+        viewModel.onAction(RiderTripHistoryUiAction.AutoRefresh)
+    }
 
     RiderTripHistoryScreenContent(
         uiState = uiState,
@@ -93,45 +128,55 @@ fun RiderTripHistoryScreenContent(
 ) {
     MaterialTheme(colorScheme = ToiHistoryColorScheme) {
         AppScaffold(modifier = modifier) { contentPadding ->
-            when (uiState) {
-                is RiderTripHistoryUiState.Loading -> {
-                    LoadingState(
-                        message = "Đang tải lịch sử chuyến đi…",
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
-                    )
-                }
-                is RiderTripHistoryUiState.Error -> {
-                    ErrorState(
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(contentPadding)
+            ) {
+                when (uiState) {
+                    is RiderTripHistoryUiState.Loading -> HistoryLoadingPanel()
+                    is RiderTripHistoryUiState.Error -> HistoryStatePanel(
+                        icon = Icons.Rounded.ErrorOutline,
                         title = "Không thể tải lịch sử chuyến đi",
                         message = uiState.message,
-                        retryText = "Thử lại",
-                        onRetryClick = { onAction(RiderTripHistoryUiAction.Refresh) },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
+                        actionText = "Thử lại",
+                        onAction = { onAction(RiderTripHistoryUiAction.Refresh) }
                     )
-                }
-                is RiderTripHistoryUiState.Empty -> {
-                    EmptyState(
+                    is RiderTripHistoryUiState.Empty -> HistoryStatePanel(
+                        icon = Icons.Rounded.ReceiptLong,
                         title = "Chưa có chuyến đi",
                         message = uiState.message
-                            ?: "Chuyến đi đã được máy chủ xác nhận sẽ xuất hiện tại đây.",
-                        actionText = "Làm mới",
-                        onActionClick = { onAction(RiderTripHistoryUiAction.Refresh) },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
+                            ?: "Chuyến đi đã được TỚI xác nhận sẽ xuất hiện tại đây.",
+                        actionText = null,
+                        onAction = {}
+                    )
+                    is RiderTripHistoryUiState.Content -> TripHistoryContent(
+                        uiState = uiState,
+                        onAction = onAction
                     )
                 }
-                is RiderTripHistoryUiState.Content -> {
-                    TripHistoryContent(
-                        uiState = uiState,
-                        onAction = onAction,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(contentPadding)
+
+                (uiState as? RiderTripHistoryUiState.Content)?.receipt?.let { receipt ->
+                    RiderReceiptSheet(
+                        state = receipt,
+                        placeLabels = (uiState as? RiderTripHistoryUiState.Content)
+                            ?.placeLabels
+                            ?.get(receiptTripId(receipt)),
+                        onDismiss = { onAction(RiderTripHistoryUiAction.DismissReceipt) },
+                        onRetry = { tripId ->
+                            if (tripId != null) {
+                                onAction(RiderTripHistoryUiAction.LoadReceipt(tripId))
+                            }
+                        },
+                        onRate = { tripId, stars, tipMinor ->
+                            onAction(
+                                RiderTripHistoryUiAction.SubmitRating(
+                                    tripId = tripId,
+                                    stars = stars,
+                                    tipMinor = tipMinor
+                                )
+                            )
+                        }
                     )
                 }
             }
@@ -142,8 +187,7 @@ fun RiderTripHistoryScreenContent(
 @Composable
 private fun TripHistoryContent(
     uiState: RiderTripHistoryUiState.Content,
-    onAction: (RiderTripHistoryUiAction) -> Unit,
-    modifier: Modifier = Modifier
+    onAction: (RiderTripHistoryUiAction) -> Unit
 ) {
     // Presentation-only filter. It never changes the server-derived trip list.
     var filter by rememberSaveable { mutableStateOf(0) }
@@ -154,105 +198,139 @@ private fun TripHistoryContent(
         else -> uiState.trips
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        Column(
+    Column(modifier = Modifier.fillMaxSize()) {
+        HistoryHeader(tripCount = uiState.trips.size)
+
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.screenHorizontal)
-                .padding(top = Spacing.large)
+                .padding(horizontal = 16.dp)
+                .padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            ScreenHeader(
-                eyebrow = "Hoạt động",
-                title = "Lịch sử chuyến đi",
-                subtitle = "${uiState.trips.size} chuyến đã được máy chủ ghi nhận",
-                trailing = {
-                    Surface(
-                        shape = PillShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                    ) {
-                        TextButton(onClick = { onAction(RiderTripHistoryUiAction.Refresh) }) {
-                            Text(
-                                text = "Làm mới",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
+            HistoryFilterChip(
+                text = "Tất cả",
+                selected = filter == 0,
+                onClick = { filter = 0 },
+                modifier = Modifier.weight(1f)
             )
+            HistoryFilterChip(
+                text = "Đã hoàn thành",
+                selected = filter == 1,
+                onClick = { filter = 1 },
+                modifier = Modifier.weight(1f)
+            )
+            HistoryFilterChip(
+                text = "Đã huỷ",
+                selected = filter == 2,
+                onClick = { filter = 2 },
+                modifier = Modifier.weight(1f)
+            )
+        }
 
-            Spacer(modifier = Modifier.height(Spacing.medium))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+        if (uiState.notice != null) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 10.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = ToiBrand.Mint
             ) {
-                HistoryFilterChip(
-                    text = "Tất cả",
-                    selected = filter == 0,
-                    onClick = { filter = 0 },
-                    modifier = Modifier.weight(1f)
-                )
-                HistoryFilterChip(
-                    text = "Hoàn thành",
-                    selected = filter == 1,
-                    onClick = { filter = 1 },
-                    modifier = Modifier.weight(1f)
-                )
-                HistoryFilterChip(
-                    text = "Chuyến huỷ",
-                    selected = filter == 2,
-                    onClick = { filter = 2 },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            if (uiState.notice != null) {
-                Spacer(modifier = Modifier.height(Spacing.medium))
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = ToiBrand.Mint,
-                    contentColor = MaterialTheme.colorScheme.onSurface
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = null,
+                        tint = ToiBrand.Teal,
+                        modifier = Modifier.size(16.dp)
+                    )
                     Text(
                         text = uiState.notice,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(Spacing.medium - Spacing.extraSmall)
+                        color = ToiBrand.Navy,
+                        modifier = Modifier.padding(start = 8.dp)
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(Spacing.small))
+        Spacer(modifier = Modifier.height(10.dp))
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             contentPadding = PaddingValues(
-                start = Spacing.screenHorizontal,
-                end = Spacing.screenHorizontal,
-                top = Spacing.extraSmall,
-                bottom = Spacing.extraLarge
+                start = 16.dp,
+                end = 16.dp,
+                top = 2.dp,
+                bottom = 18.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium - Spacing.extraSmall)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (visibleTrips.isEmpty()) {
                 item(key = "history-filter-empty") {
-                    FilterEmptyCard(filter = filter)
+                    HistoryFilterEmptyCard(filter = filter)
                 }
             } else {
                 items(visibleTrips, key = { it.tripId }) { trip ->
-                    TripHistoryCard(trip = trip)
+                    TripHistoryCard(
+                        trip = trip,
+                        placeLabels = uiState.placeLabels[trip.tripId],
+                        onViewReceipt = {
+                            onAction(RiderTripHistoryUiAction.LoadReceipt(trip.tripId))
+                        }
+                    )
+                }
+            }
+
+            if (uiState.nextCursor != null || uiState.isLoadingMore || uiState.paginationError != null) {
+                item(key = "history-pagination") {
+                    HistoryPaginationFooter(
+                        isLoadingMore = uiState.isLoadingMore,
+                        error = uiState.paginationError,
+                        canLoadMore = uiState.nextCursor != null,
+                        onLoadMore = { onAction(RiderTripHistoryUiAction.LoadMore) }
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HistoryHeader(tripCount: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 14.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "HOẠT ĐỘNG",
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Teal,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Lịch sử chuyến đi",
+                style = MaterialTheme.typography.titleLarge,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "$tripCount chuyến đã được TỚI ghi nhận",
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Muted,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+        ToiWordmark(markSize = 24.dp)
     }
 }
 
@@ -265,228 +343,529 @@ private fun HistoryFilterChip(
 ) {
     Surface(
         modifier = modifier
-            .clip(PillShape)
+            .clip(RoundedCornerShape(14.dp))
             .selectable(
                 selected = selected,
                 role = Role.Tab,
                 onClick = onClick
             ),
-        shape = PillShape,
-        color = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLowest
-        },
-        contentColor = if (selected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        border = if (selected) {
-            null
-        } else {
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        }
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) ToiBrand.Navy else Color.White,
+        border = if (selected) null else BorderStroke(1.dp, ToiBrand.Line)
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
+            color = if (selected) Color.White else ToiBrand.Navy,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             textAlign = TextAlign.Center,
             maxLines = 1,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.small, vertical = 10.dp)
+                .padding(horizontal = 4.dp, vertical = 9.dp)
         )
     }
 }
 
 @Composable
-private fun TripHistoryCard(trip: TripHistoryItem) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(elevation = 8.dp, shape = CardShape, clip = false),
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+private fun TripHistoryCard(
+    trip: TripHistoryItem,
+    placeLabels: TripPlaceLabels?,
+    onViewReceipt: () -> Unit
+) {
+    val cardModifier = Modifier
+        .fillMaxWidth()
+        .shadow(elevation = 3.dp, shape = RoundedCornerShape(22.dp), clip = false)
+        .clip(RoundedCornerShape(22.dp))
+        .then(
+            if (trip.stateIsTerminal) {
+                Modifier.clickable(onClick = onViewReceipt)
+            } else {
+                Modifier
+            }
         )
+
+    Surface(
+        modifier = cardModifier,
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White,
+        contentColor = ToiBrand.Navy,
+        border = BorderStroke(1.dp, ToiBrand.Line)
     ) {
-        Column(
-            modifier = Modifier.padding(Spacing.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StatusChip(
-                    label = historyStatusLabel(trip.state),
-                    style = historyStatusStyle(trip.state)
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ToiStatusPill(
+                    text = historyStatusLabel(trip.state),
+                    icon = historyStatusIcon(trip.state),
+                    tint = historyStatusTint(trip.state)
                 )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = historyTripWhenLabel(trip),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    textAlign = TextAlign.End
+                )
+            }
+
+            if (trip.pickup != null && trip.dropoff != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                HistoryRouteSummary(
+                    pickup = trip.pickup,
+                    dropoff = trip.dropoff,
+                    pickupLabel = placeLabels?.pickup,
+                    dropoffLabel = placeLabels?.dropoff
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = ToiBrand.Line)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ToiInfoChip(
+                    icon = historyServiceIcon(trip.serviceTier),
+                    text = historyServiceLabel(trip.serviceTier)
+                )
+                trip.paymentMethod?.takeIf { it.isNotBlank() }?.let { method ->
+                    Spacer(modifier = Modifier.width(6.dp))
+                    ToiInfoChip(
+                        icon = Icons.Rounded.Payments,
+                        text = receiptPaymentMethodLabel(method)
+                    )
+                }
                 Spacer(modifier = Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "Cước phí",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = ToiBrand.Muted
                     )
                     Text(
-                        text = "${trip.fareAmountMinor} ${trip.fareCurrency}",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        text = receiptAmountLabel(trip.fareAmountMinor, trip.fareCurrency),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Black
                     )
                 }
             }
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                InfoRow(label = "Mã chuyến", value = trip.tripId)
-                InfoRow(label = "Yêu cầu lúc", value = trip.createdAt)
-                InfoRow(label = "Cập nhật lúc", value = trip.lastUpdatedAt)
+            Spacer(modifier = Modifier.height(10.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = ToiBrand.Sand
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    if (trip.isPaymentAuthorized) {
+                        Text(
+                            text = "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ToiBrand.Navy
+                        )
+                    }
+                    Text(
+                        text = when (trip.receiptState) {
+                            ReceiptPresentation.Pending ->
+                                "Thanh toán đang chờ đến khi chuyến đi hoàn thành."
+                            ReceiptPresentation.ReceiptUnavailable ->
+                                "Hoá đơn chưa sẵn sàng cho chuyến này."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Muted
+                    )
+                }
             }
 
-            // Canonical server facts only. The authorization flag is not a
-            // capture result and never replaces the unavailable receipt.
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        color = ToiBrand.Sand,
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .padding(Spacing.medium),
-                verticalArrangement = Arrangement.spacedBy(Spacing.extraSmall)
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Thanh toán",
+                    text = "Mã chuyến: ${trip.tripId}",
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = ToiBrand.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                if (trip.isPaymentAuthorized) {
+                if (trip.stateIsTerminal) {
+                    Surface(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(onClick = onViewReceipt),
+                        shape = CircleShape,
+                        color = ToiBrand.Mint
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ReceiptLong,
+                                contentDescription = null,
+                                tint = ToiBrand.Teal,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Xem hoá đơn",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ToiBrand.Teal,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(start = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Two-stop route summary in the original TỚI dot-and-connector language. */
+@Composable
+internal fun HistoryRouteSummary(
+    pickup: GeoPoint,
+    dropoff: GeoPoint,
+    pickupLabel: PlaceLabelUiState? = null,
+    dropoffLabel: PlaceLabelUiState? = null
+) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(top = 5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .background(ToiBrand.Teal, CircleShape)
+            )
+            Box(
+                modifier = Modifier
+                    .width(2.dp)
+                    .height(26.dp)
+                    .background(ToiBrand.Line)
+            )
+            Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .background(ToiBrand.Navy, CircleShape)
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            RouteCoordinate(
+                label = "Điểm đón",
+                value = historyRouteValue(pickup, pickupLabel, "Điểm đón")
+            )
+            RouteCoordinate(
+                label = "Điểm đến",
+                value = historyRouteValue(dropoff, dropoffLabel, "Điểm đến")
+            )
+        }
+    }
+}
+
+@Composable
+private fun RouteCoordinate(
+    label: String,
+    value: String
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ToiBrand.Muted
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = ToiBrand.Navy,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun HistoryPaginationFooter(
+    isLoadingMore: Boolean,
+    error: String?,
+    canLoadMore: Boolean,
+    onLoadMore: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (error != null) {
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+        }
+        when {
+            isLoadingMore -> Row(
+                modifier = Modifier.padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CircularProgressIndicator(
+                    color = ToiBrand.Teal,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "Đang tải thêm…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+
+            canLoadMore -> Surface(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = onLoadMore),
+                shape = CircleShape,
+                color = Color.White,
+                border = BorderStroke(1.dp, ToiBrand.Line)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = null,
+                        tint = ToiBrand.Teal,
+                        modifier = Modifier.size(16.dp)
+                    )
                     Text(
-                        text = "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = if (error != null) "Thử lại" else "Tải thêm",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(start = 6.dp)
                     )
                 }
-                Text(
-                    text = when (trip.receiptState) {
-                        ReceiptPresentation.Pending ->
-                            "Thanh toán đang chờ đến khi chuyến đi hoàn thành."
-                        ReceiptPresentation.ReceiptUnavailable ->
-                            "Hoá đơn sẽ xuất hiện khi dịch vụ thanh toán được kết nối."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }
 }
 
 @Composable
-private fun FilterEmptyCard(filter: Int) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+private fun HistoryFilterEmptyCard(filter: Int) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 20.dp, bottom = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.large, vertical = Spacing.extraLarge),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .size(56.dp)
+                .background(ToiBrand.Mint, CircleShape),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
+            Icon(
+                imageVector = Icons.Rounded.ReceiptLong,
+                contentDescription = null,
+                tint = ToiBrand.Teal,
+                modifier = Modifier.size(27.dp)
+            )
+        }
+        Text(
+            text = "Không có chuyến phù hợp",
+            style = MaterialTheme.typography.titleMedium,
+            color = ToiBrand.Navy,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = 10.dp)
+        )
+        Text(
+            text = when (filter) {
+                1 -> "Chưa có chuyến nào đã hoàn thành."
+                2 -> "Chưa có chuyến nào bị huỷ."
+                else -> "Chọn bộ lọc khác để xem các chuyến đã được ghi nhận."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = ToiBrand.Muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun HistoryLoadingPanel() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CircularProgressIndicator(
+            color = ToiBrand.Teal,
+            modifier = Modifier.size(40.dp)
+        )
+        Text(
+            text = "Đang tải lịch sử chuyến đi…",
+            style = MaterialTheme.typography.bodyMedium,
+            color = ToiBrand.Muted,
+            modifier = Modifier.padding(top = 14.dp)
+        )
+    }
+}
+
+@Composable
+private fun HistoryStatePanel(
+    icon: ImageVector,
+    title: String,
+    message: String,
+    actionText: String?,
+    onAction: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = Color.White,
+            border = BorderStroke(1.dp, ToiBrand.Line)
+        ) {
+            Column(
                 modifier = Modifier
-                    .size(56.dp)
-                    .background(ToiBrand.Mint, CircleShape),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ReceiptLong,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp)
+                Box(
+                    modifier = Modifier
+                        .size(58.dp)
+                        .background(ToiBrand.Mint, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = ToiBrand.Teal,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 12.dp)
                 )
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+                if (actionText != null) {
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Button(
+                        onClick = onAction,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ToiBrand.Teal,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(
+                            text = actionText,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
-            Text(
-                text = "Không có chuyến phù hợp",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = Spacing.medium)
-            )
-            Text(
-                text = when (filter) {
-                    1 -> "Chưa có chuyến nào đã hoàn thành."
-                    2 -> "Chưa có chuyến nào bị huỷ."
-                    else -> "Chọn bộ lọc khác để xem các chuyến đã được ghi nhận."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = Spacing.extraSmall)
-            )
         }
     }
 }
 
+private fun historyStatusIcon(state: String): ImageVector = when (state.uppercase()) {
+    "COMPLETED" -> Icons.Rounded.Check
+    "CANCELLED" -> Icons.Rounded.Close
+    "MATCHING" -> Icons.Rounded.Search
+    "MATCH_FAILED", "RECOVERING" -> Icons.Rounded.ErrorOutline
+    else -> Icons.Rounded.DirectionsCar
+}
+
+private fun historyStatusTint(state: String): Color = when (state.uppercase()) {
+    "COMPLETED", "IN_PROGRESS", "DRIVER_ACCEPTED", "READY_TO_START" -> ToiBrand.Teal
+    "CANCELLED", "MATCH_FAILED", "RECOVERING" -> ToiBrand.Muted
+    else -> ToiBrand.Navy
+}
+
+private fun historyServiceIcon(serviceTier: String?): ImageVector = when (serviceTier?.uppercase()) {
+    "MOTORBIKE" -> Icons.Rounded.TwoWheeler
+    "CAR", "LARGE_CAR" -> Icons.Rounded.DirectionsCar
+    else -> Icons.Rounded.LocalTaxi
+}
+
+private fun receiptTripId(state: RiderReceiptUiState): String? = when (state) {
+    RiderReceiptUiState.Loading -> null
+    is RiderReceiptUiState.Loaded -> state.receipt.tripId
+    is RiderReceiptUiState.Error -> state.tripId
+    is RiderReceiptUiState.RatingSubmitting -> state.receipt.tripId
+    is RiderReceiptUiState.RatingSubmitted -> state.receipt.tripId
+    is RiderReceiptUiState.RatingFailed -> state.receipt.tripId
+}
+
 /**
- * Light-only TỚI history scheme. Theme files are owned by the design-system
- * integrator, so the green/cream/ink remap is scoped to this screen and
- * mirrors the reskinned rider and driver home screens.
+ * Scoped light TỚI scheme for this tab. Theme ownership stays in the design
+ * system; this only remaps the Material roles the receipt sheet and buttons
+ * need to the original sand/navy/coral language.
  */
 private val ToiHistoryColorScheme = LightColorScheme.copy(
-    primary = Color(0xFF0F7A4A),
+    primary = ToiBrand.Teal,
     onPrimary = Color.White,
-    primaryContainer = StatusSuccessContainer,
-    onPrimaryContainer = OnStatusSuccessContainer,
-    secondary = Color(0xFF0F7A4A),
+    primaryContainer = ToiBrand.Mint,
+    onPrimaryContainer = ToiBrand.Teal,
+    secondary = ToiBrand.Navy,
     onSecondary = Color.White,
-    secondaryContainer = StatusSuccessContainer,
-    onSecondaryContainer = OnStatusSuccessContainer,
+    secondaryContainer = ToiBrand.Mint,
+    onSecondaryContainer = ToiBrand.Navy,
     background = ToiBrand.Sand,
     onBackground = ToiBrand.Navy,
     surface = Color.White,
     onSurface = ToiBrand.Navy,
-    surfaceVariant = Color(0xFFF1ECE4),
-    onSurfaceVariant = Color(0xFF5B6069),
+    surfaceVariant = ToiBrand.Sand,
+    onSurfaceVariant = ToiBrand.Muted,
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFF4EFE8),
-    surfaceContainerHigh = Color(0xFFEDE6DD),
-    surfaceContainerHighest = Color(0xFFE6DED3),
+    surfaceContainer = ToiBrand.Sand,
+    surfaceContainerHigh = Color(0xFFF1ECE4),
+    surfaceContainerHighest = Color(0xFFEAE3D9),
     outline = ToiBrand.Muted,
     outlineVariant = ToiBrand.Line
 )
-
-private fun historyStatusLabel(state: String): String = when (state.uppercase()) {
-    "COMPLETED" -> "Đã hoàn thành"
-    "IN_PROGRESS" -> "Đang di chuyển"
-    "CANCELLED" -> "Đã huỷ"
-    "MATCHING" -> "Đang tìm tài xế"
-    "DRIVER_RESERVED" -> "Đã giữ chỗ"
-    "DRIVER_ACCEPTED" -> "Tài xế đã nhận chuyến"
-    "READY_TO_START" -> "Sẵn sàng khởi hành"
-    "RECOVERING" -> "Đang khôi phục"
-    "MATCH_FAILED" -> "Không tìm thấy tài xế"
-    else -> state
-}
-
-private fun historyStatusStyle(state: String): StatusStyle = when (state.uppercase()) {
-    "COMPLETED", "IN_PROGRESS", "DRIVER_ACCEPTED", "READY_TO_START" -> StatusStyle.SUCCESS
-    "RECOVERING", "MATCH_FAILED" -> StatusStyle.WARNING
-    "CANCELLED" -> StatusStyle.ERROR
-    else -> StatusStyle.NEUTRAL
-}

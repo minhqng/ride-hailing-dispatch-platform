@@ -3,10 +3,12 @@ package dev.ridehailing.mobile.presentation.rider.activetrip
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
+import dev.ridehailing.mobile.domain.chat.ChatUnread
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
+import dev.ridehailing.mobile.presentation.chat.TestChatRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -80,6 +82,16 @@ class RiderActiveTripViewModelTest {
         }
         var activeCalls = 0
         var createCalls = 0
+        val profileCalls = mutableListOf<String>()
+        var profileResult: Result<dev.ridehailing.mobile.domain.trip.DriverProfileSnapshot?> =
+            Result.success(null)
+
+        override suspend fun getDriverProfile(
+            tripId: String
+        ): Result<dev.ridehailing.mobile.domain.trip.DriverProfileSnapshot?> {
+            profileCalls.add(tripId)
+            return profileResult
+        }
 
         override suspend fun getActiveTrip(): Result<TripSnapshot?> {
             activeCalls++
@@ -175,6 +187,175 @@ class RiderActiveTripViewModelTest {
         assertEquals("S1", matching.trip.matchingStage)
         assertEquals(2, repo.byIdCalls.size)
         assertEquals(0, repo.createCalls)
+    }
+
+    @Test
+    fun `chat unread badge polls only for chat-eligible trips and clears on demand`() = runTest(testDispatcher) {
+        val repo = FakeTripRepository()
+        repo.byIdHandler = {
+            Result.success(
+                snapshot(
+                    state = "DRIVER_ACCEPTED",
+                    statusVersion = 5L,
+                    assignedDriverId = "driver-w05-a",
+                    reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+                )
+            )
+        }
+        val chat = TestChatRepository {
+            Result.success(ChatUnread(unreadCount = 3, lastMessageId = "m9"))
+        }
+        val vm = RiderActiveTripViewModel(
+            "trip-active-1",
+            repo,
+            chatRepository = chat
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.onAction(RiderActiveTripUiAction.PollChatUnread)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, chat.unreadCalls)
+        assertEquals(3, vm.chatUnreadCount.value)
+
+        vm.onAction(RiderActiveTripUiAction.ClearChatUnread)
+        assertEquals(0, vm.chatUnreadCount.value)
+    }
+
+    @Test
+    fun `matching trip never polls the chat unread endpoint`() = runTest(testDispatcher) {
+        val repo = FakeTripRepository()
+        repo.byIdHandler = { Result.success(snapshot(state = "MATCHING")) }
+        val chat = TestChatRepository()
+        val vm = RiderActiveTripViewModel(
+            "trip-active-1",
+            repo,
+            chatRepository = chat
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.onAction(RiderActiveTripUiAction.PollChatUnread)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(0, chat.unreadCalls)
+        assertEquals(0, vm.chatUnreadCount.value)
+    }
+
+    @Test
+    fun `closed chat unread clears the badge`() = runTest(testDispatcher) {
+        val repo = FakeTripRepository()
+        repo.byIdHandler = {
+            Result.success(
+                snapshot(
+                    state = "IN_PROGRESS",
+                    statusVersion = 6L,
+                    assignedDriverId = "driver-w05-a",
+                    reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+                )
+            )
+        }
+        var closed = false
+        val chat = TestChatRepository {
+            if (closed) {
+                Result.failure(
+                    AppErrorException(
+                        error = AppError.Terminal("Chat is closed."),
+                        wireCode = "CHAT_CLOSED"
+                    )
+                )
+            } else {
+                Result.success(ChatUnread(unreadCount = 2, lastMessageId = "m2"))
+            }
+        }
+        val vm = RiderActiveTripViewModel(
+            "trip-active-1",
+            repo,
+            chatRepository = chat
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+        vm.onAction(RiderActiveTripUiAction.PollChatUnread)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(2, vm.chatUnreadCount.value)
+
+        closed = true
+        vm.onAction(RiderActiveTripUiAction.PollChatUnread)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(0, vm.chatUnreadCount.value)
+    }
+
+    @Test
+    fun `driver profile is read on entry and state change, never on repeated polls`() =
+        runTest(testDispatcher) {
+            val repo = FakeTripRepository()
+            var value = snapshot(
+                state = "DRIVER_ACCEPTED",
+                statusVersion = 5L,
+                assignedDriverId = "driver-w05-a",
+                reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+            )
+            repo.byIdHandler = { Result.success(value) }
+            repo.profileResult = Result.success(
+                dev.ridehailing.mobile.domain.trip.DriverProfileSnapshot(
+                    driverId = "driver-w05-a",
+                    displayName = "Nguyễn Minh",
+                    vehicleModel = "Toyota Vios",
+                    vehicleColor = "Trắng",
+                    vehiclePlate = "51A-123.45",
+                    ratingAverage = 4.8,
+                    ratingCount = 12
+                )
+            )
+            val vm = RiderActiveTripViewModel("trip-active-1", repo)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(listOf("trip-active-1"), repo.profileCalls)
+            val loaded = vm.driverProfile.value as DriverProfileUiState.Loaded
+            assertEquals("Nguyễn Minh", loaded.profile.displayName)
+
+            // Same canonical state polled repeatedly: no extra profile read.
+            vm.onAction(RiderActiveTripUiAction.Poll)
+            testDispatcher.scheduler.advanceUntilIdle()
+            vm.onAction(RiderActiveTripUiAction.Poll)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(1, repo.profileCalls.size)
+
+            // A real state change triggers exactly one new read.
+            value = value.copy(state = "DRIVER_ARRIVED", statusVersion = 6L)
+            vm.onAction(RiderActiveTripUiAction.Poll)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals(2, repo.profileCalls.size)
+        }
+
+    @Test
+    fun `404 profile hides the card without inventing identity`() = runTest(testDispatcher) {
+        val repo = FakeTripRepository()
+        repo.byIdHandler = {
+            Result.success(
+                snapshot(
+                    state = "DRIVER_ACCEPTED",
+                    statusVersion = 5L,
+                    assignedDriverId = "driver-w05-a",
+                    reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+                )
+            )
+        }
+        repo.profileResult = Result.success(null)
+        val vm = RiderActiveTripViewModel("trip-active-1", repo)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(DriverProfileUiState.Unavailable, vm.driverProfile.value)
+        assertTrue(!vm.driverProfile.value.isVisible)
+    }
+
+    @Test
+    fun `profile is not requested for matching or terminal states`() = runTest(testDispatcher) {
+        val repo = FakeTripRepository()
+        repo.byIdHandler = { Result.success(snapshot(state = "MATCHING")) }
+        val vm = RiderActiveTripViewModel("trip-active-1", repo)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(repo.profileCalls.isEmpty())
+        assertEquals(DriverProfileUiState.Unknown, vm.driverProfile.value)
     }
 
     private class FakeRecoveryPreferencesRepository(

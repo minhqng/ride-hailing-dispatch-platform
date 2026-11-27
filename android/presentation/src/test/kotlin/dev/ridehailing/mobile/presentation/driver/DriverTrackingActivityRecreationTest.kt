@@ -68,6 +68,7 @@ class DriverTrackingActivityRecreationTest {
         }
 
         override suspend fun persistedSessionEpoch(): Long? = persistedEpoch
+        override suspend fun persistedSessionId(): String? = "persisted-grant"
         override suspend fun retiredSessionEpochs(): Set<Long> = emptySet()
         override suspend fun isCurrentGrantAuthorized(state: DriverState): Boolean =
             state.driverId == "driver-1" && state.sessionEpoch > 0 && state.sessionEpoch == persistedEpoch

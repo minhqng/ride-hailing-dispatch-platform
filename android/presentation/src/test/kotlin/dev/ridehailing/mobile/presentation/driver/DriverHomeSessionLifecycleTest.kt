@@ -268,15 +268,20 @@ class DriverHomeSessionLifecycleTest {
     }
 
     @Test
-    fun `no persisted grant means epoch mismatch is never claimed as rotation`() = runTest {
+    fun `fresh client binds exactly one grant instead of claiming rotation`() = runTest {
         grants.persistedEpoch = null
         repository.stateResult = Result.success(availableState(sessionEpoch = 5))
+        repository.scriptRecovery(listOf(Result.success(availableState(sessionEpoch = 6))))
         val viewModel = createViewModel()
         grantPermissionsAndEnableGps(viewModel)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(0, repository.recoverCalls())
-        assertTrue(content(viewModel).trackingState is TrackingState.Stopped)
+        assertEquals(1, repository.recoverCalls())
+        assertEquals(6L, grants.persistedEpoch)
+        assertTrue(
+            "The bootstrapped grant must unlock continuity capture",
+            content(viewModel).trackingState is TrackingState.Running
+        )
     }
 
     @Test

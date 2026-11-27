@@ -10,11 +10,16 @@ import kotlinx.serialization.Serializable
  * [serviceTier]/[paymentMethod] are optional parity additions. Null means the
  * field is omitted, preserving the legacy MOTORBIKE/CASH contract for old
  * backends and fixture wiring.
+ *
+ * [quoteId]/[promoCode] redeem a server-owned price lock. When both are null
+ * the backend re-prices exactly as before, so legacy callers are unchanged.
  */
 @Serializable
 data class CreateRideRequestDto(
     val pickup: GeoDto,
     val dropoff: GeoDto,
     val serviceTier: String? = null,
-    val paymentMethod: String? = null
+    val paymentMethod: String? = null,
+    val quoteId: String? = null,
+    val promoCode: String? = null
 )

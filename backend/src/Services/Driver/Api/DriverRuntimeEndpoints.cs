@@ -82,14 +82,13 @@ public static class DriverRuntimeEndpoints
         activity?.SetTag("matchingRound", body.MatchingRound);
         activity?.SetTag("expectedVersion", body.ExpectedVersion);
         var actor = RuntimeAuthentication.Subject(http.User);
-        if (actor is null || !long.TryParse(http.User.FindFirst("driver_session_epoch")?.Value,
-                NumberStyles.None, CultureInfo.InvariantCulture, out var epoch) ||
-            string.IsNullOrWhiteSpace(http.User.FindFirst("driver_session_id")?.Value)) return Result("Unauthorized");
+        if (actor is null || !RuntimeAuthentication.TryDriverSession(http.User, http, out var epoch, out var sessionId))
+            return Result("Unauthorized");
         activity?.SetTag("driverId", actor);
         var accept = services.GetService<AcceptDriverTripService>();
         if (accept is null) return Result("DependencyUnavailable");
         var outcome = await accept.AcceptAsync(new(body.OperationId, tripId, actor, body.ReservationId,
-            body.MatchingRound, body.ExpectedVersion, body.CorrelationId), epoch, http.User.FindFirst("driver_session_id")!.Value, ct);
+            body.MatchingRound, body.ExpectedVersion, body.CorrelationId), epoch, sessionId!, ct);
         activity?.SetTag("acceptResult", outcome.Outcome);
         activity?.SetTag("resultingVersion", outcome.Version);
         return Result(outcome.Outcome, outcome.Version);

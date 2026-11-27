@@ -238,6 +238,25 @@ class RiderTripHistoryViewModelTest {
     }
 
     @Test
+    fun `H-K legacy confirmed trip notice is Vietnamese`() = runTest {
+        val repository = GatedTripRepository()
+        val recovery = FakeRecoveryPreferencesRepository("trip-live")
+        val viewModel = RiderTripHistoryViewModel(repository, recovery)
+
+        runCurrent()
+        repository.byIdGates[0].second.complete(
+            Result.success(snapshot("trip-live", state = "IN_PROGRESS"))
+        )
+        runCurrent()
+
+        assertEquals(
+            "Khi dịch vụ lịch sử chuyến đi chưa được kết nối, màn hình này chỉ " +
+                "hiển thị những chuyến đi mà máy chủ xác nhận cho tài khoản của bạn.",
+            content(viewModel).notice
+        )
+    }
+
+    @Test
     fun `H-B stale pointer with a live active ride shows the live ride and clears the stale pointer`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-gone")

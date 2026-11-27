@@ -30,7 +30,7 @@ fun ConflictStateView(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     title: String = "Trạng thái đã thay đổi",
-    message: String = "Trạng thái chuyến đã được cập nhật trên máy chủ. Vui lòng làm mới để lấy trạng thái mới nhất.",
+    message: String = "Trạng thái chuyến đã được TỚI cập nhật. Vui lòng làm mới để lấy trạng thái mới nhất.",
     refreshButtonText: String = "Làm mới"
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {

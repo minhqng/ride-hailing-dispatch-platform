@@ -37,6 +37,8 @@ class CreateRideUseCase(
         val dropoff: GeoPoint,
         val serviceTier: String? = null,
         val paymentMethod: String? = null,
+        val quoteId: String? = null,
+        val promoCode: String? = null,
         val reattempted: Boolean = false
     )
 
@@ -53,10 +55,20 @@ class CreateRideUseCase(
         pickup: GeoPoint,
         dropoff: GeoPoint,
         serviceTier: String? = null,
-        paymentMethod: String? = null
+        paymentMethod: String? = null,
+        quoteId: String? = null,
+        promoCode: String? = null
     ): CreateRideDecision {
         if (pending != null) return CreateRideDecision.AlreadyInProgress
-        val submit = PendingSubmit(keyGenerator(), pickup, dropoff, serviceTier, paymentMethod)
+        val submit = PendingSubmit(
+            key = keyGenerator(),
+            pickup = pickup,
+            dropoff = dropoff,
+            serviceTier = serviceTier,
+            paymentMethod = paymentMethod,
+            quoteId = quoteId,
+            promoCode = promoCode
+        )
         pending = submit
         return executeCreate(submit)
     }
@@ -76,7 +88,9 @@ class CreateRideUseCase(
             submit.dropoff,
             submit.key,
             submit.serviceTier,
-            submit.paymentMethod
+            submit.paymentMethod,
+            submit.quoteId,
+            submit.promoCode
         )
         return result.fold(
             onSuccess = { snapshot ->
