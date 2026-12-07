@@ -50,8 +50,15 @@ public sealed class PickupChallengeApiTests(TripPostgresFixture postgres) : IAsy
         ["Authentication:SigningKey"] = key,
         ["ServiceIdentity:TripServiceSubject"] = "pickup-api-test-trip",
         ["ServiceIdentity:DriverServiceSubject"] = "pickup-api-test-driver",
+        ["ServiceIdentity:MatchingServiceSubject"] = "pickup-api-test-matching",
         ["DriverAuthority:BearerToken"] = Token("pickup-api-test-trip", "TripService"),
-        ["TripAuthority:BearerToken"] = Token("pickup-api-test-driver", "DriverService")
+        ["TripAuthority:BearerToken"] = Token("pickup-api-test-driver", "DriverService"),
+        // The rescue command is mapped only with the replacement transport
+        // (DEC-W11-REPLACEMENT-TRANSPORT §6), so this host runs the rescue
+        // deployment mode.
+        ["ReplacementTransport:Enabled"] = "true",
+        ["DriverReplacementEvidence:BaseUrl"] = "http://driver:8080",
+        ["DriverReplacementEvidence:BearerToken"] = Token("pickup-api-test-trip", "TripService")
     };
 
     private string Token(string subject, string role = "Driver", long epoch = 1)

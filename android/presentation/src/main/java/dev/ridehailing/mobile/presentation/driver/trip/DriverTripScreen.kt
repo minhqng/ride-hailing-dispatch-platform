@@ -416,7 +416,14 @@ fun DriverTripScreenContent(
                             message = uiState.lastKnownTrip?.let {
                                 "${uiState.message}\nMã chuyến đã xác nhận: ${it.tripId}."
                             } ?: uiState.message,
-                            onRetryClick = { onAction(DriverTripUiAction.Refresh) },
+                            // A refusal the Driver cannot fix by trying again (an
+                            // unavailable capability, a closed window) must not offer
+                            // Retry: re-reading the same Trip cannot change the answer.
+                            onRetryClick = if (uiState.canRetry) {
+                                { onAction(DriverTripUiAction.Refresh) }
+                            } else {
+                                null
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)

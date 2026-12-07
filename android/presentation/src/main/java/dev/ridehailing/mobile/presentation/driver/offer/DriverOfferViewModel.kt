@@ -70,6 +70,20 @@ class DriverOfferViewModel(
     private val commandLock = Mutex()
     private val sessionGeneration = java.util.concurrent.atomic.AtomicLong()
     /**
+     * A server-owned deadline that passed while another command owned
+     * [commandLock].
+     *
+     * `LaunchedEffect(deadline)` in the screen fires exactly once per deadline
+     * value, so an Expire dropped by `tryLock` is never re-issued. Keeping the
+     * intent here and re-issuing it when the lock is released is what makes a
+     * due expiry always either reported to the server or conclusively
+     * reconciled. It is a single flag, not a queue: expiry is a property of the
+     * one displayed offer, and re-entering `submitAction` re-checks availability
+     * and re-takes the lock, so the deferred attempt can never race the command
+     * that deferred it into a duplicate submission.
+     */
+    private var dueExpiryPending = false
+    /**
      * Canonical Trip projection per discovered offer, so the watcher does not
      * re-read an unchanged trip every tick. Bounded by offers per session, the
      * same shape as the Home presentation's consumed-identity set.
@@ -90,8 +104,11 @@ class DriverOfferViewModel(
         // not spend a round trip on a doomed command, and never synthesise an
         // expiry: report the authoritative refusal and let the watcher re-read.
         if (isPastServerDeadline()) {
-            commandLock.unlock()
             _acceptState.value = DriverAcceptUiState.Outcome(DriverAcceptResult.ContextUnavailable)
+            // Released through the shared tail like every other command path, so a
+            // due expiry that lost `tryLock` while this refusal held the lock is
+            // still reported instead of being stranded with nothing left to drain it.
+            releaseCommandLock()
             return
         }
         _acceptState.value = DriverAcceptUiState.Submitting
@@ -116,7 +133,9 @@ class DriverOfferViewModel(
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) {
                 if (generation == sessionGeneration.get()) _acceptState.value = DriverAcceptUiState.Unavailable
-            } finally { commandLock.unlock() }
+            } finally {
+                releaseCommandLock()
+            }
         }
     }
 
@@ -146,7 +165,9 @@ class DriverOfferViewModel(
                 if (generation == sessionGeneration.get()) _acceptState.value = DriverAcceptUiState.Outcome(result)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { if (generation == sessionGeneration.get()) _acceptState.value = DriverAcceptUiState.Unavailable }
-            finally { commandLock.unlock() }
+            finally {
+                releaseCommandLock()
+            }
         }
     }
 
@@ -170,7 +191,9 @@ class DriverOfferViewModel(
             catch (_: Exception) {
                 if (generation == sessionGeneration.get()) _acceptState.value = DriverAcceptUiState.Outcome(
                     pending, retryAvailable = false)
-            } finally { commandLock.unlock() }
+            } finally {
+                releaseCommandLock()
+            }
         }
     }
 
@@ -193,7 +216,16 @@ class DriverOfferViewModel(
     private fun submitAction(action: DriverOfferAction) {
         val authority = offerAuthority ?: return
         val available = _actionState.value as? DriverOfferActionUiState.Available ?: return
-        if (!commandLock.tryLock()) return
+        if (!commandLock.tryLock()) {
+            // A due expiry must survive the lock it could not take. Accept holds
+            // this lock across its POST and reconcile read, and the screen
+            // never re-fires the same deadline, so dropping the intent here is
+            // exactly the defect: the offer would be neither expired nor
+            // reconciled. Reject is a user choice that the user can repeat, so
+            // only expiry is remembered.
+            if (action == DriverOfferAction.Expire) dueExpiryPending = true
+            return
+        }
         val generation = sessionGeneration.get()
         _actionState.value = when (action) {
             DriverOfferAction.Reject -> DriverOfferActionUiState.Rejecting
@@ -218,10 +250,50 @@ class DriverOfferViewModel(
                     _actionState.value = DriverOfferActionUiState.ServerUnavailable
                 }
             } finally {
-                commandLock.unlock()
+                releaseCommandLock()
             }
         }
     }
+
+    /**
+     * The single release tail for [commandLock].
+     *
+     * Every path that takes the lock releases it here, so no path can forget the
+     * deferred expiry and leave the offer neither expired nor reconciled. A
+     * refusal that needs no command never takes the lock at all, so it cannot be
+     * the release that strands one.
+     *
+     * An acknowledged Accept is the conclusive resolution of this offer:
+     * re-issuing a due expiry afterwards would be a contradictory command for a
+     * Trip the Driver now owns. Any other outcome leaves the offer unresolved (a
+     * Conflict, a stale reservation or an Unknown), which is exactly when the due
+     * expiry must still reach the server.
+     */
+    private fun releaseCommandLock() {
+        if (isOfferConclusivelyAccepted()) dueExpiryPending = false
+        commandLock.unlock()
+        runDeferredExpiryIfDue()
+    }
+
+    /**
+     * Re-issues a due expiry that arrived while another command owned
+     * [commandLock], then clears the intent before re-entering [submitAction] so
+     * the nested release cannot drain it twice.
+     *
+     * The re-entry re-checks everything: no authority, no displayed offer, a
+     * session change or a lock taken meanwhile all stop it, and the server
+     * still decides the outcome (`OFFER_NOT_EXPIRED` / `STALE_OFFER` are
+     * preserved as distinct states).
+     */
+    private fun runDeferredExpiryIfDue() {
+        if (!dueExpiryPending) return
+        dueExpiryPending = false
+        submitAction(DriverOfferAction.Expire)
+    }
+
+    /** True only when the server confirmed this Driver owns the offer. */
+    private fun isOfferConclusivelyAccepted(): Boolean =
+        (_acceptState.value as? DriverAcceptUiState.Outcome)?.result is DriverAcceptResult.Acknowledged
 
     private fun DriverOfferActionResult.toUiState(): DriverOfferActionUiState = when (this) {
         DriverOfferActionResult.Rejected -> DriverOfferActionUiState.Rejected

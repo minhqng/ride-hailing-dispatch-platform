@@ -261,7 +261,11 @@ app.MapRideQuoteEndpoints();
 app.MapDriverTripEndpoints();
 app.MapDriverCashCollectionEndpoints();
 app.MapPickupChallengeEndpoints();
-app.MapDriverRideEndpoints();
+// The rescue command is gated by the same decision that maps the replacement
+// authority endpoint: without a replacement consumer the command would move a
+// live Trip to RECOVERING with no way to open the next round
+// (DEC-W11-REPLACEMENT-TRANSPORT §6, default deny on both sides).
+app.MapDriverRideEndpoints(replacementEnabled);
 app.MapDriverOfferEndpoints();
 app.MapTripCandidateStartEndpoints();
 // Both sides must be explicitly enabled: Matching installs the consumer and

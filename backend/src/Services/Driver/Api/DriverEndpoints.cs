@@ -299,7 +299,7 @@ public static class DriverEndpoints
             DriverLocationIngressStatus.Invalid => Results.BadRequest(new { code = "VALIDATION_FAILED", message = "Invalid location or session epoch." }),
             DriverLocationIngressStatus.Stale => Results.Conflict(new { code = "STALE_COMMAND", message = "Location session, sequence or fix is not current." }),
             DriverLocationIngressStatus.StaleFix => Results.Conflict(new { code = "STALE_FIX", message = "The location sample predates the current Driver state." }),
-            DriverLocationIngressStatus.StateConflict => Results.Conflict(new { code = "STATE_CONFLICT", message = "Location upload requires AVAILABLE or ON_TRIP state." }),
+            DriverLocationIngressStatus.StateConflict => Results.Conflict(new { code = "STATE_CONFLICT", message = "Location upload requires AVAILABLE, ON_TRIP or RESERVED state." }),
             DriverLocationIngressStatus.Accepted when result.Projection!.Result == ProjectionResult.Applied => Results.Ok(new { code = "APPLIED", state = ToContract(result.State!) }),
             DriverLocationIngressStatus.Accepted when result.Projection!.Result == ProjectionResult.IgnoredAsStale => Results.Ok(new { code = "IGNORED_AS_STALE", state = ToContract(result.State!) }),
             DriverLocationIngressStatus.Accepted when result.Projection!.Result == ProjectionResult.RejectedNotAvailable => Results.Conflict(new { code = "STATE_CONFLICT", message = "Driver projection is no longer AVAILABLE; refetch authority." }),

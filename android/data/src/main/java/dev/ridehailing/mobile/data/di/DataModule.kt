@@ -171,7 +171,11 @@ object DataModule {
                 val state = sessionProvider?.getSessionState()
                 state is dev.ridehailing.mobile.domain.auth.SessionState.Authenticated &&
                     state.role == dev.ridehailing.mobile.domain.auth.UserRole.DRIVER
-            }, TripEventClient(okHttpClient, config.gatewayBaseUrl))
+            }, TripEventClient(
+                okHttpClient,
+                config.gatewayBaseUrl,
+                readTimeoutSeconds = config.eventStreamReadTimeoutSeconds
+            ))
         }
     }
 

@@ -45,13 +45,25 @@ interface AuthTokenStore {
  * dependency set, so this is the strongest storage available without a
  * release-level dependency change. Tokens never leave app-private storage and
  * are wiped on logout and on unrecoverable refresh failure.
+ *
+ * A failed read and an absent session both surface as null because the port has
+ * one "no session" value, but they are operationally different: an absent
+ * session is a signed-out device, while a failed read makes an authenticated
+ * request leave with no `Authorization` header and the server answer 401. The
+ * read failure therefore reports [AuthDiagnostics.STORE_READ_FAILED] - a fixed
+ * code with no exception text, path or token material - so that state is
+ * distinguishable on a device.
  */
 class DataStoreAuthTokenStore(
-    private val dataStore: DataStore<Preferences>
+    private val dataStore: DataStore<Preferences>,
+    private val onDiagnostic: (String) -> Unit = AuthDiagnostics.defaultSink
 ) : AuthTokenStore {
 
     override suspend fun read(): AuthTokens? {
-        val preferences = runCatching { dataStore.data.first() }.getOrElse { return null }
+        val preferences = runCatching { dataStore.data.first() }.getOrElse {
+            runCatching { onDiagnostic(AuthDiagnostics.STORE_READ_FAILED) }
+            return null
+        }
         val access = preferences[Keys.AccessToken] ?: return null
         val refresh = preferences[Keys.RefreshToken] ?: return null
         val accountId = preferences[Keys.AccountId] ?: return null

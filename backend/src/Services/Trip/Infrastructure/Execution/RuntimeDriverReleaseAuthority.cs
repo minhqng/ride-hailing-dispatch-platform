@@ -27,7 +27,22 @@ public sealed class RuntimeDriverReleaseAuthority(IServiceScopeFactory scopes) :
             try { assignment = await driver.AssignmentAsync(invocation.DriverId, ct); }
             catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException)
             { return new DriverReleaseVerdict.Unknown("Driver authority unavailable."); }
-            if (assignment?.TripId != invocation.TripId || assignment.ReservationId != invocation.ReservationId ||
+            // The Driver's assignment is the authority for what it currently holds. A Driver
+            // that answers "no such driver" cannot still hold this reservation, but a 404 is
+            // also what a missing route or a version skew produces, so it must not be read as
+            // proof that the release took effect: settle it terminally as NotFound for the
+            // operator instead of completing an obligation nobody confirmed.
+            if (assignment is null)
+                return new DriverReleaseVerdict.NotFound();
+            // The row exists and names a different reservation, so this exact reservation is no
+            // longer held and the release has already taken effect (the offer expired, a newer
+            // matching round superseded it, or the Driver was freed). Re-preparing a release
+            // could never succeed and would park a satisfied obligation on retry exhaustion.
+            // A Driver still holding this reservation under a different trip or round stays
+            // UNKNOWN below, so the fence and fail-closed handling are unchanged.
+            if (assignment.ReservationId != invocation.ReservationId)
+                return new DriverReleaseVerdict.ReplayAlreadyReleased();
+            if (assignment.TripId != invocation.TripId ||
                 assignment.MatchingRound is null || assignment.MatchingRound != obligation.MatchingRound)
                 return new DriverReleaseVerdict.Unknown("Exact release request cannot yet be reconciled.");
             // Serialize preparation with the owning Trip; never hold this lock across HTTP.

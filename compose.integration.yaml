@@ -16,7 +16,9 @@
 # messaging/cleanup/driver recovery, the Driver fact relay, Payment messaging
 # (already enabled in the base file), authenticated service identities and
 # Gateway routing. It also activates ordinary Matching intake/execution with
-# authenticated Trip permission and Driver reservation transport. It does not
+# authenticated Trip permission and Driver reservation transport, and the
+# opt-in Ride Rescue replacement transport on both Trip and Matching so the
+# canonical rescue workflow can be exercised end to end. It does not
 # change the normal compose defaults.
 #
 # Security boundary:
@@ -42,6 +44,14 @@ services:
       ServiceIdentity__MatchingServiceSubject: ${INTEGRATION_MATCHING_SERVICE_SUBJECT:-matching-service}
       DriverAuthority__BaseUrl: http://driver:8080
       DriverAuthority__BearerToken: ${INTEGRATION_TRIP_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
+      # Ride Rescue replacement transport. Default-deny in code: without it a
+      # rescue would move the Trip to RECOVERING while no consumer can ever open
+      # the replacement round. On here so the canonical rescue workflow is
+      # exercised end to end. The evidence token is the same Trip service
+      # identity the Driver reservation-release authority already accepts.
+      ReplacementTransport__Enabled: "true"
+      DriverReplacementEvidence__BaseUrl: http://driver:8080
+      DriverReplacementEvidence__BearerToken: ${INTEGRATION_TRIP_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
       # Trip-side pricing route metrics (same Valhalla host as Gateway).
       Pricing__ValhallaBaseUrl: ${VALHALLA_BASE_URL:-http://valhalla:8002}
       Messaging__Enabled: "true"
@@ -121,6 +131,13 @@ services:
       CandidateStartAuthority__BearerToken: ${INTEGRATION_MATCHING_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
       DriverReservationAuthority__BaseUrl: http://driver:8080
       DriverReservationAuthority__BearerToken: ${INTEGRATION_MATCHING_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
+      # Replacement round admission: the sole consumer of Trip's
+      # `matching.ride-requested` command published after a rescue concludes.
+      # Requires Trip's ReplacementTransport above; enabling only one side
+      # leaves the published command with no consumer.
+      Matching__ReplacementAuthority__Enabled: "true"
+      TripReplacementAuthority__BaseUrl: http://trip:8080
+      TripReplacementAuthority__BearerToken: ${INTEGRATION_MATCHING_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

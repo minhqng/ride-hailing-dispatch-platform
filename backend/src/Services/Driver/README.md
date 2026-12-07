@@ -70,13 +70,17 @@ recovery bindings and use an explicitly reviewed fenced rollback/migration if
 recovery has been used; reverting the application to an old binary is unsafe.
 The reservation-decision migration has its own independent rollback guard.
 
-Authenticated location ingress accepts AVAILABLE and ON_TRIP with the same
-durable session, epoch, sequence and sample-identity guards. RESERVED and
-OFFLINE remain rejected. ON_TRIP samples update tracking without entering GEO.
-V4 also fences delayed busy-state samples across completion: only an AVAILABLE
-sample at the exact retained Driver version may restore candidate eligibility.
-Drain v3 writers before enabling ON_TRIP ingress; retaining a v3 writer would
-bypass that new completion fence. Status-only transitions supply no coordinates.
+Authenticated location ingress accepts AVAILABLE, ON_TRIP and RESERVED with the
+same durable session, epoch, sequence and sample-identity guards. OFFLINE
+remains rejected: 01 §11.2 forbids silent offline background tracking. ON_TRIP
+and RESERVED samples update location metadata only and never enter GEO; a
+RESERVED sample leaves the derived status, the reservation and the assignment
+untouched, and keeps the last authoritative position fresh for the release
+re-index. V4 also fences delayed busy-state samples across completion: only an
+AVAILABLE sample at the exact retained Driver version may restore candidate
+eligibility. Drain v3 writers before enabling ON_TRIP ingress; retaining a v3
+writer would bypass that new completion fence. Status-only transitions supply
+no coordinates.
 
 ## Local authoritative Outbox
 

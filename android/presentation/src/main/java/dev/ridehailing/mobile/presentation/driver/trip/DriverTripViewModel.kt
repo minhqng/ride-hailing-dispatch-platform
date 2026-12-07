@@ -8,6 +8,7 @@ import dev.ridehailing.mobile.domain.chat.ChatRepository
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.error.AppCapability
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
@@ -96,6 +97,9 @@ class DriverTripViewModel(
     private var eventJob: kotlinx.coroutines.Job? = null
     private var eventTripId: String? = null
     private var streamGeneration = 0L
+    /** Newest status version this subscription applied for [streamedSnapshotTripId]. */
+    private var streamedSnapshotTripId: String? = null
+    private var streamedSnapshotVersion: Long = Long.MIN_VALUE
 
     /**
      * Map route overlay. Geometry is only ever replaced by a successful
@@ -1015,12 +1019,36 @@ class DriverTripViewModel(
                     lastKnownTrip = lastTrip
                 )
             }
+            is AppError.CapabilityUnavailable -> {
+                // Not a failure to retry: this build has no such route, so the
+                // Driver needs a plain statement of what is unavailable and what
+                // still has to happen, with no Retry control (canRetry = false).
+                _uiState.value = DriverTripUiState.Error(
+                    message = appError.capabilityUnavailableMessage(),
+                    canRetry = false,
+                    lastKnownTrip = lastTrip
+                )
+            }
             else -> {
                 _uiState.value = DriverTripUiState.Error(
                     message = error.message ?: "Operation failed. Please try again.", lastKnownTrip = lastTrip
                 )
             }
         }
+    }
+
+    /**
+     * Driver-facing wording for a capability the server deliberately does not
+     * map. It names the missing feature and the only remaining resolution, so an
+     * absent route stops looking like a defect. A capability without dedicated
+     * wording falls back to the transport's own message rather than inventing
+     * copy.
+     */
+    private fun AppError.CapabilityUnavailable.capabilityUnavailableMessage(): String = when (capability) {
+        AppCapability.RIDE_RESCUE ->
+            "Báo không thể đón khách chưa khả dụng trong bản này nên không thể gửi yêu cầu. " +
+                "Chuyến đi cần được huỷ bởi khách hàng hoặc bộ phận hỗ trợ."
+        else -> message
     }
 
     private fun mapSnapshotToUiState(snapshot: TripSnapshot, forceRoute: Boolean = false) {
@@ -1327,12 +1355,31 @@ class DriverTripViewModel(
         routeState = DriverTripUiState.DriverTripRouteState.Idle
     }
 
+    /**
+     * Subscribes to the canonical Driver snapshot stream.
+     *
+     * This is the only snapshot channel this screen has: the Driver Trip screen
+     * has no polling loop, so a stream that fails silently would freeze the
+     * screen. Two consequences follow.
+     *
+     * 1. A source that reports [TripEventSource.isEventStreamAvailable] false is
+     *    never subscribed, and an [UnsupportedOperationException] from a stream
+     *    endpoint that turns out to be absent stops the loop instead of being
+     *    retried with backoff for the life of the screen.
+     * 2. The stream is a notification channel, never the authority. Every
+     *    reconnect re-reads the canonical Driver Trip first, so a subscription
+     *    that was down across a transition (arrival, start, cancellation) cannot
+     *    resume into a stale view. Refetched and streamed snapshots share one
+     *    monotonic-version fence, so a late event can never overwrite a newer
+     *    snapshot.
+     */
     private fun ensureEventStream(snapshot: TripSnapshot) {
         if (snapshot.state in EVENT_TERMINAL_STATES || snapshot.state == "RECOVERING") {
             stopEventStream()
             return
         }
         val source = tripRepository as? TripEventSource ?: return
+        if (!source.isEventStreamAvailable) return
         if (eventJob?.isActive == true && eventTripId == snapshot.tripId) return
         stopEventStream()
         val tripId = snapshot.tripId
@@ -1340,8 +1387,11 @@ class DriverTripViewModel(
         eventTripId = tripId
         eventJob = viewModelScope.launch {
             var backoffMs = INITIAL_EVENT_BACKOFF_MS
+            var hasSubscribed = false
             while (isActive && generation == streamGeneration && !sessionInvalidated) {
                 try {
+                    if (hasSubscribed) refetchCanonicalBeforeReconnect(tripId, generation)
+                    hasSubscribed = true
                     source.events(tripId, asDriver = true).collect { event ->
                         if (!isActive || generation != streamGeneration) return@collect
                         when (event) {
@@ -1355,6 +1405,8 @@ class DriverTripViewModel(
                     break
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
+                } catch (_: UnsupportedOperationException) {
+                    break
                 } catch (_: Exception) {
                     delay(backoffMs)
                     backoffMs = (backoffMs * 2).coerceAtMost(MAX_EVENT_BACKOFF_MS)
@@ -1363,11 +1415,53 @@ class DriverTripViewModel(
         }
     }
 
+    /**
+     * Authoritative re-read issued once per reconnect, before resubscribing.
+     *
+     * A failed read is not fatal: the resubscribe still happens and the next
+     * reconnect tries again. The result is applied through
+     * [applyStreamSnapshot], so the version fence decides whether it may
+     * replace what the UI already shows.
+     */
+    private suspend fun refetchCanonicalBeforeReconnect(tripId: String, generation: Long) {
+        if (sessionInvalidated || isMutating) return
+        val snapshot = try {
+            tripRepository.getDriverTripById(tripId).getOrNull()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        } ?: return
+        if (snapshot.tripId != tripId) return
+        applyStreamSnapshot(snapshot, generation)
+    }
+
     private suspend fun applyStreamSnapshot(snapshot: TripSnapshot, generation: Long) {
         if (generation != streamGeneration || snapshot.tripId != eventTripId) return
         if (sessionInvalidated || isMutating) return
+        // Monotonic fence over both arrival paths for this subscription: an SSE
+        // frame that is older than the snapshot the reconnect refetch just
+        // produced is a delayed notification, not newer truth.
+        if (!acceptStreamedVersion(snapshot)) return
         lastKnownSnapshot = snapshot
         mapSnapshotToUiState(snapshot)
+    }
+
+    /**
+     * Keeps the newest applied stream version for one Trip. Returns false when
+     * [snapshot] is older than what this subscription already applied, which can
+     * only happen when a refetch overtook a delayed event.
+     */
+    private fun acceptStreamedVersion(snapshot: TripSnapshot): Boolean {
+        val sameTrip = snapshot.tripId == streamedSnapshotTripId
+        if (sameTrip && snapshot.statusVersion < streamedSnapshotVersion) return false
+        streamedSnapshotTripId = snapshot.tripId
+        streamedSnapshotVersion = if (sameTrip) {
+            maxOf(streamedSnapshotVersion, snapshot.statusVersion)
+        } else {
+            snapshot.statusVersion
+        }
+        return true
     }
 
     private fun stopEventStream() {
@@ -1375,6 +1469,8 @@ class DriverTripViewModel(
         eventJob?.cancel()
         eventJob = null
         eventTripId = null
+        streamedSnapshotTripId = null
+        streamedSnapshotVersion = Long.MIN_VALUE
     }
 
     override fun onCleared() {

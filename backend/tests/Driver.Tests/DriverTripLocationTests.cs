@@ -152,9 +152,9 @@ public sealed class DriverTripLocationTests(DriverPostgresFixture pg) : IAsyncLi
 
     [Theory]
     [InlineData(DriverRowStatuses.Offline)]
-    [InlineData(DriverRowStatuses.Reserved)]
-    public async Task Non_tracking_states_still_reject_valid_current_session(string status)
+    public async Task Offline_still_rejects_a_valid_current_session(string status)
     {
+        // contracts/01 §11.2: no silent offline background tracking.
         var id = await Seed(status);
         var grant = (await Recovery().RecoverAsync(id, new(Guid.NewGuid(), 0, 9))).Grant!;
         Assert.Equal(DriverLocationIngressStatus.StateConflict,
@@ -164,6 +164,92 @@ public sealed class DriverTripLocationTests(DriverPostgresFixture pg) : IAsyncLi
         Assert.Null(row.LocationSequenceNo);
         Assert.Equal(status, row.Status);
         Assert.Equal(9, row.Version);
+        Assert.Null(await redis.Db.SortedSetScoreAsync(redis.GeoKey, id));
+    }
+
+    // contracts/01 §10.4 (state and location are separate dimensions) and §6.14
+    // (accepted location order + consistent GEO recomputation): a RESERVED
+    // Driver may advance location metadata under the existing fences while its
+    // derived status stays RESERVED, GEO stays absent, and the reservation,
+    // assignment and version are untouched.
+    [Fact]
+    public async Task Reserved_location_sample_advances_only_metadata_and_never_geo_or_assignment()
+    {
+        var id = await Seed(DriverRowStatuses.Reserved);
+        Guid reservationId, tripId;
+        long epoch;
+        await using (var seed = new DriverDbContext(pg.PgOptions()))
+        {
+            var seeded = await seed.Drivers.AsNoTracking().SingleAsync(r => r.DriverId == id);
+            reservationId = seeded.ReservationId!.Value;
+            tripId = seeded.ReservedTripId!.Value;
+        }
+        var grant = (await Recovery().RecoverAsync(id, new(Guid.NewGuid(), 0, 9))).Grant!;
+        epoch = grant.Epoch;
+        // The Redis row must already be RESERVED at the authoritative revision,
+        // exactly as the reserve transition projects it (GEO absent).
+        Assert.Equal(ProjectionResult.Applied, (await redis.Updater.UpdateAsync(
+            id, DriverStatus.Reserved, 9, Sample(grant.SessionId, 0), default, epoch)).Result);
+        Assert.Null(await redis.Db.SortedSetScoreAsync(redis.GeoKey, id));
+
+        // Microsecond-aligned so the durable and projected capture times are the
+        // same authoritative device value.
+        var capturedAt = new DateTime(DateTime.UtcNow.Ticks / 10 * 10, DateTimeKind.Utc);
+        var sample = Sample(grant.SessionId, 1) with { CapturedAt = capturedAt, Lat = 10.771, Lon = 106.699 };
+        var accepted = await Ingress().AcceptAsync(id, sample, epoch);
+        Assert.Equal(DriverLocationIngressStatus.Accepted, accepted.Status);
+        Assert.Equal(DriverStatus.Reserved, accepted.State!.Status);
+        Assert.Equal(9, accepted.State.Version);
+        Assert.Equal(ProjectionResult.Applied, accepted.Projection!.Result);
+
+        await using (var db = new DriverDbContext(pg.PgOptions()))
+        {
+            var row = await db.Drivers.AsNoTracking().SingleAsync(r => r.DriverId == id);
+            // Metadata advanced with the original device capture time...
+            Assert.Equal(sample.MessageId, row.LocationMessageId);
+            Assert.Equal(1, row.LocationSequenceNo);
+            Assert.Equal(10.771, row.LocationLat);
+            Assert.Equal(106.699, row.LocationLon);
+            Assert.Equal(capturedAt, row.LocationCapturedAt);
+            // ...and nothing else did.
+            Assert.Equal(DriverRowStatuses.Reserved, row.Status);
+            Assert.Equal(9, row.Version);
+            Assert.Equal(reservationId, row.ReservationId);
+            Assert.Equal(tripId, row.ReservedTripId);
+        }
+        var meta = await redis.Db.HashGetAllAsync(redis.MetaKey(id));
+        Assert.Equal("RESERVED", meta.Single(x => x.Name == "derivedStatus").Value.ToString());
+        Assert.Equal("9", meta.Single(x => x.Name == "aggregateVersion").Value.ToString());
+        Assert.Equal("1", meta.Single(x => x.Name == "sequenceNo").Value.ToString());
+        // Stored capturedAt is the authoritative device capture time, never the
+        // server receipt time.
+        Assert.Equal(capturedAt, DateTime.Parse(
+            meta.Single(x => x.Name == "capturedAt").Value.ToString(),
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AdjustToUniversal));
+        // contracts/01 §10.4: a location sample never resurrects RESERVED into GEO.
+        Assert.Null(await redis.Db.SortedSetScoreAsync(redis.GeoKey, id));
+
+        // The existing fences still apply to RESERVED: superseded session,
+        // stale sequence and duplicate-with-divergent-content.
+        Assert.Equal(DriverLocationIngressStatus.Stale,
+            (await Ingress().AcceptAsync(id, Sample(grant.SessionId, 2), epoch + 1)).Status);
+        Assert.Equal(DriverLocationIngressStatus.Stale,
+            (await Ingress().AcceptAsync(id, Sample("superseded-session", 3), epoch)).Status);
+        Assert.Equal(DriverLocationIngressStatus.Stale,
+            (await Ingress().AcceptAsync(id, Sample(grant.SessionId, 1), epoch)).Status);
+        Assert.Equal(DriverLocationIngressStatus.Stale,
+            (await Ingress().AcceptAsync(id, sample with { Lat = 10.9 }, epoch)).Status);
+        // Dispatch/assignment never changes and GEO never returns.
+        await using (var db = new DriverDbContext(pg.PgOptions()))
+        {
+            var row = await db.Drivers.AsNoTracking().SingleAsync(r => r.DriverId == id);
+            Assert.Equal(DriverRowStatuses.Reserved, row.Status);
+            Assert.Equal(reservationId, row.ReservationId);
+            Assert.Equal(tripId, row.ReservedTripId);
+            Assert.Equal(1, row.LocationSequenceNo);
+            Assert.Equal(sample.MessageId, row.LocationMessageId);
+        }
         Assert.Null(await redis.Db.SortedSetScoreAsync(redis.GeoKey, id));
     }
 }

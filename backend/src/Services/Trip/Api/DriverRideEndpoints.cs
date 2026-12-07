@@ -14,10 +14,23 @@ namespace Trip.Api;
 // (docs/01 §1.4).
 public static class DriverRideEndpoints
 {
-    public static void MapDriverRideEndpoints(this WebApplication app)
+    /// <summary>
+    /// Maps the Driver ride-command surface. The rescue command is the entry
+    /// point of the replacement path: it moves a live Trip to RECOVERING, and
+    /// only the replacement transport consumer can ever open the next matching
+    /// round. DEC-W11-REPLACEMENT-TRANSPORT §6 ("Default deny on both sides")
+    /// therefore exposes it only under the same
+    /// <c>ReplacementTransport:Enabled</c> decision that maps the replacement
+    /// authority endpoint. Other Driver ride commands are unconditional.
+    /// </summary>
+    public static void MapDriverRideEndpoints(this WebApplication app, bool replacementTransportEnabled)
     {
-        app.MapPost("/rides/{tripId:guid}/unable-to-pickup", HandleUnableToPickupAsync)
-            .RequireAuthorization("Driver");
+        ArgumentNullException.ThrowIfNull(app);
+        if (replacementTransportEnabled)
+        {
+            app.MapPost("/rides/{tripId:guid}/unable-to-pickup", HandleUnableToPickupAsync)
+                .RequireAuthorization("Driver");
+        }
     }
 
     public sealed record UnableToPickupBody(

@@ -622,6 +622,41 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         Assert.Equal(immutable, (await db.DriverOperations.AsNoTracking().SingleAsync(x => x.TripId == resource.TripId)).CommandJson);
     }
 
+    [Fact]
+    public async Task Release_of_a_reservation_the_driver_no_longer_holds_settles_instead_of_retrying_forever()
+    {
+        var (resource, reservation) = await SeedAsync(ready: true);
+        trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(resource.RiderId, "Rider"));
+        Assert.Equal(HttpStatusCode.OK, (await trip.PostAsJsonAsync($"rides/{resource.TripId}/cancel",
+            new CreateRideEndpoints.CancelBody(resource.Version))).StatusCode);
+        trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(driverId));
+        var authority = tripHost.Services.GetRequiredService<IDriverReleaseAuthority>();
+
+        // The Driver released this reservation through its own offer-expiry path before any
+        // Trip release was prepared, so the row no longer holds it and no Release operation
+        // exists. This is the production state that parked the obligation as UNKNOWN on every
+        // attempt until the retry budget was exhausted.
+        await using (var driverDb = new DriverDb(driverOptions))
+        {
+            await driverDb.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE drivers SET status = 'AVAILABLE', reservation_id = NULL, reserved_trip_id = NULL, version = version + 1 WHERE driver_id = {driverId}");
+            await driverDb.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE driver_reservation_history SET released_at = {DateTime.UtcNow}, release_reason = 'expired' WHERE reservation_id = {reservation}");
+        }
+        await using (var db = new TripDbContext(TripOptions))
+            Assert.Empty(await db.DriverOperations.AsNoTracking().Where(x => x.Kind == "Release" && x.TripId == resource.TripId).ToListAsync());
+
+        Assert.IsType<DriverReleaseVerdict.ReplayAlreadyReleased>(
+            await authority.ReleaseAsync(new(driverId, resource.TripId, reservation), default));
+
+        // Post-condition: settling the obligation must not dispatch a release. If the authority
+        // had prepared and dispatched one, this row would exist even though the verdict matched.
+        await using (var db = new TripDbContext(TripOptions))
+            Assert.Empty(await db.DriverOperations.AsNoTracking().Where(x => x.Kind == "Release" && x.TripId == resource.TripId).ToListAsync());
+        await using (var driverDb = new DriverDb(driverOptions))
+            Assert.Equal("AVAILABLE", (await driverDb.Drivers.SingleAsync(x => x.DriverId == driverId)).Status);
+    }
+
     private sealed class BeforeRelease(Func<Task> callback) : DelegatingHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)

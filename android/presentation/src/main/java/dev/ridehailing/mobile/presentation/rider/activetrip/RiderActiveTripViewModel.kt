@@ -627,8 +627,20 @@ class RiderActiveTripViewModel(
     /**
      * Subscribes to the canonical snapshot stream for one active backend Trip.
      * Fixture/legacy repositories do not implement [TripEventSource], so the
-     * previous polling-only behavior is preserved. Reconnect uses bounded
-     * exponential backoff; a terminal snapshot cancels the stream.
+     * previous polling-only behavior is preserved.
+     *
+     * A source that reports [TripEventSource.isEventStreamAvailable] false is
+     * never subscribed: its only possible outcome is a failure, and retrying it
+     * with backoff would keep the screen off the polling fallback for good.
+     *
+     * The stream is a notification channel, never the authority. On every
+     * reconnect the canonical snapshot is re-read so a subscription that was
+     * down across a state change cannot be resumed into a stale view. Events and
+     * refetches both flow through [acceptSnapshot], whose StatusVersion fence
+     * makes a late event unable to overwrite a newer snapshot.
+     *
+     * Reconnect uses bounded exponential backoff; a terminal snapshot cancels
+     * the stream.
      */
     private fun ensureEventStream(snapshot: TripSnapshot) {
         if (snapshot.state in TERMINAL_STATES) {
@@ -636,7 +648,7 @@ class RiderActiveTripViewModel(
             return
         }
         val source = tripRepository as? TripEventSource
-        if (source == null) {
+        if (source == null || !source.isEventStreamAvailable) {
             _eventStreamActive.value = false
             return
         }
@@ -647,8 +659,11 @@ class RiderActiveTripViewModel(
         eventTripId = tripId
         eventJob = viewModelScope.launch {
             var backoffMs = INITIAL_EVENT_BACKOFF_MS
+            var hasSubscribed = false
             while (isActive && generation == streamGeneration) {
                 try {
+                    if (hasSubscribed) refetchCanonicalBeforeReconnect(tripId, generation)
+                    hasSubscribed = true
                     if (generation == streamGeneration) {
                         _eventStreamActive.value = true
                     }
@@ -670,6 +685,14 @@ class RiderActiveTripViewModel(
                     break
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (_: UnsupportedOperationException) {
+                    // The transport has no stream endpoint after all: reconnect
+                    // can never succeed, so stop and leave the polling fallback
+                    // in charge instead of spinning.
+                    if (generation == streamGeneration) {
+                        _eventStreamActive.value = false
+                    }
+                    break
                 } catch (_: Exception) {
                     if (generation == streamGeneration) {
                         _eventStreamActive.value = false
@@ -679,6 +702,28 @@ class RiderActiveTripViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * Authoritative re-read issued once per reconnect, before resubscribing.
+     *
+     * The refetch is not a second source of truth: it produces a snapshot that
+     * goes through the same [acceptSnapshot] StatusVersion fence as an event, so
+     * whichever value is newer wins regardless of arrival order. A failed
+     * refetch is not fatal - the resubscribe still happens, and the polling
+     * fallback keeps running.
+     */
+    private suspend fun refetchCanonicalBeforeReconnect(tripId: String, generation: Long) {
+        val repository = tripRepository ?: return
+        val snapshot = try {
+            repository.getTripById(tripId).getOrNull()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        } ?: return
+        if (generation != streamGeneration || snapshot.tripId != tripId) return
+        applyStreamSnapshot(snapshot, generation)
     }
 
     private suspend fun applyStreamSnapshot(snapshot: TripSnapshot, generation: Long) {
@@ -967,7 +1012,7 @@ class RiderActiveTripViewModel(
                     message = error.message,
                     knownTripId = requestedTripId
                 )
-            is AppError.Conflict, is AppError.Validation, null ->
+            is AppError.Conflict, is AppError.Validation, is AppError.CapabilityUnavailable, null ->
                 RiderActiveTripUiState.Inconsistent(
                     message = error?.message
                         ?: "Không thể tải trạng thái chuyến đi hiện tại.",
