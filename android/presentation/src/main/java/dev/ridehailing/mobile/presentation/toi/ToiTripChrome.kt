@@ -9,18 +9,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DirectionsCar
@@ -31,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,13 +43,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
  * Shared production chrome for Rider and Driver active-trip screens.
  *
  * The visual language mirrors the old TỚI active-trip sheet: a dark live pill
- * over the map, circular map controls, a rounded white draggable-looking sheet,
+ * over the map, circular map controls, a rounded white collapsible sheet,
  * a four-step progress rail, stop rows and a payment row. Every value passed in
  * is already server-derived; these components never fabricate identity.
  */
@@ -58,21 +60,29 @@ fun ToiTripBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    // The 44dp visual keeps its size; the surrounding box reserves the 48dp
+    // Material minimum touch target so the control is reachable but the map
+    // chrome layout does not move.
+    Box(
         modifier = modifier
-            .size(44.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = Color.White.copy(alpha = 0.96f),
-        shadowElevation = 5.dp,
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Icons.Rounded.ArrowBack,
-                contentDescription = "Quay lại",
-                tint = ToiBrand.Navy,
-                modifier = Modifier.size(21.dp),
-            )
+        Surface(
+            modifier = Modifier.size(44.dp),
+            shape = CircleShape,
+            color = Color.White.copy(alpha = 0.96f),
+            shadowElevation = 5.dp,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.ArrowBack,
+                    contentDescription = "Quay lại",
+                    tint = ToiBrand.Navy,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
         }
     }
 }
@@ -111,7 +121,7 @@ fun ToiTripStatusPill(
             Column(
                 modifier = Modifier
                     .padding(start = 9.dp)
-                    .widthIn(max = 140.dp),
+                    .widthIn(max = 200.dp),
             ) {
                 Text(
                     text = status,
@@ -125,7 +135,7 @@ fun ToiTripStatusPill(
                     text = detail,
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White.copy(alpha = 0.62f),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -144,71 +154,76 @@ fun ToiTripRecenterButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    // 46dp visual, 48dp reserved touch target (see ToiTripBackButton).
+    Box(
         modifier = modifier
-            .size(46.dp)
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(onClick = onClick),
-        shape = CircleShape,
-        color = Color.White,
-        shadowElevation = 6.dp,
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = Icons.Rounded.MyLocation,
-                contentDescription = "Căn giữa bản đồ",
-                tint = ToiBrand.Teal,
-                modifier = Modifier.size(22.dp),
-            )
+        Surface(
+            modifier = Modifier.size(46.dp),
+            shape = CircleShape,
+            color = Color.White,
+            shadowElevation = 6.dp,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.MyLocation,
+                    contentDescription = "Căn giữa bản đồ",
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
         }
     }
 }
 
 /**
- * Rounded white bottom sheet with a drag handle. The sheet owns the remaining
- * height and scrolls its body so compact phones keep every action reachable.
+ * Rounded white bottom sheet with scrollable content.
+ *
+ * The sheet is [ToiSheet]: its height follows a continuous drag between the
+ * collapsed peek and its content height, and the map in the same Column grows
+ * with `Modifier.weight(1f)` while it moves. The visible body also adds the IME
+ * inset inside the scroll so the PIN card and its field can be scrolled above an
+ * open keyboard (same contract as PickupPinEntry's own imePadding).
  */
 @Composable
 fun ToiTripSheet(
+    state: ToiSheetState,
+    peekHeight: Dp,
+    maxHeight: Dp,
     modifier: Modifier = Modifier,
     resetKey: Any? = null,
+    dragEnabled: Boolean = true,
+    showHandle: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scrollState = rememberScrollState()
-    LaunchedEffect(resetKey) {
-        scrollState.scrollTo(0)
-    }
-    Surface(
+    // Centered ≤600dp column keeps the sheet readable on tablets while the map
+    // stays full-bleed behind it.
+    Box(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = Color.White,
-        contentColor = ToiBrand.Navy,
-        shadowElevation = 28.dp,
+        contentAlignment = Alignment.Center,
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp, bottom = 2.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(42.dp)
-                        .height(4.dp)
-                        .background(ToiBrand.Line, CircleShape),
-                )
-            }
+        ToiSheet(
+            state = state,
+            peekHeight = peekHeight,
+            maxHeight = maxHeight,
+            modifier = Modifier.widthIn(max = 600.dp),
+            dragEnabled = dragEnabled,
+            showHandle = showHandle,
+            resetKey = resetKey,
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 18.dp),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(scrollState)
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 6.dp, bottom = 18.dp),
+                    .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                content = content,
-            )
+            ) {
+                content()
+            }
         }
     }
 }
@@ -363,12 +378,14 @@ private fun ToiTripStopRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = ToiBrand.Muted,
             )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = ToiBrand.Navy,
-                fontWeight = FontWeight.Medium,
-            )
+            if (!value.equals(label, ignoreCase = true)) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
         }
     }
 }
@@ -436,40 +453,50 @@ fun ToiTripContactPill(
     onClick: () -> Unit = {},
 ) {
     val contentColor = if (enabled) ToiBrand.Teal else ToiBrand.Muted
-    Surface(
+    // The pill visual keeps its compact heightIn(min = 38.dp) so text can
+    // scale without clipping; the surrounding box reserves the 48dp Material
+    // minimum touch target.
+    Box(
         modifier = modifier
-            .height(38.dp)
+            .heightIn(min = 48.dp)
             .let { if (enabled) it.clickable(onClick = onClick) else it },
-        shape = CircleShape,
-        color = if (enabled) ToiBrand.Mint else ToiBrand.Sand,
-        contentColor = contentColor,
-        border = BorderStroke(
-            1.dp,
-            if (enabled) ToiBrand.Teal.copy(alpha = 0.28f) else ToiBrand.Line,
-        ),
+        contentAlignment = Alignment.Center,
     ) {
-        Row(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+                .heightIn(min = 38.dp),
+            shape = CircleShape,
+            color = if (enabled) ToiBrand.Mint else ToiBrand.Sand,
+            contentColor = contentColor,
+            border = BorderStroke(
+                1.dp,
+                if (enabled) ToiBrand.Teal.copy(alpha = 0.28f) else ToiBrand.Line,
+            ),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(17.dp),
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelSmall,
-                color = contentColor,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 6.dp),
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(17.dp),
+                )
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = contentColor,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
         }
     }
 }

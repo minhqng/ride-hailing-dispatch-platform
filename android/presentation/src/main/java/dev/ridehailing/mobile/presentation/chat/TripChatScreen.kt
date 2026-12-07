@@ -784,7 +784,9 @@ private val ToiChatColorScheme = LightColorScheme.copy(
     onPrimary = ToiBrand.Navy,
     primaryContainer = ToiBrand.Mint,
     onPrimaryContainer = ToiBrand.Navy,
-    secondary = ToiBrand.Coral,
+    // White message text on the outgoing bubble: BrandCoral is 3.10:1 and
+    // fails AA, ToiBrand.Teal (the deep action coral) is 5.54:1.
+    secondary = ToiBrand.Teal,
     onSecondary = Color.White,
     secondaryContainer = ToiBrand.Mint,
     onSecondaryContainer = ToiBrand.Navy,

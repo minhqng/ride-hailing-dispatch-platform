@@ -73,13 +73,23 @@ internal object RiderActiveTripPresentation {
                     progressStep = 0,
                 )
             }
-            is RiderActiveTripUiState.ReadyToStart -> Copy(
-                headline = "Tài xế đã đến",
-                subtitle = "Tài xế đã đến. Chia sẻ mã PIN khi lên xe.",
-                pillStatus = "Tài xế đã đến",
-                pillDetail = pickupDetail,
-                progressStep = 1,
-            )
+            is RiderActiveTripUiState.ReadyToStart -> if (hasArrived(info)) {
+                Copy(
+                    headline = "Tài xế đã đến",
+                    subtitle = "Tài xế đã đến. Chia sẻ mã PIN khi lên xe.",
+                    pillStatus = "Tài xế đã đến",
+                    pillDetail = pickupDetail,
+                    progressStep = 1,
+                )
+            } else {
+                Copy(
+                    headline = "Tài xế đang đến",
+                    subtitle = "Đã xác nhận thanh toán. Tài xế đang tới điểm hẹn.",
+                    pillStatus = "Tài xế đang đến",
+                    pillDetail = pickupDetail,
+                    progressStep = 0,
+                )
+            }
             is RiderActiveTripUiState.InProgress -> Copy(
                 headline = "Đang di chuyển",
                 subtitle = "Bạn đang trên đường tới điểm đến.",
@@ -166,6 +176,15 @@ internal object RiderActiveTripPresentation {
             ToiTripFormat.paymentMethodLabel(info.paymentMethod)
         }
 
+    /**
+     * Arrival is the server's `arrivedAt` fact, never a state name.
+     *
+     * READY_TO_START is reachable straight from DRIVER_ACCEPTED when the
+     * payment saga authorizes the trip, with the driver still en route. The
+     * `arrivedAt` timestamp is the only value that proves the driver reached
+     * the pickup point; DRIVER_ARRIVED also carries it, and is kept for older
+     * snapshots that predate the timestamp being projected.
+     */
     private fun hasArrived(info: RiderActiveTripUiState.ActiveTripInfo): Boolean =
-        info.state == "DRIVER_ARRIVED"
+        !info.arrivedAt.isNullOrBlank() || info.state == "DRIVER_ARRIVED"
 }

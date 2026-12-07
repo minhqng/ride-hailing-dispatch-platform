@@ -15,9 +15,11 @@ public static class MobileAuthorityRoutes
     {
         // Identity owns /auth (login/register/refresh/logout/session). The
         // endpoints themselves enforce credentials; the public routes must not
-        // be rejected by the gateway before Identity can answer.
+        // be rejected by the gateway before Identity can answer. PATCH carries
+        // the authenticated profile edit (docs/09 P1-2) and is still
+        // authorized by Identity's own bearer requirement.
         foreach (var route in new[] { "/auth", "/auth/{**path}" })
-            app.MapMethods(route, ["GET", "POST"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Identity", publicRoute: true));
+            app.MapMethods(route, ["GET", "POST", "PATCH"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Identity", publicRoute: true));
         // Rider membership projection is Trip-owned.
         app.MapMethods("/membership/me", ["GET"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip", requiredRole: "Rider"));
         // Rider home tier summary is Trip-owned and read-only.
@@ -75,7 +77,7 @@ public static class MobileAuthorityRoutes
                 path == "/driver/earnings/summary" || path == "/driver/earnings/daily" || path == "/driver/earnings/trips";
             if (!allowed) { await ErrorAsync(h, 404, "NOT_FOUND", "DO_NOT_RETRY"); return; }
             using var request = new HttpRequestMessage(new HttpMethod(h.Request.Method), target);
-            if (h.Request.Method == "POST")
+            if (h.Request.Method is "POST" or "PATCH")
             {
                 request.Content = new StreamContent(h.Request.Body);
                 if (h.Request.ContentType is { } type) request.Content.Headers.TryAddWithoutValidation("Content-Type", type);

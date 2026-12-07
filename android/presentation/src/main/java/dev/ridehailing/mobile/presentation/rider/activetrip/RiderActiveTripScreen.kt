@@ -83,6 +83,7 @@ import dev.ridehailing.mobile.presentation.toi.ToiTripProgressRail
 import dev.ridehailing.mobile.presentation.toi.ToiTripRecenterButton
 import dev.ridehailing.mobile.presentation.toi.ToiTripSheet
 import dev.ridehailing.mobile.presentation.toi.ToiTripStatusPill
+import dev.ridehailing.mobile.presentation.toi.rememberToiSheetState
 import dev.ridehailing.mobile.presentation.toi.ToiTripStops
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -195,7 +196,11 @@ fun RiderActiveTripScreenContent(
                     .background(ToiBrand.Sand)
             ) {
                 val activeInfo = uiState.activeTripInfoOrNull()
-                val mapHeight = (maxHeight * 0.56f).coerceAtLeast(210.dp)
+                // The sheet owns a continuous peek→content travel; the map band
+                // keeps at least MIN_MAP_BAND and grows with weight(1f) while the
+                // sheet is dragged down.
+                val sheetMaxHeight = (maxHeight - MIN_MAP_BAND).coerceAtLeast(260.dp)
+                val sheetState = rememberToiSheetState()
                 var recenterSignal by remember(activeInfo?.tripId) { mutableIntStateOf(0) }
 
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -209,11 +214,13 @@ fun RiderActiveTripScreenContent(
                         onNavigateBack = onNavigateBack,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(mapHeight)
+                            .weight(1f)
                     )
                     ToiTripSheet(
-                        modifier = Modifier.weight(1f),
-                        resetKey = uiState::class
+                        state = sheetState,
+                        peekHeight = SHEET_PEEK_HEIGHT,
+                        maxHeight = sheetMaxHeight,
+                        resetKey = uiState::class,
                     ) {
                         when (uiState) {
                             is RiderActiveTripUiState.CancelConflict -> {
@@ -1052,3 +1059,9 @@ private val ToiActiveTripColorScheme = LightColorScheme.copy(
     outline = ToiBrand.Muted,
     outlineVariant = ToiBrand.Line
 )
+
+/** Map height kept visible when the trip sheet is fully expanded. */
+private val MIN_MAP_BAND = 190.dp
+
+/** Collapsed sheet height: handle plus one readable status/headline row. */
+private val SHEET_PEEK_HEIGHT = 132.dp

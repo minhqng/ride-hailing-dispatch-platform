@@ -85,14 +85,22 @@ enum class ToiDestinationSearchState { Idle, Loading, Results, Empty, Error }
 
 /**
  * Pure TripState -> demo stage mapping. MATCHING and DRIVER_RESERVED are still
- * pre-accept, so the rider keeps seeing the searching state; READY_TO_START is
- * the server's pre-start state after payment authorization.
+ * pre-accept, so the rider keeps seeing the searching state.
+ *
+ * Arrival is the server's `arrivedAt` fact, never the state name: the payment
+ * saga can authorize a Trip straight from DRIVER_ACCEPTED to READY_TO_START
+ * without the driver having reached the pickup point. Mapping READY_TO_START
+ * to [ToiTripStage.ArrivedPickup] unconditionally told the rider the driver was
+ * already there. DRIVER_ARRIVED is the one state whose name *is* that fact.
  */
-internal fun mapBackendTripStage(state: String?): ToiTripStage =
+internal fun mapBackendTripStage(state: String?, arrivedAt: String?): ToiTripStage =
     when (state?.trim()?.uppercase(Locale.US)) {
         "MATCHING", "DRIVER_RESERVED" -> ToiTripStage.Searching
         "DRIVER_ACCEPTED" -> ToiTripStage.DriverAssigned
-        "DRIVER_ARRIVED", "READY_TO_START" -> ToiTripStage.ArrivedPickup
+        "READY_TO_START" ->
+            if (arrivedAt.isNullOrBlank()) ToiTripStage.DriverAssigned
+            else ToiTripStage.ArrivedPickup
+        "DRIVER_ARRIVED" -> ToiTripStage.ArrivedPickup
         "IN_PROGRESS" -> ToiTripStage.InTrip
         "COMPLETED" -> ToiTripStage.Completed
         "CANCELLED", "MATCH_FAILED" -> ToiTripStage.Idle
@@ -2227,7 +2235,7 @@ class ToiDemoState(
      * false and the caller keeps looking for an offer.
      */
     private fun applyDriverAssignmentIfAny(active: ToiBackendTrip): Boolean {
-        val mapped = mapBackendTripStage(active.state)
+        val mapped = mapBackendTripStage(active.state, active.arrivedAt)
         if (mapped !in DRIVER_ASSIGNED_STAGES) return false
         backendTripId = active.tripId
         applyBackendSnapshot(active)
@@ -2249,6 +2257,21 @@ class ToiDemoState(
     }
 
     /**
+     * True when [offer]'s authoritative Driver snapshot is already the one
+     * applied to [backendTrip].
+     *
+     * One definition, read by both [hydrateOfferSnapshot]'s early return and the
+     * offer-poll fare reset, so the two can never disagree about whether the
+     * snapshot is current. They did disagree: the poll cleared [backendFare]
+     * unconditionally and then skipped the hydrate that would have restored it,
+     * so [fareAmount]/[fareLabel] silently fell back to the local demo fare on
+     * every tick for a still-current offer, and the fare a Driver saw depended on
+     * which tick happened to be mid-flight.
+     */
+    private fun offerSnapshotIsCurrent(offer: ToiBackendOffer): Boolean =
+        offerSnapshotTripId == offer.tripId && backendTrip?.tripId == offer.tripId
+
+    /**
      * DriverOfferDto carries no pickup/dropoff/fare, so hydrate the offer UI
      * from the authoritative Driver snapshot. A failed fetch leaves the local
      * demo labels/fare in place; the next poll retries for this offer.
@@ -2258,7 +2281,7 @@ class ToiDemoState(
         offer: ToiBackendOffer,
         generation: Int,
     ) {
-        if (offerSnapshotTripId == offer.tripId && backendTrip?.tripId == offer.tripId) return
+        if (offerSnapshotIsCurrent(offer)) return
         val snapshot = client.getDriverTrip(offer.tripId).getOrNull() ?: return
         if (generation != backendGeneration) return
         if (screen != ToiDemoScreen.DriverHome && screen != ToiDemoScreen.DriverOffer) return
@@ -2300,7 +2323,11 @@ class ToiDemoState(
                 backendTrip = null
                 backendTripId = null
             }
-            backendFare = null
+            // Only a changed offer identity may invalidate the server fare; a
+            // re-poll of the offer already hydrated must keep it.
+            if (!offerSnapshotIsCurrent(currentOffer)) {
+                backendFare = null
+            }
             hydrateOfferSnapshot(client, currentOffer, generation)
             if (generation != backendGeneration || screen != ToiDemoScreen.DriverHome) return
             if (offerSnapshotTripId != currentOffer.tripId && active != null) {
@@ -2376,7 +2403,11 @@ class ToiDemoState(
                 backendTrip = null
                 backendTripId = null
             }
-            backendFare = null
+            // Same rule as the DriverHome poll: keep the server fare while the
+            // offer identity is unchanged.
+            if (!offerSnapshotIsCurrent(offer)) {
+                backendFare = null
+            }
             hydrateOfferSnapshot(client, offer, generation)
             if (generation != backendGeneration || screen != ToiDemoScreen.DriverOffer) return
         } else if (offer == null) {
@@ -2438,7 +2469,7 @@ class ToiDemoState(
         ) {
             return
         }
-        val mapped = mapBackendTripStage(snapshot.state)
+        val mapped = mapBackendTripStage(snapshot.state, snapshot.arrivedAt)
         backendTrip = snapshot
         backendTripId = snapshot.tripId
         backendStage = snapshot.state
@@ -2451,9 +2482,9 @@ class ToiDemoState(
             backendReceipt = null
             receiptState = ToiReceiptState.Idle
         }
-        if (!(tripStage == ToiTripStage.ArrivedPickup && mapped == ToiTripStage.DriverAssigned)) {
-            tripStage = mapped
-        }
+        // No latch: a rescue revokes the pickup context while `arrivedAt` is still
+        // set, so a sticky ArrivedPickup would keep claiming a driver is waiting.
+        tripStage = mapped
         backendStatus = backendStatusFor(snapshot.state)
 
         // A PIN belongs to the current assignment/challenge only. Clear it as

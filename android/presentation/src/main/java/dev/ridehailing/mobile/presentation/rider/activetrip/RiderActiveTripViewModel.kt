@@ -128,6 +128,21 @@ class RiderActiveTripViewModel(
     private var driverLocationInFlight = false
     private var driverLocationGeneration = 0L
 
+    /**
+     * Assignment identity the published or in-flight Driver-location read
+     * belongs to. Built only from fields the canonical snapshot already
+     * carries, so a coordinate can never outlive the assignment that produced
+     * it (docs/05D §2.11: the marker is never the assignment authority).
+     */
+    private var driverLocationKey: DriverLocationKey? = null
+
+    private data class DriverLocationKey(
+        val tripId: String,
+        val matchingRound: Int,
+        val assignedDriverId: String,
+        val reservationId: String,
+    )
+
     private data class RouteKey(val pickup: GeoPoint, val dropoff: GeoPoint)
 
     private var lastSeenTripId: String? = null
@@ -247,8 +262,12 @@ class RiderActiveTripViewModel(
             RiderActiveTripUiAction.Poll -> {
                 val current = _uiState.value as? RiderActiveTripUiState.Canonical
                 if (!refreshInFlight && current != null && !current.isTerminal()) loadActiveTrip(current)
-                // The screen's lifecycle-bound loop drives this call. It is
-                // a no-op outside IN_PROGRESS/terminal/background screens.
+                // The screen's lifecycle-bound loop drives this call for the
+                // whole live assignment: it refreshes the canonical snapshot and
+                // reads the Driver's current location on the same tick. The
+                // location read is gated by the shared live-assignment rule, so
+                // ASSIGNED/ACCEPTED/READY_TO_START keep polling before Start and
+                // only a terminal, matching or background screen is a no-op.
                 pollDriverLocation()
             }
             is RiderActiveTripUiAction.ResourceInvalidated -> {
@@ -508,11 +527,12 @@ class RiderActiveTripViewModel(
         // failure. A failed route leaves the markers visible without a line.
         ensureRoute(snapshot, force = refreshPickupPin)
         // Location polling is driven by the screen's lifecycle-bound Poll loop
-        // loop while IN_PROGRESS. Any non-live state immediately hides the dot
-        // and no read is issued from a background stream callback.
-        if (mapped !is RiderActiveTripUiState.InProgress) {
-            clearDriverLocation()
-        }
+        // for as long as the canonical Trip holds a live assignment, and the
+        // point itself is kept only while that assignment identity survives.
+        // A refreshing snapshot for the same assignment must not hide the
+        // assigned Driver or invalidate a read already in flight; replacement,
+        // loss, an ineligible/terminal state or a different Trip must.
+        retainDriverLocationFor(mapped)
         if (mapped is RiderActiveTripUiState.Canonical && mapped.isTerminal()) {
             // Server-confirmed end of the active Trip: clear the recovery
             // marker under the established verified rule, only when current.
@@ -840,12 +860,6 @@ class RiderActiveTripViewModel(
     }
 
     /**
-     * Reads the assigned driver's real device location. Only IN_PROGRESS is
-     * eligible; 404/error resolves to null and hides the marker, and every
-     * result is fenced by generation plus the latest canonical state so a late
-     * response can never repaint a dot after a terminal/background transition.
-     */
-    /**
      * Reads the Rider-visible Driver profile once per trip entry and once per
      * canonical state change. Repeated polls carry the same key and never
      * issue a profile request. A manual refresh or an assignment change forces
@@ -920,20 +934,77 @@ class RiderActiveTripViewModel(
         }
     }
 
+    /**
+     * True while the canonical Trip still holds a live assignment the Rider is
+     * allowed to locate.
+     *
+     * The current-assignment driver-location read is authorized for every
+     * non-terminal assigned Trip (`DriverLocationEndpoints.TryGetLiveDriverId`
+     * rejects only terminal states), and the map band already draws the marker
+     * for every canonical state. Gating the poll on IN_PROGRESS alone therefore
+     * hid the approaching Driver for the whole pickup phase — the one phase
+     * where "where is my Driver" is the question — while the server was ready to
+     * answer. Matching and the terminal/recovery states stay excluded: they carry
+     * no live assignment to locate.
+     *
+     * One definition, used by the pre-read gate, the completion recheck and the
+     * snapshot-retention path, so those three can never disagree about which
+     * states are eligible.
+     */
+    private fun hasLiveDriverAssignment(state: RiderActiveTripUiState.Canonical?): Boolean =
+        when (state) {
+            is RiderActiveTripUiState.Assigned,
+            is RiderActiveTripUiState.Accepted,
+            is RiderActiveTripUiState.ReadyToStart,
+            is RiderActiveTripUiState.InProgress -> true
+            else -> false
+        }
+
+    /**
+     * Assignment identity a Driver-location read may be started under, or null
+     * when no live assignment is locatable. Only fields the canonical snapshot
+     * already carries are used, so no identity is invented.
+     */
+    private fun driverLocationKeyOf(state: RiderActiveTripUiState.Canonical?): DriverLocationKey? {
+        val current = state?.takeIf { hasLiveDriverAssignment(it) } ?: return null
+        val trip = current.trip
+        val driverId = trip.assignedDriverId?.takeIf { it.isNotBlank() } ?: return null
+        val reservationId = trip.reservationId?.takeIf { it.isNotBlank() } ?: return null
+        return DriverLocationKey(
+            tripId = trip.tripId,
+            matchingRound = trip.matchingRound,
+            assignedDriverId = driverId,
+            reservationId = reservationId,
+        )
+    }
+
+    /**
+     * Keeps the published Driver location and any in-flight read only while the
+     * refreshed snapshot still carries the same eligible assignment identity.
+     * Assignment replacement, assignment loss, an ineligible or terminal state
+     * and a different Trip all invalidate both.
+     */
+    private fun retainDriverLocationFor(state: RiderActiveTripUiState) {
+        val next = driverLocationKeyOf(state as? RiderActiveTripUiState.Canonical)
+        if (next == driverLocationKey) return
+        clearDriverLocation()
+        driverLocationKey = next
+    }
+
     private fun pollDriverLocation() {
-        val current = lastKnownCanonical()
-        if (current !is RiderActiveTripUiState.InProgress) {
+        val identity = driverLocationKeyOf(lastKnownCanonical())
+        if (identity == null) {
             clearDriverLocation()
             return
         }
         val repository = tripRepository ?: return
         if (driverLocationInFlight) return
-        val tripId = current.trip.tripId
-        driverLocationInFlight = true
         val generation = ++driverLocationGeneration
+        driverLocationKey = identity
+        driverLocationInFlight = true
         driverLocationJob = viewModelScope.launch {
             val result = try {
-                repository.getDriverLocation(tripId)
+                repository.getDriverLocation(identity.tripId)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -941,15 +1012,28 @@ class RiderActiveTripViewModel(
             }
             driverLocationInFlight = false
             if (generation != driverLocationGeneration) return@launch
-            val latest = lastKnownCanonical()
-            if (latest !is RiderActiveTripUiState.InProgress || latest.trip.tripId != tripId) {
-                clearDriverLocation()
+            // The read publishes only under the identity it was started with.
+            // A result returned after a replacement, a loss, a terminal
+            // transition or a different Trip must never revive a coordinate.
+            if (driverLocationKeyOf(lastKnownCanonical()) != identity) {
+                hideDriverLocation()
+                return@launch
+            }
+            val point = result?.getOrNull()
+            // A coordinate carrying another Driver's identity is stale by
+            // definition: assignment identity is server-owned (docs/00 §4.4).
+            if (point != null && point.driverId != identity.assignedDriverId) {
+                hideDriverLocation()
                 return@launch
             }
             // success(null) is the 404 unavailable case; failure is hidden too.
-            _mapState.value = _mapState.value.copy(
-                driverLocation = result?.getOrNull()
-            )
+            _mapState.value = _mapState.value.copy(driverLocation = point)
+        }
+    }
+
+    private fun hideDriverLocation() {
+        if (_mapState.value.driverLocation != null) {
+            _mapState.value = _mapState.value.copy(driverLocation = null)
         }
     }
 
@@ -958,9 +1042,8 @@ class RiderActiveTripViewModel(
         driverLocationJob?.cancel()
         driverLocationJob = null
         driverLocationInFlight = false
-        if (_mapState.value.driverLocation != null) {
-            _mapState.value = _mapState.value.copy(driverLocation = null)
-        }
+        driverLocationKey = null
+        hideDriverLocation()
     }
 
     private fun isExpired(pin: PickupPinUiState.Pin): Boolean = try {

@@ -79,6 +79,15 @@ sealed interface DriverTripUiState {
         /** DRIVER_ARRIVED is rendered as Accepted plus this server-confirmed flag. */
         val hasArrived: Boolean = false,
         val isArriving: Boolean = false,
+        /**
+         * Authority-only arrival eligibility for the affordance binding.
+         *
+         * Same predicate as [DriverTripViewModel.canMarkArrived] minus the
+         * in-flight `isMutating` term: accurate command guarding is re-checked
+         * at dispatch, so this value is safe to publish and can never leave the
+         * button disabled after a settled command.
+         */
+        val canMarkArrived: Boolean = false,
         /** Real road-routed geometry; empty until the routing read succeeds. */
         val routePoints: List<GeoPoint> = emptyList(),
         val routeState: DriverTripRouteState = DriverTripRouteState.Idle
@@ -91,6 +100,20 @@ sealed interface DriverTripUiState {
         val pickupPin: PickupPinUiState = PickupPinUiState(),
         val isRefreshing: Boolean = false,
         val showUnableConfirmation: Boolean = false,
+        /**
+         * Server arrival fact, not a state name.
+         *
+         * `READY_TO_START` is reachable **without** any arrival: the payment
+         * saga authorizes a `DRIVER_ACCEPTED` Trip straight to ready-to-start
+         * (`Trip.MarkPaymentAuthorized`, authorize-before-arrival ordering), so
+         * the state alone never proves the Driver reached the pickup point. The
+         * only authority is the Trip's own `arrivedAt`; a Trip that has not
+         * recorded arrival renders as still en route and keeps the arrival
+         * affordance.
+         */
+        val hasArrived: Boolean = false,
+        /** Authority-only arrival eligibility; see [Accepted.canMarkArrived]. */
+        val canMarkArrived: Boolean = false,
         /** Real road-routed geometry; empty until the routing read succeeds. */
         val routePoints: List<GeoPoint> = emptyList(),
         val routeState: DriverTripRouteState = DriverTripRouteState.Idle

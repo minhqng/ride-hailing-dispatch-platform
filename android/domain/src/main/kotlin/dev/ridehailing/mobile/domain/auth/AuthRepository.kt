@@ -61,5 +61,35 @@ interface AuthRepository : SessionProvider {
      */
     suspend fun isDriverApprovalPending(): Boolean = false
 
+    /**
+     * Reads the authenticated account's own personal information
+     * (`GET /auth/session`).
+     *
+     * Default implementations fail closed: a fixture or legacy repository with
+     * no profile contract must report the capability as unavailable rather than
+     * let a screen invent a name or phone.
+     */
+    suspend fun readProfile(): Result<AccountProfile> = Result.failure(
+        AuthException("PROFILE_UNAVAILABLE", "Profile information is unavailable in this build.")
+    )
+
+    /**
+     * Applies one validated personal-information edit to the authenticated
+     * account (`PATCH /auth/me`, docs/09 P1-2).
+     *
+     * The server is the only writer: it re-validates the values, rejects a phone
+     * that another account already owns (`PHONE_ALREADY_IN_USE`), keeps the
+     * stable account identity, and returns the resulting authoritative profile.
+     * A successful result therefore carries the persisted values, never the
+     * submitted draft.
+     */
+    suspend fun updateProfile(update: AccountProfileUpdate): Result<AccountProfile> =
+        Result.failure(
+            AuthException(
+                "PROFILE_UNAVAILABLE",
+                "Profile editing is unavailable in this build."
+            )
+        )
+
     suspend fun logout()
 }

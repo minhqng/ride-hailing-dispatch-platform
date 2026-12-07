@@ -31,20 +31,46 @@ object ToiBrand {
     val Navy = Color(0xFF0E1220)
     val NavySoft = Color(0xFF1B2136)
 
-    /** Vivid coral primary. `Teal` is kept as a legacy alias for existing call sites. */
+    /**
+     * Vivid coral, **decorative only**: map markers, pulse dots, focus/selection
+     * borders and the raised shell action. Measured 3.10:1 against white, which
+     * clears the 3:1 non-text bar but not the 4.5:1 text bar — never place label
+     * text or a small icon on it, and never use it as a text colour on a light
+     * surface. Use [Teal] for anything readable on light and [TealBright] on dark.
+     */
     val Coral = Color(0xFFFF5A36)
-    val Teal = Coral
+
+    /**
+     * Deep coral: the accent for **text, icons and filled buttons**.
+     *
+     * Historically an alias of [Coral] (`Teal = #FF5A36`), which made ~200 call
+     * sites render small labels at 3.10:1. Retargeting the token — not the call
+     * sites — fixes them all at once, measured against the real surfaces:
+     * 5.54:1 on white, 5.05:1 on sand, 4.75:1 on the peach/mint tint, and
+     * 5.54:1 for white content on a filled `Teal` surface. The name is kept so
+     * no screen needs a second palette.
+     */
+    val Teal = Color(0xFFBC3C0A)
+
+    /** On-dark accent: 8.32:1 on `Navy`, for text/icons over dark surfaces. */
     val TealBright = Color(0xFFFF8E72)
 
     /** Warm peach tint and cream background. */
     val Mint = Color(0xFFFFE9E2)
     val Sand = Color(0xFFF7F4EF)
 
-    val Amber = Color(0xFFFFC24B)
-    val Online = Color(0xFF12B76A)
+    // Small status text sits on white/cream: #FFC24B is 1.61:1, so the text
+    // token is a deep amber (5.2:1) and the vivid one stays for decorative fills.
+    val Amber = Color(0xFF8A5A00)
+    val AmberBright = Color(0xFFFFC24B)
+    // Status text and dots read on white/sand: #12B76A is only 2.62:1, so the
+    // text token takes a deeper green (5.2:1) and the vivid one stays decorative.
+    val Online = Color(0xFF067647)
     val OnlineBright = Color(0xFF4ADE80)
     val Ink = Color(0xFF0E1220)
-    val Muted = Color(0xFF6A6F78)
+    // 4.08:1 on surfaceContainerHigh (#EDE6DD) was below AA; this is 5.0:1 there
+    // and 6.4:1 on white.
+    val Muted = Color(0xFF5B6068)
     val Line = Color(0xFFE9E2DA)
 }
 
@@ -81,7 +107,7 @@ fun ToiLogoMark(
                 .align(Alignment.TopEnd)
                 .padding(top = size * 0.16f, end = size * 0.16f)
                 .size(size * 0.15f)
-                .background(ToiBrand.Amber, CircleShape)
+                .background(ToiBrand.AmberBright, CircleShape)
         )
     }
 }

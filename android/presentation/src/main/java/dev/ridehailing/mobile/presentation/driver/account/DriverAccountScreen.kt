@@ -46,9 +46,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridehailing.mobile.domain.driver.DriverStatus
+import dev.ridehailing.mobile.domain.driver.LocationPrecision
+import dev.ridehailing.mobile.domain.driver.LocationServiceState
+import dev.ridehailing.mobile.domain.driver.PermissionState
+import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.presentation.account.AccountPersonalInfoCard
+import dev.ridehailing.mobile.presentation.account.AccountPersonalInfoPlaceholder
+import dev.ridehailing.mobile.presentation.account.AccountProfileEditSheet
+import dev.ridehailing.mobile.presentation.account.AccountProfileUiAction
+import dev.ridehailing.mobile.presentation.account.AccountProfileUiState
+import dev.ridehailing.mobile.presentation.account.AccountProfileViewModel
+import dev.ridehailing.mobile.presentation.account.AccountEditorState
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatusIndicator
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoralAction
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoralInk
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiAction
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiState
@@ -75,19 +88,33 @@ fun DriverAccountScreen(
     modifier: Modifier = Modifier,
     onSessionEnded: () -> Unit = {},
     displayName: String? = null,
-    rating: String? = null
+    rating: String? = null,
+    profileViewModelFactory: AccountProfileViewModel.Factory? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val sessionEnded by viewModel.sessionEnded.collectAsStateWithLifecycle()
     var signingOut by rememberSaveable { mutableStateOf(false) }
     var logoutAttempted by rememberSaveable { mutableStateOf(false) }
+    val profileViewModel: AccountProfileViewModel? = if (profileViewModelFactory != null) {
+        androidx.lifecycle.viewmodel.compose.viewModel(factory = profileViewModelFactory)
+    } else {
+        null
+    }
+    val profileUiState: AccountProfileUiState? = if (profileViewModel != null) {
+        val state by profileViewModel.uiState.collectAsStateWithLifecycle()
+        state
+    } else {
+        null
+    }
 
     // Read-only status reconciliation while the tab is STARTED. The ViewModel
     // coalesces a read that is still in flight, so 30s ticks never stack, and
     // it ignores the call once sign-out has begun. Unlike DriverHomeUiAction
-    // .Refresh this never clears a visible sign-out error.
+    // .Refresh this never clears a visible sign-out error. refreshEarnings is
+    // false: this tab renders no earnings, so the projection re-read that Home's
+    // resume performs would be data nothing consumes.
     AutoRefreshEffect(interval = DriverAccountRefreshInterval) {
-        viewModel.onForegroundResumed()
+        viewModel.onForegroundResumed(refreshEarnings = false)
     }
 
     LaunchedEffect(sessionEnded) {
@@ -115,6 +142,8 @@ fun DriverAccountScreen(
         displayName = displayName,
         rating = rating,
         logoutAttempted = logoutAttempted,
+        profileUiState = profileUiState,
+        onProfileAction = profileViewModel?.let { it::onAction } ?: {},
         modifier = modifier
     )
 }
@@ -128,10 +157,19 @@ fun DriverAccountScreenContent(
     logoutAttempted: Boolean = false,
     displayName: String? = null,
     rating: String? = null,
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    profileUiState: AccountProfileUiState? = null,
+    onProfileAction: (AccountProfileUiAction) -> Unit = {}
 ) {
     val content = uiState as? DriverHomeUiState.Content
     val driverId = content?.driverState?.driverId
+    // The Identity profile is the only source of a real person's name here.
+    // `displayName` stays as a composition override for previews, but it is not
+    // supplied by the production graph, so deriving from it alone left the hero
+    // permanently claiming "Đang cập nhật" next to a loaded profile card.
+    val profile = (profileUiState as? AccountProfileUiState.Content)?.profile
+    val resolvedName = profile?.displayName ?: displayName
+    val resolvedApproval = profile?.approved
     val statusCopy = driverAccountStatusCopy(content)
 
     MaterialTheme(colorScheme = ToiAccountColorScheme) {
@@ -148,7 +186,7 @@ fun DriverAccountScreenContent(
                 AccountHeader()
 
                 DriverProfileHero(
-                    displayName = displayName,
+                    displayName = resolvedName,
                     rating = rating,
                     driverId = driverId,
                     status = statusCopy,
@@ -202,21 +240,44 @@ fun DriverAccountScreenContent(
                         AccountDivider()
                         AccountFieldRow(
                             icon = Icons.Rounded.DirectionsCar,
-                            title = "Xe & biển số",
-                            value = "Đang cập nhật"
+                            title = "Xe & giấy tờ",
+                            value = AccountValueNotProvided
                         )
-                        AccountDivider()
-                        AccountFieldRow(
-                            icon = Icons.Rounded.ReceiptLong,
-                            title = "Giấy tờ xe",
-                            value = "Đang cập nhật"
-                        )
-                        AccountDivider()
-                        AccountFieldRow(
-                            icon = Icons.Rounded.AccountBalanceWallet,
-                            title = "Tài khoản nhận tiền",
-                            value = "Đang cập nhật"
-                        )
+                    }
+                }
+                Text(
+                    text = "Thông tin xe và giấy tờ chưa có trong dữ liệu máy chủ của bản này.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+
+                AccountSectionLabel(text = "Thông tin cá nhân")
+                when (val state = profileUiState) {
+                    is AccountProfileUiState.Content -> AccountPersonalInfoCard(
+                        profile = state.profile,
+                        onEdit = { onProfileAction(AccountProfileUiAction.BeginEdit) },
+                        extraRows = {
+                            AccountInfoLine(
+                                label = "Duyệt hoạt động",
+                                value = driverApprovalLabel(resolvedApproval)
+                            )
+                            AccountInfoLine(
+                                label = "Chuyến hiện tại",
+                                value = driverCurrentTripValue(
+                                    content?.driverState?.currentTripId
+                                )
+                            )
+                        }
+                    )
+                    is AccountProfileUiState.Error -> Text(
+                        text = state.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Muted,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                    else -> if (profileUiState != null) {
+                        AccountPersonalInfoPlaceholder(onRetry = null)
                     }
                 }
 
@@ -255,6 +316,33 @@ fun DriverAccountScreenContent(
                         AccountInfoLine(
                             label = "Mã tài xế",
                             value = accountProfileValue(driverId)
+                        )
+                        // Reaching this destination already required an approved
+                        // Driver session: `RootDestinationResolver` only enters
+                        // DriverGraph for `Authenticated(DRIVER)`, and
+                        // `ProductionAuthRepository.getSessionState` reports a
+                        // pending-approval Driver as `Unauthenticated`. The row is
+                        // therefore a statement about the session that rendered
+                        // this screen, not a fabricated server field.
+                        AccountInfoLine(
+                            label = "Duyệt hoạt động",
+                            value = driverApprovalLabel(resolvedApproval)
+                        )
+                        AccountInfoLine(
+                            label = "Chuyến hiện tại",
+                            value = driverCurrentTripValue(content?.driverState?.currentTripId)
+                        )
+                        AccountInfoLine(
+                            label = "Chia sẻ vị trí",
+                            value = driverTrackingLabel(content?.trackingState)
+                        )
+                        AccountInfoLine(
+                            label = "Quyền vị trí",
+                            value = driverPermissionLabel(content?.permissionState)
+                        )
+                        AccountInfoLine(
+                            label = "Dịch vụ vị trí",
+                            value = driverLocationServiceLabel(content?.locationServiceState)
                         )
 
                         if (uiState is DriverHomeUiState.Loading) {
@@ -299,6 +387,17 @@ fun DriverAccountScreenContent(
                 Spacer(modifier = Modifier.height(4.dp))
             }
         }
+
+        val profileContent = profileUiState as? AccountProfileUiState.Content
+        val editor = profileContent?.editor as? AccountEditorState.Open
+        if (profileContent != null && editor != null) {
+            AccountProfileEditSheet(
+                profile = profileContent.profile,
+                editor = editor,
+                onAction = onProfileAction,
+                onDismiss = { onProfileAction(AccountProfileUiAction.CancelEdit) }
+            )
+        }
     }
 }
 
@@ -309,7 +408,7 @@ private fun AccountHeader() {
             Text(
                 text = "TÀI XẾ TỚI",
                 style = MaterialTheme.typography.labelSmall,
-                color = ToiBrand.Teal,
+                color = BrandCoralInk,
                 fontWeight = FontWeight.Bold
             )
             Text(
@@ -529,7 +628,8 @@ private fun AccountFieldRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = ToiBrand.Teal,
+                // Vivid coral on the mint circle is 2.66:1; the deep coral is 4.75:1.
+                tint = BrandCoralInk,
                 modifier = Modifier.size(19.dp)
             )
         }
@@ -663,10 +763,79 @@ internal fun driverInitials(displayName: String?): String {
 internal fun accountProfileValue(value: String?): String =
     value?.trim()?.takeIf { it.isNotEmpty() } ?: "Đang cập nhật"
 
+/**
+ * Rendered for a field this build has no contract for at all. Distinct from
+ * [accountProfileValue]'s "Đang cập nhật": nothing is loading and nothing is
+ * pending — `DriverState` simply has no vehicle, document or payout field
+ * (`domain/driver/DriverState.kt:21-27`), so an "updating" promise would be false.
+ */
+internal const val AccountValueNotProvided: String = "Máy chủ chưa cung cấp"
+
+/** See the call site: an approved session is a precondition of this screen. */
+internal const val DriverApprovalApproved: String = "Đã được duyệt"
+
+/**
+ * Truthful approval statement from the server-issued profile flag.
+ *
+ * `null` means the Identity profile has not settled yet, so the row says that
+ * instead of asserting a status the client did not receive. Reaching this tab
+ * still requires an approved Driver session, but the card must not print a
+ * constant: an approval-policy change would silently make it lie.
+ */
+internal fun driverApprovalLabel(approved: Boolean?): String = when (approved) {
+    true -> DriverApprovalApproved
+    false -> "Chưa được duyệt"
+    null -> AccountValueNotProvided
+}
+
+/** Current assignment reference, or an explicit "none". */
+internal fun driverCurrentTripValue(tripId: String?): String =
+    tripId?.trim()?.takeIf { it.isNotEmpty() } ?: "Không có chuyến đang mở"
+
+/**
+ * Local foreground tracking lifecycle (`domain/driver/TrackingState.kt`).
+ * `Running` says the foreground service is capturing fixes; it never implies the
+ * backend Driver is AVAILABLE, so the copy stays strictly about the device.
+ */
+internal fun driverTrackingLabel(state: TrackingState?): String = when (state) {
+    null -> "Chưa đọc trạng thái"
+    is TrackingState.Stopped -> "Đang tắt"
+    is TrackingState.Starting -> "Đang bật…"
+    is TrackingState.Running -> "Đang chia sẻ"
+    is TrackingState.Stopping -> "Đang dừng…"
+    is TrackingState.RecoveryRequired -> "Cần khôi phục"
+    is TrackingState.Error -> "Lỗi chia sẻ vị trí"
+    // A future platform state must not invent a status; it states the gap.
+    else -> "Chưa xác định"
+}
+
+/** Runtime location permission (`domain/driver/PermissionState.kt`). */
+internal fun driverPermissionLabel(state: PermissionState?): String = when (state) {
+    null -> "Chưa đọc trạng thái"
+    is PermissionState.NotDetermined -> "Chưa được hỏi"
+    is PermissionState.Denied -> "Đã từ chối"
+    is PermissionState.PermanentlyDenied -> "Từ chối vĩnh viễn"
+    is PermissionState.Granted -> when (state.precision) {
+        LocationPrecision.PRECISE -> "Đã cấp quyền chính xác"
+        LocationPrecision.APPROXIMATE -> "Đã cấp quyền gần đúng"
+    }
+    else -> "Chưa xác định"
+}
+
+/** OS Location Services switch (`domain/driver/LocationServiceState.kt`). */
+internal fun driverLocationServiceLabel(state: LocationServiceState?): String = when (state) {
+    null -> "Chưa đọc trạng thái"
+    is LocationServiceState.Enabled -> "Đang bật"
+    is LocationServiceState.Disabled -> "Đang tắt"
+    else -> "Chưa xác định"
+}
+
 private val AccountDanger = Color(0xFFB3261E)
 
 private val ToiAccountColorScheme = LightColorScheme.copy(
-    primary = ToiBrand.Teal,
+    // Filled actions carry white label text, so the primary is the 5.54:1
+    // action coral, not the 3.10:1 vivid brand coral.
+    primary = BrandCoralAction,
     onPrimary = Color.White,
     primaryContainer = ToiBrand.Mint,
     onPrimaryContainer = ToiBrand.Navy,

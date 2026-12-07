@@ -69,7 +69,7 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var tripId = Guid.Parse((await BodyAsync(created)).GetProperty("tripId").GetString()!);
 
-        var driverId = "driver-w11-api-" + Guid.NewGuid().ToString("N")[..8];
+        var driverId = "driver-rescue-api-" + Guid.NewGuid().ToString("N")[..8];
         var reservationId = Guid.NewGuid();
         using var scope = host.Services.CreateScope();
         var handler = scope.ServiceProvider.GetRequiredService<TripMessageHandler>();
@@ -175,7 +175,7 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
             });
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
 
-        using var foreign = Client(host, "driver-w11-foreign", "Driver");
+        using var foreign = Client(host, "driver-rescue-foreign", "Driver");
         using var rejected = await foreign.PostAsJsonAsync(
             $"/rides/{tripId}/unable-to-pickup", new
             {
@@ -216,7 +216,7 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
         using var created = await rider.SendAsync(PostRide(Key()));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var tripId = Guid.Parse((await BodyAsync(created)).GetProperty("tripId").GetString()!);
-        var driverId = "driver-w11-gate-" + Guid.NewGuid().ToString("N")[..8];
+        var driverId = "driver-rescue-gate-" + Guid.NewGuid().ToString("N")[..8];
         var reservationId = Guid.NewGuid();
         using (var scope = host.Services.CreateScope())
         {

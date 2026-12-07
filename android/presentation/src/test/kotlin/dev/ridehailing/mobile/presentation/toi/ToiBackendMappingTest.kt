@@ -30,8 +30,10 @@ class ToiBackendMappingTest {
     }
 
     @Test
-    fun readyToStart_isArrivedPickup() {
-        assertEquals(ToiTripStage.ArrivedPickup, stageFor("READY_TO_START"))
+    fun readyToStart_withoutArrivalFact_staysDriverAssigned() {
+        // The payment saga reaches READY_TO_START from DRIVER_ACCEPTED while the
+        // driver is still en route; only the arrivedAt fact marks pickup.
+        assertEquals(ToiTripStage.DriverAssigned, stageFor("READY_TO_START"))
     }
 
     @Test
@@ -61,11 +63,36 @@ class ToiBackendMappingTest {
         assertEquals(42L, trip.statusVersion)
         assertEquals("22222222-2222-2222-2222-222222222222", trip.reservationId)
         assertEquals(true, trip.isPaymentAuthorized)
-        assertEquals(ToiTripStage.ArrivedPickup, mapBackendTripStage(trip.state))
+        // READY_TO_START is a payment/pre-start state, not proof of arrival: the
+        // fixture carries no arrivedAt, so the rider stays in the assigned stage.
+        assertEquals(ToiTripStage.DriverAssigned, mapBackendTripStage(trip.state, trip.arrivedAt))
     }
 
-    private fun stageFor(state: String): ToiTripStage =
-        mapBackendTripStage(json.decodeFromString<ToiBackendTrip>(fixture(state)).state)
+    @Test
+    fun readyToStart_isArrivedOnlyWithTheServerArrivalFact() {
+        assertEquals(
+            ToiTripStage.DriverAssigned,
+            mapBackendTripStage("READY_TO_START", arrivedAt = null)
+        )
+        assertEquals(
+            ToiTripStage.ArrivedPickup,
+            mapBackendTripStage("READY_TO_START", arrivedAt = "2026-12-06T11:57:22Z")
+        )
+    }
+
+    @Test
+    fun driverArrived_staysArrivedRegardlessOfTheTimestampProjection() {
+        assertEquals(ToiTripStage.ArrivedPickup, mapBackendTripStage("DRIVER_ARRIVED", arrivedAt = null))
+        assertEquals(
+            ToiTripStage.ArrivedPickup,
+            mapBackendTripStage("DRIVER_ARRIVED", arrivedAt = "2026-12-06T11:57:22Z")
+        )
+    }
+
+    private fun stageFor(state: String): ToiTripStage {
+        val trip = json.decodeFromString<ToiBackendTrip>(fixture(state))
+        return mapBackendTripStage(trip.state, trip.arrivedAt)
+    }
 
     private fun fixture(state: String): String = """
         {

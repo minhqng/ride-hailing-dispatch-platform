@@ -4,6 +4,7 @@ import dev.ridehailing.mobile.domain.driver.DailyEarnings
 import dev.ridehailing.mobile.domain.driver.DriverDailyEarnings
 import dev.ridehailing.mobile.domain.driver.DriverEarningsSummary
 import dev.ridehailing.mobile.presentation.driver.home.DriverEarningsUiState
+import dev.ridehailing.mobile.presentation.driver.home.DriverOverviewEarnings
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -179,18 +180,90 @@ class DriverIncomePresentationTest {
 
     @Test
     fun `period and chart titles stay explicit about the selected window`() {
-        assertEquals("Thu nhập hôm nay", incomePeriodTitle(1))
-        assertEquals("Thu nhập tuần này", incomePeriodTitle(7))
-        assertEquals("Thu nhập tháng này", incomePeriodTitle(30))
-        assertEquals("Thu nhập 14 ngày", incomePeriodTitle(14))
+        assertEquals("Thu nhập hôm nay (UTC)", incomePeriodTitle(1))
+        assertEquals("Thu nhập 7 ngày gần nhất (UTC)", incomePeriodTitle(7))
+        assertEquals("Thu nhập 30 ngày gần nhất (UTC)", incomePeriodTitle(30))
+        assertEquals("Thu nhập 14 ngày gần nhất (UTC)", incomePeriodTitle(14))
         assertEquals("Thu nhập theo khung giờ", incomeChartTitle(1))
         assertEquals("Thu nhập theo ngày", incomeChartTitle(7))
         assertEquals("Thu nhập theo ngày", incomeChartTitle(30))
     }
 
     @Test
+    fun `overview and income show the same net fare before a nonzero tip`() {
+        val summary = summary().copy(
+            grossFareMinor = 20_000L,
+            tipsMinor = 3_000L,
+            totalMinor = 23_000L,
+            taxMinor = 1_481L,
+            commissionMinor = 3_704L,
+            driverNetMinor = 14_815L,
+            netTotalMinor = 17_815L,
+            legacyTrips = 0
+        )
+        assertEquals(summary.driverNetMinor, summary.grossFareMinor - 1_481L - 3_704L)
+        assertEquals("14.815 ₫", incomeNetHeadline(summary))
+        assertEquals(incomeNetHeadline(summary), DriverOverviewEarnings.netHeadline(summary))
+        val rows = DriverOverviewEarnings.rows(summary).associate { it.label to it.value }
+        assertEquals(
+            mapOf(
+                "Cước gộp" to "20.000 ₫",
+                "Hoa hồng nền tảng" to "-3.704 ₫",
+                "VAT (đã bao gồm trong cước)" to "-1.481 ₫",
+                "Tip đã ghi nhận" to "3.000 ₫"
+            ),
+            rows
+        )
+        assertNull(earningsLegacyNote(summary.legacyTrips))
+        assertEquals(
+            "30 ngày gần nhất · đã trừ VAT và hoa hồng · chưa gồm tip.",
+            DriverOverviewEarnings.caption(30, summary)
+        )
+    }
+
+    @Test
+    fun `missing net and deductions stay unavailable despite a populated gross`() {
+        val summary = summary()
+        assertNull(incomeNetHeadline(summary))
+        assertNull(DriverOverviewEarnings.netHeadline(summary))
+        val rows = DriverOverviewEarnings.rows(summary).associate { it.label to it.value }
+        assertEquals("—", rows[EarningsCommissionLabel])
+        assertEquals("—", rows[EarningsVatLabel])
+    }
+
+    @Test
+    fun `a legacy trip uses the server fallback and discloses the missing breakdown`() {
+        val summary = summary().copy(
+            driverNetMinor = 100_000L,
+            taxMinor = 0,
+            commissionMinor = 0,
+            legacyTrips = 1
+        )
+        assertEquals("100.000 ₫", DriverOverviewEarnings.netHeadline(summary))
+        assertEquals(
+            "1 chuyến dùng bảng giá cũ. Các chuyến này chưa tách hoa hồng và VAT.",
+            earningsLegacyNote(summary.legacyTrips)
+        )
+        assertEquals("0 ₫", formatEarningsDeduction(summary.taxMinor, summary.currency))
+        assertEquals("30 ngày gần nhất · chưa gồm tip.", DriverOverviewEarnings.caption(30, summary))
+    }
+
+    @Test
     fun `date labels fall back to the server value when parsing fails`() {
         assertEquals("not-a-date", incomeDayOfMonthLabel("not-a-date"))
         assertEquals("not-a-date", incomeFullDateLabel("not-a-date"))
+    }
+
+    @Test
+    fun `window last day names the inclusive day behind the exclusive upper bound`() {
+        // The server sends `to` exclusive (tomorrow 00:00Z); the label must show
+        // the last day that actually contributes to the window.
+        assertEquals("2026-12-06T00:00:00Z", incomeWindowLastDay("2026-12-07T00:00:00Z"))
+        assertEquals("06/12/2026", incomeFullDateLabel(incomeWindowLastDay("2026-12-07T00:00:00Z")))
+        assertEquals("2026-12-06", incomeWindowLastDay("2026-12-07"))
+
+        // Blank or unparseable input is returned untouched, never invented.
+        assertEquals("", incomeWindowLastDay(""))
+        assertEquals("not-a-date", incomeWindowLastDay("not-a-date"))
     }
 }

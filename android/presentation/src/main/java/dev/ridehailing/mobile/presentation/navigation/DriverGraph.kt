@@ -16,6 +16,7 @@ import androidx.navigation.toRoute
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.presentation.chat.TripChatScreen
 import dev.ridehailing.mobile.presentation.chat.TripChatViewModel
+import dev.ridehailing.mobile.presentation.account.AccountProfileViewModel
 import dev.ridehailing.mobile.presentation.driver.account.DriverAccountScreen
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeScreen
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
@@ -25,8 +26,12 @@ import dev.ridehailing.mobile.presentation.driver.offer.DriverOfferViewModel
 import dev.ridehailing.mobile.presentation.driver.trip.DriverTripScreen
 import dev.ridehailing.mobile.presentation.driver.trip.DriverTripViewModel
 import dev.ridehailing.mobile.presentation.driver.trips.DriverTripsScreen
+import dev.ridehailing.mobile.presentation.navigation.production.DriverHomeMode
 import dev.ridehailing.mobile.presentation.navigation.production.DriverRootTabs
 import dev.ridehailing.mobile.presentation.navigation.production.DriverTab
+import dev.ridehailing.mobile.presentation.navigation.production.driverHomeMode
+import dev.ridehailing.mobile.presentation.navigation.production.requestDriverHomeMode
+import dev.ridehailing.mobile.presentation.navigation.production.DRIVER_HOME_MODE_KEY
 import dev.ridehailing.mobile.presentation.navigation.production.FIND_RIDER_REQUEST_KEY
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionRootScaffold
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionTabSpec
@@ -59,6 +64,7 @@ fun NavGraphBuilder.driverNavGraph(
     driverOfferViewModelFactory: (@Composable (String) -> DriverOfferViewModel)? = null,
     driverTripViewModelFactory: (@Composable (String) -> DriverTripViewModel)? = null,
     chatViewModelFactoryProvider: ((String) -> TripChatViewModel.Factory)? = null,
+    profileViewModelFactory: AccountProfileViewModel.Factory? = null,
     onNavigateToTrip: (String) -> Unit = {},
     onNavigateToChat: (String) -> Unit = {},
     onNavigateToOffer: () -> Unit = {},
@@ -90,9 +96,22 @@ fun NavGraphBuilder.driverNavGraph(
             val findRiderRequest by backStackEntry.savedStateHandle
                 .getStateFlow(FIND_RIDER_REQUEST_KEY, 0)
                 .collectAsStateWithLifecycle()
+            // One destination, one DriverHomeViewModel, one dispatch pipeline.
+            // The "Tìm khách" slot only selects which workspace this screen
+            // presents; it never mutates Driver state, starts tracking or
+            // accepts a trip.
+            val mode by backStackEntry.savedStateHandle
+                .getStateFlow(DRIVER_HOME_MODE_KEY, backStackEntry.driverHomeMode().name)
+                .collectAsStateWithLifecycle()
+            val presentation = DriverHomeMode.entries
+                .firstOrNull { it.name == mode } ?: DriverHomeMode.OVERVIEW
             ProductionRootScaffold(
                 tabs = DriverRootTabs,
-                selected = DriverTab.HOME,
+                selected = if (presentation == DriverHomeMode.FIND_RIDER) {
+                    DriverTab.FIND_RIDER
+                } else {
+                    DriverTab.HOME
+                },
                 onSelect = onSelectSpec
             ) {
                 DriverHomeScreen(
@@ -104,6 +123,13 @@ fun NavGraphBuilder.driverNavGraph(
                     findRiderRequest = findRiderRequest,
                     onFindRiderRequestHandled = {
                         backStackEntry.savedStateHandle[FIND_RIDER_REQUEST_KEY] = 0
+                    },
+                    presentation = presentation,
+                    onOpenFindRider = {
+                        backStackEntry.requestDriverHomeMode(DriverHomeMode.FIND_RIDER)
+                    },
+                    onOpenOverview = {
+                        backStackEntry.requestDriverHomeMode(DriverHomeMode.OVERVIEW)
                     }
                 )
             }
@@ -137,7 +163,8 @@ fun NavGraphBuilder.driverNavGraph(
             ) {
                 DriverAccountScreen(
                     viewModel = driverHomeViewModelFactory(),
-                    onSessionEnded = onSessionEnded
+                    onSessionEnded = onSessionEnded,
+                    profileViewModelFactory = profileViewModelFactory
                 )
             }
         }
@@ -167,6 +194,7 @@ fun NavGraphBuilder.driverNavGraph(
                 DriverTripScreen(
                     viewModel = factory(route.tripId),
                     onNavigateBack = onNavigateBack,
+                    onNavigateHome = onNavigateToHome,
                     onNavigateToChat = onNavigateToChat
                 )
             } else {

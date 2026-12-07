@@ -87,7 +87,17 @@ enum class ReceiptPresentation {
     /** The ride is not terminal; payment finalization is still pending. */
     Pending,
 
-    /** The ride is terminal but no receipt contract is available yet. */
+    /**
+     * Neutral: the ride is terminal, so a receipt IS available — it is fetched
+     * on demand when the rider opens it. This state asserts nothing about
+     * availability either way.
+     */
+    OnDemand,
+
+    /**
+     * A SETTLED failure: the on-demand receipt read for this Trip already
+     * failed. It never means "not fetched yet".
+     */
     ReceiptUnavailable
 }
 
@@ -97,7 +107,8 @@ enum class ReceiptPresentation {
  * `POST /rides/{tripId}/rating` and never invents a paid/captured outcome.
  */
 sealed interface RiderReceiptUiState {
-    data object Loading : RiderReceiptUiState
+    /** [tripId] tells a card which row is loading, not just that something is. */
+    data class Loading(val tripId: String) : RiderReceiptUiState
     data class Loaded(val receipt: RideReceipt) : RiderReceiptUiState
 
     /** [tripId] keeps the failed read retryable without guessing the selection. */

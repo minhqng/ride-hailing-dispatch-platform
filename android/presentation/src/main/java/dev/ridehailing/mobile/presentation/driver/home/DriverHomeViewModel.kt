@@ -150,6 +150,12 @@ class DriverHomeViewModel(
     private val _hasStatusCheckCompleted = MutableStateFlow(false)
     private val _earnings = MutableStateFlow<DriverEarningsUiState>(DriverEarningsUiState.Unavailable)
     private var earningsGeneration = 0L
+    /** Period of the last requested projection, so a refresh never silently re-scopes it. */
+    private var earningsPeriodDays = 30
+    /** Coalesces duplicate projection reads (init, resume storms, manual Refresh). */
+    private var earningsRequestInFlight = false
+    private var earningsRefreshPending = false
+    private var inFlightEarningsPeriod: Int? = null
     /**
      * Per-trip earnings history. Separate from the aggregate
      * [_earnings] so pagination never replays the period spinner, and a
@@ -384,6 +390,9 @@ class DriverHomeViewModel(
                 conflictMessageActive = false
                 _errorMessage.value = null
                 earningsGeneration++
+                earningsRequestInFlight = false
+                earningsRefreshPending = false
+                inFlightEarningsPeriod = null
                 _earnings.value = DriverEarningsUiState.Unavailable
                 _offer.value = DriverHomeOfferUiState.Unavailable
                 _offerNavigation.value = null
@@ -400,9 +409,21 @@ class DriverHomeViewModel(
      * coalesced with an already-running query (resume storms add no information) and
      * guarded by the mutation lock. Never invents state. Manual Refresh always issues
      * its own fenced read (W05 F-03) and is unaffected by this coalescing.
+     *
+     * It is also the Driver's earnings-refresh boundary: a trip completed — and, for
+     * cash, collected — on the trip destination mutates the Trip-owned projection, so
+     * the summary has to be re-read when Home becomes visible again. Without that
+     * boundary the Overview card kept the amount captured at process start until the
+     * app restarted. See [refreshEarningsOnForeground]; this reuses the projection's
+     * single read path, it adds no second earnings source and no polling loop.
+     *
+     * [refreshEarnings] is false for the one caller that is not a Driver surface: the
+     * Account tab polls this entry every 30 s for status only and renders no earnings,
+     * so a projection read there would be work nothing consumes.
      */
-    fun onForegroundResumed() {
+    fun onForegroundResumed(refreshEarnings: Boolean = true) {
         requestDriverStateRefresh(fromForeground = true)
+        if (refreshEarnings) refreshEarningsOnForeground()
     }
 
     /**
@@ -771,16 +792,33 @@ class DriverHomeViewModel(
      * Trip-owned gross earnings read. A repository that does not implement
      * [DriverEarningsRepository] (fixtures/legacy) keeps [Unavailable]; a
      * backend 404 also resolves to Unavailable instead of a false zero income.
+     *
+     * Same-period reads share one request at a time. A foreground return during
+     * that request queues one fresh read because the server may already have
+     * returned a summary from before a trip changed. A different period
+     * supersedes the current generation and its queued refresh.
+     *
+     * [silent] keeps an already-published [Loaded] snapshot on screen while the
+     * refresh is in flight, so returning to Home does not replace a served amount
+     * with a spinner. Nothing is invented: the next result still replaces the
+     * snapshot, including when it fails.
      */
-    private fun loadEarnings(days: Int = 30) {
+    private fun loadEarnings(days: Int = earningsPeriodDays, silent: Boolean = false) {
         val repository = driverRepository as? DriverEarningsRepository ?: run {
             _earnings.value = DriverEarningsUiState.Unavailable
             return
         }
         if (endingSession) return
         val period = days.coerceIn(1, 365)
+        if (earningsRequestInFlight && inFlightEarningsPeriod == period) return
         val generation = ++earningsGeneration
-        _earnings.value = DriverEarningsUiState.Loading
+        earningsRefreshPending = false
+        earningsRequestInFlight = true
+        inFlightEarningsPeriod = period
+        earningsPeriodDays = period
+        if (!silent || _earnings.value !is DriverEarningsUiState.Loaded) {
+            _earnings.value = DriverEarningsUiState.Loading
+        }
         viewModelScope.launch {
             try {
                 val summary = repository.getEarningsSummary(period)
@@ -799,6 +837,7 @@ class DriverHomeViewModel(
                     )
                 }
             } catch (cancelled: CancellationException) {
+                if (generation == earningsGeneration) earningsRefreshPending = false
                 throw cancelled
             } catch (error: Exception) {
                 if (generation == earningsGeneration && !endingSession) {
@@ -806,8 +845,43 @@ class DriverHomeViewModel(
                         error.message ?: "Unable to load earnings."
                     )
                 }
+            } finally {
+                if (generation == earningsGeneration) {
+                    earningsRequestInFlight = false
+                    inFlightEarningsPeriod = null
+                    if (earningsRefreshPending) {
+                        earningsRefreshPending = false
+                        refreshEarningsOnForeground()
+                    }
+                }
             }
         }
+    }
+
+    /**
+     * Re-reads the Trip-owned projection when Home becomes visible again.
+     *
+     * A trip is completed — and, for cash, collected — on the trip destination,
+     * which owns a separate ViewModel instance and shares no invalidation channel
+     * with this screen. Without this boundary the Overview card kept the amount
+     * captured at process start until the app restarted, and the Income tab (whose
+     * own read is current) disagreed with it. This reuses the single projection
+     * read path: no second earnings source, no additional polling loop and no
+     * client-side recomputation.
+     *
+     * [DriverEarningsUiState.Unavailable] is left alone because it means the backend
+     * does not expose the projection at all; a resume retry would only repeat a known
+     * absence. A failed refresh still surfaces [DriverEarningsUiState.Error], so a
+     * stale amount is never presented as current.
+     */
+    private fun refreshEarningsOnForeground() {
+        if (endingSession) return
+        if (_earnings.value is DriverEarningsUiState.Unavailable) return
+        if (earningsRequestInFlight) {
+            earningsRefreshPending = true
+            return
+        }
+        loadEarnings(days = earningsPeriodDays, silent = true)
     }
 
     /**
@@ -1155,6 +1229,9 @@ class DriverHomeViewModel(
         conflictMessageActive = false
         _errorMessage.value = null
         earningsGeneration++
+        earningsRequestInFlight = false
+        earningsRefreshPending = false
+        inFlightEarningsPeriod = null
         _earnings.value = DriverEarningsUiState.Unavailable
         _offer.value = DriverHomeOfferUiState.Unavailable
         _offerNavigation.value = null

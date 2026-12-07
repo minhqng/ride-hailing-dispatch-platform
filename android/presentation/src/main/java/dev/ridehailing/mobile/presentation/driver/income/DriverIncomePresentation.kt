@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import dev.ridehailing.mobile.domain.driver.DriverDailyEarnings
+import dev.ridehailing.mobile.domain.driver.DriverEarningsSummary
 import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.driver.home.DriverEarningsUiState
 import dev.ridehailing.mobile.presentation.navigation.production.formatGrossAmount
@@ -51,10 +52,10 @@ internal fun retainedEarningsState(
 }
 
 internal fun incomePeriodTitle(periodDays: Int): String = when (periodDays) {
-    1 -> "Thu nhập hôm nay"
-    7 -> "Thu nhập tuần này"
-    30 -> "Thu nhập tháng này"
-    else -> "Thu nhập $periodDays ngày"
+    1 -> "Thu nhập hôm nay (UTC)"
+    7 -> "Thu nhập 7 ngày gần nhất (UTC)"
+    30 -> "Thu nhập 30 ngày gần nhất (UTC)"
+    else -> "Thu nhập $periodDays ngày gần nhất (UTC)"
 }
 
 internal fun incomeChartTitle(periodDays: Int): String =
@@ -128,11 +129,40 @@ internal fun incomeDayOfMonthLabel(date: String): String =
 internal fun incomeFullDateLabel(date: String): String =
     parseIncomeDate(date)?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.US)) ?: date
 
+/**
+ * The server's `to` is an EXCLUSIVE UTC upper bound (tomorrow 00:00Z), so it is
+ * shifted back one day to name the last day that actually contributes.
+ */
+internal fun incomeWindowLastDay(to: String): String {
+    val parsed = parseIncomeDate(to) ?: return to
+    val lastDay = parsed.minusDays(1).toString()
+    // Keep the server's wire shape: an ISO date-time keeps its time suffix.
+    val timePart = to.indexOf('T')
+    return if (timePart >= 0) lastDay + to.substring(timePart) else lastDay
+}
+
 private fun parseIncomeDate(date: String): LocalDate? =
     runCatching { LocalDate.parse(date) }
         .getOrElse {
             runCatching { LocalDate.parse(date.take(10)) }.getOrNull()
         }
+
+internal const val EarningsCommissionLabel = "Hoa hồng nền tảng"
+internal const val EarningsVatLabel = "VAT (đã bao gồm trong cước)"
+
+internal fun incomeNetHeadline(summary: DriverEarningsSummary): String? =
+    summary.driverNetMinor?.let { formatGrossAmount(it, summary.currency) }
+
+internal fun formatEarningsDeduction(amountMinor: Long?, currency: String): String =
+    amountMinor?.let { amount ->
+        val formatted = formatGrossAmount(amount, currency)
+        if (amount > 0) "-$formatted" else formatted
+    } ?: "—"
+
+internal fun earningsLegacyNote(legacyTrips: Int?): String? =
+    legacyTrips?.takeIf { it > 0 }?.let {
+        "$it chuyến dùng bảng giá cũ. Các chuyến này chưa tách hoa hồng và VAT."
+    }
 
 @Composable
 internal fun EarningsProjectionRows(
@@ -147,12 +177,12 @@ internal fun EarningsProjectionRows(
 ) {
     InfoRow(label = "Cước gộp", value = formatGrossAmount(grossFareMinor, currency))
     InfoRow(
-        label = "Hoa hồng nền tảng",
-        value = commissionMinor?.let { "-${formatGrossAmount(it, currency)}" } ?: "—"
+        label = EarningsCommissionLabel,
+        value = formatEarningsDeduction(commissionMinor, currency)
     )
     InfoRow(
-        label = "VAT (đã bao gồm trong cước)",
-        value = taxMinor?.let { formatGrossAmount(it, currency) } ?: "—"
+        label = EarningsVatLabel,
+        value = formatEarningsDeduction(taxMinor, currency)
     )
     InfoRow(label = "Thu nhập cước (ước tính)", value = driverNetMinor?.let { formatGrossAmount(it, currency) } ?: "—")
     InfoRow(label = "Tip đã ghi nhận", value = formatGrossAmount(tipsMinor, currency))
@@ -160,9 +190,9 @@ internal fun EarningsProjectionRows(
         label = "Thu nhập ước tính gồm tip đã ghi nhận",
         value = netTotalMinor?.let { formatGrossAmount(it, currency) } ?: "—"
     )
-    if (legacyTrips != null && legacyTrips > 0) {
+    earningsLegacyNote(legacyTrips)?.let { note ->
         Text(
-            text = "$legacyTrips chuyến dùng bảng giá cũ. Các chuyến này chưa tách hoa hồng và VAT.",
+            text = note,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

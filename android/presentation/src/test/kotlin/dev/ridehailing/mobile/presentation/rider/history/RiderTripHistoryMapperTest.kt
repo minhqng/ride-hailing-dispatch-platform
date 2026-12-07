@@ -59,11 +59,13 @@ class RiderTripHistoryMapperTest {
     }
 
     @Test
-    fun `terminal states present an honest receipt-unavailable state`() {
+    fun `terminal states present a receipt on demand instead of claiming unavailable`() {
         listOf("COMPLETED", "CANCELLED", "MATCH_FAILED").forEach { state ->
             val item = RiderTripHistoryMapper.map(snapshot(state))
             assertEquals(true, item.stateIsTerminal)
-            assertEquals(ReceiptPresentation.ReceiptUnavailable, item.receiptState)
+            // Terminal rides DO have a receipt; it is fetched on demand, so the
+            // list must not pre-claim unavailability.
+            assertEquals(ReceiptPresentation.OnDemand, item.receiptState)
         }
     }
 
@@ -71,13 +73,13 @@ class RiderTripHistoryMapperTest {
     fun `canonical payment authorization passes through without becoming a receipt`() {
         val authorized = RiderTripHistoryMapper.map(snapshot("COMPLETED"))
         assertEquals(true, authorized.isPaymentAuthorized)
-        assertEquals(ReceiptPresentation.ReceiptUnavailable, authorized.receiptState)
+        assertEquals(ReceiptPresentation.OnDemand, authorized.receiptState)
 
         val unauthorized = RiderTripHistoryMapper.map(
             snapshot("COMPLETED").copy(isPaymentAuthorized = false)
         )
         assertEquals(false, unauthorized.isPaymentAuthorized)
-        assertEquals(ReceiptPresentation.ReceiptUnavailable, unauthorized.receiptState)
+        assertEquals(ReceiptPresentation.OnDemand, unauthorized.receiptState)
     }
 
     @Test

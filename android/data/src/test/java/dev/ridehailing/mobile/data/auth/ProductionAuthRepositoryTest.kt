@@ -2,10 +2,15 @@ package dev.ridehailing.mobile.data.auth
 
 import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
+import dev.ridehailing.mobile.domain.auth.AccountProfileUpdate
 import dev.ridehailing.mobile.domain.auth.AuthException
 import dev.ridehailing.mobile.domain.auth.SessionState
 import dev.ridehailing.mobile.domain.auth.UserRole
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
@@ -360,6 +365,95 @@ class ProductionAuthRepositoryTest {
         assertEquals("access-refreshed", store.read()?.accessToken)
     }
 
+    @Test
+    fun `readProfile maps the session response onto the account profile`() = runTest {
+        store.save(tokens(access = "access-profile", refresh = "refresh-profile"))
+        server.enqueue(jsonResponse(200, profileSessionBody()))
+
+        val result = repository.readProfile()
+
+        assertTrue(result.isSuccess)
+        val profile = result.getOrThrow()
+        assertEquals("rider@example.test", profile.accountId)
+        assertEquals(UserRole.RIDER, profile.role)
+        assertEquals("Ngọc Anh", profile.displayName)
+        assertEquals("+84912345678", profile.phone)
+        // approved is server-owned: either flag may carry it, the profile is approved.
+        assertTrue(profile.approved)
+        assertFalse(profile.disabled)
+
+        val request = server.takeRequest()
+        assertEquals("/auth/session", request.path)
+        assertEquals("Bearer access-profile", request.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `updateProfile sends only the field that changed`() = runTest {
+        store.save(tokens(access = "access-edit", refresh = "refresh-edit"))
+        server.enqueue(
+            jsonResponse(200, accountProfileBody(displayName = "Ngọc Anh 2", phone = "+84912345678"))
+        )
+
+        val result = repository.updateProfile(AccountProfileUpdate(displayName = "Ngọc Anh 2"))
+
+        assertTrue(result.isSuccess)
+        assertEquals("Ngọc Anh 2", result.getOrThrow().displayName)
+        assertEquals("+84912345678", result.getOrThrow().phone)
+
+        val request = server.takeRequest()
+        assertEquals("PATCH", request.method)
+        assertEquals("/auth/me", request.path)
+        assertEquals("Bearer access-edit", request.getHeader("Authorization"))
+        val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals(setOf("displayName"), body.keys)
+        assertEquals("Ngọc Anh 2", body["displayName"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `updateProfile expresses an explicit clear as a real JSON null`() = runTest {
+        store.save(tokens(access = "access-clear", refresh = "refresh-clear"))
+        server.enqueue(jsonResponse(200, accountProfileBody(displayName = "Ngọc Anh", phone = null)))
+
+        val result = repository.updateProfile(AccountProfileUpdate(clearPhone = true))
+
+        assertTrue(result.isSuccess)
+        assertNull(result.getOrThrow().phone)
+
+        val body = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        // An omitted field is absent, an explicit clear is a JSON null: the server
+        // must be able to tell the two apart, so neither case may be elided.
+        assertEquals(setOf("phone"), body.keys)
+        assertTrue("an explicit clear must be a JSON null", body["phone"] is JsonNull)
+    }
+
+    @Test
+    fun `updateProfile without a change fails locally without a network call`() = runTest {
+        store.save(tokens(access = "access-noop", refresh = "refresh-noop"))
+
+        val result = repository.updateProfile(AccountProfileUpdate())
+
+        assertTrue(result.isFailure)
+        assertEquals("INVALID_REQUEST", (result.exceptionOrNull() as AuthException).code)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `a phone owned by another account surfaces as a typed duplicate failure`() = runTest {
+        store.save(tokens(access = "access-dupe", refresh = "refresh-dupe"))
+        server.enqueue(
+            jsonResponse(
+                409,
+                """{"code":"PHONE_ALREADY_IN_USE","message":"This phone number belongs to another account."}"""
+            )
+        )
+
+        val result = repository.updateProfile(AccountProfileUpdate(phone = "+84900000000"))
+
+        assertTrue(result.isFailure)
+        assertEquals("PHONE_ALREADY_IN_USE", (result.exceptionOrNull() as AuthException).code)
+        assertEquals("/auth/me", server.takeRequest().path)
+    }
+
     private fun tokens(
         access: String,
         refresh: String,
@@ -415,6 +509,43 @@ class ProductionAuthRepositoryTest {
           "mfaEnabled": false
         }
     """.trimIndent()
+
+    /**
+     * Session body carrying the personal-information fields. [driverApproved]
+     * defaults to false so a Rider profile's `approved` comes from `approved`.
+     */
+    private fun profileSessionBody(
+        role: String = "Rider",
+        approved: Boolean = true,
+        driverApproved: Boolean = false,
+        displayName: String? = "Ngọc Anh",
+        phone: String? = "+84912345678"
+    ): String = buildString {
+        append("{\"accountId\":\"rider@example.test\",")
+        append("\"role\":\"$role\",")
+        append("\"approved\":$approved,")
+        append("\"driverApproved\":$driverApproved,")
+        append("\"disabled\":false")
+        if (displayName != null) append(",\"displayName\":\"$displayName\"")
+        if (phone != null) append(",\"phone\":\"$phone\"")
+        append("}")
+    }
+
+    private fun accountProfileBody(
+        role: String = "Rider",
+        approved: Boolean = true,
+        displayName: String? = null,
+        phone: String? = null
+    ): String = buildString {
+        append("{\"accountId\":\"rider@example.test\",")
+        append("\"role\":\"$role\",")
+        append("\"approved\":$approved,")
+        append("\"driverApproved\":false,")
+        append("\"disabled\":false")
+        if (displayName != null) append(",\"displayName\":\"$displayName\"")
+        if (phone != null) append(",\"phone\":\"$phone\"")
+        append("}")
+    }
 
     private fun jsonResponse(code: Int, body: String): MockResponse =
         MockResponse()

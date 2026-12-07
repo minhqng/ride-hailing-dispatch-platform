@@ -136,5 +136,49 @@ class TripStartGuardTest {
             )
         }
     }
-}
 
+
+    // docs/07 §3.4: start is legal from READY_TO_START "hoặc DRIVER_ARRIVED đã
+    // payment-authorized". A late Arrive after the payment saga lands the trip
+    // on DRIVER_ARRIVED, so the guard must not be stricter than the server.
+    @Test
+    fun canStart_acceptsPaymentAuthorizedDriverArrived() {
+        val arrived = validSnapshot.copy(state = "DRIVER_ARRIVED", isPaymentAuthorized = true)
+        assertTrue(
+            TripStartGuard.canStart(
+                trip = arrived,
+                driverId = "driver-test",
+                reservationId = "res-test",
+                pickupVerificationState = PickupVerificationState.Verified("pin-1234", "2026-10-25T10:05:00Z")
+            )
+        )
+    }
+
+    @Test
+    fun canStart_rejectsDriverArrivedWithoutPaymentAuthorization() {
+        val arrived = validSnapshot.copy(state = "DRIVER_ARRIVED", isPaymentAuthorized = false)
+        assertFalse(
+            TripStartGuard.canStart(
+                trip = arrived,
+                driverId = "driver-test",
+                reservationId = "res-test",
+                pickupVerificationState = PickupVerificationState.Verified("pin-1234", "2026-10-25T10:05:00Z")
+            )
+        )
+    }
+
+    @Test
+    fun canStart_stillRejectsPreStartStatesOtherThanReadyToStartOrArrived() {
+        for (state in listOf("DRIVER_ACCEPTED", "MATCHING", "DRIVER_RESERVED", "IN_PROGRESS", "COMPLETED")) {
+            assertFalse(
+                "Start must refuse $state",
+                TripStartGuard.canStart(
+                    trip = validSnapshot.copy(state = state),
+                    driverId = "driver-test",
+                    reservationId = "res-test",
+                    pickupVerificationState = PickupVerificationState.Verified("pin-1234", "2026-10-25T10:05:00Z")
+                )
+            )
+        }
+    }
+}

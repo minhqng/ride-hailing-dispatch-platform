@@ -87,6 +87,11 @@ namespace Identity.Infrastructure.Persistence.Migrations
 
                     b.HasKey("AccountId");
 
+                    b.HasIndex("Phone")
+                        .IsUnique()
+                        .HasDatabaseName("ux_identity_accounts_phone")
+                        .HasFilter("\"phone\" IS NOT NULL");
+
                     b.ToTable("identity_accounts", (string)null);
                 });
 

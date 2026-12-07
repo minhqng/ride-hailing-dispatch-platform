@@ -2,6 +2,8 @@ package dev.ridehailing.mobile.presentation.rider.history
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -26,11 +28,12 @@ class RiderTripHistoryScreenTest {
         tripId: String = "trip-hist-1",
         state: String = "COMPLETED",
         isPaymentAuthorized: Boolean = true,
-        receiptState: ReceiptPresentation = ReceiptPresentation.ReceiptUnavailable
+        receiptState: ReceiptPresentation = ReceiptPresentation.OnDemand,
+        stateIsTerminal: Boolean = true
     ) = TripHistoryItem(
         tripId = tripId,
         state = state,
-        stateIsTerminal = receiptState == ReceiptPresentation.ReceiptUnavailable,
+        stateIsTerminal = stateIsTerminal,
         fareAmountMinor = 185000L,
         fareCurrency = "VND",
         createdAt = "2026-10-25T09:00:00Z",
@@ -94,6 +97,30 @@ class RiderTripHistoryScreenTest {
     }
 
     @Test
+    fun activeHistoryEntryOpensTheConfirmedTrip() {
+        val trip = item(
+            state = "READY_TO_START",
+            receiptState = ReceiptPresentation.Pending,
+            stateIsTerminal = false
+        )
+        val openedTrips = mutableListOf<String>()
+        composeTestRule.setContent {
+            RideHailingTheme {
+                RiderTripHistoryScreenContent(
+                    uiState = RiderTripHistoryUiState.Content(trips = listOf(trip)),
+                    onAction = { error("Opening an active trip must not load a receipt") },
+                    onOpenTrip = { openedTrips += it }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Xem chuyến đi").assertIsDisplayed().performClick()
+        composeTestRule.runOnIdle {
+            org.junit.Assert.assertEquals(listOf(trip.tripId), openedTrips)
+        }
+    }
+
+    @Test
     fun content_rendersCanonicalTripFactsWithoutClaimingPaymentSuccess() {
         setContent(
             RiderTripHistoryUiState.Content(
@@ -109,7 +136,7 @@ class RiderTripHistoryScreenTest {
             "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận."
         ).assertIsDisplayed()
         composeTestRule.onNodeWithText(
-            "Hoá đơn chưa sẵn sàng cho chuyến này."
+            "Nhấn để xem hoá đơn."
         ).assertIsDisplayed()
     }
 
@@ -206,7 +233,8 @@ class RiderTripHistoryScreenTest {
                     item(
                         tripId = "trip-hist-2",
                         state = "IN_PROGRESS",
-                        receiptState = ReceiptPresentation.Pending
+                        receiptState = ReceiptPresentation.Pending,
+                        stateIsTerminal = false
                     )
                 )
             )
@@ -225,6 +253,33 @@ class RiderTripHistoryScreenTest {
         composeTestRule.onNodeWithText(
             "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận."
         ).assertDoesNotExist()
+    }
+
+    @Test
+    fun content_rowLoadingRendersTheInFlightCopy() {
+        setContent(
+            RiderTripHistoryUiState.Content(
+                trips = listOf(item()),
+                receipt = RiderReceiptUiState.Loading("trip-hist-1")
+            )
+        )
+        // Both the row and the open sheet are loading copy, so assert presence
+        // rather than pinning a node count.
+        composeTestRule.onAllNodesWithText("Đang tải hoá đơn…").onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun content_settledFailureRendersTheUnavailableCopy() {
+        setContent(
+            RiderTripHistoryUiState.Content(
+                trips = listOf(item(receiptState = ReceiptPresentation.ReceiptUnavailable)),
+                receipt = RiderReceiptUiState.Error(
+                    message = "Receipt is not available yet.",
+                    tripId = "trip-hist-1"
+                )
+            )
+        )
+        composeTestRule.onNodeWithText("Hoá đơn chưa sẵn sàng cho chuyến này.").assertIsDisplayed()
     }
 
     @Test

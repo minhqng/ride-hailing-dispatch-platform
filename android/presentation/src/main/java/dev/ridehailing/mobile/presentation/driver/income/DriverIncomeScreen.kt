@@ -103,9 +103,9 @@ private data class IncomePeriod(
 )
 
 private val IncomePeriods = listOf(
-    IncomePeriod(days = 1, label = "Hôm nay"),
-    IncomePeriod(days = 7, label = "Tuần này"),
-    IncomePeriod(days = 30, label = "Tháng này")
+    IncomePeriod(days = 1, label = "Hôm nay (UTC)"),
+    IncomePeriod(days = 7, label = "7 ngày (UTC)"),
+    IncomePeriod(days = 30, label = "30 ngày (UTC)")
 )
 
 /**
@@ -317,7 +317,7 @@ private fun IncomeHeader(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Theo dõi thu nhập và rút tiền",
+                    text = "Theo dõi thu nhập chuyến và tip",
                     style = MaterialTheme.typography.bodySmall,
                     color = ProductionMuted
                 )
@@ -499,15 +499,15 @@ private fun ColumnScope.IncomeLoadedSections(
         totalMinor = summary.grossFareMinor,
         completedTrips = summary.completedTrips
     )
-    val heroMinor = summary.driverNetMinor ?: summary.grossFareMinor
+    val netHeadline = incomeNetHeadline(summary)
     IncomeHero(
         periodTitle = incomePeriodTitle(periodDays),
-        totalText = formatGrossAmount(heroMinor, summary.currency),
+        totalText = netHeadline ?: "—",
         tripsText = "${summary.completedTrips} chuyến đã hoàn thành",
-        estimateNote = if (summary.driverNetMinor != null) {
+        estimateNote = if (netHeadline != null) {
             "Thu nhập cước (ước tính) · chưa gồm tip"
         } else {
-            "Cước gộp từ các chuyến đi"
+            "Máy chủ chưa cung cấp thu nhập cước cho kỳ này."
         }
     )
 
@@ -539,7 +539,7 @@ private fun ColumnScope.IncomeLoadedSections(
     SectionCard(
         title = "Chi tiết thu nhập",
         subtitle = if (summary.from.isNotBlank() && summary.to.isNotBlank()) {
-            "Khoảng ${incomeFullDateLabel(summary.from)} → ${incomeFullDateLabel(summary.to)}."
+            "Khoảng ${incomeFullDateLabel(summary.from)} → ${incomeFullDateLabel(incomeWindowLastDay(summary.to))} (UTC)."
         } else {
             "Số liệu do máy chủ cung cấp."
         }
@@ -646,37 +646,18 @@ private fun IncomeHero(
                 }
             }
             Spacer(modifier = Modifier.height(14.dp))
-            Button(
-                onClick = {},
-                enabled = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .semantics { stateDescription = "Sắp hỗ trợ" },
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = IncomeTeal,
-                    contentColor = IncomeWhite,
-                    disabledContainerColor = IncomeTeal.copy(alpha = 0.38f),
-                    disabledContentColor = IncomeWhite.copy(alpha = 0.86f)
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AccountBalanceWallet,
-                    contentDescription = null,
-                    modifier = Modifier.size(19.dp)
-                )
-                Spacer(modifier = Modifier.width(7.dp))
-                Text(text = "Rút tiền", fontWeight = FontWeight.Bold)
-            }
+            // Payout is roadmap P2-5 and out of scope (docs/07 §3.5: earnings are a
+            // gross Trip-side projection, not a bank transfer). A permanently
+            // disabled button is an unusable affordance, so the card states the
+            // limitation as information instead of offering a control that can
+            // never run. No cash-out contract exists, so nothing is lost.
             Text(
-                text = "Tính năng rút tiền sắp hỗ trợ.",
+                text = "Số tiền trên là ước tính từ chuyến đi, chưa phải số tiền chi trả. " +
+                    "TỚI chưa hỗ trợ rút tiền.",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.58f),
+                color = Color.White.copy(alpha = 0.82f),
                 textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp)
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

@@ -15,11 +15,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -97,7 +101,9 @@ import dev.ridehailing.mobile.presentation.toi.ToiTripSheet
 import dev.ridehailing.mobile.presentation.toi.ToiTripStatusPill
 import dev.ridehailing.mobile.presentation.toi.ToiTripStops
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
+import dev.ridehailing.mobile.presentation.toi.rememberToiSheetState
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableStateOf
 
 /**
  * Driver Trip execution screen (docs/05D §14, D-W10-01 through D-W10-10).
@@ -122,7 +128,8 @@ fun DriverTripScreen(
     viewModel: DriverTripViewModel,
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit = {},
-    onNavigateToChat: (String) -> Unit = {}
+    onNavigateToChat: (String) -> Unit = {},
+    onNavigateHome: () -> Unit = onNavigateBack
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val chatUnreadCount by viewModel.chatUnreadCount.collectAsStateWithLifecycle()
@@ -151,6 +158,7 @@ fun DriverTripScreen(
         canComplete = canComplete,
         onAction = viewModel::onAction,
         onNavigateBack = onNavigateBack,
+        onNavigateHome = onNavigateHome,
         onNavigateToChat = onNavigateToChat,
         modifier = modifier,
         canReportUnable = canReportUnable,
@@ -172,7 +180,8 @@ fun DriverTripScreenContent(
     canMarkArrived: Boolean = false,
     onNavigateToChat: (String) -> Unit = {},
     chatUnreadCount: Int = 0,
-    onChatOpened: () -> Unit = {}
+    onChatOpened: () -> Unit = {},
+    onNavigateHome: () -> Unit = onNavigateBack
 ) {
     val primaryAction = DriverTripPresentation.primaryAction(
         state = uiState,
@@ -185,7 +194,7 @@ fun DriverTripScreenContent(
 
     MaterialTheme(colorScheme = ToiTripColorScheme) {
         AppScaffold(
-            modifier = modifier,
+            modifier = modifier.imePadding(),
             contentWindowInsets = WindowInsets(0),
             bottomBar = {
                 if (primaryAction != null) {
@@ -210,6 +219,22 @@ fun DriverTripScreenContent(
                         } else {
                             null
                         }
+                    )
+                } else if (uiState is DriverTripUiState.Completed) {
+                    // Completed-trip legal next actions are always reachable:
+                    // the go-offline exit keeps its exact behavior, and the
+                    // secondary affordance is navigation-only — it never
+                    // changes availability or any other server state.
+                    TripActionBar(
+                        primaryText = "Tắt nhận chuyến & kết thúc",
+                        primaryEnabled = true,
+                        onPrimaryClick = {
+                            onAction(DriverTripUiAction.DriverGoOffline(onNavigateBack))
+                        },
+                        secondaryText = "Về màn hình chính",
+                        onSecondaryClick = onNavigateHome,
+                        primaryTestTag = "driver_trip_completed_go_offline_button",
+                        secondaryTestTag = "driver_trip_completed_home_button"
                     )
                 }
             }
@@ -279,6 +304,9 @@ fun DriverTripScreenContent(
                             pickupPin = uiState.pickupPin,
                             onPinChanged = { onAction(DriverTripUiAction.PinChanged(it)) },
                             onPinSubmit = { onAction(DriverTripUiAction.PinSubmit) },
+                            hasArrived = uiState.hasArrived,
+                            canMarkArrived = uiState.canMarkArrived,
+                            onConfirmArrival = { onAction(DriverTripUiAction.ConfirmArrival) },
                             routePoints = uiState.routePoints,
                             routeState = uiState.routeState,
                             onRetryRoute = { onAction(DriverTripUiAction.RetryRoute) },
@@ -357,9 +385,6 @@ fun DriverTripScreenContent(
                     CompletedTripContent(
                         uiState = uiState,
                         onAction = onAction,
-                        onGoOffline = {
-                            onAction(DriverTripUiAction.DriverGoOffline(onNavigateBack))
-                        },
                         modifier = Modifier.padding(contentPadding)
                     )
                 }
@@ -462,36 +487,46 @@ private fun TripActionBar(
     onPrimaryClick: () -> Unit,
     secondaryText: String? = null,
     secondaryEnabled: Boolean = true,
-    onSecondaryClick: (() -> Unit)? = null
+    onSecondaryClick: (() -> Unit)? = null,
+    primaryTestTag: String = "driver_trip_primary_button",
+    secondaryTestTag: String = "driver_trip_unable_button"
 ) {
-    Surface(
+    // Keep the sticky actions readable on tablets.
+    Box(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 20.dp
+        contentAlignment = Alignment.Center
     ) {
-        Column(
+        Surface(
             modifier = Modifier
-                .navigationBarsPadding()
-                .padding(
-                    horizontal = Spacing.screenHorizontal,
-                    vertical = 12.dp
-                ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small)
+                .widthIn(max = 600.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 20.dp
         ) {
-            PrimaryButton(
-                text = primaryText,
-                onClick = onPrimaryClick,
-                enabled = primaryEnabled,
-                modifier = Modifier.testTag("driver_trip_primary_button")
-            )
-            if (secondaryText != null && onSecondaryClick != null) {
-                SecondaryButton(
-                    text = secondaryText,
-                    onClick = onSecondaryClick,
-                    enabled = secondaryEnabled,
-                    modifier = Modifier.testTag("driver_trip_unable_button")
+            Column(
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(
+                        horizontal = Spacing.screenHorizontal,
+                        vertical = 12.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.small)
+            ) {
+                PrimaryButton(
+                    text = primaryText,
+                    onClick = onPrimaryClick,
+                    enabled = primaryEnabled,
+                    modifier = Modifier.testTag(primaryTestTag)
                 )
+                if (secondaryText != null && onSecondaryClick != null) {
+                    SecondaryButton(
+                        text = secondaryText,
+                        onClick = onSecondaryClick,
+                        enabled = secondaryEnabled,
+                        modifier = Modifier.testTag(secondaryTestTag)
+                    )
+                }
             }
         }
     }
@@ -512,6 +547,8 @@ private fun ActiveTripLayout(
     onPinChanged: (String) -> Unit = {},
     onPinSubmit: () -> Unit = {},
     hasArrived: Boolean = false,
+    canMarkArrived: Boolean = false,
+    onConfirmArrival: () -> Unit = {},
     trackingLabel: String? = null,
     trackingNotice: String? = null,
     routePoints: List<GeoPoint> = emptyList(),
@@ -522,8 +559,24 @@ private fun ActiveTripLayout(
     onNavigateBack: () -> Unit = {}
 ) {
     var recenterSignal by remember(trip.tripId) { mutableIntStateOf(0) }
+    val sheetState = rememberToiSheetState()
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val mapHeight = (maxHeight * 0.56f).coerceAtLeast(190.dp)
+        val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        val pinRequired = pickupVerification?.toPresentation()?.isVerified == false
+        // Keep the confirmation controls and map overlays from competing with
+        // the PIN entry when the numeric keyboard is open.
+        val mapHeight = when {
+            imeVisible -> 0.dp
+            pinRequired -> (maxHeight - 310.dp).coerceIn(0.dp, maxHeight * 0.48f)
+            else -> (maxHeight * 0.56f).coerceAtLeast(190.dp).coerceAtMost(maxHeight * 0.72f)
+        }
+        // The sheet only moves when there is a map to reveal and no PIN entry in
+        // progress: collapsing mid-verification would hide the keypad, and an
+        // open keyboard already owns the vertical space.
+        val sheetMovable = !imeVisible && mapHeight > 0.dp && !pinRequired
+        val sheetMaxHeight = (maxHeight - mapHeight.coerceAtMost(maxHeight - 260.dp))
+            .coerceAtLeast(260.dp)
+        LaunchedEffect(trip.tripId) { sheetState.snapTo(1f) }
         val mapCenter = GeoPoint(
             latitude = (trip.pickup.latitude + trip.dropoff.latitude) / 2.0,
             longitude = (trip.pickup.longitude + trip.dropoff.longitude) / 2.0,
@@ -531,10 +584,10 @@ private fun ActiveTripLayout(
         val recenterTarget = if (copy.progressStep >= 2) trip.dropoff else trip.pickup
 
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(
+            if (mapHeight > 0.dp) Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(mapHeight)
+                    .weight(1f)
             ) {
                 RideMap(
                     pickup = trip.pickup,
@@ -612,18 +665,18 @@ private fun ActiveTripLayout(
             }
 
             ToiTripSheet(
-                modifier = Modifier.weight(1f),
-                resetKey = copy
+                state = sheetState,
+                peekHeight = if (pinRequired) PIN_SHEET_PEEK_HEIGHT else SHEET_PEEK_HEIGHT,
+                maxHeight = sheetMaxHeight,
+                modifier = if (mapHeight == 0.dp) Modifier.statusBarsPadding() else Modifier,
+                dragEnabled = sheetMovable,
+                showHandle = sheetMovable,
+                // Narrowed so copy-only transitions (e.g. the PIN-verified
+                // subtitle change) do not yank the sheet's scroll to the top;
+                // only a new trip or a progress-step change resets it.
+                resetKey = trip.tripId to copy.progressStep
             ) {
                 ToiTripHeadline(headline = copy.headline, subtitle = copy.subtitle)
-
-                DriverCustomerCard(
-                    trip = trip,
-                    onChatClick = onChatClick,
-                    chatUnreadCount = chatUnreadCount
-                )
-
-                ToiTripProgressRail(currentStep = copy.progressStep)
 
                 if (pickupVerification != null) {
                     PickupVerificationCard(
@@ -633,6 +686,14 @@ private fun ActiveTripLayout(
                         onPinSubmit = onPinSubmit
                     )
                 }
+
+                DriverCustomerCard(
+                    trip = trip,
+                    onChatClick = onChatClick,
+                    chatUnreadCount = chatUnreadCount
+                )
+
+                ToiTripProgressRail(currentStep = copy.progressStep)
 
                 if (trackingLabel != null) {
                     TrackingNoteCard(
@@ -651,9 +712,20 @@ private fun ActiveTripLayout(
                     fareLabel = DriverTripPresentation.fareLabel(trip)
                 )
 
-                if (!hasArrived && copy.progressStep == 0) {
+                if (!hasArrived) {
+                    // The documented Arrive command stays reachable in the
+                    // pre-start state even when payment already authorized the
+                    // trip: without it the sheet would claim an arrival the
+                    // server never recorded, and the durable `arrived_at` effect
+                    // would have no legal user path.
+                    SecondaryButton(
+                        text = "Đã đến điểm đón",
+                        onClick = onConfirmArrival,
+                        enabled = canMarkArrived,
+                        modifier = Modifier.testTag("driver_trip_mark_arrived_button"),
+                    )
                     ToiTripInfoNote(
-                        text = "Tới điểm hẹn, dùng nút \"Đã đến điểm đón\" bên dưới."
+                        text = "Chỉ xác nhận khi bạn đã tới điểm hẹn. Hệ thống ghi nhận giờ đến."
                     )
                 }
                 ToiTripInfoNote(
@@ -937,7 +1009,6 @@ private fun PickupVerificationCard(
 private fun CompletedTripContent(
     uiState: DriverTripUiState.Completed,
     onAction: (DriverTripUiAction) -> Unit,
-    onGoOffline: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val (payLabel, payStyle) = when (uiState.paymentState) {
@@ -962,7 +1033,10 @@ private fun CompletedTripContent(
         ScreenHeader(
             eyebrow = "Tài xế",
             title = "Chuyến đã kết thúc",
-            subtitle = "Không còn thao tác nào trên chuyến này."
+            // Truthful copy: the driver is still receiving new trips; the
+            // legal next actions (go offline, or return to Home and stay
+            // online) are always reachable in the sticky bar below.
+            subtitle = "Chuyến đã kết thúc. Bạn có thể quay về màn hình chính."
         )
         SectionCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1051,11 +1125,6 @@ private fun CompletedTripContent(
             )
         }
 
-        PrimaryButton(
-            text = "Tắt nhận chuyến & kết thúc",
-            onClick = onGoOffline,
-            modifier = Modifier.fillMaxWidth()
-        )
         Spacer(modifier = Modifier.height(Spacing.small))
     }
 }
@@ -1305,7 +1374,7 @@ private fun ToiTripBrandBar(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .padding(start = 6.dp)
                         .size(5.dp)
-                        .background(ToiBrand.Amber, CircleShape)
+                        .background(ToiBrand.AmberBright, CircleShape)
                 )
             }
         }
@@ -1397,3 +1466,9 @@ private val ToiTripColorScheme = LightColorScheme.copy(
 )
 
 private const val CHAT_UNREAD_POLL_INTERVAL_MS = 5_000L
+
+/** Collapsed trip sheet height: handle plus one readable status row. */
+private val SHEET_PEEK_HEIGHT = 132.dp
+
+/** Collapsed height while the PIN is still unverified (keypad stays visible). */
+private val PIN_SHEET_PEEK_HEIGHT = 260.dp

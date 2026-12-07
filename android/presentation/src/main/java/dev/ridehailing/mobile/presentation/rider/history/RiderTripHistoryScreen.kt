@@ -40,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,7 +93,8 @@ fun RiderTripHistoryScreen(
         viewModel(factory = viewModelFactory)
     } else {
         viewModel()
-    }
+    },
+    onOpenTrip: ((String) -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val reverseGeocoder = remember { NominatimReverseGeocoder() }
@@ -116,6 +118,7 @@ fun RiderTripHistoryScreen(
     RiderTripHistoryScreenContent(
         uiState = uiState,
         onAction = viewModel::onAction,
+        onOpenTrip = onOpenTrip,
         modifier = modifier
     )
 }
@@ -124,7 +127,8 @@ fun RiderTripHistoryScreen(
 fun RiderTripHistoryScreenContent(
     uiState: RiderTripHistoryUiState,
     onAction: (RiderTripHistoryUiAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenTrip: ((String) -> Unit)? = null
 ) {
     MaterialTheme(colorScheme = ToiHistoryColorScheme) {
         AppScaffold(modifier = modifier) { contentPadding ->
@@ -152,7 +156,8 @@ fun RiderTripHistoryScreenContent(
                     )
                     is RiderTripHistoryUiState.Content -> TripHistoryContent(
                         uiState = uiState,
-                        onAction = onAction
+                        onAction = onAction,
+                        onOpenTrip = onOpenTrip
                     )
                 }
 
@@ -187,7 +192,8 @@ fun RiderTripHistoryScreenContent(
 @Composable
 private fun TripHistoryContent(
     uiState: RiderTripHistoryUiState.Content,
-    onAction: (RiderTripHistoryUiAction) -> Unit
+    onAction: (RiderTripHistoryUiAction) -> Unit,
+    onOpenTrip: ((String) -> Unit)?
 ) {
     // Presentation-only filter. It never changes the server-derived trip list.
     var filter by rememberSaveable { mutableStateOf(0) }
@@ -280,6 +286,8 @@ private fun TripHistoryContent(
                     TripHistoryCard(
                         trip = trip,
                         placeLabels = uiState.placeLabels[trip.tripId],
+                        receipt = uiState.receipt,
+                        onOpenTrip = onOpenTrip?.let { open -> { open(trip.tripId) } },
                         onViewReceipt = {
                             onAction(RiderTripHistoryUiAction.LoadReceipt(trip.tripId))
                         }
@@ -371,6 +379,8 @@ private fun HistoryFilterChip(
 private fun TripHistoryCard(
     trip: TripHistoryItem,
     placeLabels: TripPlaceLabels?,
+    receipt: RiderReceiptUiState?,
+    onOpenTrip: (() -> Unit)?,
     onViewReceipt: () -> Unit
 ) {
     val cardModifier = Modifier
@@ -467,12 +477,19 @@ private fun TripHistoryCard(
                             color = ToiBrand.Navy
                         )
                     }
+                    val isLoadingThisReceipt =
+                        receipt is RiderReceiptUiState.Loading && receipt.tripId == trip.tripId
                     Text(
                         text = when (trip.receiptState) {
-                            ReceiptPresentation.Pending ->
-                                "Thanh toán đang chờ đến khi chuyến đi hoàn thành."
+                            ReceiptPresentation.OnDemand -> if (isLoadingThisReceipt) {
+                                "Đang tải hoá đơn…"
+                            } else {
+                                "Nhấn để xem hoá đơn."
+                            }
                             ReceiptPresentation.ReceiptUnavailable ->
                                 "Hoá đơn chưa sẵn sàng cho chuyến này."
+                            ReceiptPresentation.Pending ->
+                                "Thanh toán đang chờ đến khi chuyến đi hoàn thành."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = ToiBrand.Muted
@@ -520,6 +537,10 @@ private fun TripHistoryCard(
                                 modifier = Modifier.padding(start = 4.dp)
                             )
                         }
+                    }
+                } else if (onOpenTrip != null) {
+                    TextButton(onClick = onOpenTrip) {
+                        Text("Xem chuyến đi")
                     }
                 }
             }
@@ -833,7 +854,7 @@ private fun historyServiceIcon(serviceTier: String?): ImageVector = when (servic
 }
 
 private fun receiptTripId(state: RiderReceiptUiState): String? = when (state) {
-    RiderReceiptUiState.Loading -> null
+    is RiderReceiptUiState.Loading -> null
     is RiderReceiptUiState.Loaded -> state.receipt.tripId
     is RiderReceiptUiState.Error -> state.tripId
     is RiderReceiptUiState.RatingSubmitting -> state.receipt.tripId

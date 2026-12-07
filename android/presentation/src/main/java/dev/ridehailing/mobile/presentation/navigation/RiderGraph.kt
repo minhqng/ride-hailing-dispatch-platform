@@ -18,6 +18,7 @@ import dev.ridehailing.mobile.presentation.navigation.production.ProductionRootS
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionTabSpec
 import dev.ridehailing.mobile.presentation.navigation.production.RiderRootTabs
 import dev.ridehailing.mobile.presentation.navigation.production.RiderTab
+import dev.ridehailing.mobile.presentation.account.AccountProfileViewModel
 import dev.ridehailing.mobile.presentation.rider.account.RiderAccountScreen
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripScreen
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
@@ -68,6 +69,7 @@ fun NavGraphBuilder.riderNavGraph(
     onNavigateToAccount: () -> Unit = {},
     onNavigateToChat: (String) -> Unit = {},
     chatViewModelFactoryProvider: ((String) -> TripChatViewModel.Factory)? = null,
+    profileViewModelFactory: AccountProfileViewModel.Factory? = null,
     onNavigateBack: () -> Unit = {},
     onSessionEnded: () -> Unit = {}
 ) {
@@ -115,7 +117,8 @@ fun NavGraphBuilder.riderNavGraph(
                 accentContainer = ProductionRiderOrangeContainer
             ) {
                 dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryScreen(
-                    viewModelFactory = riderTripHistoryViewModelFactory
+                    viewModelFactory = riderTripHistoryViewModelFactory,
+                    onOpenTrip = onNavigateToTrip
                 )
             }
         }
@@ -155,6 +158,7 @@ fun NavGraphBuilder.riderNavGraph(
                 RiderAccountScreen(
                     viewModelFactory = riderHomeViewModelFactory,
                     membershipViewModelFactory = riderMembershipViewModelFactory,
+                    profileViewModelFactory = profileViewModelFactory,
                     onSessionEnded = onSessionEnded
                 )
             }

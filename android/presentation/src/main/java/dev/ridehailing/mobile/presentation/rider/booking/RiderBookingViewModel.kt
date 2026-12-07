@@ -75,6 +75,15 @@ class RiderBookingViewModel(
     private val createRideUseCase = tripRepository?.let { CreateRideUseCase(it, keyGenerator) }
 
     /**
+     * Canonical Trip read used only to converge the created-Trip confirmation on
+     * server truth. Null in the explicit legacy/standalone shell.
+     */
+    private val tripReads: TripRepository? = tripRepository
+
+    /** Retained draft so a terminal created Trip can be replaced by a new booking. */
+    private var createdInput: RiderBookingInput = RiderBookingInput()
+
+    /**
      * Production seams bound by the screen (Android location needs a Context)
      * or directly by tests with fakes. The place search defaults to the real
      * Nominatim client but is never exercised until the rider types.
@@ -199,6 +208,8 @@ class RiderBookingViewModel(
                 retryDestinationSearch()
             RiderBookingUiAction.SubmitRide -> submitRide()
             RiderBookingUiAction.RetryPending -> retryPending()
+            RiderBookingUiAction.RefreshCreatedTrip -> refreshCreatedTrip()
+            RiderBookingUiAction.StartNewBooking -> startNewBooking()
             RiderBookingUiAction.DismissError -> dismissError()
         }
     }
@@ -826,6 +837,57 @@ class RiderBookingViewModel(
         }
     }
 
+    /**
+     * Converges the created-Trip confirmation on the canonical snapshot.
+     *
+     * The failure this repairs was a screen frozen on the `MATCHING` label it
+     * captured at creation while the backend had already reached `MATCH_FAILED`.
+     * Only the server value is written back, the locked fare observation is left
+     * untouched, and a failed read changes nothing (the next tick retries).
+     */
+    private fun refreshCreatedTrip() {
+        val current = _uiState.value as? RiderBookingUiState.Created ?: return
+        val repository = tripReads ?: return
+        viewModelScope.launch {
+            val snapshot = repository.getTripById(current.tripId).getOrNull() ?: return@launch
+            // A late read must not resurrect a state the user has moved past.
+            val latest = _uiState.value as? RiderBookingUiState.Created ?: return@launch
+            if (latest.tripId != snapshot.tripId) return@launch
+            // Monotonic fence: two detached reads can land out of order, and an
+            // older MATCHING snapshot must never overwrite a newer terminal one.
+            if (snapshot.statusVersion < latest.statusVersion) return@launch
+            if (latest.tripState == snapshot.state &&
+                latest.statusVersion == snapshot.statusVersion
+            ) {
+                return@launch
+            }
+            _uiState.value = latest.copy(
+                tripState = snapshot.state,
+                statusVersion = snapshot.statusVersion
+            )
+        }
+    }
+
+    /**
+     * Replaces a terminal created Trip with a new draft. The pickup, dropoff,
+     * tier and current quote are retained so the Rider re-books the same journey
+     * in one tap; nothing about the finished Trip is mutated and the next submit
+     * gets its own idempotency key from the canonical use case.
+     */
+    private fun startNewBooking() {
+        val current = _uiState.value as? RiderBookingUiState.Created ?: return
+        if (!isTerminalTripState(current.tripState)) return
+        submissionInFlight = false
+        // Reuse the single submit gate: a retained quote that has already
+        // expired must not leave an enabled "Đặt xe" button that submitRide()
+        // silently refuses.
+        _uiState.value = RiderBookingUiState.Editing(
+            input = createdInput,
+            canSubmit = canSubmit(createdInput),
+            quote = quoteState
+        )
+    }
+
     /** Structural local validation only; the server remains authoritative. */
     private fun parseCoordinates(input: RiderBookingInput): Pair<GeoPoint, GeoPoint>? {
         val pickupLat = input.pickupLatitude.toDoubleOrNull()
@@ -859,6 +921,7 @@ class RiderBookingViewModel(
                     recoveryPreferencesRepository?.setActiveTripId(decision.snapshot.tripId)
                 } catch (_: Exception) {
                 }
+                createdInput = input
                 _uiState.value = RiderBookingUiState.Created(
                     tripId = decision.snapshot.tripId,
                     tripState = decision.snapshot.state,
@@ -949,4 +1012,14 @@ class RiderBookingViewModel(
         const val QUOTE_DEBOUNCE_MILLIS = 400L
         const val MIN_SEARCH_QUERY_LENGTH = 2
     }
+}
+
+/**
+ * Canonical terminal Trip states (docs/01 RHI-004): `COMPLETED`, `CANCELLED`,
+ * `MATCH_FAILED`. A created-Trip confirmation may only be dismissed for a new
+ * booking once the backend has actually settled the Trip.
+ */
+internal fun isTerminalTripState(state: String): Boolean = when (state.uppercase()) {
+    "COMPLETED", "CANCELLED", "MATCH_FAILED" -> true
+    else -> false
 }

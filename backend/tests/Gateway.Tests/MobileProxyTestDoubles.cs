@@ -132,6 +132,9 @@ internal static class MobileTestHost
                     ["Services:TripBaseUrl"] = "http://trip.test",
                     ["Services:DriverBaseUrl"] = "http://driver.test",
                     ["Services:MatchingBaseUrl"] = "http://matching.test",
+                    // Identity route coverage (P1-2 PATCH /auth/me) needs a
+                    // resolvable address; the fake proxy handler receives it.
+                    ["Services:IdentityBaseUrl"] = "http://identity.test",
                     ["Gateway:EventStreamIdleTimeoutSeconds"] = idleTimeoutSeconds ?? "600"
                 }));
             builder.ConfigureTestServices(services =>

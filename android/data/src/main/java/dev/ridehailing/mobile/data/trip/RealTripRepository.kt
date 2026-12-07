@@ -531,7 +531,7 @@ class RealTripRepository(
             val snapshot = getDriverTripById(tripId).getOrThrow()
             if (snapshot == null || snapshot.assignedDriverId != driverId ||
                 snapshot.reservationId != reservationId || snapshot.matchingRound != matchingRound ||
-                snapshot.state !in setOf("DRIVER_ACCEPTED", "READY_TO_START", "RECOVERING")) {
+                snapshot.state !in setOf("DRIVER_ACCEPTED", "DRIVER_ARRIVED", "READY_TO_START", "RECOVERING")) {
                 return Result.failure(AppErrorException(AppError.Conflict(
                     message = "Assignment changed. Refresh this Trip.", resourceId = tripId,
                     retryDirective = RetryDirective.REFRESH_RESOURCE)))

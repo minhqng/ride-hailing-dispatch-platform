@@ -37,6 +37,13 @@ public sealed class IdentityDbContext : DbContext
             entity.Property(x => x.MfaEnabled).HasColumnName("mfa_enabled");
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
             entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+            // P1-2: a contact phone is a mutable, Rider/Driver-editable profile
+            // value, so it must stay unique across accounts. Partial index keeps
+            // every account that has no phone out of the constraint.
+            entity.HasIndex(x => x.Phone)
+                .HasDatabaseName("ux_identity_accounts_phone")
+                .IsUnique()
+                .HasFilter("\"phone\" IS NOT NULL");
         });
 
         modelBuilder.Entity<RefreshToken>(entity =>

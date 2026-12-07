@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -478,7 +480,11 @@ private fun OfferCountdownPill(deadline: Instant?) {
     val live = deadline != null && remainingSeconds > 0
     val urgent = live && remainingSeconds <= 10
     val accent = when {
-        !live -> Color.White.copy(alpha = 0.42f)
+        // Not-live is still a text colour: White at 42% over this pill's Navy
+        // #0E1220 renders #73767E and measured 4.06:1 under strict ATF. 62% is
+        // the pill's own secondary-text alpha; it renders #A3A5AA, 7.57:1, so
+        // the alpha was the defect, not the token.
+        !live -> Color.White.copy(alpha = 0.62f)
         urgent -> ToiBrand.TealBright
         else -> ToiBrand.Amber
     }
@@ -729,51 +735,54 @@ private fun OfferSheet(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        color = Color.White,
-        shadowElevation = 28.dp
-    ) {
-        Column(
+    // Centered ≤600dp column keeps the sheet readable on tablets while the
+    // map stays full-bleed behind it.
+    // A live offer is a decision surface with a server deadline: collapsing it
+    // would hide Accept/Reject and the countdown, so it keeps one stable,
+    // scrollable height and exposes no inert drag affordance.
+    val scrollState = rememberScrollState()
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Surface(
             modifier = Modifier
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 8.dp, bottom = 18.dp)
+                .widthIn(max = 600.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = Color.White,
+            shadowElevation = 28.dp
         ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .width(42.dp)
-                    .height(4.dp)
-                    .background(ToiBrand.Line, CircleShape)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OfferSheetHeader(tripId = tripId, onRefresh = onRefresh)
-            Spacer(modifier = Modifier.height(14.dp))
-            OfferFareBlock(details = details)
-            Spacer(modifier = Modifier.height(14.dp))
-            OfferRouteCard(details = details)
-            Spacer(modifier = Modifier.height(16.dp))
-            DriverAcceptStatus(
-                state = acceptState,
-                onAccept = onAccept,
-                onReconcile = onReconcile,
-                onRetryPending = onRetryPending,
-                onNavigateBack = onNavigateBack,
-                actionBusy = actionState is DriverOfferActionUiState.Rejecting ||
-                    actionState is DriverOfferActionUiState.Expiring
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            DriverOfferActionStatus(
-                state = actionState,
-                onReject = onReject,
-                onExpire = onExpire,
-                acceptBusy = acceptState is DriverAcceptUiState.Submitting ||
-                    acceptState is DriverAcceptUiState.Checking
-            )
-            Spacer(modifier = Modifier.height(4.dp))
+            Column(modifier = Modifier.navigationBarsPadding()) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 18.dp, bottom = 18.dp)
+                ) {
+                    OfferSheetHeader(tripId = tripId, onRefresh = onRefresh)
+                    Spacer(modifier = Modifier.height(14.dp))
+                    OfferFareBlock(details = details)
+                    Spacer(modifier = Modifier.height(14.dp))
+                    OfferRouteCard(details = details)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    DriverAcceptStatus(
+                        state = acceptState,
+                        onAccept = onAccept,
+                        onReconcile = onReconcile,
+                        onRetryPending = onRetryPending,
+                        onNavigateBack = onNavigateBack,
+                        actionBusy = actionState is DriverOfferActionUiState.Rejecting ||
+                            actionState is DriverOfferActionUiState.Expiring
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    DriverOfferActionStatus(
+                        state = actionState,
+                        onReject = onReject,
+                        onExpire = onExpire,
+                        acceptBusy = acceptState is DriverAcceptUiState.Submitting ||
+                            acceptState is DriverAcceptUiState.Checking
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+            }
         }
     }
 }
@@ -809,20 +818,26 @@ private fun OfferSheetHeader(
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
-        Surface(
+        // 42dp visual, 48dp reserved touch target (see ToiTripBackButton).
+        Box(
             modifier = Modifier
-                .size(42.dp)
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 .clickable(onClick = onRefresh),
-            shape = CircleShape,
-            color = ToiBrand.Sand
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = "Làm mới ưu đãi",
-                    tint = ToiBrand.Teal,
-                    modifier = Modifier.size(20.dp)
-                )
+            Surface(
+                modifier = Modifier.size(42.dp),
+                shape = CircleShape,
+                color = ToiBrand.Sand
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = "Làm mới ưu đãi",
+                        tint = ToiBrand.Teal,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }
@@ -839,12 +854,15 @@ private fun OfferFareBlock(details: DriverOfferTripDetails?) {
             null
         }
     }
+    // Distance/ETA are rendered only when the server published a real value;
+    // a permanent "—" placeholder reads as broken data, so the chip is simply
+    // omitted. Nothing is fabricated.
     val distanceText = details?.distanceMeters
+        ?.takeIf { it.isFinite() && it > 0.0 }
         ?.let { "Cách ${formatOfferDistance(it)}" }
-        ?: "Cách —"
     val etaText = details?.etaSeconds
+        ?.takeIf { it > 0 }
         ?.let(::formatOfferEta)
-        ?: "— phút"
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -852,7 +870,9 @@ private fun OfferFareBlock(details: DriverOfferTripDetails?) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Giá cước",
+                // The big number is the rider's payable, never the driver's
+                // income; the caption matches the completed-trip summary.
+                text = "Cước hành khách",
                 style = MaterialTheme.typography.labelMedium,
                 color = ToiBrand.Muted
             )
@@ -874,14 +894,23 @@ private fun OfferFareBlock(details: DriverOfferTripDetails?) {
                     color = ToiBrand.Muted
                 )
             }
+            Text(
+                text = "Xem thu nhập ước tính sau thuế và hoa hồng trong tab Thu nhập.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Column(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
         ) {
-            OfferInfoChip(icon = Icons.Rounded.DirectionsCar, text = distanceText)
-            OfferInfoChip(icon = Icons.Rounded.Schedule, text = etaText)
+            if (distanceText != null) {
+                OfferInfoChip(icon = Icons.Rounded.DirectionsCar, text = distanceText)
+            }
+            if (etaText != null) {
+                OfferInfoChip(icon = Icons.Rounded.Schedule, text = etaText)
+            }
         }
     }
 }
@@ -989,13 +1018,17 @@ private fun OfferStopRow(
                 color = ToiBrand.Muted,
                 fontWeight = FontWeight.Bold
             )
-            Text(
-                text = value ?: "Chưa có địa chỉ từ máy chủ",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (value == null) ToiBrand.Muted else ToiBrand.Navy,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            // Only a real server label is shown; a fabricated or placeholder
+            // address is never invented for an absent value.
+            if (value != null) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Navy,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -1233,7 +1266,9 @@ private fun OfferOutlineAction(
         ),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = ToiBrand.Navy,
-            disabledContentColor = ToiBrand.Muted.copy(alpha = 0.55f)
+            // A disabled label is still text: Muted at 55% measured 2.39:1 under
+            // strict ATF. The token itself is 5.0:1, so the alpha was the defect.
+            disabledContentColor = ToiBrand.Muted
         ),
         contentPadding = PaddingValues(horizontal = 8.dp)
     ) {

@@ -120,7 +120,12 @@ class DriverTripViewModel(
         get() {
             if (sessionInvalidated) return false
             val snapshot = lastKnownSnapshot ?: return false
-            if (snapshot.state == "RECOVERING" || snapshot.state != "READY_TO_START") return false
+            // One authority for the state rule: TripStartGuard accepts
+            // READY_TO_START and a payment-authorized DRIVER_ARRIVED, matching
+            // the server (Trip.StartTrip) and docs/07 §3.4. Duplicating a
+            // stricter state check here left the Start command inert after a
+            // late arrival.
+            if (snapshot.state == "RECOVERING") return false
             return TripStartGuard.canStart(
                 trip = snapshot,
                 driverId = driverId,
@@ -143,7 +148,15 @@ class DriverTripViewModel(
             if (authenticatedDriverId.isBlank() || authenticatedReservationId.isBlank()) return false
             if (snapshot.assignedDriverId != authenticatedDriverId) return false
             if (snapshot.reservationId != authenticatedReservationId) return false
-            return snapshot.state == "DRIVER_ACCEPTED" || snapshot.state == "READY_TO_START"
+            // Pre-start only, matching the server's rescue gate
+            // (RescueTripHandler accepts DRIVER_ACCEPTED, DRIVER_ARRIVED and
+            // READY_TO_START). Omitting the arrived state disabled rescue for a
+            // driver who had legitimately recorded arrival.
+            return snapshot.state in setOf(
+                "DRIVER_ACCEPTED",
+                "DRIVER_ARRIVED",
+                "READY_TO_START"
+            )
         }
 
     val canCompleteTrip: Boolean
@@ -169,14 +182,28 @@ class DriverTripViewModel(
      * authorize the action; the state pair only says the trip is pre-start.
      */
     val canMarkArrived: Boolean
-        get() {
-            if (sessionInvalidated || isMutating) return false
-            val snapshot = lastKnownSnapshot ?: return false
-            if (driverId.isBlank() || reservationId.isBlank()) return false
-            if (snapshot.assignedDriverId != driverId) return false
-            if (snapshot.reservationId != reservationId) return false
-            return snapshot.state == "DRIVER_ACCEPTED" || snapshot.state == "READY_TO_START"
-        }
+        get() = !isMutating && arrivalAuthority(lastKnownSnapshot)
+
+    /**
+     * Authority-only arrival predicate, shared by the command guard above and
+     * the UiState projection the screen binds to.
+     *
+     * It deliberately excludes `isMutating`. Publishing the in-flight term
+     * would sample `false` into the emitted state, and no further UiState
+     * emission follows the `finally { isMutating = false }` reset — so a failed
+     * arrival would leave the affordance permanently disabled until some
+     * unrelated refresh. [markArrived] still re-checks the full guard
+     * (including `isMutating`) at dispatch, so a stale-enabled button can never
+     * send a second command.
+     */
+    private fun arrivalAuthority(snapshot: TripSnapshot?): Boolean {
+        if (sessionInvalidated) return false
+        val current = snapshot ?: return false
+        if (driverId.isBlank() || reservationId.isBlank()) return false
+        if (current.assignedDriverId != driverId) return false
+        if (current.reservationId != reservationId) return false
+        return current.state == "DRIVER_ACCEPTED" || current.state == "READY_TO_START"
+    }
 
     val isUnableConfirmationPending: Boolean
         get() = when (val state = _uiState.value) {
@@ -1125,6 +1152,7 @@ class DriverTripViewModel(
                         trip = info,
                         pickupVerificationState = currentPickupVerification,
                         pickupPin = pickupPinUiState(),
+                        canMarkArrived = arrivalAuthority(snapshot),
                         routePoints = seededRoutePoints,
                         routeState = seededRouteState
                     )
@@ -1162,6 +1190,10 @@ class DriverTripViewModel(
                         trip = info,
                         pickupVerificationState = currentPickupVerification,
                         pickupPin = pickupPinUiState(),
+                        // Server fact only: an authorize-before-arrival Trip is
+                        // READY_TO_START with no recorded arrival.
+                        hasArrived = snapshot.arrivedAt != null,
+                        canMarkArrived = arrivalAuthority(snapshot),
                         routePoints = seededRoutePoints,
                         routeState = seededRouteState
                     )

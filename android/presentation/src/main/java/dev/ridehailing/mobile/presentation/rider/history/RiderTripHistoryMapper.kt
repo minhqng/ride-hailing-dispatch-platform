@@ -26,8 +26,10 @@ object RiderTripHistoryMapper {
             createdAt = snapshot.createdAt,
             lastUpdatedAt = snapshot.lastUpdatedAt,
             isPaymentAuthorized = snapshot.isPaymentAuthorized,
+            // Terminal means a receipt IS available on demand; it is not a
+            // claim that the receipt is missing.
             receiptState = if (terminal) {
-                ReceiptPresentation.ReceiptUnavailable
+                ReceiptPresentation.OnDemand
             } else {
                 ReceiptPresentation.Pending
             },
@@ -51,8 +53,10 @@ object RiderTripHistoryMapper {
             createdAt = item.createdAt,
             lastUpdatedAt = item.lastUpdatedAt,
             isPaymentAuthorized = false,
+            // Terminal means a receipt IS available on demand; it is not a
+            // claim that the receipt is missing.
             receiptState = if (terminal) {
-                ReceiptPresentation.ReceiptUnavailable
+                ReceiptPresentation.OnDemand
             } else {
                 ReceiptPresentation.Pending
             },

@@ -261,7 +261,7 @@ fun ToiDriverOfferScreen(
                             modifier = Modifier
                                 .fillMaxWidth(secondsLeft / 15f)
                                 .fillMaxHeight()
-                                .background(ToiBrand.Amber, CircleShape)
+                                .background(ToiBrand.AmberBright, CircleShape)
                         )
                     }
                 } else if (!state.isBackend) {

@@ -25,6 +25,7 @@ internal fun historyStatusLabel(state: String): String = when (state.uppercase()
     "MATCHING" -> "Đang tìm tài xế"
     "DRIVER_RESERVED" -> "Đã giữ chỗ"
     "DRIVER_ACCEPTED" -> "Tài xế đã nhận chuyến"
+    "DRIVER_ARRIVED" -> "Tài xế đã đến"
     "READY_TO_START" -> "Sẵn sàng khởi hành"
     "RECOVERING" -> "Đang khôi phục"
     "MATCH_FAILED" -> "Không tìm thấy tài xế"

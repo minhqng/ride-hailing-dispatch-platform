@@ -20,7 +20,8 @@ class RiderActiveTripPresentationTest {
         state: String,
         assignedDriverId: String? = "driver-a",
         paymentMethod: String? = "CASH",
-        isPaymentAuthorized: Boolean = false
+        isPaymentAuthorized: Boolean = false,
+        arrivedAt: String? = null
     ) = RiderActiveTripUiState.ActiveTripInfo(
         tripId = "trip-1",
         statusVersion = 5,
@@ -33,7 +34,8 @@ class RiderActiveTripPresentationTest {
         paymentMethod = paymentMethod,
         pickup = GeoPoint(10.772, 106.698),
         dropoff = GeoPoint(10.818, 106.652),
-        state = state
+        state = state,
+        arrivedAt = arrivedAt
     )
 
     @Test
@@ -56,11 +58,22 @@ class RiderActiveTripPresentationTest {
         assertEquals("Tài xế đã đến", arrived.headline)
         assertEquals(1, arrived.progressStep)
 
-        val ready = RiderActiveTripPresentation.copy(
+        // READY_TO_START without an arrival timestamp means payment is already
+        // authorized while the driver is still en route: the rider must not be
+        // told the driver has arrived.
+        val readyEnRoute = RiderActiveTripPresentation.copy(
             RiderActiveTripUiState.ReadyToStart(info("READY_TO_START"))
         )
-        assertEquals("Tài xế đã đến", ready.headline)
-        assertEquals(1, ready.progressStep)
+        assertEquals("Tài xế đang đến", readyEnRoute.headline)
+        assertEquals(0, readyEnRoute.progressStep)
+
+        val readyArrived = RiderActiveTripPresentation.copy(
+            RiderActiveTripUiState.ReadyToStart(
+                info("READY_TO_START", arrivedAt = "2026-12-06T11:57:22Z")
+            )
+        )
+        assertEquals("Tài xế đã đến", readyArrived.headline)
+        assertEquals(1, readyArrived.progressStep)
 
         val inProgress = RiderActiveTripPresentation.copy(
             RiderActiveTripUiState.InProgress(info("IN_PROGRESS"))

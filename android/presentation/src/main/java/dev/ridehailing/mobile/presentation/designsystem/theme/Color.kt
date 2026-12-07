@@ -15,6 +15,18 @@ val BrandCoral = Color(0xFFFF5A36)
 /** Deep coral for small text/icons on cream and peach surfaces (WCAG AA). */
 val BrandCoralInk = Color(0xFFBC3C0A)
 
+/**
+ * Coral used as the **container** of white label text.
+ *
+ * [BrandCoral] measures 3.10:1 against white, which fails the WCAG AA 4.5:1 bar
+ * for normal-size (≤18.66 px bold) label text, so every filled action surface
+ * takes this deeper coral instead: 5.54:1 against white and 5.05:1 on the sand
+ * page. BrandCoral stays the vivid brand accent for icon-only and decorative
+ * fills, where the non-text bar is 3:1 and 3.10:1 passes. One token, so a
+ * filled action never re-derives its own contrast fix.
+ */
+val BrandCoralAction = BrandCoralInk
+
 /** Soft peach used by selected navigation pills and brand tints. */
 val BrandPeach = Color(0xFFFFE9E2)
 
@@ -69,7 +81,9 @@ val DarkOnSurface = Color(0xFFF5EFE6)
 val DarkOnSurfaceVariant = Color(0xFFD7CCC1)
 
 val LightColorScheme = lightColorScheme(
-    primary = BrandCoral,
+    // Filled actions pair this primary with white label text, so it takes the
+    // 5.54:1 action coral rather than the 3.10:1 vivid brand coral.
+    primary = BrandCoralAction,
     onPrimary = Color.White,
     primaryContainer = BrandPeach,
     onPrimaryContainer = Color(0xFF4A1206),
