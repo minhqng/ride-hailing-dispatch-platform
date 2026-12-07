@@ -4,6 +4,7 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
@@ -50,6 +51,12 @@ data class ToiBackendFare(
     val frozenAt: String? = null,
 )
 
+@Serializable
+data class ToiBackendQuotePricing(
+    val promoCode: String? = null,
+    val promoDiscountMinor: Long = 0L,
+)
+
 /**
  * Advisory fare preview; mirrors RideQuoteDto. A quote is never a reservation
  * or price lock and is not sent back to CreateRide by this client.
@@ -62,6 +69,8 @@ data class ToiBackendQuote(
     val etaMinutes: Int,
     val expiresAt: String? = null,
     val quoteVersion: String? = null,
+    val promoCode: String? = null,
+    val pricing: ToiBackendQuotePricing? = null,
 )
 
 /**
@@ -338,6 +347,7 @@ private data class ToiBackendQuoteBody(
     val dropoff: ToiBackendGeo,
     val serviceTier: String? = null,
     val paymentMethod: String? = null,
+    val promoCode: String? = null,
 )
 
 @Serializable
@@ -528,6 +538,7 @@ class ToiBackendClient(
         dropoff: GeoPoint,
         serviceTier: String? = null,
         paymentMethod: String? = null,
+        promoCode: String? = null,
     ): Result<ToiBackendQuote> = execute {
         val body = json.encodeToString(
             ToiBackendQuoteBody(
@@ -535,6 +546,10 @@ class ToiBackendClient(
                 dropoff = ToiBackendGeo(dropoff.latitude, dropoff.longitude),
                 serviceTier = serviceTier?.takeIf { it.isNotBlank() },
                 paymentMethod = paymentMethod?.takeIf { it.isNotBlank() },
+                promoCode = promoCode
+                    ?.trim()
+                    ?.uppercase(Locale.US)
+                    ?.takeIf { it.isNotEmpty() },
             ),
         )
         decode<ToiBackendQuote>(

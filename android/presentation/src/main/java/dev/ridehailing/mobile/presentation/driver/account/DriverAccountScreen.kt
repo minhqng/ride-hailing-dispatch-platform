@@ -68,6 +68,7 @@ import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import dev.ridehailing.mobile.presentation.toi.ToiAboutEntryRow
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -89,7 +90,8 @@ fun DriverAccountScreen(
     onSessionEnded: () -> Unit = {},
     displayName: String? = null,
     rating: String? = null,
-    profileViewModelFactory: AccountProfileViewModel.Factory? = null
+    profileViewModelFactory: AccountProfileViewModel.Factory? = null,
+    onNavigateToAbout: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val sessionEnded by viewModel.sessionEnded.collectAsStateWithLifecycle()
@@ -144,6 +146,7 @@ fun DriverAccountScreen(
         logoutAttempted = logoutAttempted,
         profileUiState = profileUiState,
         onProfileAction = profileViewModel?.let { it::onAction } ?: {},
+        onNavigateToAbout = onNavigateToAbout,
         modifier = modifier
     )
 }
@@ -159,7 +162,8 @@ fun DriverAccountScreenContent(
     rating: String? = null,
     onRetry: () -> Unit = {},
     profileUiState: AccountProfileUiState? = null,
-    onProfileAction: (AccountProfileUiAction) -> Unit = {}
+    onProfileAction: (AccountProfileUiAction) -> Unit = {},
+    onNavigateToAbout: () -> Unit = {}
 ) {
     val content = uiState as? DriverHomeUiState.Content
     val driverId = content?.driverState?.driverId
@@ -280,6 +284,9 @@ fun DriverAccountScreenContent(
                         AccountPersonalInfoPlaceholder(onRetry = null)
                     }
                 }
+
+                AccountSectionLabel(text = "Thông tin")
+                ToiAboutEntryRow(onClick = onNavigateToAbout)
 
                 AccountSectionLabel(text = "Phiên làm việc")
                 Surface(

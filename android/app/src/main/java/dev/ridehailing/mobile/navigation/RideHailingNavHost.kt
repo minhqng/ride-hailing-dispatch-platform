@@ -31,8 +31,10 @@ import dev.ridehailing.mobile.presentation.chat.TripChatViewModel
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.presentation.navigation.AuthGraph
 import dev.ridehailing.mobile.presentation.navigation.DriverGraph
+import dev.ridehailing.mobile.presentation.navigation.DriverAbout
 import dev.ridehailing.mobile.presentation.navigation.DriverHome
 import dev.ridehailing.mobile.presentation.navigation.RiderGraph
+import dev.ridehailing.mobile.presentation.navigation.RiderAbout
 import dev.ridehailing.mobile.presentation.navigation.RiderHome
 import dev.ridehailing.mobile.presentation.navigation.Register
 import dev.ridehailing.mobile.presentation.navigation.RootDestinationResolver
@@ -264,6 +266,9 @@ fun RideHailingNavHost(
             onNavigateToAccount = {
                 navigateRiderTab(RiderTab.ACCOUNT)
             },
+            onNavigateToAbout = {
+                navController.navigate(RiderAbout)
+            },
             onSessionEnded = {
                 // Best effort before leaving the authenticated graph; DELETE
                 // failure must not delay or block sign-out navigation.
@@ -376,6 +381,9 @@ fun RideHailingNavHost(
             },
             onNavigateToAccount = {
                 navigateDriverTab(DriverTab.ACCOUNT)
+            },
+            onNavigateToAbout = {
+                navController.navigate(DriverAbout)
             },
             onFindRider = {
                 navigateDriverTab(DriverTab.FIND_RIDER)

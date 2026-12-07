@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Logout
@@ -218,6 +219,13 @@ fun ToiAccountScreen(
                         state.showNotice("Dữ liệu trong bản demo chỉ dùng để thử nghiệm.")
                     }
                 )
+                AccountDivider()
+                AccountRow(
+                    icon = Icons.Rounded.Info,
+                    title = "Về TỚI",
+                    value = "Phiên bản 1.3.0 · Thông tin demo",
+                    onClick = { state.navigate(ToiDemoScreen.About) }
+                )
             }
 
             Spacer(modifier = Modifier.size(12.dp))
@@ -237,7 +245,7 @@ fun ToiAccountScreen(
             }
 
             Text(
-                text = "TỚI · Bản demo giao diện · 0.1.0",
+                text = "TỚI · Bản demo giao diện · 1.3.0",
                 style = MaterialTheme.typography.labelSmall,
                 color = ToiBrand.Muted,
                 modifier = Modifier.padding(top = 12.dp)

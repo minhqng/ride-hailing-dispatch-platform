@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -74,6 +75,7 @@ import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiTripBackButton
+import dev.ridehailing.mobile.presentation.toi.dialToiHotline
 import dev.ridehailing.mobile.presentation.toi.ToiTripContactPill
 import dev.ridehailing.mobile.presentation.toi.ToiTripFormat
 import dev.ridehailing.mobile.presentation.toi.ToiTripHeadline
@@ -526,6 +528,7 @@ private fun DriverProfileCard(
     onChat: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val initials = ToiTripFormat.driverInitials(profile.displayName)
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -607,8 +610,9 @@ private fun DriverProfileCard(
             ) {
                 ToiTripContactPill(
                     icon = Icons.Rounded.Phone,
-                    text = "Chưa hỗ trợ gọi",
-                    enabled = false,
+                    text = "Gọi tổng đài TỚI",
+                    enabled = true,
+                    onClick = { dialToiHotline(context) },
                     modifier = Modifier.weight(1f),
                 )
                 ToiTripContactPill(

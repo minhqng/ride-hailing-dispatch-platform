@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -91,6 +92,7 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiTripBackButton
+import dev.ridehailing.mobile.presentation.toi.dialToiHotline
 import dev.ridehailing.mobile.presentation.toi.ToiTripContactPill
 import dev.ridehailing.mobile.presentation.toi.ToiTripHeadline
 import dev.ridehailing.mobile.presentation.toi.ToiTripInfoNote
@@ -768,7 +770,8 @@ private fun DriverMapRouteChip(
 /**
  * Customer card. TỚI does not expose passenger identity or phone to the
  * Driver, so the card shows only the brand label plus real fare/payment and
- * the existing chat entry. Call stays explicitly disabled.
+ * the existing chat entry. The call action dials the TỚI hotline instead of
+ * exposing a passenger number.
  */
 @Composable
 private fun DriverCustomerCard(
@@ -776,6 +779,7 @@ private fun DriverCustomerCard(
     onChatClick: (() -> Unit)?,
     chatUnreadCount: Int,
 ) {
+    val context = LocalContext.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -824,8 +828,9 @@ private fun DriverCustomerCard(
             ) {
                 ToiTripContactPill(
                     icon = Icons.Rounded.Phone,
-                    text = "Chưa hỗ trợ gọi",
-                    enabled = false,
+                    text = "Gọi tổng đài TỚI",
+                    enabled = true,
+                    onClick = { dialToiHotline(context) },
                     modifier = Modifier.weight(1f)
                 )
                 ToiTripContactPill(

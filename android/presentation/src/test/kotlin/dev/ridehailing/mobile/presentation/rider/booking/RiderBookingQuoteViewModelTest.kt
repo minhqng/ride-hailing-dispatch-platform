@@ -276,7 +276,7 @@ class RiderBookingQuoteViewModelTest {
             )
         }
         vm.onAction(RiderBookingUiAction.PromoCodeChanged("BADCODE"))
-        vm.onAction(RiderBookingUiAction.ApplyPromoCode)
+        vm.onAction(RiderBookingUiAction.ApplyPromo("BADCODE"))
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("BADCODE", quotes.requests.last().promoCode)
@@ -337,7 +337,7 @@ class RiderBookingQuoteViewModelTest {
         vm.onAction(RiderBookingUiAction.ServiceTierChanged("CAR"))
         vm.onAction(RiderBookingUiAction.ServiceTierChanged("LARGE_CAR"))
         vm.onAction(RiderBookingUiAction.PromoCodeChanged("RIDE20"))
-        vm.onAction(RiderBookingUiAction.ApplyPromoCode)
+        vm.onAction(RiderBookingUiAction.ApplyPromo("RIDE20"))
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(2, quotes.requests.size)
@@ -374,7 +374,7 @@ class RiderBookingQuoteViewModelTest {
         val vm = viewModel(quotes, trips)
         fillValidInput(vm)
         vm.onAction(RiderBookingUiAction.PromoCodeChanged("RIDE20"))
-        vm.onAction(RiderBookingUiAction.ApplyPromoCode)
+        vm.onAction(RiderBookingUiAction.ApplyPromo("RIDE20"))
         testDispatcher.scheduler.advanceUntilIdle()
 
         vm.onAction(RiderBookingUiAction.SubmitRide)
@@ -412,11 +412,11 @@ class RiderBookingQuoteViewModelTest {
         val vm = viewModel(quotes)
         fillValidInput(vm)
         vm.onAction(RiderBookingUiAction.PromoCodeChanged("RIDE20"))
-        vm.onAction(RiderBookingUiAction.ApplyPromoCode)
+        vm.onAction(RiderBookingUiAction.ApplyPromo("RIDE20"))
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals("RIDE20", quotes.requests.last().promoCode)
 
-        vm.onAction(RiderBookingUiAction.RemovePromoCode)
+        vm.onAction(RiderBookingUiAction.ClearPromo)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(null, quotes.requests.last().promoCode)

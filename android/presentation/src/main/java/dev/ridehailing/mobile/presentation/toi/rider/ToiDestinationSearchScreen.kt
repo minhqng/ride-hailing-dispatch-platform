@@ -1,9 +1,12 @@
 package dev.ridehailing.mobile.presentation.toi.rider
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -44,13 +48,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiDemoCatalog
@@ -69,9 +77,54 @@ fun ToiDestinationSearchScreen(
     modifier: Modifier = Modifier
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+    val recentStore = remember(context) { ToiRecentDestinationStore(context) }
+    var recentDestinations by remember { mutableStateOf(recentStore.load()) }
 
     val fallbackPlaces = remember {
         (ToiDemoCatalog.savedPlaces + ToiDemoCatalog.recentPlaces).distinctBy { it.title }
+    }
+
+    val choosePlace: (ToiPlace) -> Unit = { place ->
+        place.point?.let { point ->
+            val label = if (place.subtitle.isBlank()) {
+                place.title
+            } else {
+                "${place.title}, ${place.subtitle}"
+            }
+            recentDestinations = recentStore.record(
+                label = label,
+                latitude = point.latitude,
+                longitude = point.longitude,
+            )
+        }
+        state.chooseDestination(place)
+    }
+    val chooseSearchPlace: (ToiGeocodePlace) -> Unit = { place ->
+        recentDestinations = recentStore.record(
+            label = place.label,
+            latitude = place.latitude,
+            longitude = place.longitude,
+        )
+        state.chooseSearchDestination(place)
+    }
+    val chooseRecent: (ToiRecentDestination) -> Unit = { destination ->
+        recentDestinations = recentStore.record(
+            label = destination.label,
+            latitude = destination.latitude,
+            longitude = destination.longitude,
+        )
+        state.chooseDestination(
+            ToiPlace(
+                title = destination.label,
+                subtitle = "",
+                distanceKm = 0.0,
+                point = GeoPoint(
+                    latitude = destination.latitude,
+                    longitude = destination.longitude,
+                ),
+            )
+        )
     }
 
     // Debounced OpenStreetMap lookup; cancelling the effect cancels the previous
@@ -219,7 +272,7 @@ fun ToiDestinationSearchScreen(
                             items(ToiDemoCatalog.savedPlaces) { place ->
                                 SavedPlaceRow(
                                     place = place,
-                                    onClick = { state.chooseDestination(place) }
+                                    onClick = { choosePlace(place) }
                                 )
                             }
                             item {
@@ -228,13 +281,32 @@ fun ToiDestinationSearchScreen(
                                     topPadding = 12.dp
                                 )
                             }
-                            items(ToiDemoCatalog.recentPlaces) { place ->
-                                ToiPlaceRow(
-                                    icon = Icons.Rounded.History,
-                                    title = place.title,
-                                    subtitle = place.subtitle,
-                                    onClick = { state.chooseDestination(place) }
-                                )
+                            if (recentDestinations.isEmpty()) {
+                                item {
+                                    Text(
+                                        text = "Chưa có điểm đến gần đây. Chọn một điểm đến để lưu lại.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ToiBrand.Muted,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                }
+                            } else {
+                                item {
+                                    FlowRow(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        recentDestinations.forEach { destination ->
+                                            RecentDestinationChip(
+                                                destination = destination,
+                                                onClick = { chooseRecent(destination) }
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         } else {
                             when (state.destinationSearchState) {
@@ -249,7 +321,7 @@ fun ToiDestinationSearchScreen(
                                     items(state.destinationSearchResults) { place ->
                                         OsmPlaceRow(
                                             place = place,
-                                            onClick = { state.chooseSearchDestination(place) }
+                                            onClick = { chooseSearchPlace(place) }
                                         )
                                     }
                                 }
@@ -265,7 +337,7 @@ fun ToiDestinationSearchScreen(
                                     items(fallbackPlaces) { place ->
                                         SavedPlaceRow(
                                             place = place,
-                                            onClick = { state.chooseDestination(place) }
+                                            onClick = { choosePlace(place) }
                                         )
                                     }
                                 }
@@ -281,7 +353,7 @@ fun ToiDestinationSearchScreen(
                                     items(fallbackPlaces) { place ->
                                         SavedPlaceRow(
                                             place = place,
-                                            onClick = { state.chooseDestination(place) }
+                                            onClick = { choosePlace(place) }
                                         )
                                     }
                                 }
@@ -293,7 +365,7 @@ fun ToiDestinationSearchScreen(
                                     items(fallbackPlaces) { place ->
                                         SavedPlaceRow(
                                             place = place,
-                                            onClick = { state.chooseDestination(place) }
+                                            onClick = { choosePlace(place) }
                                         )
                                     }
                                 }
@@ -302,6 +374,44 @@ fun ToiDestinationSearchScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RecentDestinationChip(
+    destination: ToiRecentDestination,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.History,
+                contentDescription = null,
+                tint = ToiBrand.Teal,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = destination.label,
+                style = MaterialTheme.typography.labelMedium,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(start = 6.dp)
+                    .widthIn(max = 220.dp)
+            )
         }
     }
 }

@@ -19,14 +19,14 @@ sealed interface RiderBookingUiAction {
     data class ServiceTierChanged(val value: String) : RiderBookingUiAction
     data class PaymentMethodChanged(val value: String) : RiderBookingUiAction
 
-    /** Types into the promo field; the code is only used after [ApplyPromoCode]. */
+    /** Types into the promo field; the code is only used after [ApplyPromo]. */
     data class PromoCodeChanged(val value: String) : RiderBookingUiAction
 
-    /** Applies the trimmed promo code and asks the server for a new quote. */
-    data object ApplyPromoCode : RiderBookingUiAction
+    /** Applies the trimmed, upper-cased promo code and asks for a new quote. */
+    data class ApplyPromo(val code: String) : RiderBookingUiAction
 
     /** Removes the applied promo and asks the server for an un-discounted quote. */
-    data object RemovePromoCode : RiderBookingUiAction
+    data object ClearPromo : RiderBookingUiAction
 
     /** Explicit "Cập nhật giá" / retry for the current inputs. */
     data object RefreshQuote : RiderBookingUiAction

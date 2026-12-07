@@ -110,6 +110,7 @@ private fun ToiScreenContent(state: ToiDemoState) {
         ToiDemoScreen.TripHistory -> ToiTripHistoryScreen(state)
         ToiDemoScreen.Promotions -> ToiPromotionsScreen(state)
         ToiDemoScreen.Account -> ToiAccountScreen(state)
+        ToiDemoScreen.About -> ToiAboutScreen(onBack = { state.back() })
 
         ToiDemoScreen.DriverHome -> ToiDriverHomeScreen(state)
         ToiDemoScreen.DriverOffer -> ToiDriverOfferScreen(state)
@@ -145,6 +146,7 @@ fun seedToiDemo(state: ToiDemoState, key: String?) {
         "history" -> state.seedScreen(ToiDemoScreen.TripHistory)
         "promos" -> state.seedScreen(ToiDemoScreen.Promotions)
         "account" -> state.seedScreen(ToiDemoScreen.Account)
+        "about" -> state.seedScreen(ToiDemoScreen.About)
         "driver" -> state.seedScreen(ToiDemoScreen.DriverHome)
         "driver-offer" -> state.seedScreen(ToiDemoScreen.DriverOffer)
         "driver-pickup" -> {

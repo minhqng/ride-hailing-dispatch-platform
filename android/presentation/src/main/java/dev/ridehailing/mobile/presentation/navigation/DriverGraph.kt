@@ -35,6 +35,7 @@ import dev.ridehailing.mobile.presentation.navigation.production.DRIVER_HOME_MOD
 import dev.ridehailing.mobile.presentation.navigation.production.FIND_RIDER_REQUEST_KEY
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionRootScaffold
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionTabSpec
+import dev.ridehailing.mobile.presentation.toi.ToiAboutScreen
 
 /**
  * Type-safe Driver navigation graph (D-W02-01, D-W10-01).
@@ -72,6 +73,7 @@ fun NavGraphBuilder.driverNavGraph(
     onNavigateToTrips: () -> Unit = {},
     onNavigateToIncome: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
+    onNavigateToAbout: () -> Unit = {},
     onFindRider: () -> Unit = {},
     onSessionEnded: () -> Unit = {},
     onNavigateBack: () -> Unit = {}
@@ -164,9 +166,13 @@ fun NavGraphBuilder.driverNavGraph(
                 DriverAccountScreen(
                     viewModel = driverHomeViewModelFactory(),
                     onSessionEnded = onSessionEnded,
-                    profileViewModelFactory = profileViewModelFactory
+                    profileViewModelFactory = profileViewModelFactory,
+                    onNavigateToAbout = onNavigateToAbout
                 )
             }
+        }
+        composable<DriverAbout> {
+            ToiAboutScreen(onBack = onNavigateBack)
         }
         composable<DriverOffer> { backStackEntry ->
             val route = backStackEntry.toRoute<DriverOffer>()
