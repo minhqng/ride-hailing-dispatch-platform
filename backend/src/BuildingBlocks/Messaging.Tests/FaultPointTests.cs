@@ -27,10 +27,12 @@ public sealed class FaultPointTests
     public async Task Only_testing_or_demo_environments_can_enable_explicit_faultpoints(string environment)
     {
         var faults = new FaultPointProvider(environment, enabled: true);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
-        faults.Arm("release-gate", TimeSpan.FromSeconds(1));
+        var barrier = faults.Arm("release-gate", TimeSpan.FromSeconds(1));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            faults.HitAsync("release-gate", timeout.Token));
+            faults.HitAsync("release-gate", cancellation.Token));
+        Assert.True(barrier.Reached.IsCompletedSuccessfully);
     }
 
     [Fact]
