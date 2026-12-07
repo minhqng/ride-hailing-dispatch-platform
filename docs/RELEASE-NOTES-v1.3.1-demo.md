@@ -8,7 +8,7 @@ Bản demo môn Mobile, bổ sung multi-stop, đặt lịch, offer khi app nền
 - Package: `dev.ridehailing.mobile.qa`
 - Version: `1.3.1-qa-local` (versionCode 4)
 - Endpoint nhúng: `https://vids-thing-micro-returns.trycloudflare.com` (quick tunnel, sẽ chết khi restart)
-- SHA-256: `eb80f57ed959f27e9b514444b65bbaf6f22a8f5e25632c05806072c4e2067d88`
+- SHA-256: `1a9f1f565f2fa065ec75787d2aa222ccb986958fa5e9cad77c8978eeeb7e0427`
 
 ## Mới trong bản này
 
@@ -19,6 +19,7 @@ Bản demo môn Mobile, bổ sung multi-stop, đặt lịch, offer khi app nền
 - **Điểm đến gần đây** (5 điểm, lưu local).
 - **Gọi tổng đài TỚI** qua dialer (`ACTION_DIAL`), không lộ số hai bên.
 - **Màn "Về TỚI"** trong tài khoản rider/driver.
+- **Driver home redesign**: map full-screen, header avatar/tên/biển số, pill Trực tuyến, card thu nhập hôm nay, nút Bắt đầu/Tạm dừng nhận chuyến, quick actions.
 
 ## Đã xác minh
 
