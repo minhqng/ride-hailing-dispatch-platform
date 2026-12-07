@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.home
 
 import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.ScheduledRide
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingInput
 
 /**
@@ -36,6 +37,21 @@ sealed interface RiderHomeUiState {
     data class Error(
         val message: String
     ) : RiderHomeUiState
+}
+
+/**
+ * Server-owned scheduled rides shown on Home. Only PENDING rows from
+ * `GET /rides/scheduled` are rendered; failures stay inline and never replace
+ * the rest of the Home content.
+ */
+data class RiderHomeScheduledUiState(
+    val rides: List<ScheduledRide> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null,
+    val cancellingRideId: String? = null
+) {
+    val pendingRides: List<ScheduledRide>
+        get() = rides.filter { it.status.equals("PENDING", ignoreCase = true) }
 }
 
 /**

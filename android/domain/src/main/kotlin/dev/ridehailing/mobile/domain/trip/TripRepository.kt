@@ -119,6 +119,30 @@ interface TripRepository {
     ): Result<TripSnapshot> = createRide(pickup, dropoff, idempotencyKey)
 
     /**
+     * Multi-stop CreateRide extension. [stops] is ordered and travels verbatim
+     * to `POST /rides`; the default forwards to the legacy contract so existing
+     * fixture/legacy implementations stay valid and never invent a stop.
+     */
+    suspend fun createRideWithStops(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        idempotencyKey: String,
+        stops: List<GeoPoint>,
+        serviceTier: String? = null,
+        paymentMethod: String? = null,
+        quoteId: String? = null,
+        promoCode: String? = null
+    ): Result<TripSnapshot> = createRide(
+        pickup = pickup,
+        dropoff = dropoff,
+        idempotencyKey = idempotencyKey,
+        serviceTier = serviceTier,
+        paymentMethod = paymentMethod,
+        quoteId = quoteId,
+        promoCode = promoCode
+    )
+
+    /**
      * Advances Trip from READY_TO_START to IN_PROGRESS (docs/01 §6.11, RHI-022, D-W10-03).
      * Requires valid current assignment, payment authorization, and verified pickup challenge.
      * Duplicate call with same current assignment is idempotent (RHI-006).

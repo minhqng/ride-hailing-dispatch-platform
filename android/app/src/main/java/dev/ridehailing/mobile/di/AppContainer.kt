@@ -27,6 +27,7 @@ import dev.ridehailing.mobile.domain.membership.MembershipRepository
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.QuoteRepository
 import dev.ridehailing.mobile.domain.trip.RouteRepository
+import dev.ridehailing.mobile.domain.trip.ScheduledRideRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingSession
 
@@ -40,6 +41,7 @@ interface AppContainer {
     val tripRepository: TripRepository
     val routeRepository: RouteRepository
     val quoteRepository: QuoteRepository
+    val scheduledRideRepository: ScheduledRideRepository
     val chatRepository: ChatRepository
     val membershipRepository: MembershipRepository
     val recoveryPreferencesRepository: RecoveryPreferencesRepository
@@ -149,6 +151,12 @@ class DefaultAppContainer(
         )
     override val quoteRepository: QuoteRepository =
         DataModule.createQuoteRepository(
+            transportConfig,
+            credentials = credentials,
+            authenticator = authenticator
+        )
+    override val scheduledRideRepository: ScheduledRideRepository =
+        DataModule.createScheduledRideRepository(
             transportConfig,
             credentials = credentials,
             authenticator = authenticator

@@ -1,5 +1,6 @@
 package dev.ridehailing.mobile.data.quote
 
+import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.RideQuote
 import dev.ridehailing.mobile.domain.trip.RideQuotePricing
 import java.time.Instant
@@ -28,7 +29,8 @@ object QuoteMapper {
         quoteVersion = dto.quoteVersion,
         pricing = toDomain(dto.pricing),
         promoCode = dto.promoCode?.takeIf { it.isNotBlank() },
-        distanceSource = dto.distanceSource
+        distanceSource = dto.distanceSource,
+        stops = dto.stops.map { GeoPoint(latitude = it.latitude, longitude = it.longitude) }
     )
 
     fun toDomain(dto: QuotePricingDto): RideQuotePricing = RideQuotePricing(

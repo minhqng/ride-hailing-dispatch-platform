@@ -44,6 +44,8 @@ data class TripSnapshotDto(
     val statusVersion: Long,
     val pickup: GeoDto,
     val dropoff: GeoDto,
+    /** Ordered intermediate stops; absent/[] keeps old payloads valid. */
+    val stops: List<GeoDto> = emptyList(),
     val fare: FareDto? = null,
     val fareSnapshot: FareDto? = null,
     val matchingRound: Int = 0,

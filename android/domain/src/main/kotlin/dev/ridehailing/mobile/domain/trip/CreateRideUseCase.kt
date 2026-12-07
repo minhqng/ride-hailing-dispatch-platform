@@ -39,6 +39,7 @@ class CreateRideUseCase(
         val paymentMethod: String? = null,
         val quoteId: String? = null,
         val promoCode: String? = null,
+        val stops: List<GeoPoint> = emptyList(),
         val reattempted: Boolean = false
     )
 
@@ -57,7 +58,8 @@ class CreateRideUseCase(
         serviceTier: String? = null,
         paymentMethod: String? = null,
         quoteId: String? = null,
-        promoCode: String? = null
+        promoCode: String? = null,
+        stops: List<GeoPoint> = emptyList()
     ): CreateRideDecision {
         if (pending != null) return CreateRideDecision.AlreadyInProgress
         val submit = PendingSubmit(
@@ -67,7 +69,8 @@ class CreateRideUseCase(
             serviceTier = serviceTier,
             paymentMethod = paymentMethod,
             quoteId = quoteId,
-            promoCode = promoCode
+            promoCode = promoCode,
+            stops = stops
         )
         pending = submit
         return executeCreate(submit)
@@ -83,14 +86,15 @@ class CreateRideUseCase(
     }
 
     private suspend fun executeCreate(submit: PendingSubmit): CreateRideDecision {
-        val result = tripRepository.createRide(
-            submit.pickup,
-            submit.dropoff,
-            submit.key,
-            submit.serviceTier,
-            submit.paymentMethod,
-            submit.quoteId,
-            submit.promoCode
+        val result = tripRepository.createRideWithStops(
+            pickup = submit.pickup,
+            dropoff = submit.dropoff,
+            idempotencyKey = submit.key,
+            stops = submit.stops,
+            serviceTier = submit.serviceTier,
+            paymentMethod = submit.paymentMethod,
+            quoteId = submit.quoteId,
+            promoCode = submit.promoCode
         )
         return result.fold(
             onSuccess = { snapshot ->

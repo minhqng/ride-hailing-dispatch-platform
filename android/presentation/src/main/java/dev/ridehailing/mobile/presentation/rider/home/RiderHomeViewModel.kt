@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
+import dev.ridehailing.mobile.domain.trip.ScheduledRideRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingInput
 import dev.ridehailing.mobile.presentation.rider.booking.location.RiderDeviceLocationException
@@ -41,7 +42,8 @@ import java.io.IOException
 class RiderHomeViewModel(
     private val tripRepository: TripRepository? = null,
     private val recoveryPreferencesRepository: RecoveryPreferencesRepository? = null,
-    private val authRepository: AuthRepository? = null
+    private val authRepository: AuthRepository? = null,
+    private val scheduledRideRepository: ScheduledRideRepository? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<RiderHomeUiState>(RiderHomeUiState.Loading)
@@ -59,6 +61,12 @@ class RiderHomeViewModel(
     private val _locationState =
         MutableStateFlow<RiderHomeLocationState>(RiderHomeLocationState.Idle)
     val locationState: StateFlow<RiderHomeLocationState> = _locationState.asStateFlow()
+
+    /** Server-owned PENDING scheduled rides; independent of active-trip state. */
+    private val _scheduledState = MutableStateFlow(RiderHomeScheduledUiState())
+    val scheduledState: StateFlow<RiderHomeScheduledUiState> = _scheduledState.asStateFlow()
+    private var scheduledGeneration = 0L
+    private var scheduledLoadInFlight = false
 
     private var locationProvider: RiderDeviceLocationProvider? = null
     private var locationGeneration = 0L
@@ -99,6 +107,7 @@ class RiderHomeViewModel(
 
     init {
         loadRiderState()
+        loadScheduledRides()
     }
 
     /**
@@ -135,12 +144,20 @@ class RiderHomeViewModel(
             is RiderHomeUiAction.Refresh -> {
                 if (endingSession || logoutInProgress || _sessionEnded.value) return
                 loadRiderState()
+                loadScheduledRides()
             }
             is RiderHomeUiAction.AutoRefresh -> {
                 if (endingSession || logoutInProgress || _sessionEnded.value) return
                 if (loadInFlight) return
                 loadRiderState(automatic = true)
+                loadScheduledRides()
             }
+            is RiderHomeUiAction.RefreshScheduledRides -> {
+                if (endingSession || logoutInProgress || _sessionEnded.value) return
+                loadScheduledRides()
+            }
+            is RiderHomeUiAction.CancelScheduledRide ->
+                cancelScheduledRide(action.scheduledRideId)
             is RiderHomeUiAction.DismissError -> {
                 if (endingSession || logoutInProgress || _sessionEnded.value) return
                 _uiState.value = RiderHomeUiState.Content(
@@ -240,6 +257,9 @@ class RiderHomeViewModel(
         // Discard every read captured before the sign-out boundary; a late
         // result may not repaint the old account after session clearing.
         loadGeneration++
+        scheduledGeneration++
+        scheduledLoadInFlight = false
+        _scheduledState.value = RiderHomeScheduledUiState()
         _uiState.value = RiderHomeUiState.Content(
             isSigningOut = true,
             selectedServiceTier = selectedServiceTier
@@ -258,6 +278,82 @@ class RiderHomeViewModel(
             } finally {
                 logoutInProgress = false
             }
+        }
+    }
+
+    /**
+     * Reads the server's scheduled-ride list without a second polling
+     * framework: it rides the existing Home refresh. A failure stays inline in
+     * the card and never replaces canonical active-trip content.
+     */
+    private fun loadScheduledRides() {
+        val repository = scheduledRideRepository ?: return
+        if (scheduledLoadInFlight) return
+        val generation = ++scheduledGeneration
+        scheduledLoadInFlight = true
+        _scheduledState.value = _scheduledState.value.copy(
+            isLoading = _scheduledState.value.rides.isEmpty(),
+            errorMessage = null
+        )
+        viewModelScope.launch {
+            try {
+                val result = try {
+                    repository.listScheduledRides()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+                if (generation != scheduledGeneration) return@launch
+                result.fold(
+                    onSuccess = { rides ->
+                        _scheduledState.value = RiderHomeScheduledUiState(rides = rides)
+                    },
+                    onFailure = { error ->
+                        _scheduledState.value = _scheduledState.value.copy(
+                            isLoading = false,
+                            errorMessage = error.message
+                                ?: "Không thể tải chuyến đã lên lịch."
+                        )
+                    }
+                )
+            } finally {
+                if (generation == scheduledGeneration) scheduledLoadInFlight = false
+            }
+        }
+    }
+
+    private fun cancelScheduledRide(scheduledRideId: String) {
+        if (endingSession || logoutInProgress || _sessionEnded.value) return
+        val repository = scheduledRideRepository ?: return
+        if (_scheduledState.value.cancellingRideId != null) return
+        _scheduledState.value = _scheduledState.value.copy(
+            cancellingRideId = scheduledRideId,
+            errorMessage = null
+        )
+        viewModelScope.launch {
+            val result = try {
+                repository.cancelScheduledRide(scheduledRideId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Result.failure(error)
+            }
+            result.fold(
+                onSuccess = {
+                    _scheduledState.value = _scheduledState.value.copy(
+                        cancellingRideId = null
+                    )
+                    loadScheduledRides()
+                },
+                onFailure = { error ->
+                    _scheduledState.value = _scheduledState.value.copy(
+                        cancellingRideId = null,
+                        errorMessage = error.message
+                            ?: "Không thể huỷ chuyến đã lên lịch."
+                    )
+                }
+            )
         }
     }
 
@@ -406,7 +502,8 @@ class RiderHomeViewModel(
     class Factory(
         private val tripRepository: TripRepository,
         private val recoveryPreferencesRepository: RecoveryPreferencesRepository,
-        private val authRepository: AuthRepository? = null
+        private val authRepository: AuthRepository? = null,
+        private val scheduledRideRepository: ScheduledRideRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -416,7 +513,8 @@ class RiderHomeViewModel(
             return RiderHomeViewModel(
                 tripRepository = tripRepository,
                 recoveryPreferencesRepository = recoveryPreferencesRepository,
-                authRepository = authRepository
+                authRepository = authRepository,
+                scheduledRideRepository = scheduledRideRepository
             ) as T
         }
     }

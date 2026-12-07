@@ -11,6 +11,7 @@ import dev.ridehailing.mobile.domain.trip.CreateRideDecision
 import dev.ridehailing.mobile.domain.trip.CreateRideUseCase
 import dev.ridehailing.mobile.domain.trip.QuoteRepository
 import dev.ridehailing.mobile.domain.trip.RideQuote
+import dev.ridehailing.mobile.domain.trip.ScheduledRideRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.presentation.map.MapCoordinates
 import dev.ridehailing.mobile.presentation.map.MapPointTarget
@@ -21,6 +22,7 @@ import dev.ridehailing.mobile.presentation.rider.booking.location.RiderDeviceLoc
 import dev.ridehailing.mobile.presentation.rider.booking.search.NominatimRiderPlaceSearch
 import dev.ridehailing.mobile.presentation.rider.booking.search.RiderPlaceSearch
 import dev.ridehailing.mobile.presentation.rider.booking.search.RiderPlaceSuggestion
+import java.time.Duration
 import java.time.Instant
 import java.util.Locale
 import java.util.UUID
@@ -69,6 +71,8 @@ class RiderBookingViewModel(
      * old fixture harnesses still render honestly without a fare.
      */
     private val quoteRepository: QuoteRepository? = null,
+    /** Production scheduled-ride port; null keeps the standalone shell honest. */
+    private val scheduledRideRepository: ScheduledRideRepository? = null,
     private val nowProvider: () -> Instant = Instant::now,
     keyGenerator: () -> String = { UUID.randomUUID().toString() }
 ) : ViewModel() {
@@ -93,6 +97,7 @@ class RiderBookingViewModel(
     private var placeSearch: RiderPlaceSearch = NominatimRiderPlaceSearch()
     private var pickupJob: Job? = null
     private var searchJob: Job? = null
+    private var stopSearchJob: Job? = null
     private var quoteJob: Job? = null
 
     /**
@@ -101,6 +106,12 @@ class RiderBookingViewModel(
      */
     private var quoteState: RiderQuoteUiState = RiderQuoteUiState.Idle
     private var quoteKey: QuoteRequestKey? = null
+
+    /**
+     * Last server quote rendered for a completed request. A later multi-stop
+     * rejection keeps this fare visible as context without making it redeemable.
+     */
+    private var lastReadyQuote: RideQuote? = null
 
     private val _uiState =
         MutableStateFlow<RiderBookingUiState>(
@@ -139,7 +150,8 @@ class RiderBookingViewModel(
         private val tripRepository: TripRepository,
         private val recoveryPreferencesRepository: RecoveryPreferencesRepository,
         private val quoteRepository: QuoteRepository? = null,
-        private val keyGenerator: () -> String = { UUID.randomUUID().toString() }
+        private val keyGenerator: () -> String = { UUID.randomUUID().toString() },
+        private val scheduledRideRepository: ScheduledRideRepository? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -150,6 +162,7 @@ class RiderBookingViewModel(
                 tripRepository = tripRepository,
                 recoveryPreferencesRepository = recoveryPreferencesRepository,
                 quoteRepository = quoteRepository,
+                scheduledRideRepository = scheduledRideRepository,
                 keyGenerator = keyGenerator
             ) as T
         }
@@ -214,6 +227,18 @@ class RiderBookingViewModel(
                 selectDestination(action.place)
             RiderBookingUiAction.RetryDestinationSearch ->
                 retryDestinationSearch()
+            is RiderBookingUiAction.StopQueryChanged ->
+                updateStopQuery(action.value)
+            is RiderBookingUiAction.StopSelected ->
+                selectStop(action.place)
+            RiderBookingUiAction.RemoveStop -> removeStop()
+            RiderBookingUiAction.RetryStopSearch -> retryStopSearch()
+            is RiderBookingUiAction.ScheduledTimingChanged ->
+                changeScheduledTiming(action.timing)
+            RiderBookingUiAction.DismissScheduledConfirmation ->
+                dismissScheduledConfirmation()
+            is RiderBookingUiAction.CancelScheduledRide ->
+                cancelScheduledRide(action.scheduledRideId)
             RiderBookingUiAction.SubmitRide -> submitRide()
             RiderBookingUiAction.RetryPending -> retryPending()
             RiderBookingUiAction.RefreshCreatedTrip -> refreshCreatedTrip()
@@ -236,9 +261,14 @@ class RiderBookingViewModel(
 
     private fun canSubmit(
         input: RiderBookingInput,
-        quote: RiderQuoteUiState = quoteState
+        quote: RiderQuoteUiState = quoteState,
+        timing: RiderScheduledTiming = RiderScheduledTiming.NOW
     ): Boolean {
         if (createRideUseCase == null || !input.isComplete) return false
+        // Future scheduling needs its own port and, like the immediate path,
+        // a successful current quote so an invalid stop or route never reaches
+        // the scheduled command (the quote id itself is not sent).
+        if (timing.isScheduled && scheduledRideRepository == null) return false
         // Legacy/standalone seam without pricing wiring keeps the old form
         // behavior; production always binds a QuoteRepository.
         if (quoteRepository == null) return true
@@ -294,6 +324,13 @@ class RiderBookingViewModel(
                 null
             } else {
                 transformed.dropoffLabel
+            },
+            stopLabel = if (transformed.stopLatitude != input.stopLatitude ||
+                transformed.stopLongitude != input.stopLongitude
+            ) {
+                null
+            } else {
+                transformed.stopLabel
             }
         )
         commitInput(state, updated)
@@ -344,7 +381,7 @@ class RiderBookingViewModel(
                 }
                 editingTransform(state).copy(
                     input = updated,
-                    canSubmit = canSubmit(updated),
+                    canSubmit = canSubmit(updated, timing = state.scheduledTiming),
                     pickupLocation = pickupState,
                     quote = quoteState
                 )
@@ -367,10 +404,14 @@ class RiderBookingViewModel(
 
     private suspend fun fetchQuote(key: QuoteRequestKey) {
         val repository = quoteRepository ?: return
+        val previousQuote = lastReadyQuote
+        val pickup = GeoPoint(key.pickupLatitude, key.pickupLongitude)
+        val dropoff = GeoPoint(key.dropoffLatitude, key.dropoffLongitude)
         val result = try {
-            repository.getQuote(
-                pickup = GeoPoint(key.pickupLatitude, key.pickupLongitude),
-                dropoff = GeoPoint(key.dropoffLatitude, key.dropoffLongitude),
+            repository.getQuoteWithStops(
+                pickup = pickup,
+                dropoff = dropoff,
+                stops = key.stops,
                 serviceTier = key.serviceTier,
                 paymentMethod = key.paymentMethod,
                 promoCode = key.promoCode
@@ -392,17 +433,29 @@ class RiderBookingViewModel(
                     RiderQuoteUiState.Ready(quote = quote)
                 }
             },
-            onFailure = { error -> quoteFailure(error) }
+            onFailure = { error ->
+                val failure = quoteFailure(error)
+                // A rejected stop keeps the last valid fare visible for context,
+                // while canSubmit still fails closed until a new quote succeeds.
+                if (key.stops.isNotEmpty() && previousQuote != null) {
+                    failure.copy(previousQuote = previousQuote)
+                } else {
+                    failure
+                }
+            }
         )
         publishQuoteState(newState)
     }
 
     private fun publishQuoteState(newState: RiderQuoteUiState) {
         quoteState = newState
+        if (newState is RiderQuoteUiState.Ready) {
+            lastReadyQuote = newState.quote
+        }
         when (val state = _uiState.value) {
             is RiderBookingUiState.Editing -> _uiState.value = state.copy(
                 quote = newState,
-                canSubmit = canSubmit(state.input, newState)
+                canSubmit = canSubmit(state.input, newState, state.scheduledTiming)
             )
             is RiderBookingUiState.ValidationError ->
                 _uiState.value = restoredEditing(state.input)
@@ -779,6 +832,151 @@ class RiderBookingViewModel(
         )
     }
 
+    /**
+     * Stop search mirrors destination search exactly: the same real OSM seam,
+     * debounce and invalidation. A typed query clears the previously selected
+     * stop so a stale intermediate point can never reach /quotes or /rides.
+     */
+    private fun updateStopQuery(value: String) {
+        val editing = currentEditing() ?: return
+        val input = if (editing.stopQuery != value &&
+            (editing.input.stopLabel != null ||
+                editing.input.stopLatitude.isNotBlank() ||
+                editing.input.stopLongitude.isNotBlank())
+        ) {
+            editing.input.copy(
+                stopLatitude = "",
+                stopLongitude = "",
+                stopLabel = null
+            )
+        } else {
+            editing.input
+        }
+        val searchState = if (value.isBlank()) {
+            RiderDestinationSearchUiState.Idle
+        } else {
+            RiderDestinationSearchUiState.Searching
+        }
+        commitInput(
+            state = editing,
+            updated = input,
+            editingTransform = {
+                it.copy(stopQuery = value, stopSearch = searchState)
+            }
+        )
+        scheduleStopSearch(value)
+    }
+
+    private fun scheduleStopSearch(query: String) {
+        stopSearchJob?.cancel()
+        val text = query.trim()
+        if (text.length < MIN_SEARCH_QUERY_LENGTH) {
+            val editing = currentEditing() ?: return
+            _uiState.value = editing.copy(stopSearch = RiderDestinationSearchUiState.Idle)
+            return
+        }
+        stopSearchJob = viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MILLIS)
+            performStopSearch(text)
+        }
+    }
+
+    private fun retryStopSearch() {
+        val editing = currentEditing() ?: return
+        val text = editing.stopQuery.trim()
+        if (text.length < MIN_SEARCH_QUERY_LENGTH) return
+        stopSearchJob?.cancel()
+        _uiState.value = editing.copy(stopSearch = RiderDestinationSearchUiState.Searching)
+        stopSearchJob = viewModelScope.launch { performStopSearch(text) }
+    }
+
+    private suspend fun performStopSearch(text: String) {
+        val result = try {
+            placeSearch.search(text, RiderPlaceSearch.DEFAULT_SEARCH_LIMIT)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Result.failure(error)
+        }
+        val latest = currentEditing() ?: return
+        // A newer query superseded this response; never render stale hits.
+        if (latest.stopQuery.trim() != text) return
+        val searchState = result.fold(
+            onSuccess = { places ->
+                if (places.isEmpty()) {
+                    RiderDestinationSearchUiState.Empty
+                } else {
+                    RiderDestinationSearchUiState.Results(
+                        places.take(RiderPlaceSearch.DEFAULT_SEARCH_LIMIT)
+                    )
+                }
+            },
+            onFailure = {
+                RiderDestinationSearchUiState.Failed(
+                    "Không thể tìm địa điểm. Kiểm tra kết nối và thử lại."
+                )
+            }
+        )
+        _uiState.value = latest.copy(stopSearch = searchState)
+    }
+
+    private fun selectStop(place: RiderPlaceSuggestion) {
+        val editing = currentEditing() ?: return
+        stopSearchJob?.cancel()
+        commitInput(
+            state = editing,
+            updated = editing.input.copy(
+                stopLatitude = MapCoordinates.formatCoordinate(place.latitude),
+                stopLongitude = MapCoordinates.formatCoordinate(place.longitude),
+                stopLabel = place.label
+            ),
+            editingTransform = {
+                it.copy(
+                    stopQuery = place.label,
+                    stopSearch = RiderDestinationSearchUiState.Idle
+                )
+            }
+        )
+    }
+
+    private fun removeStop() {
+        val editing = currentEditing() ?: return
+        stopSearchJob?.cancel()
+        commitInput(
+            state = editing,
+            updated = editing.input.copy(
+                stopLatitude = "",
+                stopLongitude = "",
+                stopLabel = null
+            ),
+            editingTransform = {
+                it.copy(
+                    stopQuery = "",
+                    stopSearch = RiderDestinationSearchUiState.Idle
+                )
+            }
+        )
+    }
+
+    private fun changeScheduledTiming(timing: RiderScheduledTiming) {
+        val editing = currentEditing() ?: return
+        _uiState.value = editing.copy(
+            scheduledTiming = timing,
+            scheduleError = null,
+            canSubmit = canSubmit(editing.input, timing = timing)
+        )
+    }
+
+    private fun dismissScheduledConfirmation() {
+        val editing = currentEditing() ?: return
+        _uiState.value = editing.copy(
+            scheduledTiming = RiderScheduledTiming.NOW,
+            scheduledConfirmation = null,
+            scheduleError = null,
+            canSubmit = canSubmit(editing.input, timing = RiderScheduledTiming.NOW)
+        )
+    }
+
     private fun dismissError() {
         val input = currentInput() ?: return
         _uiState.value = restoredEditing(input)
@@ -787,6 +985,12 @@ class RiderBookingViewModel(
     private fun submitRide() {
         val useCase = createRideUseCase ?: return
         val input = currentInput() ?: return
+        val editing = currentEditing()
+        // "Bây giờ" keeps the exact existing CreateRide path below.
+        if (editing != null && editing.scheduledTiming.isScheduled) {
+            submitScheduledRide(editing)
+            return
+        }
         if (submissionInFlight || useCase.hasPendingSubmit()) return
         val coordinates = parseCoordinates(input) ?: return
         val quote = quoteForSubmit(input)
@@ -800,12 +1004,13 @@ class RiderBookingViewModel(
             try {
                 applyDecision(
                     useCase.submit(
-                        pickup = coordinates.first,
-                        dropoff = coordinates.second,
+                        pickup = coordinates.pickup,
+                        dropoff = coordinates.dropoff,
                         serviceTier = input.serviceTier,
                         paymentMethod = input.paymentMethod,
                         quoteId = quote?.quoteId,
-                        promoCode = quote?.promoCode ?: input.appliedPromoCode
+                        promoCode = quote?.promoCode ?: input.appliedPromoCode,
+                        stops = coordinates.stops
                     ),
                     input
                 )
@@ -813,6 +1018,122 @@ class RiderBookingViewModel(
                 submissionInFlight = false
             }
         }
+    }
+
+    /**
+     * Future booking path: `POST /rides/scheduled` with the exact same ride
+     * intent. A 201 response opens the confirmation dialog; a rejection keeps
+     * the form and its quote untouched and shows the server error inline.
+     */
+    private fun submitScheduledRide(editing: RiderBookingUiState.Editing) {
+        val repository = scheduledRideRepository ?: return
+        if (submissionInFlight) return
+        val minutes = editing.scheduledTiming.minutes ?: return
+        val coordinates = parseCoordinates(editing.input) ?: return
+        submissionInFlight = true
+        _uiState.value = editing.copy(
+            isScheduling = true,
+            scheduleError = null,
+            canSubmit = false
+        )
+        viewModelScope.launch {
+            try {
+                val scheduledAt = nowProvider().plus(Duration.ofMinutes(minutes.toLong()))
+                val input = editing.input
+                val result = try {
+                    repository.createScheduledRide(
+                        pickup = coordinates.pickup,
+                        dropoff = coordinates.dropoff,
+                        stops = coordinates.stops,
+                        serviceTier = input.serviceTier,
+                        paymentMethod = input.paymentMethod,
+                        promoCode = input.appliedPromoCode,
+                        scheduledAt = scheduledAt
+                    )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+                val latest = currentEditing() ?: return@launch
+                result.fold(
+                    onSuccess = { ride ->
+                        _uiState.value = latest.copy(
+                            scheduledTiming = RiderScheduledTiming.NOW,
+                            scheduledConfirmation = ride,
+                            scheduleError = null,
+                            isScheduling = false,
+                            canSubmit = canSubmit(
+                                latest.input,
+                                timing = RiderScheduledTiming.NOW
+                            )
+                        )
+                    },
+                    onFailure = { error ->
+                        _uiState.value = latest.copy(
+                            scheduleError = schedulingFailureMessage(error),
+                            isScheduling = false,
+                            canSubmit = canSubmit(
+                                latest.input,
+                                timing = latest.scheduledTiming
+                            )
+                        )
+                    }
+                )
+            } finally {
+                submissionInFlight = false
+            }
+        }
+    }
+
+    /**
+     * Cancels exactly the scheduled ride the dialog is showing. The list on
+     * Home re-reads separately, so no cancelled row is optimistically removed
+     * from server-owned data.
+     */
+    private fun cancelScheduledRide(scheduledRideId: String) {
+        val repository = scheduledRideRepository ?: return
+        val editing = currentEditing() ?: return
+        val confirmation = editing.scheduledConfirmation ?: return
+        if (confirmation.scheduledRideId != scheduledRideId || editing.isScheduling) return
+        _uiState.value = editing.copy(isScheduling = true, scheduleError = null)
+        viewModelScope.launch {
+            val result = try {
+                repository.cancelScheduledRide(scheduledRideId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Result.failure(error)
+            }
+            val latest = currentEditing() ?: return@launch
+            result.fold(
+                onSuccess = {
+                    _uiState.value = latest.copy(
+                        scheduledTiming = RiderScheduledTiming.NOW,
+                        scheduledConfirmation = null,
+                        scheduleError = null,
+                        isScheduling = false,
+                        canSubmit = canSubmit(
+                            latest.input,
+                            timing = RiderScheduledTiming.NOW
+                        )
+                    )
+                },
+                onFailure = { error ->
+                    _uiState.value = latest.copy(
+                        scheduleError = schedulingFailureMessage(error),
+                        isScheduling = false
+                    )
+                }
+            )
+        }
+    }
+
+    private fun schedulingFailureMessage(error: Throwable): String {
+        val typed = error as? AppErrorException
+        return typed?.error?.message
+            ?: error.message
+            ?: "Không thể xử lý chuyến đã lên lịch. Kiểm tra kết nối và thử lại."
     }
 
     /**
@@ -900,8 +1221,14 @@ class RiderBookingViewModel(
         )
     }
 
+    private data class ParsedCoordinates(
+        val pickup: GeoPoint,
+        val dropoff: GeoPoint,
+        val stops: List<GeoPoint>
+    )
+
     /** Structural local validation only; the server remains authoritative. */
-    private fun parseCoordinates(input: RiderBookingInput): Pair<GeoPoint, GeoPoint>? {
+    private fun parseCoordinates(input: RiderBookingInput): ParsedCoordinates? {
         val pickupLat = input.pickupLatitude.toDoubleOrNull()
         val pickupLon = input.pickupLongitude.toDoubleOrNull()
         val dropoffLat = input.dropoffLatitude.toDoubleOrNull()
@@ -913,8 +1240,26 @@ class RiderBookingViewModel(
             )
             return null
         }
+        val stop = if (input.stopLatitude.isBlank() && input.stopLongitude.isBlank()) {
+            null
+        } else {
+            val stopLat = input.stopLatitude.toDoubleOrNull()
+            val stopLon = input.stopLongitude.toDoubleOrNull()
+            if (stopLat == null || stopLon == null) {
+                _uiState.value = RiderBookingUiState.ValidationError(
+                    message = "Điểm dừng chưa có tọa độ hợp lệ.",
+                    input = input
+                )
+                return null
+            }
+            stopLat to stopLon
+        }
         return try {
-            Pair(GeoPoint(pickupLat, pickupLon), GeoPoint(dropoffLat, dropoffLon))
+            ParsedCoordinates(
+                pickup = GeoPoint(pickupLat, pickupLon),
+                dropoff = GeoPoint(dropoffLat, dropoffLon),
+                stops = stop?.let { listOf(GeoPoint(it.first, it.second)) } ?: emptyList()
+            )
         } catch (_: IllegalArgumentException) {
             _uiState.value = RiderBookingUiState.ValidationError(
                 message = "Tọa độ ngoài phạm vi: vĩ độ -90..90, kinh độ -180..180.",
@@ -990,6 +1335,7 @@ class RiderBookingViewModel(
         val pickupLongitude: Double,
         val dropoffLatitude: Double,
         val dropoffLongitude: Double,
+        val stops: List<GeoPoint>,
         val serviceTier: String,
         val paymentMethod: String,
         val promoCode: String?
@@ -1002,6 +1348,18 @@ class RiderBookingViewModel(
         val dropoffLongitude = input.dropoffLongitude.toDoubleOrNull() ?: return null
         // Reuse the same coordinate range gate as submission so an invalid
         // field never reaches /quotes.
+        val stops = try {
+            when {
+                input.stopLatitude.isBlank() && input.stopLongitude.isBlank() -> emptyList()
+                else -> {
+                    val stopLatitude = input.stopLatitude.toDoubleOrNull() ?: return null
+                    val stopLongitude = input.stopLongitude.toDoubleOrNull() ?: return null
+                    listOf(GeoPoint(stopLatitude, stopLongitude))
+                }
+            }
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
         try {
             GeoPoint(pickupLatitude, pickupLongitude)
             GeoPoint(dropoffLatitude, dropoffLongitude)
@@ -1013,6 +1371,7 @@ class RiderBookingViewModel(
             pickupLongitude = pickupLongitude,
             dropoffLatitude = dropoffLatitude,
             dropoffLongitude = dropoffLongitude,
+            stops = stops,
             serviceTier = input.serviceTier,
             paymentMethod = input.paymentMethod,
             promoCode = input.appliedPromoCode

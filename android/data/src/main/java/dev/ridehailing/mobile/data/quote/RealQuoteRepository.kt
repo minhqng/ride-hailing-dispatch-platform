@@ -31,12 +31,31 @@ class RealQuoteRepository(
         serviceTier: String,
         paymentMethod: String,
         promoCode: String?
+    ): Result<RideQuote> = getQuoteWithStops(
+        pickup = pickup,
+        dropoff = dropoff,
+        stops = emptyList(),
+        serviceTier = serviceTier,
+        paymentMethod = paymentMethod,
+        promoCode = promoCode
+    )
+
+    override suspend fun getQuoteWithStops(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        stops: List<GeoPoint>,
+        serviceTier: String,
+        paymentMethod: String,
+        promoCode: String?
     ): Result<RideQuote> {
         return try {
             val response = quoteApiService.getQuote(
                 CreateQuoteRequestDto(
                     pickup = GeoDto(latitude = pickup.latitude, longitude = pickup.longitude),
                     dropoff = GeoDto(latitude = dropoff.latitude, longitude = dropoff.longitude),
+                    stops = stops.map {
+                        GeoDto(latitude = it.latitude, longitude = it.longitude)
+                    },
                     serviceTier = serviceTier,
                     paymentMethod = paymentMethod,
                     promoCode = promoCode?.trim()?.takeIf { it.isNotEmpty() }

@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TwoWheeler
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -88,6 +89,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.ScheduledRide
 import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatusIndicator
 import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
@@ -137,10 +139,17 @@ internal fun MapFirstBookingForm(
     destinationQuery: String = "",
     destinationSearch: RiderDestinationSearchUiState = RiderDestinationSearchUiState.Idle,
     quoteState: RiderQuoteUiState = RiderQuoteUiState.Idle,
+    stopQuery: String = "",
+    stopSearch: RiderDestinationSearchUiState = RiderDestinationSearchUiState.Idle,
+    scheduledTiming: RiderScheduledTiming = RiderScheduledTiming.NOW,
+    scheduledConfirmation: ScheduledRide? = null,
+    scheduleError: String? = null,
+    isScheduling: Boolean = false,
     mapReadinessOverride: RideMapReadiness? = null,
 ) {
     var selectionTarget by rememberSaveable { mutableStateOf(MapPointTarget.PICKUP) }
     var manualEntry by rememberSaveable { mutableStateOf(false) }
+    var stopSearchOpen by rememberSaveable { mutableStateOf(false) }
     var mapAttempt by rememberSaveable { mutableStateOf(0) }
     var mapVisible by rememberSaveable { mutableStateOf(true) }
     // Continuous sheet: the handle drags the sheet between its peek and its
@@ -180,11 +189,14 @@ internal fun MapFirstBookingForm(
 
     val pickupPoint = parsePointOrNull(input.pickupLatitude, input.pickupLongitude)
     val dropoffPoint = parsePointOrNull(input.dropoffLatitude, input.dropoffLongitude)
+    val stopPoint = parsePointOrNull(input.stopLatitude, input.stopLongitude)
     // Labels are the primary summary. A point without a resolved label keeps
     // a human description; raw coordinates live only in the explicit
     // "Tọa độ" disclosure on the route card.
     val pickupText = pickupSummary(input.pickupLabel, pickupPoint) ?: "Chưa có vị trí"
     val dropoffText = dropoffSummary(input.dropoffLabel, dropoffPoint) ?: "Chưa chọn"
+    val stopText = input.stopLabel?.takeIf { it.isNotBlank() }
+        ?: stopPoint?.let { "Điểm dừng đã chọn" }
 
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val sheetExpanded = !sheetCollapsed || !mapVisible || imeVisible
@@ -348,10 +360,22 @@ internal fun MapFirstBookingForm(
                         onAction = onAction,
                     )
 
+                    StopSearchCard(
+                        input = input,
+                        query = stopQuery,
+                        searchState = stopSearch,
+                        searchOpen = stopSearchOpen,
+                        onOpenSearch = { stopSearchOpen = true },
+                        onCloseSearch = { stopSearchOpen = false },
+                        onAction = onAction,
+                    )
+
                     RouteSummaryCard(
                         pickupText = pickupText,
                         dropoffText = dropoffText,
+                        stopText = stopText,
                         pickupPoint = pickupPoint,
+                        stopPoint = stopPoint,
                         dropoffPoint = dropoffPoint,
                         mapVisible = mapVisible,
                         onChangePickup = {
@@ -390,6 +414,13 @@ internal fun MapFirstBookingForm(
 
                     PaymentCard(input = input, onAction = onAction)
 
+                    ScheduleTimingCard(
+                        timing = scheduledTiming,
+                        errorMessage = scheduleError,
+                        isScheduling = isScheduling,
+                        onAction = onAction,
+                    )
+
                     BookingSelectionCard(
                         selectionTarget = selectionTarget,
                         pickupSelected = pickupPoint != null,
@@ -422,6 +453,8 @@ internal fun MapFirstBookingForm(
                                 !quoteState.stale
                         Text(
                             text = when {
+                                isScheduling -> "Đang gửi yêu cầu lên lịch…"
+                                scheduledTiming.isScheduled -> "Chuyến sẽ được lên lịch"
                                 quoteLocked -> "Giá đã khóa · Sẵn sàng đặt xe"
                                 canSubmit -> "Sẵn sàng đặt xe"
                                 else -> "Chọn điểm đón và điểm đến để tiếp tục"
@@ -431,16 +464,111 @@ internal fun MapFirstBookingForm(
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
                         PrimaryButton(
-                            text = "Đặt xe",
+                            text = if (scheduledTiming.isScheduled) {
+                                "Lên lịch chuyến"
+                            } else {
+                                "Đặt xe"
+                            },
                             onClick = { onAction(RiderBookingUiAction.SubmitRide) },
-                            enabled = canSubmit,
+                            enabled = canSubmit && !isScheduling,
                             modifier = Modifier.testTag("booking_submit"),
                         )
                     }
                 }
         }
+
+        if (scheduledConfirmation != null) {
+            ScheduledRideConfirmationDialog(
+                ride = scheduledConfirmation,
+                errorMessage = scheduleError,
+                isCancelling = isScheduling,
+                onCancel = {
+                    onAction(
+                        RiderBookingUiAction.CancelScheduledRide(
+                            scheduledConfirmation.scheduledRideId
+                        )
+                    )
+                },
+                onDismiss = {
+                    onAction(RiderBookingUiAction.DismissScheduledConfirmation)
+                },
+            )
+        }
     }
 }
+
+/**
+ * Server-confirmed scheduled ride. The time is the 201 body value, never the
+ * locally requested slot; cancellation calls the server and stays inline.
+ */
+@Composable
+private fun ScheduledRideConfirmationDialog(
+    ride: ScheduledRide,
+    errorMessage: String?,
+    isCancelling: Boolean,
+    onCancel: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { if (!isCancelling) onDismiss() },
+        title = {
+            Text("Đã lên lịch lúc ${formatScheduledClock(ride.scheduledAt)}")
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Chuyến đi của bạn đã được ghi nhận với trạng thái " +
+                        "${scheduledStatusLabel(ride.status)}.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ToiBrand.Navy,
+                )
+                Text(
+                    text = "Mã lịch: ${ride.scheduledRideId}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted,
+                )
+                if (errorMessage != null) {
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onCancel,
+                enabled = !isCancelling,
+                modifier = Modifier.testTag("booking_scheduled_cancel"),
+            ) {
+                Text(if (isCancelling) "Đang huỷ…" else "Huỷ lịch")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isCancelling,
+            ) {
+                Text("Đóng")
+            }
+        },
+    )
+}
+
+internal fun scheduledStatusLabel(status: String): String = when (status.uppercase()) {
+    "PENDING" -> "Đã lên lịch"
+    "DISPATCHED" -> "Đang điều phối"
+    "CANCELLED" -> "Đã huỷ"
+    else -> status
+}
+
+private val scheduledClockFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
+
+internal fun formatScheduledClock(scheduledAt: java.time.Instant): String =
+    scheduledClockFormatter.format(scheduledAt)
 
 /** TỚI floating GPS chip over the map; tap re-reads a real device fix. */
 @Composable
@@ -651,6 +779,152 @@ private fun DestinationSearchCard(
     }
 }
 
+/**
+ * Optional single intermediate stop, placed under the destination. It reuses
+ * the exact destination search UI and real OSM seam; the selection is only
+ * committed by the ViewModel when a real place is chosen.
+ */
+@Composable
+private fun StopSearchCard(
+    input: RiderBookingInput,
+    query: String,
+    searchState: RiderDestinationSearchUiState,
+    searchOpen: Boolean,
+    onOpenSearch: () -> Unit,
+    onCloseSearch: () -> Unit,
+    onAction: (RiderBookingUiAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val hasStop = input.stopLabel != null || input.hasStop
+    BookingCard(
+        modifier = modifier.testTag("booking_stop_search"),
+        title = "Điểm dừng",
+        subtitle = "Tối đa một điểm dừng trên lộ trình.",
+        contentSpacing = 8.dp,
+    ) {
+        when {
+            hasStop -> {
+                Text(
+                    text = "Đã chọn: ${input.stopLabel ?: "Điểm dừng"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = ToiBrand.Navy,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                TextButton(
+                    onClick = {
+                        onCloseSearch()
+                        onAction(RiderBookingUiAction.RemoveStop)
+                    },
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("booking_stop_remove"),
+                ) {
+                    Text("Xoá điểm dừng")
+                }
+            }
+            !searchOpen -> {
+                TextButton(
+                    onClick = onOpenSearch,
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("booking_stop_add"),
+                ) {
+                    Text(
+                        text = "+ Thêm điểm dừng",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            else -> {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = {
+                        onAction(RiderBookingUiAction.StopQueryChanged(it))
+                    },
+                    placeholder = {
+                        Text(
+                            text = "Tìm điểm dừng",
+                            color = ToiBrand.Muted,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = ToiBrand.Coral,
+                        )
+                    },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    onAction(RiderBookingUiAction.StopQueryChanged(""))
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Xoá nội dung tìm điểm dừng",
+                                    tint = ToiBrand.Muted,
+                                )
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = ToiBrand.Coral,
+                        unfocusedBorderColor = ToiBrand.Line,
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        cursorColor = ToiBrand.Coral,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("booking_stop_query"),
+                )
+                when (searchState) {
+                    RiderDestinationSearchUiState.Idle -> Unit
+                    RiderDestinationSearchUiState.Searching -> CheckingStatusIndicator(
+                        statusText = "Đang tìm điểm dừng…",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    RiderDestinationSearchUiState.Empty -> SearchMessage(
+                        text = "Không tìm thấy địa điểm phù hợp.",
+                        color = ToiBrand.Muted,
+                        onRetry = { onAction(RiderBookingUiAction.RetryStopSearch) },
+                    )
+                    is RiderDestinationSearchUiState.Failed -> SearchMessage(
+                        text = searchState.message,
+                        color = MaterialTheme.colorScheme.error,
+                        onRetry = { onAction(RiderBookingUiAction.RetryStopSearch) },
+                    )
+                    is RiderDestinationSearchUiState.Results -> {
+                        searchState.places.forEach { place ->
+                            DestinationResultRow(
+                                place = place,
+                                onClick = {
+                                    onCloseSearch()
+                                    onAction(RiderBookingUiAction.StopSelected(place))
+                                },
+                            )
+                        }
+                    }
+                }
+                TextButton(
+                    onClick = onCloseSearch,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                ) {
+                    Text("Để sau")
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SearchMessage(
     text: String,
@@ -730,7 +1004,9 @@ private fun DestinationResultRow(
 private fun RouteSummaryCard(
     pickupText: String,
     dropoffText: String,
+    stopText: String?,
     pickupPoint: GeoPoint?,
+    stopPoint: GeoPoint?,
     dropoffPoint: GeoPoint?,
     mapVisible: Boolean,
     onChangePickup: () -> Unit,
@@ -772,14 +1048,19 @@ private fun RouteSummaryCard(
         RouteStops(
             pickupLabel = "Điểm đón",
             pickupValue = pickupText,
+            stopLabel = "Điểm dừng",
+            stopValue = stopText,
             dropoffLabel = "Điểm đến",
             dropoffValue = dropoffText,
             modifier = Modifier.semantics {
-                contentDescription =
-                    "Điểm đón: $pickupText. Điểm đến: $dropoffText."
+                contentDescription = buildString {
+                    append("Điểm đón: $pickupText. ")
+                    if (stopText != null) append("Điểm dừng: $stopText. ")
+                    append("Điểm đến: $dropoffText.")
+                }
             }
         )
-        if (pickupPoint != null || dropoffPoint != null) {
+        if (pickupPoint != null || dropoffPoint != null || stopPoint != null) {
             TextButton(
                 onClick = { showCoordinates = !showCoordinates },
                 modifier = Modifier
@@ -796,6 +1077,12 @@ private fun RouteSummaryCard(
                 pickupPoint?.let {
                     InfoRow(
                         label = "Tọa độ điểm đón",
+                        value = MapCoordinates.formatPoint(it),
+                    )
+                }
+                stopPoint?.let {
+                    InfoRow(
+                        label = "Tọa độ điểm dừng",
                         value = MapCoordinates.formatPoint(it),
                     )
                 }
@@ -1191,6 +1478,16 @@ private fun QuoteCard(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                quoteState.previousQuote?.let { previous ->
+                    Text(
+                        text = "Giá trước đó: " +
+                            formatQuoteMoney(previous.fareAmountMinor, previous.currency) +
+                            " · không còn hiệu lực",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Muted,
+                        modifier = Modifier.testTag("booking_quote_previous"),
+                    )
+                }
                 TextButton(
                     onClick = { onAction(RiderBookingUiAction.RefreshQuote) },
                     modifier = Modifier
@@ -1391,6 +1688,70 @@ private fun PaymentCard(
             style = MaterialTheme.typography.bodySmall,
             color = ToiBrand.Muted,
         )
+    }
+}
+
+/**
+ * Compact "Bây giờ / 15 phút / 30 phút / 60 phút" selector. Choosing a future
+ * window switches the CTA to the scheduled endpoint; the immediate path is
+ * untouched when "Bây giờ" stays selected.
+ */
+@Composable
+private fun ScheduleTimingCard(
+    timing: RiderScheduledTiming,
+    errorMessage: String?,
+    isScheduling: Boolean,
+    onAction: (RiderBookingUiAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BookingCard(
+        modifier = modifier.testTag("booking_schedule"),
+        title = "Thời gian",
+        subtitle = "Đặt ngay hoặc lên lịch trước.",
+        contentSpacing = 8.dp,
+    ) {
+        FlowRow(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        ) {
+            RiderScheduledTiming.entries.forEach { option ->
+                FilterChip(
+                    selected = timing == option,
+                    onClick = {
+                        onAction(RiderBookingUiAction.ScheduledTimingChanged(option))
+                    },
+                    enabled = !isScheduling,
+                    label = {
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("booking_schedule_${option.name}"),
+                )
+            }
+        }
+        Text(
+            text = if (timing.isScheduled) {
+                "Chuyến sẽ được máy chủ xác nhận sau khi bạn lên lịch."
+            } else {
+                "Chuyến được gửi đi ngay như hiện tại."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = ToiBrand.Muted,
+        )
+        if (errorMessage != null) {
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .testTag("booking_schedule_error"),
+            )
+        }
     }
 }
 

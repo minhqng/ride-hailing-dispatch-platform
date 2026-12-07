@@ -321,6 +321,8 @@ fun ToiTripStops(
     pickupValue: String,
     dropoffValue: String,
     modifier: Modifier = Modifier,
+    /** Ordered intermediate stops from the Trip payload; empty when none. */
+    stopValues: List<String> = emptyList(),
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -333,13 +335,19 @@ fun ToiTripStops(
                 value = pickupValue,
                 dotColor = ToiBrand.Teal,
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 18.dp)
-                    .height(1.dp)
-                    .background(ToiBrand.Line),
-            )
+            stopValues.forEachIndexed { index, value ->
+                ToiTripStopDivider()
+                ToiTripStopRow(
+                    label = if (stopValues.size > 1) {
+                        "Điểm dừng ${index + 1}"
+                    } else {
+                        "Điểm dừng"
+                    },
+                    value = value,
+                    dotColor = ToiBrand.Coral,
+                )
+            }
+            ToiTripStopDivider()
             ToiTripStopRow(
                 label = "Điểm trả",
                 value = dropoffValue,
@@ -347,6 +355,17 @@ fun ToiTripStops(
             )
         }
     }
+}
+
+@Composable
+private fun ToiTripStopDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 18.dp)
+            .height(1.dp)
+            .background(ToiBrand.Line),
+    )
 }
 
 @Composable

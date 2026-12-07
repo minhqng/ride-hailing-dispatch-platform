@@ -26,7 +26,9 @@ data class RideQuote(
     val quoteVersion: String,
     val pricing: RideQuotePricing,
     val promoCode: String?,
-    val distanceSource: String
+    val distanceSource: String,
+    /** Ordered intermediate stops echoed by the server; empty when absent. */
+    val stops: List<GeoPoint> = emptyList()
 ) {
     /** True at or after the server expiry instant; such a quote is not redeemable. */
     fun isExpired(now: Instant): Boolean = !now.isBefore(expiresAt)
@@ -76,4 +78,18 @@ interface QuoteRepository {
         paymentMethod: String,
         promoCode: String? = null
     ): Result<RideQuote>
+
+    /**
+     * Multi-stop extension of [getQuote]. The default keeps legacy/fixture
+     * implementations working without a stop, while production forwards the
+     * ordered [stops] to `POST /quotes`.
+     */
+    suspend fun getQuoteWithStops(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        stops: List<GeoPoint>,
+        serviceTier: String,
+        paymentMethod: String,
+        promoCode: String? = null
+    ): Result<RideQuote> = getQuote(pickup, dropoff, serviceTier, paymentMethod, promoCode)
 }

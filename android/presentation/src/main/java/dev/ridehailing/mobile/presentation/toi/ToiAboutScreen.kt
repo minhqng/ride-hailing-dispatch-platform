@@ -93,7 +93,7 @@ fun ToiAboutScreen(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                     Text(
-                        text = "Phiên bản 1.3.0 (demo môn Mobile)",
+                        text = "Phiên bản 1.3.1 (demo môn Mobile)",
                         style = MaterialTheme.typography.labelMedium,
                         color = ToiBrand.Mint,
                         modifier = Modifier.padding(top = 10.dp),
@@ -200,7 +200,7 @@ fun ToiAboutEntryRow(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "Phiên bản 1.3.0 · Thông tin demo",
+                    text = "Phiên bản 1.3.1 · Thông tin demo",
                     style = MaterialTheme.typography.bodySmall,
                     color = ToiBrand.Muted,
                 )

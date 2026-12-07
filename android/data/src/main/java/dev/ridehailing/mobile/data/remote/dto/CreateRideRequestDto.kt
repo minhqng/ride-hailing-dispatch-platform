@@ -18,6 +18,8 @@ import kotlinx.serialization.Serializable
 data class CreateRideRequestDto(
     val pickup: GeoDto,
     val dropoff: GeoDto,
+    /** Ordered intermediate stops; empty keeps the legacy two-point request. */
+    val stops: List<GeoDto> = emptyList(),
     val serviceTier: String? = null,
     val paymentMethod: String? = null,
     val quoteId: String? = null,

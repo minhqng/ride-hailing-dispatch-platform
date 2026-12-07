@@ -97,7 +97,8 @@ class RiderActiveTripViewModel(
 
     private data class PlaceLabelKey(
         val pickup: GeoPoint?,
-        val dropoff: GeoPoint?
+        val dropoff: GeoPoint?,
+        val stops: List<GeoPoint> = emptyList()
     )
 
     /**
@@ -211,7 +212,7 @@ class RiderActiveTripViewModel(
     fun attachReverseGeocoder(geocoder: ReverseGeocoder) {
         reverseGeocoder = geocoder
         val info = lastKnownCanonical()?.trip ?: return
-        ensurePlaceLabels(info.pickup, info.dropoff, force = true)
+        ensurePlaceLabels(info.pickup, info.dropoff, info.stops, force = true)
     }
 
     /**
@@ -515,6 +516,7 @@ class RiderActiveTripViewModel(
         ensurePlaceLabels(
             pickup = snapshot.pickup,
             dropoff = snapshot.dropoff,
+            stops = snapshot.stops,
             force = refreshPickupPin
         )
         if (mapped is RiderActiveTripUiState.Canonical) {
@@ -772,13 +774,14 @@ class RiderActiveTripViewModel(
     private fun ensurePlaceLabels(
         pickup: GeoPoint?,
         dropoff: GeoPoint?,
+        stops: List<GeoPoint> = emptyList(),
         force: Boolean
     ) {
-        if (pickup == null && dropoff == null) {
+        if (pickup == null && dropoff == null && stops.isEmpty()) {
             clearPlaceLabels()
             return
         }
-        val key = PlaceLabelKey(pickup = pickup, dropoff = dropoff)
+        val key = PlaceLabelKey(pickup = pickup, dropoff = dropoff, stops = stops)
         if (!force && key == placeLabelKey) return
         placeLabelKey = key
         placeLabelJob?.cancel()
@@ -789,23 +792,31 @@ class RiderActiveTripViewModel(
             // No real geocoder attached: keep the neutral stop-name fallback.
             _placeLabels.value = RiderActiveTripPlaceLabels(
                 pickup = pickup?.let { PlaceLabelUiState.Unavailable },
-                dropoff = dropoff?.let { PlaceLabelUiState.Unavailable }
+                dropoff = dropoff?.let { PlaceLabelUiState.Unavailable },
+                stops = stops.map { PlaceLabelUiState.Unavailable }
             )
             return
         }
 
         _placeLabels.value = RiderActiveTripPlaceLabels(
             pickup = pickup?.let { PlaceLabelUiState.Loading },
-            dropoff = dropoff?.let { PlaceLabelUiState.Loading }
+            dropoff = dropoff?.let { PlaceLabelUiState.Loading },
+            stops = stops.map { PlaceLabelUiState.Loading }
         )
         placeLabelJob = viewModelScope.launch {
             val pickupState = pickup?.let { resolvePlaceLabel(geocoder, it) }
             if (generation != placeLabelGeneration) return@launch
             val dropoffState = dropoff?.let { resolvePlaceLabel(geocoder, it) }
             if (generation != placeLabelGeneration) return@launch
+            val stopStates = stops.map { stop ->
+                val state = resolvePlaceLabel(geocoder, stop)
+                if (generation != placeLabelGeneration) return@launch
+                state
+            }
             _placeLabels.value = RiderActiveTripPlaceLabels(
                 pickup = pickupState,
-                dropoff = dropoffState
+                dropoff = dropoffState,
+                stops = stopStates
             )
         }
     }

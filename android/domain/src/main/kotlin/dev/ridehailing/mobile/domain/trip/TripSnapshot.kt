@@ -42,5 +42,7 @@ data class TripSnapshot(
     val serviceTier: String? = null,
     val paymentMethod: String? = null,
     val arrivedAt: String? = null,
-    val completedAt: String? = null
+    val completedAt: String? = null,
+    /** Ordered intermediate stops from the server payload; [] when absent. */
+    val stops: List<GeoPoint> = emptyList()
 )

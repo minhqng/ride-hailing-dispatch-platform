@@ -20,8 +20,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
- * Two-stop route summary with a visual connector. Used by booking, matching,
- * active trip and driver offer surfaces.
+ * Route summary with a visual connector. Used by booking, matching, active
+ * trip and driver offer surfaces. [stopLabel]/[stopValue] render one optional
+ * ordered intermediate stop between pickup and dropoff; when absent the layout
+ * is the original two-stop summary.
  */
 @Composable
 fun RouteStops(
@@ -29,8 +31,11 @@ fun RouteStops(
     pickupValue: String,
     dropoffLabel: String,
     dropoffValue: String,
+    stopLabel: String? = null,
+    stopValue: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val hasStop = stopLabel != null && stopValue != null
     Row(modifier = modifier.fillMaxWidth()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -44,9 +49,22 @@ fun RouteStops(
             Box(
                 modifier = Modifier
                     .width(2.dp)
-                    .height(30.dp)
+                    .height(if (hasStop) 22.dp else 30.dp)
                     .background(MaterialTheme.colorScheme.outlineVariant)
             )
+            if (hasStop) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(MaterialTheme.colorScheme.tertiary, CircleShape)
+                )
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .height(22.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant)
+                )
+            }
             Box(
                 modifier = Modifier
                     .size(10.dp)
@@ -60,6 +78,9 @@ fun RouteStops(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             RouteStopText(label = pickupLabel, value = pickupValue)
+            if (hasStop) {
+                RouteStopText(label = stopLabel!!, value = stopValue!!)
+            }
             RouteStopText(label = dropoffLabel, value = dropoffValue)
         }
     }

@@ -66,6 +66,7 @@ object RiderActiveTripMapper {
             arrivedAt = snapshot.arrivedAt,
             pickup = snapshot.pickup,
             dropoff = snapshot.dropoff,
+            stops = snapshot.stops,
             state = snapshot.state
         )
         return when (snapshot.state) {
