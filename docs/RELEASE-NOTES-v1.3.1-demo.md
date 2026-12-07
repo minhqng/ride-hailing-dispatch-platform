@@ -26,7 +26,7 @@ Bản demo môn Mobile, bổ sung multi-stop, đặt lịch, offer khi app nền
 - Backend: quote 1 điểm dừng **8.283 km / 152.994 đ** (không dừng 3.278 km / 70.286 đ); create + active trả `stops`.
 - Backend: `POST /rides/scheduled` 201 → worker chuyển `DISPATCHED` → tạo trip `MATCHING`.
 - Android: `assembleQaRelease` OK; `:app:testDebugUnitTest` + `:presentation:testDebugUnitTest` **PASS**.
-- Emulator 2026-12-08: đặt lịch 15 phút hiện dialog "Đã lên lịch lúc 04:51" + mã lịch; promo card nhập mã hiển thị; chip "Gần đây" chọn lại Hồ Tây; card "Điểm dừng" + nút thêm; bản đồ + GPS OK; lỗi parse danh sách lịch đã sửa.
+- Emulator 2026-12-08: **offer khi app nền** — tắt màn hình/Home, rider tạo chuyến, notification "Chuyến mới" hiện, bấm mở đúng màn nhận chuyến. Thu nhập hôm nay hiển thị **net 62.476đ**. Đặt lịch 15 phút hiện dialog "Đã lên lịch lúc 04:51" + mã lịch; promo card nhập mã hiển thị; chip "Gần đây" chọn lại Hồ Tây; card "Điểm dừng" + nút thêm; bản đồ + GPS OK; lỗi parse danh sách lịch đã sửa.
 
 ## Giới hạn
 
