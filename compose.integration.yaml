@@ -66,6 +66,10 @@ services:
       Cleanup__Enabled: "true"
       Cleanup__PollIntervalSeconds: "10"
       Cleanup__RetryDelaySeconds: "10"
+      # Scheduled rides: store future intent and dispatch it from the server
+      # even when the Rider app is closed (fresh pricing at dispatch time).
+      Scheduling__Enabled: "true"
+      Scheduling__PollIntervalSeconds: "10"
       DriverRuntime__RecoveryEnabled: "true"
       # Migrate before the cleanup executor hosted service starts; the message
       # worker's own migration remains idempotent.

@@ -213,6 +213,9 @@ services:
       # Server-owned pricing route metrics. The container resolves Valhalla on
       # the integration network; production should proxy via the Gateway.
       Pricing__ValhallaBaseUrl: ${VALHALLA_BASE_URL:-http://valhalla:8002}
+      # Future scheduled rides are stored here but not dispatched in the base
+      # stack. The integration overlay turns the worker on.
+      Scheduling__Enabled: "false"
 
   matching:
     <<: *backend
