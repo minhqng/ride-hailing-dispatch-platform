@@ -22,6 +22,7 @@ import dev.ridehailing.mobile.presentation.rider.booking.search.NominatimRiderPl
 import dev.ridehailing.mobile.presentation.rider.booking.search.RiderPlaceSearch
 import dev.ridehailing.mobile.presentation.rider.booking.search.RiderPlaceSuggestion
 import java.time.Instant
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -184,9 +185,16 @@ class RiderBookingViewModel(
                     }
                 }
             is RiderBookingUiAction.PromoCodeChanged ->
-                updateInput { copy(promoCodeInput = action.value) }
-            RiderBookingUiAction.ApplyPromoCode -> applyPromoCode()
-            RiderBookingUiAction.RemovePromoCode -> removePromoCode()
+                updateInput {
+                    copy(
+                        promoCodeInput = action.value,
+                        // Emptying the field is an explicit clear; a non-blank edit
+                        // keeps the last server-applied code until ApplyPromo.
+                        appliedPromoCode = if (action.value.isBlank()) null else appliedPromoCode
+                    )
+                }
+            is RiderBookingUiAction.ApplyPromo -> applyPromo(action.code)
+            RiderBookingUiAction.ClearPromo -> clearPromo()
             RiderBookingUiAction.RefreshQuote -> refreshQuote()
             RiderBookingUiAction.QuoteExpired -> markQuoteExpired()
             is RiderBookingUiAction.MapPointSelected ->
@@ -426,11 +434,12 @@ class RiderBookingViewModel(
         return RiderQuoteUiState.Failed(code = code, message = message)
     }
 
-    private fun applyPromoCode() {
+    private fun applyPromo(code: String? = null) {
         val state = _uiState.value
         val input = currentInput() ?: return
-        val applied = input.promoCodeInput.trim().takeIf { it.isNotEmpty() }
-        if (applied == input.appliedPromoCode) {
+        val raw = code ?: input.promoCodeInput
+        val applied = raw.trim().uppercase(Locale.US).takeIf { it.isNotEmpty() }
+        if (applied == input.appliedPromoCode && applied != null) {
             // Same code (for example after a rejected attempt): retry the quote
             // instead of silently keeping a stale promo state.
             refreshQuote()
@@ -438,11 +447,14 @@ class RiderBookingViewModel(
         }
         commitInput(
             state = state,
-            updated = input.copy(appliedPromoCode = applied)
+            updated = input.copy(
+                promoCodeInput = applied ?: raw,
+                appliedPromoCode = applied
+            )
         )
     }
 
-    private fun removePromoCode() {
+    private fun clearPromo() {
         val state = _uiState.value
         val input = currentInput() ?: return
         if (input.appliedPromoCode == null && input.promoCodeInput.isBlank()) return

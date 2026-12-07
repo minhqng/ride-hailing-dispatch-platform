@@ -41,6 +41,9 @@ data object RiderPromotions
 data object RiderAccount
 
 @Serializable
+data object RiderAbout
+
+@Serializable
 data class RiderTrip(val tripId: String)
 
 @Serializable
@@ -54,6 +57,9 @@ data object DriverIncome
 
 @Serializable
 data object DriverAccount
+
+@Serializable
+data object DriverAbout
 
 @Serializable
 data class DriverOffer(val tripId: String)

@@ -68,6 +68,7 @@ import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
 import dev.ridehailing.mobile.presentation.rider.membership.RiderMembershipUiState
 import dev.ridehailing.mobile.presentation.rider.membership.RiderMembershipViewModel
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import dev.ridehailing.mobile.presentation.toi.ToiAboutEntryRow
 import dev.ridehailing.mobile.presentation.toi.ToiInitialsAvatar
 import dev.ridehailing.mobile.presentation.toi.ToiStatusPill
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
@@ -100,7 +101,8 @@ fun RiderAccountScreen(
     } else {
         viewModel()
     },
-    onSessionEnded: () -> Unit = {}
+    onSessionEnded: () -> Unit = {},
+    onNavigateToAbout: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val sessionEnded by viewModel.sessionEnded.collectAsStateWithLifecycle()
@@ -166,6 +168,7 @@ fun RiderAccountScreen(
         logoutAttempted = logoutAttempted,
         onLogoutAttempted = { logoutAttempted = true },
         displayName = displayName,
+        onNavigateToAbout = onNavigateToAbout,
         modifier = modifier
     )
 }
@@ -181,7 +184,8 @@ fun RiderAccountScreenContent(
     onProfileAction: (AccountProfileUiAction) -> Unit = {},
     logoutAttempted: Boolean = false,
     onLogoutAttempted: () -> Unit = {},
-    displayName: String? = null
+    displayName: String? = null,
+    onNavigateToAbout: () -> Unit = {}
 ) {
     val content = uiState as? RiderHomeUiState.Content
     val signingOut = content?.isSigningOut == true
@@ -249,6 +253,9 @@ fun RiderAccountScreenContent(
                         onRetry = onMembershipRetry
                     )
                 }
+
+                AccountSectionLabel(text = "Thông tin")
+                ToiAboutEntryRow(onClick = onNavigateToAbout)
 
                 AccountSectionLabel(text = "Phiên đăng nhập")
 

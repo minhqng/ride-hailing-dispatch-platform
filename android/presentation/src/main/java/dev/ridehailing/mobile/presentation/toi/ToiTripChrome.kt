@@ -1,5 +1,9 @@
 package dev.ridehailing.mobile.presentation.toi
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -439,10 +444,28 @@ fun ToiTripPaymentRow(
     }
 }
 
+/** TỚI hotline used by both rider and driver in-trip contact actions. */
+const val TOI_HOTLINE_NUMBER = "19001234"
+
+/**
+ * Opens the system dialer on the TỚI hotline. ACTION_DIAL needs no CALL_PHONE
+ * permission and never places the call by itself. Returns false when the
+ * device has no dialer; callers keep the screen usable in that case.
+ */
+fun dialToiHotline(context: Context): Boolean {
+    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$TOI_HOTLINE_NUMBER"))
+    return try {
+        context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
+}
+
 /**
  * Contact pill used by both the Rider driver card and the Driver customer
- * card. A disabled pill stays visible (and accessible) so "Chưa hỗ trợ gọi"
- * is explicit rather than a silently missing control.
+ * card. Enabling it dials the TỚI hotline; rider/driver phone numbers are
+ * never exposed.
  */
 @Composable
 fun ToiTripContactPill(
@@ -459,7 +482,13 @@ fun ToiTripContactPill(
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
-            .let { if (enabled) it.clickable(onClick = onClick) else it },
+            .let {
+                if (enabled) {
+                    it.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    it
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Surface(

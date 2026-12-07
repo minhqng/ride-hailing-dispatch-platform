@@ -60,6 +60,7 @@ enum class ToiDemoScreen {
     TripHistory,
     Promotions,
     Account,
+    About,
     DriverHome,
     DriverOffer,
     DriverPickup,
@@ -173,6 +174,8 @@ data class ToiQuotePreview(
     val distanceKm: Double,
     val etaMinutes: Int,
     val priceVersion: String? = null,
+    val promoCode: String? = null,
+    val promoDiscountMinor: Long = 0L,
 )
 
 /** Rejects a malformed quote so the screen keeps its local estimate. */
@@ -181,12 +184,16 @@ internal fun toiQuotePreview(quote: ToiBackendQuote): ToiQuotePreview? {
     if (quote.fare.currency.isBlank()) return null
     if (!quote.distanceKm.isFinite() || quote.distanceKm < 0.0) return null
     if (quote.etaMinutes < 0) return null
+    val pricingCode = quote.pricing?.promoCode?.trim()?.takeIf { it.isNotEmpty() }
+    val quoteCode = quote.promoCode?.trim()?.takeIf { it.isNotEmpty() }
     return ToiQuotePreview(
         amountMinor = quote.fare.amountMinor,
         currency = quote.fare.currency,
         distanceKm = quote.distanceKm,
         etaMinutes = quote.etaMinutes,
         priceVersion = quote.fare.priceVersion,
+        promoCode = pricingCode ?: quoteCode,
+        promoDiscountMinor = quote.pricing?.promoDiscountMinor?.coerceAtLeast(0L) ?: 0L,
     )
 }
 
@@ -571,6 +578,14 @@ class ToiDemoState(
     var promoApplied by mutableStateOf(false)
         private set
 
+    /** Last promo code sent to `/quotes`; null means "no code". */
+    var appliedPromoCode by mutableStateOf<String?>(null)
+        private set
+
+    /** Inline server rejection for the last promo attempt, if any. */
+    var promoError by mutableStateOf<String?>(null)
+        private set
+
     /** Selected real pickup point; defaults to the labelled demo fallback. */
     var pickup by mutableStateOf(ToiDemoData.pickup)
         private set
@@ -631,7 +646,7 @@ class ToiDemoState(
         private set
     var quotePreview by mutableStateOf<ToiQuotePreview?>(null)
         private set
-    private var quoteRequestInFlight = false
+    private var quoteRequestGeneration = 0
 
     /** Anonymous nearby advisory on RiderHome; null hides the chip. */
     var nearbyAdvisory by mutableStateOf<String?>(null)
@@ -846,6 +861,16 @@ class ToiDemoState(
     val quoteEtaLabel: String?
         get() = quotePreview?.let(::toiQuoteEtaLabel)
 
+    /** Server-priced discount line; null when no promo survived pricing. */
+    val promoDiscountLabel: String?
+        get() {
+            val preview = quotePreview ?: return null
+            if (appliedPromoCode == null) return null
+            val code = preview.promoCode ?: appliedPromoCode ?: return null
+            if (preview.promoDiscountMinor <= 0L) return null
+            return "Giảm giá ($code): -${formatVnd(preview.promoDiscountMinor)}"
+        }
+
     /**
      * Assigned pickup from the backend snapshot, mapped to a human place.
      * Local demo labels remain the fallback only when no snapshot was loaded;
@@ -927,34 +952,63 @@ class ToiDemoState(
     }
 
     /**
-     * Fetches the advisory quote once per screen entry/tier change. Failures,
-     * timeouts and malformed payloads leave [quotePreview] null and flag
-     * [ToiQuoteState.Fallback], so the existing local fare renders unchanged.
-     * The quote is never sent back with CreateRide.
+     * Fetches the advisory quote once per screen entry/tier change. A promo
+     * code is trimmed and uppercased before it reaches `/quotes`; a rejected
+     * code keeps the previous quote and surfaces the server message inline.
+     * Screen-entry/service changes pass `preservePreview = false`; a promo
+     * re-quote keeps the old quote so an invalid code never blanks the fare.
      */
-    suspend fun refreshQuote() {
+    suspend fun refreshQuote(
+        promoCode: String? = appliedPromoCode,
+        preservePreview: Boolean = false,
+    ) {
         if (!isBackend) return
         val client = backend ?: return
-        if (quoteRequestInFlight) return
         val serviceIndex = selectedServiceIndex
-        quoteRequestInFlight = true
+        val normalizedPromo = promoCode
+            ?.trim()
+            ?.uppercase(Locale.US)
+            ?.takeIf { it.isNotEmpty() }
+        val generation = ++quoteRequestGeneration
         quoteState = ToiQuoteState.Loading
-        quotePreview = null
+        if (!preservePreview) quotePreview = null
+        if (normalizedPromo == null) promoError = null
         try {
             val result = client.getQuote(
                 pickup = pickup,
                 dropoff = dropoff,
                 serviceTier = toiQuoteServiceTier(serviceIndex),
                 paymentMethod = toiQuotePaymentMethod(paymentMethod),
+                promoCode = normalizedPromo,
             )
-            if (selectedServiceIndex != serviceIndex) return
+            if (generation != quoteRequestGeneration || selectedServiceIndex != serviceIndex) return
             val preview = result.getOrNull()?.let(::toiQuotePreview)
-            quotePreview = preview
-            quoteState = if (preview != null) ToiQuoteState.Ready else ToiQuoteState.Fallback
+            if (preview != null) {
+                quotePreview = preview
+                quoteState = ToiQuoteState.Ready
+                promoError = null
+            } else {
+                val error = result.exceptionOrNull() as? ToiBackendException
+                quoteState = if (quotePreview != null) {
+                    ToiQuoteState.Ready
+                } else {
+                    ToiQuoteState.Fallback
+                }
+                if (normalizedPromo != null) {
+                    promoError = when (error?.code) {
+                        "PROMO_INVALID" ->
+                            "Mã khuyến mãi không hợp lệ (PROMO_INVALID). Kiểm tra lại hoặc xóa mã."
+                        else -> error?.message ?: "Không áp dụng được mã ưu đãi."
+                    }
+                }
+            }
         } finally {
-            quoteRequestInFlight = false
-            if (quoteState == ToiQuoteState.Loading) {
-                quoteState = ToiQuoteState.Fallback
+            if (generation == quoteRequestGeneration && quoteState == ToiQuoteState.Loading) {
+                quoteState = if (quotePreview != null) {
+                    ToiQuoteState.Ready
+                } else {
+                    ToiQuoteState.Fallback
+                }
             }
         }
     }
@@ -1138,6 +1192,12 @@ class ToiDemoState(
             ToiDemoScreen.Promotions,
             ToiDemoScreen.Account,
             -> screen = ToiDemoScreen.RiderHome
+            ToiDemoScreen.About ->
+                screen = if (role == ToiRole.Driver) {
+                    ToiDemoScreen.DriverAccount
+                } else {
+                    ToiDemoScreen.Account
+                }
             ToiDemoScreen.BookingConfirm -> screen = ToiDemoScreen.DestinationSearch
             ToiDemoScreen.Matching -> screen = ToiDemoScreen.BookingConfirm
             ToiDemoScreen.DriverHome -> screen = ToiDemoScreen.RiderHome
@@ -1884,7 +1944,9 @@ class ToiDemoState(
         routeSource = "demo"
         quoteState = ToiQuoteState.Idle
         quotePreview = null
-        quoteRequestInFlight = false
+        quoteRequestGeneration += 1
+        appliedPromoCode = null
+        promoError = null
         backendFare = null
         backendReceipt = null
         receiptState = ToiReceiptState.Idle
@@ -1956,6 +2018,35 @@ class ToiDemoState(
     fun applyPromo() {
         promoApplied = true
         showNotice("Đã áp dụng ưu đãi 20% cho chuyến này.")
+    }
+
+    /**
+     * Sends the typed code to the server quote. The client never computes a
+     * discount; [promoError] carries the server rejection when pricing fails.
+     */
+    fun applyPromoCode(raw: String) {
+        val code = raw.trim().uppercase(Locale.US).takeIf { it.isNotEmpty() }
+        if (code == null) {
+            clearPromoCode()
+            return
+        }
+        appliedPromoCode = code
+        promoError = null
+        if (!isBackend) {
+            promoError = "Cần kết nối backend để áp dụng mã ưu đãi."
+            return
+        }
+        workScope().launch { refreshQuote(code, preservePreview = true) }
+    }
+
+    /** Clears the code and re-quotes without it; no local discount is made up. */
+    fun clearPromoCode() {
+        val shouldRequote = appliedPromoCode != null && isBackend
+        appliedPromoCode = null
+        promoError = null
+        if (shouldRequote) {
+            workScope().launch { refreshQuote(null, preservePreview = true) }
+        }
     }
 
     /**

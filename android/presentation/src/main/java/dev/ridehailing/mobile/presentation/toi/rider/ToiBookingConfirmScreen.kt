@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,9 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.LocalTaxi
@@ -38,6 +39,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
@@ -64,6 +67,7 @@ import dev.ridehailing.mobile.presentation.toi.ToiDemoCatalog
 import dev.ridehailing.mobile.presentation.toi.ToiDemoScreen
 import dev.ridehailing.mobile.presentation.toi.ToiDemoState
 import dev.ridehailing.mobile.presentation.toi.ToiInfoChip
+import dev.ridehailing.mobile.presentation.toi.ToiQuoteState
 import dev.ridehailing.mobile.presentation.toi.ToiRouteState
 import dev.ridehailing.mobile.presentation.toi.ToiServiceCard
 import dev.ridehailing.mobile.presentation.toi.ToiSheet
@@ -78,6 +82,8 @@ fun ToiBookingConfirmScreen(
     modifier: Modifier = Modifier
 ) {
     var showPaymentDialog by remember { mutableStateOf(false) }
+    var promoExpanded by rememberSaveable { mutableStateOf(false) }
+    var promoInput by rememberSaveable { mutableStateOf(state.appliedPromoCode.orEmpty()) }
     val serviceIcons = listOf(
         Icons.Rounded.TwoWheeler,
         Icons.Rounded.LocalTaxi,
@@ -88,6 +94,8 @@ fun ToiBookingConfirmScreen(
     } else {
         "${state.distanceKm} km"
     }
+    // Only a server quote may price the booking; otherwise show the tier base.
+    val bookingFareLabel = state.quoteFareLabel ?: formatVnd(state.selectedService.baseFare)
 
     LaunchedEffect(state.pickup, state.dropoff) {
         state.refreshRoute()
@@ -114,6 +122,7 @@ fun ToiBookingConfirmScreen(
             .fillMaxSize()
             .background(ToiBrand.Sand)
             .navigationBarsPadding()
+            .imePadding()
     ) {
         Box(
             modifier = Modifier
@@ -283,15 +292,19 @@ fun ToiBookingConfirmScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    PromoRow(
-                        applied = state.promoApplied,
-                        onClick = {
-                            if (state.promoApplied) {
-                                state.showNotice("Ưu đãi 20% đã được áp dụng cho chuyến này.")
-                            } else {
-                                state.applyPromo()
-                            }
-                        }
+                    PromoCodeSection(
+                        expanded = promoExpanded,
+                        appliedCode = state.appliedPromoCode,
+                        input = promoInput,
+                        error = state.promoError,
+                        checking = state.appliedPromoCode != null &&
+                            state.quoteState == ToiQuoteState.Loading,
+                        onToggle = { promoExpanded = !promoExpanded },
+                        onInputChange = { value ->
+                            promoInput = value
+                            if (value.isBlank()) state.clearPromoCode()
+                        },
+                        onApply = { state.applyPromoCode(promoInput) },
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -311,9 +324,8 @@ fun ToiBookingConfirmScreen(
                     FareSummary(
                         serviceTitle = state.selectedService.title,
                         baseFare = state.selectedService.baseFare,
-                        fareLabel = state.fareLabel,
-                        promoApplied = state.promoApplied,
-                        discount = state.selectedService.baseFare - state.fareAmount
+                        fareLabel = bookingFareLabel,
+                        promoDiscountLabel = state.promoDiscountLabel,
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -336,7 +348,7 @@ fun ToiBookingConfirmScreen(
                     )
                 ) {
                     Text(
-                        text = "Đặt xe · ${state.fareLabel}",
+                        text = "Đặt xe · $bookingFareLabel",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -412,55 +424,126 @@ private fun PaymentRow(
 }
 
 @Composable
-private fun PromoRow(
-    applied: Boolean,
-    onClick: () -> Unit
+private fun PromoCodeSection(
+    expanded: Boolean,
+    appliedCode: String?,
+    input: String,
+    error: String?,
+    checking: Boolean,
+    onToggle: () -> Unit,
+    onInputChange: (String) -> Unit,
+    onApply: () -> Unit,
 ) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
+            .clickable(onClick = onToggle),
         shape = RoundedCornerShape(16.dp),
-        color = if (applied) ToiBrand.Mint.copy(alpha = 0.55f) else Color.White,
+        color = if (appliedCode != null) ToiBrand.Mint.copy(alpha = 0.55f) else Color.White,
         border = BorderStroke(
             width = 1.dp,
-            color = if (applied) ToiBrand.Teal.copy(alpha = 0.45f) else ToiBrand.Line
+            color = if (appliedCode != null) ToiBrand.Teal.copy(alpha = 0.45f) else ToiBrand.Line
         )
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.LocalOffer,
-                contentDescription = null,
-                tint = ToiBrand.Teal,
-                modifier = Modifier.size(20.dp)
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 10.dp)
-            ) {
-                Text(
-                    text = "Ưu đãi",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ToiBrand.Muted
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.LocalOffer,
+                    contentDescription = null,
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier.size(20.dp)
                 )
-                Text(
-                    text = if (applied) "Đã áp dụng 20%" else "Giảm 20% chuyến đầu tiên",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = ToiBrand.Navy,
-                    fontWeight = FontWeight.Bold
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 10.dp)
+                ) {
+                    Text(
+                        text = "Mã ưu đãi",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Muted
+                    )
+                    Text(
+                        text = when {
+                            error != null -> "Kiểm tra lại mã ưu đãi"
+                            appliedCode != null -> "Đã áp dụng: $appliedCode"
+                            else -> "Nhập mã để nhận ưu đãi"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) {
+                        Icons.Rounded.KeyboardArrowDown
+                    } else {
+                        Icons.Rounded.KeyboardArrowRight
+                    },
+                    contentDescription = null,
+                    tint = ToiBrand.Muted,
+                    modifier = Modifier.size(18.dp)
                 )
             }
-            Icon(
-                imageVector = if (applied) Icons.Rounded.Check else Icons.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = if (applied) ToiBrand.Teal else ToiBrand.Muted,
-                modifier = Modifier.size(18.dp)
-            )
+            if (expanded) {
+                Row(
+                    modifier = Modifier.padding(top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = onInputChange,
+                        placeholder = {
+                            Text(
+                                text = "TOI20 hoặc XEMAY15",
+                                color = ToiBrand.Muted
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ToiBrand.Teal,
+                            unfocusedBorderColor = ToiBrand.Line,
+                            focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White,
+                            cursorColor = ToiBrand.Teal
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(
+                        onClick = onApply,
+                        enabled = input.isNotBlank() && !checking
+                    ) {
+                        Text(
+                            text = "Áp dụng",
+                            color = if (input.isNotBlank() && !checking) {
+                                ToiBrand.Teal
+                            } else {
+                                ToiBrand.Muted
+                            },
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                if (checking) {
+                    Text(
+                        text = "Đang kiểm tra mã…",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Muted,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+                if (error != null) {
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -518,8 +601,7 @@ private fun FareSummary(
     serviceTitle: String,
     baseFare: Long,
     fareLabel: String,
-    promoApplied: Boolean,
-    discount: Long
+    promoDiscountLabel: String?
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -540,24 +622,14 @@ private fun FareSummary(
                     color = ToiBrand.Navy
                 )
             }
-            if (promoApplied) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+            if (promoDiscountLabel != null) {
+                Text(
+                    text = promoDiscountLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Teal,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 6.dp)
-                ) {
-                    Text(
-                        text = "Ưu đãi 20%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ToiBrand.Teal
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = "-${formatVnd(discount)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ToiBrand.Teal,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                )
             }
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 10.dp),

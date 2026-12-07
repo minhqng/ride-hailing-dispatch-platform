@@ -26,6 +26,7 @@ import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreen
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 import dev.ridehailing.mobile.presentation.rider.membership.RiderMembershipViewModel
 import dev.ridehailing.mobile.presentation.rider.promotions.RiderPromotionsScreen
+import dev.ridehailing.mobile.presentation.toi.ToiAboutScreen
 
 /**
  * Type-safe Rider navigation graph (D-W02-01).
@@ -67,6 +68,7 @@ fun NavGraphBuilder.riderNavGraph(
     onNavigateToHome: () -> Unit = {},
     onNavigateToPromotions: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
+    onNavigateToAbout: () -> Unit = {},
     onNavigateToChat: (String) -> Unit = {},
     chatViewModelFactoryProvider: ((String) -> TripChatViewModel.Factory)? = null,
     profileViewModelFactory: AccountProfileViewModel.Factory? = null,
@@ -159,9 +161,13 @@ fun NavGraphBuilder.riderNavGraph(
                     viewModelFactory = riderHomeViewModelFactory,
                     membershipViewModelFactory = riderMembershipViewModelFactory,
                     profileViewModelFactory = profileViewModelFactory,
-                    onSessionEnded = onSessionEnded
+                    onSessionEnded = onSessionEnded,
+                    onNavigateToAbout = onNavigateToAbout
                 )
             }
+        }
+        composable<RiderAbout> {
+            ToiAboutScreen(onBack = onNavigateBack)
         }
         composable<RiderTrip> { backStackEntry ->
             val route = backStackEntry.toRoute<RiderTrip>()

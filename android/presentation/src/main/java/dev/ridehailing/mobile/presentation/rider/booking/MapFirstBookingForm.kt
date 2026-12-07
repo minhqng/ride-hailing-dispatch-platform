@@ -40,6 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.LocalTaxi
 import androidx.compose.material.icons.rounded.MyLocation
@@ -82,6 +83,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -99,6 +101,7 @@ import dev.ridehailing.mobile.presentation.map.RideMapReadiness
 import dev.ridehailing.mobile.presentation.rider.booking.location.hasRiderLocationPermission
 import dev.ridehailing.mobile.presentation.rider.booking.search.RiderPlaceSuggestion
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
+import dev.ridehailing.mobile.presentation.toi.rider.ToiRecentDestinationStore
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -498,6 +501,9 @@ private fun DestinationSearchCard(
     onAction: (RiderBookingUiAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val recentStore = remember(context) { ToiRecentDestinationStore(context) }
+    var recentDestinations by remember { mutableStateOf(recentStore.load()) }
     BookingCard(
         modifier = modifier.testTag("booking_destination_search"),
         contentSpacing = 10.dp
@@ -554,6 +560,56 @@ private fun DestinationSearchCard(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        if (query.isBlank() && recentDestinations.isNotEmpty()) {
+            Text(
+                text = "GẦN ĐÂY",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                fontWeight = FontWeight.Bold,
+                color = ToiBrand.Muted,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                recentDestinations.forEach { destination ->
+                    FilterChip(
+                        selected = false,
+                        onClick = {
+                            recentDestinations = recentStore.record(
+                                label = destination.label,
+                                latitude = destination.latitude,
+                                longitude = destination.longitude,
+                            )
+                            onAction(
+                                RiderBookingUiAction.DestinationSelected(
+                                    RiderPlaceSuggestion(
+                                        displayName = destination.label,
+                                        latitude = destination.latitude,
+                                        longitude = destination.longitude,
+                                    )
+                                )
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = destination.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.History,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        modifier = Modifier.widthIn(max = 240.dp),
+                    )
+                }
+            }
+        }
         when (searchState) {
             RiderDestinationSearchUiState.Idle -> Unit
             RiderDestinationSearchUiState.Searching -> CheckingStatusIndicator(
@@ -581,6 +637,11 @@ private fun DestinationSearchCard(
                     DestinationResultRow(
                         place = place,
                         onClick = {
+                            recentDestinations = recentStore.record(
+                                label = place.label,
+                                latitude = place.latitude,
+                                longitude = place.longitude,
+                            )
                             onAction(RiderBookingUiAction.DestinationSelected(place))
                         },
                     )
@@ -956,7 +1017,6 @@ private fun PromoCard(
     val readyQuote = (quoteState as? RiderQuoteUiState.Ready)?.quote
     val promoRejected = (quoteState as? RiderQuoteUiState.Failed)?.code == "PROMO_INVALID"
     val realDiscount = readyQuote
-        ?.takeIf { it.promoCode != null }
         ?.pricing
         ?.promoDiscountMinor
         ?: 0L
@@ -1030,7 +1090,7 @@ private fun PromoCard(
         OutlinedTextField(
             value = input.promoCodeInput,
             onValueChange = { onAction(RiderBookingUiAction.PromoCodeChanged(it)) },
-            label = { Text("Mã khuyến mãi") },
+            label = { Text("Mã ưu đãi") },
             placeholder = { Text("Nhập mã ưu đãi") },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
@@ -1045,7 +1105,9 @@ private fun PromoCard(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             TextButton(
-                onClick = { onAction(RiderBookingUiAction.ApplyPromoCode) },
+                onClick = {
+                    onAction(RiderBookingUiAction.ApplyPromo(input.promoCodeInput))
+                },
                 enabled = input.promoCodeInput.isNotBlank(),
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
@@ -1055,7 +1117,7 @@ private fun PromoCard(
             }
             if (appliedCode != null) {
                 TextButton(
-                    onClick = { onAction(RiderBookingUiAction.RemovePromoCode) },
+                    onClick = { onAction(RiderBookingUiAction.ClearPromo) },
                     modifier = Modifier
                         .defaultMinSize(minHeight = 48.dp)
                         .testTag("booking_promo_remove"),
@@ -1063,6 +1125,16 @@ private fun PromoCard(
                     Text("Xóa mã")
                 }
             }
+        }
+        if (quoteState is RiderQuoteUiState.Failed && appliedCode != null) {
+            Text(
+                text = quoteState.message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .testTag("booking_promo_error"),
+            )
         }
     }
 }
@@ -1142,6 +1214,17 @@ private fun QuoteCard(
                     ToiPill(
                         text = if (quoteState.stale) "Giá hết hạn" else "Giá đã khóa",
                         positive = !quoteState.stale,
+                    )
+                }
+                val promoDiscountMinor = quote.pricing.promoDiscountMinor
+                if (promoDiscountMinor > 0L) {
+                    Text(
+                        text = "Giảm giá (${quote.promoCode ?: "ưu đãi"}): " +
+                            "-${formatQuoteMoney(promoDiscountMinor, quote.currency)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("booking_promo_discount"),
                     )
                 }
                 Text(

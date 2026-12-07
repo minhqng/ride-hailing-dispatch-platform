@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Logout
@@ -283,6 +284,13 @@ fun ToiDriverAccountScreen(
                         onClick = {
                             state.showNotice("Trung tâm trợ giúp: gọi 1900 1234 (demo).")
                         }
+                    )
+                    AccountDivider()
+                    AccountActionRow(
+                        icon = Icons.Rounded.Info,
+                        title = "Về TỚI",
+                        subtitle = "Phiên bản 1.3.0 · Thông tin demo",
+                        onClick = { state.navigate(ToiDemoScreen.About) }
                     )
                 }
             }
