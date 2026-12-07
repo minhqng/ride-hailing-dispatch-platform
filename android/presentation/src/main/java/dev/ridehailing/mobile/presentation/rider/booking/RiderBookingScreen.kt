@@ -157,6 +157,12 @@ fun RiderBookingScreenContent(
                     destinationQuery = state.destinationQuery,
                     destinationSearch = state.destinationSearch,
                     quoteState = state.quote,
+                    stopQuery = state.stopQuery,
+                    stopSearch = state.stopSearch,
+                    scheduledTiming = state.scheduledTiming,
+                    scheduledConfirmation = state.scheduledConfirmation,
+                    scheduleError = state.scheduleError,
+                    isScheduling = state.isScheduling,
                     modifier = modifier.fillMaxSize(),
                     mapReadinessOverride = mapReadinessOverride
                 )

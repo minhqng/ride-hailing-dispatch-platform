@@ -50,7 +50,10 @@ object TripSnapshotMapper {
             serviceTier = dto.serviceTier,
             paymentMethod = dto.paymentMethod,
             arrivedAt = dto.arrivedAt,
-            completedAt = dto.completedAt
+            completedAt = dto.completedAt,
+            stops = dto.stops.map {
+                GeoPoint(latitude = it.latitude, longitude = it.longitude)
+            }
         )
     }
 

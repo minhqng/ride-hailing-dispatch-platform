@@ -66,6 +66,27 @@ sealed interface RiderBookingUiAction {
     /** Re-runs the current query immediately after an error/empty result. */
     data object RetryDestinationSearch : RiderBookingUiAction
 
+    /** Typed stop query; uses the same real OSM search as the destination. */
+    data class StopQueryChanged(val value: String) : RiderBookingUiAction
+
+    /** A real OSM result was chosen as the single intermediate stop. */
+    data class StopSelected(val place: RiderPlaceSuggestion) : RiderBookingUiAction
+
+    /** Removes the optional stop and asks for a fresh two-point quote. */
+    data object RemoveStop : RiderBookingUiAction
+
+    /** Re-runs the current stop query after an error/empty result. */
+    data object RetryStopSearch : RiderBookingUiAction
+
+    /** Selects immediate booking or one of the supported future windows. */
+    data class ScheduledTimingChanged(val timing: RiderScheduledTiming) : RiderBookingUiAction
+
+    /** Closes the "Đã lên lịch" confirmation dialog without cancelling. */
+    data object DismissScheduledConfirmation : RiderBookingUiAction
+
+    /** Cancels the scheduled ride shown in the confirmation dialog. */
+    data class CancelScheduledRide(val scheduledRideId: String) : RiderBookingUiAction
+
     /** Starts a new logical submit (new idempotency key) from an input-bearing state. */
     data object SubmitRide : RiderBookingUiAction
 

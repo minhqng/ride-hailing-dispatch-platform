@@ -48,6 +48,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -75,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.ScheduledRide
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
@@ -96,6 +98,8 @@ import dev.ridehailing.mobile.presentation.toi.ToiServiceCard
 import dev.ridehailing.mobile.presentation.toi.ToiSheet
 import dev.ridehailing.mobile.presentation.toi.rememberToiSheetState
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -145,6 +149,7 @@ fun RiderHomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val locationState by viewModel.locationState.collectAsStateWithLifecycle()
+    val scheduledState by viewModel.scheduledState.collectAsStateWithLifecycle()
     val sessionEnded by viewModel.sessionEnded.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -193,6 +198,7 @@ fun RiderHomeScreen(
     RiderHomeScreenContent(
         uiState = uiState,
         locationState = locationState,
+        scheduledState = scheduledState,
         onAction = viewModel::onAction,
         onRequestLocationPermission = {
             if (hasRiderLocationPermission(context)) {
@@ -233,6 +239,7 @@ fun RiderHomeScreenContent(
     onAction: (RiderHomeUiAction) -> Unit,
     modifier: Modifier = Modifier,
     locationState: RiderHomeLocationState = RiderHomeLocationState.Idle,
+    scheduledState: RiderHomeScheduledUiState = RiderHomeScheduledUiState(),
     onRequestLocationPermission: () -> Unit =
         { onAction(RiderHomeUiAction.RefreshLocation) },
     onRetryLocation: () -> Unit = { onAction(RiderHomeUiAction.RefreshLocation) },
@@ -272,6 +279,7 @@ fun RiderHomeScreenContent(
                     ToiRiderHomeContent(
                         content = uiState,
                         locationState = locationState,
+                        scheduledState = scheduledState,
                         onAction = onAction,
                         onRequestLocationPermission = onRequestLocationPermission,
                         onRetryLocation = onRetryLocation,
@@ -291,6 +299,7 @@ fun RiderHomeScreenContent(
 private fun ToiRiderHomeContent(
     content: RiderHomeUiState.Content,
     locationState: RiderHomeLocationState,
+    scheduledState: RiderHomeScheduledUiState,
     onAction: (RiderHomeUiAction) -> Unit,
     onRequestLocationPermission: () -> Unit,
     onRetryLocation: () -> Unit,
@@ -491,6 +500,19 @@ private fun ToiRiderHomeContent(
                                 onOpenTrip = { onNavigateToTrip(content.activeTripId) }
                             )
                         }
+                    }
+
+                    if (scheduledState.pendingRides.isNotEmpty() ||
+                        scheduledState.errorMessage != null
+                    ) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        ScheduledRidesCard(
+                            state = scheduledState,
+                            onCancel = { id ->
+                                onAction(RiderHomeUiAction.CancelScheduledRide(id))
+                            },
+                            onRetry = { onAction(RiderHomeUiAction.RefreshScheduledRides) }
+                        )
                     }
 
                     when (locationState) {
@@ -822,6 +844,107 @@ private fun RiderHomeLocationPrompt(
             }
         }
     }
+}
+
+/**
+ * Small server-backed card for PENDING scheduled rides. Every time/id comes
+ * from `GET /rides/scheduled`; cancellation is the only action and failures
+ * stay inline.
+ */
+@Composable
+private fun ScheduledRidesCard(
+    state: RiderHomeScheduledUiState,
+    onCancel: (String) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("rider_home_scheduled_card"),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "Chuyến đã lên lịch",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = ToiBrand.Navy
+            )
+            state.pendingRides.forEach { ride ->
+                ScheduledRideRow(
+                    ride = ride,
+                    isCancelling = state.cancellingRideId == ride.scheduledRideId,
+                    onCancel = { onCancel(ride.scheduledRideId) }
+                )
+            }
+            if (state.errorMessage != null) {
+                Text(
+                    text = state.errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                SecondaryButton(
+                    text = "Thử lại",
+                    onClick = onRetry,
+                    modifier = Modifier.testTag("rider_home_scheduled_retry")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScheduledRideRow(
+    ride: ScheduledRide,
+    isCancelling: Boolean,
+    onCancel: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = scheduledRideTimeLabel(ride),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = ToiBrand.Navy
+            )
+            Text(
+                text = scheduledRideStatusLabel(ride.status),
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Muted
+            )
+        }
+        TextButton(
+            onClick = onCancel,
+            enabled = !isCancelling,
+            modifier = Modifier.testTag("rider_home_scheduled_cancel")
+        ) {
+            Text(if (isCancelling) "Đang huỷ…" else "Huỷ")
+        }
+    }
+}
+
+private val scheduledRideTimeFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm · dd/MM").withZone(ZoneId.systemDefault())
+
+private fun scheduledRideTimeLabel(ride: ScheduledRide): String =
+    scheduledRideTimeFormatter.format(ride.scheduledAt)
+
+private fun scheduledRideStatusLabel(status: String): String = when (status.uppercase()) {
+    "PENDING" -> "Đã lên lịch"
+    "DISPATCHED" -> "Đang điều phối"
+    "CANCELLED" -> "Đã huỷ"
+    else -> status
 }
 
 @Composable

@@ -13,5 +13,7 @@ import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
  */
 data class RiderActiveTripPlaceLabels(
     val pickup: PlaceLabelUiState? = null,
-    val dropoff: PlaceLabelUiState? = null
+    val dropoff: PlaceLabelUiState? = null,
+    /** Labels for ordered intermediate stops; empty when the payload has none. */
+    val stops: List<PlaceLabelUiState> = emptyList()
 )

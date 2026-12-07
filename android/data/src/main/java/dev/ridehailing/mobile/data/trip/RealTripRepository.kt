@@ -404,6 +404,26 @@ class RealTripRepository(
         paymentMethod: String?,
         quoteId: String?,
         promoCode: String?
+    ): Result<TripSnapshot> = createRideWithStops(
+        pickup = pickup,
+        dropoff = dropoff,
+        idempotencyKey = idempotencyKey,
+        stops = emptyList(),
+        serviceTier = serviceTier,
+        paymentMethod = paymentMethod,
+        quoteId = quoteId,
+        promoCode = promoCode
+    )
+
+    override suspend fun createRideWithStops(
+        pickup: GeoPoint,
+        dropoff: GeoPoint,
+        idempotencyKey: String,
+        stops: List<GeoPoint>,
+        serviceTier: String?,
+        paymentMethod: String?,
+        quoteId: String?,
+        promoCode: String?
     ): Result<TripSnapshot> {
         return try {
             val response = tripApiService.createRide(
@@ -411,6 +431,9 @@ class RealTripRepository(
                 body = CreateRideRequestDto(
                     pickup = GeoDto(latitude = pickup.latitude, longitude = pickup.longitude),
                     dropoff = GeoDto(latitude = dropoff.latitude, longitude = dropoff.longitude),
+                    stops = stops.map {
+                        GeoDto(latitude = it.latitude, longitude = it.longitude)
+                    },
                     serviceTier = serviceTier,
                     paymentMethod = paymentMethod,
                     quoteId = quoteId,

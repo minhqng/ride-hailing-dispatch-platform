@@ -24,6 +24,8 @@ import dev.ridehailing.mobile.data.membership.MembershipApiService
 import dev.ridehailing.mobile.data.membership.RealMembershipRepository
 import dev.ridehailing.mobile.data.quote.QuoteApiService
 import dev.ridehailing.mobile.data.quote.RealQuoteRepository
+import dev.ridehailing.mobile.data.scheduled.RealScheduledRideRepository
+import dev.ridehailing.mobile.data.scheduled.ScheduledRideApiService
 import dev.ridehailing.mobile.data.remote.api.TripApiService
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
 import dev.ridehailing.mobile.data.routing.RealRouteRepository
@@ -60,6 +62,7 @@ import dev.ridehailing.mobile.domain.membership.MembershipRepository
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.QuoteRepository
 import dev.ridehailing.mobile.domain.trip.RouteRepository
+import dev.ridehailing.mobile.domain.trip.ScheduledRideRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 
 private val Context.recoveryPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -208,6 +211,21 @@ object DataModule {
         val okHttpClient = authenticatedClient(config, credentials, authenticator)
         val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
         return RealQuoteRepository(retrofit.create(QuoteApiService::class.java))
+    }
+
+    /**
+     * Rider scheduled rides. Same authenticated gateway stack as the Trip
+     * repository: creation/cancellation are mutating commands; the list read
+     * carries only server-owned PENDING/DISPATCHED rows.
+     */
+    fun createScheduledRideRepository(
+        config: TransportConfig,
+        credentials: RequestCredentialProvider = NoOpRequestCredentialProvider(),
+        authenticator: AuthorizationRefresher? = null
+    ): ScheduledRideRepository {
+        val okHttpClient = authenticatedClient(config, credentials, authenticator)
+        val retrofit = HttpClientFactory.createRetrofit(config, okHttpClient)
+        return RealScheduledRideRepository(retrofit.create(ScheduledRideApiService::class.java))
     }
 
     /**

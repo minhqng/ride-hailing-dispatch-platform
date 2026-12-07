@@ -43,4 +43,10 @@ sealed interface RiderHomeUiAction {
      * are ignored; this action never creates a fare or a booking.
      */
     data class SelectServiceTier(val tier: String) : RiderHomeUiAction
+
+    /** Explicit retry for the scheduled-ride card after a read failure. */
+    data object RefreshScheduledRides : RiderHomeUiAction
+
+    /** Cancels one server-listed scheduled ride, then re-reads the list. */
+    data class CancelScheduledRide(val scheduledRideId: String) : RiderHomeUiAction
 }

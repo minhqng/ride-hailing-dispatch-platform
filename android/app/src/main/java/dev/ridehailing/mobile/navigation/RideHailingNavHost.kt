@@ -17,7 +17,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import dev.ridehailing.mobile.BuildConfig
 import dev.ridehailing.mobile.RideHailingApp
 import dev.ridehailing.mobile.data.config.TransportConfig
@@ -33,6 +35,7 @@ import dev.ridehailing.mobile.presentation.navigation.AuthGraph
 import dev.ridehailing.mobile.presentation.navigation.DriverGraph
 import dev.ridehailing.mobile.presentation.navigation.DriverAbout
 import dev.ridehailing.mobile.presentation.navigation.DriverHome
+import dev.ridehailing.mobile.presentation.navigation.DriverOffer
 import dev.ridehailing.mobile.presentation.navigation.RiderGraph
 import dev.ridehailing.mobile.presentation.navigation.RiderAbout
 import dev.ridehailing.mobile.presentation.navigation.RiderHome
@@ -75,7 +78,14 @@ fun RideHailingNavHost(
     startupPlan: StartupRecoveryPlan? = null,
     validateStartupPlan: (suspend (StartupRecoveryPlan) -> StartupRecoveryPlan)? = null,
     startupAlreadyApplied: Boolean? = null,
-    onStartupApplied: () -> Unit = {}
+    onStartupApplied: () -> Unit = {},
+    /**
+     * Driver offer trip id delivered by the background offer notification
+     * PendingIntent. Consumed only after the startup/session plan is applied and
+     * the Driver graph is the active graph; authentication is never bypassed.
+     */
+    pendingOfferTripId: String? = null,
+    onPendingOfferHandled: () -> Unit = {}
 ) {
     // Production consumption belongs to the retained ViewModel, so a new
     // process applies its fresh canonical result even with saved navigation.
@@ -96,6 +106,7 @@ fun RideHailingNavHost(
         return
     }
     val context = LocalContext.current
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val container = remember(appContainer, context) {
         appContainer ?: (context.applicationContext as? RideHailingApp)?.container ?: DefaultAppContainer(
             context = context,
@@ -215,11 +226,27 @@ fun RideHailingNavHost(
                 // never waits for the network result.
                 pushScope.launch { pushCoordinator?.register() }
                 when (role) {
-                    UserRole.RIDER -> navController.navigate(RiderGraph) {
-                        popUpTo(AuthGraph) { inclusive = true }
+                    UserRole.RIDER -> {
+                        navController.navigate(RiderGraph) {
+                            popUpTo(AuthGraph) { inclusive = true }
+                        }
+                        // A Driver offer deep link has no meaning for a Rider
+                        // session; discard it rather than replaying it later.
+                        onPendingOfferHandled()
                     }
-                    UserRole.DRIVER -> navController.navigate(DriverGraph) {
-                        popUpTo(AuthGraph) { inclusive = true }
+                    UserRole.DRIVER -> {
+                        navController.navigate(DriverGraph) {
+                            popUpTo(AuthGraph) { inclusive = true }
+                        }
+                        // The notification arrived while unauthenticated. The
+                        // Driver login has now established the graph, so the
+                        // pending offer can be opened without bypassing auth.
+                        pendingOfferTripId?.let { tripId ->
+                            navController.navigate(DriverOffer(tripId)) {
+                                launchSingleTop = true
+                            }
+                            onPendingOfferHandled()
+                        }
                     }
                 }
             },
@@ -235,7 +262,8 @@ fun RideHailingNavHost(
                 ?: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory(
                     tripRepository = container.tripRepository,
                     recoveryPreferencesRepository = container.recoveryPreferencesRepository,
-                    authRepository = container.authRepository
+                    authRepository = container.authRepository,
+                    scheduledRideRepository = container.scheduledRideRepository
                 ),
             riderBookingViewModelFactory = riderBookingViewModelFactory,
             activeTripViewModelFactoryProvider = activeTripViewModelFactoryProvider
@@ -368,7 +396,12 @@ fun RideHailingNavHost(
                 navController.navigate(TripChat(tripId))
             },
             onNavigateToOffer = {
-                navController.navigate(dev.ridehailing.mobile.presentation.navigation.DriverOffer("current"))
+                // Home and the notification deep link can discover the same
+                // offer in the same resume. Never stack a second offer screen
+                // when the existing destination is already on top.
+                if (navController.currentBackStackEntry?.destination?.hasRoute<DriverOffer>() != true) {
+                    navController.navigate(DriverOffer("current"))
+                }
             },
             onNavigateToHome = {
                 navigateDriverTab(DriverTab.HOME)
@@ -417,6 +450,38 @@ fun RideHailingNavHost(
         }
         savedStartupApplied = true
         onStartupApplied()
+    }
+
+    // Minimal Driver-offer deep-link hook. NotificationRouteCoordinator still
+    // defers Driver routing (DRIVER_ROUTING_DEFERRED), so this routes the
+    // trusted in-app PendingIntent extra only after startup has been applied
+    // and only inside the authenticated Driver graph. AuthGraph keeps the id
+    // pending for a Driver login; a Rider session discards it.
+    LaunchedEffect(pendingOfferTripId, startupApplied, currentBackStackEntry) {
+        val tripId = pendingOfferTripId ?: return@LaunchedEffect
+        if (!startupApplied) return@LaunchedEffect
+        val hierarchy = currentBackStackEntry?.destination?.hierarchy ?: return@LaunchedEffect
+        // Never bypass authentication: wait for the login callback.
+        if (hierarchy.any { it.hasRoute<AuthGraph>() }) return@LaunchedEffect
+        if (hierarchy.any { it.hasRoute<RiderGraph>() }) {
+            onPendingOfferHandled()
+            return@LaunchedEffect
+        }
+        if (hierarchy.none { it.hasRoute<DriverGraph>() }) return@LaunchedEffect
+        // Home's own foreground discovery may have opened the offer first.
+        // Consume the deep link without stacking a duplicate destination, but
+        // still move to a different offer if the visible screen is for another.
+        if (hierarchy.any { it.hasRoute<DriverOffer>() }) {
+            val shownTripId = runCatching {
+                currentBackStackEntry?.toRoute<DriverOffer>()?.tripId
+            }.getOrNull()
+            if (shownTripId == null || shownTripId == tripId || shownTripId == "current") {
+                onPendingOfferHandled()
+                return@LaunchedEffect
+            }
+        }
+        navController.navigate(DriverOffer(tripId)) { launchSingleTop = true }
+        onPendingOfferHandled()
     }
 }
 

@@ -51,6 +51,8 @@ sealed interface RiderActiveTripUiState {
         val pickup: GeoPoint? = null,
         /** Backend dropoff point, never inferred locally. */
         val dropoff: GeoPoint? = null,
+        /** Ordered intermediate stops from the backend, [] when absent. */
+        val stops: List<GeoPoint> = emptyList(),
         /** Canonical backend state verbatim (for factual copy), never inferred. */
         val state: String = ""
     )

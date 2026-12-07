@@ -12,7 +12,9 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import dev.ridehailing.mobile.RideHailingApp
 import dev.ridehailing.mobile.domain.location.LocationSample
+import dev.ridehailing.mobile.notification.DriverOfferBackgroundNotifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +42,13 @@ import java.util.UUID
  * (deferred to W09/W13); resurrecting a notification without a live
  * coordinator would be a ghost FGS with a fabricated session.
  *
+ * Offer notifications (background discovery): while this service is alive, a
+ * [DriverOfferBackgroundNotifier] polls the current-offer port only while the
+ * authoritative Driver status can hold an offer and the app is not foreground.
+ * Driver Home already polls in the foreground, so the service never duplicates
+ * that work. The notifier is stopped and its notification removed with the
+ * service (and therefore with GoOffline / tracking stop).
+ *
  * Rules:
  * - Declared with android:foregroundServiceType="location" in manifest.
  * - Promotes immediately to foreground upon start intent with ongoing user-visible notification.
@@ -49,6 +58,25 @@ import java.util.UUID
  *   live samples in production flow through the coordinator, not this service.
  */
 class LocationForegroundService : Service() {
+
+    /**
+     * Background offer discovery is owned by the same foreground-service
+     * lifetime as authorized tracking. It resolves its repositories from the
+     * process-retained container; a non-production Application (test harness)
+     * simply gets no offer notifier.
+     */
+    private var offerNotifier: DriverOfferBackgroundNotifier? = null
+
+    private fun startOfferNotifier() {
+        val app = application as? RideHailingApp ?: return
+        val notifier = offerNotifier ?: DriverOfferBackgroundNotifier(
+            context = this,
+            driverOfferRepository = app.container.driverOfferRepository,
+            driverRepository = app.container.driverRepository,
+            isAppInForeground = { app.isAppInForeground }
+        ).also { offerNotifier = it }
+        notifier.start()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -92,16 +120,20 @@ class LocationForegroundService : Service() {
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
-            _isServiceRunning.value = true
-            _lastCapturedSampleSession.value = sessionId
         } catch (error: Exception) {
             _startFailure.value = StartFailure(sessionId, error.message ?: "Foreground location execution was refused.")
             stopSelf()
             return
         }
+        _isServiceRunning.value = true
+        _lastCapturedSampleSession.value = sessionId
+        // Offer notifications are additive: a notification-layer failure must
+        // never take the authorized tracking service down with it.
+        runCatching { startOfferNotifier() }
     }
 
     private fun stopTrackingService() {
+        offerNotifier?.stop()
         try {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         } catch (_: Exception) {

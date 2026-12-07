@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.booking
 
 import dev.ridehailing.mobile.domain.trip.RideQuote
+import dev.ridehailing.mobile.domain.trip.ScheduledRide
 import dev.ridehailing.mobile.presentation.rider.booking.search.RiderPlaceSuggestion
 
 /**
@@ -24,11 +25,18 @@ data class RiderBookingInput(
     /** Raw promo input; only [appliedPromoCode] is sent to the server. */
     val promoCodeInput: String = "",
     /** Server-validated promo currently applied to the quote, if any. */
-    val appliedPromoCode: String? = null
+    val appliedPromoCode: String? = null,
+    /** Optional single intermediate stop; all three fields move together. */
+    val stopLatitude: String = "",
+    val stopLongitude: String = "",
+    val stopLabel: String? = null
 ) {
     val isComplete: Boolean =
         pickupLatitude.isNotBlank() && pickupLongitude.isNotBlank() &&
             dropoffLatitude.isNotBlank() && dropoffLongitude.isNotBlank()
+
+    val hasStop: Boolean
+        get() = stopLatitude.isNotBlank() && stopLongitude.isNotBlank()
 
     companion object {
         const val MOTORBIKE = "MOTORBIKE"
@@ -79,8 +87,23 @@ sealed interface RiderQuoteUiState {
 
     data class Failed(
         val code: String?,
-        val message: String
+        val message: String,
+        /**
+         * Previous redeemable fare, kept when a multi-stop quote request is
+         * rejected. It is display-only and never re-enables submission.
+         */
+        val previousQuote: RideQuote? = null
     ) : RiderQuoteUiState
+}
+
+/** Booking time choice. [minutes] is null for the unchanged immediate path. */
+enum class RiderScheduledTiming(val label: String, val minutes: Int?) {
+    NOW("Bây giờ", null),
+    MINUTES_15("15 phút", 15),
+    MINUTES_30("30 phút", 30),
+    MINUTES_60("60 phút", 60);
+
+    val isScheduled: Boolean get() = minutes != null
 }
 
 /** Real OSM destination search state (debounced, five hits, Vietnam only). */
@@ -114,7 +137,16 @@ sealed interface RiderBookingUiState {
         val destinationQuery: String = "",
         val destinationSearch: RiderDestinationSearchUiState =
             RiderDestinationSearchUiState.Idle,
-        val quote: RiderQuoteUiState = RiderQuoteUiState.Idle
+        val quote: RiderQuoteUiState = RiderQuoteUiState.Idle,
+        val stopQuery: String = "",
+        val stopSearch: RiderDestinationSearchUiState =
+            RiderDestinationSearchUiState.Idle,
+        val scheduledTiming: RiderScheduledTiming = RiderScheduledTiming.NOW,
+        /** Server 201 response shown in the confirmation dialog. */
+        val scheduledConfirmation: ScheduledRide? = null,
+        /** Inline scheduling/cancellation failure from the server. */
+        val scheduleError: String? = null,
+        val isScheduling: Boolean = false
     ) : RiderBookingUiState
 
     data class Submitting(

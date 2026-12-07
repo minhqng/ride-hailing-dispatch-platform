@@ -71,6 +71,7 @@ import dev.ridehailing.mobile.presentation.designsystem.theme.OnStatusSuccessCon
 import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccessContainer
 import dev.ridehailing.mobile.presentation.designsystem.theme.CardShape
 import dev.ridehailing.mobile.presentation.geocode.NominatimReverseGeocoder
+import dev.ridehailing.mobile.presentation.geocode.displayText
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
@@ -471,6 +472,14 @@ private fun RiderCanonicalSheet(
     ToiTripStops(
         pickupValue = RiderActiveTripPresentation.pickupValue(canonical.trip, placeLabels),
         dropoffValue = RiderActiveTripPresentation.dropoffValue(canonical.trip, placeLabels),
+        stopValues = canonical.trip.stops.mapIndexed { index, _ ->
+            val fallback = if (canonical.trip.stops.size > 1) {
+                "Điểm dừng ${index + 1}"
+            } else {
+                "Điểm dừng"
+            }
+            placeLabels.stops.getOrNull(index).displayText(fallback)
+        },
     )
 
     ToiTripPaymentRow(
@@ -844,6 +853,17 @@ private fun TripSummaryCard(
                 label = "Điểm đón",
                 value = RiderActiveTripPresentation.pickupValue(canonical.trip, placeLabels)
             )
+            canonical.trip.stops.forEachIndexed { index, _ ->
+                val fallback = if (canonical.trip.stops.size > 1) {
+                    "Điểm dừng ${index + 1}"
+                } else {
+                    "Điểm dừng"
+                }
+                SummaryRow(
+                    label = fallback,
+                    value = placeLabels.stops.getOrNull(index).displayText(fallback)
+                )
+            }
             SummaryRow(
                 label = "Điểm trả",
                 value = RiderActiveTripPresentation.dropoffValue(canonical.trip, placeLabels)
