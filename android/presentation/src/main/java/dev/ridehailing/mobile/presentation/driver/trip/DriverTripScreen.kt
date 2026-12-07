@@ -75,6 +75,10 @@ import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButt
 import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
+import dev.ridehailing.mobile.presentation.designsystem.components.PAYMENT_REVIEW_DETAIL
+import dev.ridehailing.mobile.presentation.designsystem.components.PAYMENT_REVIEW_TITLE
+import dev.ridehailing.mobile.presentation.designsystem.components.formatFareAmount
+import dev.ridehailing.mobile.presentation.designsystem.components.showsPaymentReviewNotice
 import dev.ridehailing.mobile.presentation.designsystem.theme.CardShape
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 import dev.ridehailing.mobile.presentation.designsystem.theme.OnStatusSuccessContainer
@@ -352,6 +356,7 @@ fun DriverTripScreenContent(
                 is DriverTripUiState.Completed -> {
                     CompletedTripContent(
                         uiState = uiState,
+                        onAction = onAction,
                         onGoOffline = {
                             onAction(DriverTripUiAction.DriverGoOffline(onNavigateBack))
                         },
@@ -924,11 +929,14 @@ private fun PickupVerificationCard(
 @Composable
 private fun CompletedTripContent(
     uiState: DriverTripUiState.Completed,
+    onAction: (DriverTripUiAction) -> Unit,
     onGoOffline: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val (payLabel, payStyle) = when (uiState.paymentState) {
-        is PaymentReceiptState.Captured -> "Thanh toán: Đã thu" to StatusStyle.SUCCESS
+        is PaymentReceiptState.Captured -> "Thanh toán: Đã thanh toán (mô phỏng)" to StatusStyle.SUCCESS
+        is PaymentReceiptState.CashPendingCollection -> "Thanh toán: Chờ thu tiền mặt" to StatusStyle.NEUTRAL
+        is PaymentReceiptState.CashCollected -> "Thanh toán: Đã thu (tài xế xác nhận)" to StatusStyle.SUCCESS
         is PaymentReceiptState.PendingCapture -> "Thanh toán: Chờ quyết toán" to StatusStyle.NEUTRAL
         is PaymentReceiptState.PendingReview -> "Thanh toán: Đang chờ duyệt" to StatusStyle.WARNING
         is PaymentReceiptState.Failed -> "Thanh toán: Thất bại" to StatusStyle.ERROR
@@ -992,15 +1000,50 @@ private fun CompletedTripContent(
                     modifier = Modifier.testTag("driver_trip_completed_chip")
                 )
                 StatusChip(label = payLabel, style = payStyle)
+                // Additional, subordinate payment-review state. The money chip
+                // above keeps whatever the server reported as the money truth.
+                if (showsPaymentReviewNotice(uiState.trip.paymentReviewRequired)) {
+                    StatusChip(
+                        label = PAYMENT_REVIEW_TITLE,
+                        style = StatusStyle.WARNING,
+                        modifier = Modifier.testTag("driver_payment_review_chip")
+                    )
+                }
             }
         }
+        if (showsPaymentReviewNotice(uiState.trip.paymentReviewRequired)) {
+            Text(
+                text = PAYMENT_REVIEW_DETAIL,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
         SectionCard(title = "Tổng kết chuyến") {
             InfoRow(label = "Mã chuyến", value = uiState.trip.tripId)
             InfoRow(
-                label = "Giá cước",
-                value = "${uiState.trip.fareAmountMinor} ${uiState.trip.fareCurrency}"
+                label = "Cước hành khách (gộp)",
+                value = formatFareAmount(uiState.trip.fareAmountMinor, uiState.trip.fareCurrency)
+            )
+            Text(
+                text = "Xem thu nhập ước tính sau thuế và hoa hồng trong tab Thu nhập.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+
+        uiState.cashCollection?.let { cashState ->
+            CashCollectionCard(
+                trip = uiState.trip,
+                cashState = cashState,
+                onRequestConfirm = { onAction(DriverTripUiAction.RequestCashCollectionConfirm) },
+                onConfirm = { onAction(DriverTripUiAction.ConfirmCashCollection) },
+                onDismiss = { onAction(DriverTripUiAction.DismissCashCollectionConfirm) },
+                onRetry = { onAction(DriverTripUiAction.RequestCashCollectionConfirm) },
+                onRefresh = { onAction(DriverTripUiAction.Refresh) }
+            )
+        }
+
         PrimaryButton(
             text = "Tắt nhận chuyến & kết thúc",
             onClick = onGoOffline,
@@ -1008,6 +1051,137 @@ private fun CompletedTripContent(
         )
         Spacer(modifier = Modifier.height(Spacing.small))
     }
+}
+
+/**
+ * Shows the frozen fare and asks for a deliberate driver confirmation.
+ *
+ * UX rules: the authoritative amount is displayed before the driver acts;
+ * the confirm action is deliberate (dialog); duplicate clicks are ignored
+ * while [DriverTripUiState.CashCollectionUiState.Submitting] is in flight;
+ * failures show the typed message with a retry that re-sends the SAME
+ * idempotent operation; a durable attestation renders as "tài xế xác nhận",
+ * never as a system capture.
+ */
+@Composable
+private fun CashCollectionCard(
+    trip: DriverTripUiState.ActiveDriverTripInfo,
+    cashState: DriverTripUiState.CashCollectionUiState,
+    onRequestConfirm: () -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    onRetry: () -> Unit,
+    onRefresh: () -> Unit
+) {
+    SectionCard(title = "Thu tiền mặt") {
+        if (cashState is DriverTripUiState.CashCollectionUiState.Confirmed) {
+            cashState.collectedAmountMinor?.let { amount ->
+                InfoRow(label = "Số tiền tài xế xác nhận đã thu", value = formatFareAmount(amount, trip.fareCurrency))
+            }
+        } else {
+            InfoRow(label = "Số tiền cần thu", value = formatFareAmount(trip.fareAmountMinor, trip.fareCurrency))
+            Text(
+                text = "Số tiền cần thu chỉ gồm cước chuyến đi. Khách có thể gửi tip ngoài ứng dụng.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        when (cashState) {
+            is DriverTripUiState.CashCollectionUiState.Idle -> {
+                PrimaryButton(
+                    text = "Xác nhận đã thu tiền mặt",
+                    onClick = onRequestConfirm,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("driver_cash_collect_request_button")
+                )
+            }
+            is DriverTripUiState.CashCollectionUiState.AwaitingConfirmation -> {
+                CashCollectionConfirmationDialog(
+                    amountText = formatFareAmount(trip.fareAmountMinor, trip.fareCurrency),
+                    onConfirm = onConfirm,
+                    onDismiss = onDismiss
+                )
+                PrimaryButton(
+                    text = "Xác nhận đã thu tiền mặt",
+                    onClick = onRequestConfirm,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            is DriverTripUiState.CashCollectionUiState.Submitting -> {
+                PrimaryButton(
+                    text = "Đang ghi nhận xác nhận…",
+                    onClick = onRequestConfirm,
+                    enabled = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("driver_cash_collect_submitting_button")
+                )
+            }
+            is DriverTripUiState.CashCollectionUiState.Confirmed -> {
+                StatusChip(
+                    label = "Đã thu tiền mặt (tài xế xác nhận)",
+                    style = StatusStyle.SUCCESS,
+                    modifier = Modifier.testTag("driver_cash_collect_confirmed_chip")
+                )
+                Text(
+                    text = "Máy chủ đã ghi nhận xác nhận của tài xế.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            is DriverTripUiState.CashCollectionUiState.Failed -> {
+                Text(
+                    text = cashState.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("driver_cash_collect_error_text")
+                )
+                SecondaryButton(
+                    text = if (cashState.canRetry) "Thử lại" else "Làm mới chuyến đi",
+                    onClick = if (cashState.canRetry) onRetry else onRefresh,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("driver_cash_collect_retry_button")
+                )
+            }
+        }
+    }
+}
+
+/** Deliberate confirmation: the authoritative amount is restated before acting. */
+@Composable
+private fun CashCollectionConfirmationDialog(
+    amountText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Xác nhận đã thu tiền mặt?") },
+        text = {
+            Text(
+                "Bạn xác nhận đã thu từ hành khách số tiền $amountText đúng bằng cước " +
+                    "của chuyến này? Xác nhận chỉ được ghi một lần và không thể thay đổi."
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag("driver_cash_collect_confirm_button")
+            ) {
+                Text("Xác nhận đã thu")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("driver_cash_collect_dismiss_button")
+            ) {
+                Text("Chưa")
+            }
+        }
+    )
 }
 
 @Composable

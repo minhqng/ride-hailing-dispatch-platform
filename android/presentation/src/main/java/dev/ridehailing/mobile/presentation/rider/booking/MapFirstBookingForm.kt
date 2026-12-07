@@ -83,6 +83,7 @@ import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatu
 import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.RouteStops
+import dev.ridehailing.mobile.presentation.designsystem.components.formatFareAmount
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 import dev.ridehailing.mobile.presentation.map.MapCoordinates
 import dev.ridehailing.mobile.presentation.map.MapPointTarget
@@ -1189,6 +1190,10 @@ private fun QuoteCard(
                         value = formatQuoteMoney(pricing.timeMinor, pricing.currency),
                     )
                     InfoRow(
+                        label = "Phí đặt xe",
+                        value = formatQuoteMoney(pricing.bookingMinor, pricing.currency),
+                    )
+                    InfoRow(
                         label = "Surge",
                         value = formatQuoteMoney(pricing.surgeMinor, pricing.currency),
                     )
@@ -1211,6 +1216,12 @@ private fun QuoteCard(
                             label = "Giảm hạng thành viên",
                             value = "-${formatQuoteMoney(pricing.membershipDiscountMinor, pricing.currency)}",
                             valueColor = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    if (pricing.minFareAdjustmentMinor > 0) {
+                        InfoRow(
+                            label = "Điều chỉnh cước tối thiểu",
+                            value = "+${formatQuoteMoney(pricing.minFareAdjustmentMinor, pricing.currency)}",
                         )
                     }
                     InfoRow(
@@ -1690,10 +1701,8 @@ private val quoteExpiryFormatter: DateTimeFormatter =
 internal fun formatQuoteExpiry(expiresAt: java.time.Instant): String =
     quoteExpiryFormatter.format(expiresAt)
 
-internal fun formatQuoteMoney(amountMinor: Long, currency: String): String {
-    val grouped = "%,d".format(Locale.US, amountMinor).replace(',', '.')
-    return if (currency.equals("VND", ignoreCase = true)) "$grouped ₫" else "$grouped $currency"
-}
+internal fun formatQuoteMoney(amountMinor: Long, currency: String): String =
+    formatFareAmount(amountMinor, currency)
 
 private fun formatQuoteDistance(distanceKm: Double): String =
     String.format(Locale.US, "%.1f km", distanceKm)

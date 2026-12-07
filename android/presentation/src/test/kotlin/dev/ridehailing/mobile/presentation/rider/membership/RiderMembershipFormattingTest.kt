@@ -22,8 +22,8 @@ class RiderMembershipFormattingTest {
 
     @Test
     fun `max discount is formatted as whole VND`() {
-        assertEquals("Tối đa 50.000đ", RiderMembershipFormatting.maxDiscountLabel(50_000L))
-        assertEquals("Tối đa 1.250.000đ", RiderMembershipFormatting.maxDiscountLabel(1_250_000L))
+        assertEquals("Tối đa 50.000 ₫", RiderMembershipFormatting.maxDiscountLabel(50_000L))
+        assertEquals("Tối đa 1.250.000 ₫", RiderMembershipFormatting.maxDiscountLabel(1_250_000L))
     }
 
     @Test
@@ -33,7 +33,7 @@ class RiderMembershipFormattingTest {
             RiderMembershipFormatting.tripsInWindowLabel(12, 30)
         )
         assertEquals(
-            "1.250.000đ trong 30 ngày",
+            "1.250.000 ₫ trong 30 ngày",
             RiderMembershipFormatting.spendInWindowLabel(1_250_000L, 30)
         )
     }
@@ -53,7 +53,7 @@ class RiderMembershipFormattingTest {
     @Test
     fun `remaining summary uses server values`() {
         assertEquals(
-            "Còn 3 chuyến và 150.000đ",
+            "Còn 3 chuyến và 150.000 ₫",
             RiderMembershipFormatting.remainingLabel(3, 150_000L)
         )
         assertEquals("Còn 1 chuyến", RiderMembershipFormatting.remainingLabel(1, 0L))

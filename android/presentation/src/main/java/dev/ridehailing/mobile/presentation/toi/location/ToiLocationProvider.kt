@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.presentation.toi.location
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -95,7 +96,7 @@ class AndroidToiLocationProvider(
             null
         }
         val location = fresh ?: providers
-            .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+            .mapNotNull { provider -> lastKnownLocationOrNull(manager, provider) }
             .maxByOrNull { it.time }
 
         return if (location != null) {
@@ -118,6 +119,9 @@ class AndroidToiLocationProvider(
             .filter { it == LocationManager.GPS_PROVIDER || it == LocationManager.NETWORK_PROVIDER }
     }
 
+    // Mirrors the rider provider: currentLocation gates on
+    // hasToiLocationPermission before any call reaches this helper.
+    @SuppressLint("MissingPermission")
     private suspend fun requestSingleUpdate(
         manager: LocationManager,
         provider: String,
@@ -157,6 +161,27 @@ class AndroidToiLocationProvider(
         continuation.invokeOnCancellation {
             runCatching { manager.removeUpdates(listener) }
         }
+    }
+
+    /**
+     * Last-known fallback. [currentLocation] already gates on
+     * [hasToiLocationPermission] before reaching this helper; the explicit
+     * catches below keep a mid-flow permission revocation
+     * ([SecurityException]) and an OEM unknown-provider rejection
+     * ([IllegalArgumentException]) indistinguishable from "no fix", so the
+     * screen keeps the truthful timeout state instead of crashing or
+     * fabricating a location.
+     */
+    @SuppressLint("MissingPermission") // gated by hasToiLocationPermission in currentLocation; SecurityException is caught below
+    private fun lastKnownLocationOrNull(
+        manager: LocationManager,
+        provider: String,
+    ): Location? = try {
+        manager.getLastKnownLocation(provider)
+    } catch (e: SecurityException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
     }
 
     private fun Location.toToiLocationFix(): ToiLocationFix = ToiLocationFix(

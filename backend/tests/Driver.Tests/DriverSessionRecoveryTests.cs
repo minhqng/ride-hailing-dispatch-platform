@@ -225,7 +225,11 @@ public sealed class DriverSessionRecoveryTests(DriverPostgresFixture pg) : IAsyn
         }
         Assert.Equal(granted, await service.LookupAsync(id, request.RequestId));
         await using var surviving = new DriverDbContext(options);
-        var after = await surviving.Drivers.SingleAsync(r => r.DriverId == id);
+        // The refused downgrade still dropped the profile columns (their Down
+        // commits before the session fence guard fires); project only the
+        // asserted columns so the check works at the post-guard schema.
+        var after = await surviving.Drivers.Where(r => r.DriverId == id)
+            .Select(d => new { d.SessionEpoch, d.Version, d.Status }).SingleAsync();
         Assert.Equal(1, after.SessionEpoch);
         Assert.Equal(7, after.Version);
         Assert.Equal("OFFLINE", after.Status);

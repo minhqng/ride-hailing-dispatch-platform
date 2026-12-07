@@ -33,5 +33,15 @@ sealed interface DriverTripUiAction {
 
     /** Chat was opened or the read cursor advanced; hide the badge now. */
     data object ClearChatUnread : DriverTripUiAction
+
+    // Cash confirmation is available on completed cash trips pending collection.
+    /** Opens the deliberate confirmation dialog ("Xác nhận đã thu tiền mặt"). */
+    data object RequestCashCollectionConfirm : DriverTripUiAction
+
+    /** Confirms collection of the authoritative frozen fare. */
+    data object ConfirmCashCollection : DriverTripUiAction
+
+    /** Closes the confirmation dialog without confirming anything. */
+    data object DismissCashCollectionConfirm : DriverTripUiAction
 }
 

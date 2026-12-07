@@ -5,7 +5,8 @@ Drives the post-login pilot path through the public Gateway:
   rider auth lifecycle -> driver approval/login/online/location ->
   quote (valid + invalid promo) -> create ride with quoteId -> matching offer ->
   accept -> arrive -> rider PIN -> verify -> start -> chat send/replay/read/unread
-  -> complete -> receipt/earnings/membership -> wrong-rider 404 -> terminal chat 409
+  -> complete -> CASH pending/confirmation/replay -> receipt/earnings/membership
+  -> wrong-rider 404 -> terminal chat 409
   -> cancel path -> cleanup -> driver OFFLINE.
 
 Secrets come from environment variables only. Tokens, passwords, admin key and
@@ -41,6 +42,11 @@ CANCELLABLE_STATES = {
     "READY_TO_START",
     "RECOVERING",
 }
+CASH_TEST_TIP = 15_000
+CASH_EARNINGS_FIELDS = (
+    "paymentAuthorizedTrips", "capturedTrips", "grossFareMinor", "tipsMinor",
+    "totalMinor", "taxMinor", "commissionMinor", "driverNetMinor", "netTotalMinor",
+)
 _SECRETS: set[str] = set()
 
 
@@ -1463,7 +1469,9 @@ def check_receipt(
     steps: Steps,
     ctx: Context,
     fare_minor: int,
-) -> None:
+    cash_status: Optional[str] = None,
+    frozen_pricing: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
     assert ctx.rider_token and ctx.trip_id
     response = api.get(f"/rides/{ctx.trip_id}/receipt", token=ctx.rider_token)
     receipt = response.json if isinstance(response.json, dict) else {}
@@ -1478,14 +1486,43 @@ def check_receipt(
         and total == fare_minor + tip
         and bool(payment.get("status"))
     )
+    if cash_status is not None:
+        assert frozen_pricing is not None
+        pricing = fare.get("pricing") or {}
+        gross = sum(frozen_pricing[field] for field in (
+            "subtotalMinor", "surgeMinor", "tollMinor", "parkingMinor", "waitingMinor"
+        ))
+        promo = frozen_pricing["promoDiscountMinor"]
+        membership = frozen_pricing["membershipDiscountMinor"]
+        adjustment = frozen_pricing["minFareAdjustmentMinor"]
+        collected = cash_status == "CASH_COLLECTED"
+        fact = receipt.get("cashCollection")
+        ok = (
+            ok and receipt.get("paymentMethod") == "CASH"
+            and payment.get("status") == cash_status
+            and pricing == frozen_pricing
+            and fare.get("grossBeforeDiscountMinor") == gross
+            and fare.get("discountMinor") == promo
+            and fare.get("membershipDiscountMinor") == membership
+            and gross - promo - membership + adjustment == fare_minor
+            and fare.get("taxMinor") == frozen_pricing["taxMinor"]
+            and fare.get("commissionMinor") == frozen_pricing["commissionMinor"]
+            and fare.get("driverNetMinor") == frozen_pricing["driverNetMinor"]
+            and fare.get("taxMinor") + fare.get("commissionMinor") + fare.get("driverNetMinor") == fare_minor
+            and fare.get("tipStatus") == "OUT_OF_BAND"
+            and tip == CASH_TEST_TIP
+            and fare.get("chargedMinor") == (fare_minor if collected else 0)
+            and (isinstance(fact, dict) if collected else fact is None)
+        )
     finish_step(
         steps,
-        "receipt",
+        "receipt.pending" if cash_status == "CASH_PENDING_COLLECTION" else "receipt",
         response,
         ok,
         f"trip={ctx.trip_id} total={total} payment={payment.get('status')}",
-        "expected 200 COMPLETED receipt with frozen fare and payment status",
+        "expected a completed receipt with the frozen fare and truthful payment status",
     )
+    return receipt
 
 
 def check_earnings(
@@ -1545,6 +1582,195 @@ def check_membership(api: Api, steps: Steps, ctx: Context) -> None:
         f"tier={body.get('tier')} completedTrips={stats.get('completedTrips')}",
         "expected 200 membership with the completed trip counted",
     )
+
+
+def read_cash_projection(
+    api: Api, steps: Steps, ctx: Context, phase: str,
+) -> dict[str, int]:
+    assert ctx.rider_token and ctx.driver_token
+    result: dict[str, int] = {}
+    for label, path, token in (
+        ("summary", "/driver/earnings/summary?days=30", ctx.driver_token),
+        ("daily", "/driver/earnings/daily?days=30", ctx.driver_token),
+        ("membership", "/membership/me", ctx.rider_token),
+    ):
+        response = api.get(path, token=token)
+        body = response.json if isinstance(response.json, dict) else {}
+        if label == "membership":
+            rows = [body.get("stats")]
+            fields = ("completedTrips", "spendMinor")
+        else:
+            rows = [body] if label == "summary" else body.get("days")
+            fields = CASH_EARNINGS_FIELDS + ("completedTrips" if label == "summary" else "trips",)
+        finish_step(
+            steps, f"cash.{phase}.{label}", response,
+            response.status == 200 and isinstance(rows, list) and all(
+                isinstance(row, dict) and all(type(row.get(field)) is int for field in fields)
+                for row in rows
+            ),
+            "financial projection read", "expected integer financial projection fields",
+        )
+        for field in fields:
+            result[f"{label}.{field}"] = sum(row[field] for row in rows)
+    return result
+
+
+def check_cash_projection_delta(
+    steps: Steps, before: dict[str, int], after: dict[str, int],
+    pricing: dict[str, Any], collected: bool,
+) -> None:
+    fare = pricing["totalMinor"]
+    expected = {
+        "paymentAuthorizedTrips": 1,
+        "capturedTrips": int(collected),
+        "grossFareMinor": fare,
+        "tipsMinor": CASH_TEST_TIP,
+        "totalMinor": fare + CASH_TEST_TIP,
+        "taxMinor": pricing["taxMinor"],
+        "commissionMinor": pricing["commissionMinor"],
+        "driverNetMinor": pricing["driverNetMinor"],
+        "netTotalMinor": pricing["driverNetMinor"] + CASH_TEST_TIP,
+    }
+    deltas = {key: value - before[key] for key, value in after.items()}
+    expected_deltas = {
+        f"{scope}.{key}": value
+        for scope in ("summary", "daily")
+        for key, value in expected.items()
+    }
+    expected_deltas.update({
+        "summary.completedTrips": 1,
+        "daily.trips": 1,
+        "membership.completedTrips": int(collected),
+        "membership.spendMinor": fare if collected else 0,
+    })
+    label = "cash.collected-delta" if collected else "cash.pending-delta"
+    mismatches = [f"{key}={deltas[key]} expected={value}"
+                  for key, value in expected_deltas.items() if deltas[key] != value]
+    if mismatches:
+        steps.fail(label, 200, ", ".join(mismatches))
+    steps.pass_(label, 200, f"capturedTrips={int(collected)} paidTrips={int(collected)}")
+
+
+def check_cash_history(
+    api: Api, steps: Steps, ctx: Context, pricing: dict[str, Any],
+    cash_status: str,
+) -> None:
+    assert ctx.driver_token and ctx.trip_id
+    response = api.get("/driver/earnings/trips?limit=20", token=ctx.driver_token)
+    body = response.json if isinstance(response.json, dict) else {}
+    rows = body.get("items") if isinstance(body.get("items"), list) else []
+    matches = [row for row in rows if isinstance(row, dict) and row.get("tripId") == ctx.trip_id]
+    row = matches[0] if matches else {}
+    collected = cash_status == "CASH_COLLECTED"
+    expected = {
+        "paymentMethod": "CASH", "paymentStatus": cash_status, "cashConfirmed": collected,
+        "fareMinor": pricing["totalMinor"], "taxMinor": pricing["taxMinor"],
+        "commissionMinor": pricing["commissionMinor"], "driverNetMinor": pricing["driverNetMinor"],
+        "tipMinor": CASH_TEST_TIP, "tipStatus": "OUT_OF_BAND",
+        "priceVersion": pricing["priceVersion"], "currency": pricing["currency"],
+    }
+    finish_step(
+        steps, "cash.history.collected" if collected else "cash.history.pending", response,
+        response.status == 200 and len(matches) == 1
+        and all(row.get(key) == value for key, value in expected.items()),
+        f"trip={ctx.trip_id} payment={cash_status}",
+        "expected one earnings history row with the frozen amounts and cash state",
+    )
+
+
+def check_cash_snapshot(
+    api: Api, steps: Steps, ctx: Context, fare: int,
+    fact: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    assert ctx.driver_token and ctx.trip_id
+    response = api.get(f"/driver/rides/{ctx.trip_id}", token=ctx.driver_token)
+    snapshot = response.json if isinstance(response.json, dict) else {}
+    status = "CASH_COLLECTED" if fact is not None else "CASH_PENDING_COLLECTION"
+    frozen_fare = snapshot.get("fare") if isinstance(snapshot.get("fare"), dict) else {}
+    finish_step(
+        steps, "cash.snapshot.collected" if fact is not None else "cash.snapshot.pending", response,
+        response.status == 200 and snapshot.get("tripId") == ctx.trip_id
+        and snapshot.get("state") == "COMPLETED" and snapshot.get("paymentMethod") == "CASH"
+        and snapshot.get("paymentStatus") == status and snapshot.get("cashCollection") == fact
+        and frozen_fare.get("amountMinor") == fare
+        and bool(snapshot.get("reservationId")) and type(snapshot.get("matchingRound")) is int
+        and type(snapshot.get("statusVersion")) is int and snapshot["statusVersion"] > 0,
+        f"trip={ctx.trip_id} payment={status}",
+        "expected a completed driver snapshot with the frozen fare and cash state",
+    )
+    return snapshot
+
+
+def check_cash_confirmation(
+    api: Api, steps: Steps, ctx: Context, pricing: dict[str, Any],
+    baseline: dict[str, int],
+) -> None:
+    assert ctx.rider_token and ctx.driver_token and ctx.trip_id
+    fare = pricing["totalMinor"]
+    rating = api.post(f"/rides/{ctx.trip_id}/rating", token=ctx.rider_token,
+                      body={"stars": 5, "tipMinor": CASH_TEST_TIP})
+    finish_step(
+        steps, "cash.rating", rating,
+        rating.status == 201 and isinstance(rating.json, dict) and rating.json.get("tipMinor") == CASH_TEST_TIP,
+        f"recorded out-of-band tip={CASH_TEST_TIP}", "expected the rider rating and its tip",
+    )
+    check_receipt(api, steps, ctx, fare, "CASH_PENDING_COLLECTION", pricing)
+    snapshot = check_cash_snapshot(api, steps, ctx, fare)
+    check_cash_history(api, steps, ctx, pricing, "CASH_PENDING_COLLECTION")
+    pending = read_cash_projection(api, steps, ctx, "pending")
+    check_cash_projection_delta(steps, baseline, pending, pricing, collected=False)
+
+    path = f"/driver/rides/{ctx.trip_id}/cash-collection"
+    command = driver_command_body(snapshot, snapshot["reservationId"], snapshot["matchingRound"])
+    command["collectedAmountMinor"] = fare
+    denied = api.post(path, token=ctx.rider_token, body=command)
+    finish_step(steps, "cash.rider-forbidden", denied, denied.status == 403,
+                "rider cannot confirm collection", "expected 403 for the rider role")
+
+    applied = api.post(path, token=ctx.driver_token, body=command)
+    body = applied.json if isinstance(applied.json, dict) else {}
+    fact = body.get("cashCollection") if isinstance(body.get("cashCollection"), dict) else {}
+    finish_step(
+        steps, "cash.confirm", applied,
+        applied.status == 200 and operation_outcome(applied) == "Applied"
+        and body.get("tripId") == ctx.trip_id and body.get("paymentStatus") == "CASH_COLLECTED"
+        and fact.get("confirmedByDriverId") == ctx.driver_id
+        and fact.get("collectedAmountMinor") == fare and fact.get("currency") == pricing["currency"]
+        and fact.get("operationId") == command["operationId"]
+        and fact.get("reservationId") == command["reservationId"]
+        and fact.get("matchingRound") == command["matchingRound"] and bool(fact.get("confirmedAt")),
+        f"driver confirmed frozen fare {fare}", "expected a durable driver cash confirmation",
+    )
+
+    replay = api.post(path, token=ctx.driver_token, body=command)
+    finish_step(steps, "cash.replay", replay, replay.status == 200
+                and operation_outcome(replay) == "Replay" and replay.json == body,
+                "same confirmation fact", "expected exact replay of the original confirmation")
+    for label, changed in (
+        ("different-operation", {**command, "operationId": str(uuid.uuid4())}),
+        ("different-amount", {**command, "collectedAmountMinor": fare + CASH_TEST_TIP}),
+    ):
+        conflict = api.post(path, token=ctx.driver_token, body=changed)
+        finish_step(steps, f"cash.{label}", conflict,
+                    conflict.status == 409 and conflict.code == "CASH_CONFIRMATION_CONFLICT",
+                    "conflicting confirmation rejected", "expected 409 CASH_CONFIRMATION_CONFLICT")
+
+    receipt = check_receipt(api, steps, ctx, fare, "CASH_COLLECTED", pricing)
+    receipt_fact = receipt["cashCollection"]
+    if any(receipt_fact.get(key) != fact[key] for key in (
+        "collectedAmountMinor", "confirmedAt", "confirmedByDriverId"
+    )):
+        steps.fail("cash.receipt-fact", 200, "receipt attestation differs from the applied fact")
+    steps.pass_("cash.receipt-fact", 200, "receipt attestation matches the applied fact")
+    check_cash_snapshot(api, steps, ctx, fare, fact)
+    check_cash_history(api, steps, ctx, pricing, "CASH_COLLECTED")
+    after = read_cash_projection(api, steps, ctx, "collected")
+    check_cash_projection_delta(steps, baseline, after, pricing, collected=True)
+
+
+def operation_outcome(response: Response) -> str:
+    return next((value for name, value in response.headers.items()
+                 if name.lower() == "x-operation-outcome"), "")
 
 
 def check_wrong_rider(
@@ -1840,6 +2066,8 @@ def run_flow(api: Api, cfg: Config, steps: Steps, ctx: Context) -> None:
     if cfg.driver_settle_seconds > 0:
         time.sleep(cfg.driver_settle_seconds)
 
+    cash_baseline = (read_cash_projection(api, steps, ctx, "baseline")
+                     if cfg.payment_method == "CASH" else None)
     quote = make_quote(
         api, cfg, steps, ctx.rider_token, cfg.promo_code, "quote.valid-promo"
     )
@@ -1901,9 +2129,14 @@ def run_flow(api: Api, cfg: Config, steps: Steps, ctx: Context) -> None:
         steps,
         ctx,
         "payment.ready",
-        lambda trip: str(trip.get("state") or "") == "READY_TO_START"
+        # Authoritative readiness signal: payment authorization on the Trip.
+        # Either ordering is legal (docs/06 §7.3 #3): authorize-then-arrive
+        # leaves the trip DRIVER_ARRIVED; arrive-then-authorize reaches
+        # READY_TO_START. Both are start-eligible once authorized.
+        lambda trip: str(trip.get("state") or "")
+        in ("READY_TO_START", "DRIVER_ARRIVED")
         and bool(trip.get("isPaymentAuthorized")),
-        "payment authorization did not reach READY_TO_START",
+        "payment authorization did not make the trip start-eligible",
         timeout_seconds=cfg.payment_timeout_seconds,
     )
     ctx.trip = ready
@@ -1998,7 +2231,10 @@ def run_flow(api: Api, cfg: Config, steps: Steps, ctx: Context) -> None:
         api, cfg, steps, ctx, "driver.after-complete", {"AVAILABLE", "OFFLINE"}
     )
 
-    check_receipt(api, steps, ctx, ctx.main_fare_minor)
+    if cash_baseline is not None:
+        check_cash_confirmation(api, steps, ctx, quote["pricing"], cash_baseline)
+    else:
+        check_receipt(api, steps, ctx, ctx.main_fare_minor)
     check_earnings(api, steps, ctx, ctx.main_fare_minor)
     check_membership(api, steps, ctx)
 

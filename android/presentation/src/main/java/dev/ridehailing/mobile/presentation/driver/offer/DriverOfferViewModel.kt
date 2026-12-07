@@ -6,12 +6,14 @@ import androidx.lifecycle.viewModelScope
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRef
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
 import dev.ridehailing.mobile.domain.driver.offer.DriverAcceptCommands
+import dev.ridehailing.mobile.domain.driver.offer.DriverAcceptContext
 import dev.ridehailing.mobile.domain.driver.offer.DriverAcceptContextRepository
 import dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult
 import dev.ridehailing.mobile.domain.driver.offer.CurrentDriverOffer
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferActionResult
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferAuthority
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferQuery
+import dev.ridehailing.mobile.domain.trip.TripRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.Job
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 /**
  * State holder and ViewModel for Driver Offer query orchestration (D-W06-03 local foundation).
@@ -26,6 +29,12 @@ import kotlinx.coroutines.launch
  * Rules:
  * - Owns and exposes single immutable [StateFlow] of [DriverOfferUiState].
  * - Queries [DriverOfferRepository] at the domain abstraction boundary only.
+ * - Prefers [DriverOfferAuthority] when the port is available: ONE reply then
+ *   supplies the offer identity, the acceptance context and the display
+ *   deadline, and all three are published in the same pass. The presence-only
+ *   port cannot supply the last two and falls back to separate reads. Extra
+ *   round trips between "the sheet is visible" and "Accept is live" are a
+ *   measured product defect, not an optimisation.
  * - Result.success(ref) maps to [DriverOfferUiState.OfferReady].
  * - Result.success(null) maps to [DriverOfferUiState.NoCurrentOffer].
  * - Result.failure(error) maps to [DriverOfferUiState.Error] with user-safe message; NEVER maps to [DriverOfferUiState.NoCurrentOffer].
@@ -40,15 +49,32 @@ class DriverOfferViewModel(
     private val driverOfferRepository: DriverOfferRepository,
     private val acceptCommands: DriverAcceptCommands? = null,
     private val acceptContextRepository: DriverAcceptContextRepository? = null,
-    private val offerAuthority: DriverOfferAuthority? = null
+    private val offerAuthority: DriverOfferAuthority? = null,
+    /**
+     * Optional canonical Trip read. Used ONLY to fill card values the server
+     * published (fare, currency, coordinates); it never supplies offer
+     * identity, a deadline or any acceptance authority.
+     */
+    private val tripRepository: TripRepository? = null
 ) : ViewModel() {
     private val _acceptState = MutableStateFlow<DriverAcceptUiState>(DriverAcceptUiState.Unavailable)
     val acceptState: StateFlow<DriverAcceptUiState> = _acceptState.asStateFlow()
     private val _actionState = MutableStateFlow<DriverOfferActionUiState>(DriverOfferActionUiState.Unavailable)
     val actionState: StateFlow<DriverOfferActionUiState> = _actionState.asStateFlow()
+    /**
+     * One exclusion domain for every server command this destination can issue
+     * for the displayed offer: Accept, status check, pending replay, Reject and
+     * Expire. One offer never has two contradictory user decisions in flight;
+     * a second request is dropped by `tryLock`, never queued.
+     */
     private val commandLock = Mutex()
-    private val actionLock = Mutex()
     private val sessionGeneration = java.util.concurrent.atomic.AtomicLong()
+    /**
+     * Canonical Trip projection per discovered offer, so the watcher does not
+     * re-read an unchanged trip every tick. Bounded by offers per session, the
+     * same shape as the Home presentation's consumed-identity set.
+     */
+    private val offerDetailsCache = mutableMapOf<String, DriverOfferTripDetails>()
     private val removeInvalidation = acceptCommands?.addSessionInvalidationListener {
         sessionGeneration.incrementAndGet()
         _acceptState.value = DriverAcceptUiState.Outcome(DriverAcceptResult.SessionChanged)
@@ -60,11 +86,24 @@ class DriverOfferViewModel(
         val commands = acceptCommands ?: return
         if (!commandLock.tryLock()) return
         val generation = sessionGeneration.get()
+        // Refusal bound only. When the server-owned window provably closed, do
+        // not spend a round trip on a doomed command, and never synthesise an
+        // expiry: report the authoritative refusal and let the watcher re-read.
+        if (isPastServerDeadline()) {
+            commandLock.unlock()
+            _acceptState.value = DriverAcceptUiState.Outcome(DriverAcceptResult.ContextUnavailable)
+            return
+        }
         _acceptState.value = DriverAcceptUiState.Submitting
         viewModelScope.launch {
             try {
-                val current = acceptContextRepository?.currentContext()
-                val result = if (current != ready.context) DriverAcceptResult.ContextUnavailable else commands.submit(current)
+                // Submit the context the sheet already holds. Re-reading the current offer
+                // here was a second GET plus two grant resolutions (measured: four ~2 s
+                // resolutions per tap) spent on a staleness check the server performs
+                // authoritatively inside the accept transaction - and one that cannot police
+                // the gap it opens. A superseded reservation is refused there with 409
+                // Conflict, which maps to the same offer-superseded exit.
+                val result = commands.submit(ready.context)
                 if (generation == sessionGeneration.get()) {
                     _acceptState.value = DriverAcceptUiState.Outcome(result)
                     if (result is DriverAcceptResult.Acknowledged || result is DriverAcceptResult.Unknown) {
@@ -79,6 +118,19 @@ class DriverOfferViewModel(
                 if (generation == sessionGeneration.get()) _acceptState.value = DriverAcceptUiState.Unavailable
             } finally { commandLock.unlock() }
         }
+    }
+
+    /**
+     * True only when this device can prove the server's own window closed.
+     *
+     * The deadline is anchored to the reply's `serverTime` when the server sent
+     * one, so a wrong device clock cannot widen or narrow it. When it did not,
+     * the raw server instant is the only value available and is used as a
+     * refusal bound only.
+     */
+    private fun isPastServerDeadline(): Boolean {
+        val offer = (_actionState.value as? DriverOfferActionUiState.Available)?.offer ?: return false
+        return offer.isPastLocalDeadline(Instant.now())
     }
 
     /** A status check is always read-only. */
@@ -125,6 +177,9 @@ class DriverOfferViewModel(
     /**
      * Explicit reject request for the server-confirmed current offer. The
      * server decides the outcome; a local deadline is never consulted.
+     *
+     * Shares [commandLock] with Accept: an offer never carries two
+     * contradictory decisions at once.
      */
     fun reject() = submitAction(DriverOfferAction.Reject)
 
@@ -138,7 +193,7 @@ class DriverOfferViewModel(
     private fun submitAction(action: DriverOfferAction) {
         val authority = offerAuthority ?: return
         val available = _actionState.value as? DriverOfferActionUiState.Available ?: return
-        if (!actionLock.tryLock()) return
+        if (!commandLock.tryLock()) return
         val generation = sessionGeneration.get()
         _actionState.value = when (action) {
             DriverOfferAction.Reject -> DriverOfferActionUiState.Rejecting
@@ -163,7 +218,7 @@ class DriverOfferViewModel(
                     _actionState.value = DriverOfferActionUiState.ServerUnavailable
                 }
             } finally {
-                actionLock.unlock()
+                commandLock.unlock()
             }
         }
     }
@@ -192,7 +247,7 @@ class DriverOfferViewModel(
     }
 
     fun refresh() {
-        if (commandLock.isLocked || actionLock.isLocked) return
+        if (commandLock.isLocked) return
         _acceptState.value = DriverAcceptUiState.Unavailable
         _actionState.value = DriverOfferActionUiState.Unavailable
         if (activeJob?.isActive == true) return
@@ -220,36 +275,153 @@ class DriverOfferViewModel(
     private fun executeFetch() {
         val generation = sessionGeneration.get()
         activeJob = viewModelScope.launch {
-            driverOfferRepository.getCurrentOffer().fold(
-                onSuccess = { offer ->
-                    if (generation != sessionGeneration.get()) return@launch
-                    _uiState.value = if (offer != null) {
-                        DriverOfferUiState.OfferReady(offer = offer)
-                    } else {
-                        DriverOfferUiState.NoCurrentOffer
-                    }
-                    val context = acceptContextRepository?.currentContext()
-                    val pending = if (context == null) acceptCommands?.reconcile()
-                        else acceptCommands?.reconcileFor(context)
-                    if (generation != sessionGeneration.get()) return@launch
-                    if (pending != null && pending != DriverAcceptResult.NoPendingOperation) {
-                        _acceptState.value = DriverAcceptUiState.Outcome(pending)
-                    } else if (context != null && context.tripId == offer?.tripId && acceptCommands != null) {
-                        _acceptState.value = DriverAcceptUiState.Ready(context)
-                    }
-                    syncActionOffer(generation, offer)
-                },
-                onFailure = { error ->
-                    if (generation == sessionGeneration.get()) {
-                        _actionState.value = DriverOfferActionUiState.Unavailable
-                    }
-                    _uiState.value = DriverOfferUiState.Error(
-                        message = error.message ?: "Failed to load driver offer.",
-                        canRetry = true
-                    )
-                }
-            )
+            // Prefer the full-authority port: ONE reply then supplies the offer
+            // identity, the acceptance context and the display deadline. The
+            // presence-only port is kept for fixtures and cannot supply the
+            // latter two, so it falls back to a second read.
+            val authority = offerAuthority
+            if (authority != null) {
+                authority.currentOffer().fold(
+                    onSuccess = { query -> applyQuery(generation, query) },
+                    onFailure = { error -> failLoad(generation, error) }
+                )
+            } else {
+                driverOfferRepository.getCurrentOffer().fold(
+                    onSuccess = { offer -> applyOffer(generation, offer) },
+                    onFailure = { error -> failLoad(generation, error) }
+                )
+            }
         }
+    }
+
+    private fun failLoad(generation: Long, error: Throwable) {
+        if (generation == sessionGeneration.get()) {
+            _actionState.value = DriverOfferActionUiState.Unavailable
+        }
+        // The load message reaches the Driver's screen, so it carries a stable
+        // user-facing category rather than the transport's own exception text.
+        // Transport detail stays in the failure itself, where it is diagnosable
+        // without being rendered into the UI.
+        _uiState.value = DriverOfferUiState.Error(
+            message = "Không thể tải ưu đãi ngay bây giờ. Kiểm tra kết nối và thử lại.",
+            canRetry = true,
+            cause = error
+        )
+    }
+
+    /**
+     * Projects ONE authoritative reply into every surface it governs.
+     *
+     * This is the D-1 repair. The card used to be published from the
+     * presence-only read and `DriverAcceptUiState.Ready` then waited for a
+     * SECOND `GET /driver-offers/current` (`acceptContextRepository
+     * .currentContext()`), with a third in [syncActionOffer]. Each is a full
+     * round trip, so on a real link the sheet was on screen and the Accept
+     * control existed but stayed **disabled for ~7.2 s** — measured on trip
+     * `6925ff58`: offer rendered at +14.5 s, Accept enabled at +21.7 s — which
+     * consumed most of the 30 s reservation TTL before the Driver could act.
+     *
+     * Identity, acceptance context and the deadline now come from the same
+     * reply in the same pass, so they cannot disagree and nothing stands
+     * between "the offer is visible" and "the offer is actionable". Nothing is
+     * invented: a value the reply does not carry stays absent.
+     */
+    private suspend fun applyQuery(generation: Long, query: DriverOfferQuery) {
+        if (generation != sessionGeneration.get()) return
+        when (query) {
+            is DriverOfferQuery.Current -> {
+                val offer = query.offer
+                val tripId = offer.context.tripId
+                // Published together and synchronously, from one reply.
+                _uiState.value = DriverOfferUiState.OfferReady(
+                    offer = DriverOfferRef(tripId),
+                    details = offerDetailsCache[tripId]
+                )
+                _acceptState.value = if (acceptCommands != null) {
+                    DriverAcceptUiState.Ready(offer.context)
+                } else {
+                    DriverAcceptUiState.Unavailable
+                }
+                _actionState.value = DriverOfferActionUiState.Available(offer)
+
+                // A durable, unresolved command still owns the Accept surface
+                // when one exists. It can only replace the prompt: the command
+                // layer refuses a duplicate identity, so this can never enable a
+                // second dispatch.
+                if (reconcilePendingAccept(generation, offer.context)) return
+
+                // Enrichment is deliberately NOT on the path to Ready: a Trip
+                // read in front of it would reintroduce exactly the window this
+                // repair removes.
+                val details = detailsFor(tripId) ?: return
+                if (generation != sessionGeneration.get()) return
+                val current = _uiState.value
+                if (current is DriverOfferUiState.OfferReady &&
+                    current.offer.tripId == tripId &&
+                    current.details != details
+                ) {
+                    _uiState.value = current.copy(details = details)
+                }
+            }
+            DriverOfferQuery.Expired -> {
+                _uiState.value = DriverOfferUiState.ExpiredConflict()
+                _acceptState.value = DriverAcceptUiState.Unavailable
+                _actionState.value = DriverOfferActionUiState.Unavailable
+                reconcilePendingAccept(generation, null)
+            }
+            DriverOfferQuery.None -> {
+                _uiState.value = DriverOfferUiState.NoCurrentOffer
+                _acceptState.value = DriverAcceptUiState.Unavailable
+                _actionState.value = DriverOfferActionUiState.Unavailable
+                reconcilePendingAccept(generation, null)
+            }
+        }
+    }
+
+    /**
+     * Presence-only projection: the port cannot supply the acceptance context or
+     * the deadline, so both are read separately and nothing is invented.
+     */
+    private suspend fun applyOffer(generation: Long, offer: DriverOfferRef?) {
+        if (generation != sessionGeneration.get()) return
+        _uiState.value = if (offer != null) {
+            DriverOfferUiState.OfferReady(offer = offer, details = detailsFor(offer.tripId))
+        } else {
+            DriverOfferUiState.NoCurrentOffer
+        }
+        val context = acceptContextRepository?.currentContext()
+        if (generation != sessionGeneration.get()) return
+        if (!reconcilePendingAccept(generation, context)) {
+            _acceptState.value =
+                if (context != null && context.tripId == offer?.tripId && acceptCommands != null) {
+                    DriverAcceptUiState.Ready(context)
+                } else {
+                    // The server no longer confirms this offer (or this surface
+                    // has no accept path). Withdraw the Accept control instead
+                    // of leaving a Ready prompt for a reservation that is gone.
+                    DriverAcceptUiState.Unavailable
+                }
+        }
+        syncActionOffer(generation, offer)
+    }
+
+    /**
+     * Reconciles a durable, unresolved Accept attempt for this server reply.
+     * Returns true when the outcome owns the Accept surface, so the caller must
+     * not overwrite it with a fresh Ready/Unavailable prompt.
+     */
+    private suspend fun reconcilePendingAccept(
+        generation: Long,
+        context: DriverAcceptContext?
+    ): Boolean {
+        val pending = if (context == null) acceptCommands?.reconcile()
+            else acceptCommands?.reconcileFor(context)
+        if (generation != sessionGeneration.get()) return true
+        if (pending != null && pending != DriverAcceptResult.NoPendingOperation) {
+            _acceptState.value = DriverAcceptUiState.Outcome(pending)
+            return true
+        }
+        return false
     }
 
     /**
@@ -285,12 +457,41 @@ class DriverOfferViewModel(
         }
     }
 
+    /**
+     * Optional canonical Trip read used only to enrich the card with values the
+     * server actually published (fare, currency, coordinates). The offer
+     * identity and every deadline still come from the offer authority; a null
+     * read leaves the corresponding field absent so the sheet renders its
+     * explicit placeholder instead of inventing a fare or an address.
+     */
+    private suspend fun detailsFor(tripId: String): DriverOfferTripDetails? {
+        val repository = tripRepository ?: return null
+        offerDetailsCache[tripId]?.let { return it }
+        val snapshot = repository.getDriverTripById(tripId).getOrNull() ?: return null
+        if (snapshot.tripId != tripId) return null
+        val details = DriverOfferTripDetails(
+            // The Trip contract publishes coordinates only; no address is ever
+            // invented here, so these stay null and the sheet says so.
+            pickupLabel = null,
+            dropoffLabel = null,
+            pickup = snapshot.pickup,
+            dropoff = snapshot.dropoff,
+            fareAmountMinor = snapshot.fareAmountMinor,
+            fareCurrency = snapshot.fareCurrency,
+            distanceMeters = null,
+            etaSeconds = null
+        )
+        offerDetailsCache[tripId] = details
+        return details
+    }
+
     companion object {
         fun provideFactory(
             driverOfferRepository: DriverOfferRepository,
             acceptCommands: DriverAcceptCommands? = null,
             acceptContextRepository: DriverAcceptContextRepository? = null,
-            offerAuthority: DriverOfferAuthority? = null
+            offerAuthority: DriverOfferAuthority? = null,
+            tripRepository: TripRepository? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -298,7 +499,8 @@ class DriverOfferViewModel(
                     driverOfferRepository = driverOfferRepository,
                     acceptCommands = acceptCommands,
                     acceptContextRepository = acceptContextRepository,
-                    offerAuthority = offerAuthority
+                    offerAuthority = offerAuthority,
+                    tripRepository = tripRepository
                 ) as T
             }
         }

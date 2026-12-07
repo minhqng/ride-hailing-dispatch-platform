@@ -81,9 +81,16 @@ class AuthSessionManager(
 
     /** Attaches a usable access token, refreshing once when it has expired. */
     suspend fun credentialAccessToken(): String? {
-        val stored = tokenStore.read() ?: return null
+        val stored = tokenStore.read() ?: run {
+            runCatching { android.util.Log.w("AuthRefresh", "attach skipped: no stored tokens") }
+            return null
+        }
         if (!stored.isAccessExpired(now())) return stored.accessToken
-        return refresh(stored.accessToken)?.accessToken
+        runCatching { android.util.Log.w("AuthRefresh", "access token expired; refreshing before attach") }
+        // Expired: refresh, and if the refresh could not produce a token, still attach
+        // the expired one so the server's own 401 is the single source of truth and the
+        // OkHttp authenticator gets its one chance to rotate.
+        return refresh(stored.accessToken)?.accessToken ?: stored.accessToken
     }
 
     internal fun parseError(response: Response<*>, fallbackCode: String): AuthException {

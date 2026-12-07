@@ -9,10 +9,12 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
 import android.os.Looper
+import android.util.Log
 import androidx.core.content.ContextCompat
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationCaptureConfig
 import dev.ridehailing.mobile.domain.location.LocationSample
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -44,10 +46,16 @@ data class LastKnownLocationFix(
  *   cannot make the single-update GoOnline request time out while a usable network
  *   fix already exists. Last-known fixes older than [lastKnownMaxAgeMillis] are
  *   rejected, preserving the server's stale-fix gate.
+ * - Registers a **time-driven** platform update request: the capture config
+ *   carries no displacement gate, because `requestLocationUpdates` suppresses a
+ *   stationary device entirely when a minimum distance is set and a parked
+ *   online Driver would then silently age out of the matching freshness window.
  * - Stable [deviceSessionId] generated per active tracking session flow.
  * - Monotonic [sequenceNo] incremented per valid location sample.
  * - Validates coordinate ranges before emission.
  * - Handles missing permissions and exceptions gracefully without crashing.
+ * - A fix that cannot be turned into a sample is never dropped silently: the
+ *   reason is reported through [onSampleRejected] (WARN in production).
  */
 class AndroidLocationSource(
     private val context: Context,
@@ -87,6 +95,20 @@ class AndroidLocationSource(
         listener: LocationListener
     ) -> Unit = { manager, listener ->
         manager.removeUpdates(listener)
+    },
+    /**
+     * Diagnosability seam: called with an exact, self-describing reason whenever
+     * capture does not start, stops, or a genuine platform fix cannot become a
+     * [LocationSample]. Distinct causes must never collapse into one generic
+     * message: a silent capture path is what made the dispatch failure
+     * unattributable from a non-debuggable build.
+     *
+     * Capture correctness must never depend on logging, so the production
+     * default swallows its own failure; the value is that the reason is
+     * reported at all.
+     */
+    private val onCaptureDiagnostic: (reason: String) -> Unit = { reason ->
+        runCatching { Log.w(TAG, reason) }
     }
 ) : DriverLocationSource {
 
@@ -98,6 +120,8 @@ class AndroidLocationSource(
         const val DEFAULT_LAST_KNOWN_MAX_AGE_MILLIS: Long = 110_000L
 
         private const val FUTURE_SKEW_TOLERANCE_MILLIS: Long = 60_000L
+
+        private const val TAG = "DriverLocation"
 
         @SuppressLint("MissingPermission")
         private fun readPlatformLastKnownFix(
@@ -134,6 +158,8 @@ class AndroidLocationSource(
             listener: LocationListener
         ) {
             val looper = Looper.getMainLooper() ?: Looper.myLooper()
+            // Time-driven request: no displacement gate, so a stationary
+            // online Driver keeps producing genuinely new fixes.
             manager.requestLocationUpdates(
                 provider,
                 config.intervalMillis,
@@ -148,6 +174,9 @@ class AndroidLocationSource(
     override fun updates(config: LocationCaptureConfig): Flow<LocationSample> = callbackFlow {
         val locationManager = locationManagerProvider()
         if (locationManager == null) {
+            onCaptureDiagnostic(
+                "Location capture not started: LocationManager is unavailable on this device."
+            )
             close()
             return@callbackFlow
         }
@@ -156,7 +185,10 @@ class AndroidLocationSource(
         val hasCoarse = hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
 
         if (!hasFine && !hasCoarse) {
-            // Neither fine nor coarse permission granted
+            onCaptureDiagnostic(
+                "Location capture not started: no location permission granted " +
+                    "(ACCESS_FINE_LOCATION=false, ACCESS_COARSE_LOCATION=false)."
+            )
             close()
             return@callbackFlow
         }
@@ -170,18 +202,22 @@ class AndroidLocationSource(
         )
 
         if (provider != null) {
-            val sessionId = idGenerator()
-            var sequenceNo = 0L
             // The collector pins the durable lifecycle generation observed at
-            // start (D-W09-05): after a logout or account switch the store's
-            // generation advances, so this collector's subsequent callbacks
-            // can no longer mint identities and a restarted collector for the
-            // new account is required. Legacy store-less adapters mint local
-            // identities as before.
+            // start (D-W09-05): after a logout, account switch or a session
+            // recovery that adopts a newer grant, the store's generation
+            // advances, so this collector's subsequent callbacks can no longer
+            // mint identities and a RESTARTED collector for the current grant
+            // is required (DriverTrackingCoordinator.restartTracking). The
+            // fence is deliberate and is never weakened here. Legacy
+            // store-less adapters mint local identities as before.
             val startGeneration = if (lifecycleSessionStore != null) {
                 try {
                     lifecycleSessionStore.currentGeneration()
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    onCaptureDiagnostic(
+                        "Location capture not started: the Driver lifecycle generation could not be read " +
+                            "(${e.message})."
+                    )
                     close()
                     return@callbackFlow
                 }
@@ -189,39 +225,30 @@ class AndroidLocationSource(
                 null
             }
 
-            suspend fun buildSample(
-                latitude: Double,
-                longitude: Double,
-                capturedAt: Long,
-                accuracy: Float?
-            ): LocationSample? {
-                // The shared store serializes allocation across the initial
-                // GoOnline collector, restarted tracking collectors and
-                // GoOffline. A superseded generation (invalidated scope)
-                // fails the allocation and the sample is skipped rather
-                // than appearing under the new account's session; legacy
-                // test adapters retain local identities.
-                val identity = try {
-                    lifecycleSessionStore?.nextCommandIdentity(expectedGeneration = startGeneration)
-                        ?: DriverLifecycleSessionStore.CommandIdentity(sessionId, sequenceNo++)
-                } catch (_: Exception) {
-                    return null
-                }
-                return try {
-                    LocationSample(
-                        messageId = idGenerator(),
-                        deviceSessionId = identity.sessionId,
-                        sequenceNo = identity.sequenceNo,
-                        latitude = latitude,
-                        longitude = longitude,
-                        capturedAt = capturedAt,
-                        accuracyMeters = accuracy,
-                        sessionEpoch = identity.epoch
-                    )
-                } catch (_: IllegalArgumentException) {
-                    null
-                }
+            val sampleFactory = PinnedSampleFactory(
+                lifecycleSessionStore = lifecycleSessionStore,
+                fallbackSessionId = idGenerator(),
+                startGeneration = startGeneration,
+                idGenerator = idGenerator,
+                onSampleRejected = onCaptureDiagnostic
+            )
+
+            // Collector-start evidence. Without this a running-but-silent
+            // collector is indistinguishable from one that never subscribed,
+            // which is exactly how the dispatch failure stayed unattributable
+            // from a non-debuggable build.
+            val startGrant = try {
+                lifecycleSessionStore?.snapshot()
+            } catch (_: Exception) {
+                null
             }
+            onCaptureDiagnostic(
+                "Location capture started: provider=$provider, " +
+                    "intervalMs=${config.intervalMillis}, minDistanceM=${config.minDistanceMeters}, " +
+                    "startGeneration=${startGeneration ?: "unpinned"}, " +
+                    "grantEpoch=${startGrant?.epoch ?: "none"}, " +
+                    "grantSession=${startGrant?.sessionId ?: "none"}."
+            )
 
             // Seed the collector with the freshest usable platform fix BEFORE
             // subscribing. This is what keeps the GoOnline single-update
@@ -234,16 +261,33 @@ class AndroidLocationSource(
                 hasCoarseLocation = hasCoarse
             )
             if (lastKnownFix != null) {
-                buildSample(
+                sampleFactory.create(
                     latitude = lastKnownFix.latitude,
                     longitude = lastKnownFix.longitude,
                     capturedAt = lastKnownFix.capturedAtMillis,
                     accuracy = lastKnownFix.accuracyMeters
-                )?.let { trySend(it) }
+                )?.let { seed ->
+                    val sent = trySend(seed)
+                    if (sent.isFailure) {
+                        onCaptureDiagnostic(
+                            "Location seed fix was not delivered to the collector " +
+                                "(${sent.exceptionOrNull()?.message ?: "channel closed"}). " +
+                                "Capture is registered but nothing is consuming it."
+                        )
+                    }
+                }
             }
 
             val listener = object : LocationListener {
                 override fun onLocationChanged(location: Location) {
+                    // Reported before any validation or emission so the log
+                    // distinguishes "the platform never called us" from "we
+                    // received a fix and could not turn it into a sample".
+                    onCaptureDiagnostic(
+                        "Location fix received: provider=${location.provider ?: provider}, " +
+                            "ageMs=${(timeProvider() - location.time).coerceAtLeast(0L)}, " +
+                            "accuracyM=${if (location.hasAccuracy()) location.accuracy else null}."
+                    )
                     val lat = location.latitude
                     val lon = location.longitude
                     // Validate coordinate bounds before creating domain model
@@ -251,6 +295,10 @@ class AndroidLocationSource(
                         return
                     }
 
+                    // A genuine platform capture timestamp is the only value
+                    // that may ever travel as capturedAt: matching measures
+                    // freshness from it, so a rewritten or substituted time
+                    // would fabricate eligibility.
                     val capturedAt = if (location.time > 0L) location.time else timeProvider()
                     val accuracy = if (location.hasAccuracy() && location.accuracy >= 0f) {
                         location.accuracy
@@ -259,7 +307,18 @@ class AndroidLocationSource(
                     }
 
                     launch {
-                        buildSample(lat, lon, capturedAt, accuracy)?.let { trySend(it) }
+                        sampleFactory.create(lat, lon, capturedAt, accuracy)?.let { sample ->
+                            // A minted sample that the channel refuses is otherwise
+                            // dropped with no trace: the one failure mode the
+                            // surrounding diagnostics cannot observe on their own.
+                            val sent = trySend(sample)
+                            if (sent.isFailure) {
+                                onCaptureDiagnostic(
+                                    "Location fix was minted but not delivered to the collector " +
+                                        "(${sent.exceptionOrNull()?.message ?: "channel closed"})."
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -271,15 +330,25 @@ class AndroidLocationSource(
 
             try {
                 locationUpdateRegistrar(locationManager, provider, config, listener)
-            } catch (_: SecurityException) {
+            } catch (e: SecurityException) {
+                onCaptureDiagnostic(
+                    "Location capture stopped: the platform rejected the update request " +
+                        "(SecurityException: ${e.message})."
+                )
                 close()
                 return@callbackFlow
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                onCaptureDiagnostic(
+                    "Location capture stopped: the platform update request failed (${e.message})."
+                )
                 close()
                 return@callbackFlow
             }
 
             awaitClose {
+                onCaptureDiagnostic(
+                    "Location capture flow closed: unregistering platform updates for provider=$provider."
+                )
                 try {
                     locationUpdateRemover(locationManager, listener)
                 } catch (_: Exception) {
@@ -287,7 +356,17 @@ class AndroidLocationSource(
                 }
             }
         } else {
-            // No compatible enabled providers available
+            if (enabledProviders.isEmpty()) {
+                onCaptureDiagnostic(
+                    "Location capture not started: no enabled location provider on this device " +
+                        "(GPS/NETWORK/PASSIVE all disabled). The device location switch is off."
+                )
+            } else {
+                onCaptureDiagnostic(
+                    "Location capture not started: no enabled provider is compatible with the granted " +
+                        "permission (enabled=$enabledProviders, fine=$hasFine, coarse=$hasCoarse)."
+                )
+            }
             close()
             return@callbackFlow
         }
@@ -367,5 +446,101 @@ class AndroidLocationSource(
             }
             else -> null
         }
+    }
+}
+
+/**
+ * Mints one [LocationSample] per genuinely delivered platform fix, under the
+ * lifecycle generation the collector pinned when it started.
+ *
+ * The store serializes identity allocation across the initial GoOnline
+ * collector, restarted tracking collectors and GoOffline. A superseded
+ * generation (invalidated scope, logout, account switch, or a session recovery
+ * that adopted a newer grant) fails the allocation, so the fix is skipped
+ * rather than appearing under another principal's session. That skip is
+ * reported through [onSampleRejected]: silently vanishing fixes are how a dead
+ * collector behind a healthy-looking `TrackingState.Running` went unnoticed.
+ *
+ * Legacy store-less adapters keep minting local identities as before.
+ */
+internal class PinnedSampleFactory(
+    private val lifecycleSessionStore: DriverLifecycleSessionStore?,
+    private val fallbackSessionId: String,
+    private val startGeneration: Long?,
+    private val idGenerator: () -> String,
+    private val onSampleRejected: (reason: String) -> Unit
+) {
+    private var sequenceNo = 0L
+
+    suspend fun create(
+        latitude: Double,
+        longitude: Double,
+        capturedAt: Long,
+        accuracy: Float?
+    ): LocationSample? {
+        val identity = try {
+            lifecycleSessionStore?.nextCommandIdentity(expectedGeneration = startGeneration)
+                ?: DriverLifecycleSessionStore.CommandIdentity(fallbackSessionId, sequenceNo++)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            onSampleRejected("Location fix dropped: ${diagnoseIdentityRejection(e)}")
+            return null
+        }
+        return try {
+            LocationSample(
+                messageId = idGenerator(),
+                deviceSessionId = identity.sessionId,
+                sequenceNo = identity.sequenceNo,
+                latitude = latitude,
+                longitude = longitude,
+                capturedAt = capturedAt,
+                accuracyMeters = accuracy,
+                sessionEpoch = identity.epoch
+            )
+        } catch (e: IllegalArgumentException) {
+            onSampleRejected("Location fix rejected as invalid: ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * Names the precondition that refused identity allocation.
+     *
+     * `nextCommandIdentity` has four independent guards — the lifecycle
+     * generation fence, the bound grant, an unresolved recovery request and a
+     * retired epoch — and they are fixed by completely different actions. A
+     * single generic "drop" message made them indistinguishable on a
+     * non-debuggable build, so each probe below is answered with its own
+     * sentence. Every probe is best-effort: a diagnostic must never throw on
+     * the capture path or mask the original failure.
+     */
+    private suspend fun diagnoseIdentityRejection(fallback: Exception): String {
+        val store = lifecycleSessionStore
+            ?: return "identity allocation failed (${fallback.message})."
+        val currentGeneration = runCatching { store.currentGeneration() }.getOrNull()
+            ?: return "identity allocation failed: the Driver lifecycle generation could not be read " +
+                "(${fallback.message})."
+        if (startGeneration != null && currentGeneration != startGeneration) {
+            return "the Driver lifecycle generation fence refused it: this collector pinned generation " +
+                "$startGeneration and the store is at $currentGeneration. Capture must be restarted " +
+                "(session recovery adopted a newer grant, or the Driver identity changed)."
+        }
+        val snapshot = runCatching { store.snapshot() }.getOrNull()
+            ?: return "the Driver session grant is missing or not adopted (no epoch/session). " +
+                "Run Driver session recovery."
+        val pending = runCatching { store.pendingRecoveryOrNull(currentGeneration) }.getOrNull()
+        if (pending != null) {
+            return "a Driver session recovery request is unresolved (requestId=${pending.requestId}). " +
+                "Identity allocation refuses until that operation resolves."
+        }
+        val retired = runCatching { store.retiredSessionEpochs() }.getOrNull() ?: emptySet()
+        if (snapshot.epoch in retired) {
+            return "the Driver grant epoch ${snapshot.epoch} is retired (retired=$retired). " +
+                "Run Driver session recovery."
+        }
+        return "the Driver grant failed its authorization preconditions " +
+            "(generation=$currentGeneration, epoch=${snapshot.epoch}, session=${snapshot.sessionId}, " +
+            "driver=${snapshot.driverId}): ${fallback.message}"
     }
 }

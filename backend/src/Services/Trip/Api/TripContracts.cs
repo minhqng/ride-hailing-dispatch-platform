@@ -102,6 +102,17 @@ public sealed record TripSnapshotDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? CompletedAt = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PricingBreakdownDto? Pricing = null)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DriverCashCollectionEndpoints.CashCollectionFactDto? CashCollection { get; init; }
+
+    // The current round's capture outcome is unresolved (a payment-saga condition,
+    // never a money-collected fact). Null means the producing read did not consult
+    // the saga, so the property is omitted rather than reported as a false negative.
+    // A CASH snapshot keeps its attestation-derived PaymentStatus and still carries
+    // this flag when its saga needs review.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ReviewRequired { get; init; }
+
     public static TripSnapshotDto FromDomain(Domain.Trip trip) => new(
         trip.TripId,
         TripStateRules.ToCanonicalName(trip.State),

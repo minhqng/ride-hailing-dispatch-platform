@@ -94,6 +94,23 @@ class DriverTripArrivalTest {
     }
 
     @Test
+    fun `arrival is offered on the settled ready to start assignment`() = runTest {
+        // The authority settles from the transient DRIVER_ACCEPTED to
+        // READY_TO_START within a few hundred milliseconds of the accept
+        // commit, so guarding on the transient state alone left arrival
+        // permanently disabled after every real acceptance.
+        val repo = FakeTripRepository(trip("READY_TO_START"))
+        val vm = DriverTripViewModel("trip-arrive", "driver-a", "res-1", repo)
+        advanceUntilIdle()
+
+        assertTrue(vm.canMarkArrived)
+        vm.onAction(DriverTripUiAction.ConfirmArrival)
+        advanceUntilIdle()
+
+        assertEquals(1, repo.arriveCalls)
+    }
+
+    @Test
     fun `arrival is not offered once the ride is in progress`() = runTest {
         val repo = FakeTripRepository(trip("IN_PROGRESS"))
         val vm = DriverTripViewModel("trip-arrive", "driver-a", "res-1", repo)

@@ -18,7 +18,9 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
+import dev.ridehailing.mobile.BuildConfig
 import dev.ridehailing.mobile.RideHailingApp
+import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.di.AppContainer
 import dev.ridehailing.mobile.di.DefaultAppContainer
 import dev.ridehailing.mobile.domain.auth.SessionState
@@ -90,7 +92,18 @@ fun RideHailingNavHost(
     }
     val context = LocalContext.current
     val container = remember(appContainer, context) {
-        appContainer ?: (context.applicationContext as? RideHailingApp)?.container ?: DefaultAppContainer(context)
+        appContainer ?: (context.applicationContext as? RideHailingApp)?.container ?: DefaultAppContainer(
+            context = context,
+            // Never construct a default-carrying TransportConfig here. A bare
+            // TransportConfig() used to hand the container the emulator endpoint, so a
+            // release build could silently select http://10.0.2.2:8080/. The authoritative
+            // value is the one baked into this variant's BuildConfig by the build script;
+            // an unconfigured release now fails at build time instead.
+            transportConfig = TransportConfig(
+                gatewayBaseUrl = BuildConfig.GATEWAY_BASE_URL,
+                isDebug = BuildConfig.DEBUG
+            )
+        )
     }
 
     // FCM token lifecycle: registration is best effort and never gates
@@ -269,7 +282,11 @@ fun RideHailingNavHost(
                         driverLocationUploader = container.driverLocationUploader,
                         trackingCoordinator = trackingCoordinator,
                         sessionGrants = container.driverSessionGrants,
-                        authRepository = container.authRepository
+                        authRepository = container.authRepository,
+                        // Same production object the offer destination uses; Home
+                        // polls it while foreground-active and AVAILABLE/RESERVED so
+                        // an incoming offer is discovered without a manual refresh.
+                        driverOfferRepository = container.driverOfferRepository
                     )
                 )
             },
@@ -293,7 +310,11 @@ fun RideHailingNavHost(
                         driverOfferRepository = container.driverOfferRepository,
                         acceptCommands = container.driverAcceptCommands,
                         acceptContextRepository = container.driverAcceptContextRepository,
-                        offerAuthority = container.driverOfferAuthority
+                        offerAuthority = container.driverOfferAuthority,
+                        // Canonical Trip read for the card's published fare and
+                        // coordinates only; offer identity and the deadline stay
+                        // with the offer authority above.
+                        tripRepository = container.tripRepository
                     )
                 )
             },

@@ -80,7 +80,11 @@ class DriverOfferViewModelTest {
 
         val state = viewModel.uiState.value
         assertTrue(state is DriverOfferUiState.Error)
-        assertEquals("Offer dispatch service unavailable", (state as DriverOfferUiState.Error).message)
+        val error = state as DriverOfferUiState.Error
+        // The Driver sees a stable category, never the transport's own text; the
+        // failure itself is retained for diagnosis without being rendered.
+        assertEquals("Không thể tải ưu đãi ngay bây giờ. Kiểm tra kết nối và thử lại.", error.message)
+        assertEquals("Offer dispatch service unavailable", error.cause?.message)
         assertTrue(state.canRetry)
     }
 
@@ -103,7 +107,7 @@ class DriverOfferViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value as DriverOfferUiState.Error
-        assertEquals("Failed to load driver offer.", state.message)
+        assertEquals("Không thể tải ưu đãi ngay bây giờ. Kiểm tra kết nối và thử lại.", state.message)
         assertTrue(state.canRetry)
     }
 
@@ -219,7 +223,9 @@ class DriverOfferViewModelTest {
 
         val state = viewModel.uiState.value
         assertTrue(state is DriverOfferUiState.Error)
-        assertEquals("Network timeout during refresh", (state as DriverOfferUiState.Error).message)
+        val refreshError = state as DriverOfferUiState.Error
+        assertEquals("Không thể tải ưu đãi ngay bây giờ. Kiểm tra kết nối và thử lại.", refreshError.message)
+        assertEquals("Network timeout during refresh", refreshError.cause?.message)
         assertTrue(state.canRetry)
     }
 

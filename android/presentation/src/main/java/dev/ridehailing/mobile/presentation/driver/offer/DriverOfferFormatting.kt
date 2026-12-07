@@ -1,6 +1,6 @@
 package dev.ridehailing.mobile.presentation.driver.offer
 
-import java.text.NumberFormat
+import dev.ridehailing.mobile.presentation.designsystem.components.formatFareAmount
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -20,16 +20,14 @@ internal fun formatOfferCountdown(totalSeconds: Long): String {
     return "${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}"
 }
 
-/** App convention: server amounts are whole units per currency (VND is whole đồng). */
-internal fun formatOfferFare(amountMinor: Long, currency: String): String {
-    val formatted = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"))
-        .format(amountMinor.coerceAtLeast(0L))
-    return if (currency.isBlank() || currency.equals("VND", ignoreCase = true)) {
-        "${formatted}đ"
-    } else {
-        "$formatted ${currency.trim()}"
-    }
-}
+/**
+ * App convention: server amounts are whole units per currency (VND is whole
+ * đồng). Delegates to [formatFareAmount] so an offer fare and a receipt fare
+ * for the same amount never render two different currency forms; an absent
+ * currency still means đồng here, and an offer fare is still never negative.
+ */
+internal fun formatOfferFare(amountMinor: Long, currency: String): String =
+    formatFareAmount(amountMinor.coerceAtLeast(0L), currency.ifBlank { "VND" }.trim())
 
 internal fun formatOfferDistance(meters: Double): String {
     if (!meters.isFinite() || meters < 0.0) return "—"

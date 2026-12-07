@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Trip.Application;
 using Trip.Domain;
@@ -42,9 +43,31 @@ public static class RiderProductEndpoints
         public long CommissionMinor { get; init; }
         public long DriverNetMinor { get; init; }
         public PricingBreakdownDto? Pricing { get; init; }
+        // Gross before discounts, including any pass-through charges.
+        // Legacy fares are flagged by price version and have no breakdown.
+        public long GrossBeforeDiscountMinor { get; init; }
+        public long MembershipDiscountMinor { get; init; }
+        public string TipStatus { get; init; } = TipStatusNone;
     }
 
-    public sealed record ReceiptPaymentDto(string Method, bool Authorized, string Status);
+    public sealed record ReceiptCashCollectionDto(
+        DateTime ConfirmedAt, long CollectedAmountMinor, string ConfirmedByDriverId);
+
+    public const string TipStatusNone = "NONE";
+    public const string TipStatusRecordedNotCollected = "RECORDED_NOT_COLLECTED";
+    public const string TipStatusOutOfBand = "OUT_OF_BAND";
+    public const string PaymentStatusCashPendingCollection = "CASH_PENDING_COLLECTION";
+    public const string PaymentStatusCashCollected = "CASH_COLLECTED";
+
+    public sealed record ReceiptPaymentDto(string Method, bool Authorized, string Status)
+    {
+        // The capture outcome is unresolved for the current round (reconciliation
+        // or retry was exhausted). This is a payment-saga condition, not a
+        // money-collected fact, so it is reported alongside Status for every
+        // payment method. CASH keeps Status derived from the driver attestation
+        // (the sole CASH money truth) and must never suppress this flag.
+        public bool ReviewRequired { get; init; }
+    }
 
     public sealed record TripReceiptDto(
         Guid TripId,
@@ -60,7 +83,12 @@ public static class RiderProductEndpoints
         DateTime RequestedAt,
         DateTime? ArrivedAt,
         DateTime? CompletedAt,
-        RideRatingDto? Rating);
+        RideRatingDto? Rating)
+    {
+        // Contract §c.2: present only when a driver attestation exists.
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ReceiptCashCollectionDto? CashCollection { get; init; }
+    }
 
     public sealed record RideHistoryItemDto(
         Guid TripId,
@@ -180,16 +208,71 @@ public static class RiderProductEndpoints
                 .SingleOrDefaultAsync(x => x.TripId == tripId, ct);
             var saga = await db.Sagas.AsNoTracking()
                 .SingleOrDefaultAsync(x => x.TripId == tripId && x.MatchingRound == record.MatchingRound, ct);
+            // Completed cash remains unconfirmed until the current driver attests.
+            var cashCollection = record.State == "COMPLETED" && record.PaymentMethod == "CASH"
+                ? await db.CurrentCashCollections().SingleOrDefaultAsync(x => x.TripId == tripId, ct)
+                : null;
 
             var domain = TripMapper.ToDomain(record);
             var tip = rating?.TipMinor ?? 0;
             var discount = domain.Fare.PromoDiscountMinor;
             var total = domain.Fare.AmountMinor + tip;
             var completed = record.State == "COMPLETED";
-            var captureResolved = completed && saga?.CaptureResolved == true;
-            var paymentStatus = captureResolved ? "CAPTURED" :
-                record.IsPaymentAuthorized ? "AUTHORIZED" :
-                completed ? "NOT_AUTHORIZED" : "NOT_CHARGED";
+            var isCash = string.Equals(record.PaymentMethod, "CASH", StringComparison.Ordinal);
+
+            // Only the current-round attestation or simulator capture contributes
+            // to the charged amount, according to the payment method.
+            string paymentStatus;
+            long chargedMinor;
+            if (!completed)
+            {
+                paymentStatus = "NOT_CHARGED";
+                chargedMinor = 0;
+            }
+            else if (isCash)
+            {
+                if (cashCollection is not null)
+                {
+                    paymentStatus = PaymentStatusCashCollected;
+                    chargedMinor = cashCollection.CollectedAmountMinor;
+                }
+                else
+                {
+                    paymentStatus = PaymentStatusCashPendingCollection;
+                    chargedMinor = 0;
+                }
+            }
+            else if (saga is not null && saga.Status == "REQUIRES_REVIEW")
+            {
+                paymentStatus = "REQUIRES_REVIEW";
+                chargedMinor = 0;
+            }
+            else if (saga?.CaptureResolved == true)
+            {
+                // The simulator captures the frozen fare. A tip is recorded
+                // separately on the rating and has no capture operation.
+                paymentStatus = "CAPTURED";
+                chargedMinor = domain.Fare.AmountMinor;
+            }
+            else if (saga?.CaptureKey is not null)
+            {
+                paymentStatus = "CAPTURE_PENDING";
+                chargedMinor = 0;
+            }
+            else if (record.IsPaymentAuthorized)
+            {
+                paymentStatus = "AUTHORIZED";
+                chargedMinor = 0;
+            }
+            else
+            {
+                paymentStatus = "NOT_AUTHORIZED";
+                chargedMinor = 0;
+            }
+
+            // Tips live on the rating and have no payment operation.
+            var tipStatus = tip == 0 ? TipStatusNone :
+                isCash ? TipStatusOutOfBand : TipStatusRecordedNotCollected;
 
             var distanceKm = domain.Fare.DistanceMeters > 0
                 ? domain.Fare.DistanceMeters / 1000.0
@@ -199,13 +282,19 @@ public static class RiderProductEndpoints
 
             var receiptFare = new ReceiptFareDto(
                 domain.Fare.AmountMinor, tip, discount, total,
-                completed ? total : 0, domain.Fare.Currency)
+                chargedMinor, domain.Fare.Currency)
             {
                 TaxMinor = domain.Fare.TaxMinor,
                 TaxMode = domain.Fare.TaxMode,
                 CommissionMinor = domain.Fare.CommissionMinor,
                 DriverNetMinor = domain.Fare.EffectiveDriverNetMinor,
                 Pricing = PricingBreakdownDto.From(domain.Fare),
+                GrossBeforeDiscountMinor = domain.Fare.HasBreakdown
+                    ? checked(domain.Fare.SubtotalMinor + domain.Fare.SurgeMinor +
+                        domain.Fare.TollMinor + domain.Fare.ParkingMinor + domain.Fare.WaitingMinor)
+                    : domain.Fare.AmountMinor,
+                MembershipDiscountMinor = domain.Fare.MembershipDiscountMinor,
+                TipStatus = tipStatus,
             };
 
             return Results.Ok(new TripReceiptDto(
@@ -217,12 +306,19 @@ public static class RiderProductEndpoints
                 new GeoDto(domain.Dropoff.Latitude, domain.Dropoff.Longitude),
                 distanceKm,
                 receiptFare,
-                new ReceiptPaymentDto(domain.PaymentMethod, domain.IsPaymentAuthorized, paymentStatus),
+                new ReceiptPaymentDto(domain.PaymentMethod, domain.IsPaymentAuthorized, paymentStatus)
+                {
+                    ReviewRequired = saga is not null && saga.Status == "REQUIRES_REVIEW",
+                },
                 domain.AssignedDriverId,
                 domain.CreatedAt,
                 domain.ArrivedAt,
                 domain.CompletedAt,
-                rating is null ? null : ToDto(rating)));
+                rating is null ? null : ToDto(rating))
+            {
+                CashCollection = cashCollection is null ? null : new ReceiptCashCollectionDto(
+                    cashCollection.CollectedAt, cashCollection.CollectedAmountMinor, cashCollection.DriverId),
+            });
         }
         catch (TripDataException)
         {

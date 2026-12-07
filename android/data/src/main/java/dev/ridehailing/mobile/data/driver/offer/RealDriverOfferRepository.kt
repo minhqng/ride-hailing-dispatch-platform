@@ -84,7 +84,10 @@ class RealDriverOfferRepository(
             ?: return Result.failure(IllegalStateException("Driver session changed; refresh the offer."))
         return try {
             val response = api.getCurrentOffer(authorization)
-            if (authority.authorization(session) != authorization)
+            // A poll is read-only: the only question worth answering here is whether the
+            // grant the request used is still current, which is durable state. Re-resolving
+            // the credential would cost two more round trips for no additional authority.
+            if (!authority.revalidate(session))
                 return Result.failure(IllegalStateException("Driver session changed during the offer query."))
             val body = response.body()
             if (!response.isSuccessful || body == null)
@@ -101,7 +104,19 @@ class RealDriverOfferRepository(
                         correlationId = dto.correlationId,
                         session = session
                     )
-                    Result.success(DriverOfferQuery.Current(CurrentDriverOffer(context, Instant.parse(dto.expiresAt))))
+                    Result.success(
+                        DriverOfferQuery.Current(
+                            CurrentDriverOffer(
+                                context = context,
+                                expiresAt = Instant.parse(dto.expiresAt),
+                                // Same reply, same clock: this is the only value that lets a
+                                // client derive a skew-free window. Absent stays absent, and an
+                                // unreadable value is absent too — never a substituted time.
+                                serverTime = body.serverTime?.let { runCatching { Instant.parse(it) }.getOrNull() },
+                                observedAt = Instant.now()
+                            )
+                        )
+                    )
                 }
                 "EXPIRED" -> Result.success(DriverOfferQuery.Expired)
                 "NONE" -> Result.success(DriverOfferQuery.None)

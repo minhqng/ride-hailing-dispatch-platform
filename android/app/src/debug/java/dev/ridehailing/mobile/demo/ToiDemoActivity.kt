@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.demo
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -74,6 +75,10 @@ import kotlinx.coroutines.withContext
  * them, and a standard ongoing fallback elsewhere. The in-app island pill stays
  * the fallback if notifications are denied; the demo never blocks on that.
  */
+// registerForActivityResult here is the androidx.activity ComponentActivity
+// API (the project has no androidx.fragment dependency at all, so the
+// InvalidFragmentVersionForActivityResult version lookup cannot succeed).
+@SuppressLint("InvalidFragmentVersionForActivityResult")
 class ToiDemoActivity : ComponentActivity() {
     /** Bumped on permission grants and onResume so a dropped first post retries. */
     private val liveUpdateRevision = mutableIntStateOf(0)

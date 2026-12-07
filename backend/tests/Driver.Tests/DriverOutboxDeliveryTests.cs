@@ -128,8 +128,20 @@ public sealed class DriverOutboxDeliveryTests(DriverPostgresFixture pg)
     {
         var options = await Database("20261019091000_AddReservationDecisions");
         var r = Guid.NewGuid(); var trip = Guid.NewGuid();
-        await DriverSeed.SeedAsync(options, DriverRecord.Create("legacy-reserved", "RESERVED", 7, r, trip, DriverBuilders.T0.UtcDateTime));
-        await DriverSeed.SeedOfflineAsync(options, "legacy-session", 4);
+        // The pinned legacy schema predates the Driver profile columns
+        // (20261127160000_AddDriverProfile); seed it with raw SQL over the
+        // pin-era column set instead of the current EF model.
+        await using (var seed = new DriverDbContext(options))
+        {
+            await seed.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO drivers (driver_id, status, version, reservation_id, reserved_trip_id, created_at, updated_at)
+                VALUES ('legacy-reserved', 'RESERVED', 7, {r}, {trip}, {DriverBuilders.T0.UtcDateTime}, {DriverBuilders.T0.UtcDateTime})
+                """);
+            await seed.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO drivers (driver_id, status, version, created_at, updated_at)
+                VALUES ('legacy-session', 'OFFLINE', 4, {DriverBuilders.T0.UtcDateTime}, {DriverBuilders.T0.UtcDateTime})
+                """);
+        }
         var recovery = new DriverSessionRecoveryService(options, clock);
         var request = new DriverSessionRecoveryRequest(Guid.NewGuid(), 0, 4);
         var grant = await recovery.RecoverAsync("legacy-session", request);
@@ -145,10 +157,13 @@ public sealed class DriverOutboxDeliveryTests(DriverPostgresFixture pg)
             await ReservationDecisions.InsertAsync(db, negative, "not-found", DriverBuilders.T0.UtcDateTime, default);
             await tx.CommitAsync();
         }
-        var before = await db.Database.SqlQueryRaw<string>("SELECT to_jsonb(d)::text AS \"Value\" FROM drivers d ORDER BY driver_id").ToArrayAsync();
+        var before = await db.Database.SqlQueryRaw<string>("SELECT (to_jsonb(d) - ARRAY['display_name','vehicle_color','vehicle_model','vehicle_plate'])::text AS \"Value\" FROM drivers d ORDER BY driver_id").ToArrayAsync();
         await db.Database.MigrateAsync();
         Assert.False(db.Database.HasPendingModelChanges());
-        Assert.Equal(before, await db.Database.SqlQueryRaw<string>("SELECT to_jsonb(d)::text AS \"Value\" FROM drivers d ORDER BY driver_id").ToArrayAsync());
+        Assert.Equal(before, await db.Database.SqlQueryRaw<string>("SELECT (to_jsonb(d) - ARRAY['display_name','vehicle_color','vehicle_model','vehicle_plate'])::text AS \"Value\" FROM drivers d ORDER BY driver_id").ToArrayAsync());
+        // The profile keys are stripped above because they legitimately appear
+        // with the upgrade; they must appear NULL — the upgrade never backfills.
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM drivers WHERE display_name IS NOT NULL OR vehicle_color IS NOT NULL OR vehicle_model IS NOT NULL OR vehicle_plate IS NOT NULL").SingleAsync());
         Assert.Empty(await db.Outbox.ToArrayAsync());
         var history = await db.ReservationHistory.SingleAsync();
         Assert.Equal(r, history.ReservationId); Assert.Equal(trip, history.TripId);
@@ -161,21 +176,31 @@ public sealed class DriverOutboxDeliveryTests(DriverPostgresFixture pg)
         // Empty, lineage-free rollback preserves all preexisting business data.
         await db.GetService<IMigrator>().MigrateAsync("20261019091000_AddReservationDecisions");
         await db.Database.MigrateAsync();
-        Assert.Equal(before, await db.Database.SqlQueryRaw<string>("SELECT to_jsonb(d)::text AS \"Value\" FROM drivers d ORDER BY driver_id").ToArrayAsync());
+        Assert.Equal(before, await db.Database.SqlQueryRaw<string>("SELECT (to_jsonb(d) - ARRAY['display_name','vehicle_color','vehicle_model','vehicle_plate'])::text AS \"Value\" FROM drivers d ORDER BY driver_id").ToArrayAsync());
     }
 
     [Fact]
     public async Task FailedUpgradeRollsBackAllNewColumnsAndCanBeRetried()
     {
         var options = await Database("20261019091000_AddReservationDecisions");
-        await DriverSeed.SeedAvailableAsync(options, "preserved", 5);
+        // The pinned legacy schema predates the Driver profile columns; seed it
+        // with raw SQL over the pin-era column set instead of the EF model.
+        await using (var seed = new DriverDbContext(options))
+        {
+            await seed.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO drivers (driver_id, status, version, created_at, updated_at)
+                VALUES ('preserved', 'AVAILABLE', 5, {DriverBuilders.T0.UtcDateTime}, {DriverBuilders.T0.UtcDateTime})
+                """);
+        }
         var failing = new DbContextOptionsBuilder<DriverDbContext>(options).AddInterceptors(new FailMigration()).Options;
         await using (var db = new DriverDbContext(failing))
             await Assert.ThrowsAsync<InvalidOperationException>(() => db.Database.MigrateAsync());
         await using var clean = new DriverDbContext(options);
         Assert.Equal(0, await clean.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.columns WHERE table_name = 'driver_reservation_history' AND column_name = 'matching_round'").SingleAsync());
         Assert.Equal(0, await clean.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_name = 'driver_outbox'").SingleAsync());
-        Assert.Equal(5, (await clean.Drivers.SingleAsync()).Version);
+        // The pinned schema predates the profile columns; project only the
+        // asserted column so the check works at the pin-era schema.
+        Assert.Equal(5, await clean.Drivers.Select(d => d.Version).SingleAsync());
         await clean.Database.MigrateAsync();
         Assert.False(clean.Database.HasPendingModelChanges());
     }

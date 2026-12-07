@@ -233,6 +233,12 @@ public sealed class OrdinaryMatchingProductionFixture : IAsyncLifetime
     public string Token(string subject, string role, long epoch = 0, string? session = null)
     {
         var claims = new List<Claim> { new("sub", subject), new("role", role) };
+        if (role == "Driver")
+        {
+            // Production Identity always emits driverApproved; the Driver host's
+            // approval gate fails closed without it (DriverAuthResultHandler).
+            claims.Add(new Claim("driverApproved", "true"));
+        }
         if (session is not null)
         {
             claims.Add(new("driver_session_epoch", epoch.ToString()));

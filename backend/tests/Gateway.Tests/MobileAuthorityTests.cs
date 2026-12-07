@@ -95,6 +95,7 @@ public sealed class MobileAuthorityTests
     [Theory]
     [InlineData("/driver/earnings/summary")]
     [InlineData("/driver/earnings/daily?days=7")]
+    [InlineData("/driver/earnings/trips?limit=20")]
     public async Task Earnings_ForwardToTripForDriver(string path)
     {
         var mobile = new FakeTripHandler { ResponseBody = """{"driverId":"driver-1","currency":"VND"}""" };
@@ -119,6 +120,7 @@ public sealed class MobileAuthorityTests
     [InlineData("/driver/earnings/summary", "driver-1", null, HttpStatusCode.Forbidden)]
     [InlineData("/driver/earnings/daily", null, null, HttpStatusCode.Unauthorized)]
     [InlineData("/driver/earnings/daily", "rider-1", "Rider", HttpStatusCode.Forbidden)]
+    [InlineData("/driver/earnings/trips?limit=20", "rider-1", "Rider", HttpStatusCode.Forbidden)]
     public async Task Earnings_RequireDriverWithSubject(
         string path, string? sub, string? role, HttpStatusCode expected)
     {
@@ -153,6 +155,7 @@ public sealed class MobileAuthorityTests
     [InlineData("/driver/rides/active")]
     [InlineData("/driver-offers/current")]
     [InlineData("/driver/earnings/summary")]
+    [InlineData("/driver/earnings/trips")]
     public async Task UnapprovedDriver_IsForbiddenBeforeForwarding(string path)
     {
         var mobile = new FakeTripHandler();

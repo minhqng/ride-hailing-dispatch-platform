@@ -145,7 +145,15 @@ fun NavGraphBuilder.driverNavGraph(
             val route = backStackEntry.toRoute<DriverOffer>()
             val factory = driverOfferViewModelFactory
             if (factory != null) {
-                DriverOfferScreen(viewModel = factory(route.tripId))
+                // An explicit pop keeps the offer destination's own exit path
+                // (terminal/superseded offer hands the foreground back so Driver
+                // Home's single discovery loop can resume) on the same callback
+                // the back control already uses, instead of relying on the
+                // Activity dispatcher.
+                DriverOfferScreen(
+                    viewModel = factory(route.tripId),
+                    onNavigateBack = onNavigateBack
+                )
             } else {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = "Driver Offer: ${route.tripId}")

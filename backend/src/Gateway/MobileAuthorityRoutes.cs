@@ -34,7 +34,9 @@ public static class MobileAuthorityRoutes
         // Trip owns the Driver earnings projections, while the remaining
         // /driver surface belongs to Driver. Literal routes take precedence
         // over the catch-all below; mapping them first keeps the split clear.
-        foreach (var route in new[] { "/driver/earnings/summary", "/driver/earnings/daily" })
+        // /driver/earnings/trips (contract §c.4 per-trip history) is Trip-owned
+        // too and must be listed here or the catch-all would send it to Driver.
+        foreach (var route in new[] { "/driver/earnings/summary", "/driver/earnings/daily", "/driver/earnings/trips" })
             app.MapMethods(route, ["GET"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip", requiredRole: "Driver"));
         app.MapMethods("/driver/{**path}", ["GET", "POST"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Driver", requiredRole: "Driver"));
         // Rider-only privacy-limited read model. Forwarded only when the
@@ -70,7 +72,7 @@ public static class MobileAuthorityRoutes
                 path == "/rides" || path.StartsWith("/rides/", StringComparison.Ordinal) ||
                 path == "/driver/rides" || path.StartsWith("/driver/rides/", StringComparison.Ordinal) ||
                 path == "/driver-offers/current" || path == "/quotes" || path == "/membership/me" || path == "/pricing/tiers" ||
-                path == "/driver/earnings/summary" || path == "/driver/earnings/daily";
+                path == "/driver/earnings/summary" || path == "/driver/earnings/daily" || path == "/driver/earnings/trips";
             if (!allowed) { await ErrorAsync(h, 404, "NOT_FOUND", "DO_NOT_RETRY"); return; }
             using var request = new HttpRequestMessage(new HttpMethod(h.Request.Method), target);
             if (h.Request.Method == "POST")

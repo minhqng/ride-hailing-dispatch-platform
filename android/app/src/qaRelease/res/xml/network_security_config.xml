@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    qaRelease-only network security configuration.
+
+    Purpose: let an OPTIMIZED release-flavoured artifact (R8 shrinking +
+    optimization + obfuscation + resource optimization) reach the disposable local
+    HTTPS terminator so authenticated runtime paths can be exercised on the real
+    optimized binary.
+
+    Trust model, stated plainly:
+      * The QA endpoints trust the QA test CA and NOTHING ELSE. The system anchor
+        set is deliberately omitted from the domain-config below, so neither a
+        publicly-trusted certificate nor a user-installed certificate can
+        impersonate the QA host.
+      * User-installed trust anchors are never accepted anywhere in this file.
+      * Debug override blocks are absent: this configuration is not weakened on a
+        debuggable build.
+      * Cleartext is explicitly refused at both levels. The previous verification
+        attempt was blocked precisely because a release build refuses cleartext;
+        that refusal is preserved here rather than bought off.
+
+    This file does not exist in the distribution release. It is not a production
+    exception and must never be promoted into src/main.
+-->
+<network-security-config>
+
+    <!-- Platform default for everything not named below: HTTPS only, standard
+         system anchors. No cleartext. -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- The QA stack. Gateway and identity are reached on the emulator's host
+         loopback alias; toi-qa.local is the certificate's DNS SAN and is listed so
+         the binding is explicit rather than incidental. The system anchors are
+         intentionally NOT repeated here: for these two names the QA CA is the only
+         accepted anchor. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="false">toi-qa.local</domain>
+        <!-- Manual acceptance on physical devices: the QA terminator is reached on
+             the host's trusted local-network address instead of the emulator's host
+             loopback alias. Same QA CA, same hostname/IP-SAN validation, no cleartext,
+             no user anchors, and still qaRelease-only. -->
+        <domain includeSubdomains="false">192.168.0.115</domain>
+        <trust-anchors>
+            <certificates src="@raw/toi_qa_ca" />
+        </trust-anchors>
+    </domain-config>
+
+</network-security-config>

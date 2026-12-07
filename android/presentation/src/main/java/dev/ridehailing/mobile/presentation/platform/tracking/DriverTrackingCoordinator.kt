@@ -1,5 +1,6 @@
 package dev.ridehailing.mobile.presentation.platform.tracking
 
+import android.util.Log
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
@@ -45,7 +46,18 @@ class DriverTrackingCoordinator(
      * caller-supplied id. A production provider that yields no grant fails
      * closed instead of displaying or uploading a locally invented session id.
      */
-    private val sessionIdProvider: (suspend () -> String?)? = null
+    private val sessionIdProvider: (suspend () -> String?)? = null,
+    /**
+     * Diagnosability seam for the delivery half of capture: whether a fix
+     * reached this collector, and whether the uploader accepted it. The
+     * platform's own "locations=N" provider statistic cannot answer either
+     * question, so these facts must be reported by the process that observes
+     * them. Diagnostics never affect tracking: the default swallows its own
+     * failure.
+     */
+    private val onDeliveryDiagnostic: (message: String) -> Unit = { message ->
+        runCatching { Log.i(TAG, message) }
+    }
 ) {
     private val _trackingState = MutableStateFlow<TrackingState>(TrackingState.Stopped)
     val trackingState: StateFlow<TrackingState> = _trackingState.asStateFlow()
@@ -70,6 +82,49 @@ class DriverTrackingCoordinator(
     fun startTracking(
         scope: CoroutineScope,
         sessionId: String? = null
+    ): Boolean = startTracking(scope, sessionId, previousCollector = trackingJob)
+
+    /**
+     * Re-arms the single capture collector under the current durable grant.
+     *
+     * A confirmed Driver session recovery adopts a grant, and
+     * `DriverLifecycleSessionStore.adoptGrant` deliberately advances the
+     * lifecycle generation to "fence collectors still carrying the retired
+     * grant". A collector pins that generation only at start, so once it moves,
+     * every fix the collector receives fails identity allocation and is
+     * dropped before the uploader sees it — while [trackingState] keeps
+     * reporting [TrackingState.Running]. Restarting capture is the intended
+     * counterpart of that fence: the new collector pins the adopted
+     * generation. The fence itself is never weakened.
+     *
+     * Refuses (returns false) unless capture is already [TrackingState.Running]
+     * or [TrackingState.Starting], so this can never start capture for a Driver
+     * whose status, grant, permission or provider prerequisites were never
+     * approved: [startTracking] and its callers own those gates.
+     *
+     * @return true when a fresh collector was started.
+     */
+    fun restartTracking(
+        scope: CoroutineScope,
+        sessionId: String? = null
+    ): Boolean {
+        val current = _trackingState.value
+        if (current !is TrackingState.Running && current !is TrackingState.Starting) return false
+        val previousCollector = trackingJob
+        stopTracking()
+        return startTracking(scope, sessionId, previousCollector)
+    }
+
+    /**
+     * [previousCollector] is supplied only by [restartTracking]: the fresh
+     * collector waits for the cancelled one to finish its platform
+     * `removeUpdates` cleanup, so a restart can never leave two registrations
+     * delivering duplicate fixes.
+     */
+    private fun startTracking(
+        scope: CoroutineScope,
+        sessionId: String?,
+        previousCollector: Job?
     ): Boolean {
         // RecoveryRequired refuses capture: only a confirmed recovery
         // (clearRecoveryRequired → Stopped) may unlock tracking again.
@@ -88,6 +143,10 @@ class DriverTrackingCoordinator(
         previewJob = null
 
         trackingJob = scope.launch {
+            previousCollector?.join()
+            if (generation != collectorGeneration) return@launch
+            var deliveredSamples = 0
+            var refusedSamples = 0
             // The displayed/uploaded session id is always the server grant.
             // Never mint a local UUID when the production provider exists.
             val canonicalSessionId = sessionId ?: sessionIdProvider?.invoke()
@@ -115,12 +174,37 @@ class DriverTrackingCoordinator(
                     .collect { sample ->
                         if (generation != collectorGeneration) return@collect
                         _lastSample.value = sample
+                        deliveredSamples++
+                        if (deliveredSamples == 1 || deliveredSamples % DIAGNOSTIC_SAMPLE_STRIDE == 0) {
+                            onDeliveryDiagnostic(
+                                "Location capture delivered fix #$deliveredSamples " +
+                                    "(sequence=${sample.sequenceNo}, epoch=${sample.sessionEpoch}, " +
+                                    "capturedAt=${sample.capturedAt})."
+                            )
+                        }
                         // Production bridge: validated sample → bounded buffer → uploader.
                         // Uploader unavailable returns false; never fabricated as success.
-                        try {
-                            uploader?.enqueueSample(sample)
-                        } catch (_: Exception) {
-                            // Enqueue must never crash tracking; uploader surfaces Failed.
+                        if (uploader == null) {
+                            if (deliveredSamples == 1) {
+                                onDeliveryDiagnostic(
+                                    "Location capture has no Driver location uploader wired: captured fixes " +
+                                        "are kept for display only and nothing will be transmitted."
+                                )
+                            }
+                        } else {
+                            try {
+                                if (!uploader.enqueueSample(sample)) {
+                                    refusedSamples++
+                                    if (refusedSamples == 1) {
+                                        onDeliveryDiagnostic(
+                                            "The Driver location uploader refused a captured fix " +
+                                                "(buffer refused or sample rejected; see uploadState)."
+                                        )
+                                    }
+                                }
+                            } catch (_: Exception) {
+                                // Enqueue must never crash tracking; uploader surfaces Failed.
+                            }
                         }
                     }
             } finally {
@@ -228,5 +312,10 @@ class DriverTrackingCoordinator(
          * action cannot start an indefinite collector.
          */
         const val PREVIEW_TIMEOUT_MILLIS = 5_000L
+
+        /** Every Nth delivered fix is reported, so a run yields a countable receipt without flooding. */
+        const val DIAGNOSTIC_SAMPLE_STRIDE = 20
+
+        private const val TAG = "DriverTracking"
     }
 }

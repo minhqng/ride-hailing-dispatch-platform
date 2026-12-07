@@ -12,6 +12,7 @@ import dev.ridehailing.mobile.data.location.DriverLifecycleSessionStore
 import dev.ridehailing.mobile.domain.driver.DriverDailyEarnings
 import dev.ridehailing.mobile.domain.driver.DriverEarningsRepository
 import dev.ridehailing.mobile.domain.driver.DriverEarningsSummary
+import dev.ridehailing.mobile.domain.driver.DriverEarningsTripPage
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
@@ -300,8 +301,22 @@ class RealDriverRepository(
         }
     }
 
-    /** Only this explicit action can request a new server grant. Reads/online/location never rotate. */
-    override suspend fun recoverSession(): Result<DriverState> {
+    /** Automatic recovery; see [recoverSession] with `force` for the explicit user action. */
+    override suspend fun recoverSession(): Result<DriverState> = recoverSession(force = false)
+
+    /**
+     * Only this explicit action can request a new server grant. Reads/online/location never rotate.
+     *
+     * [force] distinguishes the explicit "Recover Driver session" control from automatic
+     * recovery (startup bootstrap, offer-grant ensure). Automatic recovery may short-circuit
+     * on a matching epoch because retrying must not rotate again. The explicit action must
+     * NOT: rotation is the only sanctioned re-base of a lifecycle sequence fence written by
+     * a previous build (server: `lifecycle_sequence_no = -1` on a real recovery), so
+     * short-circuiting leaves the Driver permanently unable to go online. An unresolved
+     * earlier operation still wins - [DriverLifecycleSessionStore.pendingRecovery] reuses
+     * its request id, so forcing cannot create a second takeover.
+     */
+    override suspend fun recoverSession(force: Boolean): Result<DriverState> {
         val store = lifecycleSessionStore
             ?: return Result.failure(IllegalStateException("Durable Driver session recovery is unavailable."))
         return try {
@@ -313,7 +328,10 @@ class RealDriverRepository(
             val persisted = store.snapshot()
             // A grant adopted before a lost final refetch is already known. Reconcile it;
             // retrying recovery must not rotate again. An unresolved earlier operation takes priority.
-            if (persisted != null && persisted.driverId == state.driverId && persisted.epoch == state.sessionEpoch &&
+            // An EXPLICIT takeover skips this: matching epochs are exactly the case where a
+            // previous build's sequence fence still needs re-basing, and only rotation does that.
+            if (!force && persisted != null && persisted.driverId == state.driverId &&
+                persisted.epoch == state.sessionEpoch &&
                 store.pendingRecoveryOrNull(generation) == null) {
                 check(store.currentGeneration() == generation) { "Driver lifecycle generation changed during recovery." }
                 return Result.success(DriverStateMapper.toDomain(state))
@@ -445,6 +463,35 @@ class RealDriverRepository(
                 Result.success(RideProductMapper.toDomain(body))
             } else if (!response.isSuccessful && response.code() == 404) {
                 Result.failure(UnsupportedOperationException("Driver earnings are not available on this backend."))
+            } else {
+                Result.failure(mappedError(
+                    if (response.isSuccessful) 503 else response.code(),
+                    response.errorBody()?.string(),
+                    isMutating = false
+                ))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun getEarningsTrips(
+        limit: Int,
+        cursor: String?
+    ): Result<DriverEarningsTripPage> {
+        return try {
+            val response = driverApiService.getEarningsTrips(limit.coerceIn(1, 100), cursor)
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(RideProductMapper.toDomain(body))
+            } else if (!response.isSuccessful && response.code() == 404) {
+                // Backend predates the per-trip history endpoint: callers keep
+                // the aggregate-only view instead of inventing rows.
+                Result.failure(UnsupportedOperationException("Driver earnings trip history is not available on this backend."))
             } else {
                 Result.failure(mappedError(
                     if (response.isSuccessful) 503 else response.code(),

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,12 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridehailing.mobile.domain.driver.DriverDailyEarnings
 import dev.ridehailing.mobile.domain.driver.DriverStatus
@@ -62,6 +65,8 @@ import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.theme.CardShape
 import dev.ridehailing.mobile.presentation.designsystem.theme.PillShape
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
+import dev.ridehailing.mobile.presentation.designsystem.components.isLegacyFareVersion
+import dev.ridehailing.mobile.presentation.driver.income.EarningsProjectionRows
 import dev.ridehailing.mobile.presentation.driver.home.DriverEarningsUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiAction
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiState
@@ -83,11 +88,7 @@ internal enum class DriverTripsFilter(val label: String) {
     COMPLETED("Hoàn thành")
 }
 
-/**
- * One real server-aggregated completed-trip day. The backend exposes the
- * Driver's completed trips only as a daily gross projection; it does not
- * expose a paginated per-trip history. Nothing here is synthesized.
- */
+/** A server-aggregated day of completed trips. */
 internal data class DriverTripDay(
     val dateIso: String,
     val label: String,
@@ -97,7 +98,12 @@ internal data class DriverTripDay(
     val grossFareMinor: Long,
     val tipsMinor: Long,
     val totalMinor: Long,
-    val currency: String
+    val currency: String,
+    val commissionMinor: Long? = null,
+    val taxMinor: Long? = null,
+    val driverNetMinor: Long? = null,
+    val netTotalMinor: Long? = null,
+    val legacyTrips: Int? = null
 )
 
 internal fun buildDriverTripDays(
@@ -116,7 +122,12 @@ internal fun buildDriverTripDays(
             grossFareMinor = day.grossFareMinor,
             tipsMinor = day.tipsMinor,
             totalMinor = day.totalMinor,
-            currency = daily.currency
+            currency = daily.currency,
+            commissionMinor = day.commissionMinor,
+            taxMinor = day.taxMinor,
+            driverNetMinor = day.driverNetMinor,
+            netTotalMinor = day.netTotalMinor,
+            legacyTrips = day.legacyTrips
         )
     }
 
@@ -170,15 +181,7 @@ internal fun driverTripStatusStyle(status: DriverStatus?): StatusStyle = when (s
     null -> StatusStyle.NEUTRAL
 }
 
-/**
- * Driver Trips tab. Production backend facts only: the current Driver
- * assignment and the Trip-owned gross earnings projection. There is no
- * paginated Driver trip history endpoint, so the list is the server's real
- * daily aggregate; no trip, route or fare is invented.
- *
- * Visual layer: TỚI v2 (cream paper, ink type, coral/mint accents, rounded
- * cards). ViewModel, actions and navigation stay unchanged.
- */
+/** Shows the current assignment, daily aggregates and paginated completed trips. */
 @Composable
 fun DriverTripsScreen(
     viewModel: DriverHomeViewModel,
@@ -186,11 +189,17 @@ fun DriverTripsScreen(
     onNavigateToTrip: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val earningsTrips by viewModel.earningsTrips.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onAction(DriverHomeUiAction.RefreshEarningsTrips)
+        onPauseOrDispose {}
+    }
 
     DriverTripsScreenContent(
         uiState = uiState,
         onAction = viewModel::onAction,
         onNavigateToTrip = onNavigateToTrip,
+        earningsTrips = earningsTrips,
         modifier = modifier
     )
 }
@@ -200,7 +209,8 @@ fun DriverTripsScreenContent(
     uiState: DriverHomeUiState,
     onAction: (DriverHomeUiAction) -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToTrip: (String) -> Unit = {}
+    onNavigateToTrip: (String) -> Unit = {},
+    earningsTrips: DriverEarningsTripsUiState = DriverEarningsTripsUiState.Unavailable
 ) {
     MaterialTheme(colorScheme = ProductionToiColorScheme) {
         AppScaffold(modifier = modifier) { contentPadding ->
@@ -229,6 +239,7 @@ fun DriverTripsScreenContent(
                         uiState = uiState,
                         onAction = onAction,
                         onNavigateToTrip = onNavigateToTrip,
+                        earningsTrips = earningsTrips,
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(contentPadding)
@@ -244,6 +255,7 @@ private fun DriverTripsContent(
     uiState: DriverHomeUiState.Content,
     onAction: (DriverHomeUiAction) -> Unit,
     onNavigateToTrip: (String) -> Unit,
+    earningsTrips: DriverEarningsTripsUiState,
     modifier: Modifier = Modifier
 ) {
     var filterName by rememberSaveable { mutableStateOf(DriverTripsFilter.ALL.name) }
@@ -378,9 +390,19 @@ private fun DriverTripsContent(
                 }
             }
 
+            EarningsTripsSection(
+                state = earningsTrips,
+                onRefresh = { onAction(DriverHomeUiAction.RefreshEarningsTrips) },
+                onRetry = { onAction(DriverHomeUiAction.RetryEarningsTrips) },
+                onLoadMore = { onAction(DriverHomeUiAction.LoadMoreEarningsTrips) },
+                onRetryLoadMore = { onAction(DriverHomeUiAction.RetryLoadMoreEarningsTrips) },
+                onOpenTrip = onNavigateToTrip
+            )
+
             Text(
                 text = "Tổng hợp từ các chuyến đã hoàn thành do máy chủ ghi nhận. " +
-                    "Danh sách chuyến chi tiết chưa được máy chủ cung cấp.",
+                    "Lịch sử theo chuyến do máy chủ cung cấp; các con số là ước tính, " +
+                    "chưa phải thanh toán thật.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Spacing.extraSmall)
@@ -652,7 +674,7 @@ private fun TripSummaryHero(earnings: DriverEarningsUiState.Loaded) {
                     )
                     Text(
                         text = "${summary.completedTrips} chuyến hoàn thành · " +
-                            "cước phí và tip",
+                            "cước gộp và tip đã ghi nhận",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.72f)
                     )
@@ -682,7 +704,7 @@ private fun TripSummaryHero(earnings: DriverEarningsUiState.Loaded) {
                 )
                 HeroMetric(
                     value = summary.capturedTrips.toString(),
-                    label = "đã thu",
+                    label = "thu / mô phỏng",
                     modifier = Modifier.weight(1f)
                 )
                 HeroMetric(
@@ -806,7 +828,7 @@ private fun TripDayCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${day.trips} chuyến · ${day.capturedTrips} đã thu",
+                        text = "${day.trips} chuyến · ${day.capturedTrips} thu / mô phỏng",
                         style = MaterialTheme.typography.bodySmall,
                         color = ToiBrand.Muted,
                         maxLines = 1,
@@ -842,7 +864,7 @@ private fun TripDayCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "Cước phí ${formatGrossAmount(day.grossFareMinor, day.currency)}" +
-                        " · Tip ${formatGrossAmount(day.tipsMinor, day.currency)}",
+                        " · Tip ghi nhận ${formatGrossAmount(day.tipsMinor, day.currency)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = ToiBrand.Muted,
                     maxLines = 1,
@@ -1059,19 +1081,16 @@ private fun TripDayDetailDialog(
                     label = "Đã uỷ quyền",
                     value = day.paymentAuthorizedTrips.toString()
                 )
-                InfoRow(label = "Đã thu", value = day.capturedTrips.toString())
-                InfoRow(
-                    label = "Cước phí gộp",
-                    value = formatGrossAmount(day.grossFareMinor, day.currency)
-                )
-                InfoRow(
-                    label = "Tip",
-                    value = formatGrossAmount(day.tipsMinor, day.currency)
-                )
-                InfoRow(
-                    label = "Tổng cộng",
-                    value = formatGrossAmount(day.totalMinor, day.currency),
-                    valueColor = ToiBrand.Teal
+                InfoRow(label = "Có xác nhận thu hoặc mô phỏng", value = day.capturedTrips.toString())
+                EarningsProjectionRows(
+                    currency = day.currency,
+                    grossFareMinor = day.grossFareMinor,
+                    commissionMinor = day.commissionMinor,
+                    taxMinor = day.taxMinor,
+                    driverNetMinor = day.driverNetMinor,
+                    tipsMinor = day.tipsMinor,
+                    netTotalMinor = day.netTotalMinor,
+                    legacyTrips = day.legacyTrips
                 )
                 Text(
                     text = "Số liệu gộp từ các chuyến đã hoàn thành do máy chủ ghi nhận.",
@@ -1108,4 +1127,275 @@ private fun filterEmptyMessage(filter: DriverTripsFilter): String = when (filter
         "Chưa có chuyến hoàn thành trong khoảng thời gian máy chủ cung cấp."
     DriverTripsFilter.ALL ->
         "Chuyến đã hoàn thành sẽ xuất hiện khi máy chủ ghi nhận. Bạn có thể làm mới để kiểm tra."
+}
+
+// ---------------------------------------------------------------------------
+// Per-trip earnings history
+// ---------------------------------------------------------------------------
+
+/** Truthful money-state chip copy; never claims more than the server reported. */
+internal fun earningsTripMoneyStatusLabel(trip: dev.ridehailing.mobile.domain.driver.DriverEarningsTrip): String {
+    if (trip.paymentMethod.equals("CASH", ignoreCase = true)) {
+        return when (trip.cashConfirmed) {
+            true -> "Đã thu (tài xế xác nhận)"
+            false -> "Chờ thu tiền mặt"
+            null -> "Chưa xác nhận thu"
+        }
+    }
+    return when {
+        trip.paymentStatus?.equals("CAPTURED", ignoreCase = true) == true ->
+            "Đã thanh toán (mô phỏng)"
+        trip.paymentStatus?.equals("AUTHORIZED", ignoreCase = true) == true -> "Đã uỷ quyền"
+        trip.paymentStatus?.equals("NOT_CHARGED", ignoreCase = true) == true -> "Chưa thu tiền"
+        trip.paymentStatus?.equals("CAPTURE_PENDING", ignoreCase = true) == true ->
+            "Đang xác nhận thu tiền"
+        else -> "Không rõ trạng thái"
+    }
+}
+
+/** Truthful tip caption; recorded is never rendered as earned. */
+internal fun earningsTripTipLabel(trip: dev.ridehailing.mobile.domain.driver.DriverEarningsTrip): String =
+    when (trip.tipStatus) {
+        dev.ridehailing.mobile.domain.trip.TipStatus.RECORDED_NOT_COLLECTED -> "Tip (chưa thu)"
+        dev.ridehailing.mobile.domain.trip.TipStatus.OUT_OF_BAND -> "Tip ghi nhận (ngoài ứng dụng)"
+        else -> "Tip đã ghi nhận"
+    }
+
+/** p0-v1 rows carry no breakdown; flag them instead of showing fake zeros. */
+internal fun earningsTripLegacyNote(trip: dev.ridehailing.mobile.domain.driver.DriverEarningsTrip): String? =
+    if (isLegacyFareVersion(trip.priceVersion)) {
+        "Bảng giá cũ (${trip.priceVersion}). Thu nhập cước ước tính bằng cước gộp. Hoa hồng và VAT chưa được tách riêng."
+    } else {
+        null
+    }
+
+internal fun earningsTripCompletedLabel(completedAt: String): String =
+    runCatching {
+        java.time.OffsetDateTime.parse(completedAt)
+            .atZoneSameInstant(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm · dd/MM/yyyy"))
+    }.getOrElse { completedAt }
+
+@Composable
+private fun EarningsTripsSection(
+    state: DriverEarningsTripsUiState,
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
+    onRetryLoadMore: () -> Unit,
+    onOpenTrip: (String) -> Unit
+) {
+    Text(
+        text = "LỊCH SỬ THU NHẬP THEO CHUYẾN",
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+        color = ToiBrand.Teal,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(horizontal = Spacing.extraSmall)
+    )
+    when (state) {
+        DriverEarningsTripsUiState.Loading -> {
+            TripsLoadingCard()
+        }
+        DriverEarningsTripsUiState.Unavailable -> {
+            TripsMessageCard(
+                title = "Chưa có lịch sử theo chuyến",
+                message = "Máy chủ chưa cung cấp lịch sử thu nhập theo từng chuyến " +
+                    "cho tài khoản này. Không có chuyến nào được tạo thay thế.",
+                actionText = "Thử tải lại",
+                onActionClick = onRefresh
+            )
+        }
+        is DriverEarningsTripsUiState.Error -> {
+            TripsMessageCard(
+                title = "Không thể tải lịch sử theo chuyến",
+                message = state.message,
+                actionText = "Thử lại",
+                onActionClick = onRetry
+            )
+        }
+        is DriverEarningsTripsUiState.Loaded -> {
+            if (state.items.isEmpty()) {
+                TripsEmptyCard(
+                    title = "Chưa có chuyến trong lịch sử",
+                    message = "Khi bạn hoàn thành chuyến, lịch sử thu nhập theo " +
+                        "chuyến sẽ xuất hiện tại đây.",
+                    actionText = "Làm mới",
+                    onActionClick = onRefresh
+                )
+            } else {
+                state.items.forEach { trip ->
+                    EarningsTripCard(trip) { onOpenTrip(trip.tripId) }
+                }
+                when {
+                    state.isLoadingMore -> {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = Spacing.small),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = ToiBrand.Teal,
+                                trackColor = ToiBrand.Mint,
+                                strokeWidth = 2.dp
+                            )
+                            Text(
+                                text = "Đang tải thêm…",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ToiBrand.Muted,
+                                modifier = Modifier.padding(start = Spacing.small)
+                            )
+                        }
+                    }
+                    state.loadMoreError != null -> {
+                        Text(
+                            text = state.loadMoreError,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        TextButton(
+                            onClick = onRetryLoadMore,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("earnings_trips_retry_load_more"),
+                            colors = ButtonDefaults.textButtonColors(contentColor = ToiBrand.Teal)
+                        ) {
+                            Text("Thử lại", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    canLoadMoreEarningsTrips(state) -> {
+                        TextButton(
+                            onClick = onLoadMore,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("earnings_trips_load_more"),
+                            colors = ButtonDefaults.textButtonColors(contentColor = ToiBrand.Teal)
+                        ) {
+                            Text("Tải thêm chuyến", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            if (hasLegacyEarningsTripRows(state)) {
+                Text(
+                    text = "Các chuyến dùng bảng giá cũ có cách hiển thị hoa hồng và VAT riêng.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    modifier = Modifier.padding(horizontal = Spacing.extraSmall)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One per-trip earnings row: gross → commission → tax → net visible per
+ * row, with truthful cash/tip statuses. Missing breakdown fields render as
+ * "—" — never as a fake zero (missing-vs-zero rule).
+ */
+@Composable
+private fun EarningsTripCard(
+    trip: dev.ridehailing.mobile.domain.driver.DriverEarningsTrip,
+    onOpenTrip: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line),
+        shadowElevation = 1.dp
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+            ) {
+                Text(
+                    text = earningsTripCompletedLabel(trip.completedAt),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                StatusChip(
+                    label = earningsTripMoneyStatusLabel(trip),
+                    style = when {
+                        trip.paymentMethod.equals("CASH", ignoreCase = true) &&
+                            trip.cashConfirmed == true -> StatusStyle.SUCCESS
+                        !trip.paymentMethod.equals("CASH", ignoreCase = true) &&
+                            trip.paymentStatus?.equals("CAPTURED", ignoreCase = true) == true ->
+                            StatusStyle.SUCCESS
+                        else -> StatusStyle.NEUTRAL
+                    },
+                    modifier = Modifier.testTag("earnings_trip_${trip.tripId}_status")
+                )
+            }
+            Text(
+                text = "${serviceTierLabelForEarnings(trip.serviceTier)} · Mã chuyến ${trip.tripId}",
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(Spacing.small))
+            InfoRow(
+                label = "Cước gộp",
+                value = formatGrossAmount(trip.fareMinor, trip.currency)
+            )
+            InfoRow(
+                label = "Hoa hồng nền tảng",
+                value = trip.commissionMinor?.let {
+                    "-${formatGrossAmount(it, trip.currency)}"
+                } ?: "—"
+            )
+            InfoRow(
+                label = "VAT (đã bao gồm trong cước)",
+                value = trip.taxMinor?.let {
+                    formatGrossAmount(it, trip.currency)
+                } ?: "—"
+            )
+            InfoRow(
+                label = "Thu nhập cước (ước tính)",
+                value = trip.driverNetMinor?.let {
+                    formatGrossAmount(it, trip.currency)
+                } ?: "—",
+                valueColor = ToiBrand.Navy
+            )
+            if (trip.tipMinor > 0L) {
+                InfoRow(
+                    label = earningsTripTipLabel(trip),
+                    value = formatGrossAmount(trip.tipMinor, trip.currency)
+                )
+            }
+            if (trip.paymentMethod.equals("CASH", ignoreCase = true) && trip.cashConfirmed != null) {
+                TextButton(
+                    onClick = onOpenTrip,
+                    modifier = Modifier.testTag("earnings_trip_${trip.tripId}_cash_details")
+                ) {
+                    Text("Xem thu tiền mặt")
+                }
+            }
+            earningsTripLegacyNote(trip)?.let { note ->
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    modifier = Modifier.padding(top = Spacing.extraSmall)
+                )
+            }
+        }
+    }
+}
+
+private fun serviceTierLabelForEarnings(serviceTier: String): String = when (serviceTier.uppercase()) {
+    "MOTORBIKE", "BIKE" -> "Xe máy"
+    "CAR" -> "Ô tô"
+    "LARGE_CAR" -> "Ô tô lớn"
+    else -> serviceTier
 }

@@ -38,8 +38,18 @@ class DriverOfferActionInteractionTest {
     private val context = DriverAcceptContext(
         UUID.randomUUID().toString(), UUID.randomUUID().toString(), 2, 6, "flow", session
     )
-    private val deadline = Instant.parse("2026-11-26T12:00:00Z")
-    private val serverOffer = CurrentDriverOffer(context, deadline)
+    // Anchored to the moment the reply is observed so the offer window is
+    // genuinely open: an Accept decision is now refused once the server's own
+    // window has provably closed, and this fixture must not model a
+    // long-expired reservation while asserting that Accept stays available.
+    private val observedAt = Instant.now()
+    private val deadline = observedAt.plusSeconds(30)
+    private val serverOffer = CurrentDriverOffer(
+        context,
+        deadline,
+        serverTime = observedAt,
+        observedAt = observedAt
+    )
     private var repositoryOffer: DriverOfferRef? = DriverOfferRef(context.tripId)
     private var authorityQuery: DriverOfferQuery = DriverOfferQuery.Current(serverOffer)
     private var rejectResult: Result<DriverOfferActionResult> =
@@ -231,14 +241,20 @@ class DriverOfferActionInteractionTest {
         assertEquals(DriverOfferActionUiState.Unavailable, vm.actionState.value)
     }
 
-    @Test fun mismatchedServerTripDisablesActions() = runTest {
-        authorityQuery = DriverOfferQuery.Current(
-            CurrentDriverOffer(context.copy(tripId = UUID.randomUUID().toString()), deadline)
-        )
+    /**
+     * The authority is now the single source of the offer identity, the
+     * acceptance context AND the deadline, so the two ports can no longer
+     * disagree about which trip is offered. This replaces the previous
+     * `mismatchedServerTripDisablesActions`, which exercised the failure mode
+     * that the one-reply projection makes structurally impossible.
+     */
+    @Test fun everySurfaceIsProjectedFromTheSameAuthoritativeReply() = runTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        assertEquals(DriverOfferActionUiState.Unavailable, vm.actionState.value)
+        assertEquals(DriverOfferActionUiState.Available(serverOffer), vm.actionState.value)
+        assertEquals(serverOffer.context.tripId, (vm.uiState.value as DriverOfferUiState.OfferReady).offer.tripId)
+        assertEquals(DriverAcceptUiState.Ready(serverOffer.context), vm.acceptState.value)
     }
 
     @Test fun factoryPassesAuthorityToViewModel() = runTest {

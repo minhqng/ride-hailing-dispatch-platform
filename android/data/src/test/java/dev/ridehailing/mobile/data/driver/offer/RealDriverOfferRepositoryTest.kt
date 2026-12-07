@@ -81,8 +81,32 @@ class RealDriverOfferRepositoryTest {
         assertEquals("Bearer offer-fixture", request.getHeader("Authorization"))
     }
 
-    @Test fun emptyReplyIsCanonicalNoOfferNotFailure() = runTest {
-        repeat(3) { server.enqueue(MockResponse().setBody(offerJson("NONE"))) }
+    /**
+     * Failing-first: the reply already carried `serverTime`, and the mapper
+     * discarded it, so no client could express the server window on its own
+     * clock. Absent stays absent; present must survive the mapping.
+     */
+    @Test fun replyServerTimeIsCarriedSoTheWindowIsNotDeviceClockDependent() = runTest {
+        server.enqueue(MockResponse().setBody(offerJson(offer = currentOfferJson)))
+        val query = repository().currentOffer().getOrThrow() as DriverOfferQuery.Current
+        assertEquals("2026-11-26T10:00:00Z", query.offer.serverTime?.toString())
+        assertEquals("2026-11-26T10:00:30Z", query.offer.expiresAt.toString())
+        // 30 s of server-owned window, independent of what this host clock says.
+        assertEquals(
+            30_000L,
+            java.time.Duration.between(query.offer.serverTime, query.offer.expiresAt).toMillis()
+        )
+    }
+
+    @Test fun unreadableServerTimeIsAbsentRatherThanSubstituted() = runTest {
+        server.enqueue(MockResponse().setBody("""
+            {"outcome":"CURRENT","offer":$currentOfferJson,"serverTime":"not-a-timestamp"}
+        """.trimIndent()))
+        val query = repository().currentOffer().getOrThrow() as DriverOfferQuery.Current
+        assertNull("a value the server did not publish as a time must stay absent", query.offer.serverTime)
+    }
+
+    @Test fun emptyReplyIsCanonicalNoOfferNotFailure() = runTest {        repeat(3) { server.enqueue(MockResponse().setBody(offerJson("NONE"))) }
         val repo = repository()
         assertTrue(repo.currentOffer().getOrThrow() is DriverOfferQuery.None)
         assertNull(repo.getCurrentOffer().getOrThrow())

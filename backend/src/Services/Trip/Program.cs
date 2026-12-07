@@ -259,6 +259,7 @@ app.MapMembershipEndpoints();
 app.MapPricingEndpoints();
 app.MapRideQuoteEndpoints();
 app.MapDriverTripEndpoints();
+app.MapDriverCashCollectionEndpoints();
 app.MapPickupChallengeEndpoints();
 app.MapDriverRideEndpoints();
 app.MapDriverOfferEndpoints();

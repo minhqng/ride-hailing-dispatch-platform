@@ -15,10 +15,14 @@ import kotlin.time.Duration
  *
  * The loop starts as soon as the composition is [enabled], [visible], and the
  * host lifecycle reaches [Lifecycle.State.STARTED]. [block] runs immediately
- * and then every [interval]. The loop is cancelled when the lifecycle drops
- * below `STARTED`, when `enabled` or `visible` becomes false, when [key] or
- * [interval] changes, or when the composable leaves the composition. Returning
- * to the foreground (or re-enabling the screen) starts a fresh immediate run.
+ * and then at least [interval] after each run *start*, so a run faster than
+ * [interval] is followed by exactly [interval] of idle time and a run that
+ * overruns it is followed immediately. Runs never overlap and never start
+ * closer together than [interval]. The loop is cancelled when the lifecycle
+ * drops below `STARTED`, when `enabled` or `visible` becomes false, when [key]
+ * or [interval] changes, or when the composable leaves the composition.
+ * Returning to the foreground (or re-enabling the screen) starts a fresh
+ * immediate run.
  *
  * Use this for feeds without a push channel: home active-trip summary, trip
  * history, membership, earnings, and chat fallback. Prefer SSE/WebSocket
@@ -35,7 +39,7 @@ import kotlin.time.Duration
  * loop per feed, and let the lifecycle cancel it in the background. A failed
  * attempt backs off from 2s up to 30s and resets after a success.
  *
- * @param interval delay between successful runs; must be positive.
+ * @param interval minimum period between run starts; must be positive.
  * @param enabled set false to pause polling without removing the composable.
  * @param visible set false for composed but not currently visible screens.
  * @param key stable screen/trip identity; changing it restarts the loop.

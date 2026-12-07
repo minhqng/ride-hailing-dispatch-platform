@@ -141,8 +141,12 @@ class RiderTripHistoryScreenTest {
         composeTestRule.onNodeWithText("142.000 ₫").assertIsDisplayed()
         composeTestRule.onNodeWithText("Tiền mặt").assertIsDisplayed()
         composeTestRule.onNodeWithText("Thanh toán tiền mặt").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Chưa thu tiền").assertIsDisplayed()
-        composeTestRule.onNodeWithText("TỚI chưa ghi nhận thu tiền mặt.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Chờ thu tiền mặt").assertIsDisplayed()
+        composeTestRule.onNodeWithText("TỚI đang chờ tài xế xác nhận đã thu tiền mặt.").assertIsDisplayed()
+        // The amount row must not contradict the pending status with a
+        // "collected" claim while no driver attestation exists.
+        composeTestRule.onNodeWithText("Chưa thu (chờ tài xế xác nhận)").assertExists()
+        composeTestRule.onNodeWithText("Đã thu (chờ tài xế xác nhận)").assertDoesNotExist()
     }
 
     @Test

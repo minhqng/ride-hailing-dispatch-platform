@@ -13,11 +13,17 @@ import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.driver.offer.DriverOfferAuthority
+import dev.ridehailing.mobile.domain.driver.offer.DriverOfferQuery
+import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
+import dev.ridehailing.mobile.presentation.driver.trips.DriverEarningsTripsUiState
 import dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinator
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -28,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 
 
 /**
@@ -52,6 +59,13 @@ import kotlinx.coroutines.launch
  *   releasing the command lock and requests one canonical read. The command is never replayed.
  *   A conflict refreshes canonical state. Only a definitive typed rejection preserves the prior
  *   DriverState as current without reconciliation.
+ * - Offer discovery: while Home is composed, foreground-active and the authoritative status is
+ *   AVAILABLE/RESERVED, the existing `AutoRefreshEffect`/`AutoRefreshController` loop calls
+ *   [refreshOfferPresence]. It queries the existing [DriverOfferRepository] (the same object that
+ *   implements [DriverOfferAuthority]) with a single-flight guard, never overlaps requests, and
+ *   maps only a server `CURRENT` reply to [DriverHomeOfferUiState.Incoming]. A failed query
+ *   withdraws the indication, so a banner is never presented from cached state; it never invents
+ *   an offer, never expires one locally and never accepts one.
  */
 class DriverHomeViewModel(
     private val driverRepository: DriverRepository,
@@ -60,8 +74,19 @@ class DriverHomeViewModel(
     val permissionCoordinator: PermissionCoordinator = PermissionCoordinator(),
     private val sessionGrants: DriverSessionGrants? = null,
     private val authRepository: AuthRepository? = null,
-    private val recoveryAttempts: Int = 2
+    private val recoveryAttempts: Int = 2,
+    /**
+     * Production current-offer adapter, the exact object `:app` already exposes as
+     * `driverOfferRepository`. It is also the [DriverOfferAuthority] (`as?`, the same
+     * cast `AppContainer` uses), so Home reads reservation identity and the
+     * server-owned deadline from one authority instead of a parallel source.
+     * Null keeps discovery disabled (fixtures/tests) rather than fabricating data.
+     */
+    private val driverOfferRepository: DriverOfferRepository? = null
 ) : ViewModel() {
+
+    /** Same production object, richer port. Never a second authority. */
+    private val offerAuthority: DriverOfferAuthority? = driverOfferRepository as? DriverOfferAuthority
 
     init {
         require(recoveryAttempts >= 1) { "recoveryAttempts must be positive" }
@@ -125,6 +150,20 @@ class DriverHomeViewModel(
     private val _hasStatusCheckCompleted = MutableStateFlow(false)
     private val _earnings = MutableStateFlow<DriverEarningsUiState>(DriverEarningsUiState.Unavailable)
     private var earningsGeneration = 0L
+    /**
+     * Per-trip earnings history. Separate from the aggregate
+     * [_earnings] so pagination never replays the period spinner, and a
+     * backend without the endpoint keeps [DriverEarningsTripsUiState.Unavailable]
+     * without touching the aggregate view.
+     */
+    private val _earningsTrips =
+        MutableStateFlow<dev.ridehailing.mobile.presentation.driver.trips.DriverEarningsTripsUiState>(
+            dev.ridehailing.mobile.presentation.driver.trips.DriverEarningsTripsUiState.Unavailable
+        )
+    val earningsTrips: StateFlow<dev.ridehailing.mobile.presentation.driver.trips.DriverEarningsTripsUiState> =
+        _earningsTrips.asStateFlow()
+    private var earningsTripsGeneration = 0L
+    private var earningsTripsAppendInFlight = false
     private val _sessionEnded = MutableStateFlow(false)
     /** True while [_errorMessage] is the conflict notice, so a confirming read can retire it. */
     private var conflictMessageActive = false
@@ -136,6 +175,27 @@ class DriverHomeViewModel(
 
 
     val sessionEnded: StateFlow<Boolean> = _sessionEnded.asStateFlow()
+
+    /**
+     * Server-owned current offer as last answered by the offer surface.
+     * Started as [DriverHomeOfferUiState.Unavailable]: Home never claims an
+     * absence before a query proves it.
+     */
+    private val _offer = MutableStateFlow<DriverHomeOfferUiState>(DriverHomeOfferUiState.Unavailable)
+
+    /**
+     * One-shot navigation request for a newly discovered offer identity.
+     * A poll, a recomposition or a foreground return re-emits nothing while the
+     * identity is unchanged (see [navigatedOfferIdentities]).
+     */
+    private val _offerNavigation = MutableStateFlow<DriverHomeOfferNavigation?>(null)
+    val offerNavigation: StateFlow<DriverHomeOfferNavigation?> = _offerNavigation.asStateFlow()
+
+    /** Offer identities already surfaced to the screen; bounded by offers per session. */
+    private val navigatedOfferIdentities = mutableSetOf<String>()
+
+    /** Single-flight guard: a second discovery request is dropped, never queued. */
+    private val offerQueryLock = Mutex()
 
     /**
      * Local generation invalidating stale Driver-state reads (D-W07-05).
@@ -239,15 +299,28 @@ class DriverHomeViewModel(
         )
     }
 
+    /**
+     * [StateSlice] plus the raw offer query result. The offer is projected
+     * through the same eligibility rule the discovery loop uses
+     * ([DriverHomeUiState.Content.canDiscoverOffers]) so a Driver who becomes
+     * OFFLINE/ON_TRIP stops advertising an offer immediately, without waiting
+     * for the next poll to fail.
+     */
+    private val stateWithOfferSliceFlow = combine(stateSliceFlow, _offer) { slice, offer ->
+        slice to offer
+    }
+
     val uiState: StateFlow<DriverHomeUiState> = combine(
-        stateSliceFlow,
+        stateWithOfferSliceFlow,
         permissionCoordinator.permissionState,
         _locationServiceState,
         trackingCoordinator.trackingState,
         combine(trackingCoordinator.lastSample, driverLocationUploader.uploadState) { sample, upload ->
             sample to upload
         }
-    ) { slice, permState, locSvcState, trackState, (sample, upload) ->
+    ) { offerSlice, permState, locSvcState, trackState, (sample, upload) ->
+        val slice = offerSlice.first
+        val offer = offerSlice.second
         DriverHomeUiState.Content(
             driverState = slice.driverState,
             isBackendAvailable = slice.isBackendAvailable,
@@ -266,7 +339,18 @@ class DriverHomeViewModel(
             isAccountPermissionRequired = slice.isAccountPermissionRequired,
             hasStatusCheckCompleted = slice.hasStatusCheckCompleted,
             errorMessage = slice.errorMessage,
-            earnings = slice.earnings
+            earnings = slice.earnings,
+            offer = if (
+                driverHomeCanDiscoverOffers(
+                    driverState = slice.driverState,
+                    isBackendAvailable = slice.isBackendAvailable,
+                    isSessionActionRequired = slice.isSessionActionRequired
+                )
+            ) {
+                offer
+            } else {
+                DriverHomeOfferUiState.Unavailable
+            }
         )
     }.stateIn(
         scope = viewModelScope,
@@ -301,6 +385,9 @@ class DriverHomeViewModel(
                 _errorMessage.value = null
                 earningsGeneration++
                 _earnings.value = DriverEarningsUiState.Unavailable
+                _offer.value = DriverHomeOfferUiState.Unavailable
+                _offerNavigation.value = null
+                navigatedOfferIdentities.clear()
             }
         }
         requestDriverStateRefresh()
@@ -318,6 +405,126 @@ class DriverHomeViewModel(
         requestDriverStateRefresh(fromForeground = true)
     }
 
+    /**
+     * Foreground-background entry (Home scope).
+     *
+     * Leaving the foreground withdraws the offer indication, so a later resume can
+     * never present a pre-background value as current: the discovery loop's
+     * immediate fresh query re-confirms it. Withdrawing here (rather than on
+     * resume) races with nothing, because the loop is cancelled below
+     * `Lifecycle.STARTED` and restarts only after this point. The consumed
+     * identity is retained, so the same offer never navigates twice.
+     */
+    fun onForegroundStopped() {
+        _offer.value = DriverHomeOfferUiState.Unavailable
+    }
+
+    /**
+     * One foreground offer-discovery attempt (Driver Home scope).
+     *
+     * The screen drives this from the existing `AutoRefreshEffect` polling loop
+     * while [DriverHomeUiState.Content.canDiscoverOffers] holds, so an online
+     * Driver who stays on Home discovers a server-created offer without any
+     * manual refresh. Contract:
+     * - Ineligible (OFFLINE, ON_TRIP, backend down, re-auth fence) or no offer
+     *   surface wired: no query is issued and the indication is withdrawn.
+     * - Single-flight: a request that overlaps an in-flight one is dropped, never
+     *   queued, so two offer queries can never race.
+     * - Only a server `CURRENT` reply becomes [DriverHomeOfferUiState.Incoming].
+     *   `NONE` and `EXPIRED` clear it. Nothing local expires, accepts or rejects.
+     * - A failed query withdraws the indication (never cached presence) and is
+     *   rethrown so the caller's backoff reacts to the failure.
+     */
+    suspend fun refreshOfferPresence() {
+        val content = uiState.value as? DriverHomeUiState.Content
+        val repository = driverOfferRepository
+        if (repository == null || content == null || !content.canDiscoverOffers) {
+            _offer.value = DriverHomeOfferUiState.Unavailable
+            return
+        }
+        if (!offerQueryLock.tryLock()) return
+        try {
+            val authority = offerAuthority
+            if (authority != null) {
+                val result = authority.currentOffer()
+                val query = result.getOrNull()
+                if (query == null) {
+                    withdrawOffer()
+                    throw result.exceptionOrNull()
+                        ?: IllegalStateException("Current offer query failed.")
+                }
+                applyOfferQuery(query)
+            } else {
+                // Presence-only port: the repository cannot supply reservation
+                // identity or the server deadline, so those stay null and the UI
+                // shows them as unavailable instead of inventing them.
+                val result = repository.getCurrentOffer()
+                val reference = result.getOrNull()
+                when {
+                    result.isFailure -> {
+                        withdrawOffer()
+                        throw result.exceptionOrNull()
+                            ?: IllegalStateException("Current offer query failed.")
+                    }
+                    reference == null -> _offer.value = DriverHomeOfferUiState.None
+                    else -> publishOffer(
+                        DriverHomeOfferUiState.Incoming(
+                            tripId = reference.tripId,
+                            reservationId = null,
+                            matchingRound = null,
+                            expiresAt = null
+                        )
+                    )
+                }
+            }
+        } finally {
+            offerQueryLock.unlock()
+        }
+    }
+
+    /**
+     * Acknowledges a one-shot offer navigation. Safe to call repeatedly and for
+     * an already-cleared request; the identity stays consumed, so the same offer
+     * is never pushed into the offer destination twice.
+     */
+    fun onOfferNavigationHandled(navigation: DriverHomeOfferNavigation) {
+        if (_offerNavigation.value == navigation) _offerNavigation.value = null
+    }
+
+    private fun applyOfferQuery(query: DriverOfferQuery) {
+        when (query) {
+            is DriverOfferQuery.Current -> publishOffer(
+                DriverHomeOfferUiState.Incoming(
+                    tripId = query.offer.context.tripId,
+                    reservationId = query.offer.context.reservationId,
+                    matchingRound = query.offer.context.matchingRound,
+                    expiresAt = query.offer.expiresAt
+                )
+            )
+            // Three distinct server outcomes stay three distinct states: an
+            // expired window clears the banner without ever claiming that no
+            // offer was coming.
+            DriverOfferQuery.Expired -> _offer.value = DriverHomeOfferUiState.Expired
+            DriverOfferQuery.None -> _offer.value = DriverHomeOfferUiState.None
+        }
+    }
+
+    private fun publishOffer(offer: DriverHomeOfferUiState.Incoming) {
+        _offer.value = offer
+        if (navigatedOfferIdentities.add(offer.identityKey)) {
+            _offerNavigation.value = DriverHomeOfferNavigation(offer.identityKey)
+        }
+    }
+
+    /**
+     * A failed or ineligible query withdraws the indication. Home never shows a
+     * banner that the latest successful query did not confirm, so a backgrounded
+     * or disconnected Driver cannot keep an offer on screen as if it were live.
+     */
+    private fun withdrawOffer() {
+        _offer.value = DriverHomeOfferUiState.Unavailable
+    }
+
     fun onAction(action: DriverHomeUiAction) {
         if (endingSession && action !is DriverHomeUiAction.EndSession) return
         when (action) {
@@ -326,8 +533,13 @@ class DriverHomeViewModel(
                 conflictMessageActive = false
                 requestDriverStateRefresh()
                 loadEarnings()
+                loadEarningsTrips()
             }
             is DriverHomeUiAction.RefreshEarnings -> loadEarnings(action.days)
+            is DriverHomeUiAction.RefreshEarningsTrips -> loadEarningsTrips()
+            is DriverHomeUiAction.RetryEarningsTrips -> loadEarningsTrips()
+            is DriverHomeUiAction.LoadMoreEarningsTrips -> loadMoreEarningsTrips()
+            is DriverHomeUiAction.RetryLoadMoreEarningsTrips -> loadMoreEarningsTrips(retry = true)
             is DriverHomeUiAction.DismissError -> {
                 _errorMessage.value = null
                 conflictMessageActive = false
@@ -337,7 +549,8 @@ class DriverHomeViewModel(
             is DriverHomeUiAction.RecoverSession -> {
                 _errorMessage.value = null
                 conflictMessageActive = false
-                beginRecovery(recoveryAttempts)
+                // User-initiated: this is the only control allowed to force a real takeover.
+                beginRecovery(recoveryAttempts, explicitRecovery = true)
             }
             is DriverHomeUiAction.EndSession -> endSession()
             is DriverHomeUiAction.UpdatePermissionResult -> {
@@ -597,7 +810,98 @@ class DriverHomeViewModel(
         }
     }
 
-    private fun beginRecovery(attempts: Int, thenGoOnline: Boolean = false) {
+    /**
+     * Per-trip earnings history first page. Same honest rules
+     * as [loadEarnings]: an absent capability or a backend 404 keeps
+     * [DriverEarningsTripsUiState.Unavailable]; no row is ever invented.
+     */
+    private fun loadEarningsTrips() {
+        val repository = driverRepository as? DriverEarningsRepository ?: run {
+            _earningsTrips.value = DriverEarningsTripsUiState.Unavailable
+            return
+        }
+        if (endingSession || earningsTripsAppendInFlight) return
+        val generation = ++earningsTripsGeneration
+        _earningsTrips.value = DriverEarningsTripsUiState.Loading
+        viewModelScope.launch {
+            try {
+                val result = repository.getEarningsTrips(limit = 20, cursor = null)
+                if (generation != earningsTripsGeneration || endingSession) return@launch
+                _earningsTrips.value = when (val failure = result.exceptionOrNull()) {
+                    null -> DriverEarningsTripsUiState.Loaded(
+                        items = result.getOrThrow().items,
+                        nextCursor = result.getOrThrow().nextCursor
+                    )
+                    is UnsupportedOperationException -> DriverEarningsTripsUiState.Unavailable
+                    else -> DriverEarningsTripsUiState.Error(
+                        failure.message ?: "Unable to load trip earnings history."
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (generation == earningsTripsGeneration && !endingSession) {
+                    _earningsTrips.value = DriverEarningsTripsUiState.Error(
+                        error.message ?: "Unable to load trip earnings history."
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Keyset append of the next per-trip page. The loaded rows stay on
+     * screen while appending and on a failed append (typed retry), so the
+     * list never flashes empty or loses pages mid-scroll.
+     */
+    private fun loadMoreEarningsTrips(retry: Boolean = false) {
+        val repository = driverRepository as? DriverEarningsRepository ?: return
+        val current = _earningsTrips.value as? DriverEarningsTripsUiState.Loaded ?: return
+        if (endingSession || earningsTripsAppendInFlight) return
+        val cursor = current.nextCursor ?: return
+        earningsTripsAppendInFlight = true
+        _earningsTrips.value = current.copy(isLoadingMore = true, loadMoreError = null)
+        viewModelScope.launch {
+            try {
+                val result = repository.getEarningsTrips(limit = 20, cursor = cursor)
+                val latest = _earningsTrips.value as? DriverEarningsTripsUiState.Loaded
+                if (latest != null) {
+                    _earningsTrips.value = when (val failure = result.exceptionOrNull()) {
+                        null -> {
+                            val page = result.getOrThrow()
+                            DriverEarningsTripsUiState.Loaded(
+                                items = latest.items + page.items,
+                                nextCursor = page.nextCursor
+                            )
+                        }
+                        is UnsupportedOperationException -> latest.copy(
+                            isLoadingMore = false,
+                            nextCursor = null
+                        )
+                        else -> latest.copy(
+                            isLoadingMore = false,
+                            loadMoreError = failure.message
+                                ?: "Unable to load more trip earnings."
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val latest = _earningsTrips.value as? DriverEarningsTripsUiState.Loaded
+                if (latest != null) {
+                    _earningsTrips.value = latest.copy(
+                        isLoadingMore = false,
+                        loadMoreError = error.message ?: "Unable to load more trip earnings."
+                    )
+                }
+            } finally {
+                earningsTripsAppendInFlight = false
+            }
+        }
+    }
+
+    private fun beginRecovery(attempts: Int, thenGoOnline: Boolean = false, explicitRecovery: Boolean = false) {
         if (_isMutatingState.value || _isReconciling.value ||
             _isMutationOutcomeUnconfirmed.value || _isDriverStateStale.value ||
             endingSession) return
@@ -614,11 +918,20 @@ class DriverHomeViewModel(
         viewModelScope.launch {
             var resumeOnline = false
             try {
+                // Adoption is the only recovery step that advances the durable
+                // lifecycle generation, so remember the grant this attempt
+                // starts from: a changed epoch on success is exactly the case
+                // where a collector alive right now was fenced.
+                val epochBeforeRecovery = runCatching { sessionGrants?.persistedSessionEpoch() }.getOrNull()
                 var attempt = 1
-                var outcome = driverRepository.recoverSession()
+                // The explicit "Recover Driver session" control must reach the server even when
+                // the persisted epoch already matches: rotation is the only sanctioned re-base of
+                // a lifecycle sequence fence written by a previous build. Automatic bootstrap and
+                // ensure paths keep the idempotent short-circuit (explicitRecovery stays false).
+                var outcome = driverRepository.recoverSession(force = explicitRecovery)
                 while (!endingSession && recoveryEpoch == authorityEpoch && outcome.isFailure && attempt < attempts && recoveryMayConverge(outcome.exceptionOrNull())) {
                     attempt++
-                    outcome = driverRepository.recoverSession()
+                    outcome = driverRepository.recoverSession(force = explicitRecovery)
                 }
                 if (endingSession || recoveryEpoch != authorityEpoch) return@launch
                 outcome.fold(
@@ -634,6 +947,7 @@ class DriverHomeViewModel(
                         conflictMessageActive = false
                         _errorMessage.value = null
                         trackingCoordinator.clearRecoveryRequired()
+                        restartCaptureUnderAdoptedGrant(epochBeforeRecovery)
                         // Recovery does not grant tracking by itself: the same
                         // grant, epoch, identity and prerequisite checks as
                         // continuity resume still decide whether capture starts.
@@ -653,6 +967,7 @@ class DriverHomeViewModel(
                             conflictMessageActive = false
                             _errorMessage.value = null
                             trackingCoordinator.clearRecoveryRequired()
+                            restartCaptureUnderAdoptedGrant(epochBeforeRecovery)
                             maybeResumeTracking(confirmed, recoveryEpoch)
                         } else {
                             trackingCoordinator.markRecoveryRequired(
@@ -702,6 +1017,30 @@ class DriverHomeViewModel(
             "Driver session was rotated on the server. Recovery required before tracking can resume.")
     }
 
+
+    /**
+     * A confirmed recovery may have durably adopted a strictly newer grant.
+     * `DriverLifecycleSessionStore.adoptGrant` advances the lifecycle
+     * generation for exactly that case ("Fence collectors still carrying the
+     * retired grant"), and this class's session store and tracking coordinator
+     * are process-wide while its own mutation flags are not: a collector armed
+     * by another owner during the recovery window pins the pre-adoption
+     * generation and then drops every fix silently, while TrackingState keeps
+     * reporting Running. Re-arm capture so the new collector pins the adopted
+     * generation.
+     *
+     * A recovery that confirmed the grant already adopted changed nothing, so
+     * no running collector is disturbed. [DriverTrackingCoordinator.restartTracking]
+     * refuses unless capture is already running, so status, grant, permission
+     * and provider prerequisites stay exactly where [maybeResumeTracking] and
+     * [canStartTracking] left them.
+     */
+    private suspend fun restartCaptureUnderAdoptedGrant(epochBeforeRecovery: Long?) {
+        if (endingSession) return
+        val adopted = runCatching { sessionGrants?.persistedSessionEpoch() }.getOrNull() ?: return
+        if (adopted == epochBeforeRecovery) return
+        trackingCoordinator.restartTracking(viewModelScope, sessionGrants?.persistedSessionId())
+    }
 
     private suspend fun maybeResumeTracking(state: DriverState, expectedAuthorityEpoch: Long, expectedReadSequence: Long? = null) {
         val current = trackingCoordinator.trackingState.value
@@ -817,6 +1156,9 @@ class DriverHomeViewModel(
         _errorMessage.value = null
         earningsGeneration++
         _earnings.value = DriverEarningsUiState.Unavailable
+        _offer.value = DriverHomeOfferUiState.Unavailable
+        _offerNavigation.value = null
+        navigatedOfferIdentities.clear()
         viewModelScope.launch {
             try {
                 authRepository.logout()
@@ -1280,6 +1622,22 @@ class DriverHomeViewModel(
     }
 
     companion object {
+        /**
+         * Foreground offer-discovery cadence.
+         *
+         * The server offer window defaults to 30 s (`DriverOfferTtl.DefaultSeconds`),
+         * so 2 s gives ~15 chances to surface an offer and keeps the worst-case
+         * discovery latency (one interval plus one local round trip) far inside the
+         * 5 s target. It only runs while Home is foreground-active and the Driver is
+         * AVAILABLE/RESERVED, so backgrounding or going offline stops it entirely;
+         * failures back off from 2 s to 30 s through `AutoRefreshBackoff`.
+         *
+         * Chosen over a stream because the only Trip SSE channel is per-tripId
+         * (`driver/rides/{tripId}/events`) and a Driver cannot subscribe to an offer
+         * it does not yet know exists; there is no offer push/stream to reuse.
+         */
+        val OFFER_DISCOVERY_INTERVAL: Duration = 2.seconds
+
         fun provideFactory(
             driverRepository: DriverRepository,
             driverLocationUploader: DriverLocationUploader,
@@ -1287,7 +1645,8 @@ class DriverHomeViewModel(
             permissionCoordinator: PermissionCoordinator = PermissionCoordinator(),
             sessionGrants: DriverSessionGrants? = null,
             authRepository: AuthRepository? = null,
-            recoveryAttempts: Int = 2
+            recoveryAttempts: Int = 2,
+            driverOfferRepository: DriverOfferRepository? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -1298,7 +1657,8 @@ class DriverHomeViewModel(
                     permissionCoordinator = permissionCoordinator,
                     sessionGrants = sessionGrants,
                     authRepository = authRepository,
-                    recoveryAttempts = recoveryAttempts
+                    recoveryAttempts = recoveryAttempts,
+                    driverOfferRepository = driverOfferRepository
                 ) as T
             }
         }

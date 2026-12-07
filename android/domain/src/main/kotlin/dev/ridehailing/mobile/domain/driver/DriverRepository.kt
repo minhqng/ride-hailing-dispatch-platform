@@ -17,4 +17,18 @@ interface DriverRepository {
     /** Explicit authenticated takeover. Ordinary reads and commands never rotate a grant. */
     suspend fun recoverSession(): Result<DriverState> =
         Result.failure(UnsupportedOperationException("Driver session recovery is unavailable."))
+
+    /**
+     * Explicit, user-initiated takeover that must reach the server even when the persisted
+     * grant epoch already matches the server's.
+     *
+     * Automatic recovery ([recoverSession]) may conclude "the grant I hold is already the
+     * current one" from a bare state read. That conclusion is wrong for the explicit
+     * action: rotation is the only sanctioned way to re-base a lifecycle sequence fence
+     * written by a previous build, so refusing to ask leaves the Driver unable to go
+     * online with no path forward. Implementations that do not override this keep the
+     * automatic behaviour exactly, and the server still validates expectedEpoch and the
+     * CAS — nothing here bypasses a server check.
+     */
+    suspend fun recoverSession(force: Boolean): Result<DriverState> = recoverSession()
 }

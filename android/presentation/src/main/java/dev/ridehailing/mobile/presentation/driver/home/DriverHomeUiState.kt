@@ -108,7 +108,10 @@ sealed interface DriverHomeUiState {
         val errorMessage: String? = null,
 
         // Dimension 10: Trip-owned gross earnings projection (driver income UI)
-        val earnings: DriverEarningsUiState = DriverEarningsUiState.Unavailable
+        val earnings: DriverEarningsUiState = DriverEarningsUiState.Unavailable,
+
+        // Dimension 11: Server-owned current offer indication (query result only)
+        val offer: DriverHomeOfferUiState = DriverHomeOfferUiState.Unavailable
     ) : DriverHomeUiState {
         private val isMutationFenced: Boolean
             get() = isMutatingState || isReconciling ||
@@ -141,6 +144,26 @@ sealed interface DriverHomeUiState {
 
         val canRecoverSession: Boolean get() = !isMutationFenced
 
+        /**
+         * True only while a server offer can exist for this Driver and the
+         * session can read it: backend reachable, no re-authentication fence,
+         * and an authoritative status of AVAILABLE or RESERVED.
+         *
+         * RESERVED is eligible on purpose: the Driver service reserves the
+         * Driver before Trip exposes the offer, so an outstanding offer is
+         * exactly the window in which the Driver is RESERVED. OFFLINE and
+         * ON_TRIP can never hold an offer.
+         *
+         * The Home discovery loop polls only while this is true, and the Home
+         * projection drops any previously seen offer when it turns false.
+         */
+        val canDiscoverOffers: Boolean
+            get() = driverHomeCanDiscoverOffers(
+                driverState = driverState,
+                isBackendAvailable = isBackendAvailable,
+                isSessionActionRequired = isSessionActionRequired
+            )
+
         // Compatibility properties for W3/W4 callers
         val isDispatchAvailable: Boolean get() = isBackendAvailable
         val dispatchStatus: String get() = backendStatusText
@@ -151,3 +174,18 @@ sealed interface DriverHomeUiState {
         val message: String
     ) : DriverHomeUiState
 }
+
+/**
+ * Single eligibility rule shared by [DriverHomeUiState.Content.canDiscoverOffers]
+ * (the screen's discovery gate) and the ViewModel's offer projection, so the
+ * polling loop and the rendered state can never disagree about whether an offer
+ * may exist for this Driver. Derived only from authoritative Driver state and
+ * session/backend reachability — never from a local toggle or a cached offer.
+ */
+internal fun driverHomeCanDiscoverOffers(
+    driverState: DriverState?,
+    isBackendAvailable: Boolean,
+    isSessionActionRequired: Boolean
+): Boolean = isBackendAvailable &&
+    !isSessionActionRequired &&
+    (driverState?.status == DriverStatus.AVAILABLE || driverState?.status == DriverStatus.RESERVED)

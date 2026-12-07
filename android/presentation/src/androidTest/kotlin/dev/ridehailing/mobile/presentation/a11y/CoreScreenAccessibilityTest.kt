@@ -131,7 +131,8 @@ class CoreScreenAccessibilityTest(private val case: String) {
         private val riderTrip = RiderActiveTripUiState.ActiveTripInfo("synthetic-trip", 1, 1)
         private val driverTrip = DriverTripUiState.ActiveDriverTripInfo(
             "synthetic-trip", 1, "READY_TO_START", 1, "synthetic-driver", "synthetic-reservation",
-            true, 100, "VND", GeoPoint(0.0, 0.0), GeoPoint(1.0, 1.0), "", "")
+            true, 100, "VND", GeoPoint(0.0, 0.0), GeoPoint(1.0, 1.0), "", "",
+            "2026-11-20T08:00:00Z", "2026-11-20T08:05:00Z")
 
         @JvmStatic @Parameterized.Parameters(name = "{0}")
         fun cases() = listOf(

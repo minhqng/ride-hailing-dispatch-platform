@@ -78,9 +78,9 @@ sealed interface StartupRecoveryPlan {
  *   grants, and never starts or claims location tracking; those lifecycles
  *   belong to DriverHome's established flow. The D-W09-03 "current offer"
  *   query is intentionally deferred to that established offer flow: the
- *   production DriverOfferRepository contract is fail-closed unavailable
- *   while the backend offer wire is unmapped, so a startup offer read could
- *   only ever answer UNKNOWN and the plan therefore makes no offer claim.
+ *   current-offer query belongs to Driver Home's lifecycle-aware foreground
+ *   offer discovery, so a startup offer read would duplicate an authoritative
+ *   query outside its owner, and the plan therefore makes no offer claim.
  * - Stateless between calls: repeated startup events resolve independently
  *   and can never duplicate a business mutation (this coordinator performs
  *   no business mutation at all).

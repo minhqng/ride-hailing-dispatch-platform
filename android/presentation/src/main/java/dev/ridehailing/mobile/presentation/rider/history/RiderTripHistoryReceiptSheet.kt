@@ -50,6 +50,10 @@ import androidx.compose.ui.window.Dialog
 import dev.ridehailing.mobile.domain.trip.RideRating
 import dev.ridehailing.mobile.domain.trip.RideReceipt
 import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
+import dev.ridehailing.mobile.presentation.designsystem.components.PaymentReviewNotice
+import dev.ridehailing.mobile.presentation.designsystem.components.formatFareAmount
+import dev.ridehailing.mobile.presentation.designsystem.components.showsPaymentReviewNotice
+import dev.ridehailing.mobile.presentation.designsystem.components.isLegacyFareVersion
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import java.util.Locale
@@ -296,22 +300,9 @@ private fun ReceiptLoadedBody(
 
         ReceiptDivider()
 
-        InfoRow(
-            label = "Cước phí",
-            value = receiptAmountLabel(receipt.fareMinor, receipt.currency)
-        )
-        if (receipt.discountMinor > 0L) {
-            InfoRow(
-                label = "Ưu đãi / thành viên",
-                value = "-${receiptAmountLabel(receipt.discountMinor, receipt.currency)}"
-            )
-        }
-        if (receipt.tipMinor > 0L) {
-            InfoRow(
-                label = "Tiền tip",
-                value = "+${receiptAmountLabel(receipt.tipMinor, receipt.currency)}"
-            )
-        }
+        ReceiptFareBreakdown(receipt)
+        val paymentStatus = effectiveReceiptPaymentStatus(receipt)
+        val cashFact = confirmedCashReceiptFact(receipt)
 
         ReceiptDivider()
 
@@ -320,7 +311,7 @@ private fun ReceiptLoadedBody(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Tổng cộng",
+                text = if (receipt.tipMinor > 0L) "Cước và tip đã ghi nhận" else "Tổng cước",
                 style = MaterialTheme.typography.titleSmall,
                 color = ToiBrand.Navy,
                 fontWeight = FontWeight.Bold
@@ -334,8 +325,8 @@ private fun ReceiptLoadedBody(
             )
         }
         InfoRow(
-            label = "Đã thu",
-            value = receiptAmountLabel(receipt.chargedMinor, receipt.currency)
+            label = chargedLineLabel(receipt),
+            value = receiptChargedAmount(receipt)?.let { receiptAmountLabel(it, receipt.currency) } ?: "—"
         )
 
         ReceiptDivider()
@@ -346,12 +337,19 @@ private fun ReceiptLoadedBody(
         )
         InfoRow(
             label = "Trạng thái thanh toán",
-            value = receiptPaymentStatusLabel(receipt.paymentStatus)
+            value = receiptPaymentStatusLabel(paymentStatus)
         )
         InfoRow(
             label = "Uỷ quyền thanh toán",
             value = if (receipt.paymentAuthorized) "Đã ghi nhận" else "Chưa ghi nhận"
         )
+
+        // Server-reported payment-saga review condition. Layered BESIDE the
+        // status/cash rows, never instead of them, and never with an amount.
+        if (showsPaymentReviewNotice(receipt.paymentReviewRequired)) {
+            Spacer(modifier = Modifier.height(10.dp))
+            PaymentReviewNotice()
+        }
 
         if (receipt.paymentMethod.equals("CASH", ignoreCase = true)) {
             Spacer(modifier = Modifier.height(10.dp))
@@ -371,10 +369,18 @@ private fun ReceiptLoadedBody(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = cashPaymentDetail(receipt.paymentStatus),
+                        text = cashPaymentDetail(paymentStatus),
                         style = MaterialTheme.typography.bodySmall,
                         color = ToiBrand.Muted
                     )
+                    cashFact?.let { collection ->
+                        Text(
+                            text = cashCollectionAttestationText(collection, receipt.currency),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ToiBrand.Teal,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -438,10 +444,13 @@ private fun ReceiptRatingSection(
         }
 
         existingRating != null -> {
-            ReceiptRatingSummary(
-                rating = existingRating,
-                currency = receipt.currency
-            )
+            ReceiptRatingSummary(rating = existingRating)
+            if (existingRating.tipMinor > 0L && existingRating.tipMinor != receipt.tipMinor) {
+                InfoRow(
+                    label = "Tip đã ghi nhận",
+                    value = receiptAmountLabel(existingRating.tipMinor, receipt.currency)
+                )
+            }
         }
 
         canRateHistoryReceipt(receipt) -> {
@@ -491,10 +500,7 @@ private fun ReceiptRatingSection(
 }
 
 @Composable
-private fun ReceiptRatingSummary(
-    rating: RideRating,
-    currency: String
-) {
+private fun ReceiptRatingSummary(rating: RideRating) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             repeat(5) { index ->
@@ -512,13 +518,6 @@ private fun ReceiptRatingSummary(
             color = ToiBrand.Navy,
             fontWeight = FontWeight.Bold
         )
-        if (rating.tipMinor > 0L) {
-            Text(
-                text = "Tiền tip +${receiptAmountLabel(rating.tipMinor, currency)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = ToiBrand.Muted
-            )
-        }
     }
 }
 
@@ -614,7 +613,11 @@ private fun HistoryRatingDialog(
                 )
 
                 Text(
-                    text = "Tiền tip cho tài xế",
+                    text = if (receipt.paymentMethod.equals("CASH", ignoreCase = true)) {
+                        "Ghi nhận tip gửi ngoài ứng dụng"
+                    } else {
+                        "Ghi nhận tip cho tài xế (chưa thu)"
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = ToiBrand.Navy,
                     fontWeight = FontWeight.Bold
@@ -730,6 +733,236 @@ private fun ReceiptGhostButton(
     }
 }
 
+/**
+ * One reconciling receipt line. Amounts stay raw minors so the
+ * model is unit-testable; [isDiscount]/[isAdjustment] drive the −/+ prefixes,
+ * [informational] marks transparency lines that are INCLUDED in the total.
+ */
+internal data class ReceiptBreakdownLine(
+    val label: String,
+    val amountMinor: Long,
+    val isDiscount: Boolean = false,
+    val isAdjustment: Boolean = false,
+    val informational: Boolean = false
+)
+
+/**
+ * Pure receipt line model. Ordering is
+ * the reconciling chain `grossBeforeDiscount − promo − membership +
+ * minFareAdjustment = fareMinor`. Omitted fields are never rendered — a
+ * missing value must not appear as a fake zero line (missing-vs-zero rule).
+ */
+internal fun receiptBreakdownLines(receipt: RideReceipt): List<ReceiptBreakdownLine> {
+    val lines = mutableListOf<ReceiptBreakdownLine>()
+    receipt.grossBeforeDiscountMinor?.let { gross ->
+        lines += ReceiptBreakdownLine(label = "Cước trước giảm giá", amountMinor = gross)
+    }
+    if (receipt.discountMinor > 0L) {
+        // discountMinor is promo only; membership is a separate frozen field.
+        lines += ReceiptBreakdownLine(
+            label = "Khuyến mãi",
+            amountMinor = receipt.discountMinor,
+            isDiscount = true
+        )
+    }
+    receipt.membershipDiscountMinor?.takeIf { it > 0L }?.let { membership ->
+        lines += ReceiptBreakdownLine(
+            label = "Ưu đãi thành viên",
+            amountMinor = membership,
+            isDiscount = true
+        )
+    }
+    receipt.minFareAdjustmentMinor?.takeIf { it > 0L }?.let { adjustment ->
+        lines += ReceiptBreakdownLine(
+            label = "Điều chỉnh cước tối thiểu",
+            amountMinor = adjustment,
+            isAdjustment = true
+        )
+    }
+    lines += ReceiptBreakdownLine(label = "Cước phí", amountMinor = receipt.fareMinor)
+    receipt.taxMinor?.takeUnless { isLegacyFareVersion(receipt.priceVersion) }?.let { tax ->
+        val included = receipt.taxMode?.equals("INCLUDED", ignoreCase = true) ?: true
+        lines += ReceiptBreakdownLine(
+            label = if (included) {
+                "VAT (đã bao gồm trong cước)"
+            } else {
+                "VAT"
+            },
+            amountMinor = tax,
+            informational = true
+        )
+    }
+    if (!isLegacyFareVersion(receipt.priceVersion)) {
+        receipt.commissionMinor?.let {
+            lines += ReceiptBreakdownLine(label = "Hoa hồng nền tảng (thông tin)", amountMinor = it, informational = true)
+        }
+        receipt.driverNetMinor?.let {
+            lines += ReceiptBreakdownLine(label = "Cước tài xế sau thuế và hoa hồng", amountMinor = it, informational = true)
+        }
+    }
+    if (receipt.tipMinor > 0L) {
+        lines += ReceiptBreakdownLine(
+            label = tipLineLabel(receipt),
+            amountMinor = receipt.tipMinor,
+            isAdjustment = true
+        )
+    }
+    return lines
+}
+
+/**
+ * Truthful reconciliation check: true only when every
+ * discount/adjustment field is present and the lines sum exactly to
+ * [RideReceipt.fareMinor]; null when fields are missing — no claim is made.
+ */
+internal fun receiptLinesReconcile(receipt: RideReceipt): Boolean? {
+    val gross = receipt.grossBeforeDiscountMinor ?: return null
+    val membership = receipt.membershipDiscountMinor ?: return null
+    val minFareAdjustment = receipt.minFareAdjustmentMinor ?: return null
+    return gross - receipt.discountMinor - membership + minFareAdjustment == receipt.fareMinor
+}
+
+/**
+ * Truthful tip caption: a recorded tip is never presented as
+ * charged. CARD tips are recorded-not-collected; CASH tips are out-of-band.
+ */
+internal fun tipLineLabel(receipt: RideReceipt): String = when (receipt.tipStatus) {
+    dev.ridehailing.mobile.domain.trip.TipStatus.RECORDED_NOT_COLLECTED -> "Tip (chưa thu)"
+    dev.ridehailing.mobile.domain.trip.TipStatus.OUT_OF_BAND -> "Tip ghi nhận (ngoài ứng dụng)"
+    dev.ridehailing.mobile.domain.trip.TipStatus.NONE -> "Tip"
+    // No disclosed status: label without a collection claim.
+    null -> "Tip đã ghi nhận"
+}
+
+/** p0-v1 receipts carry no tax/commission/net breakdown; flag, never zero-fill. */
+internal fun receiptLegacyPriceNote(receipt: RideReceipt): String? =
+    if (isLegacyFareVersion(receipt.priceVersion)) {
+        "Chuyến dùng bảng giá cũ (${receipt.priceVersion}). Hoa hồng và thuế chưa được tách riêng."
+    } else {
+        null
+    }
+
+private fun confirmedCashReceiptFact(receipt: RideReceipt) = receipt.cashCollection?.takeIf {
+    receipt.state == "COMPLETED" && receipt.paymentMethod.equals("CASH", ignoreCase = true) &&
+        receipt.paymentStatus == "CASH_COLLECTED" && it.collectedAmountMinor == receipt.fareMinor &&
+        !it.confirmedAt.isNullOrBlank() && !it.confirmedByDriverId.isNullOrBlank() &&
+        (receipt.driverId == null || it.confirmedByDriverId == receipt.driverId)
+}
+
+internal fun effectiveReceiptPaymentStatus(receipt: RideReceipt): String {
+    if (!receipt.paymentMethod.equals("CASH", ignoreCase = true)) {
+        return when (receipt.paymentStatus) {
+            "CASH_COLLECTED", "CASH_PENDING_COLLECTION" -> "UNAVAILABLE"
+            else -> receipt.paymentStatus
+        }
+    }
+    return when {
+        confirmedCashReceiptFact(receipt) != null -> "CASH_COLLECTED"
+        receipt.state == "COMPLETED" -> "CASH_PENDING_COLLECTION"
+        receipt.paymentStatus == "CAPTURED" || receipt.paymentStatus == "CASH_COLLECTED" -> "UNAVAILABLE"
+        else -> receipt.paymentStatus
+    }
+}
+
+internal fun receiptChargedAmount(receipt: RideReceipt): Long? {
+    if (receipt.paymentMethod.equals("CASH", ignoreCase = true)) {
+        return confirmedCashReceiptFact(receipt)?.collectedAmountMinor ?: 0L
+    }
+    if (receipt.tipMinor > 0L && receipt.chargedMinor > receipt.fareMinor) return null
+    // The server reports chargedMinor = 0 for every state that has captured
+    // nothing yet. That zero means "not captured", not "captured nothing", so
+    // those states get no amount row at all instead of a settled 0.
+    return when (effectiveReceiptPaymentStatus(receipt)) {
+        "AUTHORIZED", "CAPTURE_PENDING", "REQUIRES_REVIEW" -> null
+        else -> receipt.chargedMinor
+    }
+}
+
+internal fun chargedLineLabel(receipt: RideReceipt): String = when (effectiveReceiptPaymentStatus(receipt)) {
+    // Unconfirmed cash has collected nothing: the amount row must agree with
+    // the "Chờ thu tiền mặt" status, never claim a collection.
+    "CASH_PENDING_COLLECTION" -> "Chưa thu (chờ tài xế xác nhận)"
+    "CASH_COLLECTED" -> "Đã thu (tài xế xác nhận)"
+    "CAPTURED" -> "Đã thanh toán (mô phỏng)"
+    "CAPTURE_PENDING" -> "Đang xác nhận thu tiền"
+    // Authorized but not captured: the hold exists, no money has moved. The
+    // label states that instead of leaving the row as a bare "Số tiền" that
+    // reads as a settled charge.
+    "AUTHORIZED" -> "Chưa thu (đã uỷ quyền)"
+    // The payment saga exhausted its bounded capture policy, so whether money
+    // moved is unresolved: say so rather than claim a collection or a zero.
+    "REQUIRES_REVIEW" -> "Chưa xác định (đang đối soát)"
+    // Terminal rides without a charge (cancelled, match-failed) and every
+    // other non-collected state state the absence of collection explicitly.
+    "NOT_CHARGED", "NOT_AUTHORIZED", "UNAVAILABLE" -> "Chưa thu tiền"
+    // Unknown future state: name the amount without asserting a collection.
+    else -> "Số tiền"
+}
+
+/** Attestation copy: the driver confirms collection; never "hệ thống đã thu". */
+internal fun cashCollectionAttestationText(
+    collection: dev.ridehailing.mobile.domain.trip.CashCollectionRecord,
+    currency: String
+): String {
+    // A legacy record without an amount never becomes "0 ₫": the copy states
+    // the attestation without an invented amount (missing-vs-zero rule).
+    val amountText = collection.collectedAmountMinor?.let {
+        receiptAmountLabel(it, collection.currency.ifBlank { currency })
+    }
+    val at = collection.confirmedAt?.let { " lúc ${historyWhenLabel(it)}" } ?: ""
+    return if (amountText != null) {
+        "Tài xế xác nhận đã thu $amountText$at."
+    } else {
+        "Tài xế xác nhận đã thu tiền mặt$at."
+    }
+}
+
+@Composable
+private fun ReceiptFareBreakdown(receipt: RideReceipt) {
+    receiptBreakdownLines(receipt).forEach { line ->
+        val amount = receiptAmountLabel(line.amountMinor, receipt.currency)
+        InfoRow(
+            label = line.label,
+            value = when {
+                line.isDiscount -> "-$amount"
+                line.isAdjustment -> "+$amount"
+                else -> amount
+            },
+            valueColor = when {
+                line.isDiscount -> MaterialTheme.colorScheme.primary
+                else -> MaterialTheme.colorScheme.onSurface
+            }
+        )
+    }
+    // Transparency lines: shown only when the server discloses them.
+    receipt.commissionMinor?.let { commission ->
+        InfoRow(
+            label = "Hoa hồng nền tảng",
+            value = receiptAmountLabel(commission, receipt.currency)
+        )
+    }
+    receipt.driverNetMinor?.let { net ->
+        InfoRow(
+            label = "Thực nhận của tài xế",
+            value = receiptAmountLabel(net, receipt.currency)
+        )
+    }
+    if (receiptLinesReconcile(receipt) == true) {
+        Text(
+            text = "Các dòng trên khớp với tổng cước.",
+            style = MaterialTheme.typography.labelSmall,
+            color = ToiBrand.Muted
+        )
+    }
+    receiptLegacyPriceNote(receipt)?.let { note ->
+        Text(
+            text = note,
+            style = MaterialTheme.typography.labelSmall,
+            color = ToiBrand.Muted
+        )
+    }
+}
+
 /** Payment method labels use the canonical CARD/CASH/WALLET vocabulary. */
 internal fun receiptPaymentMethodLabel(method: String): String = when (method.uppercase()) {
     "CASH" -> "Tiền mặt"
@@ -740,38 +973,38 @@ internal fun receiptPaymentMethodLabel(method: String): String = when (method.up
 
 /** Every status maps to a factual label; none of them claims a capture. */
 internal fun receiptPaymentStatusLabel(status: String): String = when (status.uppercase()) {
-    "CAPTURED" -> "Đã thu tiền"
+    // CARD capture truth is the pilot simulator; the copy never claims a real PSP.
+    "CAPTURED" -> "Đã thanh toán (mô phỏng)"
     "AUTHORIZED" -> "Đã uỷ quyền"
     "NOT_AUTHORIZED" -> "Chưa uỷ quyền"
     "NOT_CHARGED" -> "Chưa thu tiền"
     "CAPTURE_PENDING" -> "Đang xác nhận thu tiền"
+    "CASH_PENDING_COLLECTION" -> "Chờ thu tiền mặt"
+    "CASH_COLLECTED" -> "Đã thu tiền mặt (tài xế xác nhận)"
+    // Reachable from RiderProductEndpoints: the capture outcome is unresolved.
+    "REQUIRES_REVIEW" -> "Cần xem xét thanh toán"
     "UNAVAILABLE" -> "Chưa có trạng thái thanh toán"
     else -> status
 }
 
-/** Cash is collected outside the app; only the reported state is shown. */
+/** Cash is attested by the driver; only the reported state is shown. */
 internal fun cashPaymentDetail(status: String): String = when (status.uppercase()) {
-    "CAPTURED" -> "TỚI đã ghi nhận thu tiền mặt."
+    "CAPTURED" -> "TỚI chưa có xác nhận thu tiền mặt của tài xế."
     "AUTHORIZED" -> "TỚI đã ghi nhận uỷ quyền thanh toán tiền mặt."
     "NOT_AUTHORIZED" -> "TỚI chưa ghi nhận uỷ quyền thanh toán tiền mặt."
     "NOT_CHARGED" -> "TỚI chưa ghi nhận thu tiền mặt."
     "CAPTURE_PENDING" -> "TỚI đang xác nhận thanh toán tiền mặt."
+    "CASH_PENDING_COLLECTION" ->
+        "TỚI đang chờ tài xế xác nhận đã thu tiền mặt."
+    "CASH_COLLECTED" ->
+        "Tài xế xác nhận đã thu tiền mặt."
     else -> "TỚI chưa có trạng thái thanh toán tiền mặt."
 }
 
-/** VND is rendered with the đồng sign; other currencies keep their code. */
-internal fun receiptAmountLabel(amountMinor: Long, currency: String): String {
-    val grouped = groupMinorDigits(amountMinor)
-    return if (currency.equals("VND", ignoreCase = true)) {
-        "$grouped ₫"
-    } else {
-        "$grouped $currency"
-    }
-}
-
-private fun groupMinorDigits(value: Long): String {
-    val digits = value.toString()
-    val sign = if (digits.startsWith('-')) "-" else ""
-    val body = digits.removePrefix("-")
-    return sign + body.reversed().chunked(3).joinToString(".").reversed()
-}
+/**
+ * VND is rendered with the đồng sign via the shared fare formatter; other
+ * currencies keep their code. Delegates to [formatFareAmount] so every money
+ * surface groups identically.
+ */
+internal fun receiptAmountLabel(amountMinor: Long, currency: String): String =
+    formatFareAmount(amountMinor, currency)

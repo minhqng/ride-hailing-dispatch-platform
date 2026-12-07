@@ -1,5 +1,6 @@
 package dev.ridehailing.mobile.data.remote.api
 
+import dev.ridehailing.mobile.data.remote.dto.CashCollectionConfirmationDto
 import dev.ridehailing.mobile.data.remote.dto.CreateRideRequestDto
 import dev.ridehailing.mobile.data.remote.dto.DriverLocationDto
 import dev.ridehailing.mobile.data.remote.dto.DriverProfileDto
@@ -39,6 +40,20 @@ data class UnableToPickupRequestDto(
     val matchingRound: Int
 )
 
+/**
+ * `POST /driver/rides/{tripId}/cash-collection` body.
+ * [collectedAmountMinor] is optional and must
+ * equal the frozen fare.
+ */
+@kotlinx.serialization.Serializable
+data class CashCollectionConfirmRequestDto(
+    val operationId: String,
+    val reservationId: String,
+    val matchingRound: Int,
+    val expectedVersion: Long,
+    val collectedAmountMinor: Long? = null
+)
+
 interface TripApiService {
     @GET("driver/rides/active")
     suspend fun getCurrentDriverTrip(): Response<TripSnapshotDto>
@@ -54,6 +69,13 @@ interface TripApiService {
 
     @POST("driver/rides/{tripId}/arrived")
     suspend fun arrivedDriverTrip(@Path("tripId") tripId: String, @Body body: DriverTripCommandDto): Response<TripSnapshotDto>
+
+    /** Records collection on a completed cash trip, idempotent by operation ID. */
+    @POST("driver/rides/{tripId}/cash-collection")
+    suspend fun confirmCashCollection(
+        @Path("tripId") tripId: String,
+        @Body body: CashCollectionConfirmRequestDto
+    ): Response<CashCollectionConfirmationDto>
     @POST("rides/{tripId}/cancel")
     suspend fun cancelTrip(@Path("tripId") tripId: String,
         @Body body: CancelTripRequestDto): Response<TripSnapshotDto>

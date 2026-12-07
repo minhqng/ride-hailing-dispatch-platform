@@ -105,9 +105,7 @@ class AndroidRiderDeviceLocationProvider(
             null
         }
         val location = fresh ?: providers
-            .mapNotNull { provider ->
-                runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
-            }
+            .mapNotNull { provider -> lastKnownLocationOrNull(manager, provider) }
             .maxByOrNull { it.time }
 
         return if (location != null) {
@@ -172,6 +170,27 @@ class AndroidRiderDeviceLocationProvider(
         continuation.invokeOnCancellation {
             runCatching { manager.removeUpdates(listener) }
         }
+    }
+
+    /**
+     * Last-known fallback. [currentLocation] already gates on
+     * [hasRiderLocationPermission] before reaching this helper; the explicit
+     * catches below keep a mid-flow permission revocation
+     * ([SecurityException]) and an OEM unknown-provider rejection
+     * ([IllegalArgumentException]) indistinguishable from "no fix", so the
+     * screen keeps the truthful timeout state instead of crashing or
+     * fabricating a pickup point.
+     */
+    @SuppressLint("MissingPermission") // gated by hasRiderLocationPermission in currentLocation; SecurityException is caught below
+    private fun lastKnownLocationOrNull(
+        manager: LocationManager,
+        provider: String,
+    ): Location? = try {
+        manager.getLastKnownLocation(provider)
+    } catch (e: SecurityException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
     }
 
     private fun Location.toRiderFix(): RiderDeviceLocationFix = RiderDeviceLocationFix(

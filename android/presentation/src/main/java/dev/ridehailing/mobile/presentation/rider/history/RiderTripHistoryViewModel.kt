@@ -499,12 +499,17 @@ class RiderTripHistoryViewModel(
             val latest = _uiState.value as? RiderTripHistoryUiState.Content ?: return@launch
             result.fold(
                 onSuccess = { rating ->
-                    _uiState.value = latest.copy(
-                        receipt = RiderReceiptUiState.RatingSubmitted(
-                            receipt.copy(rating = rating),
-                            rating
-                        )
-                    )
+                    val ratedReceipt = receipt.copy(rating = rating)
+                    _uiState.value = latest.copy(receipt = RiderReceiptUiState.RatingSubmitted(ratedReceipt, rating))
+                    if (rating.tipMinor != receipt.tipMinor) {
+                        val refreshed = product.getRideReceipt(tripId).getOrNull()
+                        val currentContent = _uiState.value as? RiderTripHistoryUiState.Content
+                        if (refreshed != null && currentContent != null && request == receiptRequestGeneration) {
+                            _uiState.value = currentContent.copy(
+                                receipt = RiderReceiptUiState.RatingSubmitted(refreshed.copy(rating = rating), rating)
+                            )
+                        }
+                    }
                 },
                 onFailure = { error ->
                     _uiState.value = latest.copy(

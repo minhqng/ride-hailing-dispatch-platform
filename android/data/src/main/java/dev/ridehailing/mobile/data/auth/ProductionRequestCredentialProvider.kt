@@ -44,16 +44,24 @@ class AuthRefreshAuthenticator(
 
     override fun authenticate(route: Route?, response: Response): Request? {
         val request = response.request
-        if (request.url.encodedPath.startsWith("/auth/")) return null
-        if (responseCount(response) >= 2) return null
-        if (request.body?.isOneShot() == true) return null
+        // Bounded diagnostic: which reason, if any, stops the single refresh attempt.
+        // Never logs token material, headers or bodies.
+        fun skip(reason: String): Request? {
+            runCatching { android.util.Log.w("AuthRefresh", "refresh skipped: $reason") }
+            return null
+        }
+        if (request.url.encodedPath.startsWith("/auth/")) return skip("auth-endpoint")
+        if (responseCount(response) >= 2) return skip("already-retried")
+        if (request.body?.isOneShot() == true) return skip("one-shot-body")
 
         val stale = request.header("Authorization")
             ?.removePrefix("Bearer ")
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
             ?: return null
-        val replacement = manager.accessTokenAfterUnauthorizedBlocking(stale) ?: return null
+        val replacement = manager.accessTokenAfterUnauthorizedBlocking(stale)
+            ?: return skip("refresh-returned-null")
+        runCatching { android.util.Log.w("AuthRefresh", "refresh produced a replacement token") }
         return request.newBuilder()
             .header("Authorization", "Bearer $replacement")
             .build()

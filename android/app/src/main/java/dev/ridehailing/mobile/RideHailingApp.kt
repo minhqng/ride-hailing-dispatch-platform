@@ -27,8 +27,13 @@ class RideHailingApp : Application() {
         )
         if (isDebug) {
             // Local QA topic: lets a Firebase Console/FCM v1 smoke test reach
-            // the debug app without extracting a device token.
-            FirebaseMessaging.getInstance().subscribeToTopic("toi-demo")
+            // the debug app without extracting a device token. Guarded like
+            // FirebasePushTokenSource: the google-services plugin (and thus
+            // FirebaseApp) is only initialized when the untracked
+            // google-services.json exists; without it the subscribe would
+            // crash Application.onCreate and take every debug launch and
+            // instrumented-test process down with it.
+            runCatching { FirebaseMessaging.getInstance().subscribeToTopic("toi-demo") }
         }
     }
 }

@@ -4,6 +4,8 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Trip.Application;
 using Trip.Domain;
+using Trip.Domain.Membership;
+using Trip.Domain.Pricing;
 using Trip.Infrastructure.Persistence;
 using Xunit;
 
@@ -62,13 +64,14 @@ public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
         string rider, string driver, DateTime at,
         string tier = TripServiceTier.Motorbike,
         string payment = TripPaymentMethod.Cash,
-        int stars = 0, long tipMinor = 0)
+        int stars = 0, long tipMinor = 0,
+        FareSnapshot? fare = null)
     {
         var pickup = new GeoPoint(10.772, 106.698);
         var dropoff = new GeoPoint(10.818, 106.652);
         var trip = global::Trip.Domain.Trip.Create(
             Guid.NewGuid(), rider, pickup, dropoff,
-            PricingTestData.Fare(tier, at), at, tier, payment);
+            fare ?? PricingTestData.Fare(tier, at), at, tier, payment);
         var reservation = Guid.NewGuid();
         Assert.True(trip.RecordDriverReservation(driver, reservation, 0, at.AddMinutes(1)));
         Assert.True(trip.RecordDriverAccepted(driver, reservation, 0, at.AddMinutes(2)));
@@ -439,5 +442,165 @@ public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
         using var riderRole = Client(driver);
         using var denied = await riderRole.GetAsync("/driver/earnings/summary");
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+    }
+
+    [Fact]
+    public async Task Receipt_ReconcilesDiscounts_LabelsTips_AndChargesTruthfully()
+    {
+        var rider = Rider();
+        var driver = Driver();
+        var at = DateTime.UtcNow.AddHours(-2);
+        var promoDefinition = new PromoDefinition("TEST20", 20, 0, 0, 0, at.AddDays(-1), at.AddDays(1));
+        var price = PricingTestData.Price(TripServiceTier.Car, distanceMeters: 600, durationSeconds: 180,
+            at: at, promo: promoDefinition, membership: new MembershipBenefit(MembershipTier.Gold, 500, 50_000));
+        var completed = await SeedCompletedAsync(
+            rider, driver, at,
+            TripServiceTier.Car, TripPaymentMethod.Card, stars: 5, tipMinor: 15_000,
+            fare: FareSnapshot.FromPricing(price, at));
+        using var client = Client(rider);
+
+        using var receipt = await client.GetAsync($"/rides/{completed.TripId}/receipt");
+        Assert.Equal(HttpStatusCode.OK, receipt.StatusCode);
+        var body = await BodyAsync(receipt);
+        var fare = body.GetProperty("fare");
+
+        var gross = fare.GetProperty("grossBeforeDiscountMinor").GetInt64();
+        var membership = fare.GetProperty("membershipDiscountMinor").GetInt64();
+        var promo = fare.GetProperty("discountMinor").GetInt64();
+        var fareMinor = fare.GetProperty("fareMinor").GetInt64();
+        var adjustment = fare.GetProperty("pricing").GetProperty("minFareAdjustmentMinor").GetInt64();
+        Assert.Equal(price.PromoDiscountMinor, promo);
+        Assert.Equal(price.MembershipDiscountMinor, membership);
+        Assert.All(new[] { gross, promo, membership, adjustment }, amount => Assert.True(amount > 0));
+        Assert.Equal(gross - promo - membership + adjustment, fareMinor);
+        Assert.Equal(membership,
+            fare.GetProperty("pricing").GetProperty("membershipDiscountMinor").GetInt64());
+
+        // Golden split identity: tax + commission + net == fare (VAT included,
+        // commission 20% of fare - tax, net is the remainder).
+        Assert.Equal(fareMinor,
+            fare.GetProperty("taxMinor").GetInt64() +
+            fare.GetProperty("commissionMinor").GetInt64() +
+            fare.GetProperty("driverNetMinor").GetInt64());
+
+        // CARD tips are recorded separately from collection.
+        Assert.Equal(15_000, fare.GetProperty("tipMinor").GetInt64());
+        Assert.Equal("RECORDED_NOT_COLLECTED", fare.GetProperty("tipStatus").GetString());
+        Assert.Equal(fareMinor + 15_000, fare.GetProperty("totalMinor").GetInt64());
+
+        Assert.Equal(0, fare.GetProperty("chargedMinor").GetInt64());
+        Assert.Equal("AUTHORIZED", body.GetProperty("payment").GetProperty("status").GetString());
+        Assert.False(body.TryGetProperty("cashCollection", out _));
+    }
+
+    [Fact]
+    public async Task DriverEarningsTrips_AreIsolatedPaginatedTruthfulAndConsistent()
+    {
+        var driverA = Driver();
+        var driverB = Driver();
+        var cardTrip = await SeedCompletedAsync(
+            Rider(), driverA, DateTime.UtcNow.AddHours(-2),
+            TripServiceTier.Car, TripPaymentMethod.Card, stars: 5, tipMinor: 15_000);
+        var cashTrip = await SeedCompletedAsync(
+            Rider(), driverA, DateTime.UtcNow.AddHours(-1),
+            TripServiceTier.Car, TripPaymentMethod.Cash);
+        await SeedCompletedAsync(
+            Rider(), driverB, DateTime.UtcNow.AddHours(-1),
+            TripServiceTier.Car, TripPaymentMethod.Card);
+
+        using var driverAUrl = Client(driverA, "Driver");
+        using var page1 = await driverAUrl.GetAsync("driver/earnings/trips?limit=1");
+        Assert.Equal(HttpStatusCode.OK, page1.StatusCode);
+        var page1Body = await BodyAsync(page1);
+        var items1 = page1Body.GetProperty("items");
+        Assert.Equal(1, items1.GetArrayLength());
+
+        var row = items1[0];
+        Assert.Equal(cashTrip.TripId, row.GetProperty("tripId").GetGuid());
+        Assert.Equal("CASH", row.GetProperty("paymentMethod").GetString());
+        Assert.Equal("CASH_PENDING_COLLECTION", row.GetProperty("paymentStatus").GetString());
+        Assert.False(row.GetProperty("cashConfirmed").GetBoolean());
+        Assert.Equal("NONE", row.GetProperty("tipStatus").GetString());
+        Assert.Equal("p1-v1", row.GetProperty("priceVersion").GetString());
+        Assert.Equal("VND", row.GetProperty("currency").GetString());
+        var cashRowFare = row.GetProperty("fareMinor").GetInt64();
+        var cashRowNet = row.GetProperty("driverNetMinor").GetInt64();
+        var cashRowCommission = row.GetProperty("commissionMinor").GetInt64();
+
+        var nextCursor = page1Body.GetProperty("nextCursor").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(nextCursor));
+        using var page2 = await driverAUrl.GetAsync($"driver/earnings/trips?limit=1&cursor={nextCursor}");
+        Assert.Equal(HttpStatusCode.OK, page2.StatusCode);
+        var page2Body = await BodyAsync(page2);
+        var items2 = page2Body.GetProperty("items");
+        Assert.Equal(1, items2.GetArrayLength());
+        var row2 = items2[0];
+        Assert.Equal(cardTrip.TripId, row2.GetProperty("tripId").GetGuid());
+        Assert.Equal("CARD", row2.GetProperty("paymentMethod").GetString());
+        Assert.Equal("AUTHORIZED", row2.GetProperty("paymentStatus").GetString());
+        Assert.False(row2.GetProperty("cashConfirmed").GetBoolean());
+        Assert.Equal("RECORDED_NOT_COLLECTED", row2.GetProperty("tipStatus").GetString());
+        Assert.Equal(15_000, row2.GetProperty("tipMinor").GetInt64());
+        Assert.True(!page2Body.TryGetProperty("nextCursor", out var lastCursor) || lastCursor.ValueKind == JsonValueKind.Null);
+
+        // Aggregate consistency: per-trip rows sum to the summary projection.
+        using var summary = await driverAUrl.GetAsync("driver/earnings/summary");
+        Assert.Equal(HttpStatusCode.OK, summary.StatusCode);
+        var summaryBody = await BodyAsync(summary);
+        Assert.Equal(2, summaryBody.GetProperty("completedTrips").GetInt32());
+        Assert.Equal(cashRowFare + row2.GetProperty("fareMinor").GetInt64(),
+            summaryBody.GetProperty("grossFareMinor").GetInt64());
+        Assert.Equal(cashRowNet + row2.GetProperty("driverNetMinor").GetInt64(),
+            summaryBody.GetProperty("driverNetMinor").GetInt64());
+        Assert.Equal(cashRowCommission + row2.GetProperty("commissionMinor").GetInt64(),
+            summaryBody.GetProperty("commissionMinor").GetInt64());
+        using var daily = await driverAUrl.GetAsync("driver/earnings/daily");
+        Assert.Equal(HttpStatusCode.OK, daily.StatusCode);
+        var days = (await BodyAsync(daily)).GetProperty("days");
+        foreach (var field in new[] { "grossFareMinor", "commissionMinor", "driverNetMinor", "taxMinor", "tipsMinor", "capturedTrips" })
+            Assert.Equal(summaryBody.GetProperty(field).GetInt64(), days.EnumerateArray().Sum(day => day.GetProperty(field).GetInt64()));
+
+        // Driver isolation: B sees only their own trip, never A's.
+        using var driverBUrl = Client(driverB, "Driver");
+        using var pageB = await driverBUrl.GetAsync("driver/earnings/trips?limit=50");
+        var pageBItems = (await BodyAsync(pageB)).GetProperty("items");
+        Assert.Equal(1, pageBItems.GetArrayLength());
+        Assert.Equal("CARD", pageBItems[0].GetProperty("paymentMethod").GetString());
+    }
+
+    [Fact]
+    public async Task Earnings_marks_legacy_fares_in_history_and_aggregates()
+    {
+        var at = DateTime.UtcNow.AddHours(-2);
+        var driver = Driver();
+        var legacyFare = new FareSnapshot(55_000, "VND", P0FarePolicy.CarPriceVersion, at);
+        var legacy = await SeedCompletedAsync(Rider(), driver, at, TripServiceTier.Car, fare: legacyFare);
+        var current = await SeedCompletedAsync(Rider(), driver, at, TripServiceTier.Car);
+        using var client = Client(driver, "Driver");
+
+        using var history = await client.GetAsync("driver/earnings/trips");
+        Assert.Equal(HttpStatusCode.OK, history.StatusCode);
+        var rows = (await BodyAsync(history)).GetProperty("items").EnumerateArray()
+            .ToDictionary(row => row.GetProperty("tripId").GetGuid());
+        Assert.Equal(2, rows.Count);
+        var legacyRow = rows[legacy.TripId];
+        Assert.Equal(P0FarePolicy.CarPriceVersion, legacyRow.GetProperty("priceVersion").GetString());
+        Assert.Equal(55_000, legacyRow.GetProperty("driverNetMinor").GetInt64());
+        Assert.Equal(0, legacyRow.GetProperty("commissionMinor").GetInt64());
+        Assert.Equal(0, legacyRow.GetProperty("taxMinor").GetInt64());
+        Assert.Equal(PricingTable.P1V1, rows[current.TripId].GetProperty("priceVersion").GetString());
+
+        using var summary = await client.GetAsync("driver/earnings/summary");
+        Assert.Equal(HttpStatusCode.OK, summary.StatusCode);
+        var totals = await BodyAsync(summary);
+        Assert.Equal(1, totals.GetProperty("legacyTrips").GetInt32());
+        Assert.Equal(1, Assert.Single(totals.GetProperty("byServiceTier").EnumerateArray()).GetProperty("legacyTrips").GetInt32());
+        Assert.Equal(legacyFare.AmountMinor + current.Fare.EffectiveDriverNetMinor, totals.GetProperty("driverNetMinor").GetInt64());
+
+        using var daily = await client.GetAsync("driver/earnings/daily");
+        Assert.Equal(HttpStatusCode.OK, daily.StatusCode);
+        var day = Assert.Single((await BodyAsync(daily)).GetProperty("days").EnumerateArray());
+        Assert.Equal(1, day.GetProperty("legacyTrips").GetInt32());
+        Assert.Equal(totals.GetProperty("driverNetMinor").GetInt64(), day.GetProperty("driverNetMinor").GetInt64());
     }
 }

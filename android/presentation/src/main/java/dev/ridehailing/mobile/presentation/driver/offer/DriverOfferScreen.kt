@@ -65,12 +65,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ridehailing.mobile.domain.driver.offer.CurrentDriverOffer
 import dev.ridehailing.mobile.domain.driver.offer.DriverAcceptResult
 import dev.ridehailing.mobile.presentation.designsystem.components.EmptyState
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
@@ -83,6 +85,20 @@ import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import java.time.Duration
 import java.time.Instant
 import kotlinx.coroutines.delay
+
+/**
+ * Stable semantics identities for the three offer decisions.
+ *
+ * The card is a scrollable sheet whose action rows move with the notice above
+ * them, so a coordinate-addressed tap cannot reliably distinguish Accept from
+ * Reject. These tags are the addressable target for automation and cost no
+ * visual or announcement change: every tagged control already publishes its
+ * visible label as its accessible name, so no redundant contentDescription is
+ * added on top of it.
+ */
+internal const val DRIVER_OFFER_ACCEPT_TAG = "driver_offer_accept_button"
+internal const val DRIVER_OFFER_REJECT_TAG = "driver_offer_reject_button"
+internal const val DRIVER_OFFER_EXPIRE_TAG = "driver_offer_expire_button"
 
 /**
  * Production Driver Offer screen (D-W06-03 query slice; explicit W07 actions).
@@ -136,15 +152,112 @@ fun DriverOfferScreen(
         exit
     )
 
+    // This destination is a *detail* view, never a discovery surface. The one
+    // authoritative discovery loop lives in Driver Home, and Navigation Compose
+    // moves Home's back-stack entry to CREATED while this destination owns the
+    // foreground, which cancels Home's loop (AutoRefreshEffect ->
+    // repeatOnLifecycle(STARTED)). Polling here as well would be a second loop;
+    // polling here INSTEAD is what produced the observed dead zone. So when this
+    // screen has no authoritative offer to show, or the offer it showed has
+    // provably ended, it leaves: Home resumes STARTED, its loop restarts with an
+    // immediate run, and Home navigates to the next offer on its own.
+    val exitReason = offerExitReason(uiState, acceptState, actionState)
+    LaunchedEffect(exitReason) {
+        if (exitReason != null) exit()
+    }
+
     // The displayed deadline is server metadata. Passing it only *requests*
     // expiry; the authority decides whether the offer actually expires.
-    val deadline = (actionState as? DriverOfferActionUiState.Available)?.offer?.expiresAt
+    val deadline = (actionState as? DriverOfferActionUiState.Available)
+        ?.offer
+        ?.let { serverDeadlineOnDeviceClock(it) }
     LaunchedEffect(deadline) {
         if (deadline == null) return@LaunchedEffect
         val remaining = Duration.between(Instant.now(), deadline).toMillis()
         if (remaining > 0) delay(remaining)
         viewModel.expire()
     }
+}
+
+/**
+ * The server's own window expressed on this device's clock.
+ *
+ * `expiresAt` and `serverTime` come from the same server reply, so their
+ * difference is skew-free; only the anchor to "now" is local. When the reply
+ * carried no `serverTime` the raw instant is used, which is a best-effort
+ * display and refusal bound and never a grant.
+ */
+private fun serverDeadlineOnDeviceClock(offer: CurrentDriverOffer): Instant =
+    offer.localDeadline()
+
+/**
+ * Why this destination must hand the foreground back, or null to stay.
+ *
+ * This is the single answer to "who is discovering offers right now". It never
+ * decides an offer outcome; every reason below is a value the server already
+ * produced (or the explicit, user-visible Retry state), and it never asserts an
+ * expiry or a rejection on its own.
+ *
+ * Staying is deliberate in five cases:
+ * - a live offer the authority still confirms;
+ * - [DriverOfferActionUiState.NotExpired] — the server still owns the window, so
+ *   there is nothing to leave for and the Driver may still decide;
+ * - [DriverOfferActionUiState.ServerUnavailable] / [DriverAcceptResult.Unknown] —
+ *   an outcome is unresolved and the on-screen status check is the recovery path;
+ * - [DriverAcceptResult.Acknowledged] — the server recorded the accept and the
+ *   Trip has not confirmed yet, so the status check must stay reachable;
+ * - [DriverAcceptResult.SessionChanged] / [DriverOfferActionUiState.SessionChanged]
+ *   — the Driver must read the re-authentication instruction, not be bounced.
+ */
+internal fun offerExitReason(
+    uiState: DriverOfferUiState,
+    acceptState: DriverAcceptUiState,
+    actionState: DriverOfferActionUiState
+): String? {
+    when (uiState) {
+        // A query that succeeded and confirmed no current offer: nothing to show
+        // here, and Home must be free to discover the next one.
+        is DriverOfferUiState.NoCurrentOffer -> return "no-current-offer"
+        // The authority declared the window closed.
+        is DriverOfferUiState.ExpiredConflict -> return "offer-expired"
+        // The query failed. Home's loop re-establishes truth; a dead error screen
+        // here would strand the Driver.
+        is DriverOfferUiState.Error -> return "offer-unavailable"
+        is DriverOfferUiState.Loading,
+        is DriverOfferUiState.Refreshing,
+        is DriverOfferUiState.Accepting,
+        is DriverOfferUiState.Rejecting,
+        is DriverOfferUiState.OfferReady -> Unit
+    }
+    when (actionState) {
+        DriverOfferActionUiState.Expired,
+        DriverOfferActionUiState.AlreadyResolved,
+        DriverOfferActionUiState.Stale,
+        DriverOfferActionUiState.Rejected -> return "offer-terminal"
+        is DriverOfferActionUiState.Available,
+        DriverOfferActionUiState.Unavailable,
+        DriverOfferActionUiState.Rejecting,
+        DriverOfferActionUiState.Expiring,
+        DriverOfferActionUiState.NotExpired,
+        DriverOfferActionUiState.SessionChanged,
+        DriverOfferActionUiState.ServerUnavailable -> Unit
+    }
+    when (val result = (acceptState as? DriverAcceptUiState.Outcome)?.result) {
+        // The accepted reservation became this Driver's trip; the dashboard is
+        // the correct destination and shows the active trip.
+        is DriverAcceptResult.Confirmed -> return "accept-confirmed"
+        // The offer this screen held is gone or was replaced: never keep an
+        // obsolete identity on screen, and never let it be acted on again.
+        DriverAcceptResult.ContextUnavailable,
+        DriverAcceptResult.Conflict,
+        DriverAcceptResult.Rejected -> return "offer-superseded"
+        is DriverAcceptResult.Acknowledged,
+        is DriverAcceptResult.Unknown,
+        DriverAcceptResult.SessionChanged,
+        DriverAcceptResult.NoPendingOperation,
+        null -> Unit
+    }
+    return null
 }
 
 @Composable
@@ -168,6 +281,13 @@ internal fun DriverOfferScreenContent(
             modifier = modifier
                 .fillMaxSize()
                 .background(ToiBrand.Sand)
+                // Compose test tags are private to the semantics tree by
+                // default, so `uiautomator`/accessibility tooling sees nothing to
+                // address. Publishing them as resource ids makes the decision
+                // controls genuinely addressable instead of reachable only by
+                // screen coordinates — a coordinate tap is what rejected a real
+                // reservation in the previous device run.
+                .semantics { testTagsAsResourceId = true }
         ) {
             when (val state = uiState) {
                 is DriverOfferUiState.Loading -> OfferStandaloneState(
@@ -176,8 +296,11 @@ internal fun DriverOfferScreenContent(
                     LoadingState(message = "Đang tải ưu đãi mới…")
                 }
                 is DriverOfferUiState.OfferReady -> {
-                    val deadline =
-                        (actionState as? DriverOfferActionUiState.Available)?.offer?.expiresAt
+                    // The countdown ticks the server's own window on this
+                    // device's clock; it never extends or invents a deadline.
+                    val deadline = (actionState as? DriverOfferActionUiState.Available)
+                        ?.offer
+                        ?.let { serverDeadlineOnDeviceClock(it) }
                     OfferReadyContent(
                         tripId = state.offer.tripId,
                         details = state.details,
@@ -218,9 +341,22 @@ internal fun DriverOfferScreenContent(
                         onRetryClick = onRetry
                     )
                 }
+                is DriverOfferUiState.ExpiredConflict -> OfferStandaloneState(
+                    onNavigateBack = onNavigateBack,
+                    testTag = "driver_offer_expired_state"
+                ) {
+                    // The server itself answered EXPIRED. The dead trip is gone
+                    // from the sheet; this screen keeps watching so the next
+                    // offer replaces it without an app restart.
+                    EmptyState(
+                        title = "Ưu đãi đã hết hạn",
+                        message = "Máy chủ đã đóng ưu đãi này. Chuyến mới sẽ hiện ngay khi điều phối gửi.",
+                        actionText = "Làm mới",
+                        onActionClick = onRefresh
+                    )
+                }
                 is DriverOfferUiState.Accepting,
-                is DriverOfferUiState.Rejecting,
-                is DriverOfferUiState.ExpiredConflict -> {
+                is DriverOfferUiState.Rejecting -> {
                     // Query slice never emits lifecycle states; fail closed if observed.
                     OfferStandaloneState(onNavigateBack = onNavigateBack) {
                         ErrorState(
@@ -625,13 +761,17 @@ private fun OfferSheet(
                 onAccept = onAccept,
                 onReconcile = onReconcile,
                 onRetryPending = onRetryPending,
-                onNavigateBack = onNavigateBack
+                onNavigateBack = onNavigateBack,
+                actionBusy = actionState is DriverOfferActionUiState.Rejecting ||
+                    actionState is DriverOfferActionUiState.Expiring
             )
             Spacer(modifier = Modifier.height(14.dp))
             DriverOfferActionStatus(
                 state = actionState,
                 onReject = onReject,
-                onExpire = onExpire
+                onExpire = onExpire,
+                acceptBusy = acceptState is DriverAcceptUiState.Submitting ||
+                    acceptState is DriverAcceptUiState.Checking
             )
             Spacer(modifier = Modifier.height(4.dp))
         }
@@ -868,7 +1008,9 @@ private fun DriverAcceptStatus(
     onAccept: () -> Unit,
     onReconcile: () -> Unit,
     onRetryPending: () -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    /** True while a Reject/Expire command owns the offer; Accept must not race it. */
+    actionBusy: Boolean = false
 ) {
     when (state) {
         DriverAcceptUiState.Unavailable -> OfferNoticeCard(
@@ -877,7 +1019,15 @@ private fun DriverAcceptStatus(
         )
         is DriverAcceptUiState.Ready -> OfferAcceptButton(
             text = "Nhận chuyến",
-            onClick = onAccept
+            onClick = onAccept,
+            enabled = !actionBusy,
+            modifier = Modifier
+                .testTag(DRIVER_OFFER_ACCEPT_TAG)
+                // Published as an accessibility resource id by the screen root,
+                // and mirrored as an explicit description so an accessibility
+                // driver can address Accept by name alone. The string is the
+                // control's own visible label, so the announcement is unchanged.
+                .semantics { contentDescription = "Nhận chuyến" }
         )
         DriverAcceptUiState.Submitting -> OfferAcceptButton(
             text = "Đang nhận chuyến…",
@@ -898,6 +1048,8 @@ private fun DriverAcceptStatus(
                     "Đã xác nhận phân công. Quay lại Bảng điều khiển để xem chuyến hiện tại."
                 is DriverAcceptResult.Unknown ->
                     "Chưa rõ kết quả nhận chuyến. Kiểm tra trạng thái trước khi thao tác tiếp."
+                DriverAcceptResult.ContextUnavailable ->
+                    "Ưu đãi này không còn hiệu lực trên máy chủ. Đang kiểm tra ưu đãi hiện tại."
                 DriverAcceptResult.SessionChanged ->
                     "Phiên đã thay đổi. Đăng nhập lại và làm mới chuyến hiện tại."
                 DriverAcceptResult.Conflict ->
@@ -1002,9 +1154,15 @@ private fun OfferAcceptButton(
 private fun DriverOfferActionStatus(
     state: DriverOfferActionUiState,
     onReject: () -> Unit,
-    onExpire: () -> Unit
+    onExpire: () -> Unit,
+    /**
+     * True while an Accept command owns the offer. One offer never carries two
+     * contradictory decisions: the authority lock already drops the second
+     * request, and this keeps the control from offering it.
+     */
+    acceptBusy: Boolean = false
 ) {
-    val enabled = state is DriverOfferActionUiState.Available
+    val enabled = state is DriverOfferActionUiState.Available && !acceptBusy
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Box(
             modifier = Modifier
@@ -1039,14 +1197,18 @@ private fun DriverOfferActionStatus(
                 icon = Icons.Rounded.Close,
                 enabled = enabled,
                 onClick = onReject,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag(DRIVER_OFFER_REJECT_TAG)
             )
             OfferOutlineAction(
                 text = "Hết hạn ngay",
                 icon = Icons.Rounded.Schedule,
                 enabled = enabled,
                 onClick = onExpire,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag(DRIVER_OFFER_EXPIRE_TAG)
             )
         }
     }
@@ -1195,12 +1357,14 @@ private fun OfferCompactOutlineButton(
 @Composable
 private fun OfferStandaloneState(
     onNavigateBack: () -> Unit,
+    testTag: String? = null,
     content: @Composable () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(ToiBrand.Sand)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
     ) {
         Row(
             modifier = Modifier
@@ -1241,7 +1405,7 @@ private fun OfferStandaloneState(
 /* ---------------------------------------------------------------- Countdown */
 
 @Composable
-private fun rememberRemainingSeconds(deadline: Instant?): Long {
+internal fun rememberRemainingSeconds(deadline: Instant?): Long {
     var seconds by remember(deadline) {
         mutableStateOf(secondsUntil(deadline))
     }

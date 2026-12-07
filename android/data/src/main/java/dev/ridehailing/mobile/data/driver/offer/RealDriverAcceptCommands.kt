@@ -33,8 +33,8 @@ class RealDriverAcceptCommands(
     override fun addSessionInvalidationListener(listener: () -> Unit) = authority.addInvalidationListener(listener)
 
     override suspend fun submit(context: DriverAcceptContext): DriverAcceptResult = mutex.withLock {
-        retireStaleAttempts(context.reservationId)
-        val all = attempts.readAll()
+        // One ledger read serves retirement, duplicate detection and capacity.
+        val all = retireStaleAttempts(excludeReservationId = context.reservationId)
         val pending = all.firstOrNull { it.context.reservationId == context.reservationId }
         if (pending != null) {
             return@withLock if (pending.context == context) DriverAcceptResult.Unknown(pending)
@@ -42,11 +42,13 @@ class RealDriverAcceptCommands(
         }
         if (all.size >= DriverAcceptAttemptStore.CAPACITY) return@withLock DriverAcceptResult.ContextUnavailable
 
+        // The grant fence is the only pre-dispatch guard. Canonical Driver/Trip reads are
+        // deliberately NOT taken here: every field they would compare is re-checked by the
+        // server inside the accept transaction, so a pre-flight read cannot make an
+        // acceptance more correct. It can only spend the 30 s offer window, and it cannot
+        // police the gap between itself and the POST - the observed supersession happened
+        // inside exactly that gap. See the report for the field-by-field server mapping.
         val authorization = authority.authorization(context.session) ?: return@withLock DriverAcceptResult.SessionChanged
-        val driver = drivers.getDriverState().getOrNull() ?: return@withLock DriverAcceptResult.ContextUnavailable
-        val trip = trips.getDriverTripById(context.tripId).getOrNull() ?: return@withLock DriverAcceptResult.ContextUnavailable
-        if (!matchesReservedContext(driver, trip, context)) return@withLock DriverAcceptResult.Conflict
-        if (authority.authorization(context.session) != authorization) return@withLock DriverAcceptResult.SessionChanged
 
         val attempt = DriverAcceptAttempt(UUID.randomUUID().toString(), context)
         attempts.write(attempt) // Disk failure prevents dispatch. Crash after this point requires reconciliation.
@@ -58,12 +60,13 @@ class RealDriverAcceptCommands(
             ?: return@withLock DriverAcceptResult.NoPendingOperation
         if (attempt.context != context) return@withLock DriverAcceptResult.Conflict
         val authorization = authority.authorization(context.session) ?: return@withLock DriverAcceptResult.SessionChanged
-        val reconciled = reconcileAttempt(attempt, authorization)
+        // Read the canonical pair once and reuse it for both the reconcile decision and the
+        // reserved-context recheck; the previous code issued the same two GETs twice.
+        val canonical = loadCanonical(context.tripId) ?: return@withLock DriverAcceptResult.Unknown(attempt)
+        val reconciled = reconcileAttempt(attempt, authorization, canonical)
         if (reconciled !is DriverAcceptResult.Unknown) return@withLock reconciled
-        val driver = drivers.getDriverState().getOrNull() ?: return@withLock reconciled
-        val trip = trips.getDriverTripById(context.tripId).getOrNull() ?: return@withLock reconciled
-        if (!matchesReservedContext(driver, trip, context)) return@withLock reconciled
-        if (authority.authorization(context.session) != authorization) return@withLock DriverAcceptResult.SessionChanged
+        if (!matchesReservedContext(canonical.driver, canonical.trip, context)) return@withLock reconciled
+        if (!authority.revalidate(context.session)) return@withLock DriverAcceptResult.SessionChanged
         if (!retriedSinceCheck.add(attempt.operationId)) return@withLock reconciled
         dispatch(attempt, authorization)
     }
@@ -71,7 +74,7 @@ class RealDriverAcceptCommands(
     private suspend fun dispatch(attempt: DriverAcceptAttempt, authorization: String): DriverAcceptResult {
         val context = attempt.context
         try {
-            if (authority.authorization(context.session) != authorization) return DriverAcceptResult.SessionChanged
+            if (!authority.revalidate(context.session)) return DriverAcceptResult.SessionChanged
             dispatches.value += 1 // Actual API invocation boundary; no read or UI event increments it.
             val request = DriverAcceptRequestDto(
                 attempt.operationId,
@@ -81,7 +84,10 @@ class RealDriverAcceptCommands(
                 context.correlationId
             )
             val response = api.acceptTrip(context.tripId, authorization, request)
-            if (authority.authorization(context.session) != authorization) return DriverAcceptResult.SessionChanged
+            // Discard a late acknowledgement if the grant was retired while the POST was in
+            // flight. Durable grant state is the whole of that question; no second credential
+            // fetch is needed to answer it.
+            if (!authority.revalidate(context.session)) return DriverAcceptResult.SessionChanged
 
             val body = if (response.isSuccessful) response.body() else response.errorBody()?.string()?.let {
                 runCatching { Json.decodeFromString<DriverAcceptResponseDto>(it) }.getOrNull()
@@ -108,18 +114,24 @@ class RealDriverAcceptCommands(
     }
 
     /**
-     * Conclusively retires records the server proves were never committed for this Driver.
+     * Conclusively retires records the server proves were never committed for this Driver,
+     * and returns the records that survive, so callers never re-read the ledger.
      * Records owned by another Driver, unreadable rows, transport failures and every record
      * for the reservation currently being processed stay durable (no eviction, no guessing).
      */
-    private suspend fun retireStaleAttempts(excludeReservationId: String? = null) {
-        val currentAuthorization = authority.currentAuthorization() ?: return
+    private suspend fun retireStaleAttempts(
+        excludeReservationId: String? = null
+    ): List<DriverAcceptAttempt> {
         val all = attempts.readAll()
+        // Nothing to retire: skip the grant resolution the query needs. A clean Accept has
+        // an empty ledger, so this is the hot path.
+        if (all.isEmpty()) return all
+        val currentAuthorization = authority.currentAuthorization() ?: return all
         val stale = all.filter { attempt ->
             attempt.context.reservationId != excludeReservationId &&
                 authority.authorization(attempt.context.session) == null
         }
-        if (stale.isEmpty()) return
+        if (stale.isEmpty()) return all
         val response = try {
             api.queryRuntimeOperations(
                 currentAuthorization,
@@ -128,31 +140,39 @@ class RealDriverAcceptCommands(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            return
+            return all
         }
-        if (!response.isSuccessful) return
-        val results = response.body()?.results ?: return
+        if (!response.isSuccessful) return all
+        val results = response.body()?.results ?: return all
+        val retired = HashSet<String>(results.size)
         for (result in results) {
             val attempt = stale.firstOrNull { it.operationId == result.operationId } ?: continue
             // Re-check: an attempt that became current while the query was in flight is never cleared.
             if (authority.authorization(attempt.context.session) != null) continue
             val c = attempt.context
             when (result.outcome) {
-                "NotFound" -> attempts.clear(attempt)
+                "NotFound" -> {
+                    attempts.clear(attempt)
+                    retired += attempt.operationId
+                }
                 "Committed" -> if (result.tripId == c.tripId &&
                     result.reservationId == c.reservationId &&
                     result.matchingRound == c.matchingRound &&
                     result.expectedVersion == c.driverVersion &&
-                    result.correlationId == c.correlationId) attempts.clear(attempt)
+                    result.correlationId == c.correlationId
+                ) {
+                    attempts.clear(attempt)
+                    retired += attempt.operationId
+                }
                 // NotOwned and any unknown outcome retain the record.
             }
         }
+        return if (retired.isEmpty()) all else all.filterNot { it.operationId in retired }
     }
 
     override suspend fun reconcile(): DriverAcceptResult = mutex.withLock {
         retriedSinceCheck.clear()
-        retireStaleAttempts()
-        val all = attempts.readAll()
+        val all = retireStaleAttempts()
         if (all.isEmpty()) return@withLock DriverAcceptResult.NoPendingOperation
         val attempt = all.firstOrNull { authority.authorization(it.context.session) != null }
         if (attempt == null) {
@@ -167,22 +187,33 @@ class RealDriverAcceptCommands(
 
     override suspend fun reconcileFor(context: DriverAcceptContext): DriverAcceptResult = mutex.withLock {
         retriedSinceCheck.clear()
-        retireStaleAttempts(context.reservationId)
-        val attempt = attempts.readAll().firstOrNull { it.context.reservationId == context.reservationId }
+        val attempt = retireStaleAttempts(context.reservationId)
+            .firstOrNull { it.context.reservationId == context.reservationId }
             ?: return@withLock DriverAcceptResult.NoPendingOperation
         if (attempt.context != context) return@withLock DriverAcceptResult.Conflict
         val authorization = authority.authorization(context.session) ?: return@withLock DriverAcceptResult.SessionChanged
         reconcileAttempt(attempt, authorization)
     }
 
+    /** One canonical Driver+Trip pair. Read once and reused by every decision that needs it. */
+    private class Canonical(val driver: DriverState, val trip: TripSnapshot)
+
+    private suspend fun loadCanonical(tripId: String): Canonical? {
+        val driver = drivers.getDriverState().getOrNull() ?: return null
+        val trip = trips.getDriverTripById(tripId).getOrNull() ?: return null
+        return Canonical(driver, trip)
+    }
+
     private suspend fun reconcileAttempt(
         attempt: DriverAcceptAttempt,
-        authorization: String
+        authorization: String,
+        canonical: Canonical? = null
     ): DriverAcceptResult {
         val c = attempt.context
         try {
-            val driver = drivers.getDriverState().getOrNull() ?: return DriverAcceptResult.Unknown(attempt)
-            val trip = trips.getDriverTripById(c.tripId).getOrNull() ?: return DriverAcceptResult.Unknown(attempt)
+            val snapshot = canonical ?: loadCanonical(c.tripId) ?: return DriverAcceptResult.Unknown(attempt)
+            val driver = snapshot.driver
+            val trip = snapshot.trip
             if (authority.authorization(c.session) != authorization) return DriverAcceptResult.SessionChanged
 
             return when {

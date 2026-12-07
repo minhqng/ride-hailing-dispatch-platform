@@ -259,6 +259,7 @@ Startup có `StartupRecoveryViewModel` đọc session + recovery IDs + canonical
 - `trip_pickup_challenges`: PIN đã bảo vệ, attempts/lock/expiry, partial unique một challenge current/Trip; PIN 6 số, CSPRNG, Data Protection; một current/Trip; hạn 30 phút; sai 5 lần/15 phút khoá 15 phút.
 - `trip_sagas` per `(trip_id, round)` với `step_version` OCC và key authorize/capture/void; `trip_driver_operations` unique theo `(trip, kind, reservation)`; `trip_outbox` status/retry/payload jsonb.
 - Chat: unique partial `(trip_id, sender_id, client_message_id)`, index `(trip_id, created_at, id)`, read cursor PK `(trip_id, participant_role, participant_id)`; terminal đóng chat.
+- `cash_collections`: một xác nhận của tài xế cho mỗi chuyến CASH đã hoàn tất, lưu mã thao tác duy nhất, assignment, số tiền, đơn vị tiền và thời điểm xác nhận.
 - `rider_memberships`: tier do server tính/override config; stats recompute từ Trip, không nhận tier từ HTTP.
 - `trip_ratings`: một rating/chuyến, 1–5 sao, tip tối đa 10.000.000 minor; earnings là projection từ Trip, không phải payout.
 
@@ -275,7 +276,7 @@ Bảng `p1-v1`, VND, `HANOI`:
 Công thức trong `PricingEngine.cs`: distance/time/booking → subtotal → surge (17:00–19:59 Hà Nội, +20%, cap +50%) → promo → membership → minimum clamp → toll/parking/waiting → VAT 8% included → commission 20% → driver net. Làm tròn từng thành phần, breakdown cộng khớp total. Promo `TOI20`/`XEMAY15` là config deployment, một code/chuyến, không budget toàn cầu.
 
 - Quote hợp lệ: đúng Rider, chưa hết hạn, khớp toạ độ/tier/payment/promo, khớp `route_hash`/`distance_source` với route tính lại, đúng `price_version`; route lỗi ở Production → `503 ROUTE_UNAVAILABLE` trước khi ghi. CreateRide có quote thì đóng băng snapshot; không quote thì server pricing lại.
-- Membership cửa sổ 30 ngày trượt; chỉ Trip `COMPLETED` và “đã trả” (Payment authorized hoặc CASH); mặc định OR hai ngưỡng. SILVER 5 chuyến **hoặc** 1.000.000đ; GOLD 20 hoặc 5.000.000đ; PLATINUM 50 hoặc 15.000.000đ. Giảm 3/5/8%, cap 50.000đ/chuyến; discount áp sau promo, trước thuế và trước minimum clamp.
+- Membership cửa sổ 30 ngày trượt; chỉ Trip `COMPLETED` và “đã trả” (CASH có xác nhận thu tiền cho assignment hiện tại, phương thức khác đã được Payment authorize); mặc định OR hai ngưỡng. SILVER 5 chuyến **hoặc** 1.000.000đ; GOLD 20 hoặc 5.000.000đ; PLATINUM 50 hoặc 15.000.000đ. Giảm 3/5/8%, cap 50.000đ/chuyến; discount áp sau promo, trước thuế và trước minimum clamp.
 
 ### 4.4 Driver profile/approval và reservation
 

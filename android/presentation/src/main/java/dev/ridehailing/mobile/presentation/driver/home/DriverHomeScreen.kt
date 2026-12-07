@@ -84,7 +84,11 @@ import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
+import dev.ridehailing.mobile.presentation.driver.offer.formatOfferCountdown
+import dev.ridehailing.mobile.presentation.driver.offer.rememberRemainingSeconds
+import dev.ridehailing.mobile.presentation.driver.offer.shortTripReference
 import dev.ridehailing.mobile.presentation.map.RideMap
+import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import kotlinx.coroutines.launch
@@ -107,6 +111,10 @@ import kotlin.math.roundToInt
  * pill and a cream dashboard sheet. Only presentation changed; ViewModel,
  * actions and navigation are untouched.
  */
+
+/** Stable [AutoRefreshEffect] key: exactly one Home discovery loop at a time. */
+private const val OFFER_DISCOVERY_KEY = "driver-home-offer-discovery"
+
 @Composable
 fun DriverHomeScreen(
     viewModel: DriverHomeViewModel,
@@ -205,6 +213,11 @@ fun DriverHomeScreen(
                 syncPermissionState()
                 scope.launch { syncLocationServiceState() }
             }
+            if (event == Lifecycle.Event.ON_STOP) {
+                // Backgrounding withdraws the offer indication; a later resume
+                // therefore never shows a pre-background offer as current.
+                viewModel.onForegroundStopped()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -226,6 +239,35 @@ fun DriverHomeScreen(
     LifecycleResumeEffect(Unit) {
         viewModel.onForegroundResumed()
         onPauseOrDispose { }
+    }
+
+    // Foreground offer discovery. Reuses the shared polling loop the rest of the
+    // app already uses: it runs only at lifecycle STARTED (cancelled when the
+    // screen is backgrounded), only while [DriverHomeUiState.Content.canDiscoverOffers]
+    // is true, never overlaps runs, and backs off 2s -> 30s on failure. The query
+    // itself goes through the existing Driver Offer repository/authority; this is
+    // an automatic trigger for it, not a second offer source.
+    val offerEligible = (uiState as? DriverHomeUiState.Content)?.canDiscoverOffers == true
+    AutoRefreshEffect(
+        interval = DriverHomeViewModel.OFFER_DISCOVERY_INTERVAL,
+        enabled = offerEligible,
+        key = OFFER_DISCOVERY_KEY
+    ) {
+        viewModel.refreshOfferPresence()
+    }
+
+    // Exactly one navigation per authoritative offer identity. The ViewModel emits
+    // the request only for a new (trip, reservation, round) and marks the identity
+    // consumed, so a second poll, a recomposition or a foreground return cannot open
+    // the offer destination again.
+    val offerNavigation by viewModel.offerNavigation.collectAsStateWithLifecycle()
+    LaunchedEffect(offerNavigation) {
+        val pending = offerNavigation ?: return@LaunchedEffect
+        viewModel.onOfferNavigationHandled(pending)
+        val current = (viewModel.uiState.value as? DriverHomeUiState.Content)?.offer
+        if (current is DriverHomeOfferUiState.Incoming && current.identityKey == pending.identityKey) {
+            onNavigateToOffer()
+        }
     }
 
     DriverHomeScreenContent(
@@ -677,7 +719,9 @@ private fun DriverDashboardSheet(
                     )
                 }
 
-                DriverOfferCard(onNavigateToOffer = onNavigateToOffer)
+                (uiState.offer as? DriverHomeOfferUiState.Incoming)?.let { offer ->
+                    DriverOfferCard(offer = offer, onNavigateToOffer = onNavigateToOffer)
+                }
 
                 DriverLocationTrackingCard(
                     uiState = uiState,
@@ -974,16 +1018,34 @@ private fun DriverCurrentTripCard(
     }
 }
 
+/**
+ * Incoming-offer card. Renders only while [DriverHomeOfferUiState.Incoming] is
+ * the latest successful server answer, so it never asserts an offer that the
+ * authority did not confirm.
+ *
+ * Every value shown is server-owned: the trip reference, the server deadline
+ * countdown and the presence itself. Reservation/round identity is carried in
+ * the state but is not shown; distance, ETA, fare and earnings are absent here
+ * (the offer destination owns those) and are never substituted with invented
+ * values.
+ */
 @Composable
 private fun DriverOfferCard(
+    offer: DriverHomeOfferUiState.Incoming,
     onNavigateToOffer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val remainingSeconds = rememberRemainingSeconds(offer.expiresAt)
+    val deadlineLabel = when {
+        offer.expiresAt == null -> "Hạn phản hồi do máy chủ quyết định"
+        remainingSeconds > 0L -> "Còn ${formatOfferCountdown(remainingSeconds)} để phản hồi"
+        else -> "Đã tới hạn — đang chờ máy chủ xác nhận"
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, ToiBrand.Line)
+        border = BorderStroke(1.dp, ToiBrand.Teal)
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -993,13 +1055,13 @@ private fun DriverOfferCard(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .background(ToiBrand.Mint, CircleShape),
+                        .background(ToiBrand.Teal, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.LocalOffer,
                         contentDescription = null,
-                        tint = ToiBrand.Teal,
+                        tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -1009,15 +1071,23 @@ private fun DriverOfferCard(
                         .padding(start = 11.dp)
                 ) {
                     Text(
-                        text = "Chuyến mời hiện tại",
+                        text = "Chuyến mời mới",
                         style = MaterialTheme.typography.titleSmall,
                         color = ToiBrand.Navy,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Chuyến mời mới sẽ xuất hiện tại đây.",
+                        text = deadlineLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = ToiBrand.Muted
+                    )
+                    Text(
+                        text = "Mã chuyến ${shortTripReference(offer.tripId)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
                 Icon(

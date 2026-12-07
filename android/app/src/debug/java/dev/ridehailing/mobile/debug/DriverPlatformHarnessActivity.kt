@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.debug
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -58,6 +59,10 @@ import kotlinx.coroutines.launch
  *
  * Excluded from release builds (located in app/src/debug).
  */
+// registerForActivityResult here is the androidx.activity ComponentActivity
+// API (project has no androidx.fragment dependency at all, so the
+// InvalidFragmentVersionForActivityResult version lookup cannot succeed).
+@SuppressLint("InvalidFragmentVersionForActivityResult")
 class DriverPlatformHarnessActivity : ComponentActivity() {
 
     private val permissionCoordinator = PermissionCoordinator()

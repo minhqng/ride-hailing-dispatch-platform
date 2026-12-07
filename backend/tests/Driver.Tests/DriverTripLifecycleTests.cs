@@ -987,11 +987,15 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
         Assert.Contains("Lifecycle evidence requires retained expanded schema", error.MessageText);
 
         await using var probe = new DriverDbContext(options);
-        var row = await probe.Drivers.AsNoTracking().SingleAsync(x => x.DriverId == driverId);
+        // The refused downgrade still dropped the profile columns (their Down
+        // commits before the lifecycle guard fires); project only the asserted
+        // columns so the probe works at the post-guard schema.
+        var row = await probe.Drivers.AsNoTracking().Where(x => x.DriverId == driverId)
+            .Select(d => new { d.Status, d.Version }).SingleAsync();
         Assert.Equal("ON_TRIP", row.Status);
         Assert.Equal(2, row.Version);
-        Assert.NotNull((await probe.ReservationHistory.AsNoTracking()
-            .SingleAsync(x => x.ReservationId == reservationId)).StartedAt);
+        Assert.NotNull(await probe.ReservationHistory.AsNoTracking()
+            .Where(x => x.ReservationId == reservationId).Select(h => h.StartedAt).SingleAsync());
         Assert.Contains("20261023090000_AddDriverTripLifecycle",
             await probe.Database.GetAppliedMigrationsAsync());
     }

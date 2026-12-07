@@ -51,7 +51,24 @@ data class RideHistoryPage(
     val nextCursor: String? = null
 )
 
-/** Trip-owned receipt projection. No payment authority/key is carried here. */
+/** Truthful tip collection status. */
+enum class TipStatus {
+    /** No tip was recorded; a zero tip is genuine, not "missing". */
+    NONE,
+    /** CARD trip tip recorded but never charged: no tip payment operation exists. */
+    RECORDED_NOT_COLLECTED,
+    /** CASH trip tip: collected out-of-band, outside the app entirely. */
+    OUT_OF_BAND
+}
+
+/**
+ * Trip-owned receipt projection. No payment authority/key is carried here.
+ *
+ * The financial-correctness fields are nullable on
+ * purpose: a backend that predates the contract omits them, and an omitted
+ * field must render as "—"/absent — never as a fake zero amount. A genuine
+ * server zero stays a zero; `null` vs `0` is the missing-vs-zero distinction.
+ */
 data class RideReceipt(
     val tripId: String,
     val state: String,
@@ -68,8 +85,33 @@ data class RideReceipt(
     val currency: String,
     val paymentAuthorized: Boolean,
     val paymentStatus: String,
+    /**
+     * The server-reported payment-saga review condition. Independent of
+     * [paymentStatus]: a CASH receipt can be pending collection AND require
+     * review at the same time, and neither state may overwrite the other.
+     */
+    val paymentReviewRequired: Boolean = false,
     val driverId: String?,
     val requestedAt: String,
+    /** Rider gross before any discount: `subtotalMinor + surgeMinor`. */
+    val grossBeforeDiscountMinor: Long? = null,
+    /** Frozen membership discount for the trip, top-level. */
+    val membershipDiscountMinor: Long? = null,
+    /** Min-fare clamp adjustment so displayed lines reconcile to [fareMinor]. */
+    val minFareAdjustmentMinor: Long? = null,
+    /** Informational VAT extraction; INCLUDED in every displayed amount. */
+    val taxMinor: Long? = null,
+    val taxMode: String? = null,
+    /** Platform commission, informational transparency line. */
+    val commissionMinor: Long? = null,
+    /** Driver take-home from the fare, informational transparency line. */
+    val driverNetMinor: Long? = null,
+    /** Truthful tip status: recorded is never rendered as charged/earned. */
+    val tipStatus: TipStatus? = null,
+    /** `p0-v1` rows have no tax/commission/net breakdown; flag, never zero-fill. */
+    val priceVersion: String? = null,
+    /** Present only when a driver cash-collection attestation exists. */
+    val cashCollection: CashCollectionRecord? = null,
     val arrivedAt: String? = null,
     val completedAt: String? = null,
     val rating: RideRating? = null
