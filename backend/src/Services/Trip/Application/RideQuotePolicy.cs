@@ -26,6 +26,9 @@ public sealed record RideQuote(
 
     public string DistanceSource { get; init; } = FareSnapshot.DistanceSourceLegacy;
 
+    // Ordered intermediate stops priced into this quote. Empty when absent.
+    public IReadOnlyList<GeoPoint> Stops { get; init; } = Array.Empty<GeoPoint>();
+
     public PricingBreakdownView Pricing => Fare.BreakdownView();
 }
 
@@ -62,7 +65,8 @@ public static class RideQuotePolicy
         string? serviceTier,
         string? paymentMethod,
         out RideQuote quote,
-        out string? validationError)
+        out string? validationError,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
         quote = null!;
         validationError = null;
@@ -110,9 +114,20 @@ public static class RideQuotePolicy
             return false;
         }
 
+        IReadOnlyList<GeoPoint> validatedStops;
+        try
+        {
+            validatedStops = TripStops.Validate(stops, pickup, dropoff);
+        }
+        catch (ArgumentException ex)
+        {
+            validationError = ex.Message;
+            return false;
+        }
+
         var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
         var route = new StraightLineRouteMetricsProvider(DeterministicOptions)
-            .GetAsync(pickup, dropoff, tier)
+            .GetAsync(pickup, dropoff, tier, stops: validatedStops)
             .GetAwaiter().GetResult().Metrics!;
         var policy = DeterministicOptions.CreatePolicy(surgeBps: 0);
         var pricing = PricingEngine.Calculate(policy, new PricingInputs(
@@ -138,6 +153,7 @@ public static class RideQuotePolicy
             PaymentMethod = payment,
             RouteHash = route.RouteHash,
             DistanceSource = route.Source,
+            Stops = validatedStops,
         };
         return true;
     }

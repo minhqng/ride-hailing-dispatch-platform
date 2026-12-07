@@ -8,6 +8,7 @@ using Npgsql;
 using Trip.Api;
 using Trip.Messaging;
 using Trip.Application;
+using Trip.Application.Scheduling;
 using Trip.Infrastructure.Execution;
 using Trip.Infrastructure.Persistence;
 using RideHailing.Messaging;
@@ -134,6 +135,29 @@ builder.Services.AddDataProtection();
 builder.Services.AddSingleton<PickupPinProtector>();
 builder.Services.AddScoped<PickupChallengeService>();
 
+// Scheduled rides: a Rider stores future ride intent; the opt-in worker
+// creates the real Trip through CreateRideHandler at the scheduled time with
+// fresh server pricing. Endpoints exist even when the worker is disabled.
+var schedulingOptions = builder.Configuration
+    .GetSection(ScheduledRideOptions.SectionName).Get<ScheduledRideOptions>()
+    ?? new ScheduledRideOptions();
+schedulingOptions.Validate();
+builder.Services.AddSingleton(schedulingOptions);
+builder.Services.AddScoped<IScheduledRideStore, ScheduledRideStore>();
+builder.Services.AddScoped<ScheduledRideService>();
+builder.Services.AddScoped<ScheduledRideDispatcher>();
+builder.Services.AddScoped<IScheduledRideTripCreator, ScheduledRideTripCreator>();
+if (schedulingOptions.Enabled)
+{
+    if (string.IsNullOrWhiteSpace(tripConnection))
+    {
+        throw new InvalidOperationException(
+            "Scheduling:Enabled requires ConnectionStrings:TripDatabase.");
+    }
+
+    builder.Services.AddHostedService<ScheduledRideWorker>();
+}
+
 // Cancellation cleanup executor. Opt-in: without
 // Cleanup:Enabled nothing background starts at all. With Enable but no
 // configured transport the worker runs and keeps every obligation pending
@@ -249,6 +273,7 @@ app.MapGet("/health/ready", () => messagingEnabled && !app.Services.GetRequiredS
 app.MapGet("/info", () => Results.Ok(new { service = "trip", status = "foundation" }));
 
 app.MapTripEndpoints();
+app.MapScheduledRideEndpoints();
 app.MapTripChatEndpoints();
 app.MapTripRealtimeEndpoints();
 app.MapRiderProductEndpoints();

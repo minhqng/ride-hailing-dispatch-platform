@@ -100,7 +100,11 @@ public sealed record TripSnapshotDto(
     string PaymentMethod = Trip.Domain.TripPaymentMethod.Default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? ArrivedAt = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? CompletedAt = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PricingBreakdownDto? Pricing = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PricingBreakdownDto? Pricing = null,
+    // Ordered intermediate stops. Always an array (empty when the ride has
+    // none, including all legacy rows) so clients can draw the route without
+    // a null check.
+    IReadOnlyList<GeoDto>? Stops = null)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DriverCashCollectionEndpoints.CashCollectionFactDto? CashCollection { get; init; }
@@ -132,7 +136,8 @@ public sealed record TripSnapshotDto(
         PaymentMethod: trip.PaymentMethod,
         ArrivedAt: trip.ArrivedAt,
         CompletedAt: trip.CompletedAt,
-        Pricing: PricingBreakdownDto.From(trip.Fare));
+        Pricing: PricingBreakdownDto.From(trip.Fare),
+        Stops: trip.Stops.Select(stop => new GeoDto(stop.Latitude, stop.Longitude)).ToArray());
 }
 
 public sealed record CreateRideBody(
@@ -141,7 +146,8 @@ public sealed record CreateRideBody(
     string? ServiceTier = null,
     string? PaymentMethod = null,
     Guid? QuoteId = null,
-    string? PromoCode = null);
+    string? PromoCode = null,
+    List<GeoDto>? Stops = null);
 
 // Stable error envelope: code drives client behavior, message is
 // human-readable only. No constraint names, SQL, connection strings, stack
@@ -178,5 +184,7 @@ public static class ErrorCodes
     public const string QuoteExpired = "QUOTE_EXPIRED";
     public const string RouteUnavailable = "ROUTE_UNAVAILABLE";
     public const string PromoInvalid = "PROMO_INVALID";
+    public const string ScheduledRideNotFound = "SCHEDULED_RIDE_NOT_FOUND";
+    public const string ScheduledRideConflict = "SCHEDULED_RIDE_CONFLICT";
     public const string InfrastructureError = "INFRASTRUCTURE_ERROR";
 }

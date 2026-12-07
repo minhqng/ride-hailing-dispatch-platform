@@ -25,7 +25,8 @@ public static class QuoteLockPolicy
         DateTime nowUtc,
         string expectedPriceVersion,
         out string code,
-        out string message)
+        out string message,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
         code = string.Empty;
         message = string.Empty;
@@ -51,10 +52,23 @@ public static class QuoteLockPolicy
             return false;
         }
 
+        IReadOnlyList<GeoPoint> quotedStops;
+        try
+        {
+            quotedStops = quote.ResolveStops();
+        }
+        catch (ArgumentException)
+        {
+            code = QuoteInvalid;
+            message = "The quoted stops are not consistent; request a fresh quote.";
+            return false;
+        }
+
         if (Math.Abs(quote.PickupLatitude - pickup.Latitude) > CoordinateTolerance ||
             Math.Abs(quote.PickupLongitude - pickup.Longitude) > CoordinateTolerance ||
             Math.Abs(quote.DropoffLatitude - dropoff.Latitude) > CoordinateTolerance ||
             Math.Abs(quote.DropoffLongitude - dropoff.Longitude) > CoordinateTolerance ||
+            !TripStops.SequenceEqual(quotedStops, stops) ||
             !string.Equals(quote.ServiceTier, serviceTier, StringComparison.Ordinal) ||
             !string.Equals(quote.PaymentMethod, paymentMethod, StringComparison.Ordinal) ||
             !string.Equals(NormalizePromo(quote.PromoCode), NormalizePromo(promoCode),

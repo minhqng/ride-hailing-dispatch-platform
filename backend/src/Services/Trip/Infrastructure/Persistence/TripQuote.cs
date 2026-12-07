@@ -49,6 +49,10 @@ public sealed class TripQuote
 
     public string RouteHash { get; private set; } = string.Empty;
 
+    // Ordered intermediate stops priced into this quote (jsonb). NULL on
+    // legacy rows, which are only redeemable by a request without stops.
+    public string? Stops { get; private set; }
+
     public long BaseMinor { get; private set; }
 
     public long DistanceMinor { get; private set; }
@@ -109,7 +113,8 @@ public sealed class TripQuote
             quote.RouteHash,
             quote.DistanceSource,
             createdAtUtc,
-            quote.ExpiresAt);
+            quote.ExpiresAt,
+            quote.Stops);
         row.EtaMinutes = quote.EtaMinutes;
         return row;
     }
@@ -127,7 +132,8 @@ public sealed class TripQuote
         string routeHash,
         string distanceSource,
         DateTime createdAtUtc,
-        DateTime expiresAtUtc)
+        DateTime expiresAtUtc,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
         ArgumentNullException.ThrowIfNull(fare);
@@ -157,6 +163,7 @@ public sealed class TripQuote
                 ? fare.DistanceSource
                 : distanceSource,
             RouteHash = routeHash,
+            Stops = RideStopsJson.Serialize(stops),
             BaseMinor = fare.BaseMinor,
             DistanceMinor = fare.DistanceMinor,
             TimeMinor = fare.TimeMinor,
@@ -245,6 +252,8 @@ public sealed class TripQuote
         snapshot.ValidateBreakdown();
         return snapshot;
     }
+
+    public IReadOnlyList<GeoPoint> ResolveStops() => RideStopsJson.Deserialize(Stops);
 
     public bool HasLockedBreakdown => SubtotalMinor > 0 || BaseMinor > 0;
 }

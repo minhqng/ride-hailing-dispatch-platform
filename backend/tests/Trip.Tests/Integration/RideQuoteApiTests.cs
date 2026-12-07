@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Trip.Domain;
 using Xunit;
 
 namespace Trip.Tests.Integration;
@@ -119,6 +120,73 @@ public sealed class RideQuoteApiTests : IClassFixture<TripApiFactory>
         Assert.Equal(
             a.GetProperty("etaMinutes").GetInt32(),
             b.GetProperty("etaMinutes").GetInt32());
+    }
+
+    [Fact]
+    public async Task QuoteWithOneStop_PricesFullRoute_AndReturnsOrderedStops()
+    {
+        var stop = new GeoPoint(10.800, 106.680);
+        var direct = GeoMath.HaversineMeters(10.772, 106.698, 10.818, 106.652);
+        var full = GeoMath.HaversineMeters(
+                10.772, 106.698, stop.Latitude, stop.Longitude) +
+            GeoMath.HaversineMeters(stop.Latitude, stop.Longitude, 10.818, 106.652);
+
+        using var client = RiderClient();
+        using var response = await client.PostAsJsonAsync("/quotes", new
+        {
+            pickup = new { latitude = 10.772, longitude = 106.698 },
+            dropoff = new { latitude = 10.818, longitude = 106.652 },
+            stops = new[] { new { latitude = stop.Latitude, longitude = stop.Longitude } },
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await BodyAsync(response);
+
+        Assert.True(body.TryGetProperty("stops", out var stops));
+        Assert.Equal(JsonValueKind.Array, stops.ValueKind);
+        Assert.Equal(1, stops.GetArrayLength());
+        Assert.Equal(stop.Latitude, stops[0].GetProperty("latitude").GetDouble());
+        Assert.Equal(stop.Longitude, stops[0].GetProperty("longitude").GetDouble());
+
+        var distanceKm = body.GetProperty("distanceKm").GetDouble();
+        Assert.Equal(full / 1000.0, distanceKm, 3);
+        Assert.True(full > direct);
+    }
+
+    [Fact]
+    public async Task ThreeStops_Returns400ValidationError()
+    {
+        using var client = RiderClient();
+        using var response = await client.PostAsJsonAsync("/quotes", new
+        {
+            pickup = new { latitude = 10.772, longitude = 106.698 },
+            dropoff = new { latitude = 10.818, longitude = 106.652 },
+            stops = new[]
+            {
+                new { latitude = 10.780, longitude = 106.690 },
+                new { latitude = 10.795, longitude = 106.675 },
+                new { latitude = 10.805, longitude = 106.660 },
+            },
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await BodyAsync(response);
+        Assert.Equal("VALIDATION_FAILED", Str(body, "code"));
+    }
+
+    [Fact]
+    public async Task StopEqualToPickup_Returns400ValidationError()
+    {
+        using var client = RiderClient();
+        using var response = await client.PostAsJsonAsync("/quotes", new
+        {
+            pickup = new { latitude = 10.772, longitude = 106.698 },
+            dropoff = new { latitude = 10.818, longitude = 106.652 },
+            stops = new[] { new { latitude = 10.772, longitude = 106.698 } },
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("VALIDATION_FAILED", Str(await BodyAsync(response), "code"));
     }
 
     [Theory]

@@ -44,6 +44,10 @@ public sealed class TripDbContext : DbContext
     // At most one Rider rating per Trip.
     public DbSet<TripRating> Ratings => Set<TripRating>();
 
+    // Rider intents to create a Trip later. Dispatched by the opt-in
+    // Scheduling worker; never a second Trip state machine.
+    public DbSet<ScheduledRideRecord> ScheduledRides => Set<ScheduledRideRecord>();
+
     // Driver-attested cash collection fact: at most one row per Trip, ever
     // (canonical financial contract §c.1). Read surfaces re-derive CASH money
     // truth from this row; nothing mutates it after commit.
@@ -191,6 +195,9 @@ public sealed class TripDbContext : DbContext
             entity.Property(x => x.TaxMode).HasMaxLength(16);
             entity.Property(x => x.PromoCode).HasMaxLength(32);
             entity.Property(x => x.MembershipTier).HasMaxLength(16);
+            // Ordered intermediate stops priced into this quote (jsonb, NULL
+            // for pre-multi-stop rows).
+            entity.Property(x => x.Stops).HasColumnType("jsonb");
         });
         modelBuilder.Entity<RiderMembership>(entity =>
         {
@@ -235,6 +242,42 @@ public sealed class TripDbContext : DbContext
                 .HasFilter("client_message_id IS NOT NULL");
             entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<ScheduledRideRecord>(entity =>
+        {
+            entity.ToTable("scheduled_rides", table => table.HasCheckConstraint(
+                "ck_scheduled_rides_status",
+                "status IN ('PENDING', 'DISPATCHED', 'CANCELLED', 'FAILED')"));
+            entity.HasKey(x => x.ScheduledRideId);
+            entity.Property(x => x.ScheduledRideId).HasColumnName("id");
+            entity.Property(x => x.RiderId).HasColumnName("rider_id").IsRequired().HasMaxLength(128);
+            entity.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128);
+            entity.Property(x => x.PickupLatitude).HasColumnName("pickup_latitude");
+            entity.Property(x => x.PickupLongitude).HasColumnName("pickup_longitude");
+            entity.Property(x => x.DropoffLatitude).HasColumnName("dropoff_latitude");
+            entity.Property(x => x.DropoffLongitude).HasColumnName("dropoff_longitude");
+            entity.Property(x => x.Stops).HasColumnName("stops").HasColumnType("jsonb");
+            entity.Property(x => x.ServiceTier).HasColumnName("service_tier").IsRequired().HasMaxLength(16);
+            entity.Property(x => x.PaymentMethod).HasColumnName("payment_method").IsRequired().HasMaxLength(16);
+            entity.Property(x => x.PromoCode).HasColumnName("promo_code").HasMaxLength(32);
+            entity.Property(x => x.ScheduledAt).HasColumnName("scheduled_at");
+            entity.Property(x => x.Status).HasColumnName("status").IsRequired().HasMaxLength(16);
+            entity.Property(x => x.TripId).HasColumnName("trip_id");
+            entity.Property(x => x.Attempts).HasColumnName("attempts").HasDefaultValue(0);
+            entity.Property(x => x.LastError).HasColumnName("last_error").HasMaxLength(512);
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
+            // Worker claim index: status + due time, oldest due first.
+            entity.HasIndex(x => new { x.Status, x.ScheduledAt })
+                .HasDatabaseName("ix_scheduled_rides_status_scheduled");
+            // Rider list index: newest first within the two live statuses.
+            entity.HasIndex(x => new { x.RiderId, x.Status, x.CreatedAt })
+                .HasDatabaseName("ix_scheduled_rides_rider_status_created");
+            // Optional client retry identity, scoped to the authenticated Rider.
+            entity.HasIndex(x => new { x.RiderId, x.IdempotencyKey })
+                .HasDatabaseName("ux_scheduled_rides_rider_idempotency")
+                .IsUnique()
+                .HasFilter("idempotency_key IS NOT NULL");
         });
         modelBuilder.Entity<TripChatRead>(entity =>
         {
@@ -316,6 +359,8 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.PickupLongitude).HasColumnName("pickup_longitude");
             entity.Property(r => r.DropoffLatitude).HasColumnName("dropoff_latitude");
             entity.Property(r => r.DropoffLongitude).HasColumnName("dropoff_longitude");
+            // Ordered pickup -> stops -> dropoff. NULL for old/stopless rows.
+            entity.Property(r => r.Stops).HasColumnName("stops").HasColumnType("jsonb");
             entity.Property(r => r.FareAmountMinor).HasColumnName("fare_amount_minor");
             entity.Property(r => r.FareCurrency).HasColumnName("fare_currency").HasMaxLength(8);
             entity.Property(r => r.FarePriceVersion).HasColumnName("fare_price_version").HasMaxLength(32);

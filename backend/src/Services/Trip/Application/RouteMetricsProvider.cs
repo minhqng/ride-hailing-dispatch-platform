@@ -7,14 +7,16 @@ using Trip.Domain;
 namespace Trip.Application;
 
 // Route source policy:
-//   1. serve a cache hit for the rounded pickup/dropoff + tier;
+//   1. serve a cache hit for the rounded pickup/dropoff/stops + tier;
 //   2. call Valhalla with a bounded 2 s (configurable) timeout;
 //   3. on any failure, fall back to Haversine only in Development or when
 //      Pricing:AllowStraightLineFallback=true;
 //   4. otherwise fail closed with ROUTE_UNAVAILABLE.
 //
 // Cache keys round coordinates to 5 decimals (~1.1 m) so repeated quote/create
-// calls for the same logical points do not re-hit Valhalla.
+// calls for the same logical points do not re-hit Valhalla. Ordered stops are
+// part of the key and the route hash, so a different stop set is a different
+// route.
 public sealed class RouteMetricsProvider(
     ValhallaRouteClient valhalla,
     IMemoryCache cache,
@@ -28,9 +30,10 @@ public sealed class RouteMetricsProvider(
         GeoPoint pickup,
         GeoPoint dropoff,
         string serviceTier,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
-        var cacheKey = CacheKey(pickup, dropoff, serviceTier);
+        var cacheKey = CacheKey(pickup, dropoff, serviceTier, stops);
         if (cache.TryGetValue(cacheKey, out RouteMetrics? cached) && cached is not null)
             return RouteMetricsResult.Ok(cached);
 
@@ -41,7 +44,7 @@ public sealed class RouteMetricsProvider(
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 timeout.CancelAfter(TimeSpan.FromSeconds(options.RouteTimeoutSeconds));
                 var metrics = await valhalla.TryRouteAsync(
-                    pickup, dropoff, serviceTier, timeout.Token).ConfigureAwait(false);
+                    pickup, dropoff, serviceTier, timeout.Token, stops).ConfigureAwait(false);
                 if (metrics is not null)
                 {
                     Cache(cacheKey, metrics);
@@ -61,8 +64,8 @@ public sealed class RouteMetricsProvider(
         if ((development && options.StraightLineFallbackInDevelopment) ||
             options.AllowStraightLineFallback)
         {
-            var fallback = await _straightLine.GetAsync(pickup, dropoff, serviceTier, cancellationToken)
-                .ConfigureAwait(false);
+            var fallback = await _straightLine.GetAsync(
+                pickup, dropoff, serviceTier, cancellationToken, stops).ConfigureAwait(false);
             return fallback;
         }
 
@@ -75,11 +78,26 @@ public sealed class RouteMetricsProvider(
         cache.Set(key, metrics, TimeSpan.FromMinutes(options.RouteCacheMinutes));
     }
 
-    private static string CacheKey(GeoPoint pickup, GeoPoint dropoff, string serviceTier) =>
-        string.Join('|',
+    private static string CacheKey(
+        GeoPoint pickup, GeoPoint dropoff, string serviceTier, IReadOnlyList<GeoPoint>? stops)
+    {
+        var key = string.Join('|',
             pickup.Latitude.ToString("F5", CultureInfo.InvariantCulture),
             pickup.Longitude.ToString("F5", CultureInfo.InvariantCulture),
             dropoff.Latitude.ToString("F5", CultureInfo.InvariantCulture),
             dropoff.Longitude.ToString("F5", CultureInfo.InvariantCulture),
             serviceTier);
+
+        if (stops is { Count: > 0 })
+        {
+            foreach (var stop in stops)
+            {
+                key += "|s:" +
+                    stop.Latitude.ToString("F5", CultureInfo.InvariantCulture) + "," +
+                    stop.Longitude.ToString("F5", CultureInfo.InvariantCulture);
+            }
+        }
+
+        return key;
+    }
 }

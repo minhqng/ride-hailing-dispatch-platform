@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Trip.Application;
@@ -35,6 +36,20 @@ public sealed class RouteMetricsProviderTests
                 ",\"time\":" + seconds.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}}}",
                 Encoding.UTF8, "application/json"),
         };
+
+    private static HttpResponseMessage RouteLegsOk(params (double Km, double Seconds)[] legs)
+    {
+        var json = legs.Select(leg =>
+            "{\"summary\":{\"length\":" +
+            leg.Km.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"time\":" +
+            leg.Seconds.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}}");
+        return new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(
+                "{\"trip\":{\"legs\":[" + string.Join(',', json) + "]}}",
+                Encoding.UTF8, "application/json"),
+        };
+    }
 
     private static PricingOptions Options() => new()
     {
@@ -139,6 +154,48 @@ public sealed class RouteMetricsProviderTests
 
         Assert.Contains("\"costing\":\"motorcycle\"", body);
         Assert.Contains("\"units\":\"kilometers\"", body);
+    }
+
+    [Fact]
+    public async Task MultiStopRoute_SendsOrderedWaypoints_AndSumsLegs()
+    {
+        string? body = null;
+        var stop = new GeoPoint(21.0300, 105.8300);
+        var handler = new StubHandler(request =>
+        {
+            body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return RouteLegsOk((1.0, 100), (2.0, 200), (3.0, 300));
+        });
+
+        var result = await Provider(handler, Options(), development: false)
+            .GetAsync(Pickup, Dropoff, TripServiceTier.Car, stops: [stop]);
+
+        Assert.NotNull(result.Metrics);
+        Assert.Equal(6_000, result.Metrics!.DistanceMeters, 3);
+        Assert.Equal(600, result.Metrics.DurationSeconds, 3);
+
+        using var request = JsonDocument.Parse(body!);
+        var locations = request.RootElement.GetProperty("locations");
+        Assert.Equal(3, locations.GetArrayLength());
+        Assert.Equal(Pickup.Latitude, locations[0].GetProperty("lat").GetDouble());
+        Assert.Equal(stop.Latitude, locations[1].GetProperty("lat").GetDouble());
+        Assert.Equal(stop.Longitude, locations[1].GetProperty("lon").GetDouble());
+        Assert.Equal(Dropoff.Latitude, locations[2].GetProperty("lat").GetDouble());
+    }
+
+    [Fact]
+    public void RouteHash_IncludesOrderedStops()
+    {
+        var stop = new GeoPoint(21.0300, 105.8300);
+        var without = RouteMetrics.ComputeRouteHash(
+            Pickup, Dropoff, TripServiceTier.Car, 5_000, RouteMetrics.SourceValhalla);
+        var withStop = RouteMetrics.ComputeRouteHash(
+            Pickup, Dropoff, TripServiceTier.Car, 5_000, RouteMetrics.SourceValhalla, [stop]);
+        var withSameStop = RouteMetrics.ComputeRouteHash(
+            Pickup, Dropoff, TripServiceTier.Car, 5_000, RouteMetrics.SourceValhalla, [stop]);
+
+        Assert.NotEqual(without, withStop);
+        Assert.Equal(withStop, withSameStop);
     }
 
     [Fact]

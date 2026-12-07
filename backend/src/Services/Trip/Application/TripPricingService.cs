@@ -59,8 +59,9 @@ public sealed class TripPricingService
 
     public async Task<RouteMetricsResult> GetRouteAsync(
         GeoPoint pickup, GeoPoint dropoff, string serviceTier,
-        CancellationToken cancellationToken = default) =>
-        await _routes.GetAsync(pickup, dropoff, serviceTier, cancellationToken)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<GeoPoint>? stops = null) =>
+        await _routes.GetAsync(pickup, dropoff, serviceTier, cancellationToken, stops)
             .ConfigureAwait(false);
 
     public async Task<PricingOutcome> PriceAsync(
@@ -73,7 +74,8 @@ public sealed class TripPricingService
         long parkingMinor = 0,
         int waitingMinutes = 0,
         CancellationToken cancellationToken = default,
-        MembershipBenefit? membership = null)
+        MembershipBenefit? membership = null,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
         var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
 
@@ -83,7 +85,8 @@ public sealed class TripPricingService
         if (!_promos.TryResolve(promoCode, now, out var promo, out var promoError))
             return PricingOutcome.PromoInvalid(promoError ?? "The promo code is not valid.");
 
-        var routeResult = await _routes.GetAsync(pickup, dropoff, normalizedTier, cancellationToken)
+        var routeResult = await _routes.GetAsync(
+                pickup, dropoff, normalizedTier, cancellationToken, stops)
             .ConfigureAwait(false);
         if (routeResult.Metrics is null)
             return PricingOutcome.RouteUnavailable();

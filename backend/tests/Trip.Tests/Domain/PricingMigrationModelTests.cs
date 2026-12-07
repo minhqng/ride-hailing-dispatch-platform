@@ -17,6 +17,25 @@ public sealed class PricingMigrationModelTests
 
         Assert.Contains(db.Database.GetMigrations(), m => m.Contains("AddPricingEngine"));
         Assert.Contains(db.Database.GetMigrations(), m => m.Contains("AddMembership"));
+        Assert.Contains(db.Database.GetMigrations(), m => m.Contains("AddRideStops"));
+    }
+
+    [Fact]
+    public void RuntimeModel_MapsStopsAsJsonb()
+    {
+        var options = new DbContextOptionsBuilder<TripDbContext>()
+            .UseNpgsql("Host=localhost;Database=unused;Username=unused;Password=unused")
+            .Options;
+        using var db = new TripDbContext(options);
+
+        var trip = db.Model.FindEntityType(typeof(TripRecord))!;
+        var tripStops = trip.FindProperty(nameof(TripRecord.Stops))!;
+        Assert.Equal("stops", tripStops.GetColumnName());
+        Assert.Equal("jsonb", tripStops.GetColumnType());
+
+        var quote = db.Model.FindEntityType(typeof(TripQuote))!;
+        var quoteStops = quote.FindProperty(nameof(TripQuote.Stops))!;
+        Assert.Equal("jsonb", quoteStops.GetColumnType());
     }
 
     [Fact]
