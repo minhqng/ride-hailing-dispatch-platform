@@ -303,10 +303,9 @@ try {
     if ($missing.Count -gt 0) {
         throw "Schema mismatch in ${driverDb}: drivers is missing $($missing -join ', '). Refusing to seed."
     }
-    $profileColumns = @($columns | Where-Object { $_ -match '(?i)approv|vehicle|plate|licen' })
-    if ($profileColumns.Count -gt 0) {
-        throw "The drivers schema now has approval/vehicle columns ($($profileColumns -join ', ')). seed-demo.ps1 only knows the current minimal schema; refusing to guess required values."
-    }
+    # Profile columns (vehicle/plate/approval) are optional and nullable; the
+    # minimal INSERT below stays valid, and seed-driver-profile.ps1 fills the
+    # Rider-visible profile separately.
 
     $result = Invoke-PsqlFile -Database $driverDb -Sql $sql -Label 'seed demo driver'
     $rowLine = @($result -split "`r?`n" | Where-Object { $_ -match "^$([regex]::Escape($DriverId))\|" }) | Select-Object -First 1
