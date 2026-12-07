@@ -24,44 +24,46 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.LocalTaxi
 import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Place
-import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -89,15 +91,20 @@ import dev.ridehailing.mobile.presentation.driver.offer.formatOfferCountdown
 import dev.ridehailing.mobile.presentation.driver.offer.rememberRemainingSeconds
 import dev.ridehailing.mobile.presentation.driver.offer.shortTripReference
 import dev.ridehailing.mobile.presentation.map.RideMap
+import dev.ridehailing.mobile.presentation.map.RideMapReadiness
+import dev.ridehailing.mobile.presentation.navigation.production.DriverHomeMode
+import dev.ridehailing.mobile.presentation.navigation.production.formatGrossAmount
 import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
-import dev.ridehailing.mobile.presentation.toi.ToiWordmark
-import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import dev.ridehailing.mobile.presentation.toi.ToiMapControls
 import dev.ridehailing.mobile.presentation.toi.ToiSheet
-import dev.ridehailing.mobile.presentation.navigation.production.DriverHomeMode
 import dev.ridehailing.mobile.presentation.toi.ToiSheetState
+import dev.ridehailing.mobile.presentation.toi.dialToiHotline
 import dev.ridehailing.mobile.presentation.toi.rememberToiSheetState
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * Driver Home screen platform layer (D-W04-08, docs/02 §2.4).
@@ -112,9 +119,11 @@ import dev.ridehailing.mobile.presentation.toi.rememberToiSheetState
  * - Free of internal milestone text or temporary schedule placeholders.
  * - Prevents starting tracking when backend dispatch service is unavailable.
  *
- * Visual layer: TỚI v2 driver home. Full-bleed real-location map, floating status
- * pill and a cream dashboard sheet. Only presentation changed; ViewModel,
- * actions and navigation are untouched.
+ * Visual layer: TỚI v2 driver home. Full-bleed real-location map, floating
+ * identity/status header, today's earnings card, quick actions and a white
+ * bottom sheet that owns the dispatch control. Only presentation changed; the
+ * ViewModel and actions are untouched, and the existing income-tab callback is
+ * surfaced on the earnings card.
  */
 
 /** Stable [AutoRefreshEffect] key: exactly one Home discovery loop at a time. */
@@ -132,7 +141,10 @@ fun DriverHomeScreen(
     onFindRiderRequestHandled: () -> Unit = {},
     presentation: DriverHomeMode = DriverHomeMode.OVERVIEW,
     onOpenFindRider: () -> Unit = {},
-    onOpenOverview: () -> Unit = {}
+    onOpenOverview: () -> Unit = {},
+    onNavigateToIncome: (() -> Unit)? = null,
+    driverDisplayName: String? = null,
+    driverVehiclePlate: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val onAction = viewModel::onAction
@@ -314,7 +326,10 @@ fun DriverHomeScreen(
         onFindRiderRequestHandled = onFindRiderRequestHandled,
         presentation = presentation,
         onOpenFindRider = onOpenFindRider,
-        onOpenOverview = onOpenOverview
+        onOpenOverview = onOpenOverview,
+        onNavigateToIncome = onNavigateToIncome,
+        driverDisplayName = driverDisplayName,
+        driverVehiclePlate = driverVehiclePlate
     )
 }
 
@@ -332,7 +347,10 @@ fun DriverHomeScreenContent(
     onFindRiderRequestHandled: () -> Unit = {},
     presentation: DriverHomeMode = DriverHomeMode.OVERVIEW,
     onOpenFindRider: () -> Unit = {},
-    onOpenOverview: () -> Unit = {}
+    onOpenOverview: () -> Unit = {},
+    onNavigateToIncome: (() -> Unit)? = null,
+    driverDisplayName: String? = null,
+    driverVehiclePlate: String? = null
 ) {
     MaterialTheme(colorScheme = ToiDriverColorScheme) {
         AppScaffold(modifier = modifier, containerColor = ToiBrand.Sand) { contentPadding ->
@@ -370,7 +388,10 @@ fun DriverHomeScreenContent(
                         onFindRiderRequestHandled = onFindRiderRequestHandled,
                         presentation = presentation,
                         onOpenFindRider = onOpenFindRider,
-                        onOpenOverview = onOpenOverview
+                        onOpenOverview = onOpenOverview,
+                        onNavigateToIncome = onNavigateToIncome,
+                        driverDisplayName = driverDisplayName,
+                        driverVehiclePlate = driverVehiclePlate
                     )
                 }
             }
@@ -392,13 +413,24 @@ private fun DriverHomeDashboard(
     onFindRiderRequestHandled: () -> Unit,
     presentation: DriverHomeMode,
     onOpenFindRider: () -> Unit,
-    onOpenOverview: () -> Unit
+    onOpenOverview: () -> Unit,
+    onNavigateToIncome: (() -> Unit)?,
+    driverDisplayName: String?,
+    driverVehiclePlate: String?
 ) {
     val status = driverHomeStatusCopy(uiState)
     val screenHeight = LocalConfiguration.current.screenHeightDp
     val sheetMaxHeight = (screenHeight * 0.62f).dp.coerceAtLeast(300.dp)
-    val sheetState = rememberToiSheetState()
+    // Map-first by default: the Overview workspace opens on the peek so the
+    // live map and today's earnings are the focus. The Find Rider workspace
+    // opens expanded because it is the detailed dispatch pane. The shell's
+    // "Tìm khách" focus request expands the sheet explicitly as well.
+    val sheetState = rememberToiSheetState(
+        initiallyExpanded = presentation == DriverHomeMode.FIND_RIDER
+    )
+    val context = LocalContext.current
     var recenterSignal by remember { mutableIntStateOf(0) }
+    val todayEarnings = remember(uiState.earnings) { driverTodayEarnings(uiState.earnings) }
     // Attribution padding follows the live sheet edge, quantized so dragging
     // relayouts the overlay a few times instead of recomposing the map.
     val sheetHeight by remember(sheetState, sheetMaxHeight) {
@@ -413,22 +445,27 @@ private fun DriverHomeDashboard(
         DriverHomeMapHero(
             uiState = uiState,
             recenterSignal = recenterSignal,
-            attributionBottomPadding = if (sheetState.isCollapsed) 48.dp else sheetHeight.dp,
+            // Keep the required attribution above the sheet plus the floating
+            // quick actions, which now also occupy map space.
+            attributionBottomPadding = sheetHeight.dp + 120.dp,
             onGrantLocationAccess = onGrantLocationAccess,
             onOpenAppSettings = onOpenAppSettings,
             onOpenLocationSettings = onOpenLocationSettings,
             onAction = onAction,
             modifier = Modifier.fillMaxSize()
         )
+        // Soft top scrim: the map stays visible, but the floating identity and
+        // earnings keep their contrast. Sand-tinted rather than white so the
+        // screen never reads as a white page sitting on a map.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
+                .height(236.dp)
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.92f),
-                            Color.White.copy(alpha = 0.45f),
+                            ToiBrand.Sand.copy(alpha = 0.96f),
+                            ToiBrand.Sand.copy(alpha = 0.62f),
                             Color.Transparent
                         )
                     )
@@ -441,86 +478,277 @@ private fun DriverHomeDashboard(
                 .padding(contentPadding)
         ) {
             DriverFloatingTopBar(
+                uiState = uiState,
                 status = status,
+                displayName = driverDisplayName,
+                vehiclePlate = driverVehiclePlate,
+                onAction = onAction,
+                onGrantLocationAccess = onGrantLocationAccess,
+                onOpenAppSettings = onOpenAppSettings,
+                onOpenLocationSettings = onOpenLocationSettings,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .padding(top = 10.dp)
             )
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            DriverEarningsCard(
+                earnings = uiState.earnings,
+                today = todayEarnings,
+                onOpenIncome = onNavigateToIncome,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            )
+
             Spacer(modifier = Modifier.weight(1f))
 
+            // Existing map control, only meaningful with a real device fix.
+            // Its "Về vị trí hiện tại" label is preserved by ToiMapControls.
             if (uiState.lastSample != null) {
-                Surface(
+                ToiMapControls(
                     modifier = Modifier
                         .align(Alignment.End)
-                        .padding(end = 16.dp, bottom = 12.dp)
-                        .size(46.dp)
-                        .clickable { recenterSignal++ },
-                    shape = CircleShape,
-                    color = Color.White,
-                    shadowElevation = 6.dp
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.MyLocation,
-                            contentDescription = "Về vị trí hiện tại",
-                            tint = ToiBrand.Teal,
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
-                }
+                        .padding(end = 16.dp, bottom = 8.dp),
+                    onRecenter = { recenterSignal++ }
+                )
             }
+
+            DriverQuickActions(
+                onRefresh = { onAction(DriverHomeUiAction.Refresh) },
+                onSupport = { dialToiHotline(context) }
+            )
 
             ToiSheet(
                 state = sheetState,
                 peekHeight = SHEET_PEEK_HEIGHT,
                 maxHeight = sheetMaxHeight,
-                containerColor = ToiBrand.Sand,
+                containerColor = Color.White,
                 contentColor = ToiBrand.Navy,
-                shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 contentSpacing = 12.dp,
-                // The Find Rider dashboard owns its scroll state (focus requests
-                // scroll to the GoOnline card), so the sheet body must not nest one
-                // there. The Overview pane has no scroll owner of its own and its
-                // four cards exceed the sheet's height cap once a trip is active, so
-                // it must scroll: without this the current-trip card — the only route
-                // from Overview to the trip the Driver just accepted — was clipped and
-                // unreachable.
-                scrollableBody = presentation == DriverHomeMode.OVERVIEW,
+                scrollableBody = true,
                 resetKey = presentation,
             ) {
-                when (presentation) {
-                    DriverHomeMode.OVERVIEW -> DriverOverviewPanel(
-                        uiState = uiState,
-                        status = status,
-                        onOpenFindRider = onOpenFindRider,
-                        onOpenTrip = onNavigateToTrip
-                    )
-                    DriverHomeMode.FIND_RIDER -> DriverDashboardContent(
-                        uiState = uiState,
-                        status = status,
-                        onAction = onAction,
-                        onGrantLocationAccess = onGrantLocationAccess,
-                        onOpenAppSettings = onOpenAppSettings,
-                        onOpenLocationSettings = onOpenLocationSettings,
-                        onNavigateToTrip = onNavigateToTrip,
-                        onNavigateToOffer = onNavigateToOffer,
-                        findRiderRequest = findRiderRequest,
-                        onFindRiderRequestHandled = onFindRiderRequestHandled,
-                        onOpenOverview = onOpenOverview,
-                        sheetState = sheetState
-                    )
-                }
+                DriverDashboardContent(
+                    uiState = uiState,
+                    status = status,
+                    todayEarnings = todayEarnings,
+                    onAction = onAction,
+                    onGrantLocationAccess = onGrantLocationAccess,
+                    onOpenAppSettings = onOpenAppSettings,
+                    onOpenLocationSettings = onOpenLocationSettings,
+                    onNavigateToTrip = onNavigateToTrip,
+                    onNavigateToOffer = onNavigateToOffer,
+                    findRiderRequest = findRiderRequest,
+                    onFindRiderRequestHandled = onFindRiderRequestHandled,
+                    presentation = presentation,
+                    onOpenFindRider = onOpenFindRider,
+                    onOpenOverview = onOpenOverview,
+                    sheetState = sheetState
+                )
             }
         }
     }
 }
 
 /**
+ * Floating "today" earnings summary. Amount and trip count are server-owned
+ * ([DriverEarningsUiState.Loaded] only); an absent projection renders a dash,
+ * never a zero-shaped invention.
+ */
+@Composable
+private fun DriverEarningsCard(
+    earnings: DriverEarningsUiState,
+    today: DriverTodayEarnings?,
+    onOpenIncome: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    val content: @Composable () -> Unit = {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Hôm nay",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ToiBrand.Muted,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                if (onOpenIncome != null) {
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = ToiBrand.Muted,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Text(
+                text = when {
+                    today != null -> formatGrossAmount(today.amountMinor, today.currency)
+                    earnings is DriverEarningsUiState.Loading -> "Đang tải…"
+                    else -> "—"
+                },
+                style = MaterialTheme.typography.headlineLarge,
+                color = if (today != null) ToiBrand.Teal else ToiBrand.Navy,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            if (today != null) {
+                Row(
+                    modifier = Modifier.padding(top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    DriverEarningsStat(label = "${today.trips} chuyến")
+                    Text(
+                        text = "Cước + tip hôm nay",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Text(
+                    text = when (earnings) {
+                        is DriverEarningsUiState.Loading -> "Đang tải thu nhập hôm nay…"
+                        is DriverEarningsUiState.Error ->
+                            "Chưa tải được thu nhập. Mở Thu nhập để thử lại."
+                        else -> "Chưa có dữ liệu thu nhập cho tài khoản này."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+        }
+    }
+    val cardModifier = modifier.fillMaxWidth()
+    if (onOpenIncome != null) {
+        Surface(
+            onClick = onOpenIncome,
+            modifier = cardModifier,
+            shape = RoundedCornerShape(22.dp),
+            color = Color.White,
+            contentColor = ToiBrand.Navy,
+            shadowElevation = 10.dp,
+            content = content
+        )
+    } else {
+        Surface(
+            modifier = cardModifier,
+            shape = RoundedCornerShape(22.dp),
+            color = Color.White,
+            contentColor = ToiBrand.Navy,
+            shadowElevation = 10.dp,
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun DriverEarningsStat(label: String) {
+    Surface(shape = CircleShape, color = ToiBrand.Sand) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ToiBrand.Navy,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
+    }
+}
+
+/** Quick map-level actions. Every chip has a real existing handler. */
+@Composable
+private fun DriverQuickActions(
+    onRefresh: () -> Unit,
+    onSupport: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        DriverQuickActionChip(
+            icon = Icons.Rounded.Refresh,
+            label = "Làm mới",
+            onClick = onRefresh
+        )
+        DriverQuickActionChip(
+            icon = Icons.Rounded.Phone,
+            label = "Hỗ trợ",
+            onClick = onSupport
+        )
+    }
+}
+
+@Composable
+private fun DriverQuickActionChip(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = CircleShape,
+        color = Color.White.copy(alpha = 0.97f),
+        shadowElevation = 5.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = ToiBrand.Navy,
+                modifier = Modifier.size(17.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                modifier = Modifier.padding(start = 6.dp)
+            )
+        }
+    }
+}
+
+/** Server-owned "today" slice; no value is derived from a local counter. */
+private data class DriverTodayEarnings(
+    val amountMinor: Long,
+    val trips: Int,
+    val currency: String
+)
+
+private fun driverTodayEarnings(earnings: DriverEarningsUiState): DriverTodayEarnings? {
+    val loaded = earnings as? DriverEarningsUiState.Loaded ?: return null
+    val todayUtc = LocalDate.now(ZoneOffset.UTC).toString()
+    val day = loaded.daily.days.firstOrNull { it.date == todayUtc }
+    return DriverTodayEarnings(
+        amountMinor = day?.totalMinor ?: 0L,
+        trips = day?.trips ?: 0,
+        currency = loaded.daily.currency.ifBlank { loaded.summary.currency }
+    )
+}
+
+/**
  * Full-bleed Driver map. It draws only the latest real tracking sample; when
- * no sample exists (offline/not granted yet) the surface renders a neutral,
+ * no sample exists (offline/not granted yet) the surface renders a soft,
  * actionable placeholder. No demo coordination dot or invented coordinate is
  * ever drawn.
  */
@@ -538,166 +766,338 @@ private fun DriverHomeMapHero(
     val sample = uiState.lastSample
     val point = sample?.let { GeoPoint(latitude = it.latitude, longitude = it.longitude) }
     val placeholder = driverHomeMapPlaceholder(uiState)
+    // Renderer-owned style readiness. A failed style is a real unavailable
+    // map, so the caller owns the text fallback and a retry that remounts the
+    // renderer instead of leaving a blank/grid surface.
+    var mapUnavailable by remember(point) { mutableStateOf(false) }
+    var mapRetrySignal by remember { mutableIntStateOf(0) }
     Box(
         modifier = modifier
-            .background(Color(0xFFF0F3F0))
-            .drawBehind {
-                // Neutral map-paper grid: a deliberate placeholder surface,
-                // never an empty beige block and never a fabricated location.
-                val step = 34.dp.toPx()
-                val gridColor = Color(0xFFDDE4DD)
-                var x = 0f
-                while (x <= size.width) {
-                    drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), 1f)
-                    x += step
-                }
-                var y = 0f
-                while (y <= size.height) {
-                    drawLine(gridColor, Offset(0f, y), Offset(size.width, y), 1f)
-                    y += step
-                }
-            }
-    ) {
-        if (point != null) {
-            RideMap(
-                pickup = null,
-                dropoff = null,
-                onMapTap = {},
-                currentLocation = point,
-                contentDescription = "Bản đồ quanh vị trí hiện tại của tài xế.",
-                initialCenter = point,
-                initialZoom = 15.2,
-                recenterTarget = point,
-                recenterSignal = recenterSignal,
-                recenterZoom = 15.2,
-                attributionBottomPadding = attributionBottomPadding,
-                modifier = Modifier.fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        ToiBrand.Sand,
+                        ToiBrand.Mint.copy(alpha = 0.55f),
+                        ToiBrand.Sand
+                    )
+                )
             )
-        } else if (placeholder != null) {
+    ) {
+        if (point != null && !mapUnavailable) {
+            key(mapRetrySignal) {
+                RideMap(
+                    pickup = null,
+                    dropoff = null,
+                    onMapTap = {},
+                    currentLocation = point,
+                    contentDescription = "Bản đồ quanh vị trí hiện tại của tài xế.",
+                    onReadinessChange = { readiness ->
+                        mapUnavailable = readiness == RideMapReadiness.UNAVAILABLE
+                    },
+                    initialCenter = point,
+                    initialZoom = 15.2,
+                    recenterTarget = point,
+                    recenterSignal = recenterSignal,
+                    recenterZoom = 15.2,
+                    attributionBottomPadding = attributionBottomPadding,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+        if (point == null || mapUnavailable) {
+            val styleFallback = point != null
+            val cardPlaceholder = placeholder ?: DriverHomeMapPlaceholder(
+                title = "Chưa có bản đồ",
+                message = "Không tải được bản đồ. Thử lại để xem khu vực quanh bạn.",
+                actionLabel = "Thử lại bản đồ",
+                action = DriverHomeMapPlaceholderAction.RETRY_LOCATION
+            )
+            val retryMapAction: (() -> Unit)? = if (styleFallback) {
+                {
+                    mapUnavailable = false
+                    mapRetrySignal += 1
+                }
+            } else {
+                null
+            }
             DriverHomeMapPlaceholderCard(
-                placeholder = placeholder,
+                placeholder = cardPlaceholder,
+                headline = if (styleFallback) "Đang tải bản đồ…" else "Đang xác định vị trí…",
                 onGrantLocationAccess = onGrantLocationAccess,
                 onOpenAppSettings = onOpenAppSettings,
                 onOpenLocationSettings = onOpenLocationSettings,
                 onAction = onAction,
+                onRetryMap = retryMapAction,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(horizontal = 28.dp)
+                    .padding(horizontal = 32.dp)
                     .fillMaxWidth()
             )
         }
     }
 }
 
+/**
+ * Soft no-fix state: a location mark, a "locating" line and the same recovery
+ * action the model already selected. No grid, no fabricated coordinate.
+ */
 @Composable
 private fun DriverHomeMapPlaceholderCard(
     placeholder: DriverHomeMapPlaceholder,
+    headline: String,
     onGrantLocationAccess: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit,
     onAction: (DriverHomeUiAction) -> Unit,
+    onRetryMap: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Column(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        color = Color.White.copy(alpha = 0.97f),
-        shadowElevation = 8.dp,
-        border = BorderStroke(1.dp, ToiBrand.Line)
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .background(Color.White.copy(alpha = 0.86f), CircleShape),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .background(ToiBrand.Mint, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Place,
-                    contentDescription = null,
-                    tint = ToiBrand.Teal,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-            Text(
-                text = placeholder.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = ToiBrand.Navy
-            )
-            Text(
-                text = placeholder.message,
-                style = MaterialTheme.typography.bodySmall,
-                color = ToiBrand.Muted
-            )
-            PrimaryButton(
-                text = placeholder.actionLabel,
-                onClick = {
-                    when (placeholder.action) {
-                        DriverHomeMapPlaceholderAction.GRANT_PERMISSION ->
-                            onGrantLocationAccess()
-                        DriverHomeMapPlaceholderAction.OPEN_APP_SETTINGS ->
-                            onOpenAppSettings()
-                        DriverHomeMapPlaceholderAction.OPEN_LOCATION_SETTINGS ->
-                            onOpenLocationSettings()
-                        DriverHomeMapPlaceholderAction.RETRY_LOCATION ->
-                            onAction(DriverHomeUiAction.RefreshLocation)
-                    }
-                }
+            Icon(
+                imageVector = Icons.Rounded.Place,
+                contentDescription = null,
+                tint = ToiBrand.Teal,
+                modifier = Modifier.size(30.dp)
             )
         }
+        Text(
+            text = headline,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = ToiBrand.Navy,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = placeholder.message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = ToiBrand.Muted,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = if (onRetryMap != null) {
+                "Chạm nút bên dưới để tải lại bản đồ."
+            } else {
+                "Chạm nút bên dưới để cấp quyền hoặc thử lại."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = ToiBrand.Muted,
+            textAlign = TextAlign.Center
+        )
+        PrimaryButton(
+            text = placeholder.actionLabel,
+            onClick = {
+                when (placeholder.action) {
+                    DriverHomeMapPlaceholderAction.GRANT_PERMISSION ->
+                        onGrantLocationAccess()
+                    DriverHomeMapPlaceholderAction.OPEN_APP_SETTINGS ->
+                        onOpenAppSettings()
+                    DriverHomeMapPlaceholderAction.OPEN_LOCATION_SETTINGS ->
+                        onOpenLocationSettings()
+                    DriverHomeMapPlaceholderAction.RETRY_LOCATION ->
+                        if (onRetryMap != null) {
+                            onRetryMap()
+                        } else {
+                            onAction(DriverHomeUiAction.RefreshLocation)
+                        }
+                }
+            },
+            modifier = Modifier
+                .widthIn(max = 280.dp)
+                .padding(top = 4.dp)
+        )
     }
 }
 
 @Composable
 private fun DriverFloatingTopBar(
+    uiState: DriverHomeUiState.Content,
     status: DriverHomeStatusCopy,
+    displayName: String?,
+    vehiclePlate: String?,
+    onAction: (DriverHomeUiAction) -> Unit,
+    onGrantLocationAccess: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    onOpenLocationSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val trimmedName = displayName?.trim()?.takeIf { it.isNotEmpty() }
+    val name = trimmedName ?: "Tài xế"
+    val subtitle = when {
+        trimmedName == null -> null
+        vehiclePlate.isNullOrBlank() -> "Tài xế"
+        else -> "Tài xế • ${vehiclePlate.trim()}"
+    }
+    val driverStatus = uiState.driverState?.status
+    val fenced = uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ||
+        uiState.isDriverStateStale || uiState.isSessionActionRequired ||
+        uiState.isAccountPermissionRequired
+    val label = when {
+        fenced -> status.chipLabel
+        status.isOnline -> "Trực tuyến"
+        driverStatus == DriverStatus.OFFLINE -> "Ngoại tuyến"
+        else -> status.chipLabel
+    }
+    val tint = when {
+        fenced -> status.tint
+        status.isOnline -> ToiBrand.Online
+        driverStatus == DriverStatus.OFFLINE -> ToiBrand.Muted
+        else -> status.tint
+    }
+    // Same authority as the sheet's primary action: never a second mutation
+    // path, never a local toggle.
+    val onToggleStatus: () -> Unit = {
+        when {
+            uiState.isMutatingState || uiState.isReconciling ||
+                uiState.isMutationOutcomeUnconfirmed || uiState.isSessionActionRequired ||
+                uiState.isAccountPermissionRequired -> Unit
+            driverStatus == DriverStatus.AVAILABLE ->
+                if (uiState.canGoOffline) onAction(DriverHomeUiAction.GoOffline) else Unit
+            uiState.canGoOnline -> onAction(DriverHomeUiAction.GoOnline)
+            driverStatus == DriverStatus.OFFLINE -> driverHomeFixAction(
+                uiState = uiState,
+                onAction = onAction,
+                onGrantLocationAccess = onGrantLocationAccess,
+                onOpenAppSettings = onOpenAppSettings,
+                onOpenLocationSettings = onOpenLocationSettings
+            ).invoke()
+            driverStatus == null && uiState.isBackendAvailable ->
+                onAction(DriverHomeUiAction.Refresh)
+            else -> Unit
+        }
+    }
+
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = Color.White.copy(alpha = 0.95f),
-            shadowElevation = 5.dp
-        ) {
-            Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                ToiWordmark(markSize = 26.dp)
-            }
-        }
-        Spacer(modifier = Modifier.weight(1f))
-        Surface(
             shape = CircleShape,
-            color = Color.White.copy(alpha = 0.96f),
-            shadowElevation = 5.dp
+            color = ToiBrand.Navy,
+            shadowElevation = 4.dp
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier.size(44.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.RadioButtonChecked,
-                    contentDescription = null,
-                    tint = status.tint,
-                    modifier = Modifier.size(16.dp)
-                )
                 Text(
-                    text = status.chipLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = status.tint,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 6.dp)
+                    text = driverInitials(name),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 10.dp)
+        ) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleMedium,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        DriverStatusPill(
+            label = label,
+            tint = tint,
+            onClick = onToggleStatus,
+            modifier = Modifier.padding(start = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun DriverStatusPill(
+    label: String,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Thay đổi trạng thái nhận chuyến",
+                onClick = onClick
+            ),
+        shape = CircleShape,
+        color = Color.White.copy(alpha = 0.96f),
+        shadowElevation = 4.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .background(tint, CircleShape)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = tint,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 7.dp)
+            )
+        }
+    }
+}
+
+/** Routes a blocked GoOnline to the concrete fix, exactly as before. */
+private fun driverHomeFixAction(
+    uiState: DriverHomeUiState.Content,
+    onAction: (DriverHomeUiAction) -> Unit,
+    onGrantLocationAccess: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    onOpenLocationSettings: () -> Unit
+): () -> Unit = when (uiState.goOnlineBlocker) {
+    GoOnlineBlocker.PERMISSION_MISSING ->
+        if (uiState.permissionState is PermissionState.PermanentlyDenied) {
+            onOpenAppSettings
+        } else {
+            onGrantLocationAccess
+        }
+    GoOnlineBlocker.LOCATION_SERVICES_DISABLED -> onOpenLocationSettings
+    GoOnlineBlocker.BACKEND_UNAVAILABLE,
+    GoOnlineBlocker.UNKNOWN_STATE,
+    GoOnlineBlocker.STALE_STATE,
+    GoOnlineBlocker.CHECKING -> ({ onAction(DriverHomeUiAction.Refresh) })
+    else -> ({ onAction(DriverHomeUiAction.GoOnline) })
+}
+
+private fun driverInitials(name: String): String {
+    val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return when {
+        parts.isEmpty() -> "TX"
+        parts.size == 1 -> parts.first().take(2).uppercase()
+        else -> (parts.first().take(1) + parts.last().take(1)).uppercase()
     }
 }
 
@@ -705,6 +1105,7 @@ private fun DriverFloatingTopBar(
 private fun DriverDashboardContent(
     uiState: DriverHomeUiState.Content,
     status: DriverHomeStatusCopy,
+    todayEarnings: DriverTodayEarnings?,
     onAction: (DriverHomeUiAction) -> Unit,
     onGrantLocationAccess: () -> Unit,
     onOpenAppSettings: () -> Unit,
@@ -713,90 +1114,142 @@ private fun DriverDashboardContent(
     onNavigateToOffer: () -> Unit,
     findRiderRequest: Int,
     onFindRiderRequestHandled: () -> Unit,
+    presentation: DriverHomeMode,
+    onOpenFindRider: () -> Unit,
     onOpenOverview: () -> Unit,
     sheetState: ToiSheetState
 ) {
-    val scrollState = rememberScrollState()
-
-    var statusCardOffsetPx by remember { mutableIntStateOf(0) }
-
-    // "Tìm khách" is a navigation-only focus request from the shell. It opens
-    // the sheet and scrolls the existing GoOnline card into view; it never
-    // changes dispatch state or starts tracking.
+    // "Tìm khách" is a navigation-only focus request from the shell. The
+    // dispatch control is the sheet's first block, so opening the sheet is
+    // enough to focus it; no dispatch state or tracking is touched.
     LaunchedEffect(findRiderRequest, sheetState) {
         if (findRiderRequest > 0) {
             sheetState.expand()
-            scrollState.animateScrollTo(statusCardOffsetPx)
             onFindRiderRequestHandled()
         }
     }
 
-    Column(
-        modifier = Modifier
-            .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.62f).dp)
-            .verticalScroll(scrollState)
-            .padding(top = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-                DriverFindRiderHeader(onOpenOverview = onOpenOverview)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        DriverGoOnlineCard(
+            uiState = uiState,
+            status = status,
+            onAction = onAction,
+            onGrantLocationAccess = onGrantLocationAccess,
+            onOpenAppSettings = onOpenAppSettings,
+            onOpenLocationSettings = onOpenLocationSettings
+        )
 
-                DriverSheetHeader(status = status)
+        if (todayEarnings != null) {
+            DriverTodayMetrics(today = todayEarnings)
+        }
 
-                DriverGoOnlineCard(
-                    uiState = uiState,
-                    status = status,
-                    onAction = onAction,
-                    onGrantLocationAccess = onGrantLocationAccess,
-                    onOpenAppSettings = onOpenAppSettings,
-                    onOpenLocationSettings = onOpenLocationSettings,
-                    modifier = Modifier.onGloballyPositioned { coordinates ->
-                        statusCardOffsetPx = coordinates
-                            .positionInParent()
-                            .y
-                            .roundToInt()
-                            .coerceAtLeast(0)
-                    }
-                )
+        uiState.errorMessage?.let { message ->
+            DriverNoticeCard(message = message)
+        }
 
-                uiState.errorMessage?.let { message ->
-                    DriverNoticeCard(message = message)
-                }
+        uiState.driverState?.currentTripId?.let { tripId ->
+            DriverCurrentTripCard(
+                tripId = tripId,
+                onOpenTrip = { onNavigateToTrip(tripId) }
+            )
+        }
 
-                uiState.driverState?.currentTripId?.let { tripId ->
-                    DriverCurrentTripCard(
-                        tripId = tripId,
-                        onOpenTrip = { onNavigateToTrip(tripId) }
-                    )
-                }
+        (uiState.offer as? DriverHomeOfferUiState.Incoming)?.let { offer ->
+            DriverOfferCard(offer = offer, onNavigateToOffer = onNavigateToOffer)
+        }
 
-                (uiState.offer as? DriverHomeOfferUiState.Incoming)?.let { offer ->
-                    DriverOfferCard(offer = offer, onNavigateToOffer = onNavigateToOffer)
-                }
+        DriverLocationTrackingCard(
+            uiState = uiState,
+            onGrantLocationAccess = onGrantLocationAccess,
+            onOpenAppSettings = onOpenAppSettings,
+            onOpenLocationSettings = onOpenLocationSettings
+        )
 
-                DriverLocationTrackingCard(
-                    uiState = uiState,
-                    onGrantLocationAccess = onGrantLocationAccess,
-                    onOpenAppSettings = onOpenAppSettings,
-                    onOpenLocationSettings = onOpenLocationSettings
-                )
-
-                PrimaryButton(
-                    text = "Làm mới trạng thái",
-                    onClick = { onAction(DriverHomeUiAction.Refresh) }
-                )
-
-                SecondaryButton(
-                    text = "Khôi phục phiên tài xế",
-                    onClick = { onAction(DriverHomeUiAction.RecoverSession) },
-                    enabled = uiState.canRecoverSession
-                )
-
-                SecondaryButton(
-                    text = "Đăng xuất",
-                    onClick = { onAction(DriverHomeUiAction.EndSession) },
-                    enabled = true
-                )
+        // Both home workspaces stay reachable. The tags and callbacks are the
+        // existing ones, only the surrounding chrome changed.
+        when (presentation) {
+            DriverHomeMode.OVERVIEW -> TextButton(
+                onClick = onOpenFindRider,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("driver-open-find-rider")
+            ) {
+                Text(text = "Mở chế độ tìm khách")
             }
+            DriverHomeMode.FIND_RIDER -> TextButton(
+                onClick = onOpenOverview,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("driver-open-overview")
+            ) {
+                Text(text = "Tổng quan")
+            }
+        }
+
+        SecondaryButton(
+            text = "Khôi phục phiên tài xế",
+            onClick = { onAction(DriverHomeUiAction.RecoverSession) },
+            enabled = uiState.canRecoverSession
+        )
+
+        SecondaryButton(
+            text = "Đăng xuất",
+            onClick = { onAction(DriverHomeUiAction.EndSession) },
+            enabled = true
+        )
+    }
+}
+
+/**
+ * Compact data tiles. "Giờ online" is deliberately absent: no online-duration
+ * value exists in the current state, so no number is invented.
+ */
+@Composable
+private fun DriverTodayMetrics(today: DriverTodayEarnings) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        DriverMetricChip(
+            value = "${today.trips}",
+            label = "Chuyến",
+            modifier = Modifier.weight(1f)
+        )
+        DriverMetricChip(
+            value = formatGrossAmount(today.amountMinor, today.currency),
+            label = "Thu nhập",
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun DriverMetricChip(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = ToiBrand.Sand
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Muted
+            )
+        }
+    }
 }
 
 @Composable
@@ -845,125 +1298,115 @@ private fun DriverGoOnlineCard(
     onOpenLocationSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val online = status.isOnline
+    val driverStatus = uiState.driverState?.status
+    val online = driverStatus == DriverStatus.AVAILABLE
+    val offline = driverStatus == DriverStatus.OFFLINE
     val blocker = uiState.goOnlineBlocker
-    val titleColor = if (online) Color.White else ToiBrand.Navy
-    val supportColor = if (online) {
-        Color.White.copy(alpha = 0.72f)
-    } else {
-        ToiBrand.Muted
+    val fenced = uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ||
+        uiState.isDriverStateStale || uiState.isSessionActionRequired ||
+        uiState.isAccountPermissionRequired
+    val statusLabel = when {
+        fenced -> status.headline
+        online -> "Đang nhận chuyến"
+        offline -> "Đang tắt nhận chuyến"
+        else -> status.headline
     }
+    val statusTint = when {
+        fenced -> status.tint
+        online -> ToiBrand.Online
+        offline -> ToiBrand.Muted
+        else -> status.tint
+    }
+    val reason: String? = when {
+        online && !uiState.canGoOffline && !uiState.isMutatingState ->
+            "Không thể tắt nhận chuyến: ${goOfflineReason(uiState)}"
+        !online && blocker != GoOnlineBlocker.NONE && blocker != GoOnlineBlocker.PROCESSING ->
+            "Không thể bật nhận chuyến: ${goOnlineReason(uiState)}"
+        else -> null
+    }
+    val secondaryText = reason ?: status.headline
 
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(elevation = 10.dp, shape = RoundedCornerShape(24.dp), clip = false),
-        shape = RoundedCornerShape(24.dp),
-        color = if (online) ToiBrand.Navy else Color.White,
-        border = if (online) null else BorderStroke(1.dp, ToiBrand.Line)
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(9.dp)
-                        .background(status.tint, CircleShape)
-                )
-                Text(
-                    text = status.chipLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (online) ToiBrand.OnlineBright else status.tint,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 7.dp)
-                )
-            }
-            Text(
-                text = status.headline,
-                style = MaterialTheme.typography.headlineSmall,
-                color = titleColor,
-                fontWeight = FontWeight.ExtraBold
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .background(statusTint, CircleShape)
             )
             Text(
-                text = if (online) {
-                    "Bạn đang sẵn sàng nhận chuyến mới."
-                } else {
-                    "Bật nhận chuyến khi bạn sẵn sàng."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = supportColor
+                text = statusLabel,
+                style = MaterialTheme.typography.titleSmall,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp)
             )
+        }
+        Text(
+            text = secondaryText,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (reason != null) ToiBrand.Amber else ToiBrand.Muted,
+            fontWeight = if (reason != null) FontWeight.Bold else FontWeight.Normal
+        )
 
-            if (uiState.driverState?.status == DriverStatus.AVAILABLE) {
-                PrimaryButton(
-                    text = if (uiState.isMutatingState) {
-                        "Đang tắt nhận chuyến…"
-                    } else {
-                        "Tắt nhận chuyến"
-                    },
-                    onClick = { onAction(DriverHomeUiAction.GoOffline) },
-                    enabled = uiState.canGoOffline,
-                    isLoading = uiState.isMutatingState,
-                    modifier = Modifier.padding(top = 6.dp)
+        if (online) {
+            PrimaryButton(
+                text = if (uiState.isMutatingState) {
+                    "Đang tắt nhận chuyến…"
+                } else {
+                    "Tạm dừng nhận chuyến"
+                },
+                onClick = { onAction(DriverHomeUiAction.GoOffline) },
+                enabled = uiState.canGoOffline,
+                isLoading = uiState.isMutatingState
+            )
+        } else {
+            // Never render a dead primary action. Dispatch remains the
+            // authority gate, but a missing prerequisite routes the tap to
+            // the concrete fix (permission prompt, settings, refresh).
+            val enabled = when (blocker) {
+                GoOnlineBlocker.PROCESSING,
+                GoOnlineBlocker.CHECKING,
+                GoOnlineBlocker.SESSION_ACTION,
+                GoOnlineBlocker.ACCOUNT_PERMISSION,
+                GoOnlineBlocker.NOT_OFFLINE -> false
+                else -> true
+            }
+            PrimaryButton(
+                text = if (blocker == GoOnlineBlocker.NONE) {
+                    "Bắt đầu nhận chuyến"
+                } else {
+                    goOnlineButtonLabel(uiState, blocker)
+                },
+                onClick = {
+                    when (blocker) {
+                        GoOnlineBlocker.PERMISSION_MISSING ->
+                            if (uiState.permissionState is PermissionState.PermanentlyDenied) {
+                                onOpenAppSettings()
+                            } else {
+                                onGrantLocationAccess()
+                            }
+                        GoOnlineBlocker.LOCATION_SERVICES_DISABLED -> onOpenLocationSettings()
+                        GoOnlineBlocker.BACKEND_UNAVAILABLE,
+                        GoOnlineBlocker.UNKNOWN_STATE,
+                        GoOnlineBlocker.STALE_STATE,
+                        GoOnlineBlocker.CHECKING -> onAction(DriverHomeUiAction.Refresh)
+                        else -> onAction(DriverHomeUiAction.GoOnline)
+                    }
+                },
+                enabled = enabled,
+                isLoading = blocker == GoOnlineBlocker.PROCESSING
+            )
+            if (blocker == GoOnlineBlocker.PROCESSING) {
+                Text(
+                    text = "Đang lấy vị trí hiện tại và bật nhận chuyến…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted
                 )
-                if (!uiState.canGoOffline && !uiState.isMutatingState) {
-                    Text(
-                        text = "Không thể tắt nhận chuyến: ${goOfflineReason(uiState)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = supportColor
-                    )
-                }
-            } else {
-                // Never render a dead primary action. Dispatch remains the
-                // authority gate, but a missing prerequisite routes the tap to
-                // the concrete fix (permission prompt, settings, refresh).
-                val enabled = when (blocker) {
-                    GoOnlineBlocker.PROCESSING,
-                    GoOnlineBlocker.CHECKING,
-                    GoOnlineBlocker.SESSION_ACTION,
-                    GoOnlineBlocker.ACCOUNT_PERMISSION,
-                    GoOnlineBlocker.NOT_OFFLINE -> false
-                    else -> true
-                }
-                PrimaryButton(
-                    text = goOnlineButtonLabel(uiState, blocker),
-                    onClick = {
-                        when (blocker) {
-                            GoOnlineBlocker.PERMISSION_MISSING ->
-                                if (uiState.permissionState is PermissionState.PermanentlyDenied) {
-                                    onOpenAppSettings()
-                                } else {
-                                    onGrantLocationAccess()
-                                }
-                            GoOnlineBlocker.LOCATION_SERVICES_DISABLED -> onOpenLocationSettings()
-                            GoOnlineBlocker.BACKEND_UNAVAILABLE,
-                            GoOnlineBlocker.UNKNOWN_STATE,
-                            GoOnlineBlocker.STALE_STATE,
-                            GoOnlineBlocker.CHECKING -> onAction(DriverHomeUiAction.Refresh)
-                            else -> onAction(DriverHomeUiAction.GoOnline)
-                        }
-                    },
-                    enabled = enabled,
-                    isLoading = blocker == GoOnlineBlocker.PROCESSING,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-                if (blocker == GoOnlineBlocker.PROCESSING) {
-                    Text(
-                        text = "Đang lấy vị trí hiện tại và bật nhận chuyến…",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = supportColor
-                    )
-                } else if (blocker != GoOnlineBlocker.NONE) {
-                    Text(
-                        text = "Không thể bật nhận chuyến: ${goOnlineReason(uiState)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = supportColor
-                    )
-                }
             }
         }
     }
@@ -1020,10 +1463,8 @@ internal fun DriverCurrentTripCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(elevation = 10.dp, shape = RoundedCornerShape(24.dp), clip = false),
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
         color = ToiBrand.Navy,
         contentColor = Color.White
     ) {
@@ -1091,9 +1532,9 @@ private fun DriverOfferCard(
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, ToiBrand.Teal)
+        shape = RoundedCornerShape(18.dp),
+        color = ToiBrand.Mint.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, ToiBrand.Teal.copy(alpha = 0.25f))
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -1103,7 +1544,7 @@ private fun DriverOfferCard(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .background(ToiBrand.Teal, CircleShape),
+                        .background(ToiBrand.Navy, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1166,9 +1607,8 @@ private fun DriverLocationTrackingCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, ToiBrand.Line)
+        shape = RoundedCornerShape(18.dp),
+        color = ToiBrand.Sand
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -1184,7 +1624,7 @@ private fun DriverLocationTrackingCard(
                     Icon(
                         imageVector = Icons.Rounded.MyLocation,
                         contentDescription = null,
-                        tint = ToiBrand.Teal,
+                        tint = ToiBrand.Navy,
                         modifier = Modifier.size(19.dp)
                     )
                 }
@@ -1247,13 +1687,13 @@ private fun DriverLocationTrackingCard(
             when (uiState.permissionState) {
                 is PermissionState.NotDetermined,
                 is PermissionState.Denied -> {
-                    PrimaryButton(
+                    SecondaryButton(
                         text = "Cấp quyền vị trí",
                         onClick = onGrantLocationAccess
                     )
                 }
                 is PermissionState.PermanentlyDenied -> {
-                    PrimaryButton(
+                    SecondaryButton(
                         text = "Mở cài đặt ứng dụng",
                         onClick = onOpenAppSettings
                     )
@@ -1266,7 +1706,7 @@ private fun DriverLocationTrackingCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = ToiBrand.Muted
                 )
-                PrimaryButton(
+                SecondaryButton(
                     text = "Bật vị trí trong Cài đặt",
                     onClick = onOpenLocationSettings
                 )
@@ -1458,5 +1898,9 @@ private fun goOfflineReason(uiState: DriverHomeUiState.Content): String {
     }
 }
 
-/** Collapsed dashboard height: handle plus the live status header. */
-private val SHEET_PEEK_HEIGHT = 148.dp
+/**
+ * Collapsed sheet height: handle, the live dispatch status line (including a
+ * wrapped amber blocker reason) and the primary action. Sized so the button is
+ * never clipped when collapsed.
+ */
+private val SHEET_PEEK_HEIGHT = 224.dp

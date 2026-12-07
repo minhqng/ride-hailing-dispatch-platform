@@ -132,7 +132,8 @@ fun NavGraphBuilder.driverNavGraph(
                     },
                     onOpenOverview = {
                         backStackEntry.requestDriverHomeMode(DriverHomeMode.OVERVIEW)
-                    }
+                    },
+                    onNavigateToIncome = onNavigateToIncome
                 )
             }
         }
