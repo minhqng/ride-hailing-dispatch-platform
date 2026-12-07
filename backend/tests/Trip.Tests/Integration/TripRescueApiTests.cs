@@ -85,7 +85,7 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
     [Fact]
     public async Task Current_driver_rescue_is_idempotent_and_returns_canonical_recovering_snapshot()
     {
-        using var host = _factory.CreateHostWithDatabase(_db.ConnectionString);
+        using var host = _factory.CreateRescueHost(_db.ConnectionString);
         var (tripId, _, driverId, reservationId) = await AcceptedTripAsync(host);
         using var driver = Client(host, driverId, "Driver");
 
@@ -126,7 +126,7 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
     [Fact]
     public async Task Stale_expected_reservation_or_round_is_rejected_without_mutation()
     {
-        using var host = _factory.CreateHostWithDatabase(_db.ConnectionString);
+        using var host = _factory.CreateRescueHost(_db.ConnectionString);
         var (tripId, _, driverId, reservationId) = await AcceptedTripAsync(host);
         using var driver = Client(host, driverId, "Driver");
 
@@ -152,7 +152,7 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
     [Fact]
     public async Task Rescue_requires_driver_role_and_exact_current_assignment()
     {
-        using var host = _factory.CreateHostWithDatabase(_db.ConnectionString);
+        using var host = _factory.CreateRescueHost(_db.ConnectionString);
         var (tripId, _, driverId, reservationId) = await AcceptedTripAsync(host);
 
         using var anonymous = Client(host, null, null);
@@ -196,5 +196,52 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
                 matchingRound = 0
             });
         Assert.Equal(HttpStatusCode.OK, applied.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rescue_command_is_not_mapped_without_the_replacement_transport_and_mutates_nothing()
+    {
+        // DEC-W11-REPLACEMENT-TRANSPORT §6 (default deny on both sides): the
+        // rescue command may only be reachable where a replacement consumer can
+        // open the next matching round. Unmapped means the request never reaches
+        // the handler, so the Trip cannot enter RECOVERING.
+        using var host = _factory.CreateHostWithDatabase(_db.ConnectionString);
+        // Control: the same host serves the ordinary Trip surface, so the 404
+        // below is the gate and not a missing route table.
+        using var probe = Client(host, null, null);
+        Assert.Equal(HttpStatusCode.OK, (await probe.GetAsync("/health/live")).StatusCode);
+
+        var riderId = Rider();
+        using var rider = Client(host, riderId, "Rider");
+        using var created = await rider.SendAsync(PostRide(Key()));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var tripId = Guid.Parse((await BodyAsync(created)).GetProperty("tripId").GetString()!);
+        var driverId = "driver-w11-gate-" + Guid.NewGuid().ToString("N")[..8];
+        var reservationId = Guid.NewGuid();
+        using (var scope = host.Services.CreateScope())
+        {
+            var handler = scope.ServiceProvider.GetRequiredService<TripMessageHandler>();
+            await handler.HandleAsync(DriverMessage("DriverReserved",
+                tripId, 0, driverId, reservationId, 1), default);
+            await handler.HandleAsync(DriverMessage("DriverAccepted",
+                tripId, 0, driverId, reservationId, 2), default);
+        }
+
+        using var driver = Client(host, driverId, "Driver");
+        using var response = await driver.PostAsJsonAsync(
+            $"/rides/{tripId}/unable-to-pickup",
+            new { expectedVersion = 3L, reservationId, matchingRound = 0 });
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        // The Trip is still the same live pre-start assignment at its original
+        // version: no RECOVERING, no rescueCount, no assignment change.
+        using var snapshot = await rider.GetAsync($"/rides/{tripId}");
+        Assert.Equal(HttpStatusCode.OK, snapshot.StatusCode);
+        var body = await BodyAsync(snapshot);
+        Assert.Equal("DRIVER_ACCEPTED", body.GetProperty("state").GetString());
+        Assert.Equal(3, body.GetProperty("statusVersion").GetInt64());
+        Assert.Equal(0, body.GetProperty("matchingRound").GetInt32());
+        Assert.Equal(driverId, body.GetProperty("assignedDriverId").GetString());
+        Assert.Equal(reservationId.ToString(), body.GetProperty("reservationId").GetString());
     }
 }

@@ -13,11 +13,13 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 
 /**
  * Real HTTP contract tests against MockWebServer: no fake repository, no
@@ -132,14 +134,67 @@ class ProductionAuthRepositoryTest {
     }
 
     @Test
-    fun `revoked live session fails closed and clears tokens`() = runTest {
-        store.save(tokens(access = "access-revoked", refresh = "refresh-revoked"))
+    fun `a 401 on the session probe recovers through the one sanctioned rotation`() = runTest {
+        // A rejected access token is not proof that the session is revoked: the
+        // probe path is under /auth/, which the transport authenticator skips, so
+        // only this repository can recover it. Clearing here would destroy a
+        // session whose refresh credential is still valid.
+        store.save(tokens(access = "access-stale", refresh = "refresh-valid"))
+        server.enqueue(
+            jsonResponse(401, """{"code":"UNAUTHENTICATED","message":"token not accepted"}""")
+        )
+        server.enqueue(jsonResponse(200, tokenBody(access = "access-rotated", refresh = "refresh-rotated")))
+        server.enqueue(jsonResponse(200, sessionBody(role = "Rider", approved = true)))
+
+        assertEquals(SessionState.Authenticated(UserRole.RIDER), repository.getSessionState())
+
+        assertEquals("access-rotated", store.read()?.accessToken)
+        assertEquals("refresh-rotated", store.read()?.refreshToken)
+        assertEquals("/auth/session", server.takeRequest().path)
+        assertEquals("/auth/refresh", server.takeRequest().path)
+        assertEquals("/auth/session", server.takeRequest().path)
+    }
+
+    @Test
+    fun `a 401 that survives the rotation still fails closed`() = runTest {
+        store.save(tokens(access = "access-stale", refresh = "refresh-valid"))
+        server.enqueue(
+            jsonResponse(401, """{"code":"UNAUTHENTICATED","message":"token not accepted"}""")
+        )
+        server.enqueue(jsonResponse(200, tokenBody(access = "access-rotated", refresh = "refresh-rotated")))
         server.enqueue(
             jsonResponse(401, """{"code":"UNAUTHENTICATED","message":"session revoked"}""")
         )
 
         assertEquals(SessionState.Unauthenticated, repository.getSessionState())
         assertNull(store.read())
+        // Discriminates the repair: the retired behaviour cleared the store on the first 401
+        // and never rotated, so only the repaired path emits this request sequence. Bounded
+        // reads keep a regression failing cleanly instead of blocking on a request that the
+        // defective implementation never sends.
+        assertEquals("/auth/session", server.takeRequest(2, TimeUnit.SECONDS)?.path)
+        assertEquals("/auth/refresh", server.takeRequest(2, TimeUnit.SECONDS)?.path)
+        assertEquals("/auth/session", server.takeRequest(2, TimeUnit.SECONDS)?.path)
+    }
+
+    @Test
+    fun `revoked live session fails closed when the refresh credential is rejected too`() = runTest {
+        store.save(tokens(access = "access-revoked", refresh = "refresh-revoked"))
+        server.enqueue(
+            jsonResponse(401, """{"code":"UNAUTHENTICATED","message":"session revoked"}""")
+        )
+        server.enqueue(
+            jsonResponse(401, """{"code":"INVALID_REFRESH_TOKEN","message":"refresh rejected"}""")
+        )
+
+        assertEquals(SessionState.Unauthenticated, repository.getSessionState())
+        assertNull(store.read())
+        // Discriminates the repair: the retired behaviour cleared on the first 401 without
+        // ever presenting the refresh credential, so a second request could not exist.
+        assertEquals("/auth/session", server.takeRequest(2, TimeUnit.SECONDS)?.path)
+        val rejectedRefresh = server.takeRequest(2, TimeUnit.SECONDS)
+        assertNotNull("the rejected refresh credential must have been presented once", rejectedRefresh)
+        assertEquals("/auth/refresh", rejectedRefresh?.path)
     }
 
     @Test

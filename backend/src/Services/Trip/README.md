@@ -180,7 +180,11 @@ mapped only when `ReplacementTransport:Enabled=true`; in that mode startup requi
 `DriverReplacementEvidence:BearerToken` and
 `ServiceIdentity:MatchingServiceSubject`, and otherwise fails rather than
 defaulting open. Matching's consumer is separately opt-in. See
-`DEC-W11-REPLACEMENT-TRANSPORT`.
+`DEC-W11-REPLACEMENT-TRANSPORT`. The same flag maps the Driver rescue command
+`POST /rides/{tripId}/unable-to-pickup`: that command is the only way a live Trip
+enters `RECOVERING`, and only the replacement consumer can open the next round,
+so with the transport disabled the route is not mapped (`404`) and no Trip can be
+stranded. Every other Driver ride command stays unconditional.
 
 Rider endpoints and W09 recovery are preserved. Identity issuance, actual credential provisioning,
 broker ACLs, live relay activation and real-device execution remain deployment/team dependencies.

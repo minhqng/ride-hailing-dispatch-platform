@@ -1,11 +1,13 @@
 package dev.ridehailing.mobile.data.trip
 
+import dev.ridehailing.mobile.data.config.TransportConfig
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
 import dev.ridehailing.mobile.data.remote.dto.TripSnapshotDto
 import dev.ridehailing.mobile.data.remote.mapper.TripSnapshotMapper
 import dev.ridehailing.mobile.domain.trip.TripEventSource
 import dev.ridehailing.mobile.domain.trip.TripStreamEvent
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -25,12 +27,34 @@ import okhttp3.Request
  * `event: snapshot` with a TripSnapshotDto data line, and `event: heartbeat`
  * with `{}`. A non-2xx response ends the flow with [IOException] so the
  * caller can reconnect with backoff and keep polling as fallback.
+ *
+ * [client] is used as a *template*: this class derives its own client from it
+ * with [readTimeoutSeconds] as the read bound. A stream is idle between
+ * heartbeats by design, so the request/response read bound would abort a
+ * healthy stream; every other property (connection pool, dispatcher,
+ * interceptors, the 401 authenticator, the event listener) is inherited
+ * unchanged, so credentials and reconnection behaviour are identical to every
+ * other call. The bound stays finite so a dead socket still fails and the
+ * caller can reconnect.
  */
 class TripEventClient(
-    private val client: OkHttpClient,
+    client: OkHttpClient,
     private val baseUrl: String,
-    private val json: Json = HttpClientFactory.defaultJson
+    private val json: Json = HttpClientFactory.defaultJson,
+    readTimeoutSeconds: Long = TransportConfig.DEFAULT_EVENT_STREAM_READ_TIMEOUT_SECONDS
 ) : TripEventSource {
+
+    /**
+     * Same stack as the transport client, one longer read bound. `newBuilder()`
+     * copies the pool, dispatcher, interceptors, authenticator and event
+     * listener by reference, so nothing about authentication changes here.
+     */
+    private val client: OkHttpClient = client.newBuilder()
+        .readTimeout(readTimeoutSeconds.coerceAtLeast(1L), TimeUnit.SECONDS)
+        .build()
+
+    /** Applied read bound, in milliseconds; exposed so wiring tests can prove it. */
+    internal val streamReadTimeoutMillis: Int get() = client.readTimeoutMillis
 
     override fun events(tripId: String, asDriver: Boolean): Flow<TripStreamEvent> = callbackFlow {
         val path = if (asDriver) "driver/rides/$tripId/events" else "rides/$tripId/events"

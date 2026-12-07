@@ -78,6 +78,8 @@ class RiderMembershipViewModel(
             "Không tìm thấy thông tin hạng thành viên cho tài khoản này."
         is AppError.Auth ->
             "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
+        is AppError.CapabilityUnavailable ->
+            "Tính năng này chưa khả dụng trong bản này."
         null -> failure.message ?: "Không thể tải hạng thành viên."
     }
 

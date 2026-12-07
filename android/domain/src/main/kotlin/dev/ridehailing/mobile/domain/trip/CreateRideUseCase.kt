@@ -146,6 +146,13 @@ class CreateRideUseCase(
                 pending = null
                 CreateRideDecision.Rejected(error)
             }
+            is AppError.CapabilityUnavailable -> {
+                // The deployment does not offer this route at all: no retry can
+                // create it, so the submit is resolved as rejected rather than
+                // retained as retryable.
+                pending = null
+                CreateRideDecision.Rejected(error)
+            }
         }
     }
 

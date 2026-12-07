@@ -26,9 +26,39 @@ data class TransportConfig(
     val useFixtures: Boolean = false,
     val connectTimeoutSeconds: Long = 10L,
     val readTimeoutSeconds: Long = 10L,
-    val writeTimeoutSeconds: Long = 10L
+    val writeTimeoutSeconds: Long = 10L,
+    /**
+     * Read bound for the Trip snapshot Server-Sent Events call, which is a
+     * different traffic shape from a request/response call.
+     *
+     * See [DEFAULT_EVENT_STREAM_READ_TIMEOUT_SECONDS] for why it must not be
+     * [readTimeoutSeconds]. It is a separate field rather than a hidden
+     * constant so the wire bound stays visible where every other transport
+     * bound lives.
+     */
+    val eventStreamReadTimeoutSeconds: Long = DEFAULT_EVENT_STREAM_READ_TIMEOUT_SECONDS
 ) {
     companion object {
+        /**
+         * 45 s: three server heartbeat intervals with headroom.
+         *
+         * The snapshot stream is idle whenever the Trip is idle, and the only
+         * traffic then is the server heartbeat every 15 s
+         * (`backend/src/Services/Trip/Api/TripSnapshotStream.cs:31`). An
+         * ordinary request/response read bound ([readTimeoutSeconds], 10 s) is
+         * shorter than one heartbeat, so reusing it kills a healthy stream with
+         * an [java.io.IOException] on every quiet Trip and forces a reconnect
+         * loop. Conversely the bound must stay finite: an unbounded read would
+         * leave a dead socket (or a silently dropped network) hanging for the
+         * life of the screen with no reconnect and no polling fallback. Three
+         * missed heartbeats is therefore the smallest margin that tolerates
+         * normal jitter while still detecting a dead socket.
+         */
+        const val DEFAULT_EVENT_STREAM_READ_TIMEOUT_SECONDS = 45L
+
+        /** Documented server heartbeat interval the stream bound must exceed. */
+        const val SERVER_EVENT_HEARTBEAT_SECONDS = 15L
+
         /**
          * "No endpoint configured." `.invalid` is reserved by RFC 2606 and never resolves, so a
          * build that forgot to inject an endpoint cannot send traffic anywhere — it fails at the

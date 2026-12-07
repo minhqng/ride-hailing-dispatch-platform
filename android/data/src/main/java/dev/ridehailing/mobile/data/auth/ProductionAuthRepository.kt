@@ -37,7 +37,7 @@ class ProductionAuthRepository(
             return SessionState.Unauthenticated
         }
 
-        val effective = if (tokens.isAccessExpired(now())) {
+        var effective = if (tokens.isAccessExpired(now())) {
             manager.refresh(tokens.accessToken) ?: return SessionState.Unauthenticated
         } else {
             tokens
@@ -45,17 +45,29 @@ class ProductionAuthRepository(
 
         // Validate the live session so a revoked/disabled account cannot keep
         // navigating on an unexpired signed token. A transport failure falls
-        // back to the signed token (offline tolerance); a 401 fails closed.
-        val validation = try {
-            api.session("Bearer ${effective.accessToken}")
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
-        }
+        // back to the signed token (offline tolerance).
+        var validation = probeSession(effective.accessToken)
         if (validation?.code() == 401) {
-            manager.clear()
-            return SessionState.Unauthenticated
+            // A 401 here only says the presented access token was not accepted;
+            // it is not proof that the session is revoked. The probe path is
+            // under /auth/, which the transport authenticator deliberately
+            // skips so a refresh can never recurse, so this is the only place
+            // that can recover an access token rejected at a boundary the
+            // expiry check did not predict (clock skew, a token that expired in
+            // flight, or a rotation the process never observed). Attempt the
+            // single sanctioned rotation and judge the retried answer: clearing
+            // here instead would destroy a session whose refresh credential is
+            // still valid, which no later request can undo.
+            val rotated = manager.refresh(effective.accessToken)
+                ?: return SessionState.Unauthenticated
+            effective = rotated
+            validation = probeSession(effective.accessToken)
+            if (validation?.code() == 401) {
+                // The rotation produced a credential the server also refuses, so
+                // the session really is gone: fail closed.
+                manager.clear()
+                return SessionState.Unauthenticated
+            }
         }
         val session = validation?.takeIf { it.isSuccessful }?.body()
         if (session != null) {
@@ -86,6 +98,18 @@ class ProductionAuthRepository(
             return SessionState.Unauthenticated
         }
         return SessionState.Authenticated(effective.role)
+    }
+
+    /**
+     * Live-session probe. Returns null for a transport failure, which callers
+     * treat as offline tolerance rather than as a verdict on the session.
+     */
+    private suspend fun probeSession(accessToken: String): retrofit2.Response<SessionResponseDto>? = try {
+        api.session("Bearer $accessToken")
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 
     override suspend fun isDriverApprovalPending(): Boolean {

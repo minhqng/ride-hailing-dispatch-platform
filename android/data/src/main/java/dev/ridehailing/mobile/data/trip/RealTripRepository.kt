@@ -12,6 +12,7 @@ import dev.ridehailing.mobile.data.remote.mapper.PickupChallengeMapper
 import dev.ridehailing.mobile.data.remote.mapper.PickupVerificationMapper
 import dev.ridehailing.mobile.data.remote.mapper.RideProductMapper
 import dev.ridehailing.mobile.data.remote.mapper.TripSnapshotMapper
+import dev.ridehailing.mobile.domain.error.AppCapability
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
@@ -547,8 +548,27 @@ class RealTripRepository(
             if (response.isSuccessful && body != null) {
                 Result.success(TripSnapshotMapper.toDomain(body))
             } else {
-                Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
-                    if (response.isSuccessful) 503 else response.code(), response.errorBody()?.string(), isMutating = true)))
+                val errorBody = response.errorBody()?.string()
+                // Two different 404s share this status code on this route, and the
+                // wire already tells them apart. An *unmapped* route answers with no
+                // envelope at all (the deployment has ReplacementTransport:Enabled
+                // off, DEC-W11-REPLACEMENT-TRANSPORT "Default deny on both sides"),
+                // while a *mapped* route answers ACTIVE_TRIP_NOT_FOUND with a JSON
+                // envelope (DriverRideEndpoints.cs:60-65) - the Trip really is gone,
+                // which a plain re-read resolves. So only an empty or unparseable
+                // body means "this deployment has no ride rescue"; anything carrying
+                // an envelope keeps the existing generic mapping and its truthful
+                // outcome. The precondition read above cannot make this call: the
+                // Trip can still vanish between that read and this POST.
+                if (response.code() == 404 && ErrorEnvelopeMapper.wireCode(errorBody) == null) {
+                    Result.failure(AppErrorException(AppError.CapabilityUnavailable(
+                        message = "Ride rescue is not enabled in this deployment.",
+                        capability = AppCapability.RIDE_RESCUE,
+                        retryDirective = RetryDirective.DO_NOT_RETRY)))
+                } else {
+                    Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                        if (response.isSuccessful) 503 else response.code(), errorBody, isMutating = true)))
+                }
             }
         } catch (e: CancellationException) { throw e
         } catch (e: IOException) {
@@ -680,6 +700,19 @@ class RealTripRepository(
                 resourceId = tripId), e))
         } catch (e: Exception) { Result.failure(e) }
     }
+
+    /**
+     * True only when this transport was composed with a stream endpoint.
+     *
+     * The port is implemented unconditionally so the type system keeps one
+     * event-source seam, which means a repository without an endpoint still
+     * satisfies `as? TripEventSource`. Reporting the capability is what lets a
+     * caller stay on its polling fallback instead of subscribing to a flow that
+     * can only fail: a reconnect loop over a permanently absent stream would
+     * retry for the life of the screen and never show a snapshot.
+     */
+    override val isEventStreamAvailable: Boolean
+        get() = eventSource != null
 
     override fun events(tripId: String, asDriver: Boolean): Flow<TripStreamEvent> {
         val source = eventSource

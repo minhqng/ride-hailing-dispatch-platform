@@ -1597,6 +1597,8 @@ class DriverHomeViewModel(
             "Dispatch status changed on the server. Review the updated status before trying again."
         is AppError.UnknownOutcome ->
             "Dispatch status is unconfirmed. Tap Refresh to check again."
+        is AppError.CapabilityUnavailable ->
+            "Dispatch does not offer this update in this build."
     }
 
     /**

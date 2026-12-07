@@ -784,7 +784,12 @@ fun registerRetrofitRetentionGate(variantCapitalized: String) {
         group = "verification"
         description =
             "Fails when R8 removes a Retrofit response type that no other code references."
-        val mappingDirectory = layout.buildDirectory.dir("outputs/mapping/$variantCapitalized")
+        // AGP names this directory after the variant (qaRelease, release), not after the
+        // capitalized form used in task names (minifyQaReleaseWithR8). Resolving the
+        // capitalized name only works on a case-insensitive filesystem and fails on
+        // Linux CI, so derive the directory from the variant name.
+        val variantDirectory = variantCapitalized.replaceFirstChar { it.lowercaseChar() }
+        val mappingDirectory = layout.buildDirectory.dir("outputs/mapping/$variantDirectory")
         val requiredTypes = retrofitResponseTypesRequiringRetention
         doLast {
             val directory = mappingDirectory.get().asFile
@@ -826,7 +831,14 @@ fun registerRetrofitRetentionGate(variantCapitalized: String) {
             )
         }
     }
-    tasks.matching { it.name == "minify${variantCapitalized}WithR8" }.configureEach {
+    // The gate verifies outputs/mapping/<variant>/mapping.txt, which AGP composes in
+    // merge<variant>ComposeMapping AFTER minify<variant>WithR8 (R8 only writes the
+    // per-task intermediates/mapping/<variant>/minify<variant>WithR8/mapping.txt).
+    // Finalizing on minify made the gate read the artifact before the compose step
+    // produced it, so it saw a missing or stale mapping.txt. Finalize on the producer;
+    // the gate still runs after R8 because the compose task depends on it, and
+    // finalizing here avoids a finalizer->finalized dependency cycle.
+    tasks.matching { it.name == "merge${variantCapitalized}ComposeMapping" }.configureEach {
         finalizedBy(gate)
     }
 }

@@ -79,4 +79,24 @@ public sealed class TripApiFactory : WebApplicationFactory<Program>
 
         return host;
     }
+
+    // Same real Trip host with the opt-in Ride Rescue replacement transport
+    // enabled. The rescue command route and the replacement authority endpoint
+    // are mapped only in this configuration (DEC-W11-REPLACEMENT-TRANSPORT §6),
+    // so every rescue test states the deployment mode it exercises. Values
+    // mirror the integration overlay; no real Driver call happens unless a test
+    // drives the authenticated replacement precheck.
+    public WebApplicationFactory<Program> CreateRescueHost(string connectionString) =>
+        CreateHostWithDatabase(connectionString).WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            // The production startup gate reads the connection string decision
+            // itself, so enabling the transport also requires it to be visible
+            // in configuration (not only in the per-host DbContext override).
+            builder.UseSetting("ConnectionStrings:TripDatabase", connectionString);
+            builder.UseSetting("ReplacementTransport:Enabled", "true");
+            builder.UseSetting("ServiceIdentity:MatchingServiceSubject", "matching-service");
+            builder.UseSetting("DriverReplacementEvidence:BaseUrl", "http://driver:8080");
+            builder.UseSetting("DriverReplacementEvidence:BearerToken", "rescue-test-trip-service-token");
+        });
 }
