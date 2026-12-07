@@ -154,3 +154,6 @@ Checklist trên máy:
 
 > Package demo là `dev.ridehailing.mobile.qa`. Bản release chính thức (`.mobile`) cần domain HTTPS thật, không dùng quick tunnel.
 
+
+> Script `start-demo.ps1` tự mint lại 3 service token với TTL **720 phút** trước khi `compose up`. Mặc định của `mint-token.py` chỉ 15 phút — nếu mint tay, matching sẽ chết giữa demo với lỗi 401 `PERMISSION_UNCONFIRMED`.
+

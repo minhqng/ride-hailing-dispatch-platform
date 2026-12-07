@@ -39,6 +39,32 @@ if (-not $wslIp) { throw 'Could not read the WSL IP.' }
 $env:DOCKER_HOST = "tcp://${wslIp}:2375"
 $env:DOCKER_CONFIG = Join-Path $env:TEMP 'docker-config-wsl'
 
+# 1b. Refresh integration service tokens (default mint TTL is 15 minutes, which
+# kills matching mid-demo). Mint 12h tokens and write them back to .env first.
+Say 'refreshing service tokens (12h)'
+$envFile = Join-Path $repo '.env'
+if (Test-Path $envFile) {
+    Get-Content $envFile | ForEach-Object {
+        if ($_ -match '^([A-Za-z_][A-Za-z0-9_]*)=(.*)$') {
+            [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process')
+        }
+    }
+    $mint = Join-Path $repo 'scripts\local-integration\mint-token.py'
+    $tripToken = (& python $mint --role TripService --subject trip-service --minutes 720 2>$null | Select-Object -Last 1)
+    $driverToken = (& python $mint --role DriverService --subject driver-service --minutes 720 2>$null | Select-Object -Last 1)
+    $matchingToken = (& python $mint --role MatchingService --subject matching-service --minutes 720 2>$null | Select-Object -Last 1)
+    if ($tripToken -and $driverToken -and $matchingToken) {
+        $lines = Get-Content $envFile
+        $lines = $lines -replace '^INTEGRATION_TRIP_SERVICE_TOKEN=.*', "INTEGRATION_TRIP_SERVICE_TOKEN=$tripToken"
+        $lines = $lines -replace '^INTEGRATION_DRIVER_SERVICE_TOKEN=.*', "INTEGRATION_DRIVER_SERVICE_TOKEN=$driverToken"
+        $lines = $lines -replace '^INTEGRATION_MATCHING_SERVICE_TOKEN=.*', "INTEGRATION_MATCHING_SERVICE_TOKEN=$matchingToken"
+        Set-Content $envFile -Value $lines -Encoding utf8
+        Say 'service tokens refreshed (720 minutes)'
+    } else {
+        Say 'WARNING: could not mint service tokens; matching may fail after 15 minutes'
+    }
+}
+
 # 2. Compose up
 $repoLinux = $repo.Replace('C:\', '/mnt/c/').Replace('\', '/')
 Say 'compose up'
