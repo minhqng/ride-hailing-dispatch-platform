@@ -15,7 +15,7 @@ interface ScheduledRideApiService {
     ): Response<ScheduledRideDto>
 
     @GET("rides/scheduled")
-    suspend fun getScheduledRides(): Response<List<ScheduledRideDto>>
+    suspend fun getScheduledRides(): Response<ScheduledRideListDto>
 
     /** Cancellation acknowledgement; the body is not consumed. */
     @POST("rides/scheduled/{scheduledRideId}/cancel")
