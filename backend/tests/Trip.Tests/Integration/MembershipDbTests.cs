@@ -42,13 +42,14 @@ public sealed class MembershipDbTests : IClassFixture<TripApiFactory>
     private async Task<global::Trip.Domain.Trip> SeedCompletedAsync(
         string rider, string driver, DateTime at,
         string tier = TripServiceTier.Motorbike,
-        MembershipBenefit? membership = null)
+        MembershipBenefit? membership = null,
+        string paymentMethod = TripPaymentMethod.Card)
     {
         var pickup = PricingTestData.Pickup;
         var dropoff = PricingTestData.Dropoff;
         var trip = global::Trip.Domain.Trip.Create(
             Guid.NewGuid(), rider, pickup, dropoff,
-            PricingTestData.Fare(tier, at, membership), at, tier);
+            PricingTestData.Fare(tier, at, membership), at, tier, paymentMethod);
         var reservation = Guid.NewGuid();
         Assert.True(trip.RecordDriverReservation(driver, reservation, 0, at.AddMinutes(1)));
         Assert.True(trip.RecordDriverAccepted(driver, reservation, 0, at.AddMinutes(2)));
@@ -77,6 +78,7 @@ public sealed class MembershipDbTests : IClassFixture<TripApiFactory>
     [Fact]
     public async Task FiveCompletedPaidTrips_BecomeSilver_Idempotently()
     {
+        // Authorized CARD trips qualify under the membership compatibility rule.
         await EnsureMigratedAsync();
         var rider = Rider();
         var now = DateTime.UtcNow;
@@ -96,6 +98,27 @@ public sealed class MembershipDbTests : IClassFixture<TripApiFactory>
         var row = await db.Memberships.AsNoTracking().SingleAsync(x => x.RiderId == rider);
         Assert.Equal(MembershipTier.Silver, row.Tier);
         Assert.False(row.IsOverride);
+    }
+
+    [Fact]
+    public async Task UnconfirmedCashTrips_NeverQualifyAsPaid_Membership()
+    {
+        // Simulator authorization cannot make an unconfirmed CASH trip count as paid spend.
+        await EnsureMigratedAsync();
+        var rider = Rider();
+        var now = DateTime.UtcNow;
+        for (var i = 0; i < 5; i++)
+            await SeedCompletedAsync(rider, Driver(), now.AddHours(-10 + i),
+                paymentMethod: TripPaymentMethod.Cash);
+
+        var snapshot = await RecomputeAsync(rider, now);
+
+        // MembershipStats.CompletedTrips counts only PAID trips in the window
+        // (spend.Count — pre-existing semantics), so five unconfirmed-CASH
+        // completed trips contribute nothing: no tier progress, no spend.
+        Assert.Equal(0, snapshot.Stats.CompletedTrips);
+        Assert.Equal(MembershipTier.Bronze, snapshot.Benefit.Tier);
+        Assert.Equal(0, snapshot.Stats.SpendMinor);
     }
 
     [Fact]

@@ -88,8 +88,8 @@ class ProductionShellTest {
 
     @Test
     fun `gross amounts format without inventing payout decimals`() {
-        assertEquals("480.000đ", formatGrossAmount(480_000L, "VND"))
-        assertEquals("480.000đ", formatGrossAmount(480_000L, ""))
+        assertEquals("480.000 ₫", formatGrossAmount(480_000L, "VND"))
+        assertEquals("480.000 ₫", formatGrossAmount(480_000L, ""))
         assertEquals("480.000 USD", formatGrossAmount(480_000L, "USD"))
     }
 }

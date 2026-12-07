@@ -1,5 +1,6 @@
 package dev.ridehailing.mobile.data.location
 
+import android.util.Log
 import dev.ridehailing.mobile.data.remote.api.DriverApiService
 import dev.ridehailing.mobile.data.remote.dto.LocationUploadRequestDto
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
@@ -49,8 +50,40 @@ class RealDriverLocationUploader(
     private val driverApiService: DriverApiService,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     val buffer: BoundedLocationBuffer = BoundedLocationBuffer(),
-    private val sessionGrants: DriverSessionGrants? = null
+    private val sessionGrants: DriverSessionGrants? = null,
+    /**
+     * Diagnosability seam for samples the current grant refuses. The sample is
+     * still never transmitted — this only makes the drop visible, so a fenced
+     * or rotated grant can no longer look like a healthy upload path while the
+     * Driver UI reports "Online". Diagnostics must never affect delivery, so
+     * the production default swallows its own failure.
+     */
+    private val onUploadSkipped: (reason: String) -> Unit = { reason ->
+        runCatching { Log.w(TAG, reason) }
+    },
+    /**
+     * Diagnosability seam for the transmission half of the pipeline: whether a
+     * flush was scheduled, what it drained, what it attempted and what the
+     * server answered. `uploadState` alone cannot distinguish "nothing was
+     * ever enqueued" from "a flush was suppressed" from "a request failed
+     * before it left the device", and those are repaired by different actions.
+     * Reporting only; it never changes what is transmitted.
+     */
+    private val onUploadDiagnostic: (message: String) -> Unit = { message ->
+        runCatching { Log.i(TAG, message) }
+    }
 ) : DriverLocationUploader {
+
+    private companion object {
+        const val TAG = "DriverLocationUpload"
+
+        /**
+         * Bound on a reported client-stack failure message. The message names a
+         * class or a field; it never carries a request body. The cap keeps a
+         * pathological message from flooding the device log.
+         */
+        const val MAX_REPORTED_FAILURE_CHARS = 200
+    }
 
     private val _uploadState = MutableStateFlow<LocationUploadState>(LocationUploadState.Idle)
     override val uploadState: StateFlow<LocationUploadState> = _uploadState.asStateFlow()
@@ -71,30 +104,56 @@ class RealDriverLocationUploader(
         }
         _uploadState.value = LocationUploadState.Buffering(buffer.size)
         val generation = lifecycle.get()
+        onUploadDiagnostic(
+            "Location upload enqueued: sequence=${sample.sequenceNo}, epoch=${sample.sessionEpoch}, " +
+                "buffered=${buffer.size}, generation=$generation."
+        )
         scope.launch { flushOldest(generation) }
         return true
     }
 
 
     override fun clearSamples() {
+        // Identity boundary (logout, account replacement, invalidation): these
+        // samples belong to a principal that is no longer current, so they are
+        // discarded — never transmitted. The count is reported because a silent
+        // discard is indistinguishable from a healthy upload path.
+        val discarded = buffer.size
         lifecycle.incrementAndGet()
         activeFlush.getAndSet(null)?.cancel()
         buffer.clear()
         _uploadState.value = LocationUploadState.Idle
+        if (discarded > 0) {
+            onUploadSkipped(
+                "Location upload dropped $discarded buffered sample(s) at the Driver identity " +
+                    "boundary (clearSamples)."
+            )
+        }
     }
 
     private suspend fun flushOldest(generation: Long) {
         flushMutex.withLock {
-            if (generation != lifecycle.get()) return
+            if (generation != lifecycle.get()) {
+                onUploadDiagnostic(
+                    "Location upload flush skipped: the uploader identity changed while the batch waited " +
+                        "(batch generation=$generation, current=${lifecycle.get()}, buffered=${buffer.size})."
+                )
+                return
+            }
             activeFlush.set(currentCoroutineContext()[Job])
             val pending = buffer.drain()
             if (pending.isEmpty()) {
+                onUploadDiagnostic("Location upload flush ran with no buffered sample.")
                 _uploadState.value = LocationUploadState.Idle
                 return
             }
             val retiredEpochs = sessionGrants?.retiredSessionEpochs() ?: emptySet()
             val pendingTransmit = pending.filter { it.sessionEpoch !in retiredEpochs }
             val suppressed = pending.size - pendingTransmit.size
+            onUploadDiagnostic(
+                "Location upload flush drained ${pending.size} sample(s); transmitting " +
+                    "${pendingTransmit.size} after the retired-epoch filter (retired=$retiredEpochs)."
+            )
             if (pendingTransmit.isEmpty()) {
                 if (buffer.size > 0) {
                     _uploadState.value = LocationUploadState.Buffering(buffer.size)
@@ -112,12 +171,40 @@ class RealDriverLocationUploader(
             // retain failed + unattempted at the front and stop (no retry storm).
             var sawTerminal = false
             var terminalCode = 0
+            var grantSuppressed = 0
+            var grantSuppressionContext: String? = null
             for (index in pendingTransmit.indices) {
                 val sample = pendingTransmit[index]
-                if (generation != lifecycle.get()) return
-                if (sessionGrants?.canUpload(sample) == false) continue
-                if (generation != lifecycle.get()) return
+                if (generation != lifecycle.get()) {
+                    reportAbandonedBatch(index, pendingTransmit, "the uploader was cleared for another identity")
+                    return
+                }
+                if (sessionGrants?.canUpload(sample) == false) {
+                    // Fence, not policy: the sample is still never sent. It is
+                    // reported instead of vanishing, because a silent drop here
+                    // is indistinguishable from a healthy upload path; the
+                    // reported epochs are what separate a superseded grant from
+                    // a retired epoch.
+                    grantSuppressed++
+                    val context = grantSuppressionContext
+                        ?: ("currentEpoch=" + runCatching { sessionGrants?.persistedSessionEpoch() }.getOrNull() +
+                            ", retiredEpochs=$retiredEpochs").also { grantSuppressionContext = it }
+                    onUploadSkipped(
+                        "Location sample not uploaded: the Driver session grant is not current " +
+                            "(epoch=${sample.sessionEpoch}, session=${sample.deviceSessionId}, " +
+                            "sequence=${sample.sequenceNo}; $context)."
+                    )
+                    continue
+                }
+                if (generation != lifecycle.get()) {
+                    reportAbandonedBatch(index, pendingTransmit, "the uploader was cleared for another identity")
+                    return
+                }
                 try {
+                    onUploadDiagnostic(
+                        "Location upload request dispatched: sequence=${sample.sequenceNo}, " +
+                            "epoch=${sample.sessionEpoch}, accuracy=${sample.accuracyMeters}."
+                    )
                     val response = driverApiService.uploadLocation(
                         LocationUploadRequestDto(
                             deviceSessionId = sample.deviceSessionId,
@@ -129,6 +216,9 @@ class RealDriverLocationUploader(
                             accuracyMeters = sample.accuracyMeters?.toDouble(),
                             sessionEpoch = sample.sessionEpoch
                         )
+                    )
+                    onUploadDiagnostic(
+                        "Location upload response: sequence=${sample.sequenceNo}, HTTP ${response.code()}."
                     )
                     if (generation != lifecycle.get()) return
                     if (response.isSuccessful) {
@@ -151,9 +241,19 @@ class RealDriverLocationUploader(
                     }
                 } catch (e: CancellationException) {
                     // Cancellation: retain failed + unattempted, propagate.
-                    if (generation == lifecycle.get()) requeueFront(pendingTransmit, index)
+                    // When the batch was cancelled by clearSamples the samples
+                    // belong to a retired identity and must never be sent, so
+                    // they are dropped — and reported, not silently lost.
+                    if (generation == lifecycle.get()) {
+                        requeueFront(pendingTransmit, index)
+                    } else {
+                        reportAbandonedBatch(index, pendingTransmit, "the upload batch was cancelled by clearSamples")
+                    }
                     throw e
                 } catch (e: IOException) {
+                    onUploadDiagnostic(
+                        "Location upload failed before a response was read: ${e.javaClass.simpleName}."
+                    )
                     if (generation != lifecycle.get()) return
                     requeueFront(pendingTransmit, index)
                     _uploadState.value = LocationUploadState.Failed(
@@ -161,6 +261,18 @@ class RealDriverLocationUploader(
                     )
                     return
                 } catch (e: Exception) {
+                    // A failure raised inside the client stack before a response
+                    // exists names its own cause in its message (for example a
+                    // response type the optimized build no longer contains). The
+                    // class name alone cannot separate those causes, and each one
+                    // is a different repair, so the message is reported — bounded,
+                    // and never the request body (coordinates and identifiers are
+                    // not part of any such message).
+                    onUploadDiagnostic(
+                        "Location upload failed before a response was read: " +
+                            "${e.javaClass.simpleName}: " +
+                            (e.message?.take(MAX_REPORTED_FAILURE_CHARS) ?: "no message")
+                    )
                     if (generation != lifecycle.get()) return
                     requeueFront(pendingTransmit, index)
                     _uploadState.value = LocationUploadState.Failed(
@@ -177,6 +289,10 @@ class RealDriverLocationUploader(
                 suppressed > 0 -> LocationUploadState.Failed(
                     "Retired-session samples suppressed ($suppressed); no request sent."
                 )
+                grantSuppressed > 0 -> LocationUploadState.Failed(
+                    "Driver session grant is not current; $grantSuppressed sample(s) not sent " +
+                        "($grantSuppressionContext)."
+                )
                 else -> LocationUploadState.Idle
             }
         }
@@ -185,5 +301,24 @@ class RealDriverLocationUploader(
     private fun requeueFront(pendingTransmit: List<LocationSample>, fromIndex: Int) {
         if (fromIndex >= pendingTransmit.size) return
         buffer.prependAll(pendingTransmit.subList(fromIndex, pendingTransmit.size))
+    }
+
+    /**
+     * A drained batch that will never be transmitted. This only happens when the
+     * uploader was cleared for another identity (logout, account replacement,
+     * session invalidation): dropping is correct there, but it must be visible,
+     * because "some samples were discarded" and "the upload path is healthy"
+     * are indistinguishable in `uploadState` alone.
+     */
+    private fun reportAbandonedBatch(
+        fromIndex: Int,
+        pendingTransmit: List<LocationSample>,
+        reason: String
+    ) {
+        val dropped = pendingTransmit.size - fromIndex
+        if (dropped <= 0) return
+        onUploadSkipped(
+            "Location upload abandoned: $dropped drained sample(s) will never be sent ($reason)."
+        )
     }
 }

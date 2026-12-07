@@ -41,6 +41,18 @@ sealed interface DriverHomeUiAction {
     /** Reloads the Trip-owned gross earnings projection for [days] (1..365). */
     data class RefreshEarnings(val days: Int = 30) : DriverHomeUiAction
 
+    /** Reloads the per-trip earnings history first page. */
+    data object RefreshEarningsTrips : DriverHomeUiAction
+
+    /** Appends the next keyset page of the per-trip earnings history. */
+    data object LoadMoreEarningsTrips : DriverHomeUiAction
+
+    /** Retries a failed first page read of the per-trip earnings history. */
+    data object RetryEarningsTrips : DriverHomeUiAction
+
+    /** Retries a failed append of the per-trip earnings history. */
+    data object RetryLoadMoreEarningsTrips : DriverHomeUiAction
+
 
     data object EndSession : DriverHomeUiAction
 }

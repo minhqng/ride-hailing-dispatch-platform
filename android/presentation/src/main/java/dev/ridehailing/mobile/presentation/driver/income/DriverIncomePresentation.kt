@@ -1,6 +1,10 @@
 package dev.ridehailing.mobile.presentation.driver.income
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import dev.ridehailing.mobile.domain.driver.DriverDailyEarnings
+import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.driver.home.DriverEarningsUiState
 import dev.ridehailing.mobile.presentation.navigation.production.formatGrossAmount
 import java.time.DayOfWeek
@@ -59,10 +63,14 @@ internal fun incomeChartTitle(periodDays: Int): String =
 /**
  * Mean gross fare per completed trip. Returns null when the server reports no
  * completed trips, so the UI can show "—" instead of dividing by zero or
- * inventing a trip count.
+ * inventing a trip count. The quotient rounds half away from zero.
  */
-internal fun incomeAveragePerTripMinor(totalMinor: Long, completedTrips: Int): Long? =
-    if (completedTrips <= 0) null else totalMinor / completedTrips
+internal fun incomeAveragePerTripMinor(totalMinor: Long, completedTrips: Int): Long? {
+    if (completedTrips <= 0) return null
+    // Non-negative amounts: Math.round is half-away-from-zero here, matching
+    // the contract's rounding rule for derived display values.
+    return Math.round(totalMinor.toDouble() / completedTrips)
+}
 
 /**
  * Maps real daily totals into chart bars. The most recent [limit] days are
@@ -125,3 +133,38 @@ private fun parseIncomeDate(date: String): LocalDate? =
         .getOrElse {
             runCatching { LocalDate.parse(date.take(10)) }.getOrNull()
         }
+
+@Composable
+internal fun EarningsProjectionRows(
+    currency: String,
+    grossFareMinor: Long,
+    commissionMinor: Long?,
+    taxMinor: Long?,
+    driverNetMinor: Long?,
+    tipsMinor: Long,
+    netTotalMinor: Long?,
+    legacyTrips: Int?
+) {
+    InfoRow(label = "Cước gộp", value = formatGrossAmount(grossFareMinor, currency))
+    InfoRow(
+        label = "Hoa hồng nền tảng",
+        value = commissionMinor?.let { "-${formatGrossAmount(it, currency)}" } ?: "—"
+    )
+    InfoRow(
+        label = "VAT (đã bao gồm trong cước)",
+        value = taxMinor?.let { formatGrossAmount(it, currency) } ?: "—"
+    )
+    InfoRow(label = "Thu nhập cước (ước tính)", value = driverNetMinor?.let { formatGrossAmount(it, currency) } ?: "—")
+    InfoRow(label = "Tip đã ghi nhận", value = formatGrossAmount(tipsMinor, currency))
+    InfoRow(
+        label = "Thu nhập ước tính gồm tip đã ghi nhận",
+        value = netTotalMinor?.let { formatGrossAmount(it, currency) } ?: "—"
+    )
+    if (legacyTrips != null && legacyTrips > 0) {
+        Text(
+            text = "$legacyTrips chuyến dùng bảng giá cũ. Các chuyến này chưa tách hoa hồng và VAT.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}

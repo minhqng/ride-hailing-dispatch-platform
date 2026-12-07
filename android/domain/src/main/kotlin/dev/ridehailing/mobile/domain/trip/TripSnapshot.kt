@@ -32,6 +32,12 @@ data class TripSnapshot(
     val pickupVerificationState: String? = null,
     val pickupPinExpiresAt: String? = null,
     val paymentReceiptState: PaymentReceiptState = PaymentReceiptState.Unavailable,
+    /**
+     * Payment-saga review condition, independent of [paymentReceiptState].
+     * For CASH the attestation state is the money truth and this flag is the
+     * only signal that the capture outcome is unresolved.
+     */
+    val paymentReviewRequired: Boolean = false,
     /** Server-persisted commercial contract; null on pre-parity payloads. */
     val serviceTier: String? = null,
     val paymentMethod: String? = null,

@@ -15,6 +15,7 @@ import dev.ridehailing.mobile.data.remote.dto.SessionRecoveryRequestDto
 import dev.ridehailing.mobile.data.remote.dto.CurrentDriverOfferResponseDto
 import dev.ridehailing.mobile.data.remote.dto.DriverDailyEarningsDto
 import dev.ridehailing.mobile.data.remote.dto.DriverEarningsSummaryDto
+import dev.ridehailing.mobile.data.remote.dto.DriverEarningsTripPageDto
 import dev.ridehailing.mobile.data.remote.dto.DriverOfferRejectRequestDto
 import dev.ridehailing.mobile.data.remote.dto.DriverOfferRejectResponseDto
 import retrofit2.http.Query
@@ -75,4 +76,16 @@ interface DriverApiService {
 
     @GET("driver/earnings/daily")
     suspend fun getDailyEarnings(@Query("days") days: Int): Response<DriverDailyEarningsDto>
+
+    /**
+     * Per-trip earnings history for the
+     * driver's COMPLETED trips only, keyset-paginated newest-first with an
+     * opaque cursor (1..100, default 20). All money fields come from the
+     * frozen snapshots + recorded facts; never recomputed client-side.
+     */
+    @GET("driver/earnings/trips")
+    suspend fun getEarningsTrips(
+        @Query("limit") limit: Int,
+        @Query("cursor") cursor: String?
+    ): Response<DriverEarningsTripPageDto>
 }

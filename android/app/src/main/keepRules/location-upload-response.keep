@@ -1,0 +1,34 @@
+# Keep rule for the Driver location upload ack type.
+#
+# Policy of this directory: a rule may exist here only while a reproducible
+# failure requires it (see leader-bridge.keep and the inventory in
+# artifacts/android-release-optimization/keep-rule-inventory.md).
+#
+# Runtime mechanism that needs it
+#   `DriverApiService.uploadLocation` is declared as
+#       suspend fun uploadLocation(@Body body: LocationUploadRequestDto): Response<LocationUploadResponseDto>
+#   Retrofit resolves the response converter for `LocationUploadResponseDto` on
+#   the first invocation. The type appears ONLY in that erased generic position
+#   and no caller reads `response.body()`, so R8 shrink removed the class, its
+#   generated `$$serializer` and its `$Companion` from the optimized artifact.
+#
+# Failure without it (reproduced, not theorised)
+#   Optimized qaRelease, Driver online, capture healthy: every captured fix
+#   reached the uploader, the flush drained it, and the client threw
+#   `IllegalArgumentException` BEFORE any socket was opened, so the gateway
+#   never saw a single `POST /driver/location`, the Driver location columns
+#   stayed NULL and the Driver never became a matching candidate.
+#   Receipt: artifacts/driver-location-pipeline-repair/confirmed-root-cause.md
+#
+# Why a narrower rule is insufficient
+#   Retrofit resolves the response converter by the class itself; keeping only
+#   the calling code cannot preserve a type that no surviving code references.
+#   The serializer is looked up at runtime, so it needs its own keep.
+#
+# Regression proof
+#   The optimized artifact must contain the class in `mapping.txt` and the name
+#   in `classes.dex`, and the real device must show a 2xx `POST /driver/location`
+#   that advances the durable location state.
+-keep class dev.ridehailing.mobile.data.remote.dto.LocationUploadResponseDto { *; }
+-keep class dev.ridehailing.mobile.data.remote.dto.LocationUploadResponseDto$$serializer { *; }
+-keep class dev.ridehailing.mobile.data.remote.dto.LocationUploadResponseDto$Companion { *; }

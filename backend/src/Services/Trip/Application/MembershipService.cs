@@ -16,9 +16,11 @@ public sealed record MembershipSnapshot(
 // Reads Trip-owned completed+paid stats, resolves the effective tier, and
 // persists the single membership row idempotently. The rolling window uses
 // completed_at (fallback updated_at), excludes CANCELLED/FAILED rows, and
-// counts a trip as paid when Payment authorized it or it is a completed CASH
-// ride. There is no refund model in this slice; a future refund marker must be
-// excluded here.
+// counts a completed trip as paid only when a non-CASH method was
+// payment-authorized, or a CASH trip has a durable driver cash-collection
+// attestation. The simulator authorization on a CASH trip is the frozen start
+// prerequisite, not money truth, so it never counts as paid spend. There is no
+// refund model in this slice; a future refund marker must be excluded here.
 public sealed class MembershipService(TripDbContext db, MembershipOptions options)
 {
     public async Task<MembershipSnapshot> GetAsync(
@@ -70,13 +72,16 @@ public sealed class MembershipService(TripDbContext db, MembershipOptions option
         if (!HasDatabase())
             return new MembershipStats(0, 0, from, now, options.WindowDays);
 
+        // Starting a cash trip requires simulator authorization. Paid spend
+        // for cash requires the current driver's durable attestation.
+        var cashPaidTrips = db.CurrentCashCollections().Select(x => x.TripId);
         var spend = await db.Trips.AsNoTracking()
             .Where(x => x.RiderId == riderId &&
                 x.State == "COMPLETED" &&
                 (x.CompletedAt ?? x.UpdatedAt) >= from &&
                 (x.CompletedAt ?? x.UpdatedAt) <= now &&
-                (x.IsPaymentAuthorized || x.PaymentMethod == "CASH") &&
-                x.FareAmountMinor != null && x.FareAmountMinor > 0)
+                x.FareAmountMinor != null && x.FareAmountMinor > 0 &&
+                (x.PaymentMethod == "CASH" ? cashPaidTrips.Contains(x.TripId) : x.IsPaymentAuthorized))
             .Select(x => x.FareAmountMinor ?? 0)
             .ToListAsync(ct).ConfigureAwait(false);
 

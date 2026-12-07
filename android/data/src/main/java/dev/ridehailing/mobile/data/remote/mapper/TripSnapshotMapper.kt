@@ -2,6 +2,7 @@ package dev.ridehailing.mobile.data.remote.mapper
 
 import dev.ridehailing.mobile.data.remote.dto.TripSnapshotDto
 import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 
 /**
@@ -44,18 +45,39 @@ object TripSnapshotMapper {
             pickupChallengeId = dto.pickupChallengeId,
             pickupVerificationState = dto.pickupVerificationState,
             pickupPinExpiresAt = dto.pickupPinExpiresAt,
-            paymentReceiptState = when (dto.paymentStatus) {
-                "PENDING" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.AuthorizationPending
-                "AUTHORIZED" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.Authorized
-                "CAPTURE_PENDING" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.PendingCapture
-                "CAPTURED" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.Captured()
-                "REQUIRES_REVIEW" -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.PendingReview()
-                else -> dev.ridehailing.mobile.domain.trip.PaymentReceiptState.Unavailable
-            },
+            paymentReceiptState = paymentState(dto, fare.amountMinor, fare.currency),
+            paymentReviewRequired = dto.reviewRequired,
             serviceTier = dto.serviceTier,
             paymentMethod = dto.paymentMethod,
             arrivedAt = dto.arrivedAt,
             completedAt = dto.completedAt
         )
+    }
+
+    private fun paymentState(dto: TripSnapshotDto, fareAmountMinor: Long, currency: String): PaymentReceiptState {
+        if (dto.state == "COMPLETED" && dto.paymentMethod.equals("CASH", ignoreCase = true)) {
+            val fact = dto.cashCollection
+            return when {
+                dto.paymentStatus == "CASH_COLLECTED" && fact != null &&
+                    fact.tripId == dto.tripId && fact.collectedAmountMinor == fareAmountMinor &&
+                    fact.currency == currency && fact.confirmedAt.isNotBlank() &&
+                    fact.confirmedByDriverId == dto.assignedDriverId ->
+                    PaymentReceiptState.CashCollected(
+                        collectedAmountMinor = fact.collectedAmountMinor,
+                        confirmedAt = fact.confirmedAt,
+                        confirmedByDriverId = fact.confirmedByDriverId
+                    )
+                dto.paymentStatus == "CASH_PENDING_COLLECTION" -> PaymentReceiptState.CashPendingCollection
+                else -> PaymentReceiptState.Unavailable
+            }
+        }
+        return when (dto.paymentStatus) {
+            "PENDING" -> PaymentReceiptState.AuthorizationPending
+            "AUTHORIZED" -> PaymentReceiptState.Authorized
+            "CAPTURE_PENDING" -> PaymentReceiptState.PendingCapture
+            "CAPTURED" -> PaymentReceiptState.Captured()
+            "REQUIRES_REVIEW" -> PaymentReceiptState.PendingReview()
+            else -> PaymentReceiptState.Unavailable
+        }
     }
 }

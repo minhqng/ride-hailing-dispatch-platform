@@ -26,8 +26,10 @@ class DriverAcceptInteractionTest {
     private var explicitRetries = 0
     private val commands = object : DriverAcceptCommands {
         override val dispatchCount = MutableStateFlow(0)
+        val submitted = mutableListOf<DriverAcceptContext>()
         override suspend fun submit(context: DriverAcceptContext): DriverAcceptResult {
             dispatchCount.value++
+            submitted += context
             hold?.await()
             pending = next
             return next
@@ -85,16 +87,28 @@ class DriverAcceptInteractionTest {
         assertEquals(DriverAcceptUiState.Unavailable, vm.acceptState.value)
         assertEquals(0, commands.dispatchCount.value)
     }
-    @Test fun changedReservationRoundVersionOrSessionBeforeTapCannotDispatch() = runTest {
-        for (replacement in listOf(context.copy(reservationId = UUID.randomUUID().toString()),
-            context.copy(matchingRound = 3), context.copy(driverVersion = 7), context.copy(session = session.copy(generation = 2)))) {
-            current = context
-            val vm = viewModel(); advanceUntilIdle()
-            current = replacement
-            vm.accept(); advanceUntilIdle()
-            assertEquals(DriverAcceptUiState.Outcome(DriverAcceptResult.ContextUnavailable), vm.acceptState.value)
-        }
-        assertEquals(0, commands.dispatchCount.value)
+    @Test fun aChangedOfferBeforeTheTapDispatchesTheSheetContextExactlyOnce() = runTest {
+        // The tap no longer re-reads the current offer. That pre-flight was a GET plus two
+        // grant resolutions per tap (measured ~2 s each) spent on a staleness question the
+        // accept transaction answers authoritatively - and one it could not answer for the
+        // gap it opened. A superseded reservation is refused there with 409 Conflict, which
+        // maps to the same offer-superseded exit. This pins the client half: one tap is one
+        // dispatch carrying the context the sheet showed. The severities themselves
+        // (reservation / round / version / trip) are refused at the authoritative layer and
+        // covered by RealDriverAcceptCommandsTest
+        // `staleContextIsRefusedByTheAuthoritativeServerInOnePost`.
+        current = context
+        val vm = viewModel(); advanceUntilIdle()
+
+        current = context.copy(matchingRound = 3)
+        vm.accept(); advanceUntilIdle()
+
+        assertEquals("one tap is exactly one dispatch", 1, commands.dispatchCount.value)
+        assertEquals(
+            "the command must carry the context the sheet showed",
+            listOf(context),
+            commands.submitted
+        )
     }
     @Test fun logoutFencesLateCommandCompletion() = runTest {
         val vm = viewModel(); advanceUntilIdle()

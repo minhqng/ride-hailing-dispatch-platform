@@ -44,6 +44,20 @@ public sealed class TripDbContext : DbContext
     // At most one Rider rating per Trip.
     public DbSet<TripRating> Ratings => Set<TripRating>();
 
+    // Driver-attested cash collection fact: at most one row per Trip, ever
+    // (canonical financial contract §c.1). Read surfaces re-derive CASH money
+    // truth from this row; nothing mutates it after commit.
+    public DbSet<TripCashCollection> CashCollections => Set<TripCashCollection>();
+
+    internal IQueryable<TripCashCollection> CurrentCashCollections() =>
+        from collection in CashCollections.AsNoTracking()
+        join trip in Trips on collection.TripId equals trip.TripId
+        where trip.State == "COMPLETED" && trip.PaymentMethod == "CASH" &&
+            collection.MatchingRound == trip.MatchingRound &&
+            collection.ReservationId == trip.ReservationId &&
+            collection.DriverId == trip.AssignedDriverId
+        select collection;
+
     // One Trip-owned membership row per authenticated Rider subject.
     public DbSet<RiderMembership> Memberships => Set<RiderMembership>();
 
@@ -259,6 +273,28 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.ClaimedBy).HasMaxLength(128);
             entity.Property(r => r.LastError).HasMaxLength(512);
             entity.Property(r => r.CompletedUtc).HasColumnName("CompletedUtc");
+        });
+        modelBuilder.Entity<TripCashCollection>(entity =>
+        {
+            entity.ToTable("cash_collections", t => t.HasCheckConstraint(
+                "ck_cash_collections_amount_nonnegative", "collected_amount_minor >= 0"));
+            // One durable attestation per Trip: the first confirmation is the
+            // immutable money fact (contract §c.1; correction paths are not
+            // invented — OD-5). operation_id is unique so the same client
+            // operation can only replay.
+            entity.HasKey(x => x.TripId);
+            entity.Property(x => x.TripId).HasColumnName("trip_id");
+            entity.Property(x => x.OperationId).HasColumnName("operation_id");
+            entity.Property(x => x.ReservationId).HasColumnName("reservation_id");
+            entity.Property(x => x.MatchingRound).HasColumnName("matching_round");
+            entity.Property(x => x.DriverId).HasColumnName("driver_id").IsRequired().HasMaxLength(128);
+            entity.Property(x => x.CollectedAmountMinor).HasColumnName("collected_amount_minor");
+            entity.Property(x => x.Currency).HasColumnName("currency").IsRequired().HasMaxLength(8);
+            entity.Property(x => x.CollectedAt).HasColumnName("collected_at");
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.HasIndex(x => x.OperationId).IsUnique();
+            entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
         modelBuilder.Entity<TripRecord>(entity =>
         {

@@ -76,8 +76,14 @@ class DriverHomeSessionLifecycleTest {
             return stateResult
         }
 
-        override suspend fun recoverSession(): Result<DriverState> {
+        val recoveryForces = mutableListOf<Boolean>()
+
+        /** Automatic paths use the 0-arg form and must stay non-forcing. */
+        override suspend fun recoverSession(): Result<DriverState> = recoverSession(force = false)
+
+        override suspend fun recoverSession(force: Boolean): Result<DriverState> {
             callLog.add("recoverSession")
+            recoveryForces.add(force)
             recoveryGate?.await()
             val outcome = if (recoveryResults.isNotEmpty()) {
                 recoveryResults.removeFirst()
@@ -282,6 +288,52 @@ class DriverHomeSessionLifecycleTest {
             "The bootstrapped grant must unlock continuity capture",
             content(viewModel).trackingState is TrackingState.Running
         )
+    }
+
+    @Test
+    fun `automatic bootstrap recovery never forces a takeover`() = runTest {
+        grants.persistedEpoch = null
+        repository.stateResult = Result.success(availableState(sessionEpoch = 5))
+        repository.scriptRecovery(listOf(Result.success(availableState(sessionEpoch = 6))))
+        val viewModel = createViewModel()
+        grantPermissionsAndEnableGps(viewModel)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(
+            "startup recovery must keep the idempotent short-circuit",
+            listOf(false),
+            repository.recoveryForces
+        )
+        assertEquals(6L, grants.persistedEpoch)
+    }
+
+    @Test
+    fun `explicit recover action forces the takeover even when the grant already matches`() = runTest {
+        // The persisted epoch already equals the server's. That is exactly the state the
+        // automatic short-circuit returns from - and exactly the state in which a sequence
+        // fence written by a previous build still has to be re-based by a real recovery.
+        grants.persistedEpoch = 5L
+        repository.stateResult = Result.success(availableState(sessionEpoch = 5, version = 4))
+        repository.scriptRecovery(listOf(Result.success(availableState(sessionEpoch = 6, version = 5))))
+        val viewModel = createViewModel()
+        grantPermissionsAndEnableGps(viewModel)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(
+            "continuity must not rotate a matching grant on its own",
+            0,
+            repository.recoverCalls()
+        )
+
+        viewModel.onAction(DriverHomeUiAction.RecoverSession)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(
+            "the explicit action must force the server takeover",
+            listOf(true),
+            repository.recoveryForces
+        )
+        assertEquals(6L, grants.persistedEpoch)
     }
 
     @Test

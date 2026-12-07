@@ -55,6 +55,12 @@ data class TripSnapshotDto(
     val matchingStage: String? = null,
     val matchingStatus: String? = null,
     val paymentStatus: String? = null,
+    /**
+     * Payment-saga capture outcome unresolved for the current round. Reported
+     * for every payment method, including CASH, where it must never be
+     * suppressed by the attestation state. Defaults to false for older payloads.
+     */
+    val reviewRequired: Boolean = false,
     // A-W12 optional current-assignment pickup metadata. Absent values stay
     // null; the clear PIN is deliberately absent from this snapshot contract.
     val pickupChallengeId: String? = null,
@@ -63,7 +69,8 @@ data class TripSnapshotDto(
     val serviceTier: String? = null,
     val paymentMethod: String? = null,
     val arrivedAt: String? = null,
-    val completedAt: String? = null
+    val completedAt: String? = null,
+    val cashCollection: DriverCashCollectionFactDto? = null
 ) {
     /**
      * Resolves the active fare object regardless of whether wire uses A-W04 'fare'

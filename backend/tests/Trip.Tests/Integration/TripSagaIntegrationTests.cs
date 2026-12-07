@@ -858,4 +858,47 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Single(await OutboxAsync(repeated.Db, trip.TripId, "VoidPayment"));
         Assert.Empty(await OutboxAsync(repeated.Db, trip.TripId, "ReleaseDriver"));
     }
+
+    // Payment facts must match the immutable fare before they change the saga.
+    [Fact]
+    public async Task Payment_event_with_tampered_amount_is_permanently_rejected_without_saga_mutation()
+    {
+        var schema = "tampered_" + Guid.NewGuid().ToString("N");
+        var isolated = new DbContextOptionsBuilder<TripDbContext>().UseNpgsql(
+            new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { SearchPath = schema }.ConnectionString).Options;
+        await using var db = new TripDbContext(isolated);
+        await db.Database.ExecuteSqlRawAsync($"CREATE SCHEMA {schema}");
+        try
+        {
+            await db.Database.MigrateAsync();
+            var trip = Trip.Domain.Trip.Create(Guid.NewGuid(), Guid.NewGuid().ToString(),
+                new GeoPoint(10, 106), new GeoPoint(11, 106), new FareSnapshot(10000, "VND", "v1", Now), Now);
+            await new TripRepository(db).AddAsync(trip);
+            var handler = new TripMessageHandler(isolated);
+            // Establish the payment saga with the frozen fare via the normal
+            // assignment facts, so the payment guard has live lineage to check.
+            var reservation = Guid.NewGuid();
+            await handler.HandleAsync(DriverMessage("DriverReserved",
+                new(trip.TripId, 0, "tamper-proof-driver", reservation), 1), default);
+            await handler.HandleAsync(DriverMessage("DriverAccepted",
+                new(trip.TripId, 0, "tamper-proof-driver", reservation), 2), default);
+            db.ChangeTracker.Clear();
+            Assert.NotNull(await db.Sagas.SingleOrDefaultAsync(x => x.TripId == trip.TripId));
+
+            var tampered = PaymentMessage("PaymentAuthorized", trip.TripId, Guid.NewGuid(),
+                TripWorkflow.OperationKey(trip.TripId, "authorize"), "AUTHORIZED", amountMinor: 99_999);
+
+            var ex = await Assert.ThrowsAsync<MessageHandlingException>(() => handler.HandleAsync(tampered, default));
+            Assert.Equal(FailureClass.PermanentSchema, ex.Failure);
+
+            db.ChangeTracker.Clear();
+            var saga = await db.Sagas.SingleAsync(x => x.TripId == trip.TripId);
+            Assert.False(saga.AuthorizationResolved);
+            Assert.Equal(TripState.DriverAccepted, (await new TripRepository(db).GetAsync(trip.TripId))!.State);
+        }
+        finally
+        {
+            await db.Database.ExecuteSqlRawAsync($"DROP SCHEMA {schema} CASCADE");
+        }
+    }
 }

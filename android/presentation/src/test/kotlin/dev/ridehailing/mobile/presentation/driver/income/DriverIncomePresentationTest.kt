@@ -132,7 +132,7 @@ class DriverIncomePresentationTest {
         assertEquals(1.0f, bars[1].fraction, 0.0001f)
         assertEquals(0.25f, bars[2].fraction, 0.0001f)
         assertTrue(bars[1].contentDescription.contains("2 chuyến"))
-        assertTrue(bars[1].contentDescription.contains("200.000đ"))
+        assertTrue(bars[1].contentDescription.contains("200.000 ₫"))
     }
 
     @Test

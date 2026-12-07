@@ -48,9 +48,23 @@ jobs:
         working-directory: android
         run: |
           set -euo pipefail
+          # COMPILE-ONLY / NON-DISTRIBUTABLE ARTIFACT.
+          #
+          # The distribution endpoint contract in app/build.gradle.kts makes
+          # `gatewayBaseUrl` and `identityBaseUrl` mandatory and fails the build
+          # for missing, blank, malformed, non-HTTPS, credentials-bearing,
+          # loopback/emulator, quick-tunnel and placeholder values. CI supplies
+          # the RFC 2606 reserved `ci.invalid` sentinel deliberately: it can
+          # never resolve, so this job proves the R8 pipeline end to end without
+          # producing anything that could be shipped. The APK built here is NOT a
+          # release candidate and is NOT uploaded as an artifact.
+          #
           # Force the optimization task to execute instead of accepting a cached
           # or up-to-date artifact as proof. pipefail propagates Gradle's exit.
-          ./gradlew :app:assembleRelease --rerun-tasks --no-build-cache --no-daemon --console=plain 2>&1 | tee release-build.log
+          ./gradlew :app:assembleRelease \
+            -PgatewayBaseUrl=https://ci.invalid/ \
+            -PidentityBaseUrl=https://ci.invalid/ \
+            --rerun-tasks --no-build-cache --no-daemon --console=plain 2>&1 | tee release-build.log
           # Full-line match: SKIPPED, UP-TO-DATE, FROM-CACHE, FAILED, and longer
           # task-name substrings must not satisfy this proof.
           grep -Fxq '> Task :app:minifyReleaseWithR8' release-build.log
@@ -104,3 +118,7 @@ jobs:
         with:
           name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          # Only the DEBUG APK is published. The release APK produced above is a
+          # compile-only proof built against the non-resolvable ci.invalid
+          # sentinel; it is deliberately never uploaded, and neither mapping.txt
+          # nor any release output leaves this job's workspace.

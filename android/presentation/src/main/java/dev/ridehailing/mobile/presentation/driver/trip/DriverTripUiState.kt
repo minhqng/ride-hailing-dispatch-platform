@@ -39,7 +39,9 @@ sealed interface DriverTripUiState {
         val serviceTier: String? = null,
         val paymentMethod: String? = null,
         val arrivedAt: String? = null,
-        val completedAt: String? = null
+        val completedAt: String? = null,
+        /** Server-reported payment-saga review condition; independent of cash. */
+        val paymentReviewRequired: Boolean = false
     ) {
         companion object {
             fun fromDomain(trip: TripSnapshot): ActiveDriverTripInfo = ActiveDriverTripInfo(
@@ -59,7 +61,8 @@ sealed interface DriverTripUiState {
                 serviceTier = trip.serviceTier,
                 paymentMethod = trip.paymentMethod,
                 arrivedAt = trip.arrivedAt,
-                completedAt = trip.completedAt
+                completedAt = trip.completedAt,
+                paymentReviewRequired = trip.paymentReviewRequired
             )
         }
     }
@@ -132,8 +135,40 @@ sealed interface DriverTripUiState {
             is PaymentReceiptState.PendingReview -> "Payment pending/review"
             is PaymentReceiptState.Failed -> "Payment failed"
             else -> "Payment unavailable"
-        }
+        },
+        /**
+         * Confirmation state for a completed cash trip.
+         */
+        val cashCollection: CashCollectionUiState? = null
     ) : DriverTripUiState
+
+    /**
+     * Driver cash-collection confirmation state machine.
+     *
+     * Truthfulness rules:
+     * - [Submitting] guards against duplicate clicks; only one confirmation
+     *   POST is in flight and the idempotent operationId is fixed per
+     *   trip/version, so a retry replays the same operation.
+     * - [Confirmed] is an ATTESTATION ("tài xế xác nhận đã thu"), never a
+     *   verified system capture.
+     * - [Failed] keeps the last authoritative snapshot on screen and offers
+     *   a retry; nothing is rolled back or invented.
+     */
+    sealed interface CashCollectionUiState {
+        /** No confirmation requested yet. */
+        data object Idle : CashCollectionUiState
+        /** The deliberate confirmation dialog is open (fixes "deliberate action"). */
+        data object AwaitingConfirmation : CashCollectionUiState
+        /** The confirmation POST is in flight (duplicate-click protection). */
+        data object Submitting : CashCollectionUiState
+        /** The durable attestation exists; amounts may be null on legacy payloads. */
+        data class Confirmed(
+            val collectedAmountMinor: Long? = null,
+            val confirmedAt: String? = null
+        ) : CashCollectionUiState
+        /** The confirmation failed; the driver can retry with the same operationId. */
+        data class Failed(val message: String, val canRetry: Boolean = true) : CashCollectionUiState
+    }
 
     data class Conflict(
         val message: String,

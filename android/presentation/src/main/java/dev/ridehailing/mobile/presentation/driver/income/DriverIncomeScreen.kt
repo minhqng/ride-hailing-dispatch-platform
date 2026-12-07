@@ -479,8 +479,7 @@ private fun IncomePeriodContent(
 
         if (earnings !is DriverEarningsUiState.Loading) {
             Text(
-                text = "Thu nhập gộp từ chuyến đi (cước phí + tip). Đây không phải " +
-                    "số tiền chi trả, hoa hồng hay quyết toán thuế.",
+                text = "Số liệu thu nhập là ước tính. Cột tổng có tip chỉ tính số tiền đã ghi nhận.",
                 style = MaterialTheme.typography.labelSmall,
                 color = ProductionMuted,
                 modifier = Modifier.padding(top = 2.dp, start = 4.dp, end = 4.dp)
@@ -497,14 +496,19 @@ private fun ColumnScope.IncomeLoadedSections(
 ) {
     val summary = earnings.summary
     val averageMinor = incomeAveragePerTripMinor(
-        totalMinor = summary.totalMinor,
+        totalMinor = summary.grossFareMinor,
         completedTrips = summary.completedTrips
     )
-
+    val heroMinor = summary.driverNetMinor ?: summary.grossFareMinor
     IncomeHero(
         periodTitle = incomePeriodTitle(periodDays),
-        totalText = formatGrossAmount(summary.totalMinor, summary.currency),
-        tripsText = "${summary.completedTrips} chuyến đã hoàn thành"
+        totalText = formatGrossAmount(heroMinor, summary.currency),
+        tripsText = "${summary.completedTrips} chuyến đã hoàn thành",
+        estimateNote = if (summary.driverNetMinor != null) {
+            "Thu nhập cước (ước tính) · chưa gồm tip"
+        } else {
+            "Cước gộp từ các chuyến đi"
+        }
     )
 
     IncomeChartCard(
@@ -527,7 +531,7 @@ private fun ColumnScope.IncomeLoadedSections(
             value = averageMinor?.let {
                 formatGrossAmount(it, summary.currency)
             } ?: "—",
-            label = "Trung bình/chuyến",
+            label = "Cước gộp/chuyến",
             modifier = Modifier.weight(1f)
         )
     }
@@ -540,18 +544,15 @@ private fun ColumnScope.IncomeLoadedSections(
             "Số liệu do máy chủ cung cấp."
         }
     ) {
-        InfoRow(
-            label = "Cước phí gộp",
-            value = formatGrossAmount(summary.grossFareMinor, summary.currency)
-        )
-        InfoRow(
-            label = "Tip",
-            value = formatGrossAmount(summary.tipsMinor, summary.currency)
-        )
-        InfoRow(
-            label = "Tổng cộng",
-            value = formatGrossAmount(summary.totalMinor, summary.currency),
-            valueColor = ProductionInk
+        EarningsProjectionRows(
+            currency = summary.currency,
+            grossFareMinor = summary.grossFareMinor,
+            commissionMinor = summary.commissionMinor,
+            taxMinor = summary.taxMinor,
+            driverNetMinor = summary.driverNetMinor,
+            tipsMinor = summary.tipsMinor,
+            netTotalMinor = summary.netTotalMinor,
+            legacyTrips = summary.legacyTrips
         )
         InfoRow(
             label = "Chuyến hoàn thành",
@@ -562,67 +563,23 @@ private fun ColumnScope.IncomeLoadedSections(
             value = summary.paymentAuthorizedTrips.toString()
         )
         InfoRow(
-            label = "Đã thu tiền",
+            label = "Chuyến có xác nhận thu hoặc mô phỏng",
             value = summary.capturedTrips.toString()
         )
     }
 
-    if (summary.byServiceTier.isNotEmpty()) {
-        SectionCard(title = "Theo dịch vụ") {
-            summary.byServiceTier.forEach { tier ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = serviceTierLabel(tier.serviceTier),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "${tier.trips} chuyến · ${
-                            formatGrossAmount(tier.totalMinor, summary.currency)
-                        }",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-
-    SectionCard(
-        title = "Theo ngày",
-        subtitle = "Số liệu máy chủ trong ${earnings.periodDays} ngày."
-    ) {
-        if (earnings.daily.days.isEmpty()) {
-            Text(
-                text = "Chưa có dữ liệu theo ngày.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+    summary.byServiceTier.forEach { tier ->
+        SectionCard(title = serviceTierLabel(tier.serviceTier), subtitle = "${tier.trips} chuyến") {
+            EarningsProjectionRows(
+                currency = summary.currency,
+                grossFareMinor = tier.grossFareMinor,
+                commissionMinor = tier.commissionMinor,
+                taxMinor = tier.taxMinor,
+                driverNetMinor = tier.driverNetMinor,
+                tipsMinor = tier.tipsMinor,
+                netTotalMinor = tier.netTotalMinor,
+                legacyTrips = tier.legacyTrips
             )
-        } else {
-            earnings.daily.days.forEach { day ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = incomeFullDateLabel(day.date),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ProductionMuted
-                    )
-                    Text(
-                        text = "${day.trips} chuyến · ${
-                            formatGrossAmount(day.totalMinor, earnings.daily.currency)
-                        }",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
         }
     }
 }
@@ -631,7 +588,8 @@ private fun ColumnScope.IncomeLoadedSections(
 private fun IncomeHero(
     periodTitle: String,
     totalText: String,
-    tripsText: String
+    tripsText: String,
+    estimateNote: String? = null
 ) {
     Box(
         modifier = Modifier
@@ -664,6 +622,14 @@ private fun IncomeHero(
                         color = Color.White.copy(alpha = 0.75f),
                         modifier = Modifier.padding(top = 2.dp)
                     )
+                    estimateNote?.let { note ->
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White.copy(alpha = 0.62f),
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
                 }
                 Box(
                     modifier = Modifier
@@ -733,8 +699,8 @@ private fun IncomeChartCard(
     val subtitle = when {
         isHourly -> "Máy chủ chưa cung cấp dữ liệu theo giờ."
         daily.days.isEmpty() -> "Máy chủ chưa trả về số liệu theo ngày."
-        bars.size < daily.days.size -> "Số liệu máy chủ · ${bars.size} ngày gần nhất."
-        else -> "Số liệu máy chủ theo ngày. Không nội suy."
+        bars.size < daily.days.size -> "Cước gộp và tip đã ghi nhận · ${bars.size} ngày gần nhất."
+        else -> "Cước gộp và tip đã ghi nhận theo ngày."
     }
 
     Surface(

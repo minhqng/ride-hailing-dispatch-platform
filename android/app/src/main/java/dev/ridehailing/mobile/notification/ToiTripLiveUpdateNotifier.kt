@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.net.Uri
+import androidx.annotation.RequiresApi
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -243,6 +244,10 @@ object ToiTripLiveUpdateNotifier {
     private fun clean(value: String): String =
         value.replace('\n', ' ').replace('\r', ' ').trim()
 
+    // ProgressStyle is API 36 (BAKLAVA). The only call site is inside the
+    // build() branch guarded by SDK_INT >= BAKLAVA; the annotation teaches
+    // lint that guard and keeps future unguarded callers flagged.
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     private fun applyProgressSegments(style: Notification.ProgressStyle): Notification.ProgressStyle =
         style
             .setStyledByProgress(true)
@@ -263,6 +268,7 @@ object ToiTripLiveUpdateNotifier {
                 ),
             )
 
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     private fun progressStyle(context: Context, stage: Stage): Notification.ProgressStyle =
         applyProgressSegments(
             Notification.ProgressStyle()

@@ -18,8 +18,8 @@ class DriverOfferFormattingTest {
 
     @Test
     fun `VND fare follows the app dot-grouping convention`() {
-        assertEquals("185.000đ", formatOfferFare(185_000, "VND"))
-        assertEquals("1.250.000đ", formatOfferFare(1_250_000, "vnd"))
+        assertEquals("185.000 ₫", formatOfferFare(185_000, "VND"))
+        assertEquals("1.250.000 ₫", formatOfferFare(1_250_000, "vnd"))
     }
 
     @Test

@@ -67,7 +67,11 @@ public sealed class DriverApiFactory : WebApplicationFactory<Program>
                 // test host supplies the same Driver-owned graph explicitly.
                 services.AddDbContext<DriverDbContext>(options => options.UseNpgsql(_driverConnectionString));
                 services.AddSingleton<TimeProvider>(TimeProvider.System);
-                services.AddSingleton<IDriverReservationProjection, RedisDriverReservationProjection>();
+                // Scoped to mirror the production graph in Driver Program
+                // (the projection reads the authoritative position from the
+                // Driver database; a singleton lifetime would capture the
+                // scoped DbContextOptions and fail DI scope validation).
+                services.AddScoped<IDriverReservationProjection, RedisDriverReservationProjection>();
                 services.AddScoped<ReserveDriverService>();
                 services.AddScoped<ReleaseDriverService>();
                 services.AddScoped<GoOfflineService>();

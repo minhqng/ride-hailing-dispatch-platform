@@ -64,10 +64,22 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         ["TripAuthority:BearerToken"] = Token("runtime-test-driver", "DriverService")
     };
 
-    private string Token(string subject, string role = "Driver", long epoch = 1) => new JwtSecurityTokenHandler().WriteToken(
-        new JwtSecurityToken("runtime-test-issuer", "runtime-test-api",
-            [new("sub", subject), new("role", role), new("driver_session_epoch", epoch.ToString()), new("driver_session_id", Session)],
-            expires: DateTime.UtcNow.AddMinutes(10), signingCredentials: new SigningCredentials(new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256)));
+    private string Token(string subject, string role = "Driver", long epoch = 1)
+    {
+        var claims = new List<Claim>
+        {
+            new("sub", subject), new("role", role),
+            new("driver_session_epoch", epoch.ToString()), new("driver_session_id", Session)
+        };
+        if (role == "Driver")
+        {
+            // Production Identity always emits driverApproved; Trip's Driver
+            // policy fails closed without it (RideAuthResultHandler).
+            claims.Add(new Claim("driverApproved", "true"));
+        }
+        return new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken("runtime-test-issuer", "runtime-test-api",
+            claims, expires: DateTime.UtcNow.AddMinutes(10), signingCredentials: new SigningCredentials(new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256)));
+    }
 
     public async Task InitializeAsync()
     {
@@ -201,7 +213,11 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         Assert.Equal("PICKUP_VERIFICATION_REQUIRED", (await response.Content.ReadFromJsonAsync<ErrorEnvelope>())!.Code);
         Assert.Equal(HttpStatusCode.Conflict, (await trip.PostAsJsonAsync(route + "/start", body with { ReservationId = Guid.NewGuid() })).StatusCode);
         trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(driverId, epoch: 0));
-        Assert.Equal(HttpStatusCode.Forbidden, (await trip.GetAsync(route)).StatusCode);
+        // Since c3d00d0 an approved Driver may READ an assigned trip with a
+        // stale session (read-only projection); the session fence still guards
+        // every mutation, so assert the stale-session command is rejected.
+        Assert.Equal(HttpStatusCode.OK, (await trip.GetAsync(route)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await trip.PostAsJsonAsync(route + "/start", body with { OperationId = Guid.NewGuid() })).StatusCode);
         var foreignDriver = "foreign-" + Guid.NewGuid().ToString("N");
         await using (var foreign = new DriverDb(driverOptions))
         {
@@ -257,6 +273,138 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
             (await trip.PostAsJsonAsync(route + "/arrived",
                 body with { OperationId = Guid.NewGuid(), ExpectedVersion = body.ExpectedVersion + 1 })).StatusCode);
         trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(driverId));
+    }
+
+    // Production pickup-challenge seeding for the Start-ordering proofs: the
+    // challenge is created through the production factory + host protector
+    // exactly as RecordDriverReservationHandler issues it for a fresh
+    // assignment, then persisted with the aggregate.
+    private async Task<(Guid ChallengeId, string Pin)> AttachChallengeAsync(Guid tripId)
+    {
+        const string pin = "417293";
+        await using var db = new TripDbContext(TripOptions);
+        var trip = await new TripRepository(db).GetAsync(tripId)
+            ?? throw new InvalidOperationException("seeded trip missing");
+        var challenge = PickupChallengeFactory.Create(trip, DateTime.UtcNow,
+            tripHost.Services.GetRequiredService<PickupPinProtector>(), pin);
+        trip.AttachPickupChallenge(challenge.ChallengeId);
+        db.PickupChallenges.Add(challenge);
+        await new TripRepository(db).SaveAsync(trip);
+        return (challenge.ChallengeId, pin);
+    }
+
+    // Canonical ordering (docs/06 §7.3 #3; domain proof
+    // ProductParityDomainTests.Arrival_AfterPayment_IsAllowed_AndStartStillRequiresAuthorization):
+    // payment authorizes BEFORE arrival, arrival advances READY_TO_START ->
+    // DRIVER_ARRIVED, and an authorized DRIVER_ARRIVED trip with a verified
+    // current pickup challenge must start through the production endpoint
+    // exactly like the READY_TO_START ordering.
+    [Fact]
+    public async Task Start_FromAuthorizedDriverArrived_WithVerifiedPickup_AppliesStart()
+    {
+        var (resource, reservation) = await SeedAsync(ready: true);
+        var (challengeId, pin) = await AttachChallengeAsync(resource.TripId);
+        var route = $"driver/rides/{resource.TripId}";
+
+        using (var arrived = await trip.PostAsJsonAsync(route + "/arrived",
+            new DriverTripEndpoints.CommandBody(Guid.NewGuid(), reservation, 0, resource.Version)))
+        {
+            Assert.Equal(HttpStatusCode.OK, arrived.StatusCode);
+            var arrivedJson = await arrived.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("DRIVER_ARRIVED", arrivedJson.GetProperty("state").GetString());
+        }
+
+        using (var verified = await trip.PostAsJsonAsync(route + "/pickup/verify",
+            new { ChallengeId = challengeId, Pin = pin }))
+        {
+            Assert.Equal(HttpStatusCode.OK, verified.StatusCode);
+            var verifiedJson = await verified.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.True(verifiedJson.GetProperty("verified").GetBoolean());
+        }
+
+        long arrivedVersion;
+        using (var read = await trip.GetAsync(route))
+        {
+            Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+            arrivedVersion = (await read.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("statusVersion").GetInt64();
+        }
+
+        var startOperation = Guid.NewGuid();
+        using var started = await trip.PostAsJsonAsync(route + "/start",
+            new DriverTripEndpoints.CommandBody(startOperation, reservation, 0, arrivedVersion));
+        Assert.Equal(HttpStatusCode.OK, started.StatusCode);
+        Assert.Equal("Applied", started.Headers.GetValues("X-Operation-Outcome").Single());
+        var startedJson = await started.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("IN_PROGRESS", startedJson.GetProperty("state").GetString());
+
+        // Duplicate start with the same logical operation replays without a
+        // second transition; a different operation on the running trip is a
+        // conflict (no re-start of an IN_PROGRESS trip).
+        using (var replay = await trip.PostAsJsonAsync(route + "/start",
+            new DriverTripEndpoints.CommandBody(startOperation, reservation, 0, arrivedVersion)))
+        {
+            Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+            Assert.Equal("Replay", replay.Headers.GetValues("X-Operation-Outcome").Single());
+        }
+        using (var restart = await trip.PostAsJsonAsync(route + "/start",
+            new DriverTripEndpoints.CommandBody(Guid.NewGuid(), reservation, 0, arrivedVersion + 1)))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, restart.StatusCode);
+        }
+
+        // Authoritative final state, not just the HTTP result: exactly one
+        // durable Start operation, one legal transition, no duplicate effect.
+        await using var db = new TripDbContext(TripOptions);
+        var row = await db.Trips.AsNoTracking().SingleAsync(x => x.TripId == resource.TripId);
+        Assert.Equal("IN_PROGRESS", row.State);
+        Assert.True(row.IsPaymentAuthorized);
+        var startOps = await db.DriverOperations.AsNoTracking()
+            .Where(x => x.TripId == resource.TripId && x.Kind == "Start").ToListAsync();
+        Assert.Single(startOps);
+    }
+
+    // The payment prerequisite is untouched by the arrival-ordering repair:
+    // a DRIVER_ARRIVED trip whose payment never authorized still cannot start.
+    [Fact]
+    public async Task Start_FromDriverArrived_WithoutPaymentAuthorization_IsConflict()
+    {
+        var (resource, reservation) = await SeedAsync();
+        resource.RecordDriverReservation(driverId, reservation, 0, DateTime.UtcNow);
+        resource.RecordDriverAccepted(driverId, reservation, 0, DateTime.UtcNow);
+        await using (var db = new TripDbContext(TripOptions))
+        {
+            await new TripRepository(db).SaveAsync(resource);
+        }
+        var (challengeId, pin) = await AttachChallengeAsync(resource.TripId);
+        var route = $"driver/rides/{resource.TripId}";
+
+        using (var arrived = await trip.PostAsJsonAsync(route + "/arrived",
+            new DriverTripEndpoints.CommandBody(Guid.NewGuid(), reservation, 0, resource.Version)))
+        {
+            Assert.Equal(HttpStatusCode.OK, arrived.StatusCode);
+            var arrivedJson = await arrived.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("DRIVER_ARRIVED", arrivedJson.GetProperty("state").GetString());
+        }
+
+        using (var verified = await trip.PostAsJsonAsync(route + "/pickup/verify",
+            new { ChallengeId = challengeId, Pin = pin }))
+        {
+            Assert.Equal(HttpStatusCode.OK, verified.StatusCode);
+        }
+
+        using var started = await trip.PostAsJsonAsync(route + "/start",
+            new DriverTripEndpoints.CommandBody(Guid.NewGuid(), reservation, 0, resource.Version + 1));
+        Assert.Equal(HttpStatusCode.Conflict, started.StatusCode);
+        Assert.Equal("START_CONFLICT",
+            (await started.Content.ReadFromJsonAsync<ErrorEnvelope>())!.Code);
+
+        await using var checkDb = new TripDbContext(TripOptions);
+        var row = await checkDb.Trips.AsNoTracking().SingleAsync(x => x.TripId == resource.TripId);
+        Assert.Equal("DRIVER_ARRIVED", row.State);
+        Assert.False(row.IsPaymentAuthorized);
+        Assert.False(await checkDb.DriverOperations.AsNoTracking()
+            .AnyAsync(x => x.TripId == resource.TripId && x.Kind == "Start"));
     }
 
     [Theory]
@@ -427,7 +575,8 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         Assert.Equal(operation, (await driverDb.ReservationHistory.SingleAsync(x => x.ReservationId == reservation)).CompletionOperationId);
         Assert.Equal("COMPLETED", (await db.Trips.SingleAsync(x => x.TripId == resource.TripId)).State);
         var snapshot = await (await trip.GetAsync($"driver/rides/{resource.TripId}")).Content.ReadFromJsonAsync<TripSnapshotDto>();
-        Assert.Equal("CAPTURE_PENDING", snapshot!.PaymentStatus);
+        Assert.Equal("CASH_PENDING_COLLECTION", snapshot!.PaymentStatus);
+        Assert.Null(snapshot.CashCollection);
     }
 
     [Fact]
@@ -518,16 +667,23 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         gateway.UseKestrel(o => o.Listen(IPAddress.Loopback, 0));
         using var client = gateway.CreateClient();
         var path = $"driver/rides/{resource.TripId}";
+        const string earningsPath = "driver/earnings/trips?limit=1";
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(earningsPath)).StatusCode);
         client.DefaultRequestHeaders.Authorization = new("Bearer", Token(driverId));
         client.DefaultRequestHeaders.Add("X-Driver-Id", "untrusted-driver");
         var snapshot = await (await client.GetAsync(path)).Content.ReadFromJsonAsync<TripSnapshotDto>();
         Assert.Equal(driverId, snapshot!.AssignedDriverId);
+        using var earnings = await client.GetAsync(earningsPath);
+        Assert.Equal(HttpStatusCode.OK, earnings.StatusCode);
+        var history = await earnings.Content.ReadFromJsonAsync<DriverEarningsEndpoints.DriverEarningsTripsPageDto>();
+        Assert.Empty(history!.Items);
         Assert.Equal(HttpStatusCode.PreconditionFailed, (await client.PostAsJsonAsync(path + "/start",
             new DriverTripEndpoints.CommandBody(Guid.NewGuid(), reservation, 0, resource.Version))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("internal/driver/anything/assignment")).StatusCode);
         client.DefaultRequestHeaders.Authorization = new("Bearer", Token("runtime-test-trip", "TripService"));
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(earningsPath)).StatusCode);
     }
 
     [Fact]

@@ -54,12 +54,23 @@ public sealed class PickupChallengeApiTests(TripPostgresFixture postgres) : IAsy
         ["TripAuthority:BearerToken"] = Token("pickup-api-test-driver", "DriverService")
     };
 
-    private string Token(string subject, string role = "Driver", long epoch = 1) => new JwtSecurityTokenHandler().WriteToken(
-        new JwtSecurityToken("pickup-api-test-issuer", "pickup-api-test-api",
-            [new("sub", subject), new("role", role), new("driver_session_epoch", epoch.ToString()), new("driver_session_id", Session)],
-            expires: DateTime.UtcNow.AddMinutes(10),
-            signingCredentials: new SigningCredentials(
+    private string Token(string subject, string role = "Driver", long epoch = 1)
+    {
+        var claims = new List<System.Security.Claims.Claim>
+        {
+            new("sub", subject), new("role", role),
+            new("driver_session_epoch", epoch.ToString()), new("driver_session_id", Session)
+        };
+        if (role == "Driver")
+        {
+            // Production Identity always emits driverApproved; Trip's Driver
+            // policy fails closed without it (RideAuthResultHandler).
+            claims.Add(new System.Security.Claims.Claim("driverApproved", "true"));
+        }
+        return new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken("pickup-api-test-issuer", "pickup-api-test-api",
+            claims, expires: DateTime.UtcNow.AddMinutes(10), signingCredentials: new SigningCredentials(
                 new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256)));
+    }
 
     public async Task InitializeAsync()
     {

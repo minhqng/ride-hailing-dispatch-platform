@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    qaRelease-only manifest overlay.
+
+    Adds exactly one thing to the merged manifest: the QA network security config.
+    Everything else (activity, services, permissions, theme) is inherited unchanged
+    from src/main, so this variant differs from the distribution release in trust
+    configuration only — not in behaviour, not in permissions, not in components.
+
+    cleartextTrafficPermitted is governed by the referenced configuration file
+    (android:usesCleartextTraffic is ignored when a network security config is
+    present), so the cleartext refusal is declared in one authoritative place.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+
+</manifest>

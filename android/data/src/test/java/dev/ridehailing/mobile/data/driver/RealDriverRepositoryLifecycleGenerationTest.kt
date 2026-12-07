@@ -753,4 +753,126 @@ class RealDriverRepositoryLifecycleGenerationTest {
         assertEquals("503 UNKNOWN_COMMIT must keep the exact messageId", pending.messageId, offline[2].messageId)
         assertTrue("The exact retry must remain valid, got ${retry.exceptionOrNull()}", retry.isSuccess)
     }
+
+    // ---- Explicit takeover vs automatic recovery ---------------------------------------
+    // A lifecycle sequence fence written by a previous build is re-based ONLY by a real
+    // server recovery (server sets lifecycle_sequence_no = -1). Automatic recovery may
+    // short-circuit on a matching epoch; the explicit user action must not, or the Driver
+    // is permanently unable to go online with no path forward in the UI.
+
+    @Test fun automaticRecoveryShortCircuitsWhenThePersistedEpochAlreadyMatches() = runTest {
+        val store = store()
+        val session = UUID.randomUUID().toString()
+        val recoveryPosts = mutableListOf<String>()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when {
+                request.path == "/driver/state" -> ok(state(recoveryPosts.size.toLong()))
+                request.method == "GET" -> MockResponse().setResponseCode(404)
+                request.path == "/driver/session-recoveries" -> {
+                    val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+                    val requestId = body.getValue("requestId").jsonPrimitive.content
+                    recoveryPosts.add(requestId)
+                    ok(grant(requestId, session, recoveryPosts.size.toLong()))
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+        val repository = repository(store)
+
+        assertTrue(repository.recoverSession().isSuccess)
+        assertEquals("the first automatic attempt must perform a real recovery", 1, recoveryPosts.size)
+        assertEquals(1L, store.snapshot()!!.epoch)
+
+        // Second automatic attempt: the persisted epoch now equals the server's.
+        assertTrue(repository.recoverSession().isSuccess)
+        assertEquals(
+            "automatic recovery must not rotate again on a matching epoch",
+            1,
+            recoveryPosts.size
+        )
+        assertEquals(1L, store.snapshot()!!.epoch)
+    }
+
+    @Test fun explicitRecoveryForcesATakeoverWhenThePersistedEpochAlreadyMatches() = runTest {
+        val store = store()
+        val session = UUID.randomUUID().toString()
+        val expectedEpochs = mutableListOf<String>()
+        var serverEpoch = 0L
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when {
+                request.path == "/driver/state" -> ok(state(serverEpoch))
+                request.method == "GET" -> MockResponse().setResponseCode(404)
+                request.path == "/driver/session-recoveries" -> {
+                    val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+                    expectedEpochs.add(body.getValue("expectedEpoch").jsonPrimitive.content)
+                    assertEquals("the CAS expectation must be the live server epoch",
+                        serverEpoch.toString(), body.getValue("expectedEpoch").jsonPrimitive.content)
+                    assertEquals("7", body.getValue("expectedVersion").jsonPrimitive.content)
+                    val requestId = body.getValue("requestId").jsonPrimitive.content
+                    serverEpoch += 1
+                    ok(grant(requestId, session, serverEpoch))
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+        val repository = repository(store)
+
+        assertTrue(repository.recoverSession().isSuccess)
+        assertEquals(listOf("0"), expectedEpochs)
+        assertEquals(1L, store.snapshot()!!.epoch)
+
+        // Same persisted epoch as the server: the short-circuit would return here without
+        // asking, leaving a previous build's sequence fence in place forever.
+        assertEquals(1L, store.snapshot()!!.epoch)
+        assertTrue(
+            "an explicit takeover must reach the server even on a matching epoch",
+            repository.recoverSession(force = true).isSuccess
+        )
+        assertEquals("the explicit action must issue a second recovery", 2, expectedEpochs.size)
+        assertEquals(listOf("0", "1"), expectedEpochs)
+        assertEquals("the adopted epoch must advance", 2L, store.snapshot()!!.epoch)
+    }
+
+    @Test fun forcingReusesAnUnresolvedOperationInsteadOfCreatingAnother() = runTest {
+        // Forcing must never mint a second takeover while an earlier operation is unresolved:
+        // pendingRecovery reuses the stored request id, so the same operation is resolved.
+        val store = store()
+        val session = UUID.randomUUID().toString()
+        var posts = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when {
+                request.path == "/driver/state" -> ok(state(0))
+                request.method == "GET" -> MockResponse().setResponseCode(404)
+                request.path == "/driver/session-recoveries" -> {
+                    posts += 1
+                    MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+
+        // Lost response: the operation stays pending.
+        assertTrue(repository(store).recoverSession(force = true).isFailure)
+        assertEquals(1, posts)
+        val pending = requireNotNull(store.pendingRecoveryOrNull(store.currentGeneration())) {
+            "a lost response must keep the operation durable"
+        }
+
+        // A second forced attempt resolves the SAME operation instead of creating another.
+        var serverEpoch = 0L
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when {
+                request.path == "/driver/state" -> ok(state(serverEpoch))
+                request.path == "/driver/session-recoveries/${pending.requestId}" -> {
+                    serverEpoch = 1
+                    ok(grant(pending.requestId, session, 1))
+                }
+                else -> MockResponse().setResponseCode(500)
+            }
+        }
+        assertTrue(repository(store).recoverSession(force = true).isSuccess)
+        assertEquals("forcing must not create a second takeover", 1, posts)
+        assertEquals(session, store.snapshot()!!.sessionId)
+        assertEquals(1L, store.snapshot()!!.epoch)
+    }
 }

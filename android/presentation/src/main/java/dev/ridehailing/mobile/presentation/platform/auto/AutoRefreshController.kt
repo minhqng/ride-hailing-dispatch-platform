@@ -2,6 +2,7 @@ package dev.ridehailing.mobile.presentation.platform.auto
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -50,12 +51,18 @@ data class AutoRefreshBackoff(
  * battery use and server load without improving freshness.
  *
  * ### Behaviour
- * - [start] runs [block] immediately, then every [interval] after each success.
- * - Runs are sequential. A slow [block] delays the next run instead of
- *   overlapping it; a mutex also protects restarts whose cancellation has not
- *   completed yet.
+ * - [start] runs [block] immediately, then starts the next run one [interval]
+ *   after the previous SUCCESSFUL run START (fixed-rate). A run faster than
+ *   [interval] therefore yields exactly [interval] of idle time; a run that
+ *   already consumed more than [interval] is followed immediately by the next
+ *   one. The wait is measured from the run start, never from the run end, so a
+ *   slow feed cannot stretch the cadence past its configured interval.
+ * - Runs are sequential and never overlap; a mutex also protects restarts whose
+ *   cancellation has not completed yet. The achieved request rate is at most one
+ *   run per [interval].
  * - A thrown [Exception] counts as a failure and schedules the next attempt
- *   with [AutoRefreshBackoff]. A success resets the delay to [interval].
+ *   with [AutoRefreshBackoff], measured from the run end so backoff is never
+ *   compressed. A success resets the delay to [interval].
  * - Cancelling the returned job, [stop], or cancelling the owning scope stops
  *   the loop. A [CancellationException] from an inner timeout still counts as
  *   a failed attempt while the loop itself remains active.
@@ -71,7 +78,13 @@ data class AutoRefreshBackoff(
  * [AutoRefreshEffect], which ties the loop to `STARTED` and visibility.
  */
 class AutoRefreshController(
-    private val backoff: AutoRefreshBackoff = AutoRefreshBackoff()
+    private val backoff: AutoRefreshBackoff = AutoRefreshBackoff(),
+    /**
+     * Source of the run-start timestamp used to keep the cadence fixed-rate.
+     * Production uses [TimeSource.Monotonic]; tests inject the scheduler's clock so
+     * the wait is deterministic under virtual time.
+     */
+    private val timeSource: TimeSource = TimeSource.Monotonic
 ) {
     private val lock = Any()
     private val runMutex = Mutex()
@@ -150,6 +163,10 @@ class AutoRefreshController(
     private suspend fun runLoop(interval: Duration, block: suspend () -> Unit) {
         var nextBackoff = backoff.initial
         while (currentCoroutineContext().isActive) {
+            // Anchored to the RUN START, not to the run end. A fixed-delay wait measured
+            // from the run end adds the run duration to the configured interval, which is
+            // why a 2s interval was observed at a 5-7s cadence.
+            val runStartedAt = timeSource.markNow()
             var failed = false
             runMutex.withLock {
                 try {
@@ -168,11 +185,22 @@ class AutoRefreshController(
             if (!currentCoroutineContext().isActive) return
 
             if (failed) {
+                // Failure keeps the existing fixed delay from the run end, so a failing
+                // feed is never probed more often than before (backoff is not compressed).
                 delay(nextBackoff)
                 nextBackoff = backoff.next(nextBackoff)
             } else {
                 nextBackoff = backoff.initial
-                delay(interval)
+                // Fixed-rate wait: yield the configured interval between RUN STARTS when
+                // the run was faster than the interval. A run that already consumed more
+                // than the interval starts the next one immediately.
+                //
+                // This can never overlap (the loop is sequential and still holds
+                // [runMutex]) and can never busy-loop: the wait is non-positive only when
+                // the run itself already spent at least one full interval of work, so the
+                // request rate stays at or below one per [interval].
+                val remaining = interval - runStartedAt.elapsedNow()
+                if (remaining > Duration.ZERO) delay(remaining)
             }
         }
     }

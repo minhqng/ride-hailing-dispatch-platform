@@ -90,7 +90,7 @@ class RiderMembershipViewModelTest {
         assertEquals(MembershipTier.GOLD, membership.tier)
         assertEquals("Giảm 5%", RiderMembershipFormatting.discountLabel(membership.benefits.discountPercent))
         assertEquals(
-            "Tối đa 50.000đ",
+            "Tối đa 50.000 ₫",
             RiderMembershipFormatting.maxDiscountLabel(membership.benefits.maxDiscountMinor)
         )
         assertEquals("Hạng Vàng", RiderMembershipFormatting.tierTitle(membership.tier))

@@ -1,6 +1,14 @@
 package dev.ridehailing.mobile.presentation.rider.history
 
 import org.junit.Assert.assertEquals
+import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.CashCollectionRecord
+import dev.ridehailing.mobile.domain.trip.RideReceipt
+import dev.ridehailing.mobile.domain.trip.TipStatus
+import dev.ridehailing.mobile.presentation.designsystem.components.showsPaymentReviewNotice
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -14,8 +22,20 @@ class RiderReceiptLabelsTest {
         assertEquals("Tiền mặt", receiptPaymentMethodLabel("CASH"))
         assertEquals("Chưa thu tiền", receiptPaymentStatusLabel("NOT_CHARGED"))
         assertEquals("TỚI chưa ghi nhận thu tiền mặt.", cashPaymentDetail("NOT_CHARGED"))
-        assertEquals("Đã thu tiền", receiptPaymentStatusLabel("CAPTURED"))
-        assertEquals("TỚI đã ghi nhận thu tiền mặt.", cashPaymentDetail("CAPTURED"))
+        // CARD capture truth is the pilot simulator; the label says so.
+        assertEquals("Đã thanh toán (mô phỏng)", receiptPaymentStatusLabel("CAPTURED"))
+        assertEquals("TỚI chưa có xác nhận thu tiền mặt của tài xế.", cashPaymentDetail("CAPTURED"))
+    }
+
+    @Test
+    fun `truthful cash collection states use attestation copy`() {
+        assertEquals("Chờ thu tiền mặt", receiptPaymentStatusLabel("CASH_PENDING_COLLECTION"))
+        assertEquals(
+            "TỚI đang chờ tài xế xác nhận đã thu tiền mặt.",
+            cashPaymentDetail("CASH_PENDING_COLLECTION")
+        )
+        assertEquals("Đã thu tiền mặt (tài xế xác nhận)", receiptPaymentStatusLabel("CASH_COLLECTED"))
+        assertTrue(cashPaymentDetail("CASH_COLLECTED").contains("Tài xế xác nhận đã thu tiền mặt"))
     }
 
     @Test
@@ -34,4 +54,202 @@ class RiderReceiptLabelsTest {
         assertEquals("0 ₫", receiptAmountLabel(0L, "vnd"))
         assertEquals("162.000 USD", receiptAmountLabel(162000L, "USD"))
     }
+
+    @Test
+    fun legacyCashCaptureCannotBecomeDriverAttestation() {
+        val legacy = receipt("CASH")
+        assertEquals("CASH_PENDING_COLLECTION", effectiveReceiptPaymentStatus(legacy))
+        assertEquals(0L, receiptChargedAmount(legacy))
+        val attested = legacy.copy(
+            paymentStatus = "CASH_COLLECTED",
+            cashCollection = CashCollectionRecord("trip", 120000L, "VND", "2026-12-01T12:00:00Z", "driver")
+        )
+        assertEquals("CASH_COLLECTED", effectiveReceiptPaymentStatus(attested))
+        assertEquals(120000L, receiptChargedAmount(attested))
+        assertEquals("Đã thu (tài xế xác nhận)", chargedLineLabel(attested))
+    }
+
+    @Test
+    fun unconfirmedCashReceiptNeverLabelsMoneyAsCollected() {
+        // An unconfirmed cash trip has collected nothing: the amount row must
+        // agree with the payment-status row ("Chờ thu tiền mặt"), never with a
+        // "Đã thu" (collected) claim.
+        val pending = receipt("CASH")
+        assertEquals("CASH_PENDING_COLLECTION", effectiveReceiptPaymentStatus(pending))
+        assertEquals("Chưa thu (chờ tài xế xác nhận)", chargedLineLabel(pending))
+        assertEquals("Chờ thu tiền mặt", receiptPaymentStatusLabel(effectiveReceiptPaymentStatus(pending)))
+    }
+
+    @Test
+    fun terminalAndInFlightStatesNeverLabelMoneyAsCollected() {
+        // A cancelled or match-failed ride is terminal, so its receipt is
+        // reachable from Rider history, but no money changed hands. The server
+        // reports NOT_CHARGED for both; the amount row must say the same thing
+        // as the status row instead of claiming a collection.
+        val cancelledCash = receipt("CASH").copy(state = "CANCELLED", paymentStatus = "NOT_CHARGED")
+        assertEquals("NOT_CHARGED", effectiveReceiptPaymentStatus(cancelledCash))
+        assertEquals(0L, receiptChargedAmount(cancelledCash))
+        assertEquals("Chưa thu tiền", receiptPaymentStatusLabel(effectiveReceiptPaymentStatus(cancelledCash)))
+        assertEquals("Chưa thu tiền", chargedLineLabel(cancelledCash))
+
+        val matchFailed = receipt("CASH").copy(state = "MATCH_FAILED", paymentStatus = "NOT_CHARGED")
+        assertEquals("Chưa thu tiền", chargedLineLabel(matchFailed))
+
+        // A card capture still awaiting confirmation is not a collection either.
+        val capturePending = receipt("CARD").copy(paymentStatus = "CAPTURE_PENDING")
+        assertEquals("Đang xác nhận thu tiền", chargedLineLabel(capturePending))
+    }
+
+    @Test
+    fun cardCashMismatchAndLegacyTipChargeDoNotProduceCollectionAmounts() {
+        val legacy = receipt("CARD")
+        assertNull(receiptChargedAmount(legacy))
+        val capturedFare = legacy.copy(chargedMinor = 120000L, tipStatus = TipStatus.RECORDED_NOT_COLLECTED)
+        assertEquals(120000L, receiptChargedAmount(capturedFare))
+        assertEquals("Tip (chưa thu)", tipLineLabel(capturedFare))
+        assertEquals("UNAVAILABLE", effectiveReceiptPaymentStatus(legacy.copy(paymentStatus = "CASH_COLLECTED")))
+    }
+
+    @Test
+    fun authorizedCardReceiptNeverShowsAnUncapturedAmountAsSettledZero() {
+        // Producer: RiderProductEndpoints assigns "AUTHORIZED" for a completed
+        // non-cash trip whose card was authorized but never captured, and it
+        // reports chargedMinor = 0 for that state. That zero is "nothing
+        // captured yet", not money moved, so the amount row must not print it
+        // as a settled 0 beside "Đã uỷ quyền".
+        val authorized = receipt("CARD").copy(paymentStatus = "AUTHORIZED", chargedMinor = 0L)
+        assertEquals("AUTHORIZED", effectiveReceiptPaymentStatus(authorized))
+        assertEquals("Đã uỷ quyền", receiptPaymentStatusLabel(effectiveReceiptPaymentStatus(authorized)))
+        assertEquals("Chưa thu (đã uỷ quyền)", chargedLineLabel(authorized))
+        assertNull(receiptChargedAmount(authorized))
+    }
+
+    @Test
+    fun capturePendingCardReceiptNeverShowsAnUncapturedAmountAsSettledZero() {
+        // Same producer, "CAPTURE_PENDING": a capture is in flight, so the
+        // amount is not settled either.
+        val pending = receipt("CARD").copy(paymentStatus = "CAPTURE_PENDING", chargedMinor = 0L)
+        assertEquals("Đang xác nhận thu tiền", chargedLineLabel(pending))
+        assertNull(receiptChargedAmount(pending))
+    }
+
+    @Test
+    fun reviewRequiredReceiptStatesTheOpenOutcomeWithoutClaimingCollection() {
+        // RiderProductEndpoints assigns "REQUIRES_REVIEW" when the payment saga
+        // exhausted its bounded capture policy. The outcome is unresolved, so
+        // the row must not claim a collection and must not print a settled 0.
+        val review = receipt("CARD").copy(paymentStatus = "REQUIRES_REVIEW", chargedMinor = 0L)
+        assertEquals("REQUIRES_REVIEW", effectiveReceiptPaymentStatus(review))
+        assertEquals("Chưa xác định (đang đối soát)", chargedLineLabel(review))
+        assertNull(receiptChargedAmount(review))
+        assertTrue(!chargedLineLabel(review).contains("Đã thu"))
+    }
+
+    @Test
+    fun unrecognizedStatusFallbackNamesTheAmountWithoutClaimingAnything() {
+        // Pin the fallback branch itself. DriverTripEndpoints.SnapshotAsync can
+        // emit "PENDING" (saga.CurrentStep == "PAYMENT_AUTH_PENDING"), which no
+        // other branch enumerates: the row must name the amount generically and
+        // must never claim a collection.
+        val unknown = receipt("CARD").copy(paymentStatus = "PENDING", chargedMinor = 0L)
+        assertEquals("PENDING", effectiveReceiptPaymentStatus(unknown))
+        assertEquals("Số tiền", chargedLineLabel(unknown))
+        assertEquals(0L, receiptChargedAmount(unknown))
+        assertTrue(!chargedLineLabel(unknown).contains("Đã thu"))
+        assertTrue(!chargedLineLabel(unknown).contains("Chưa thu"))
+    }
+
+    @Test
+    fun legacyPriceVersionStillProducesTheExplanatoryNote() {
+        // Proves receiptLegacyPriceNote is live code, not a dead branch: the
+        // server delivers priceVersion under fare.pricing (see
+        // ReceiptPricingFieldMappingTest in :data) and this is what renders.
+        val legacy = receipt("CASH").copy(priceVersion = "p0-v1-car")
+        assertEquals(
+            "Chuyến dùng bảng giá cũ (p0-v1-car). Hoa hồng và thuế chưa được tách riêng.",
+            receiptLegacyPriceNote(legacy)
+        )
+        assertNull(receiptLegacyPriceNote(receipt("CASH").copy(priceVersion = "p1-v1")))
+        assertNull(receiptLegacyPriceNote(receipt("CASH").copy(priceVersion = null)))
+    }
+
+    @Test
+    fun cashReviewRequiredKeepsPendingCollectionAndAddsTheReviewState() {
+        // (a) CASH + saga REQUIRES_REVIEW + no attestation. The money state must
+        // stay pending-collection; the review rides beside it.
+        val pendingReview = receipt("CASH").copy(paymentReviewRequired = true)
+        assertEquals("CASH_PENDING_COLLECTION", effectiveReceiptPaymentStatus(pendingReview))
+        assertEquals("Chờ thu tiền mặt", receiptPaymentStatusLabel(effectiveReceiptPaymentStatus(pendingReview)))
+        assertEquals("Chưa thu (chờ tài xế xác nhận)", chargedLineLabel(pendingReview))
+        assertEquals(0L, receiptChargedAmount(pendingReview))
+        assertTrue(showsPaymentReviewNotice(pendingReview.paymentReviewRequired))
+    }
+
+    @Test
+    fun attestedCashWithReviewRequiredKeepsTheCollectedState() {
+        // (b) CASH + review + durable attestation: collection stays collected.
+        val attestedReview = receipt("CASH").copy(
+            paymentStatus = "CASH_COLLECTED",
+            cashCollection = CashCollectionRecord(
+                "trip", 120000L, "VND", "2026-12-01T12:00:00Z", "driver"
+            ),
+            paymentReviewRequired = true
+        )
+        assertEquals("CASH_COLLECTED", effectiveReceiptPaymentStatus(attestedReview))
+        assertEquals("Đã thu (tài xế xác nhận)", chargedLineLabel(attestedReview))
+        assertEquals(120000L, receiptChargedAmount(attestedReview))
+        assertEquals("Đã thu tiền mặt (tài xế xác nhận)", receiptPaymentStatusLabel("CASH_COLLECTED"))
+        assertTrue(showsPaymentReviewNotice(attestedReview.paymentReviewRequired))
+    }
+
+    @Test
+    fun plainCompletedCashTripCarriesNoReviewState() {
+        // (c) ordinary completed cash trip: nothing extra is rendered.
+        val plain = receipt("CASH")
+        assertFalse(plain.paymentReviewRequired)
+        assertFalse(showsPaymentReviewNotice(plain.paymentReviewRequired))
+        assertEquals("CASH_PENDING_COLLECTION", effectiveReceiptPaymentStatus(plain))
+    }
+
+    @Test
+    fun nonCashReceiptIsUnaffectedAndReportsAReviewTruthfully() {
+        // (d) non-CASH money truth is untouched by the new field.
+        val card = receipt("CARD")
+        assertFalse(card.paymentReviewRequired)
+        assertFalse(showsPaymentReviewNotice(card.paymentReviewRequired))
+        assertEquals("CAPTURED", effectiveReceiptPaymentStatus(card))
+
+        // A review status still maps to Vietnamese copy, never the raw token.
+        assertEquals("Cần xem xét thanh toán", receiptPaymentStatusLabel("REQUIRES_REVIEW"))
+        assertFalse(receiptPaymentStatusLabel("REQUIRES_REVIEW") == "REQUIRES_REVIEW")
+        val cardReview = card.copy(
+            paymentStatus = "REQUIRES_REVIEW",
+            chargedMinor = 0L,
+            paymentReviewRequired = true
+        )
+        assertEquals("REQUIRES_REVIEW", effectiveReceiptPaymentStatus(cardReview))
+        assertTrue(showsPaymentReviewNotice(cardReview.paymentReviewRequired))
+        assertNull(receiptChargedAmount(cardReview))
+    }
+
+    private fun receipt(method: String) = RideReceipt(
+        tripId = "trip",
+        state = "COMPLETED",
+        serviceTier = "CAR",
+        paymentMethod = method,
+        pickup = GeoPoint(10.0, 106.0),
+        dropoff = GeoPoint(10.1, 106.1),
+        distanceKm = 12.0,
+        fareMinor = 120000L,
+        tipMinor = 10000L,
+        discountMinor = 0L,
+        totalMinor = 130000L,
+        chargedMinor = 130000L,
+        currency = "VND",
+        paymentAuthorized = true,
+        paymentStatus = "CAPTURED",
+        driverId = "driver",
+        requestedAt = "2026-12-01T11:30:00Z"
+    )
+
 }

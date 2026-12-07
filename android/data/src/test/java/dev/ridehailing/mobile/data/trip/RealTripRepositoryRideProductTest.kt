@@ -5,6 +5,7 @@ import dev.ridehailing.mobile.data.remote.api.TripApiService
 import dev.ridehailing.mobile.data.remote.client.HttpClientFactory
 import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
+import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -254,4 +255,47 @@ class RealTripRepositoryRideProductTest {
         assertTrue(error is AppError.Conflict)
         assertEquals(1, server.requestCount)
     }
+
+    private val cashFact = """
+        {"tripId":"trip-arrive","collectedAmountMinor":101000,"currency":"VND",
+         "confirmedAt":"2026-11-27T08:11:00Z","confirmedByDriverId":"driver-a"}
+    """.trimIndent()
+
+    private fun cashSnapshot(paymentStatus: String, fact: String? = null): String =
+        snapshotBody(state = "COMPLETED").dropLast(1) +
+            "," + """"paymentMethod":"CASH","paymentStatus":"$paymentStatus","cashCollection":$fact}"""
+
+    @Test
+    fun cashConfirmationReadsNestedAttestationAndPostsFrozenFare() = runTest {
+        server.enqueue(MockResponse().setBody(cashSnapshot("CASH_PENDING_COLLECTION")))
+        server.enqueue(MockResponse().setBody("""
+            {"tripId":"trip-arrive","state":"COMPLETED","paymentMethod":"CASH","paymentStatus":"CASH_COLLECTED",
+             "matchingRound":2,"reservationId":"res-1","cashCollection":$cashFact}
+        """.trimIndent()))
+        val record = repository().confirmCashCollection("trip-arrive", 5L, "driver-a", "res-1", 2, "cash-op").getOrThrow()
+
+        assertEquals(101000L, record.collectedAmountMinor)
+        assertEquals("driver-a", record.confirmedByDriverId)
+        assertEquals("2026-11-27T08:11:00Z", record.confirmedAt)
+        assertEquals("/driver/rides/trip-arrive", server.takeRequest().path)
+        val request = server.takeRequest()
+        assertEquals("/driver/rides/trip-arrive/cash-collection", request.path)
+        val body = json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals("101000", body.getValue("collectedAmountMinor").jsonPrimitive.content)
+        assertEquals("cash-op", body.getValue("operationId").jsonPrimitive.content)
+    }
+
+    @Test
+    fun cashSnapshotSeparatesDurableAttestationFromLegacySimulatorCapture() = runTest {
+        server.enqueue(MockResponse().setBody(cashSnapshot("CAPTURED")))
+        server.enqueue(MockResponse().setBody(cashSnapshot("CASH_COLLECTED", cashFact)))
+        val repo = repository()
+
+        assertEquals(PaymentReceiptState.Unavailable, repo.getDriverTripById("trip-arrive").getOrThrow()?.paymentReceiptState)
+        val payment = repo.getDriverTripById("trip-arrive").getOrThrow()?.paymentReceiptState as PaymentReceiptState.CashCollected
+        assertEquals(101000L, payment.collectedAmountMinor)
+        assertEquals("driver-a", payment.confirmedByDriverId)
+        assertEquals("2026-11-27T08:11:00Z", payment.confirmedAt)
+    }
+
 }

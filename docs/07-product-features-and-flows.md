@@ -274,6 +274,10 @@ chuyến thứ hai, offer đã expired trả conflict và UI yêu cầu refresh.
   `VERIFIED`.
 - `complete` chỉ hợp lệ sau start; Trip ghi `completedAt`, cập nhật membership
   Rider trong cùng transaction, và vẫn terminal dù capture sau đó lỗi.
+- Với chuyến CASH đã hoàn tất, tài xế được phân công xác nhận toàn bộ cước qua
+  `POST /driver/rides/{id}/cash-collection`. Yêu cầu dùng phiên tài xế hiện tại,
+  assignment và phiên bản chuyến hợp lệ. Gửi lại cùng mã thao tác và dữ kiện
+  trả về xác nhận đã lưu. Khoản tip ngoài ứng dụng không thuộc số cước xác nhận.
 
 Nguồn: `docs/TRIP-PRODUCT-PARITY.md` §2; `docs/SYSTEM-OVERVIEW.md` §4.4–4.6;
 `backend/src/Services/Trip/Api/DriverTripEndpoints.cs`.
@@ -472,6 +476,14 @@ gross/tips/total và thêm `taxMinor`, `commissionMinor`, `driverNetMinor`,
 `netTotalMinor`, cùng fields theo tier/ngày
 (`docs/PRICING-ENGINE.md` §7; `docs/TRIP-EARNINGS.md`).
 
+Receipt CASH chỉ ghi số tiền đã thu khi có xác nhận của tài xế cho assignment
+hiện tại. Chuyến CASH trước khi có xác nhận vẫn hiển thị chờ xác nhận, kể cả khi
+Payment simulator đã capture. Với thanh toán mô phỏng, `chargedMinor` chỉ gồm
+cước capture. Tip được lưu riêng và có trạng thái chưa thu hoặc ngoài ứng dụng.
+`GET /driver/earnings/trips` phân trang lịch sử thu nhập của tài xế đang đăng
+nhập. Thu nhập là số liệu dự kiến từ fare đã khoá. Chuyến cũ thiếu breakdown được
+đánh dấu riêng trong lịch sử và các tổng hợp.
+
 ### 4.9 P2 — chưa có
 
 `p2-v1`, dynamic/demand pricing, ML surge, traffic feed/ETA promise, promo
@@ -498,7 +510,8 @@ thiếu timestamp/adjustment bền vững (`docs/PRICING-ENGINE.md` §8, §10;
 Mặc định đủ **một trong hai** ngưỡng (`RequireBothThresholds=false`); đặt
 `true` để yêu cầu cả hai. Window mặc định 30 ngày trượt, kết thúc tại thời điểm
 request. Chỉ `COMPLETED` được tính; CANCELLED/MATCH_FAILED bị loại. “Paid” nghĩa
-là Payment đã authorize hoặc là chuyến CASH completed. Spend là
+là có xác nhận thu tiền của tài xế với CASH, hoặc Payment đã authorize với
+phương thức khác. Spend là
 `fare_amount_minor` đã đóng băng sau discount, không gồm tip
 (`docs/MEMBERSHIP.md` §“Tiers”, §“Storage”).
 

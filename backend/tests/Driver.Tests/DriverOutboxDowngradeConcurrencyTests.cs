@@ -160,6 +160,10 @@ public sealed class DriverOutboxDowngradeConcurrencyTests(DriverPostgresFixture 
         await Seed(options, operation, trip, reservation);
         var originalCatalog = await Catalog(options);
         string[] driverBefore, historyBefore;
+        // 20261127160000_AddDriverProfile added drivers columns after the
+        // downgrade target; strip them from the captured rows exactly the way
+        // historyProjection strips the history columns added after it.
+        const string driverProjection = "to_jsonb(d) - ARRAY['display_name','vehicle_color','vehicle_model','vehicle_plate']";
         const string historyProjection = "to_jsonb(h) - ARRAY['matching_round','correlation_id','causation_id'," +
             "'started_at','version_at_start','start_expected_version','start_source','start_operation_id'," +
             "'start_correlation_id','start_causation_id','start_lineage_present','start_lineage_round'," +
@@ -168,7 +172,7 @@ public sealed class DriverOutboxDowngradeConcurrencyTests(DriverPostgresFixture 
             "'completion_lineage_present','completion_lineage_round']";
         await using (var before = new DriverDbContext(options))
         {
-            driverBefore = await before.Database.SqlQueryRaw<string>("SELECT to_jsonb(d)::text AS \"Value\" FROM drivers d").ToArrayAsync();
+            driverBefore = await before.Database.SqlQueryRaw<string>("SELECT (" + driverProjection + ")::text AS \"Value\" FROM drivers d").ToArrayAsync();
             historyBefore = await before.Database.SqlQueryRaw<string>("SELECT (" + historyProjection + ")::text AS \"Value\" FROM driver_reservation_history h").ToArrayAsync();
         }
         var gate = new MigrationConcurrencyProbe.GuardProbe("driver_outbox", LockOrder, pause: true);
@@ -191,7 +195,7 @@ public sealed class DriverOutboxDowngradeConcurrencyTests(DriverPostgresFixture 
         await using var check = new DriverDbContext(options);
         Assert.DoesNotContain(Current, await check.Database.GetAppliedMigrationsAsync());
         Assert.Equal("absent", await check.Database.SqlQueryRaw<string>("SELECT COALESCE(to_regclass('driver_outbox')::text, 'absent') AS \"Value\"").SingleAsync());
-        Assert.Equal(driverBefore, await check.Database.SqlQueryRaw<string>("SELECT to_jsonb(d)::text AS \"Value\" FROM drivers d").ToArrayAsync());
+        Assert.Equal(driverBefore, await check.Database.SqlQueryRaw<string>("SELECT (" + driverProjection + ")::text AS \"Value\" FROM drivers d").ToArrayAsync());
         Assert.Equal(historyBefore, await check.Database.SqlQueryRaw<string>("SELECT (" + historyProjection + ")::text AS \"Value\" FROM driver_reservation_history h").ToArrayAsync());
         await check.Database.MigrateAsync();
         Assert.Empty(await check.Outbox.ToArrayAsync());

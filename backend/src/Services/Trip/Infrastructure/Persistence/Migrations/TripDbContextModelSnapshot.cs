@@ -88,6 +88,59 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.ToTable("rider_memberships", (string)null);
                 });
 
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripCashCollection", b =>
+                {
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<long>("CollectedAmountMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("collected_amount_minor");
+
+                    b.Property<DateTime>("CollectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("collected_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("currency");
+
+                    b.Property<string>("DriverId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("driver_id");
+
+                    b.Property<int>("MatchingRound")
+                        .HasColumnType("integer")
+                        .HasColumnName("matching_round");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<Guid>("ReservationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reservation_id");
+
+                    b.HasKey("TripId");
+
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.ToTable("cash_collections", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cash_collections_amount_nonnegative", "collected_amount_minor >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripChatMessage", b =>
                 {
                     b.Property<Guid>("MessageId")
@@ -1041,6 +1094,15 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("trip_sagas", (string)null);
+                });
+
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.TripCashCollection", b =>
+                {
+                    b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripChatMessage", b =>

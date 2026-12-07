@@ -170,4 +170,20 @@ interface TripRepository {
         matchingRound: Int
     ): Result<TripSnapshot> =
         Result.failure(UnsupportedOperationException("ReportUnableToPickup is unavailable."))
+
+    /**
+     * Records cash collection on a completed trip for the current assignment and version.
+     * Replays of the same [operationId] return the stored attestation. When provided,
+     * [collectedAmountMinor] must equal the frozen fare.
+     */
+    suspend fun confirmCashCollection(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String,
+        matchingRound: Int,
+        operationId: String,
+        collectedAmountMinor: Long? = null
+    ): Result<CashCollectionRecord> =
+        Result.failure(UnsupportedOperationException("Cash collection confirmation is unavailable."))
 }

@@ -84,7 +84,13 @@ public static class DriverTripEndpoints
             var now = DateTime.UtcNow;
             if (start)
             {
-                if (trip.State != TripState.ReadyToStart || !trip.IsPaymentAuthorized || assignment.Status != "RESERVED")
+                // Canonical Start guard (docs/06 §7.3 #3): the domain accepts
+                // READY_TO_START or a payment-authorized DRIVER_ARRIVED (the
+                // authorize-before-arrival ordering), so the endpoint guard
+                // must accept both. Payment authorization, assignment and
+                // terminal-state rejection are re-enforced inside StartTrip.
+                if (trip.State is not (TripState.ReadyToStart or TripState.DriverArrived) ||
+                    !trip.IsPaymentAuthorized || assignment.Status != "RESERVED")
                     return Error(h, 409, "START_CONFLICT", RetryDirectives.RefreshResource);
                 // W12 server guard: the current challenge must be VERIFIED and
                 // still bound to this exact assignment. No request field or
@@ -221,17 +227,37 @@ public static class DriverTripEndpoints
 
     internal static async Task<TripSnapshotDto> SnapshotAsync(TripDbContext db, TripRecord row, CancellationToken ct)
     {
-        var saga = await db.Sagas.AsNoTracking().SingleOrDefaultAsync(x => x.TripId == row.TripId, ct);
-        var payment = saga is null ? "UNAVAILABLE" : saga.Status == "REQUIRES_REVIEW" ? "REQUIRES_REVIEW" :
-            row.State == "COMPLETED" ? saga.CaptureResolved ? "CAPTURED" : saga.CaptureKey is not null ? "CAPTURE_PENDING" : "UNAVAILABLE" :
-            saga.AuthorizationResolved && saga.AuthorizationSucceeded && !saga.CancelRequested ? "AUTHORIZED" :
-            saga.CurrentStep == "PAYMENT_AUTH_PENDING" ? "PENDING" : "UNAVAILABLE";
+        TripCashCollection? cashCollection = null;
+        // The current-round saga is read for every payment method. The CASH branch
+        // below is the sole CASH money truth, so reading the saga only in the other
+        // branch would destroy the payment-review condition server-side.
+        var saga = await db.Sagas.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.TripId == row.TripId && x.MatchingRound == row.MatchingRound, ct);
+        string payment;
+        if (row.State == "COMPLETED" && row.PaymentMethod == "CASH")
+        {
+            cashCollection = await db.CurrentCashCollections()
+                .SingleOrDefaultAsync(x => x.TripId == row.TripId, ct);
+            payment = cashCollection is null
+                ? RiderProductEndpoints.PaymentStatusCashPendingCollection
+                : RiderProductEndpoints.PaymentStatusCashCollected;
+        }
+        else
+        {
+            payment = saga is null ? "UNAVAILABLE" : saga.Status == "REQUIRES_REVIEW" ? "REQUIRES_REVIEW" :
+                row.State == "COMPLETED" ? saga.CaptureResolved ? "CAPTURED" : saga.CaptureKey is not null ? "CAPTURE_PENDING" : "UNAVAILABLE" :
+                saga.AuthorizationResolved && saga.AuthorizationSucceeded && !saga.CancelRequested ? "AUTHORIZED" :
+                saga.CurrentStep == "PAYMENT_AUTH_PENDING" ? "PENDING" : "UNAVAILABLE";
+        }
         var sync = await db.DriverOperations.AsNoTracking().Where(x => x.TripId == row.TripId && x.Kind == "Complete")
             .Select(x => x.Status).SingleOrDefaultAsync(ct);
         var (pickupState, pickupExpiresAt) = await PickupChallengeService.GetStateAsync(db, row.CurrentPickupChallengeId, ct);
         return TripSnapshotDto.FromDomain(TripMapper.ToDomain(row)) with
         {
             PaymentStatus = payment,
+            ReviewRequired = saga is not null && saga.Status == "REQUIRES_REVIEW",
+            CashCollection = cashCollection is null
+                ? null : DriverCashCollectionEndpoints.CashCollectionFactDto.From(cashCollection),
             DriverSynchronizationStatus = sync,
             PickupVerificationState = pickupState,
             PickupPinExpiresAt = pickupExpiresAt

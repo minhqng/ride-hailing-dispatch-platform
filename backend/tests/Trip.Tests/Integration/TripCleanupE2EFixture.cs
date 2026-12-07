@@ -128,20 +128,29 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
     public async Task WipeCleanupDataAsync()
     {
         await using var connection = await _tripDataSource!.OpenConnectionAsync();
-        // The replacement admission FK is Restrict, so it must be removed
-        // before its Trip row.
-        await using var admissions = connection.CreateCommand();
-        admissions.CommandText = """DELETE FROM trip_replacement_admissions;""";
-        await admissions.ExecuteNonQueryAsync();
-        await using var intents = connection.CreateCommand();
-        intents.CommandText = """DELETE FROM trip_cleanup_intents;""";
-        await intents.ExecuteNonQueryAsync();
-        await using var trips = connection.CreateCommand();
-        trips.CommandText = """DELETE FROM trips;""";
-        await trips.ExecuteNonQueryAsync();
-        await using var keys = connection.CreateCommand();
-        keys.CommandText = """DELETE FROM ride_create_keys;""";
-        await keys.ExecuteNonQueryAsync();
+        // Every Trip-owned child table declares its trips FK as Restrict, so
+        // the wipe must remove ALL of them before the parent row. Deleting
+        // only the two tables the first tests happened to need left any test
+        // that creates a pickup challenge (a real assignment does) failing
+        // here with 23001 instead of exercising the code under test. Child
+        // rows go first; the order below is most-dependent first.
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            DELETE FROM trip_chat_reads;
+            DELETE FROM trip_chat_messages;
+            DELETE FROM trip_ratings;
+            DELETE FROM cash_collections;
+            DELETE FROM trip_message_receipts;
+            DELETE FROM trip_pickup_challenges;
+            DELETE FROM trip_cleanup_intents;
+            DELETE FROM trip_replacement_admissions;
+            DELETE FROM trip_outbox;
+            DELETE FROM trip_sagas;
+            DELETE FROM trip_driver_operations;
+            DELETE FROM trips;
+            DELETE FROM ride_create_keys;
+            """;
+        await command.ExecuteNonQueryAsync();
     }
 
     public IConnectionMultiplexer Mux { get; private set; } = null!;
@@ -227,7 +236,10 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
                 services.AddDbContext<DriverDbContext>(options =>
                     options.UseNpgsql(DriverConnectionString));
                 services.AddSingleton<TimeProvider>(TimeProvider.System);
-                services.AddSingleton<IDriverReservationProjection, RedisDriverReservationProjection>();
+                // Scoped to mirror the production graph in Driver Program; a
+                // singleton lifetime would capture the scoped
+                // DbContextOptions and fail DI scope validation.
+                services.AddScoped<IDriverReservationProjection, RedisDriverReservationProjection>();
                 services.AddScoped<DriverSvc::Driver.Application.ReserveDriverService>();
                 services.AddScoped<DriverSvc::Driver.Application.ReleaseDriverService>();
                 services.AddScoped<DriverSvc::Driver.Application.GoOfflineService>();

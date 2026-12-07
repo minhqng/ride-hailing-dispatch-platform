@@ -16,6 +16,7 @@ import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.domain.map.GeoPoint
+import dev.ridehailing.mobile.domain.trip.CashCollectionRecord
 import dev.ridehailing.mobile.domain.trip.DriverLocationSnapshot
 import dev.ridehailing.mobile.domain.trip.DriverProfileSnapshot
 import dev.ridehailing.mobile.domain.trip.PickupChallenge
@@ -484,8 +485,7 @@ class RealTripRepository(
         driverCommand(false, tripId, expectedVersion, driverId, reservationId)
 
     private suspend fun driverCommand(start: Boolean, tripId: String, expectedVersion: Long,
-        driverId: String, reservationId: String): Result<TripSnapshot> {
-        return try {
+        driverId: String, reservationId: String): Result<TripSnapshot> {        return try {
             // Resolve round from an authorized server read. Replays keep the original
             // version/reservation identity, including after process recreation.
             val snapshot = getDriverTripById(tripId).getOrThrow()
@@ -601,6 +601,83 @@ class RealTripRepository(
         } catch (e: IOException) {
             Result.failure(AppErrorException(AppError.UnknownOutcome(
                 message = "Arrival outcome is unknown. Refetch this Trip.", resourceId = tripId), e))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
+    override suspend fun confirmCashCollection(
+        tripId: String,
+        expectedVersion: Long,
+        driverId: String,
+        reservationId: String,
+        matchingRound: Int,
+        operationId: String,
+        collectedAmountMinor: Long?
+    ): Result<CashCollectionRecord> {
+        return try {
+            // Fence confirmation against the authoritative completed assignment.
+            val snapshot = getDriverTripById(tripId).getOrThrow()
+            if (snapshot == null || snapshot.assignedDriverId != driverId ||
+                snapshot.reservationId != reservationId ||
+                snapshot.matchingRound != matchingRound ||
+                snapshot.statusVersion != expectedVersion
+            ) {
+                return Result.failure(AppErrorException(AppError.Conflict(
+                    message = "Assignment changed. Refresh this Trip.", resourceId = tripId,
+                    retryDirective = RetryDirective.REFRESH_RESOURCE)))
+            }
+            if (snapshot.state != "COMPLETED" || !snapshot.paymentMethod.equals("CASH", ignoreCase = true)) {
+                return Result.failure(AppErrorException(AppError.Conflict(
+                    message = "Cash collection is only available for a completed cash trip.",
+                    resourceId = tripId, retryDirective = RetryDirective.REFRESH_RESOURCE)))
+            }
+            // Cash confirmation covers the frozen fare. Tips are outside the app.
+            val attestedAmount = collectedAmountMinor ?: snapshot.fareAmountMinor
+            if (attestedAmount != snapshot.fareAmountMinor) {
+                return Result.failure(AppErrorException(AppError.Conflict(
+                    message = "Collected amount must equal the trip fare.", resourceId = tripId,
+                    retryDirective = RetryDirective.REFRESH_RESOURCE)))
+            }
+            val body = dev.ridehailing.mobile.data.remote.api.CashCollectionConfirmRequestDto(
+                operationId = operationId,
+                reservationId = reservationId,
+                matchingRound = matchingRound,
+                expectedVersion = expectedVersion,
+                collectedAmountMinor = attestedAmount
+            )
+            val response = tripApiService.confirmCashCollection(tripId, body)
+            if (!response.isSuccessful) {
+                return Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                    response.code(), response.errorBody()?.string(), isMutating = true)))
+            }
+            val confirmation = response.body()
+            val fact = confirmation?.cashCollection
+            if (confirmation == null || fact == null || confirmation.tripId != tripId ||
+                confirmation.state != "COMPLETED" || confirmation.paymentMethod != "CASH" ||
+                confirmation.paymentStatus != "CASH_COLLECTED" || confirmation.reservationId != reservationId ||
+                confirmation.matchingRound != matchingRound || fact.tripId != tripId ||
+                fact.confirmedByDriverId != driverId || fact.confirmedAt.isBlank() ||
+                fact.collectedAmountMinor != attestedAmount || fact.currency != snapshot.fareCurrency
+            ) {
+                return Result.failure(AppErrorException(AppError.UnknownOutcome(
+                    message = "Cash collection response could not be verified.",
+                    resourceId = tripId)))
+            }
+            Result.success(CashCollectionRecord(
+                tripId = fact.tripId,
+                collectedAmountMinor = fact.collectedAmountMinor,
+                currency = fact.currency,
+                confirmedAt = fact.confirmedAt,
+                confirmedByDriverId = fact.confirmedByDriverId
+            ))
+        } catch (e: CancellationException) { throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(AppError.UnknownOutcome(
+                message = "Cash collection outcome is unknown. Refetch this Trip.",
+                resourceId = tripId), e))
+        } catch (e: kotlinx.serialization.SerializationException) {
+            Result.failure(AppErrorException(AppError.UnknownOutcome(
+                message = "Cash collection response could not be read.",
+                resourceId = tripId), e))
         } catch (e: Exception) { Result.failure(e) }
     }
 

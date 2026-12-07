@@ -41,7 +41,10 @@ public sealed class SharedDriverApiFactory : WebApplicationFactory<DriverSvc::Pr
         {
             services.AddDbContext<DriverDbContext>(options => options.UseNpgsql(_driverConnectionString));
             services.AddSingleton<TimeProvider>(TimeProvider.System);
-            services.AddSingleton<IDriverReservationProjection, RedisDriverReservationProjection>();
+            // Scoped to mirror the production graph in Driver Program; a
+            // singleton lifetime would capture the scoped DbContextOptions
+            // and fail DI scope validation.
+            services.AddScoped<IDriverReservationProjection, RedisDriverReservationProjection>();
             services.AddScoped<ReserveDriverService>();
             services.AddScoped<ReleaseDriverService>();
             services.AddScoped<GoOfflineService>();

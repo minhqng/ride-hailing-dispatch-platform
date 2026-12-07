@@ -153,6 +153,38 @@ class DriverTripScreenTest {
     }
 
     @Test
+    fun completedCashShowsFrozenAmountAndRoutesDeliberateConfirmation() {
+        val cash = mutableStateOf<DriverTripUiState.CashCollectionUiState>(DriverTripUiState.CashCollectionUiState.Idle)
+        val actions = mutableListOf<DriverTripUiAction>()
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.Completed(
+                        trip = sampleTrip.copy(state = "COMPLETED", paymentMethod = "CASH"),
+                        paymentState = PaymentReceiptState.CashPendingCollection,
+                        cashCollection = cash.value
+                    ),
+                    canStart = false,
+                    onAction = { action ->
+                        actions.add(action)
+                        if (action == DriverTripUiAction.RequestCashCollectionConfirm) {
+                            cash.value = DriverTripUiState.CashCollectionUiState.AwaitingConfirmation
+                        }
+                    },
+                    onNavigateBack = {}
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag("driver_cash_collect_request_button").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("số tiền 150.000 ₫", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("driver_cash_collect_confirm_button").assertIsDisplayed().assertIsEnabled().performClick()
+        assertEquals(
+            listOf(DriverTripUiAction.RequestCashCollectionConfirm, DriverTripUiAction.ConfirmCashCollection),
+            actions
+        )
+    }
+
+    @Test
     fun unknownOutcome_showsReconciliationNotice() {
         val actions = mutableListOf<DriverTripUiAction>()
         composeTestRule.setContent {

@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.membership
 
 import dev.ridehailing.mobile.domain.membership.MembershipTier
-import java.text.NumberFormat
+import dev.ridehailing.mobile.presentation.designsystem.components.formatFareAmount
 import java.util.Locale
 
 /**
@@ -47,10 +47,10 @@ object RiderMembershipFormatting {
         }
     }
 
-    /** Whole-đồng VND formatting; server amounts carry no minor-unit decimals. */
-    fun formatVnd(amountMinor: Long): String {
-        val formatted = NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"))
-            .format(amountMinor)
-        return "${formatted}đ"
-    }
+    /**
+     * Whole-đồng VND formatting; server amounts carry no minor-unit decimals.
+     * Delegates to [formatFareAmount] so a membership figure and a trip fare for
+     * the same amount never render two different currency forms.
+     */
+    fun formatVnd(amountMinor: Long): String = formatFareAmount(amountMinor, "VND")
 }

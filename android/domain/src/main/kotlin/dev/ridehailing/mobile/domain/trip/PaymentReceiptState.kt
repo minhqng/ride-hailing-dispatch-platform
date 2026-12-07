@@ -32,6 +32,27 @@ sealed interface PaymentReceiptState {
         override val canonicalName: String = "PENDING_CAPTURE"
     }
 
+    /**
+     * COMPLETED CASH Trip with no driver attestation yet.
+     * Money has NOT been recorded as collected; the receipt must never claim
+     * a capture for this state.
+     */
+    data object CashPendingCollection : PaymentReceiptState {
+        override val canonicalName: String = "CASH_PENDING_COLLECTION"
+    }
+
+    /**
+     * Completed cash trip with a durable driver attestation.
+     */
+    data class CashCollected(
+        val collectedAmountMinor: Long? = null,
+        val confirmedAt: String? = null,
+        val confirmedByDriverId: String? = null
+    ) : PaymentReceiptState {
+        override val canonicalName: String = "CASH_COLLECTED"
+        override val isSettled: Boolean get() = true
+    }
+
     data class PendingReview(
         val reason: String = "Payment capture pending settlement",
         val operationKey: String? = null

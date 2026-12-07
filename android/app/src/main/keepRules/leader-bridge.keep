@@ -1,7 +1,45 @@
-# The app container constructs the development identity demo and the device
-# token registrar defensively. R8 must not replace these bridge classes with
-# removed-class stubs when their release call sites are conditionally reachable.
--keep class dev.ridehailing.mobile.data.auth.development.** { *; }
--keep class dev.ridehailing.mobile.data.notification.** { *; }
--keep class dev.ridehailing.mobile.data.remote.api.NotificationApiService { *; }
--keep class dev.ridehailing.mobile.data.remote.dto.DeviceTokenRequest { *; }
+# Project keep rules for the optimized (`release`) variant.
+#
+# Read automatically by the AGP 9.3+ `optimization { }` DSL from the
+# `src/main/keepRules/*.keep` source set -- no `proguardFiles(...)` wiring.
+# See android/app/build.gradle.kts and
+# developer.android.com/topic/performance/app-optimization/enable-app-optimization.
+#
+# Policy: a rule may exist here only while a reproducible failure requires it.
+# Every rule needs an entry in
+# artifacts/android-release-optimization/keep-rule-inventory.md recording the
+# protected class/member, the runtime mechanism that needs it, the failure
+# without it, why a narrower rule is insufficient, and its regression proof.
+#
+# Current state: one rule set is required, in `location-upload-response.keep`
+# (it retains the Retrofit response type that R8 otherwise shrinks away, which
+# makes the Driver location upload throw before any request is sent). The
+# verdicts below remain valid for the four rules that were removed. The four rules previously
+# kept here were removed. Observed result in the optimized build's
+# `mapping.txt` / `usage.txt` / `classes.dex`:
+#
+#   dev.ridehailing.mobile.data.auth.development.**
+#       NOT kept: the development-only identity demo is unreachable in release
+#       (`AppContainer.kt` constructs it only when `transportConfig.isDebug`),
+#       and development-only code must not be preserved by release configuration.
+#
+#   dev.ridehailing.mobile.data.remote.api.NotificationApiService
+#       KEPT by R8 without a rule (present in mapping.txt as a renamed class;
+#       its Retrofit path literal is present in the optimized dex).
+#
+#   dev.ridehailing.mobile.data.remote.dto.DeviceTokenRequest
+#       KEPT by R8 without a rule, together with its generated `$$serializer`
+#       and `$Companion` (all three appear in mapping.txt).
+#
+#   dev.ridehailing.mobile.notification.ToiFirebaseMessagingService
+#       KEPT without a rule and name-preserved, because it is a manifest-declared
+#       component seeded by the Android plugin's generated rules.
+#
+#   dev.ridehailing.mobile.data.notification.HttpDeviceTokenRegistrar
+#       Not present as a class in mapping.txt: R8 merged it into its callers
+#       (class merging) while keeping its inner classes. There is no reflective
+#       access to it, so merging is behaviour-preserving; no rule is needed.
+#
+# Re-confirm these verdicts against a new build's mapping.txt / usage.txt
+# whenever this file or the dependency set changes. The recorded evidence is in
+# artifacts/android-release-optimization/keep-rule-inventory.md.
