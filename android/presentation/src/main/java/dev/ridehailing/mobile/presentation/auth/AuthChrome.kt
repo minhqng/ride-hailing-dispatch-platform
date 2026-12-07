@@ -446,7 +446,7 @@ internal fun AuthLegalFooter(modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center
         )
         Text(
-            text = "TỚI · Phiên bản 1.1.0",
+            text = "TỚI · Phiên bản 1.3.0",
             style = MaterialTheme.typography.labelSmall,
             color = ToiBrand.Muted,
             modifier = Modifier.padding(top = 6.dp)

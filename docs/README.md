@@ -45,6 +45,8 @@ Supporting: `../README.md` (pilot overview), `../CONTRIBUTING.md` (workflow),
   tiếp theo, định nghĩa "bàn giao xong".
 - `11-TECH-DEBT-AND-PROD-READINESS.md` - sổ nợ kỹ thuật đầy đủ 132 mục
   (backend, bảo mật, Android, ops, pháp lý) + gate GO/NO-GO + lộ trình trả nợ.
+- `12-DEMO-RUNBOOK.md` - kịch bản demo môn Mobile 6-8 phút, tài khoản, stack,
+  tunnel, build/ký APK, fallback và giới hạn cần nói.
 
 Also kept: `DECISION-LOG.md` (decision history) and
 `RELEASE-NOTES-v1.2.1-pilot.md` (current release notes). Older release notes,

@@ -1,0 +1,120 @@
+# 12 - Demo runbook (môn Mobile)
+
+> **Mục tiêu:** chạy demo TỚI end-to-end trên emulator hoặc 2 điện thoại, không adb
+> nếu dùng APK. Thời lượng kịch bản: 6-8 phút.
+>
+> **Trạng thái:** đã chạy thật trên emulator API 36 với APK `1.3.0-qa-local`
+> (qaRelease, R8) trỏ Cloudflare quick tunnel. Ảnh chụp trong
+> `C:\Users\leanh\toi-demo\screen-*.png`.
+
+## 1. Tài khoản demo
+
+| Vai | Đăng nhập | Mật khẩu | Ghi chú |
+|---|---|---|---|
+| Rider | `rider-demo@toi.local` | `RiderDemo123!` | Đã đăng ký, không cần duyệt |
+| Driver | `driver-demo@toi.local` | `DriverDemo123!` | Đã duyệt; cần có row trong `driver_db` |
+
+Nếu stack mới tinh, tạo tài khoản:
+
+```powershell
+# Register + approve driver qua API (admin key trong .env)
+$g="http://127.0.0.1:8090"
+# POST /auth/register {"accountIdentifier":"driver-demo@toi.local","password":"DriverDemo123!","displayName":"Driver Demo","role":"Driver"}
+# POST /auth/accounts/driver-demo%40toi.local/approve  header X-Identity-Admin-Key
+```
+
+Seed row tài xế (bắt buộc, nếu không app báo "Chưa tải được quyền tài xế"):
+
+```powershell
+$env:DOCKER_HOST="tcp://<wsl-ip>:2375"
+pwsh -NoProfile -File scripts/demo/seed-demo.ps1 -DriverId 'driver-demo@toi.local' -PostgresContainer <pg-id> -WslDistro ""
+```
+
+> Lưu ý: `driver_id` phải đúng **subject trong JWT**, tức email đầy đủ
+> `driver-demo@toi.local`, không phải `driver-demo`.
+
+## 2. Dựng stack
+
+```powershell
+# Docker Engine trong WSL Ubuntu-24.04
+wsl -d Ubuntu-24.04 -u root -e systemctl start docker docker-tcp
+$ip = (wsl -d Ubuntu-24.04 -e hostname -I).Trim().Split(' ')[0]
+$env:DOCKER_HOST="tcp://${ip}:2375"
+$env:DOCKER_CONFIG="$env:TEMP\docker-config-wsl"
+
+# Stack (images đã build sẵn)
+wsl -d Ubuntu-24.04 -u root -e bash -lc "cd /mnt/c/Users/leanh/AppData/Local/Temp/opencode/toi-demo && docker compose -p ride-hailing-mobile-integration -f compose.yaml -f compose.integration.yaml up -d"
+
+# Health
+(Invoke-WebRequest "http://127.0.0.1:8090/health/ready").StatusCode   # 200
+```
+
+Service token chỉ sống **15 phút**; nếu Matching trả 401 trong log:
+mint lại 3 token rồi `up -d trip matching driver gateway`.
+
+## 3. Tunnel + APK
+
+```powershell
+# Tunnel (quick tunnel đổi URL mỗi lần chạy)
+C:\Users\leanh\toi-demo-tools\cloudflared.exe tunnel --url http://127.0.0.1:8090 --no-autoupdate
+
+# Build qaRelease với URL mới
+cd android
+.\gradlew.bat :app:assembleQaRelease `
+  -PqaGatewayBaseUrl=https://<tunnel>/ `
+  -PqaIdentityBaseUrl=https://<tunnel>/
+```
+
+APK qaRelease build ra **unsigned** (keystore.properties hiện chỉ cấu hình
+`qaTest` với đường dẫn ngoài repo). Ký tay:
+
+```powershell
+$bt="C:\Users\leanh\Android\Sdk\build-tools\37.0.0"
+& "$bt\zipalign.exe" -f -p 4 app-qaRelease-unsigned.apk app-qaRelease-aligned.apk
+& "$bt\apksigner.bat" sign --ks C:\Users\leanh\toi-demo-keystore.jks `
+  --ks-pass pass:toi-demo-pass --key-pass pass:toi-demo-pass `
+  --ks-key-alias toi-demo --out TOI-1.3.0-demo.apk app-qaRelease-aligned.apk
+```
+
+Cài: `adb install -r TOI-1.3.0-demo.apk` (package `dev.ridehailing.mobile.qa`).
+
+## 4. Kịch bản demo (6-8 phút)
+
+| Bước | Ai | Thao tác | Điểm nhấn |
+|---|---|---|---|
+| 1 | Rider | Đăng nhập `rider-demo` | Splash/login UI sand-coral |
+| 2 | Rider | Cấp quyền vị trí | Bản đồ OpenFreeMap, GPS thật |
+| 3 | Rider | Nhập điểm đến (vd "Ho Tay") | Nominatim + gợi ý |
+| 4 | Rider | Chọn xe máy/ô tô, xem giá | Quote Valhalla, giá khoá 5 phút |
+| 5 | Rider | Đặt xe | Trạng thái "Đang tìm tài xế" |
+| 6 | Driver | Đăng nhập `driver-demo`, bấm Tìm khách | Online, chia sẻ vị trí |
+| 7 | Driver | **Offer tự hiện** (banner + màn hình chuyến mới, đếm ngược 30s) | Offer discovery, không cần bấm |
+| 8 | Driver | Nhận chuyến → Đã đến → nhập PIN | PIN do rider cung cấp |
+| 9 | Driver | Bắt đầu → Hoàn thành | Map route, trạng thái realtime |
+| 10 | Driver | Màn hình kết thúc | **"Thanh toán: Chờ thu tiền mặt"** (không phải "Đã thu") |
+| 11 | Rider | Tab Chuyến đi | Lịch sử + receipt |
+| 12 | Rider | Tab Ưu đãi / Tài khoản | Promo, hạng thành viên |
+
+**Mẹo:** nếu chỉ có 1 máy, dùng driver bot thay cho app tài xế:
+
+```powershell
+python scripts/demo/driver_bot.py
+```
+
+## 5. Fallback
+
+| Sự cố | Xử lý |
+|---|---|
+| Tunnel chết | Chạy cloudflared mới, build lại APK (URL nằm trong BuildConfig) |
+| App báo "Chưa tải được quyền tài xế" | Seed `driver_db` đúng `driver_id` = email; restart app |
+| Matching không ra offer | Kiểm tra token 15 phút, `docker logs ...matching-1` |
+| GPS emulator đứng | `adb emu geo fix 105.8524 21.0287` |
+| Quá tải RAM | Đóng bớt app; emulator cần ~2.5 GB commit |
+
+## 6. Giới hạn cần nói khi bảo vệ
+
+- Payment là **simulator**, demo dùng **tiền mặt**; receipt hiện "Chờ thu tiền mặt"
+  vì chưa có bước xác nhận thu tiền.
+- Không có KYC/giấy phép, không phải sản phẩm thương mại.
+- Chưa test 2 điện thoại thật; đã test 1 emulator + API driver bot.
+- Chưa có CI; unit test JVM pass, chưa có connected test trong CI.
