@@ -82,7 +82,7 @@ class RealScheduledRideRepository(
             val response = api.getScheduledRides()
             val body = response.body()
             if (response.isSuccessful && body != null) {
-                Result.success(body.map(ScheduledRideMapper::toDomain))
+                Result.success(body.items.map(ScheduledRideMapper::toDomain))
             } else if (response.isSuccessful) {
                 Result.failure(
                     AppErrorException(

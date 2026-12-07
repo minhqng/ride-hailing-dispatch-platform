@@ -26,3 +26,9 @@ data class ScheduledRideDto(
     val scheduledAt: String,
     val status: String = ""
 )
+
+/** `GET /rides/scheduled` envelope: `{"items":[...]}`. */
+@Serializable
+data class ScheduledRideListDto(
+    val items: List<ScheduledRideDto> = emptyList()
+)
