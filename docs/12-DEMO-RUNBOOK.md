@@ -118,3 +118,39 @@ python scripts/demo/driver_bot.py
 - Không có KYC/giấy phép, không phải sản phẩm thương mại.
 - Chưa test 2 điện thoại thật; đã test 1 emulator + API driver bot.
 - Chưa có CI; unit test JVM pass, chưa có connected test trong CI.
+
+## 7. Cập nhật 1.3.1 (multi-stop, đặt lịch, offer nền)
+
+- **Multi-stop**: trong màn đặt xe bấm "+ Thêm điểm dừng", chọn 1 điểm; giá tính lại theo toàn tuyến.
+- **Đặt lịch**: chọn Bây giờ / 15 / 30 / 60 phút; chuyến PENDING hiện ở Home kèm nút huỷ; worker server tự tạo chuyến khi đến giờ (kể cả app đóng).
+- **Offer khi app nền**: driver online rồi bấm Home; khi rider đặt chuyến sẽ có notification "Chuyến mới", bấm mở đúng màn nhận chuyến.
+- **Mã ưu đãi**: nhập TOI20 hoặc XEMAY15 trong màn xác nhận; dòng giảm giá lấy từ server.
+- **Gọi tổng đài**: nút trong chuyến mở dialer tới hotline cấu hình.
+- **Điểm đến gần đây**: 5 điểm gần nhất hiện khi ô tìm kiếm trống.
+
+> Bản 1.3.1 dùng package `dev.ridehailing.mobile.qa`; gỡ bản 1.3.0 trước khi cài nếu đổi máy.
+> Tunnel mới phải build lại APK: `-PqaGatewayBaseUrl=... -PqaIdentityBaseUrl=...`.
+
+
+## 8. Demo trên điện thoại thật
+
+```powershell
+# 1. Bật USB debugging trên điện thoại, cắm cáp, kiểm tra
+adb devices
+
+# 2. Một lệnh: stack + tunnel + build + ký + cài + cấp quyền
+pwsh -NoProfile -File scripts/demo/start-demo.ps1 -Serial <serial>
+```
+
+Script sẽ in ra gateway URL, tài khoản và đường dẫn APK. Nếu Cloudflare trả 429, chờ 30-60 phút hoặc truyền `-GatewayUrl https://...` bằng tunnel có sẵn.
+
+Checklist trên máy:
+- [ ] Cấp vị trí "While using the app", bật GPS độ chính xác cao.
+- [ ] Cấp quyền thông báo (Android 13+).
+- [ ] Tắt tối ưu pin cho TỚI (driver chạy nền).
+- [ ] Đăng nhập driver, bấm Online, thử tắt màn hình rồi tạo chuyến từ máy rider.
+- [ ] Xác nhận notification "Chuyến mới" mở đúng màn nhận chuyến.
+- [ ] Thử multi-stop và đặt lịch 15 phút.
+
+> Package demo là `dev.ridehailing.mobile.qa`. Bản release chính thức (`.mobile`) cần domain HTTPS thật, không dùng quick tunnel.
+

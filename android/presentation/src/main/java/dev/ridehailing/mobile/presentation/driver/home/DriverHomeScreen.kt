@@ -571,7 +571,7 @@ private fun DriverEarningsCard(
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Hôm nay",
+                    text = "Thu nhập hôm nay",
                     style = MaterialTheme.typography.labelMedium,
                     color = ToiBrand.Muted,
                     fontWeight = FontWeight.Bold
@@ -607,7 +607,7 @@ private fun DriverEarningsCard(
                 ) {
                     DriverEarningsStat(label = "${today.trips} chuyến")
                     Text(
-                        text = "Cước + tip hôm nay",
+                        text = "Đã trừ VAT và hoa hồng",
                         style = MaterialTheme.typography.bodySmall,
                         color = ToiBrand.Muted,
                         maxLines = 1,
@@ -740,7 +740,7 @@ private fun driverTodayEarnings(earnings: DriverEarningsUiState): DriverTodayEar
     val todayUtc = LocalDate.now(ZoneOffset.UTC).toString()
     val day = loaded.daily.days.firstOrNull { it.date == todayUtc }
     return DriverTodayEarnings(
-        amountMinor = day?.totalMinor ?: 0L,
+        amountMinor = day?.netTotalMinor ?: day?.totalMinor ?: 0L,
         trips = day?.trips ?: 0,
         currency = loaded.daily.currency.ifBlank { loaded.summary.currency }
     )
