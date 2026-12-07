@@ -180,7 +180,7 @@ class DriverHomePermissionScreenTest {
             )
         )
 
-        composeTestRule.onNodeWithText("Bật nhận chuyến").assertExists()
-        composeTestRule.onNodeWithText("Bật nhận chuyến").assertIsEnabled()
+        composeTestRule.onNodeWithText("Bắt đầu nhận chuyến").assertExists()
+        composeTestRule.onNodeWithText("Bắt đầu nhận chuyến").assertIsEnabled()
     }
 }

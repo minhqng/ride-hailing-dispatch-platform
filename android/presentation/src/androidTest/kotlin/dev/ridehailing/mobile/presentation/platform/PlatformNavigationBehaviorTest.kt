@@ -180,7 +180,7 @@ class PlatformNavigationBehaviorTest {
 
     @Test fun riderHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_HOME, "Xin chào", "Xem chuyến đi")
     @Test fun riderTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_TRIP, "Chuyến đi hiện tại", "Huỷ chuyến")
-    @Test fun driverHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_HOME, "Bảng điều khiển", "Xem chuyến đi", "Làm mới trạng thái")
+    @Test fun driverHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_HOME, "Bảng điều khiển", "Xem chuyến đi", "Làm mới")
     @Test fun driverTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_TRIP, "Tài xế đã nhận chuyến", "Không thể đón khách")
 
     @Test fun pinSubmitRemainsAboveRealImeAndBackOnlyHidesKeyboard() {

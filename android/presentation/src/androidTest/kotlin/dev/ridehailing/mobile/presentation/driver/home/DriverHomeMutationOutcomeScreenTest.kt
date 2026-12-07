@@ -102,7 +102,7 @@ class DriverHomeMutationOutcomeScreenTest {
         )
 
         composeTestRule.onNodeWithText("Trạng thái cũ").assertExists()
-        composeTestRule.onNodeWithText("Tắt nhận chuyến").performScrollTo().assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Tạm dừng nhận chuyến").performScrollTo().assertIsNotEnabled()
         composeTestRule
             .onNodeWithText("Không thể tắt nhận chuyến: Trạng thái điều phối đã cũ. Nhấn Làm mới để tải lại.")
             .performScrollTo()
@@ -125,7 +125,7 @@ class DriverHomeMutationOutcomeScreenTest {
         composeTestRule
             .onNodeWithText("Your session is no longer authorized. Sign out and sign in again to change dispatch status.")
             .assertExists()
-        composeTestRule.onNodeWithText("Bật nhận chuyến").performScrollTo().assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Bắt đầu nhận chuyến").performScrollTo().assertIsNotEnabled()
         composeTestRule
             .onNodeWithText("Không thể bật nhận chuyến: Đăng xuất rồi đăng nhập lại để khôi phục quyền điều phối.")
             .performScrollTo()
@@ -155,7 +155,7 @@ class DriverHomeMutationOutcomeScreenTest {
         )
 
         composeTestRule.onNodeWithText("Cần quyền tài khoản").assertExists()
-        composeTestRule.onNodeWithText("Tắt nhận chuyến").performScrollTo().assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Tạm dừng nhận chuyến").performScrollTo().assertIsNotEnabled()
         composeTestRule
             .onNodeWithText("Không thể tắt nhận chuyến: Tài khoản này không được phép thay đổi trạng thái điều phối.")
             .performScrollTo()
