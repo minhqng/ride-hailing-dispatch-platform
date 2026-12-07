@@ -14,12 +14,15 @@ class ProductionToiPaletteTest {
     @Test
     fun `bottom navigation uses old Toi coral peach and navy`() {
         assertEquals(Color(0xFFFF5A36), ProductionCoral)
+        assertEquals(Color(0xFFBC3C0A), ProductionCoralAction)
         assertEquals(Color(0xFFFFE9E2), ProductionPeach)
         assertEquals(Color(0xFF0E1220), ProductionInk)
         assertEquals(ProductionCoral, ProductionRiderOrange)
         assertEquals(ProductionCoral, ProductionGreen)
         assertEquals(ProductionPeach, ProductionGreenContainer)
-        assertEquals(ProductionCoral, ProductionToiColorScheme.primary)
+        // The primary role carries white label text, so it pins the accessible
+        // action coral, not the vivid decorative one.
+        assertEquals(ProductionCoralAction, ProductionToiColorScheme.primary)
         assertEquals(ProductionPeach, ProductionToiColorScheme.primaryContainer)
         assertEquals(ProductionSand, ProductionToiColorScheme.background)
         assertEquals(ProductionInk, ProductionToiColorScheme.onBackground)
@@ -35,6 +38,21 @@ class ProductionToiPaletteTest {
         assertTrue(
             "The raised icon needs 3:1 non-text contrast",
             contrast(Color.White, ProductionCoral) >= MIN_LARGE_CONTRAST
+        )
+    }
+
+    @Test
+    fun `filled actions keep white label text above 4_5 to 1`() {
+        // ProductionToiColorScheme is the theme every Rider/Driver tab renders
+        // under, so PrimaryButton (primary/onPrimary) has to clear the text bar.
+        assertReadable(
+            ProductionToiColorScheme.onPrimary,
+            ProductionToiColorScheme.primary
+        )
+        // SecondaryButton paints `primary` text on surfaceContainerLow.
+        assertReadable(
+            ProductionToiColorScheme.primary,
+            ProductionToiColorScheme.surfaceContainerLow
         )
     }
 

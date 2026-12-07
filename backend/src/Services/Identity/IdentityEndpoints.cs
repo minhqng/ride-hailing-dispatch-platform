@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.RateLimiting;
@@ -22,6 +23,7 @@ public static class IdentityEndpoints
     private const int MinPasswordLength = 8;
     private const int MaxIdentifierLength = 128;
     private const int MaxDisplayNameLength = 100;
+    private const int MaxPhoneLength = 32;
 
     private static readonly Regex EmailPattern = new(
         @"^[^@\s]+@[^@\s]+\.[^@\s]+$",
@@ -242,6 +244,85 @@ public static class IdentityEndpoints
                 expiresAt = ExpiresAt(user),
                 mfaEnabled = account.MfaEnabled
             });
+        }).RequireAuthorization();
+
+        // P1-2 profile edit (docs/09 P1-2): the authenticated account may change
+        // its own display name and contact phone only. The body is parsed by
+        // hand so an absent property never means "clear", and so any property
+        // outside the editable set is rejected instead of silently ignored —
+        // that is the mass-assignment guard for role/approval/disabled.
+        auth.MapMethods("/me", ["PATCH"], async (
+            HttpRequest http, ClaimsPrincipal user, IdentityDbContext db,
+            CancellationToken cancellationToken) =>
+        {
+            var subject = RuntimeAuthentication.Subject(user);
+            if (subject is null) return Unauthenticated();
+
+            // Reading an untrusted body can fail two ways: malformed JSON
+            // (JsonException) and invalid UTF-8, which System.Text.Json only
+            // materialises when the string is read (InvalidOperationException
+            // wrapping DecoderFallbackException). Both are the same typed 400
+            // here; neither may reach the client as a 500.
+            ProfilePatch patch;
+            try
+            {
+                patch = await ReadProfilePatchAsync(http.Body, cancellationToken);
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException
+                or ArgumentException or DecoderFallbackException)
+            {
+                return InvalidRequest("The request body must be valid JSON.");
+            }
+
+            if (patch.Error is { } bodyError) return InvalidRequest(bodyError);
+
+            if (!patch.HasDisplayName && !patch.HasPhone)
+                return InvalidRequest("Supply at least one of displayName or phone.");
+
+            var normalizedName = patch.HasDisplayName ? TrimToNull(patch.DisplayName) : null;
+            if (normalizedName is { Length: > MaxDisplayNameLength })
+                return InvalidRequest(
+                    $"displayName must be at most {MaxDisplayNameLength} characters.");
+
+            var normalizedPhone = patch.HasPhone ? TrimToNull(patch.Phone) : null;
+            if (patch.HasPhone && normalizedPhone is not null &&
+                (normalizedPhone.Length > MaxPhoneLength ||
+                 !PhonePattern.IsMatch(normalizedPhone)))
+                return InvalidRequest(
+                    "phone must be an E.164 number such as +84912345678.");
+
+            var account = await db.Accounts
+                .SingleOrDefaultAsync(x => x.AccountId == subject, cancellationToken);
+            // A token for a missing or disabled account must not mutate
+            // anything: the same fail-closed answer as GET /auth/session.
+            if (account is null || account.Disabled) return Unauthenticated();
+
+            if (patch.HasPhone && normalizedPhone is not null &&
+                await db.Accounts.AnyAsync(
+                    x => x.Phone == normalizedPhone && x.AccountId != subject,
+                    cancellationToken))
+            {
+                return PhoneInUse();
+            }
+
+            if (patch.HasDisplayName) account.DisplayName = normalizedName;
+            if (patch.HasPhone) account.Phone = normalizedPhone;
+            account.UpdatedAt = DateTime.UtcNow;
+
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex)
+                when (ex.InnerException is PostgresException
+                    { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                // Two concurrent requests can both pass the pre-check; the
+                // partial unique index is what actually decides.
+                return PhoneInUse();
+            }
+
+            return Results.Ok(AccountPayload(account));
         }).RequireAuthorization();
 
         auth.MapPost("/register", async (
@@ -558,6 +639,71 @@ public static class IdentityEndpoints
         createdAt = account.CreatedAt
     };
 
+    /// <summary>One validated-by-shape profile PATCH body.</summary>
+    private readonly record struct ProfilePatch(
+        bool HasDisplayName,
+        string? DisplayName,
+        bool HasPhone,
+        string? Phone,
+        string? Error);
+
+    /// <summary>
+    /// Reads only the two editable properties. Every other property is reported
+    /// as an error instead of being ignored, which is what stops a client from
+    /// mass-assigning role, approval or identity.
+    /// </summary>
+    private static async Task<ProfilePatch> ReadProfilePatchAsync(
+        Stream body, CancellationToken cancellationToken)
+    {
+        using var document = await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken);
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object)
+            return new ProfilePatch(false, null, false, null,
+                "The request body must be a JSON object.");
+
+        var hasDisplayName = false;
+        var hasPhone = false;
+        string? displayName = null;
+        string? phone = null;
+
+        foreach (var property in root.EnumerateObject())
+        {
+            switch (property.Name)
+            {
+                case "displayName":
+                    if (property.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+                        return new ProfilePatch(false, null, false, null,
+                            "displayName must be a string or null.");
+                    hasDisplayName = true;
+                    displayName = property.Value.ValueKind == JsonValueKind.Null
+                        ? null
+                        : property.Value.GetString();
+                    break;
+                case "phone":
+                    if (property.Value.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
+                        return new ProfilePatch(false, null, false, null,
+                            "phone must be a string or null.");
+                    hasPhone = true;
+                    phone = property.Value.ValueKind == JsonValueKind.Null
+                        ? null
+                        : property.Value.GetString();
+                    break;
+                default:
+                    return new ProfilePatch(false, null, false, null,
+                        $"'{property.Name}' is not an editable profile field.");
+            }
+        }
+
+        return new ProfilePatch(hasDisplayName, displayName, hasPhone, phone, null);
+    }
+
+    /// <summary>Trimmed value, or null when the supplied value is blank.</summary>
+    private static string? TrimToNull(string? value)
+    {
+        var trimmed = value?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
+
     private static string NormalizeIdentifier(string identifier)
     {
         var trimmed = identifier.Trim();
@@ -596,6 +742,13 @@ public static class IdentityEndpoints
             code = "INVALID_CREDENTIALS",
             message = "The account identifier or password is invalid."
         }, statusCode: StatusCodes.Status401Unauthorized);
+
+    private static IResult PhoneInUse() =>
+        Results.Json(new
+        {
+            code = "PHONE_ALREADY_IN_USE",
+            message = "The phone number already belongs to another account."
+        }, statusCode: StatusCodes.Status409Conflict);
 
     private static IResult AccountExists() =>
         Results.Json(new

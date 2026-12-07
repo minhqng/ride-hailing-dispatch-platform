@@ -9,11 +9,13 @@ import org.junit.Test
 class DriverOfferFormattingTest {
 
     @Test
-    fun `countdown pads minutes and seconds and clamps negatives`() {
-        assertEquals("00:07", formatOfferCountdown(7))
+    fun `countdown reads seconds under a minute and pads MM above`() {
+        assertEquals("7 giây", formatOfferCountdown(7))
+        assertEquals("28 giây", formatOfferCountdown(28))
+        assertEquals("59 giây", formatOfferCountdown(59))
         assertEquals("01:30", formatOfferCountdown(90))
         assertEquals("10:00", formatOfferCountdown(600))
-        assertEquals("00:00", formatOfferCountdown(-4))
+        assertEquals("0 giây", formatOfferCountdown(-4))
     }
 
     @Test

@@ -44,10 +44,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,6 +94,10 @@ import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import dev.ridehailing.mobile.presentation.toi.ToiSheet
+import dev.ridehailing.mobile.presentation.navigation.production.DriverHomeMode
+import dev.ridehailing.mobile.presentation.toi.ToiSheetState
+import dev.ridehailing.mobile.presentation.toi.rememberToiSheetState
 
 /**
  * Driver Home screen platform layer (D-W04-08, docs/02 §2.4).
@@ -124,7 +129,10 @@ fun DriverHomeScreen(
     onNavigateToTrip: (String) -> Unit = {},
     onNavigateToOffer: () -> Unit = {},
     findRiderRequest: Int = 0,
-    onFindRiderRequestHandled: () -> Unit = {}
+    onFindRiderRequestHandled: () -> Unit = {},
+    presentation: DriverHomeMode = DriverHomeMode.OVERVIEW,
+    onOpenFindRider: () -> Unit = {},
+    onOpenOverview: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val onAction = viewModel::onAction
@@ -303,7 +311,10 @@ fun DriverHomeScreen(
         onNavigateToTrip = onNavigateToTrip,
         onNavigateToOffer = onNavigateToOffer,
         findRiderRequest = findRiderRequest,
-        onFindRiderRequestHandled = onFindRiderRequestHandled
+        onFindRiderRequestHandled = onFindRiderRequestHandled,
+        presentation = presentation,
+        onOpenFindRider = onOpenFindRider,
+        onOpenOverview = onOpenOverview
     )
 }
 
@@ -318,7 +329,10 @@ fun DriverHomeScreenContent(
     onNavigateToTrip: (String) -> Unit = {},
     onNavigateToOffer: () -> Unit = {},
     findRiderRequest: Int = 0,
-    onFindRiderRequestHandled: () -> Unit = {}
+    onFindRiderRequestHandled: () -> Unit = {},
+    presentation: DriverHomeMode = DriverHomeMode.OVERVIEW,
+    onOpenFindRider: () -> Unit = {},
+    onOpenOverview: () -> Unit = {}
 ) {
     MaterialTheme(colorScheme = ToiDriverColorScheme) {
         AppScaffold(modifier = modifier, containerColor = ToiBrand.Sand) { contentPadding ->
@@ -353,7 +367,10 @@ fun DriverHomeScreenContent(
                         onNavigateToTrip = onNavigateToTrip,
                         onNavigateToOffer = onNavigateToOffer,
                         findRiderRequest = findRiderRequest,
-                        onFindRiderRequestHandled = onFindRiderRequestHandled
+                        onFindRiderRequestHandled = onFindRiderRequestHandled,
+                        presentation = presentation,
+                        onOpenFindRider = onOpenFindRider,
+                        onOpenOverview = onOpenOverview
                     )
                 }
             }
@@ -372,18 +389,31 @@ private fun DriverHomeDashboard(
     onNavigateToTrip: (String) -> Unit,
     onNavigateToOffer: () -> Unit,
     findRiderRequest: Int,
-    onFindRiderRequestHandled: () -> Unit
+    onFindRiderRequestHandled: () -> Unit,
+    presentation: DriverHomeMode,
+    onOpenFindRider: () -> Unit,
+    onOpenOverview: () -> Unit
 ) {
     val status = driverHomeStatusCopy(uiState)
     val screenHeight = LocalConfiguration.current.screenHeightDp
     val sheetMaxHeight = (screenHeight * 0.62f).dp.coerceAtLeast(300.dp)
+    val sheetState = rememberToiSheetState()
     var recenterSignal by remember { mutableIntStateOf(0) }
+    // Attribution padding follows the live sheet edge, quantized so dragging
+    // relayouts the overlay a few times instead of recomposing the map.
+    val sheetHeight by remember(sheetState, sheetMaxHeight) {
+        derivedStateOf {
+            val raw = SHEET_PEEK_HEIGHT.value +
+                (sheetMaxHeight.value - SHEET_PEEK_HEIGHT.value) * sheetState.fraction
+            (raw / 24f).roundToInt().coerceAtLeast(12) * 24
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         DriverHomeMapHero(
             uiState = uiState,
             recenterSignal = recenterSignal,
-            attributionBottomPadding = sheetMaxHeight,
+            attributionBottomPadding = if (sheetState.isCollapsed) 48.dp else sheetHeight.dp,
             onGrantLocationAccess = onGrantLocationAccess,
             onOpenAppSettings = onOpenAppSettings,
             onOpenLocationSettings = onOpenLocationSettings,
@@ -442,19 +472,48 @@ private fun DriverHomeDashboard(
                 }
             }
 
-            DriverDashboardSheet(
-                uiState = uiState,
-                status = status,
-                onAction = onAction,
-                onGrantLocationAccess = onGrantLocationAccess,
-                onOpenAppSettings = onOpenAppSettings,
-                onOpenLocationSettings = onOpenLocationSettings,
-                onNavigateToTrip = onNavigateToTrip,
-                onNavigateToOffer = onNavigateToOffer,
-                findRiderRequest = findRiderRequest,
-                onFindRiderRequestHandled = onFindRiderRequestHandled,
-                maxHeight = sheetMaxHeight
-            )
+            ToiSheet(
+                state = sheetState,
+                peekHeight = SHEET_PEEK_HEIGHT,
+                maxHeight = sheetMaxHeight,
+                containerColor = ToiBrand.Sand,
+                contentColor = ToiBrand.Navy,
+                shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 24.dp),
+                contentSpacing = 12.dp,
+                // The Find Rider dashboard owns its scroll state (focus requests
+                // scroll to the GoOnline card), so the sheet body must not nest one
+                // there. The Overview pane has no scroll owner of its own and its
+                // four cards exceed the sheet's height cap once a trip is active, so
+                // it must scroll: without this the current-trip card — the only route
+                // from Overview to the trip the Driver just accepted — was clipped and
+                // unreachable.
+                scrollableBody = presentation == DriverHomeMode.OVERVIEW,
+                resetKey = presentation,
+            ) {
+                when (presentation) {
+                    DriverHomeMode.OVERVIEW -> DriverOverviewPanel(
+                        uiState = uiState,
+                        status = status,
+                        onOpenFindRider = onOpenFindRider,
+                        onOpenTrip = onNavigateToTrip
+                    )
+                    DriverHomeMode.FIND_RIDER -> DriverDashboardContent(
+                        uiState = uiState,
+                        status = status,
+                        onAction = onAction,
+                        onGrantLocationAccess = onGrantLocationAccess,
+                        onOpenAppSettings = onOpenAppSettings,
+                        onOpenLocationSettings = onOpenLocationSettings,
+                        onNavigateToTrip = onNavigateToTrip,
+                        onNavigateToOffer = onNavigateToOffer,
+                        findRiderRequest = findRiderRequest,
+                        onFindRiderRequestHandled = onFindRiderRequestHandled,
+                        onOpenOverview = onOpenOverview,
+                        sheetState = sheetState
+                    )
+                }
+            }
         }
     }
 }
@@ -643,7 +702,7 @@ private fun DriverFloatingTopBar(
 }
 
 @Composable
-private fun DriverDashboardSheet(
+private fun DriverDashboardContent(
     uiState: DriverHomeUiState.Content,
     status: DriverHomeStatusCopy,
     onAction: (DriverHomeUiAction) -> Unit,
@@ -654,42 +713,33 @@ private fun DriverDashboardSheet(
     onNavigateToOffer: () -> Unit,
     findRiderRequest: Int,
     onFindRiderRequestHandled: () -> Unit,
-    maxHeight: Dp
+    onOpenOverview: () -> Unit,
+    sheetState: ToiSheetState
 ) {
     val scrollState = rememberScrollState()
+
     var statusCardOffsetPx by remember { mutableIntStateOf(0) }
 
-    // "Tìm khách" is a navigation-only focus request from the shell. It
-    // scrolls the existing GoOnline card into view; it never changes dispatch
-    // state or starts tracking.
-    LaunchedEffect(findRiderRequest) {
+    // "Tìm khách" is a navigation-only focus request from the shell. It opens
+    // the sheet and scrolls the existing GoOnline card into view; it never
+    // changes dispatch state or starts tracking.
+    LaunchedEffect(findRiderRequest, sheetState) {
         if (findRiderRequest > 0) {
+            sheetState.expand()
             scrollState.animateScrollTo(statusCardOffsetPx)
             onFindRiderRequestHandled()
         }
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
-        color = ToiBrand.Sand,
-        shadowElevation = 24.dp
+    Column(
+        modifier = Modifier
+            .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.62f).dp)
+            .verticalScroll(scrollState)
+            .padding(top = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 18.dp)) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 10.dp, bottom = 4.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .size(width = 42.dp, height = 4.dp)
-                    .background(ToiBrand.Line, CircleShape)
-            )
-            Column(
-                modifier = Modifier
-                    .heightIn(max = maxHeight)
-                    .verticalScroll(scrollState)
-                    .padding(top = 10.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+                DriverFindRiderHeader(onOpenOverview = onOpenOverview)
+
                 DriverSheetHeader(status = status)
 
                 DriverGoOnlineCard(
@@ -747,12 +797,10 @@ private fun DriverDashboardSheet(
                     enabled = true
                 )
             }
-        }
-    }
 }
 
 @Composable
-private fun DriverSheetHeader(status: DriverHomeStatusCopy) {
+internal fun DriverSheetHeader(status: DriverHomeStatusCopy) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -966,7 +1014,7 @@ private fun DriverNoticeCard(message: String) {
 }
 
 @Composable
-private fun DriverCurrentTripCard(
+internal fun DriverCurrentTripCard(
     tripId: String,
     onOpenTrip: () -> Unit,
     modifier: Modifier = Modifier
@@ -1409,3 +1457,6 @@ private fun goOfflineReason(uiState: DriverHomeUiState.Content): String {
         else -> "Chưa đủ điều kiện để tắt nhận chuyến."
     }
 }
+
+/** Collapsed dashboard height: handle plus the live status header. */
+private val SHEET_PEEK_HEIGHT = 148.dp

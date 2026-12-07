@@ -208,7 +208,8 @@ class RiderTripHistoryViewModelTest {
         assertEquals(1, state.trips.size)
         assertEquals("trip-done", state.trips[0].tripId)
         assertEquals("COMPLETED", state.trips[0].state)
-        assertEquals(ReceiptPresentation.ReceiptUnavailable, state.trips[0].receiptState)
+        // Terminal: the receipt is available on demand, not withheld.
+        assertEquals(ReceiptPresentation.OnDemand, state.trips[0].receiptState)
         // The pointer was canonically confirmed: it is never cleared.
         assertEquals("trip-done", recovery.tripIdFlow.value)
         assertEquals(0, recovery.clearCalls)

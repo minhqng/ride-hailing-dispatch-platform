@@ -34,7 +34,7 @@ class ResilienceComponentsTest {
         }
         composeTestRule.onNodeWithContentDescription("Request ride")
             .assertIsNotEnabled()
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "In progress"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Đang xử lý"))
     }
 
     @Test

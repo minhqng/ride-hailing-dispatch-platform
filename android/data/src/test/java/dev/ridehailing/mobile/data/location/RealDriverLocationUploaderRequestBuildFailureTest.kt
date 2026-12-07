@@ -82,11 +82,16 @@ class RealDriverLocationUploaderRequestBuildFailureTest {
     ): String {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            diagnostics.firstOrNull { it.contains(needle) }?.let { return it }
+            // The uploader appends from an IO dispatcher, so every read takes a
+            // locked snapshot; iterating the shared list directly can throw
+            // ConcurrentModificationException and mask the real assertion.
+            val snapshot = synchronized(diagnostics) { diagnostics.toList() }
+            snapshot.firstOrNull { it.contains(needle) }?.let { return it }
             Thread.sleep(20)
         }
+        val observed = synchronized(diagnostics) { diagnostics.toList() }
         throw AssertionError("No diagnostic containing '$needle' within ${timeoutMs}ms. Observed:\n" +
-            diagnostics.joinToString("\n"))
+            observed.joinToString("\n"))
     }
 
     /**

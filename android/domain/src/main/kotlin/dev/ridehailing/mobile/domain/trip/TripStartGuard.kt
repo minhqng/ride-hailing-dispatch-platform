@@ -16,7 +16,14 @@ object TripStartGuard {
         reservationId: String,
         pickupVerificationState: PickupVerificationState
     ): Boolean {
-        if (trip.state != "READY_TO_START") return false
+        // docs/07 §3.4 and the Trip domain (StartTrip) accept start from
+        // READY_TO_START *or* from a payment-authorized DRIVER_ARRIVED. A late
+        // Arrive can land after the payment saga already authorized the trip, so
+        // requiring READY_TO_START here would refuse a start the server accepts
+        // and strand the driver on the arrived screen.
+        val legalState = trip.state == "READY_TO_START" ||
+            (trip.state == "DRIVER_ARRIVED" && trip.isPaymentAuthorized)
+        if (!legalState) return false
         if (!trip.isPaymentAuthorized) return false
         if (trip.assignedDriverId != driverId) return false
         if (trip.reservationId != reservationId) return false

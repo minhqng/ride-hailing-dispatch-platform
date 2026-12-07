@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.domain.membership.MembershipProgress
 import dev.ridehailing.mobile.domain.membership.RiderMembership
 import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoralInk
 import dev.ridehailing.mobile.presentation.rider.membership.RiderMembershipFormatting
 import dev.ridehailing.mobile.presentation.rider.membership.RiderMembershipUiState
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
@@ -63,7 +64,7 @@ internal fun AccountMembershipCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ToiAccountIconBadge(icon = Icons.Rounded.Star, tint = ToiBrand.Teal)
+                ToiAccountIconBadge(icon = Icons.Rounded.Star, tint = BrandCoralInk)
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -72,7 +73,7 @@ internal fun AccountMembershipCard(
                     Text(
                         text = "HẠNG THÀNH VIÊN",
                         style = MaterialTheme.typography.labelSmall,
-                        color = ToiBrand.Teal,
+                        color = BrandCoralInk,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -174,10 +175,11 @@ private fun MembershipError(
                 onClick = onRetry,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp),
+                    .height(48.dp),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = ToiBrand.Teal,
+                    // White label text needs the 5.54:1 action coral.
+                    containerColor = BrandCoralInk,
                     contentColor = Color.White
                 )
             ) {
@@ -212,7 +214,7 @@ private fun MembershipContent(membership: RiderMembership) {
                     Text(
                         text = RiderMembershipFormatting.OVERRIDE_LABEL,
                         style = MaterialTheme.typography.labelSmall,
-                        color = ToiBrand.Teal,
+                        color = BrandCoralInk,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
@@ -224,7 +226,8 @@ private fun MembershipContent(membership: RiderMembership) {
                 Text(
                     text = RiderMembershipFormatting.tierName(membership.tier),
                     style = MaterialTheme.typography.labelMedium,
-                    color = ToiBrand.Teal,
+                    // Vivid coral on the mint pill is 2.66:1; the deep coral 4.75:1.
+                    color = BrandCoralInk,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                 )

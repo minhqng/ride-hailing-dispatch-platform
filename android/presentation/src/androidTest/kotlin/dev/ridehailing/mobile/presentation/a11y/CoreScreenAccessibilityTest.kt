@@ -8,6 +8,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
+import dev.ridehailing.mobile.domain.auth.AccountProfile
+import dev.ridehailing.mobile.domain.auth.UserRole
+import dev.ridehailing.mobile.domain.driver.DailyEarnings
+import dev.ridehailing.mobile.domain.driver.DriverDailyEarnings
+import dev.ridehailing.mobile.domain.driver.DriverEarningsSummary
 import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationPrecision
@@ -16,9 +21,11 @@ import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRef
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PickupVerificationState
+import dev.ridehailing.mobile.presentation.account.AccountPersonalInfoCard
 import dev.ridehailing.mobile.presentation.auth.AuthUiState
 import dev.ridehailing.mobile.presentation.auth.LoginScreenContent
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
+import dev.ridehailing.mobile.presentation.driver.home.DriverEarningsUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeScreenContent
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiState
 import dev.ridehailing.mobile.presentation.driver.offer.DriverOfferScreenContent
@@ -89,6 +96,11 @@ class CoreScreenAccessibilityTest(private val case: String) {
                 "home-error" -> DriverHomeUiState.Error("Network unavailable")
                 "home-unknown" -> DriverHomeUiState.Content(isReconciling = true, isMutationOutcomeUnconfirmed = true)
                 "home-offline" -> DriverHomeUiState.Content()
+                // Covers the OFFLINE presentation, which no other case reaches.
+                "home-offline-available" -> DriverHomeUiState.Content(
+                    driverState = DriverState("synthetic-driver", DriverStatus.OFFLINE, 1))
+                // Covers the Overview earnings card and its repaired caption.
+                "home-earnings" -> DriverHomeUiState.Content(earnings = earningsLoaded)
                 "home-available" -> DriverHomeUiState.Content(
                     driverState = DriverState("synthetic-driver", DriverStatus.AVAILABLE, 1),
                     isBackendAvailable = true, hasStatusCheckCompleted = true,
@@ -121,6 +133,17 @@ class CoreScreenAccessibilityTest(private val case: String) {
                 "trip-unverified" -> DriverTripUiState.ReadyToStart(driverTrip)
                 else -> error("Unknown Trip fixture: $case")
             }, canStart = case == "trip-verified", onAction = {})
+            // Loaded personal-information surface; no network contract needed.
+            case == "account-personal-info" -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                AccountPersonalInfoCard(
+                    profile = AccountProfile(
+                        accountId = "synthetic-account",
+                        role = UserRole.RIDER,
+                        displayName = "Synthetic Rider",
+                        phone = "+84900000000",
+                        approved = true),
+                    onEdit = {})
+            }
             case == "detail-placeholder" -> TripDetailContent("synthetic-trip")
             else -> error("Unknown core fixture: $case")
         }
@@ -134,15 +157,63 @@ class CoreScreenAccessibilityTest(private val case: String) {
             true, 100, "VND", GeoPoint(0.0, 0.0), GeoPoint(1.0, 1.0), "", "",
             "2026-11-20T08:00:00Z", "2026-11-20T08:05:00Z")
 
+        /**
+         * Settled 30-day earnings fixture in VND minor units. Net is the
+         * canonical `gross − VAT − commission`, and netTotal adds the recorded
+         * tips, so the card renders every money row and the deductions caption.
+         */
+        private val earningsLoaded = DriverEarningsUiState.Loaded(
+            summary = DriverEarningsSummary(
+                driverId = "synthetic-driver",
+                currency = "VND",
+                from = "2026-11-08T00:00:00Z",
+                to = "2026-12-08T00:00:00Z",
+                completedTrips = 12,
+                paymentAuthorizedTrips = 12,
+                capturedTrips = 12,
+                grossFareMinor = 2_480_000L,
+                tipsMinor = 40_000L,
+                totalMinor = 2_520_000L,
+                taxMinor = 183_704L,
+                commissionMinor = 459_000L,
+                driverNetMinor = 1_837_296L,
+                netTotalMinor = 1_877_296L,
+                legacyTrips = 0),
+            daily = DriverDailyEarnings(
+                driverId = "synthetic-driver",
+                currency = "VND",
+                from = "2026-11-08T00:00:00Z",
+                to = "2026-12-08T00:00:00Z",
+                days = listOf(
+                    DailyEarnings(
+                        date = "2026-12-07",
+                        trips = 1,
+                        paymentAuthorizedTrips = 1,
+                        capturedTrips = 1,
+                        grossFareMinor = 206_667L,
+                        tipsMinor = 3_333L,
+                        totalMinor = 210_000L),
+                    DailyEarnings(
+                        date = "2026-12-06",
+                        trips = 1,
+                        paymentAuthorizedTrips = 1,
+                        capturedTrips = 1,
+                        grossFareMinor = 206_667L,
+                        tipsMinor = 3_333L,
+                        totalMinor = 210_000L))),
+            periodDays = 30)
+
         @JvmStatic @Parameterized.Parameters(name = "{0}")
         fun cases() = listOf(
             "login-empty", "login-enabled", "login-loading", "login-recovering", "login-error",
             "booking-editing", "booking-loading", "booking-unknown", "booking-offline", "booking-invalid",
             "matching-normal", "matching-loading", "matching-recovering", "matching-offline", "matching-unknown", "matching-conflict",
             "home-available", "home-loading", "home-error", "home-unknown", "home-offline",
+            "home-earnings", "home-offline-available",
             "offer-ready", "offer-loading", "offer-empty", "offer-error", "offer-conflict", "offer-refreshing",
             "pin-empty", "pin-filled", "pin-disabled", "pin-error",
             "trip-unverified", "trip-verified", "trip-loading", "trip-unknown", "trip-error", "trip-conflict", "trip-superseded", "trip-progress",
+            "account-personal-info",
             "detail-placeholder",
         )
     }

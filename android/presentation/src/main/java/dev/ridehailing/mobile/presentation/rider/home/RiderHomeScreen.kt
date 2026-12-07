@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -32,9 +35,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.LocalOffer
@@ -63,6 +63,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -76,7 +78,10 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoralAction
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoralInk
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
@@ -89,6 +94,7 @@ import dev.ridehailing.mobile.presentation.toi.ToiMapControls
 import dev.ridehailing.mobile.presentation.toi.ToiSearchBar
 import dev.ridehailing.mobile.presentation.toi.ToiServiceCard
 import dev.ridehailing.mobile.presentation.toi.ToiSheet
+import dev.ridehailing.mobile.presentation.toi.rememberToiSheetState
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -126,6 +132,12 @@ fun RiderHomeScreen(
     },
     onNavigateToBooking: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {},
+    /**
+     * Accepted only because `riderNavGraph` supplies it. The sheet no longer
+     * duplicates History ("Chuyến đi" is the single destination), so this screen
+     * has nothing to forward it to; deleting the parameter would require a
+     * navigation-graph edit, which is outside this screen's ownership.
+     */
     onNavigateToHistory: () -> Unit = {},
     onNavigateToPromotions: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
@@ -209,7 +221,6 @@ fun RiderHomeScreen(
         },
         onNavigateToBooking = onNavigateToBooking,
         onNavigateToTrip = onNavigateToTrip,
-        onNavigateToHistory = onNavigateToHistory,
         onNavigateToPromotions = onNavigateToPromotions,
         onNavigateToAccount = onNavigateToAccount,
         modifier = modifier
@@ -228,7 +239,6 @@ fun RiderHomeScreenContent(
     onRecenterLocation: () -> Unit = { onAction(RiderHomeUiAction.RecenterLocation) },
     onNavigateToBooking: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {},
-    onNavigateToHistory: () -> Unit = {},
     onNavigateToPromotions: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {}
 ) {
@@ -268,7 +278,6 @@ fun RiderHomeScreenContent(
                         onRecenterLocation = onRecenterLocation,
                         onNavigateToBooking = onNavigateToBooking,
                         onNavigateToTrip = onNavigateToTrip,
-                        onNavigateToHistory = onNavigateToHistory,
                         onNavigateToPromotions = onNavigateToPromotions,
                         onNavigateToAccount = onNavigateToAccount
                     )
@@ -288,7 +297,6 @@ private fun ToiRiderHomeContent(
     onRecenterLocation: () -> Unit,
     onNavigateToBooking: () -> Unit,
     onNavigateToTrip: (String) -> Unit,
-    onNavigateToHistory: () -> Unit,
     onNavigateToPromotions: () -> Unit,
     onNavigateToAccount: () -> Unit
 ) {
@@ -296,6 +304,7 @@ private fun ToiRiderHomeContent(
     var recenterSignal by remember { mutableStateOf(0) }
     var sheetHeightPx by remember { mutableStateOf(0) }
     var showRecenteredChip by remember { mutableStateOf(false) }
+    val homeSheetState = rememberToiSheetState()
     val density = LocalDensity.current
     val sheetHeight = with(density) { sheetHeightPx.toDp() }
     val recenterToken = (locationState as? RiderHomeLocationState.Available)
@@ -363,22 +372,10 @@ private fun ToiRiderHomeContent(
                 }
             }
 
-            if (point != null) {
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(start = 12.dp, bottom = sheetHeight + 8.dp),
-                    shape = RoundedCornerShape(7.dp),
-                    color = Color.White.copy(alpha = 0.86f)
-                ) {
-                    Text(
-                        text = "© OpenFreeMap · © OpenStreetMap",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ToiBrand.Muted,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                    )
-                }
-            }
+            // Data attribution is MapLibre's own ExpandingAttributionButton inside
+            // RideMap (map/RideMap.kt:226-232), which reads the loaded style's
+            // attribution metadata. A second hand-written credit row here would
+            // duplicate that legally required control, so none is drawn.
 
             ToiMapControls(
                 modifier = Modifier
@@ -393,36 +390,56 @@ private fun ToiRiderHomeContent(
             )
 
             ToiSheet(
+                state = homeSheetState,
+                peekHeight = 148.dp,
+                maxHeight = maxSheetContentHeight,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     // Consumed to zero under ProductionRootScaffold; this
                     // keeps standalone/test hosts clear of the system nav bar.
                     .navigationBarsPadding()
-                    .onSizeChanged { sheetHeightPx = it.height }
+                    .widthIn(max = 600.dp)
+                    .onSizeChanged { sheetHeightPx = it.height },
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 18.dp),
+                contentSpacing = 14.dp,
+                // The body keeps its own scroll state so it can be scrolled
+                // programmatically; nested vertical scrolling is not allowed.
+                scrollableBody = false,
             ) {
                 Column(
                     modifier = Modifier
-                        .heightIn(max = maxSheetContentHeight)
+                        .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                 ) {
                     Row(verticalAlignment = Alignment.Top) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Đi đâu hôm nay?",
+                                // A neutral section header: the real booking
+                                // entry is the search bar above, so this must not
+                                // read as a second "where to?" affordance.
+                                text = "Dịch vụ",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = ToiBrand.Navy,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Chọn dịch vụ phù hợp với bạn",
+                                // The tier row below is information only: the
+                                // authoritative tier lives in Booking, so this
+                                // line names where the choice actually happens
+                                // instead of inviting a tap that does nothing.
+                                text = "Chọn loại xe ở bước đặt xe.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ToiBrand.Muted
                             )
                         }
                         Box(
                             modifier = Modifier
+                                // The visual chip is ~28 dp tall; the tap target
+                                // still has to be 48 dp.
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                 .clip(CircleShape)
-                                .clickable(onClick = onNavigateToPromotions)
+                                .clickable(role = Role.Button, onClick = onNavigateToPromotions),
+                            contentAlignment = Alignment.Center
                         ) {
                             ToiInfoChip(
                                 icon = Icons.Rounded.LocalOffer,
@@ -436,7 +453,7 @@ private fun ToiRiderHomeContent(
                         Text(
                             text = "Đang đăng xuất…",
                             style = MaterialTheme.typography.labelMedium,
-                            color = ToiBrand.Coral,
+                            color = BrandCoralInk,
                             fontWeight = FontWeight.Bold
                         )
                     } else if (!content.isCheckingActiveTrip && content.statusMessage != null) {
@@ -454,7 +471,12 @@ private fun ToiRiderHomeContent(
                             ToiCheckingTripCard(
                                 tripId = content.activeTripId,
                                 message = content.statusMessage
-                                    ?: "Đang kết nối để kiểm tra chuyến đi…"
+                                    ?: "Đang kết nối để kiểm tra chuyến đi…",
+                                // The bounded reconciliation budget can leave
+                                // this card holding the last confirmed state;
+                                // the refresh affordance re-reads through the
+                                // existing user Refresh path (no new polling).
+                                onRefresh = { onAction(RiderHomeUiAction.Refresh) }
                             )
                         } else if (content.isMatchingTrip) {
                             ToiMatchingCard(
@@ -496,42 +518,27 @@ private fun ToiRiderHomeContent(
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         HomeServiceOptions.forEach { service ->
+                            // Information only: no onClick, no selected ring.
+                            // The Rider graph gives Booking its own tier state and
+                            // this screen has no fare authority, so a tappable card
+                            // here could only highlight a card while the quote stayed
+                            // on Booking's own default. Tier names are the canonical
+                            // RiderBookingInput values and no price is invented: the
+                            // sheet states that the server prices at booking time.
                             ToiServiceCard(
                                 icon = service.icon,
                                 title = service.title,
-                                price = "Chọn",
-                                eta = "Tính giá sau",
-                                selected = content.selectedServiceTier == service.tier,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    if (!content.isSigningOut) {
-                                        onAction(RiderHomeUiAction.SelectServiceTier(service.tier))
-                                    }
-                                }
+                                price = "Tính giá sau",
+                                eta = "",
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
-                    RiderHomePromoCard(onClick = onNavigateToPromotions)
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RiderHomeSheetAction(
-                            icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                            label = "Lịch sử",
-                            enabled = !content.isSigningOut,
-                            modifier = Modifier.weight(1f),
-                            onClick = onNavigateToHistory
-                        )
-                        RiderHomeSheetAction(
-                            icon = Icons.AutoMirrored.Rounded.Logout,
-                            label = "Đăng xuất",
-                            enabled = !content.isSigningOut,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onAction(RiderHomeUiAction.EndSession) }
-                        )
-                    }
+                    // The "Ưu đãi" tab above is the single canonical destination,
+                    // so the sheet carries no second promotion entry. History is
+                    // the "Chuyến đi" tab and sign-out lives in "Tài khoản"; both
+                    // stay one tab away instead of being duplicated in the sheet.
                     Spacer(modifier = Modifier.height(6.dp))
                 }
             }
@@ -579,7 +586,7 @@ private fun ToiHomeTopBar(
                 Icon(
                     imageVector = Icons.Rounded.Place,
                     contentDescription = null,
-                    tint = ToiBrand.Coral,
+                    tint = BrandCoralInk,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -596,9 +603,10 @@ private fun ToiHomeTopBar(
         Surface(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .size(44.dp)
+                // 48 dp product touch target (was 44 dp).
+                .size(48.dp)
                 .clip(CircleShape)
-                .clickable(onClick = onAvatarClick),
+                .clickable(role = Role.Button, onClick = onAvatarClick),
             shape = CircleShape,
             color = ToiBrand.Navy,
             shadowElevation = 4.dp
@@ -675,7 +683,7 @@ private fun RiderHomeMapHero(
                         Icon(
                             imageVector = Icons.Rounded.LocationOn,
                             contentDescription = null,
-                            tint = ToiBrand.Coral,
+                            tint = BrandCoralInk,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -774,7 +782,7 @@ private fun RiderHomeLocationPrompt(
                     Icon(
                         imageVector = Icons.Rounded.LocationOn,
                         contentDescription = null,
-                        tint = ToiBrand.Coral,
+                        tint = BrandCoralInk,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -799,7 +807,9 @@ private fun RiderHomeLocationPrompt(
                     .clip(RoundedCornerShape(12.dp))
                     .clickable(onClick = onClick),
                 shape = RoundedCornerShape(12.dp),
-                color = ToiBrand.Coral
+                // White labelLarge text on the vivid coral is 3.10:1; the action
+                // coral is 5.54:1.
+                color = BrandCoralInk
             ) {
                 Text(
                     text = actionText,
@@ -955,7 +965,8 @@ private fun ToiMatchingCard(
 private fun ToiCheckingTripCard(
     tripId: String,
     message: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRefresh: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -976,7 +987,7 @@ private fun ToiCheckingTripCard(
                         Icon(
                             imageVector = Icons.Rounded.MyLocation,
                             contentDescription = null,
-                            tint = ToiBrand.Coral,
+                            tint = BrandCoralInk,
                             modifier = Modifier.size(19.dp)
                         )
                     }
@@ -1006,102 +1017,15 @@ private fun ToiCheckingTripCard(
                 fontWeight = FontWeight.Bold,
                 color = ToiBrand.Navy
             )
-        }
-    }
-}
-
-@Composable
-private fun RiderHomePromoCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = ToiBrand.Sand,
-        border = BorderStroke(1.dp, ToiBrand.Line)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(ToiBrand.Mint, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.LocalOffer,
-                    contentDescription = null,
-                    tint = ToiBrand.Coral,
-                    modifier = Modifier.size(20.dp)
+            if (onRefresh != null) {
+                SecondaryButton(
+                    text = "Làm mới trạng thái chuyến",
+                    onClick = onRefresh,
+                    modifier = Modifier
+                        .padding(top = 7.dp)
+                        .testTag("rider_home_trip_refresh_button")
                 )
             }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp)
-            ) {
-                Text(
-                    text = "Ưu đãi đang cập nhật",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = ToiBrand.Navy,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Chương trình sẽ hiển thị khi hệ thống có thông báo.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ToiBrand.Muted
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = null,
-                tint = ToiBrand.Muted,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun RiderHomeSheetAction(
-    icon: ImageVector,
-    label: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = ToiBrand.Sand
-    ) {
-        Row(
-            modifier = Modifier.padding(vertical = 11.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (enabled) ToiBrand.Coral else ToiBrand.Muted.copy(alpha = 0.6f),
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = if (enabled) ToiBrand.Navy else ToiBrand.Muted.copy(alpha = 0.6f),
-                maxLines = 1,
-                modifier = Modifier.padding(start = 4.dp)
-            )
         }
     }
 }
@@ -1123,11 +1047,13 @@ private val HomeServiceOptions = listOf(
  * used here; this screen's active accent is the coral TỚI primary.
  */
 private val ToiHomeColorScheme = LightColorScheme.copy(
-    primary = ToiBrand.Coral,
+    // Filled actions carry white label text, so the primary is the 5.54:1
+    // action coral, not the 3.10:1 vivid brand coral.
+    primary = BrandCoralAction,
     onPrimary = Color.White,
     primaryContainer = ToiBrand.Mint,
     onPrimaryContainer = ToiBrand.Navy,
-    secondary = ToiBrand.Coral,
+    secondary = BrandCoralInk,
     onSecondary = Color.White,
     secondaryContainer = ToiBrand.Mint,
     onSecondaryContainer = ToiBrand.Navy,

@@ -14,6 +14,7 @@ import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
+import dev.ridehailing.mobile.presentation.navigation.production.DriverHomeMode
 import org.junit.Rule
 import org.junit.Test
 
@@ -57,9 +58,12 @@ class DriverTrackingRecoveryScreenTest {
         val actions = mutableListOf<DriverHomeUiAction>()
         composeTestRule.setContent {
             RideHailingTheme {
+                // Tracking recovery belongs to the dispatch pane of the two
+                // canonical Driver home panes (docs/06 §3.6).
                 DriverHomeScreenContent(
                     uiState = recoveryUiState(),
-                    onAction = { actions.add(it) }
+                    onAction = { actions.add(it) },
+                    presentation = DriverHomeMode.FIND_RIDER
                 )
             }
         }
@@ -80,7 +84,8 @@ class DriverTrackingRecoveryScreenTest {
             RideHailingTheme {
                 DriverHomeScreenContent(
                     uiState = recoveryUiState(isMutatingState = true),
-                    onAction = { actions.add(it) }
+                    onAction = { actions.add(it) },
+                    presentation = DriverHomeMode.FIND_RIDER
                 )
             }
         }

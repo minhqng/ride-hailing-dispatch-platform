@@ -146,7 +146,7 @@ class RiderTripHistoryProductTest {
         assertEquals("CAR", state.trips[0].serviceTier)
         assertEquals("CARD", state.trips[0].paymentMethod)
         assertEquals("cursor-1", state.nextCursor)
-        assertEquals(ReceiptPresentation.ReceiptUnavailable, state.trips[0].receiptState)
+        assertEquals(ReceiptPresentation.OnDemand, state.trips[0].receiptState)
     }
 
     @Test
@@ -235,6 +235,65 @@ class RiderTripHistoryProductTest {
         val state = content(vm).receipt
         assertTrue(state is RiderReceiptUiState.Error)
         assertEquals("Receipt is not available yet.", (state as RiderReceiptUiState.Error).message)
+    }
+
+    @Test
+    fun `receipt failure demotes only the requested trip to unavailable`() = runTest {
+        val repo = ProductTripRepository()
+        repo.pages.addLast(
+            Result.success(RideHistoryPage(listOf(item("trip-1"), item("trip-2")), null))
+        )
+        repo.receiptResult = Result.failure(IllegalStateException("offline"))
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+        // Terminal trips start neutral: a receipt exists and is fetched on demand.
+        assertEquals(
+            listOf(ReceiptPresentation.OnDemand, ReceiptPresentation.OnDemand),
+            content(vm).trips.map { it.receiptState }
+        )
+
+        vm.onAction(RiderTripHistoryUiAction.LoadReceipt("trip-1"))
+        advanceUntilIdle()
+
+        val state = content(vm)
+        assertEquals(ReceiptPresentation.ReceiptUnavailable, state.trips[0].receiptState)
+        // One Trip's settled failure never speaks for another Trip.
+        assertEquals(ReceiptPresentation.OnDemand, state.trips[1].receiptState)
+    }
+
+    @Test
+    fun `successful receipt load never marks the trip unavailable`() = runTest {
+        val repo = ProductTripRepository()
+        repo.pages.addLast(Result.success(RideHistoryPage(listOf(item("trip-1")), null)))
+        repo.receiptResult = Result.success(receipt())
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+
+        vm.onAction(RiderTripHistoryUiAction.LoadReceipt("trip-1"))
+        advanceUntilIdle()
+
+        val state = content(vm)
+        assertTrue(state.receipt is RiderReceiptUiState.Loaded)
+        assertEquals(ReceiptPresentation.OnDemand, state.trips[0].receiptState)
+    }
+
+    @Test
+    fun `receipt loading carries the requested trip id`() = runTest {
+        val repo = ProductTripRepository()
+        repo.pages.addLast(
+            Result.success(RideHistoryPage(listOf(item("trip-1"), item("trip-2")), null))
+        )
+        repo.receiptResult = Result.success(receipt("trip-2"))
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+
+        vm.onAction(RiderTripHistoryUiAction.LoadReceipt("trip-2"))
+
+        // Read before the load settles: Loading must name the row it belongs to
+        // so only that card shows the in-flight copy.
+        val loading = content(vm).receipt as RiderReceiptUiState.Loading
+        assertEquals("trip-2", loading.tripId)
+        advanceUntilIdle()
     }
 
     @Test

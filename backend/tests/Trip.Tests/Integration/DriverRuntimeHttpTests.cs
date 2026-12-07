@@ -657,6 +657,55 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
             Assert.Equal("AVAILABLE", (await driverDb.Drivers.SingleAsync(x => x.DriverId == driverId)).Status);
     }
 
+    [Fact]
+    public async Task Release_authority_answer_404_is_terminal_not_conclusive_and_cannot_advance_rescue()
+    {
+        // A Driver authority answering HTTP 404 is also what a missing route or a version skew
+        // produces, so it must never be read as proof that the release took effect: no
+        // Completed settlement, no ConfirmedAt (the conclusive-release gate TripWorkflow reads
+        // to advance a rescue) and no Release operation may be prepared or dispatched.
+        var (resource, reservation) = await SeedAsync(ready: true);
+        trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(resource.RiderId, "Rider"));
+        Assert.Equal(HttpStatusCode.OK, (await trip.PostAsJsonAsync($"rides/{resource.TripId}/cancel",
+            new CreateRideEndpoints.CancelBody(resource.Version))).StatusCode);
+        var authoritySettings = Config();
+        authoritySettings["ConnectionStrings:TripDatabase"] = tripConnection;
+        authoritySettings["Cleanup:Enabled"] = "true";
+        authoritySettings["DriverAuthority:BaseUrl"] = "https://driver.invalid/";
+        await using var authorityHost = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment("Development");
+            foreach (var setting in authoritySettings) b.UseSetting(setting.Key, setting.Value);
+            b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(authoritySettings));
+            b.ConfigureTestServices(s =>
+            {
+                s.AddDbContext<TripDbContext>(o => o.UseNpgsql(tripConnection));
+                // Every Driver-authority hop answers 404, so a release dispatch could not
+                // accidentally succeed either.
+                s.AddHttpClient("DriverAuthority").ConfigurePrimaryHttpMessageHandler(() => new NotFoundAuthorityFixture());
+            });
+        });
+        var authority = authorityHost.Services.GetRequiredService<IDriverReleaseAuthority>();
+        Assert.IsType<DriverReleaseVerdict.NotFound>(
+            await authority.ReleaseAsync(new(driverId, resource.TripId, reservation), default));
+        await using (var db = new TripDbContext(TripOptions))
+        {
+            Assert.Empty(await db.DriverOperations.AsNoTracking().Where(x => x.Kind == "Release" && x.TripId == resource.TripId).ToListAsync());
+            var intent = await db.CleanupIntents.AsNoTracking().SingleAsync(x =>
+                x.TripId == resource.TripId && x.Kind == "ReleaseReservation" && x.Identity == reservation.ToString("D"));
+            Assert.Null(intent.ConfirmedAt);
+        }
+    }
+
+    private sealed class NotFoundAuthorityFixture : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
+            {
+                Content = new System.Net.Http.StringContent("{\"code\":\"NotFound\"}")
+            });
+    }
+
     private sealed class BeforeRelease(Func<Task> callback) : DelegatingHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)

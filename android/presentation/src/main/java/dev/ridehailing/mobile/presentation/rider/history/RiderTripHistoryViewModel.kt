@@ -437,17 +437,28 @@ class RiderTripHistoryViewModel(
             return
         }
         val request = ++receiptRequestGeneration
-        _uiState.value = current.copy(receipt = RiderReceiptUiState.Loading)
+        _uiState.value = current.copy(receipt = RiderReceiptUiState.Loading(tripId))
         viewModelScope.launch {
             val result = product.getRideReceipt(tripId)
             if (request != receiptRequestGeneration) return@launch
             val content = _uiState.value as? RiderTripHistoryUiState.Content ?: return@launch
             result.fold(
                 onSuccess = { receipt ->
+                    // A successful read never marks the Trip unavailable: it
+                    // stays on the neutral on-demand state.
                     _uiState.value = content.copy(receipt = RiderReceiptUiState.Loaded(receipt))
                 },
                 onFailure = { error ->
+                    // Only the requested Trip is demoted; every other row keeps
+                    // its own presentation.
                     _uiState.value = content.copy(
+                        trips = content.trips.map { trip ->
+                            if (trip.tripId == tripId) {
+                                trip.copy(receiptState = ReceiptPresentation.ReceiptUnavailable)
+                            } else {
+                                trip
+                            }
+                        },
                         receipt = RiderReceiptUiState.Error(
                             message = error.message ?: "Không thể tải hoá đơn.",
                             tripId = tripId
@@ -472,7 +483,7 @@ class RiderTripHistoryViewModel(
             is RiderReceiptUiState.RatingFailed -> receiptState.receipt
             is RiderReceiptUiState.RatingSubmitted -> receiptState.receipt
             is RiderReceiptUiState.RatingSubmitting -> return
-            is RiderReceiptUiState.Error, RiderReceiptUiState.Loading -> return
+            is RiderReceiptUiState.Error, is RiderReceiptUiState.Loading -> return
         }
         if (receipt.tripId != tripId) return
         if (stars !in 1..5) {

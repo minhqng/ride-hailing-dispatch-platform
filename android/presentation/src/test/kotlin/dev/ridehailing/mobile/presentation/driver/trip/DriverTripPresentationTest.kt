@@ -49,10 +49,26 @@ class DriverTripPresentationTest {
 
     @Test
     fun `ready in-progress and completed steps are canonical`() {
+        // READY_TO_START is reachable with no recorded arrival (the payment
+        // saga authorizes a DRIVER_ACCEPTED Trip straight to ready-to-start),
+        // so the sheet must not claim arrival from the state name. Both
+        // branches are pinned here; the server fact is `hasArrived`.
+        val readyNotArrived = DriverTripPresentation.copy(
+            DriverTripUiState.ReadyToStart(
+                trip = trip("READY_TO_START"),
+                pickupVerificationState = PickupVerificationState.Verified("challenge-1", ""),
+                hasArrived = false
+            )
+        )!!
+        assertEquals("Đã xác nhận thanh toán", readyNotArrived.headline)
+        assertEquals(0, readyNotArrived.progressStep)
+        assertTrue(readyNotArrived.subtitle.contains("Chưa ghi nhận"))
+
         val ready = DriverTripPresentation.copy(
             DriverTripUiState.ReadyToStart(
                 trip = trip("READY_TO_START"),
-                pickupVerificationState = PickupVerificationState.Verified("challenge-1", "")
+                pickupVerificationState = PickupVerificationState.Verified("challenge-1", ""),
+                hasArrived = true
             )
         )!!
         assertEquals("Đã đến điểm đón", ready.headline)
@@ -107,8 +123,23 @@ class DriverTripPresentationTest {
             trip = trip("DRIVER_ARRIVED"),
             hasArrived = true
         )
+        // A late Arrive after the payment saga is legal start input for both the
+        // server (Trip.StartTrip) and docs/07 §3.4, so the action is Start and
+        // its enabled flag is the guard's, not a permanent placeholder.
+        val startAfterArrive = DriverTripPresentation.primaryAction(
+            arrived, canStart = true, canComplete = false, canMarkArrived = true
+        )!!
+        assertEquals(DriverTripPresentation.PrimaryKind.START, startAfterArrive.kind)
+        assertTrue(startAfterArrive.enabled)
+
+
+        // Arrived without payment authorization keeps the honest wait state.
+        val arrivedUnauthorized = DriverTripUiState.Accepted(
+            trip = trip("DRIVER_ARRIVED").copy(isPaymentAuthorized = false),
+            hasArrived = true
+        )
         val waiting = DriverTripPresentation.primaryAction(
-            arrived, canStart = false, canComplete = false, canMarkArrived = true
+            arrivedUnauthorized, canStart = true, canComplete = false, canMarkArrived = true
         )!!
         assertEquals(DriverTripPresentation.PrimaryKind.WAIT, waiting.kind)
         assertFalse(waiting.enabled)
@@ -119,6 +150,59 @@ class DriverTripPresentationTest {
                 canStart = true,
                 canComplete = true,
                 canMarkArrived = true
+            )
+        )
+    }
+
+    @Test
+    fun `arrival affordance follows the server fact and the pre-start window`() {
+        // Accepted, en route: offered.
+        val enRoute = DriverTripUiState.Accepted(trip = trip(), canMarkArrived = true)
+        assertEquals(
+            DriverTripPresentation.PrimaryKind.ARRIVE,
+            DriverTripPresentation.arrivalAction(enRoute)!!.kind
+        )
+
+        // Accepted, arrival already recorded by the server: nothing to offer.
+        assertNull(
+            DriverTripPresentation.arrivalAction(
+                DriverTripUiState.Accepted(
+                    trip = trip("DRIVER_ARRIVED"),
+                    hasArrived = true,
+                    canMarkArrived = false
+                )
+            )
+        )
+
+        // READY_TO_START without a recorded arrival (authorize-before-arrival
+        // ordering): the arrival step must still be reachable, and the primary
+        // slot stays START.
+        val readyNotArrived = DriverTripUiState.ReadyToStart(
+            trip = trip("READY_TO_START"),
+            hasArrived = false,
+            canMarkArrived = true
+        )
+        assertEquals(
+            DriverTripPresentation.PrimaryKind.ARRIVE,
+            DriverTripPresentation.arrivalAction(readyNotArrived)!!.kind
+        )
+        assertEquals(
+            DriverTripPresentation.PrimaryKind.START,
+            DriverTripPresentation.primaryAction(
+                readyNotArrived, canStart = true, canComplete = false, canMarkArrived = true
+            )!!.kind
+        )
+
+        // READY_TO_START with a recorded arrival: no arrival control.
+        assertNull(
+            DriverTripPresentation.arrivalAction(readyNotArrived.copy(hasArrived = true))
+        )
+
+        // In flight and terminal states expose no arrival action.
+        assertNull(DriverTripPresentation.arrivalAction(DriverTripUiState.Loading))
+        assertNull(
+            DriverTripPresentation.arrivalAction(
+                DriverTripUiState.InProgress(trip = trip("IN_PROGRESS"))
             )
         )
     }

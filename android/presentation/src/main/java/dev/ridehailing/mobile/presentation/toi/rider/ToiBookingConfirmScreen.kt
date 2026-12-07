@@ -70,6 +70,7 @@ import dev.ridehailing.mobile.presentation.toi.ToiSheet
 import dev.ridehailing.mobile.presentation.toi.ToiStatusPill
 import dev.ridehailing.mobile.presentation.toi.formatVnd
 import kotlin.math.roundToInt
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @Composable
 fun ToiBookingConfirmScreen(
@@ -106,6 +107,7 @@ fun ToiBookingConfirmScreen(
     // Give the sheet more room on short screens so the fixed CTA and the
     // payment row stay reachable while the content above remains scrollable.
     val compact = LocalConfiguration.current.screenHeightDp < 640
+    val sheetCollapsed = rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -188,7 +190,10 @@ fun ToiBookingConfirmScreen(
             }
         }
 
-        ToiSheet(modifier = Modifier.weight(if (compact) 0.70f else 0.62f)) {
+        ToiSheet(
+            modifier = if (sheetCollapsed.value) Modifier else Modifier.weight(if (compact) 0.70f else 0.62f),
+            collapsedState = sheetCollapsed
+        ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier

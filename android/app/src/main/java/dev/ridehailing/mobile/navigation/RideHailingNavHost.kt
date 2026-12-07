@@ -39,8 +39,11 @@ import dev.ridehailing.mobile.presentation.navigation.RootDestinationResolver
 import dev.ridehailing.mobile.presentation.navigation.TripChat
 import dev.ridehailing.mobile.presentation.navigation.authNavGraph
 import dev.ridehailing.mobile.presentation.navigation.driverNavGraph
+import dev.ridehailing.mobile.presentation.account.AccountProfileViewModel
+import dev.ridehailing.mobile.presentation.navigation.production.DriverHomeMode
 import dev.ridehailing.mobile.presentation.navigation.production.DriverTab
 import dev.ridehailing.mobile.presentation.navigation.production.RiderTab
+import dev.ridehailing.mobile.presentation.navigation.production.requestDriverHomeMode
 import dev.ridehailing.mobile.presentation.navigation.production.requestFindRiderFocus
 import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
@@ -175,15 +178,28 @@ fun RideHailingNavHost(
             popUpTo(DriverHome) { inclusive = false }
             launchSingleTop = true
         }
-        if (tab.isPrimaryAction) {
-            // Focus only: DriverHome scrolls to its existing GoOnline card.
-            // No dispatch mutation and no second Driver authority is created.
-            val entry = navController.currentBackStackEntry
-            if (entry?.destination?.hasRoute<DriverHome>() == true) {
-                entry.requestFindRiderFocus()
+        // "Tổng quan" and "Tìm khách" are the same DriverHome destination with
+        // two presentations. Selecting one only records the mode and, for the
+        // find workspace, scrolls the existing GoOnline card into view. No
+        // dispatch mutation, tracking start or second Driver authority exists.
+        val entry = navController.currentBackStackEntry
+        if (entry?.destination?.hasRoute<DriverHome>() == true) {
+            when (tab) {
+                DriverTab.FIND_RIDER -> {
+                    entry.requestDriverHomeMode(DriverHomeMode.FIND_RIDER)
+                    entry.requestFindRiderFocus()
+                }
+                DriverTab.HOME -> entry.requestDriverHomeMode(DriverHomeMode.OVERVIEW)
+                else -> Unit
             }
         }
     }
+
+    // One Identity profile factory for both roles: the account tabs read and
+    // edit the same authenticated account through the existing AuthRepository.
+    val accountProfileViewModelFactory = AccountProfileViewModel.Factory(
+        container.authRepository
+    )
 
     NavHost(
         navController = navController,
@@ -260,6 +276,7 @@ fun RideHailingNavHost(
             riderMembershipViewModelFactory = RiderMembershipViewModel.Factory(
                 container.membershipRepository
             ),
+            profileViewModelFactory = accountProfileViewModelFactory,
             chatViewModelFactoryProvider = { tripId ->
                 TripChatViewModel.Factory(
                     tripId = tripId,
@@ -290,6 +307,7 @@ fun RideHailingNavHost(
                     )
                 )
             },
+            profileViewModelFactory = accountProfileViewModelFactory,
             onSessionEnded = {
                 // Same best-effort teardown as the Rider graph.
                 pushScope.launch { pushCoordinator?.unregister() }

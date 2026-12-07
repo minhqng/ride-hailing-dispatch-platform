@@ -74,4 +74,21 @@ sealed interface RiderBookingUiAction {
 
     /** Returns a terminal error state to Editing with inputs retained. */
     data object DismissError : RiderBookingUiAction
+
+    /**
+     * Re-reads the canonical Trip snapshot for the created Trip so the
+     * confirmation screen converges on server truth (for example a Trip the
+     * backend has already moved to `MATCH_FAILED` while this screen still said
+     * `MATCHING`). It never invents a state: the value rendered is whatever
+     * `GET /rides/{tripId}` returns.
+     */
+    data object RefreshCreatedTrip : RiderBookingUiAction
+
+    /**
+     * Leaves a terminal created Trip behind so a new, legitimate booking can be
+     * started. The retained pickup/dropoff/quote stay as the draft; the
+     * idempotency key for the next submit is minted by the canonical
+     * CreateRide use case, never here.
+     */
+    data object StartNewBooking : RiderBookingUiAction
 }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,9 +48,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.ridehailing.mobile.presentation.account.AccountPersonalInfoCard
+import dev.ridehailing.mobile.presentation.account.AccountPersonalInfoPlaceholder
+import dev.ridehailing.mobile.presentation.account.AccountProfileEditSheet
+import dev.ridehailing.mobile.presentation.account.AccountProfileUiAction
+import dev.ridehailing.mobile.presentation.account.AccountProfileUiState
+import dev.ridehailing.mobile.presentation.account.AccountProfileViewModel
+import dev.ridehailing.mobile.presentation.account.AccountEditorState
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatusIndicator
 import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoralAction
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoralInk
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 import dev.ridehailing.mobile.presentation.rider.home.RiderHomeUiAction
 import dev.ridehailing.mobile.presentation.rider.home.RiderHomeUiState
@@ -82,6 +93,7 @@ fun RiderAccountScreen(
     modifier: Modifier = Modifier,
     viewModelFactory: RiderHomeViewModel.Factory? = null,
     membershipViewModelFactory: RiderMembershipViewModel.Factory? = null,
+    profileViewModelFactory: AccountProfileViewModel.Factory? = null,
     displayName: String? = null,
     viewModel: RiderHomeViewModel = if (viewModelFactory != null) {
         viewModel(factory = viewModelFactory)
@@ -94,6 +106,17 @@ fun RiderAccountScreen(
     val sessionEnded by viewModel.sessionEnded.collectAsStateWithLifecycle()
     val membershipViewModel: RiderMembershipViewModel? = if (membershipViewModelFactory != null) {
         viewModel(factory = membershipViewModelFactory)
+    } else {
+        null
+    }
+    val profileViewModel: AccountProfileViewModel? = if (profileViewModelFactory != null) {
+        viewModel(factory = profileViewModelFactory)
+    } else {
+        null
+    }
+    val profileUiState: AccountProfileUiState? = if (profileViewModel != null) {
+        val state by profileViewModel.uiState.collectAsStateWithLifecycle()
+        state
     } else {
         null
     }
@@ -138,6 +161,8 @@ fun RiderAccountScreen(
         onAction = viewModel::onAction,
         membershipUiState = rememberRetainedMembership(membershipUiState),
         onMembershipRetry = membershipViewModel?.let { it::retry } ?: {},
+        profileUiState = profileUiState,
+        onProfileAction = profileViewModel?.let { it::onAction } ?: {},
         logoutAttempted = logoutAttempted,
         onLogoutAttempted = { logoutAttempted = true },
         displayName = displayName,
@@ -152,14 +177,21 @@ fun RiderAccountScreenContent(
     modifier: Modifier = Modifier,
     membershipUiState: RiderMembershipUiState? = null,
     onMembershipRetry: () -> Unit = {},
+    profileUiState: AccountProfileUiState? = null,
+    onProfileAction: (AccountProfileUiAction) -> Unit = {},
     logoutAttempted: Boolean = false,
     onLogoutAttempted: () -> Unit = {},
     displayName: String? = null
 ) {
     val content = uiState as? RiderHomeUiState.Content
     val signingOut = content?.isSigningOut == true
-    val resolvedName = accountDisplayName(displayName)
-    val initials = accountInitials(displayName)
+    val profileContent = profileUiState as? AccountProfileUiState.Content
+    val profile = profileContent?.profile
+    // The server-issued display name wins; the composition-supplied name stays
+    // as the fallback for a build whose profile read has not settled yet.
+    val resolvedName = accountDisplayName(profile?.displayName ?: displayName)
+    val initials = accountInitials(profile?.displayName ?: displayName)
+    val editor = profileContent?.editor as? AccountEditorState.Open
 
     MaterialTheme(colorScheme = ToiAccountColorScheme) {
         AppScaffold(modifier = modifier) { contentPadding ->
@@ -181,8 +213,37 @@ fun RiderAccountScreenContent(
                     signingOut = signingOut
                 )
 
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Owner priority order: genuine identity and its edit action come
+                // before membership, which must not push the person off screen.
+                when (profileUiState) {
+                    is AccountProfileUiState.Content -> AccountPersonalInfoCard(
+                        profile = profileUiState.profile,
+                        onEdit = { onProfileAction(AccountProfileUiAction.BeginEdit) },
+                        extraRows = {
+                            InfoRow(
+                                label = "Mã thành viên",
+                                value = riderAccountIdentifier(membershipUiState)
+                            )
+                            InfoRow(label = "Duyệt tài khoản", value = "Không yêu cầu")
+                        }
+                    )
+                    is AccountProfileUiState.Error -> ProfileUnavailableCard(
+                        message = profileUiState.message,
+                        onRetry = if (profileUiState.retryable) {
+                            { onProfileAction(AccountProfileUiAction.Retry) }
+                        } else {
+                            null
+                        }
+                    )
+                    else -> if (profileUiState != null) {
+                        AccountPersonalInfoPlaceholder(onRetry = null)
+                    }
+                }
+
                 if (membershipUiState != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    AccountSectionLabel(text = "Hạng thành viên")
                     AccountMembershipCard(
                         uiState = membershipUiState,
                         onRetry = onMembershipRetry
@@ -229,6 +290,15 @@ fun RiderAccountScreenContent(
                     modifier = Modifier.padding(start = 4.dp, top = 12.dp)
                 )
             }
+        }
+
+        if (profile != null && editor != null) {
+            AccountProfileEditSheet(
+                profile = profile,
+                editor = editor,
+                onAction = onProfileAction,
+                onDismiss = { onProfileAction(AccountProfileUiAction.CancelEdit) }
+            )
         }
     }
 }
@@ -278,7 +348,7 @@ private fun AccountHeader() {
             Text(
                 text = "TÀI KHOẢN",
                 style = MaterialTheme.typography.labelSmall,
-                color = ToiBrand.Teal,
+                color = BrandCoralInk,
                 fontWeight = FontWeight.Bold
             )
             Text(
@@ -377,7 +447,9 @@ private fun AccountSectionLabel(text: String) {
 }
 
 @Composable
-private fun AccountSessionCard(signingOut: Boolean) {
+private fun AccountSessionCard(
+    signingOut: Boolean
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -415,12 +487,46 @@ private fun AccountSessionCard(signingOut: Boolean) {
                     )
                 }
             }
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 14.dp),
-                color = ToiBrand.Line
+        }
+    }
+}
+
+/**
+ * Profile read failure. It keeps the account tab usable (membership and
+ * sign-out still work) while stating that personal information is unavailable,
+ * instead of showing an empty or invented name.
+ */
+@Composable
+private fun ProfileUnavailableCard(
+    message: String,
+    onRetry: (() -> Unit)?
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, ToiBrand.Line)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "THÔNG TIN CÁ NHÂN",
+                style = MaterialTheme.typography.labelSmall,
+                color = ToiBrand.Muted,
+                fontWeight = FontWeight.Bold
             )
-            Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                InfoRow(label = "Vai trò", value = "Hành khách")
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = ToiBrand.Navy,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            if (onRetry != null) {
+                TextButton(
+                    onClick = onRetry,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(text = "Thử lại")
+                }
             }
         }
     }
@@ -552,10 +658,12 @@ internal fun ToiAccountIconBadge(
  * only maps the Material roles used by the account cards to sand/navy/coral.
  */
 private val ToiAccountColorScheme = LightColorScheme.copy(
-    primary = ToiBrand.Teal,
+    // Filled actions carry white label text, so the primary is the 5.54:1
+    // action coral, not the 3.10:1 vivid brand coral.
+    primary = BrandCoralAction,
     onPrimary = Color.White,
     primaryContainer = ToiBrand.Mint,
-    onPrimaryContainer = ToiBrand.Teal,
+    onPrimaryContainer = BrandCoralInk,
     secondary = ToiBrand.Navy,
     onSecondary = Color.White,
     secondaryContainer = ToiBrand.Mint,

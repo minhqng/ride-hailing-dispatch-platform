@@ -1,11 +1,17 @@
 package dev.ridehailing.mobile.data.auth
 
+import dev.ridehailing.mobile.domain.auth.AccountProfile
+import dev.ridehailing.mobile.domain.auth.AccountProfileUpdate
 import dev.ridehailing.mobile.domain.auth.AuthException
 import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.auth.AuthSession
 import dev.ridehailing.mobile.domain.auth.SessionState
 import dev.ridehailing.mobile.domain.auth.UserRole
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.time.Instant
 
 /**
@@ -110,6 +116,114 @@ class ProductionAuthRepository(
         throw cancelled
     } catch (_: Exception) {
         null
+    }
+
+    /**
+     * Bearer for authenticated profile calls. Mirrors [getSessionState]: the
+     * stored access token is used as-is and rotated only when it has expired, so
+     * a profile read/write never starts a refresh loop of its own.
+     */
+    private suspend fun activeBearer(): String? {
+        val tokens = manager.current() ?: return null
+        if (tokens.isRefreshExpired(now())) return null
+        val effective = if (tokens.isAccessExpired(now())) {
+            manager.refresh(tokens.accessToken) ?: return null
+        } else {
+            tokens
+        }
+        return effective.accessToken
+    }
+
+    override suspend fun readProfile(): Result<AccountProfile> = try {
+        val bearer = activeBearer()
+            ?: return Result.failure(
+                AuthException("UNAUTHENTICATED", "The session is missing or expired.")
+            )
+        val response = api.session("Bearer $bearer")
+        if (!response.isSuccessful) {
+            Result.failure(manager.parseError(response, "PROFILE_UNAVAILABLE"))
+        } else {
+            val body = response.body()
+                ?: return Result.failure(
+                    AuthException("INVALID_RESPONSE", "Profile read returned no account.")
+                )
+            if (body.disabled) {
+                Result.failure(AuthException("ACCOUNT_DISABLED", "This account is disabled."))
+            } else {
+                Result.success(body.toProfile("PROFILE_UNAVAILABLE"))
+            }
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Result.failure(
+            AuthException(
+                "NETWORK_UNAVAILABLE",
+                error.message ?: "The identity service is unavailable."
+            )
+        )
+    }
+
+    override suspend fun updateProfile(update: AccountProfileUpdate): Result<AccountProfile> {
+        if (!update.hasChanges) {
+            return Result.failure(
+                AuthException("INVALID_REQUEST", "There is nothing to update.")
+            )
+        }
+        // The wire body must distinguish "omit" from "clear", which a nullable
+        // data-class default cannot express once defaults are elided. Building
+        // the object explicitly keeps an absent field absent and an explicit
+        // clear a real JSON null.
+        val body = buildJsonObject {
+            if (update.displayName != null) {
+                put("displayName", JsonPrimitive(update.displayName))
+            } else if (update.clearDisplayName) {
+                put("displayName", JsonNull)
+            }
+            if (update.phone != null) {
+                put("phone", JsonPrimitive(update.phone))
+            } else if (update.clearPhone) {
+                put("phone", JsonNull)
+            }
+        }
+        return try {
+            var bearer = activeBearer()
+                ?: return Result.failure(
+                    AuthException("UNAUTHENTICATED", "The session is missing or expired.")
+                )
+            var response = api.updateProfile("Bearer $bearer", body)
+            if (response.code() == 401) {
+                // Same single sanctioned rotation as the session probe: a 401
+                // says the presented token was refused, not that the session is
+                // gone. Fail closed if the retried credential is refused too.
+                val rotated = manager.refresh(
+                    manager.current()?.accessToken ?: return Result.failure(
+                        AuthException("UNAUTHENTICATED", "The session is missing or expired.")
+                    )
+                ) ?: return Result.failure(
+                    AuthException("UNAUTHENTICATED", "The session has ended; sign in again.")
+                )
+                bearer = rotated.accessToken
+                response = api.updateProfile("Bearer $bearer", body)
+            }
+            if (!response.isSuccessful) {
+                return Result.failure(manager.parseError(response, "PROFILE_UPDATE_FAILED"))
+            }
+            val account = response.body()
+                ?: return Result.failure(
+                    AuthException("INVALID_RESPONSE", "Profile update returned no account.")
+                )
+            Result.success(account.toProfile("PROFILE_UPDATE_FAILED"))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Result.failure(
+                AuthException(
+                    "NETWORK_UNAVAILABLE",
+                    error.message ?: "The identity service is unavailable."
+                )
+            )
+        }
     }
 
     override suspend fun isDriverApprovalPending(): Boolean {
@@ -258,6 +372,52 @@ class ProductionAuthRepository(
         }
         failure?.let { throw it }
     }
+}
+
+private fun SessionResponseDto.toProfile(fallbackCode: String): AccountProfile =
+    profileFrom(
+        fallbackCode = fallbackCode,
+        accountId = accountId,
+        role = role,
+        displayName = displayName,
+        phone = phone,
+        approved = approved,
+        driverApproved = driverApproved,
+        disabled = disabled
+    )
+
+private fun AccountResponseDto.toProfile(fallbackCode: String): AccountProfile =
+    profileFrom(
+        fallbackCode = fallbackCode,
+        accountId = accountId,
+        role = role,
+        displayName = displayName,
+        phone = phone,
+        approved = approved,
+        driverApproved = driverApproved,
+        disabled = disabled
+    )
+
+private fun profileFrom(
+    fallbackCode: String,
+    accountId: String,
+    role: String,
+    displayName: String?,
+    phone: String?,
+    approved: Boolean,
+    driverApproved: Boolean,
+    disabled: Boolean
+): AccountProfile {
+    val parsedRole = role.toUserRole()
+        ?: throw AuthException(fallbackCode, "The identity service returned an unknown role.")
+    return AccountProfile(
+        accountId = accountId,
+        role = parsedRole,
+        displayName = displayName?.takeIf { it.isNotBlank() },
+        phone = phone?.takeIf { it.isNotBlank() },
+        approved = approved || driverApproved,
+        disabled = disabled
+    )
 }
 
 private fun AuthTokens.toSession() = AuthSession(

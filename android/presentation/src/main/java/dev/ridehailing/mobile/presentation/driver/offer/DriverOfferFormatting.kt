@@ -15,6 +15,11 @@ import kotlin.math.roundToInt
  */
 internal fun formatOfferCountdown(totalSeconds: Long): String {
     val safe = totalSeconds.coerceAtLeast(0L)
+    // Sub-minute windows are read as seconds: "28 giây" instead of the noisy
+    // "00:28"; a minute or more keeps the MM:SS form.
+    if (safe < 60) {
+        return "$safe giây"
+    }
     val minutes = safe / 60
     val seconds = safe % 60
     return "${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}"

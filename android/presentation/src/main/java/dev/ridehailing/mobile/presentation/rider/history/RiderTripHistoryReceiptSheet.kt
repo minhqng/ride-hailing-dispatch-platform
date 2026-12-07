@@ -83,7 +83,7 @@ internal fun RiderReceiptSheet(
         dragHandle = { BottomSheetDefaults.DragHandle(color = ToiBrand.Line) }
     ) {
         when (state) {
-            RiderReceiptUiState.Loading -> ReceiptLoadingBody(onDismiss = onDismiss)
+            is RiderReceiptUiState.Loading -> ReceiptLoadingBody(onDismiss = onDismiss)
             is RiderReceiptUiState.Error -> ReceiptErrorBody(
                 message = state.message,
                 onRetry = { onRetry(state.tripId) },
@@ -792,14 +792,6 @@ internal fun receiptBreakdownLines(receipt: RideReceipt): List<ReceiptBreakdownL
             informational = true
         )
     }
-    if (!isLegacyFareVersion(receipt.priceVersion)) {
-        receipt.commissionMinor?.let {
-            lines += ReceiptBreakdownLine(label = "Hoa hồng nền tảng (thông tin)", amountMinor = it, informational = true)
-        }
-        receipt.driverNetMinor?.let {
-            lines += ReceiptBreakdownLine(label = "Cước tài xế sau thuế và hoa hồng", amountMinor = it, informational = true)
-        }
-    }
     if (receipt.tipMinor > 0L) {
         lines += ReceiptBreakdownLine(
             label = tipLineLabel(receipt),
@@ -917,6 +909,15 @@ internal fun cashCollectionAttestationText(
     }
 }
 
+/**
+ * Driver-side transparency labels. A commission or a driver net is never the
+ * rider's charge, so the wording says so and the pair is unit-testable.
+ */
+internal const val ReceiptCommissionNotChargeLabel =
+    "Hoa hồng nền tảng (không phải số bạn trả)"
+internal const val ReceiptDriverNetNotChargeLabel =
+    "Tài xế thực nhận (không phải số bạn trả)"
+
 @Composable
 private fun ReceiptFareBreakdown(receipt: RideReceipt) {
     receiptBreakdownLines(receipt).forEach { line ->
@@ -934,18 +935,22 @@ private fun ReceiptFareBreakdown(receipt: RideReceipt) {
             }
         )
     }
-    // Transparency lines: shown only when the server discloses them.
-    receipt.commissionMinor?.let { commission ->
-        InfoRow(
-            label = "Hoa hồng nền tảng",
-            value = receiptAmountLabel(commission, receipt.currency)
-        )
-    }
-    receipt.driverNetMinor?.let { net ->
-        InfoRow(
-            label = "Thực nhận của tài xế",
-            value = receiptAmountLabel(net, receipt.currency)
-        )
+    // Transparency lines: shown only when the server discloses them, and never
+    // for a p0-v1 receipt whose breakdown was not captured (missing-vs-zero).
+    // The labels state that a driver-side figure is not what the rider paid.
+    if (!isLegacyFareVersion(receipt.priceVersion)) {
+        receipt.commissionMinor?.let { commission ->
+            InfoRow(
+                label = ReceiptCommissionNotChargeLabel,
+                value = receiptAmountLabel(commission, receipt.currency)
+            )
+        }
+        receipt.driverNetMinor?.let { net ->
+            InfoRow(
+                label = ReceiptDriverNetNotChargeLabel,
+                value = receiptAmountLabel(net, receipt.currency)
+            )
+        }
     }
     if (receiptLinesReconcile(receipt) == true) {
         Text(

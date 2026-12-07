@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,8 +45,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +57,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -115,8 +123,8 @@ fun ToiTopBar(
         Spacer(modifier = Modifier.width(8.dp))
         Surface(
             modifier = Modifier
-                .size(42.dp)
-                .clickable(onClick = onAvatarClick),
+                .size(48.dp)
+                .clickable(role = Role.Button, onClick = onAvatarClick),
             shape = CircleShape,
             color = ToiBrand.Navy,
             shadowElevation = 4.dp
@@ -194,23 +202,22 @@ fun ToiSearchBar(
 @Composable
 fun ToiSheet(
     modifier: Modifier = Modifier,
+    collapsedState: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
     content: @Composable () -> Unit
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        // Centered ≤600dp column keeps the sheet readable on tablets while the
+        // map stays full-bleed behind it.
+        modifier = modifier
+            .widthIn(max = 600.dp)
+            .fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = Color.White,
         shadowElevation = 28.dp
     ) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .width(42.dp)
-                    .height(4.dp)
-                    .background(ToiBrand.Line, CircleShape)
-            )
-            content()
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            DemoSheetToggle(collapsedState.value) { collapsedState.value = it }
+            if (!collapsedState.value) content()
         }
     }
 }
@@ -361,20 +368,36 @@ private fun ToiNavTab(
     }
 }
 
+/**
+ * Service-tier tile.
+ *
+ * [onClick] is nullable on purpose: a host that cannot honour a tier selection
+ * passes `null` and the tile renders as **information**, with no ripple, no
+ * clickable role and no selected ring — an affordance that cannot work must not
+ * look tappable. Only hosts that own a real tier authority (the demo harness)
+ * pass a callback and get the interactive/selected styling.
+ */
 @Composable
 fun ToiServiceCard(
     icon: ImageVector,
     title: String,
     price: String,
     eta: String,
-    selected: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null
 ) {
+    val interactive = onClick != null
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick),
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            ),
         shape = RoundedCornerShape(18.dp),
         color = if (selected) ToiBrand.Mint.copy(alpha = 0.72f) else Color.White,
         border = BorderStroke(
@@ -409,18 +432,22 @@ fun ToiServiceCard(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 8.dp)
             )
-            Text(
-                text = price,
-                style = MaterialTheme.typography.labelLarge,
-                color = ToiBrand.Navy,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-            Text(
-                text = eta,
-                style = MaterialTheme.typography.labelSmall,
-                color = ToiBrand.Muted,
-                modifier = Modifier.padding(top = 1.dp)
-            )
+            if (price.isNotBlank()) {
+                Text(
+                    text = price,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (interactive) ToiBrand.Navy else ToiBrand.Muted,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+            if (eta.isNotBlank()) {
+                Text(
+                    text = eta,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    modifier = Modifier.padding(top = 1.dp)
+                )
+            }
         }
     }
 }
@@ -573,7 +600,10 @@ fun ToiMapControls(
     Surface(
         modifier = modifier
             .size(48.dp)
-            .clickable(onClick = onRecenter),
+            // Role.Button + the description on the touch target make the whole
+            // 48 dp circle a named control; the icon below is decorative.
+            .clickable(role = Role.Button, onClick = onRecenter)
+            .semantics { contentDescription = "Về vị trí hiện tại" },
         shape = CircleShape,
         color = Color.White,
         shadowElevation = 6.dp
@@ -581,7 +611,7 @@ fun ToiMapControls(
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = Icons.Rounded.MyLocation,
-                contentDescription = "Về vị trí hiện tại",
+                contentDescription = null,
                 tint = ToiBrand.Teal,
                 modifier = Modifier.size(22.dp)
             )
@@ -696,8 +726,8 @@ private fun ToiIconAction(
 ) {
     Surface(
         modifier = Modifier
-            .size(42.dp)
-            .clickable(onClick = onClick),
+            .size(48.dp)
+            .clickable(role = Role.Button, onClick = onClick),
         shape = CircleShape,
         color = ToiBrand.Mint,
         border = BorderStroke(1.dp, ToiBrand.Teal.copy(alpha = 0.25f))
@@ -788,5 +818,33 @@ fun ToiInfoChip(
                 modifier = Modifier.padding(start = 4.dp)
             )
         }
+    }
+}
+
+/**
+ * Tap-only sheet toggle for the offline demo harness (not reachable from the
+ * production navigation). The production sheets use ToiSheet's continuous drag;
+ * this keeps the demo affordance honest instead of exposing an inert handle.
+ */
+@Composable
+private fun DemoSheetToggle(collapsed: Boolean, onCollapsedChange: (Boolean) -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .semantics {
+                contentDescription = if (collapsed) "Mở rộng bảng" else "Thu gọn bảng"
+                stateDescription = if (collapsed) "Bảng đang thu gọn" else "Bảng đang mở rộng"
+            }
+            .clickable(role = Role.Button) {
+                onCollapsedChange(!collapsed)
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier
+                .size(width = 42.dp, height = 4.dp)
+                .background(ToiBrand.Line, CircleShape)
+        )
     }
 }

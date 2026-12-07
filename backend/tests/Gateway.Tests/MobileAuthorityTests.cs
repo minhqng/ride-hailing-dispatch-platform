@@ -323,4 +323,55 @@ public sealed class MobileAuthorityTests
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal(body, await response.Content.ReadAsStringAsync());
     }
+
+    private const string ProfilePatchBody = """{"displayName":"Nguyễn An","phone":"+84912345678"}""";
+
+    [Fact]
+    public async Task ProfilePatch_ForwardsToIdentityWithMethodBodyAndBearer()
+    {
+        var mobile = new FakeTripHandler
+        {
+            ResponseBody =
+                """{"accountId":"rider-1","role":"Rider","approved":true,"displayName":"Nguyễn An","phone":"+84912345678"}"""
+        };
+        using var factory = MobileTestHost.Create(mobile, new FakeTripHandler());
+        using var client = factory.CreateClient();
+
+        using var request = MobileTestHost.JsonPost(
+            "/auth/me", ProfilePatchBody, "rider-1", "Rider", "Bearer rider-token");
+        request.Method = HttpMethod.Patch;
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var forwarded = Assert.Single(mobile.Requests);
+        Assert.Equal("PATCH", forwarded.Method);
+        Assert.Equal("/auth/me", forwarded.Path);
+        Assert.Equal(ProfilePatchBody, forwarded.Body);
+        Assert.Equal("Bearer rider-token", forwarded.Header("Authorization"));
+    }
+
+    [Fact]
+    public async Task ProfilePatch_WithoutBearer_IsForwardedAndEndsInTheIdentityAnswer()
+    {
+        // The gateway must not pre-authorize /auth (login/register are public),
+        // so a missing bearer reaches Identity, which fails closed with 401.
+        var mobile = new FakeTripHandler
+        {
+            Status = HttpStatusCode.Unauthorized,
+            ResponseBody = """{"code":"UNAUTHENTICATED","message":"The session is missing."}"""
+        };
+        using var factory = MobileTestHost.Create(mobile, new FakeTripHandler());
+        using var client = factory.CreateClient();
+
+        using var request = new HttpRequestMessage(HttpMethod.Patch, "/auth/me")
+        {
+            Content = new StringContent(ProfilePatchBody, System.Text.Encoding.UTF8, "application/json")
+        };
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var forwarded = Assert.Single(mobile.Requests);
+        Assert.Equal("PATCH", forwarded.Method);
+        Assert.Null(forwarded.Header("Authorization"));
+    }
 }

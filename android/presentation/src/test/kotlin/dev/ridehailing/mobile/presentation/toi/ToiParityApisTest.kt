@@ -107,6 +107,52 @@ class ToiParityApisTest {
             assertFalse(state.driverPickupLabel.contains("21.0285"))
         }
 
+    /**
+     * Regression: a re-poll of the offer that is already hydrated must keep the
+     * server fare.
+     *
+     * The poll used to clear `backendFare` unconditionally and then call
+     * `hydrateOfferSnapshot`, which correctly early-returns for the snapshot it
+     * already applied. The fare was therefore never restored, `fareAmount` /
+     * `fareLabel` fell back to the local demo fare, and the value a Driver saw
+     * depended on which poll tick the screen read — the intermittent
+     * 64,000-vs-local-fare parity failure.
+     *
+     * The active-ride endpoint is a 404 here on purpose, so the offer path is the
+     * only writer of `backendFare` and the assertion cannot be satisfied by an
+     * unrelated snapshot re-apply.
+     */
+    @Test
+    fun `re-polling a still-current offer keeps the server fare`() = runBlocking {
+        val transport = FakeTransport { request ->
+            when {
+                request.url.endsWith("/driver/rides/active") -> notFoundActive()
+                request.url.endsWith("/driver/rides/$TRIP_ID") ->
+                    ToiBackendResponse(200, activeTrip("DRIVER_RESERVED"))
+                request.url.endsWith("/driver-offers/current") ->
+                    ToiBackendResponse(200, OFFER_REPLY_FIXTURE)
+                else -> ToiBackendResponse(404, ERROR_FIXTURE)
+            }
+        }
+        val state = backendState(transport)
+        state.seedScreen(ToiDemoScreen.DriverHome)
+
+        // First poll hydrates the offer snapshot and its authoritative fare.
+        state.refreshBackendTrip()
+        awaitUntil { state.backendTrip?.tripId == TRIP_ID }
+        assertEquals(64_000L, state.backendFare?.amountMinor)
+
+        // Same offer identity, second poll. The hydrate is a no-op here, so the
+        // fare must survive it intact.
+        state.seedScreen(ToiDemoScreen.DriverHome)
+        state.refreshBackendTrip()
+
+        assertEquals(TRIP_ID, state.backendTrip?.tripId)
+        assertEquals(64_000L, state.backendFare?.amountMinor)
+        assertEquals(64_000L, state.fareAmount)
+        assertEquals(formatVnd(64_000L), state.fareLabel)
+    }
+
     @Test
     fun `reserved active trip does not clear the current offer on the offer screen`() = runBlocking {
         val transport = FakeTransport { request ->

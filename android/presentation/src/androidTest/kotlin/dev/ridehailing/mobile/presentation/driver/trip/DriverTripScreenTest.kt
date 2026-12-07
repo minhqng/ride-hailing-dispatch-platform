@@ -140,9 +140,10 @@ class DriverTripScreenTest {
 
         composeTestRule.onNodeWithText("Đã hoàn thành").assertExists()
         composeTestRule.onNodeWithText("Thanh toán: Đang chờ duyệt").assertExists()
+        // The exit now lives in the sticky bottom bar, so it is always
+        // reachable without scrolling.
         composeTestRule.onNodeWithText("Tắt nhận chuyến & kết thúc")
             .assertExists()
-            .performScrollTo()
             .assertIsDisplayed()
             .assertIsEnabled()
             .performClick()
@@ -150,6 +151,37 @@ class DriverTripScreenTest {
         val action = actions[0] as DriverTripUiAction.DriverGoOffline
         action.onComplete.invoke()
         assertEquals(true, navigatedBack)
+    }
+
+    @Test
+    fun completed_showsNavigationOnlySecondaryAction() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        var navigatedBack = false
+        var navigatedHome = false
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.Completed(
+                        trip = sampleTrip,
+                        paymentState = PaymentReceiptState.PendingReview("pending", "Settlement in progress")
+                    ),
+                    canStart = false,
+                    onAction = { actions.add(it) },
+                    onNavigateBack = { navigatedBack = true },
+                    onNavigateHome = { navigatedHome = true }
+                )
+            }
+        }
+
+        // The secondary affordance is navigation-only: it must not emit any
+        // server-mutating action.
+        composeTestRule.onNodeWithText("Về màn hình chính")
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
+        assertEquals(true, navigatedHome)
+        assertEquals(false, navigatedBack)
+        assertEquals(0, actions.size)
     }
 
     @Test
@@ -240,12 +272,19 @@ class DriverTripScreenTest {
 
         composeTestRule.onNodeWithTag("pickup_pin_input")
             .performScrollTo()
+            .assertIsDisplayed()
             .performTextInput("123456")
         assertTrue(
             "Typed digits must flow through PinChanged",
             actions.any { it is DriverTripUiAction.PinChanged && it.digits == "123456" }
         )
+        composeTestRule.onNodeWithTag("pickup_pin_clear")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertIsEnabled()
         composeTestRule.onNodeWithTag("pickup_pin_submit")
+            .performScrollTo()
+            .assertIsDisplayed()
             .assertIsEnabled()
             .performClick()
         assertTrue(

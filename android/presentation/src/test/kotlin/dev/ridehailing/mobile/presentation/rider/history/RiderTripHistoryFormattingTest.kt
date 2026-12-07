@@ -49,6 +49,10 @@ class RiderTripHistoryFormattingTest {
         assertEquals("Đang di chuyển", historyStatusLabel("IN_PROGRESS"))
         assertEquals("Đã huỷ", historyStatusLabel("CANCELLED"))
         assertEquals("Không tìm thấy tài xế", historyStatusLabel("MATCH_FAILED"))
+        // The history endpoint returns live trips too, so an arrived driver must
+        // never surface as the raw server token.
+        assertEquals("Tài xế đã đến", historyStatusLabel("DRIVER_ARRIVED"))
+        assertEquals("Tài xế đã nhận chuyến", historyStatusLabel("DRIVER_ACCEPTED"))
         assertEquals("SOME_FUTURE_STATE", historyStatusLabel("SOME_FUTURE_STATE"))
     }
 

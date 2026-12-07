@@ -5,6 +5,7 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.CashCollectionRecord
 import dev.ridehailing.mobile.domain.trip.RideReceipt
 import dev.ridehailing.mobile.domain.trip.TipStatus
+import dev.ridehailing.mobile.presentation.designsystem.components.isLegacyFareVersion
 import dev.ridehailing.mobile.presentation.designsystem.components.showsPaymentReviewNotice
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
@@ -230,6 +231,60 @@ class RiderReceiptLabelsTest {
         assertEquals("REQUIRES_REVIEW", effectiveReceiptPaymentStatus(cardReview))
         assertTrue(showsPaymentReviewNotice(cardReview.paymentReviewRequired))
         assertNull(receiptChargedAmount(cardReview))
+    }
+
+    @Test
+    fun `driver-side figures render exactly once outside the reconciling chain`() {
+        // The chain's identity is gross − promo − membership + minFare =
+        // fareMinor. Commission and net are not terms of it, so they must not
+        // appear there; they belong to the transparency block only.
+        val disclosed = receipt("CARD").copy(
+            priceVersion = "p1-v1",
+            commissionMinor = 24_000L,
+            driverNetMinor = 86_000L
+        )
+        val chainLabels = receiptBreakdownLines(disclosed).map { it.label }
+
+        // Everything a p1-v1 receipt can render, chain plus transparency block.
+        val rendered = chainLabels + listOfNotNull(
+            disclosed.commissionMinor?.let { ReceiptCommissionNotChargeLabel },
+            disclosed.driverNetMinor?.let { ReceiptDriverNetNotChargeLabel }
+        )
+        assertEquals(1, rendered.count { it.contains("hoa hồng", ignoreCase = true) })
+        assertEquals(1, rendered.count { it.contains("thực nhận", ignoreCase = true) })
+        // The retired duplicate rows are gone from the chain entirely.
+        assertFalse(chainLabels.any { it.contains("(thông tin)") })
+        assertFalse(chainLabels.any { it.contains("sau thuế và hoa hồng") })
+    }
+
+    @Test
+    fun `legacy receipt renders no commission row and no driver-net row`() {
+        // A p0-v1 payload carries commission/net fields but never captured a
+        // breakdown: both rows must be absent, never a fabricated zero.
+        val legacy = receipt("CARD").copy(
+            priceVersion = "p0-v1-car",
+            commissionMinor = 24_000L,
+            driverNetMinor = 86_000L
+        )
+        val labels = receiptBreakdownLines(legacy).map { it.label }
+        assertFalse(labels.any { it.contains("hoa hồng", ignoreCase = true) })
+        assertFalse(labels.any { it.contains("thực nhận", ignoreCase = true) })
+        // The transparency block is gated by the same legacy check, so its two
+        // rows cannot render here either.
+        assertTrue(isLegacyFareVersion(legacy.priceVersion))
+        assertFalse(!isLegacyFareVersion(legacy.priceVersion))
+    }
+
+    @Test
+    fun `driver-side labels say they are not the amount the rider paid`() {
+        listOf(ReceiptCommissionNotChargeLabel, ReceiptDriverNetNotChargeLabel).forEach { label ->
+            assertTrue(label.contains("không phải số bạn trả"))
+        }
+        // Neither is a rider-charge row, and neither leaks into the chain.
+        val chainLabels = receiptBreakdownLines(receipt("CARD")).map { it.label }
+        assertTrue(chainLabels.contains("Cước phí"))
+        assertFalse(chainLabels.contains(ReceiptCommissionNotChargeLabel))
+        assertFalse(chainLabels.contains(ReceiptDriverNetNotChargeLabel))
     }
 
     private fun receipt(method: String) = RideReceipt(

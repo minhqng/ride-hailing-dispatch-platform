@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.ridehailing.mobile.presentation.designsystem.components.ActionBar
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatusIndicator
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
@@ -43,6 +45,8 @@ import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.OfflineBanner
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
+import dev.ridehailing.mobile.presentation.designsystem.components.SecondaryButton
+import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
 import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusChip
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
@@ -167,9 +171,21 @@ fun RiderBookingScreenContent(
                             CheckingExistingTripContent(contentPadding = contentPadding)
                         }
                         is RiderBookingUiState.Created -> {
+                            // The confirmation converges on the canonical Trip
+                            // snapshot while it is on screen, so a backend
+                            // MATCH_FAILED replaces the MATCHING label the
+                            // creation response captured. Terminal states stop
+                            // the loop - there is nothing further to wait for.
+                            AutoRefreshEffect(
+                                interval = CreatedTripConvergenceInterval,
+                                enabled = !isTerminalTripState(state.tripState)
+                            ) {
+                                onAction(RiderBookingUiAction.RefreshCreatedTrip)
+                            }
                             CreatedContent(
                                 uiState = state,
                                 onNavigateToTrip = onNavigateToTrip,
+                                onAction = onAction,
                                 contentPadding = contentPadding
                             )
                         }
@@ -291,8 +307,10 @@ private fun CheckingExistingTripContent(contentPadding: PaddingValues) {
 private fun CreatedContent(
     uiState: RiderBookingUiState.Created,
     onNavigateToTrip: (String) -> Unit,
+    onAction: (RiderBookingUiAction) -> Unit,
     contentPadding: PaddingValues
 ) {
+    val terminal = isTerminalTripState(uiState.tripState)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -313,8 +331,8 @@ private fun CreatedContent(
                 subtitle = "Yêu cầu đặt xe của bạn đã được ghi nhận."
             )
             StatusChip(
-                label = "Đã tạo chuyến",
-                style = StatusStyle.SUCCESS
+                label = if (terminal) "Chuyến đã kết thúc" else "Đã tạo chuyến",
+                style = if (terminal) StatusStyle.WARNING else StatusStyle.SUCCESS
             )
             SectionCard(
                 modifier = Modifier.toiBookingCard(),
@@ -323,13 +341,21 @@ private fun CreatedContent(
                 InfoRow(label = "Mã chuyến", value = uiState.tripId)
                 InfoRow(
                     label = "Trạng thái",
-                    value = uiState.tripState,
+                    value = riderCreatedTripStateLabel(uiState.tripState),
                     valueColor = MaterialTheme.colorScheme.primary
                 )
                 InfoRow(
                     label = "Giá cước",
                     value = "${uiState.fareAmountMinor} ${uiState.fareCurrency}",
                     valueColor = MaterialTheme.colorScheme.primary
+                )
+            }
+            if (uiState.tripState.uppercase() == "MATCH_FAILED") {
+                Text(
+                    text = "Không tìm được tài xế cho chuyến này. Bạn có thể đặt lại chuyến mới.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
             Spacer(modifier = Modifier.height(Spacing.small))
@@ -339,6 +365,12 @@ private fun CreatedContent(
                 text = "Xem chuyến đi",
                 onClick = { onNavigateToTrip(uiState.tripId) }
             )
+            if (terminal) {
+                SecondaryButton(
+                    text = "Đặt chuyến mới",
+                    onClick = { onAction(RiderBookingUiAction.StartNewBooking) }
+                )
+            }
         }
     }
 }
@@ -500,6 +532,31 @@ private fun Modifier.toiBookingCard(elevation: Dp = 6.dp): Modifier =
  * peach tints. Theme files are owned by the design-system integrator, so the
  * remap stays scoped to this screen.
  */
+/**
+ * Convergence cadence for the created-Trip confirmation. It reuses the existing
+ * [AutoRefreshEffect] rather than introducing a second polling framework, runs
+ * only while the screen is STARTED, and stops once the Trip is terminal.
+ */
+internal val CreatedTripConvergenceInterval: Duration = 5.seconds
+
+/**
+ * Vietnamese label for the canonical created-Trip state. Unknown values fall
+ * through verbatim so an unrecognised server state is never re-labelled as
+ * something the client believes instead.
+ */
+internal fun riderCreatedTripStateLabel(state: String): String = when (state.uppercase()) {
+    "MATCHING" -> "Đang tìm tài xế"
+    "DRIVER_RESERVED" -> "Đang giữ tài xế"
+    "DRIVER_ACCEPTED" -> "Tài xế đã nhận chuyến"
+    "DRIVER_ARRIVED" -> "Tài xế đã đến"
+    "READY_TO_START" -> "Sẵn sàng bắt đầu"
+    "IN_PROGRESS" -> "Đang di chuyển"
+    "COMPLETED" -> "Đã hoàn thành"
+    "CANCELLED" -> "Đã huỷ"
+    "MATCH_FAILED" -> "Không tìm được tài xế"
+    else -> state
+}
+
 private val ToiBookingColorScheme = LightColorScheme.copy(
     // Deep orange keeps white CTA labels above the 4.5:1 contrast gate while
     // still reading as the TỚI coral action colour.

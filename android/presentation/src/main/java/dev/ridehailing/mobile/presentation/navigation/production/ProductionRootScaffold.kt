@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoral
+import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoralAction
 import dev.ridehailing.mobile.presentation.designsystem.theme.BrandCoralInk
 import dev.ridehailing.mobile.presentation.designsystem.theme.BrandInk
 import dev.ridehailing.mobile.presentation.designsystem.theme.BrandLine
@@ -23,7 +24,10 @@ import dev.ridehailing.mobile.presentation.designsystem.theme.BrandTeal
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 
 // Production TỚI palette shared by the shell and its new tab screens.
+/** Vivid coral: decorative accent only (raised action icon, dots, borders). */
 val ProductionCoral = BrandCoral
+/** Deep coral: the container for white label text, 5.54:1 against white. */
+val ProductionCoralAction = BrandCoralAction
 val ProductionCoralInk = BrandCoralInk
 val ProductionPeach = BrandPeach
 val ProductionSand = BrandSand
@@ -54,7 +58,9 @@ val ProductionGreenContainer = ProductionPeach
  * sand, cream, navy and coral palette instead of duplicating private copies.
  */
 val ProductionToiColorScheme = LightColorScheme.copy(
-    primary = ProductionCoral,
+    // Filled actions carry white label text (labelLarge on PrimaryButton), so
+    // this role takes the 5.54:1 action coral instead of the 3.10:1 vivid one.
+    primary = ProductionCoralAction,
     onPrimary = Color.White,
     primaryContainer = ProductionPeach,
     onPrimaryContainer = Color(0xFF4A1206),

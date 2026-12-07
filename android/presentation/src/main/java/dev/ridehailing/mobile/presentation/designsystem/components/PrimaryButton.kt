@@ -38,7 +38,9 @@ fun PrimaryButton(
             .semantics {
                 if (isLoading) {
                     contentDescription = text
-                    stateDescription = "In progress"
+                    // The product speaks Vietnamese; an English progress state
+                    // is announced verbatim by TalkBack, so it stays localised.
+                    stateDescription = "Đang xử lý"
                 }
             },
         enabled = enabled && !isLoading,

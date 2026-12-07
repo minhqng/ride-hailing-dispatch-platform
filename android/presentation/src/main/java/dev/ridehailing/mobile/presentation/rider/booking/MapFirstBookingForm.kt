@@ -15,16 +15,21 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -56,11 +61,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -95,6 +102,8 @@ import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import dev.ridehailing.mobile.presentation.toi.ToiSheet
+import dev.ridehailing.mobile.presentation.toi.rememberToiSheetState
 
 /**
  * TỚI map-first booking form.
@@ -131,6 +140,12 @@ internal fun MapFirstBookingForm(
     var manualEntry by rememberSaveable { mutableStateOf(false) }
     var mapAttempt by rememberSaveable { mutableStateOf(0) }
     var mapVisible by rememberSaveable { mutableStateOf(true) }
+    // Continuous sheet: the handle drags the sheet between its peek and its
+    // content height; the discrete flag below only keeps the map-attribution
+    // padding and the inline-notice choice stable.
+    val sheetState = rememberToiSheetState()
+    val sheetCollapsed by remember { derivedStateOf { sheetState.isCollapsed } }
+    val sheetScrollState = rememberScrollState()
     var liveReadiness by remember { mutableStateOf(RideMapReadiness.LOADING) }
     val readiness = mapReadinessOverride ?: liveReadiness
 
@@ -168,15 +183,20 @@ internal fun MapFirstBookingForm(
     val pickupText = pickupSummary(input.pickupLabel, pickupPoint) ?: "Chưa có vị trí"
     val dropoffText = dropoffSummary(input.dropoffLabel, dropoffPoint) ?: "Chưa chọn"
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize().background(ToiBrand.Sand)) {
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val sheetExpanded = !sheetCollapsed || !mapVisible || imeVisible
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize().background(ToiBrand.Sand).imePadding()
+    ) {
         val sheetFraction = when {
+            imeVisible -> 1f
             maxHeight < 420.dp -> 0.78f
             maxHeight < 620.dp -> 0.74f
             else -> 0.70f
         }
-        val showMapChrome = mapVisible && maxHeight >= 420.dp
+        val showMapChrome = mapVisible && !imeVisible && maxHeight >= 420.dp
         val useInlineMapNotice = maxHeight < 820.dp
-        val mapAttributionPadding = maxHeight * sheetFraction
+        val mapAttributionPadding = if (sheetExpanded) maxHeight * sheetFraction else 48.dp
         val retryMapLoad = {
             mapAttempt += 1
             // Remount triggers a fresh style load; the notice only returns if
@@ -278,37 +298,24 @@ internal fun MapFirstBookingForm(
             )
         }
 
-        Surface(
+        ToiSheet(
+            state = sheetState,
+            peekHeight = 150.dp,
+            maxHeight = maxHeight * sheetFraction,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .fillMaxHeight(sheetFraction),
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = Color.White,
-            contentColor = ToiBrand.Navy,
-            shadowElevation = 26.dp
+                // Centered ≤600dp column keeps the sheet readable on tablets.
+                .widthIn(max = 600.dp),
+            dragEnabled = mapVisible && !imeVisible,
+            showHandle = mapVisible && !imeVisible,
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp),
+            scrollableBody = false,
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 9.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(42.dp)
-                            .height(4.dp)
-                            .background(ToiBrand.Line, CircleShape)
-                    )
-                }
-
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp)
-                        .padding(top = 8.dp, bottom = 16.dp),
+                        .verticalScroll(sheetScrollState)
+                        .padding(top = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text(
@@ -428,7 +435,6 @@ internal fun MapFirstBookingForm(
                         )
                     }
                 }
-            }
         }
     }
 }

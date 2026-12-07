@@ -11,6 +11,7 @@ import dev.ridehailing.mobile.domain.driver.LocationPrecision
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
+import dev.ridehailing.mobile.presentation.navigation.production.DriverHomeMode
 import org.junit.Rule
 import org.junit.Test
 
@@ -47,12 +48,16 @@ class DriverHomePermissionScreenTest {
     ) {
         composeTestRule.setContent {
             RideHailingTheme {
+                // The Driver app has two canonical home panes ("Tổng quan" and
+                // "Tìm khách", docs/06 §3.6). The permission and power controls
+                // live in the dispatch pane, so the proofs must render it.
                 DriverHomeScreenContent(
                     uiState = uiState,
                     onAction = onAction,
                     onGrantLocationAccess = onGrantLocationAccess,
                     onOpenAppSettings = onOpenAppSettings,
-                    onOpenLocationSettings = onOpenLocationSettings
+                    onOpenLocationSettings = onOpenLocationSettings,
+                    presentation = DriverHomeMode.FIND_RIDER
                 )
             }
         }
@@ -78,7 +83,8 @@ class DriverHomePermissionScreenTest {
             RideHailingTheme {
                 DriverHomeScreenContent(
                     uiState = DriverHomeUiState.Content(permissionState = PermissionState.NotDetermined),
-                    onAction = { actions.add(it) }
+                    onAction = { actions.add(it) },
+                    presentation = DriverHomeMode.FIND_RIDER
                 )
             }
         }

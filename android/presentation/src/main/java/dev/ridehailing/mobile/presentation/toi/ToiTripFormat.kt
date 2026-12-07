@@ -2,6 +2,7 @@ package dev.ridehailing.mobile.presentation.toi
 
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.DriverProfileSnapshot
+import dev.ridehailing.mobile.presentation.designsystem.components.formatFareAmount
 import java.util.Locale
 
 /**
@@ -12,10 +13,18 @@ import java.util.Locale
  */
 internal object ToiTripFormat {
 
-    fun fare(amountMinor: Long, currency: String): String {
-        val grouped = "%,d".format(Locale.US, amountMinor).replace(',', '.')
-        return if (currency.equals("VND", ignoreCase = true)) "$grouped ₫" else "$grouped $currency"
-    }
+    /**
+     * Active-trip fare for the Driver and Rider trip surfaces.
+     *
+     * Delegates to the shared canonical [formatFareAmount] instead of carrying
+     * its own grouping pass. The trip sheet, the receipt and the earnings
+     * surfaces all format the same server-supplied whole-đồng minor units, so a
+     * second grouping implementation is a second way for one amount to render
+     * two ways — and it sat outside the canonical money-format contract while
+     * being the formatter the acceptance surface uses.
+     */
+    fun fare(amountMinor: Long, currency: String): String =
+        formatFareAmount(amountMinor, currency)
 
     fun paymentMethodLabel(raw: String?): String = when (raw?.trim()?.uppercase(Locale.US)) {
         "CASH" -> "Tiền mặt"

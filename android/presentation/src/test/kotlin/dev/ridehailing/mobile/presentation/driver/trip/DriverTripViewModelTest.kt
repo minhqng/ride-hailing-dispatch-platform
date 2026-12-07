@@ -49,13 +49,13 @@ class DriverTripViewModelTest {
             override suspend fun getDriverTripById(tripId: String): Result<TripSnapshot?> =
                 if (failRead) Result.failure(java.io.IOException("Network unavailable")) else base.getTripById(tripId)
         }
-        val viewModel = DriverTripViewModel("trip-w10", "driver-101", "res-101", repo)
+        val viewModel = DriverTripViewModel("trip-case-a", "driver-101", "res-101", repo)
         advanceUntilIdle()
         failRead = true
         viewModel.onAction(DriverTripUiAction.Refresh)
         advanceUntilIdle()
         val error = viewModel.uiState.value as DriverTripUiState.Error
-        assertEquals("trip-w10", error.lastKnownTrip!!.tripId)
+        assertEquals("trip-case-a", error.lastKnownTrip!!.tripId)
         assertEquals(10L, error.lastKnownTrip.statusVersion)
         assertEquals(0, base.startCalls)
         assertFalse(viewModel.canStartTrip)
@@ -78,7 +78,7 @@ class DriverTripViewModelTest {
             override suspend fun persistedSessionEpoch(): Long? = 1
             override suspend fun retiredSessionEpochs(): Set<Long> = emptySet()
         }
-        val viewModel = DriverTripViewModel("trip-w10", "driver-101", "res-101", repo,
+        val viewModel = DriverTripViewModel("trip-case-a", "driver-101", "res-101", repo,
             sessionGrants = grants)
         testScheduler.runCurrent()
         invalidate!!.invoke("different-account")
@@ -116,10 +116,10 @@ class DriverTripViewModelTest {
             override suspend fun persistedSessionEpoch(): Long? = 1
             override suspend fun retiredSessionEpochs(): Set<Long> = emptySet()
         }
-        val viewModel = DriverTripViewModel("trip-w10", tripRepository = repo, driverRepository = driver, sessionGrants = grants)
+        val viewModel = DriverTripViewModel("trip-case-a", tripRepository = repo, driverRepository = driver, sessionGrants = grants)
         testScheduler.runCurrent()
         invalidate!!.invoke("different-account")
-        pending.complete(Result.success(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101")))
+        pending.complete(Result.success(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-case-a", "res-101")))
         advanceUntilIdle()
         assertEquals(0, reads)
         assertEquals("", viewModel.driverId)
@@ -142,7 +142,7 @@ class DriverTripViewModelTest {
             override suspend fun persistedSessionEpoch(): Long? = 1
             override suspend fun retiredSessionEpochs(): Set<Long> = emptySet()
         }
-        val viewModel = DriverTripViewModel("trip-w10", "driver-101", "res-101",
+        val viewModel = DriverTripViewModel("trip-case-a", "driver-101", "res-101",
             FakeTripRepo(sampleTrip("COMPLETED")), driver, sessionGrants = grants)
         advanceUntilIdle()
         var navigations = 0
@@ -158,7 +158,7 @@ class DriverTripViewModelTest {
     @Test
     fun `completed Trip renders the server Payment review projection`() = runTest {
         val repo = FakeTripRepo(sampleTrip("COMPLETED").copy(paymentReceiptState = PaymentReceiptState.PendingReview()))
-        val viewModel = DriverTripViewModel("trip-w10", "driver-101", "res-101", repo)
+        val viewModel = DriverTripViewModel("trip-case-a", "driver-101", "res-101", repo)
         advanceUntilIdle()
         val completed = viewModel.uiState.value as DriverTripUiState.Completed
         assertTrue(completed.paymentState is PaymentReceiptState.PendingReview)
@@ -173,7 +173,7 @@ class DriverTripViewModelTest {
             paymentReceiptState = PaymentReceiptState.CashPendingCollection
         ))
         repo.failCashAfterCommit = true
-        val viewModel = DriverTripViewModel("trip-w10", "driver-101", "", repo)
+        val viewModel = DriverTripViewModel("trip-case-a", "driver-101", "", repo)
         advanceUntilIdle()
         viewModel.onAction(DriverTripUiAction.ConfirmCashCollection)
         assertTrue(repo.cashOperations.isEmpty())
@@ -188,7 +188,7 @@ class DriverTripViewModelTest {
         assertEquals(120000L, confirmed.collectedAmountMinor)
         assertEquals(PaymentReceiptState.CashCollected(120000L, "2026-10-25T10:15:00Z", "driver-101"), completed.paymentState)
 
-        val reopened = DriverTripViewModel("trip-w10", "driver-101", "", repo)
+        val reopened = DriverTripViewModel("trip-case-a", "driver-101", "", repo)
         advanceUntilIdle()
         assertEquals(completed.paymentState, (reopened.uiState.value as DriverTripUiState.Completed).paymentState)
     }
@@ -200,7 +200,7 @@ class DriverTripViewModelTest {
             paymentReceiptState = PaymentReceiptState.CashPendingCollection
         ))
         repo.failCashBeforeCommit = true
-        val viewModel = DriverTripViewModel("trip-w10", "driver-101", "", repo)
+        val viewModel = DriverTripViewModel("trip-case-a", "driver-101", "", repo)
         advanceUntilIdle()
 
         repeat(2) {
@@ -236,7 +236,7 @@ class DriverTripViewModelTest {
         driverId: String? = "driver-101",
         reservationId: String? = "res-101"
     ) = TripSnapshot(
-        tripId = "trip-w10",
+        tripId = "trip-case-a",
         state = state,
         statusVersion = version,
         pickup = pickup,
@@ -258,7 +258,7 @@ class DriverTripViewModelTest {
             Result.success(ChatUnread(unreadCount = 2, lastMessageId = "m5"))
         }
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -282,7 +282,7 @@ class DriverTripViewModelTest {
     }
 
     private class FakeDriverRepo(
-        var state: DriverState = DriverState("driver-101", DriverStatus.RESERVED, 5, "trip-w10", "res-101")
+        var state: DriverState = DriverState("driver-101", DriverStatus.RESERVED, 5, "trip-case-a", "res-101")
     ) : DriverRepository {
         var goOfflineCalls = 0
         override suspend fun getDriverState(): Result<DriverState> = Result.success(state)
@@ -415,7 +415,7 @@ class DriverTripViewModelTest {
         val driverRepo = FakeDriverRepo()
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -426,7 +426,7 @@ class DriverTripViewModelTest {
         val state = viewModel.uiState.value
         assertTrue(state is DriverTripUiState.ReadyToStart)
         val ready = state as DriverTripUiState.ReadyToStart
-        assertEquals("trip-w10", ready.trip.tripId)
+        assertEquals("trip-case-a", ready.trip.tripId)
         assertTrue(ready.trip.isPaymentAuthorized)
         assertEquals("READY_TO_START", ready.trip.state)
     }
@@ -437,7 +437,7 @@ class DriverTripViewModelTest {
         val driverRepo = FakeDriverRepo()
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -470,7 +470,7 @@ class DriverTripViewModelTest {
         val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -497,10 +497,10 @@ class DriverTripViewModelTest {
     @Test
     fun `start duplicate replay returns canonical InProgress idempotently (D-W10-04)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
-        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101"))
+        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-case-a", "res-101"))
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -527,7 +527,7 @@ class DriverTripViewModelTest {
         val driverRepo = FakeDriverRepo()
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -558,10 +558,10 @@ class DriverTripViewModelTest {
     @Test
     fun `completeRide transitions InProgress to Completed with payment receipt (D-W10-06, D-W10-08)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
-        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101"))
+        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-case-a", "res-101"))
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -591,7 +591,7 @@ class DriverTripViewModelTest {
         val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.AVAILABLE, 7, null, null))
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -612,7 +612,7 @@ class DriverTripViewModelTest {
         val driverRepo = FakeDriverRepo()
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -632,7 +632,7 @@ class DriverTripViewModelTest {
         val driverRepo = FakeDriverRepo()
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -652,7 +652,7 @@ class DriverTripViewModelTest {
         val driverRepo = FakeDriverRepo()
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -686,11 +686,11 @@ class DriverTripViewModelTest {
     @Test
     fun `inProgress uiState dynamically reflects tracking coordinator state`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
-        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101"))
+        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-case-a", "res-101"))
         val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -721,12 +721,12 @@ class DriverTripViewModelTest {
     @Test
     fun `tracking policy maintains tracking during ON_TRIP and stops on OFFLINE (D-W10-09, D-W10-10)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
-        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101"))
+        val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-case-a", "res-101"))
         val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
         trackingCoordinator.startTracking(this)
 
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -755,12 +755,12 @@ class DriverTripViewModelTest {
         ))
         val driverRepo = object : DriverRepository {
             override suspend fun getDriverState() = Result.success(
-                DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-w10", "res-101"))
+                DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-case-a", "res-101"))
             override suspend fun goOnline() = getDriverState()
             override suspend fun goOffline(): Result<DriverState> = Result.failure(unknown)
         }
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10", driverId = "driver-101", reservationId = "res-101",
+            tripId = "trip-case-a", driverId = "driver-101", reservationId = "res-101",
             tripRepository = FakeTripRepo(sampleTrip("IN_PROGRESS")), driverRepository = driverRepo
         )
         advanceUntilIdle()
@@ -784,7 +784,7 @@ class DriverTripViewModelTest {
             override suspend fun goOffline(): Result<DriverState> = Result.failure(unknown)
         }
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10", driverId = "driver-101", reservationId = "res-101",
+            tripId = "trip-case-a", driverId = "driver-101", reservationId = "res-101",
             tripRepository = FakeTripRepo(sampleTrip("COMPLETED")), driverRepository = driverRepo
         )
         advanceUntilIdle()
@@ -800,7 +800,7 @@ class DriverTripViewModelTest {
     fun `canReportUnableToPickup is true in pre-start states DRIVER_ACCEPTED and READY_TO_START (D-W11-01)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("DRIVER_ACCEPTED", 10L, false))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -824,7 +824,7 @@ class DriverTripViewModelTest {
     fun `canReportUnableToPickup is false in IN_PROGRESS, COMPLETED, or when identity mismatched (D-W11-01)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -854,7 +854,7 @@ class DriverTripViewModelTest {
         // Null assignedDriverId in canonical snapshot
         val tripRepoNullDriver = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true, driverId = null, reservationId = "res-101"))
         val vmNullDriver = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepoNullDriver,
@@ -866,7 +866,7 @@ class DriverTripViewModelTest {
         // Null reservationId in canonical snapshot
         val tripRepoNullRes = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true, driverId = "driver-101", reservationId = null))
         val vmNullRes = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepoNullRes,
@@ -878,7 +878,7 @@ class DriverTripViewModelTest {
         // Blank authenticated driverId or reservationId
         val tripRepoValid = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true, driverId = "driver-101", reservationId = "res-101"))
         val vmBlankDriver = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "",
             reservationId = "res-101",
             tripRepository = tripRepoValid,
@@ -888,7 +888,7 @@ class DriverTripViewModelTest {
         assertFalse("Must fail closed when authenticated driverId is blank", vmBlankDriver.canReportUnableToPickup)
 
         val vmBlankRes = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "",
             tripRepository = tripRepoValid,
@@ -902,7 +902,7 @@ class DriverTripViewModelTest {
     fun `ConfirmUnableToPickup without prior Request is a no-op and generates zero rescue calls (MEDIUM-01)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -922,7 +922,7 @@ class DriverTripViewModelTest {
     fun `ConfirmUnableToPickup after Dismiss is a no-op and generates zero rescue calls (MEDIUM-02)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -951,7 +951,7 @@ class DriverTripViewModelTest {
         // Mismatched driver (e.g. Driver B is assigned)
         val tripRepoMismatched = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true, driverId = "driver-B", reservationId = "res-B"))
         val vmDriverA = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-A",
             reservationId = "res-A",
             tripRepository = tripRepoMismatched,
@@ -968,7 +968,7 @@ class DriverTripViewModelTest {
         // Null driver on IN_PROGRESS snapshot
         val tripRepoNullDriver = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true, driverId = null, reservationId = "res-A"))
         val vmNullDriver = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-A",
             reservationId = "res-A",
             tripRepository = tripRepoNullDriver,
@@ -986,7 +986,7 @@ class DriverTripViewModelTest {
     fun `RequestUnableToPickup opens confirmation and Dismiss closes it without mutation (D-W11-02)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1013,7 +1013,7 @@ class DriverTripViewModelTest {
     fun `ConfirmUnableToPickup executes rescue mutation and transitions to Superseded (D-W11-03, D-W11-04)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1029,7 +1029,7 @@ class DriverTripViewModelTest {
         val state = viewModel.uiState.value
         assertTrue("Expected Superseded but was $state", state is DriverTripUiState.Superseded)
         val superseded = state as DriverTripUiState.Superseded
-        assertEquals("trip-w10", superseded.trip.tripId)
+        assertEquals("trip-case-a", superseded.trip.tripId)
         assertTrue(superseded.reason.contains("recovery"))
     }
 
@@ -1037,7 +1037,7 @@ class DriverTripViewModelTest {
     fun `rescue becomes available from the authenticated Driver authority when navigation omits identity (D-W11-01)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "",
             reservationId = "",
             tripRepository = tripRepo,
@@ -1057,7 +1057,7 @@ class DriverTripViewModelTest {
     fun `rescue uses authenticated authority when navigation supplies a driver but omits the reservation`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "",
             tripRepository = tripRepo,
@@ -1080,7 +1080,7 @@ class DriverTripViewModelTest {
     fun `ConfirmUnableToPickup enforces anti-double-tap fencing (D-W11-02)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1102,7 +1102,7 @@ class DriverTripViewModelTest {
     fun `ConfirmUnableToPickup immediately invalidates local pickup verification (D-W11-06)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1127,7 +1127,7 @@ class DriverTripViewModelTest {
     fun `superseded driver cannot start ride and has mutation controls removed (D-W11-04, D-W11-08)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("RECOVERING", 11L, true, driverId = null, reservationId = null))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1154,7 +1154,7 @@ class DriverTripViewModelTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         tripRepo.failNextRescueWithUnknown = true
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1188,7 +1188,7 @@ class DriverTripViewModelTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         tripRepo.failNextRescueWithConflict = true
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1214,7 +1214,7 @@ class DriverTripViewModelTest {
 
         val driverRepo = FakeDriverRepo()
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1239,7 +1239,7 @@ class DriverTripViewModelTest {
     fun `verified pickup state is invalidated when the same Driver receives a different reservation (D-W12-07, RHI-029)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1269,7 +1269,7 @@ class DriverTripViewModelTest {
     fun `verified pickup state is invalidated when a newer matching round supersedes the challenge (D-W12-06, D-W12-07, RHI-030)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1299,7 +1299,7 @@ class DriverTripViewModelTest {
     fun `refresh with unchanged assignment context retains verified pickup state (D-W12-06)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
@@ -1323,7 +1323,7 @@ class DriverTripViewModelTest {
     fun `verified pickup state is cleared when another Driver takes over the assignment (D-W12-07, RHI-029)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
-            tripId = "trip-w10",
+            tripId = "trip-case-a",
             driverId = "driver-101",
             reservationId = "res-101",
             tripRepository = tripRepo,
