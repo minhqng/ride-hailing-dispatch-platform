@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using Trip.Domain;
 
 namespace Trip.Application;
 
@@ -24,10 +25,12 @@ public static class CreateRideFingerprint
         string serviceTier = Trip.Domain.TripServiceTier.Default,
         string paymentMethod = Trip.Domain.TripPaymentMethod.Default,
         Guid? quoteId = null,
-        string? promoCode = null)
+        string? promoCode = null,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
         var canonical = CanonicalPreview(
-            pickupLat, pickupLon, dropoffLat, dropoffLon, serviceTier, paymentMethod, quoteId, promoCode);
+            pickupLat, pickupLon, dropoffLat, dropoffLon, serviceTier, paymentMethod, quoteId,
+            promoCode, stops);
 
         var bytes = Encoding.UTF8.GetBytes(canonical);
         var hash = SHA256.HashData(bytes);
@@ -38,13 +41,27 @@ public static class CreateRideFingerprint
         string serviceTier = Trip.Domain.TripServiceTier.Default,
         string paymentMethod = Trip.Domain.TripPaymentMethod.Default,
         Guid? quoteId = null,
-        string? promoCode = null)
+        string? promoCode = null,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
         var canonical = string.Join('|',
             pickupLat.ToString("G17", CultureInfo.InvariantCulture),
             pickupLon.ToString("G17", CultureInfo.InvariantCulture),
             dropoffLat.ToString("G17", CultureInfo.InvariantCulture),
             dropoffLon.ToString("G17", CultureInfo.InvariantCulture));
+
+        // Stops are part of the logical ride identity: same key with a
+        // different ordered stop list must conflict, not replay. No stops
+        // appends nothing so legacy fingerprints stay byte-identical.
+        if (stops is { Count: > 0 })
+        {
+            foreach (var stop in stops)
+            {
+                canonical += "|stop:" +
+                    stop.Latitude.ToString("G17", CultureInfo.InvariantCulture) + "," +
+                    stop.Longitude.ToString("G17", CultureInfo.InvariantCulture);
+            }
+        }
 
         // Only non-default commercial inputs extend the identity, so an old
         // client's same-key retry keeps replaying across the upgrade.

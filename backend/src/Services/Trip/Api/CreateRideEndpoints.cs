@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Trip.Application;
+using Trip.Domain;
 using Trip.Infrastructure.Persistence;
 
 namespace Trip.Api;
@@ -70,6 +71,37 @@ public static class CreateRideEndpoints
             return BadRequest(http, ErrorCodes.ValidationFailed, "Pickup and dropoff are required.");
         }
 
+        IReadOnlyList<GeoPoint> stops;
+        try
+        {
+            if (body.Stops is { Count: > TripStops.MaxStops })
+            {
+                return BadRequest(http, ErrorCodes.ValidationFailed,
+                    $"At most {TripStops.MaxStops} stops are allowed.");
+            }
+
+            if (body.Stops is { Count: > 0 } requested)
+            {
+                if (requested.Any(stop => stop is null))
+                {
+                    return BadRequest(http, ErrorCodes.ValidationFailed,
+                        "Each stop requires a latitude/longitude point.");
+                }
+
+                stops = requested
+                    .Select(stop => new GeoPoint(stop.Latitude, stop.Longitude))
+                    .ToArray();
+            }
+            else
+            {
+                stops = Array.Empty<GeoPoint>();
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
+        {
+            return BadRequest(http, ErrorCodes.ValidationFailed, ex.Message);
+        }
+
         var key = http.Request.Headers[IdempotencyKeyHeader].FirstOrDefault();
         var result = await handler.HandleAsync(
             riderId,
@@ -77,7 +109,7 @@ public static class CreateRideEndpoints
             body.Pickup.Latitude, body.Pickup.Longitude,
             body.Dropoff.Latitude, body.Dropoff.Longitude,
             DateTime.UtcNow, body.ServiceTier, body.PaymentMethod, body.QuoteId,
-            ct, body.PromoCode).ConfigureAwait(false);
+            ct, body.PromoCode, stops).ConfigureAwait(false);
 
         return result.Status switch
         {

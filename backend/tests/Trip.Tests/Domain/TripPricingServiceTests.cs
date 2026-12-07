@@ -11,7 +11,8 @@ public sealed class TripPricingServiceTests
     {
         public Task<RouteMetricsResult> GetAsync(
             GeoPoint pickup, GeoPoint dropoff, string serviceTier,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            IReadOnlyList<GeoPoint>? stops = null) =>
             Task.FromResult(RouteMetricsResult.Unavailable());
     }
 
@@ -21,8 +22,9 @@ public sealed class TripPricingServiceTests
 
         public Task<RouteMetricsResult> GetAsync(
             GeoPoint pickup, GeoPoint dropoff, string serviceTier,
-            CancellationToken cancellationToken = default) =>
-            _inner.GetAsync(pickup, dropoff, serviceTier, cancellationToken);
+            CancellationToken cancellationToken = default,
+            IReadOnlyList<GeoPoint>? stops = null) =>
+            _inner.GetAsync(pickup, dropoff, serviceTier, cancellationToken, stops);
     }
 
     private static PricingOptions WithPromo()

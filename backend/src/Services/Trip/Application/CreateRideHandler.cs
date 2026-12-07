@@ -85,7 +85,8 @@ public sealed class CreateRideHandler
         string? paymentMethod = null,
         Guid? quoteId = null,
         CancellationToken cancellationToken = default,
-        string? promoCode = null)
+        string? promoCode = null,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
         if (string.IsNullOrWhiteSpace(riderId) || riderId.Length > 128)
         {
@@ -99,10 +100,12 @@ public sealed class CreateRideHandler
 
         GeoPoint pickup;
         GeoPoint dropoff;
+        IReadOnlyList<GeoPoint> validatedStops;
         try
         {
             pickup = new GeoPoint(pickupLat, pickupLon);
             dropoff = new GeoPoint(dropoffLat, dropoffLon);
+            validatedStops = TripStops.Validate(stops, pickup, dropoff);
         }
         catch (Exception ex) when (ex is ArgumentOutOfRangeException or ArgumentException)
         {
@@ -118,7 +121,7 @@ public sealed class CreateRideHandler
 
         var fingerprint = CreateRideFingerprint.Compute(
             pickup.Latitude, pickup.Longitude, dropoff.Latitude, dropoff.Longitude,
-            normalizedTier, normalizedPayment, quoteId, promoCode);
+            normalizedTier, normalizedPayment, quoteId, promoCode, validatedStops);
         var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
 
         // Fast path (no transaction): an already-committed claim decides
@@ -184,14 +187,15 @@ public sealed class CreateRideHandler
             // Production a routing outage fails closed; Development/test may
             // use the configured straight-line fallback.
             var route = await _pricing.GetRouteAsync(
-                pickup, dropoff, normalizedTier, cancellationToken).ConfigureAwait(false);
+                pickup, dropoff, normalizedTier, cancellationToken, validatedStops)
+                .ConfigureAwait(false);
             if (route.Metrics is null)
                 return CreateRideResult.PricingUnavailable(RouteMetricsResult.RouteUnavailable);
 
             if (!QuoteLockPolicy.TryValidate(
                     quote, riderId, pickup, dropoff, normalizedTier, normalizedPayment,
                     promoCode, route.Metrics, now, _pricing.PriceVersion,
-                    out var quoteCode, out var quoteMessage))
+                    out var quoteCode, out var quoteMessage, validatedStops))
             {
                 return CreateRideResult.QuoteRejected(quoteCode, quoteMessage);
             }
@@ -213,7 +217,8 @@ public sealed class CreateRideHandler
                     .ConfigureAwait(false);
             var pricing = await _pricing.PriceAsync(
                 pickup, dropoff, now, normalizedTier, promoCode,
-                cancellationToken: cancellationToken, membership: membership).ConfigureAwait(false);
+                cancellationToken: cancellationToken, membership: membership,
+                stops: validatedStops).ConfigureAwait(false);
             if (pricing.Status == PricingStatus.RouteUnavailable)
                 return CreateRideResult.PricingUnavailable(
                     pricing.ErrorCode ?? RouteMetricsResult.RouteUnavailable);
@@ -236,7 +241,7 @@ public sealed class CreateRideHandler
         {
             trip = Domain.Trip.Create(
                 Guid.NewGuid(), riderId, pickup, dropoff, fare, now,
-                normalizedTier, normalizedPayment);
+                normalizedTier, normalizedPayment, validatedStops);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {

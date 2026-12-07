@@ -50,6 +50,10 @@ public sealed class TripRecord
 
     public double? DropoffLongitude { get; private set; }
 
+    // Ordered intermediate stops as jsonb (null/empty for rides without
+    // stops, including every pre-multi-stop row).
+    public string? Stops { get; private set; }
+
     public long? FareAmountMinor { get; private set; }
 
     public string? FareCurrency { get; private set; }
@@ -166,7 +170,8 @@ public sealed class TripRecord
         int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
         string? cancellationReason = null, Guid? currentPickupChallengeId = null,
         string serviceTier = "MOTORBIKE", string paymentMethod = "CASH",
-        DateTime? arrivedAtUtc = null, DateTime? completedAtUtc = null)
+        DateTime? arrivedAtUtc = null, DateTime? completedAtUtc = null,
+        string? stopsJson = null)
     {
         ArgumentNullException.ThrowIfNull(fare);
 
@@ -185,6 +190,7 @@ public sealed class TripRecord
         PickupLongitude = pickupLongitude;
         DropoffLatitude = dropoffLatitude;
         DropoffLongitude = dropoffLongitude;
+        Stops = stopsJson;
         FareAmountMinor = fare.AmountMinor;
         FareCurrency = fare.Currency;
         FarePriceVersion = fare.PriceVersion;
@@ -249,7 +255,8 @@ public sealed class TripRecord
         int rescueCount = 0, DateTime? pickupContextRevokedAtUtc = null,
         string? cancellationReason = null, Guid? currentPickupChallengeId = null,
         string serviceTier = "MOTORBIKE", string paymentMethod = "CASH",
-        DateTime? arrivedAtUtc = null, DateTime? completedAtUtc = null)
+        DateTime? arrivedAtUtc = null, DateTime? completedAtUtc = null,
+        string? stopsJson = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
@@ -269,7 +276,7 @@ public sealed class TripRecord
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
             rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId,
-            serviceTier, paymentMethod, arrivedAtUtc, completedAtUtc);
+            serviceTier, paymentMethod, arrivedAtUtc, completedAtUtc, stopsJson);
 
         return record;
     }

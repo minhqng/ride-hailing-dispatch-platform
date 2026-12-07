@@ -88,6 +88,113 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.ToTable("rider_memberships", (string)null);
                 });
 
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.ScheduledRideRecord", b =>
+                {
+                    b.Property<Guid>("ScheduledRideId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<double>("DropoffLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("dropoff_latitude");
+
+                    b.Property<double>("DropoffLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("dropoff_longitude");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("last_error");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("payment_method");
+
+                    b.Property<double>("PickupLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("pickup_latitude");
+
+                    b.Property<double>("PickupLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("pickup_longitude");
+
+                    b.Property<string>("PromoCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("promo_code");
+
+                    b.Property<string>("RiderId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("rider_id");
+
+                    b.Property<DateTime>("ScheduledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_at");
+
+                    b.Property<string>("ServiceTier")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("service_tier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Stops")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("stops");
+
+                    b.Property<Guid?>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ScheduledRideId");
+
+                    b.HasIndex("RiderId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_scheduled_rides_rider_idempotency")
+                        .HasFilter("idempotency_key IS NOT NULL");
+
+                    b.HasIndex("Status", "ScheduledAt")
+                        .HasDatabaseName("ix_scheduled_rides_status_scheduled");
+
+                    b.HasIndex("RiderId", "Status", "CreatedAt")
+                        .HasDatabaseName("ix_scheduled_rides_rider_status_created");
+
+                    b.ToTable("scheduled_rides", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_scheduled_rides_status", "status IN ('PENDING', 'DISPATCHED', 'CANCELLED', 'FAILED')");
+                        });
+                });
+
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripCashCollection", b =>
                 {
                     b.Property<Guid>("TripId")
@@ -648,6 +755,9 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<string>("Stops")
+                        .HasColumnType("jsonb");
+
                     b.Property<long>("SubtotalMinor")
                         .HasColumnType("bigint");
 
@@ -939,6 +1049,10 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("state");
+
+                    b.Property<string>("Stops")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("stops");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")

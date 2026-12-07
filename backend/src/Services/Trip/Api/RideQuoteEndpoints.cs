@@ -28,7 +28,8 @@ public static class RideQuoteEndpoints
         string QuoteVersion,
         PricingBreakdownDto Pricing,
         string? PromoCode,
-        string DistanceSource)
+        string DistanceSource,
+        IReadOnlyList<GeoDto> Stops)
     {
         public static RideQuoteDto FromDomain(RideQuote quote) => new(
             quote.QuoteId,
@@ -43,7 +44,8 @@ public static class RideQuoteEndpoints
             quote.QuoteVersion,
             PricingBreakdownDto.From(quote.Fare),
             quote.PromoCode,
-            quote.DistanceSource);
+            quote.DistanceSource,
+            quote.Stops.Select(stop => new GeoDto(stop.Latitude, stop.Longitude)).ToArray());
     }
 
     private static async Task<IResult> HandleQuoteAsync(
@@ -86,7 +88,8 @@ public static class RideQuoteEndpoints
 
             if (!TryReadOptionalString(root, "serviceTier", out var serviceTier, out var fieldError) ||
                 !TryReadOptionalString(root, "paymentMethod", out var paymentMethod, out fieldError) ||
-                !TryReadOptionalString(root, "promoCode", out var promoCode, out fieldError))
+                !TryReadOptionalString(root, "promoCode", out var promoCode, out fieldError) ||
+                !TryReadStops(root, out var requestedStops, out fieldError))
             {
                 return BadRequest(http, ErrorCodes.ValidationFailed,
                     fieldError ?? "The request is invalid.");
@@ -94,10 +97,12 @@ public static class RideQuoteEndpoints
 
             GeoPoint pickupPoint;
             GeoPoint dropoffPoint;
+            IReadOnlyList<GeoPoint> stops;
             try
             {
                 pickupPoint = new GeoPoint(pickupLatitude!.Value, pickupLongitude!.Value);
                 dropoffPoint = new GeoPoint(dropoffLatitude!.Value, dropoffLongitude!.Value);
+                stops = TripStops.Validate(requestedStops, pickupPoint, dropoffPoint);
             }
             catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
             {
@@ -118,7 +123,7 @@ public static class RideQuoteEndpoints
                 : await membership.GetBenefitAsync(quoteRiderId, now, ct).ConfigureAwait(false);
             var outcome = await pricing.PriceAsync(
                 pickupPoint, dropoffPoint, now, tier, promoCode,
-                cancellationToken: ct, membership: benefit).ConfigureAwait(false);
+                cancellationToken: ct, membership: benefit, stops: stops).ConfigureAwait(false);
 
             if (outcome.Status == PricingStatus.RouteUnavailable)
             {
@@ -156,6 +161,7 @@ public static class RideQuoteEndpoints
                 PromoCode = outcome.Pricing.PromoCode,
                 RouteHash = outcome.Route.RouteHash,
                 DistanceSource = outcome.Route.Source,
+                Stops = stops,
             };
 
             if (RiderIdentity.TryGetAuthenticatedRiderId(http.User, out var riderId))
@@ -220,6 +226,63 @@ public static class RideQuoteEndpoints
         {
             return false;
         }
+    }
+
+    // Optional ordered intermediate stops. Absent/null keeps the legacy
+    // pickup/dropoff contract; the array shape and coordinate range are
+    // validated here, adjacency against pickup/dropoff by TripStops.
+    private static bool TryReadStops(
+        JsonElement root, out IReadOnlyList<GeoPoint> stops, out string? error)
+    {
+        stops = Array.Empty<GeoPoint>();
+        error = null;
+
+        if (!root.TryGetProperty("stops", out var element) || element.ValueKind == JsonValueKind.Null)
+        {
+            return true;
+        }
+
+        if (element.ValueKind != JsonValueKind.Array)
+        {
+            error = "stops must be an array of latitude/longitude points.";
+            return false;
+        }
+
+        if (element.GetArrayLength() > TripStops.MaxStops)
+        {
+            error = $"At most {TripStops.MaxStops} stops are allowed.";
+            return false;
+        }
+
+        var parsed = new List<GeoPoint>(element.GetArrayLength());
+        foreach (var stop in element.EnumerateArray())
+        {
+            if (stop.ValueKind != JsonValueKind.Object ||
+                !stop.TryGetProperty("latitude", out var latitude) ||
+                !stop.TryGetProperty("longitude", out var longitude) ||
+                latitude.ValueKind != JsonValueKind.Number ||
+                longitude.ValueKind != JsonValueKind.Number ||
+                !latitude.TryGetDouble(out var lat) ||
+                !longitude.TryGetDouble(out var lon) ||
+                !double.IsFinite(lat) || !double.IsFinite(lon))
+            {
+                error = "Each stop requires finite latitude and longitude.";
+                return false;
+            }
+
+            try
+            {
+                parsed.Add(new GeoPoint(lat, lon));
+            }
+            catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
+            {
+                error = ex.Message;
+                return false;
+            }
+        }
+
+        stops = parsed;
+        return true;
     }
 
     private static bool TryReadOptionalString(

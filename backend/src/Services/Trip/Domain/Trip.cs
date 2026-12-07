@@ -136,6 +136,10 @@ public sealed class Trip
 
     public GeoPoint Pickup { get; }
 
+    // Ordered pickup -> stops -> dropoff route. Empty for rides without
+    // intermediate stops (including every legacy row).
+    public IReadOnlyList<GeoPoint> Stops { get; }
+
     public GeoPoint Dropoff { get; }
 
     public FareSnapshot Fare { get; }
@@ -165,7 +169,8 @@ public sealed class Trip
         string serviceTier = TripServiceTier.Default,
         string paymentMethod = TripPaymentMethod.Default,
         DateTime? arrivedAtUtc = null,
-        DateTime? completedAtUtc = null)
+        DateTime? completedAtUtc = null,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
         TripId = tripId;
         RiderId = riderId;
@@ -182,6 +187,9 @@ public sealed class Trip
         Version = version;
         PersistedVersion = version;
         Pickup = pickup;
+        Stops = stops is null || stops.Count == 0
+            ? Array.Empty<GeoPoint>()
+            : Array.AsReadOnly(stops.ToArray());
         Dropoff = dropoff;
         Fare = fare;
         CreatedAt = createdAtUtc;
@@ -221,7 +229,8 @@ public sealed class Trip
         FareSnapshot fare,
         DateTime createdAtUtc,
         string serviceTier = TripServiceTier.Default,
-        string paymentMethod = TripPaymentMethod.Default)
+        string paymentMethod = TripPaymentMethod.Default,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
         if (tripId == Guid.Empty)
         {
@@ -249,13 +258,15 @@ public sealed class Trip
         }
 
         var createdAt = DateTime.SpecifyKind(createdAtUtc, DateTimeKind.Utc);
+        var validatedStops = TripStops.Validate(stops, pickup, dropoff);
 
         return new Trip(
             tripId, riderId, TripState.Matching, matchingRound: 0, version: 1,
             pickup, dropoff, fare, createdAt, createdAt,
             assignedDriverId: null, reservationId: null,
             isPaymentAuthorized: false, paymentOperationKey: null,
-            serviceTier: normalizedTier, paymentMethod: normalizedPayment);
+            serviceTier: normalizedTier, paymentMethod: normalizedPayment,
+            stops: validatedStops);
     }
 
     // Persistence reconstruction of an existing authoritative Trip. Preserves
@@ -282,7 +293,8 @@ public sealed class Trip
         string serviceTier = TripServiceTier.Default,
         string paymentMethod = TripPaymentMethod.Default,
         DateTime? arrivedAtUtc = null,
-        DateTime? completedAtUtc = null)
+        DateTime? completedAtUtc = null,
+        IReadOnlyList<GeoPoint>? stops = null)
     {
         if (tripId == Guid.Empty)
         {
@@ -337,6 +349,8 @@ public sealed class Trip
             state is TripState.Matching or TripState.DriverReserved or TripState.MatchFailed)
             throw new ArgumentException("Persisted arrival time is incompatible with the state.");
 
+        var validatedStops = TripStops.Validate(stops, pickup, dropoff);
+
         return new Trip(
             tripId, riderId, state, matchingRound, version,
             pickup, dropoff, fare,
@@ -345,7 +359,7 @@ public sealed class Trip
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
             rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId,
-            normalizedTier, normalizedPayment, arrivedAtUtc, completedAtUtc);
+            normalizedTier, normalizedPayment, arrivedAtUtc, completedAtUtc, validatedStops);
     }
 
     // Structural state transition + Version discipline shared by all intent
