@@ -157,6 +157,28 @@ fun DriverHomeScreen(
         if (sessionEnded) onSessionEnded()
     }
 
+    // A Driver who is already reserved or on a trip belongs in that trip, not
+    // on the dispatch sheet. This also covers accepting an offer whose reply is
+    // lost or fenced (late acknowledgement, session rotation): the canonical
+    // server state still resumes the trip instead of stranding the Driver on
+    // Home with a held reservation and no obvious way in.
+    var autoOpenedTripId by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeTripId = (uiState as? DriverHomeUiState.Content)?.driverState?.let { state ->
+        if (state.status == DriverStatus.RESERVED || state.status == DriverStatus.ON_TRIP) {
+            state.currentTripId
+        } else {
+            null
+        }
+    }
+    LaunchedEffect(activeTripId) {
+        if (activeTripId == null) {
+            autoOpenedTripId = null
+        } else if (activeTripId != autoOpenedTripId) {
+            autoOpenedTripId = activeTripId
+            onNavigateToTrip(activeTripId)
+        }
+    }
+
     fun currentRationale(): Boolean {
         val activity = context as? Activity ?: return false
         return activity.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) ||

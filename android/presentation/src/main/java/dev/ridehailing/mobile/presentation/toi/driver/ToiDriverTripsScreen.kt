@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
@@ -105,40 +106,45 @@ fun ToiDriverTripsScreen(
                 .padding(bottom = 16.dp)
         ) {
             if (filteredTrips.isEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, ToiBrand.Line)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 48.dp, bottom = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .background(ToiBrand.Mint, CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.LocalTaxi,
                             contentDescription = null,
                             tint = ToiBrand.Teal,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(26.dp)
                         )
-                        Text(
-                            text = "Chưa có chuyến nào trong mục này",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = ToiBrand.Navy,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
-                        Text(
-                            text = "Thử chọn bộ lọc khác để xem lịch sử chuyến.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ToiBrand.Muted
-                        )
-                        TextButton(
-                            onClick = { filter = TripFilters.first() },
-                            colors = ButtonDefaults.textButtonColors(contentColor = ToiBrand.Teal)
-                        ) {
-                            Text(text = "Xem tất cả", fontWeight = FontWeight.Bold)
-                        }
+                    }
+                    Text(
+                        text = "Chưa có chuyến nào trong mục này",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 10.dp)
+                    )
+                    Text(
+                        text = "Thử chọn bộ lọc khác để xem lịch sử chuyến.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Muted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    TextButton(
+                        onClick = { filter = TripFilters.first() },
+                        colors = ButtonDefaults.textButtonColors(contentColor = ToiBrand.Teal)
+                    ) {
+                        Text(text = "Xem tất cả", fontWeight = FontWeight.Bold)
                     }
                 }
             } else {
@@ -150,12 +156,6 @@ fun ToiDriverTripsScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                 }
             }
-            Text(
-                text = "",
-                style = MaterialTheme.typography.labelSmall,
-                color = ToiBrand.Muted,
-                modifier = Modifier.padding(top = 6.dp, start = 4.dp)
-            )
         }
         ToiBottomNav(
             selected = 1,
@@ -189,8 +189,8 @@ fun ToiDriverTripsScreen(
                 Column {
                     ToiStatusPill(
                         text = if (selectedTrip.completed) "Hoàn thành" else "Đã huỷ",
-                        icon = Icons.Rounded.Check,
-                        tint = ToiBrand.Teal
+                        icon = Icons.Rounded.LocalTaxi,
+                        tint = if (selectedTrip.completed) ToiBrand.Teal else ToiBrand.Muted
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     TripsDetailRow(label = "Dịch vụ", value = selectedTrip.serviceTitle)
@@ -311,12 +311,12 @@ private fun TripsHistoryCard(
         border = BorderStroke(1.dp, ToiBrand.Line)
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(42.dp)
                     .background(ToiBrand.Mint, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -324,7 +324,7 @@ private fun TripsHistoryCard(
                     imageVector = Icons.Rounded.LocalTaxi,
                     contentDescription = null,
                     tint = ToiBrand.Teal,
-                    modifier = Modifier.size(21.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Column(
@@ -347,23 +347,32 @@ private fun TripsHistoryCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = record.whenLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = ToiBrand.Muted
+                    color = ToiBrand.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
+            Column(
+                modifier = Modifier.padding(start = 8.dp),
+                horizontalAlignment = Alignment.End
+            ) {
                 Text(
                     text = formatVnd(record.fare),
                     style = MaterialTheme.typography.titleSmall,
                     color = ToiBrand.Navy,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
                 )
                 Text(
                     text = if (record.completed) "Hoàn thành" else "Đã huỷ",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ToiBrand.Teal
+                    color = if (record.completed) ToiBrand.Online else ToiBrand.Muted,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
                 )
             }
             Icon(

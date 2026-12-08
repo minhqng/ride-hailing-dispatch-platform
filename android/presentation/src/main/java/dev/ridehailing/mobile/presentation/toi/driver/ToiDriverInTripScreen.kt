@@ -40,7 +40,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiDemoData
@@ -51,7 +53,6 @@ import dev.ridehailing.mobile.presentation.toi.ToiMapControls
 import dev.ridehailing.mobile.presentation.toi.ToiPlaceRow
 import dev.ridehailing.mobile.presentation.toi.ToiSheet
 import dev.ridehailing.mobile.presentation.toi.ToiStatusPill
-import dev.ridehailing.mobile.presentation.toi.ToiTripProgress
 import dev.ridehailing.mobile.presentation.toi.ToiTripStage
 
 @Composable
@@ -149,34 +150,38 @@ fun ToiDriverInTripScreen(
         ToiSheet {
             Column(modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Đang chở khách",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = ToiBrand.Navy,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Đến ${state.driverDropoffLabel}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ToiBrand.Muted
-                        )
-                        if (state.isBackend) {
-                            Text(
-                                text = state.backendStatus ?: "Đang đồng bộ chuyến…",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ToiBrand.Muted
-                            )
-                        }
-                    }
-                    ToiInfoChip(
+                    ToiStatusPill(
+                        text = "Đang chở khách",
                         icon = Icons.Rounded.DirectionsCar,
+                        tint = ToiBrand.Teal
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    ToiInfoChip(
+                        icon = Icons.Rounded.Schedule,
                         text = "Còn ${inTripDistanceLabel(state.distanceKm)} km"
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                ToiTripProgress(currentStep = 2)
                 Spacer(modifier = Modifier.height(12.dp))
+                InTripSectionLabel(text = "Điểm đến")
+                Text(
+                    text = state.driverDropoffLabel,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (state.isBackend) {
+                    Text(
+                        text = state.backendStatus ?: "Đang đồng bộ chuyến…",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ToiBrand.Muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                InTripSectionLabel(text = "Lộ trình")
                 Surface(
                     shape = RoundedCornerShape(20.dp),
                     color = ToiBrand.Sand
@@ -206,49 +211,70 @@ fun ToiDriverInTripScreen(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .background(ToiBrand.Navy, CircleShape),
-                        contentAlignment = Alignment.Center
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, ToiBrand.Line)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "K",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .background(ToiBrand.Navy, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "K",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 10.dp)
+                        ) {
+                            Text(
+                                text = "Khách TỚI",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = ToiBrand.Navy,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = state.fareLabel,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = ToiBrand.Navy,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Thanh toán · ${state.driverPaymentLabel}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ToiBrand.Muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        InTripContactAction(
+                            icon = Icons.Rounded.Phone,
+                            label = "Gọi khách",
+                            onClick = { state.showNotice("Đang gọi khách (demo).") }
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        InTripContactAction(
+                            icon = Icons.Rounded.ChatBubble,
+                            label = "Nhắn khách",
+                            onClick = { state.showNotice("Đã mở trò chuyện với khách (demo).") }
                         )
                     }
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 10.dp)
-                    ) {
-                        Text(
-                            text = "Khách TỚI",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = ToiBrand.Navy,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${state.fareLabel} · ${state.driverPaymentLabel}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ToiBrand.Muted
-                        )
-                    }
-                    InTripContactAction(
-                        icon = Icons.Rounded.Phone,
-                        label = "Gọi khách",
-                        onClick = { state.showNotice("Đang gọi khách (demo).") }
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    InTripContactAction(
-                        icon = Icons.Rounded.ChatBubble,
-                        label = "Nhắn khách",
-                        onClick = { state.showNotice("Đã mở trò chuyện với khách (demo).") }
-                    )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 val backendReady = !state.isBackend || state.backendTrip?.state == "IN_PROGRESS"
@@ -257,7 +283,7 @@ fun ToiDriverInTripScreen(
                     enabled = backendReady && !state.backendBusy,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp),
+                        .height(56.dp),
                     shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ToiBrand.Teal,
@@ -296,6 +322,18 @@ fun ToiDriverInTripScreen(
 
 private fun inTripDistanceLabel(distanceKm: Double): String =
     distanceKm.toString().replace('.', ',')
+
+@Composable
+private fun InTripSectionLabel(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = ToiBrand.Muted,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
+        modifier = Modifier.padding(bottom = 4.dp)
+    )
+}
 
 @Composable
 private fun InTripContactAction(
