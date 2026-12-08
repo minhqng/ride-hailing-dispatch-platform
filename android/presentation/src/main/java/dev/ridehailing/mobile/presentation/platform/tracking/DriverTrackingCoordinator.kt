@@ -9,6 +9,8 @@ import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationCaptureConfig
 import dev.ridehailing.mobile.domain.location.LocationSample
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -161,7 +163,7 @@ class DriverTrackingCoordinator(
             // Keep the backend projection fresh while the Driver is stationary.
             // The source stops emitting fixes when nothing moves; matching
             // ignores locations older than 60 seconds.
-            val heartbeatJob = launch {
+            val heartbeatJob = CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
                 while (isActive) {
                     delay(LOCATION_HEARTBEAT_INTERVAL_MS)
                     val last = _lastSample.value ?: continue
@@ -357,3 +359,4 @@ class DriverTrackingCoordinator(
         private const val TAG = "DriverTracking"
     }
 }
+

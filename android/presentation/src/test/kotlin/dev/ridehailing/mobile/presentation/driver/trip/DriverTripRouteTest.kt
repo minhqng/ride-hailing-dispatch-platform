@@ -123,7 +123,7 @@ class DriverTripRouteTest {
     )
 
     @Test
-    fun `successful route is exposed from the trip pickup to dropoff`() = runTest(dispatcher) {
+    fun `successful route is exposed from the trip pickup to the pickup target before start`() = runTest(dispatcher) {
         val trips = FakeTripRepo(snapshot())
         val routes = FakeRouteRepository().apply {
             result = Result.success(TripRoute(routePoints, 3.2, 420.0))
@@ -134,8 +134,10 @@ class DriverTripRouteTest {
         val state = viewModel.uiState.value as DriverTripUiState.ReadyToStart
         assertEquals(DriverTripUiState.DriverTripRouteState.Loaded, state.routeState)
         assertEquals(routePoints, state.routePoints)
+        // Without a local tracking fix the origin falls back to the pickup;
+        // guidance targets the pickup until the trip is IN_PROGRESS.
         assertEquals(pickup, routes.lastPickup)
-        assertEquals(dropoff, routes.lastDropoff)
+        assertEquals(pickup, routes.lastDropoff)
         assertEquals(1, routes.calls)
     }
 

@@ -395,7 +395,9 @@ class W14VisualBaselineTest {
         isPaymentAuthorized = true,
         fareAmountMinor = 150000,
         fareCurrency = "VND",
-        createdAt = "2026-11-20T08:00:00Z",
+        // Empty forces the deterministic 00:00 state-entry clock instead of a
+        // stale fixed date, which would render days of waiting in the baseline.
+        createdAt = "",
         lastUpdatedAt = "2026-11-20T08:05:00Z",
         matchingStage = "DRIVER_SEARCH",
         matchingStatus = "SEARCHING"

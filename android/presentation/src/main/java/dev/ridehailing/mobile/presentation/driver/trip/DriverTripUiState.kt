@@ -90,7 +90,14 @@ sealed interface DriverTripUiState {
         val canMarkArrived: Boolean = false,
         /** Real road-routed geometry; empty until the routing read succeeds. */
         val routePoints: List<GeoPoint> = emptyList(),
-        val routeState: DriverTripRouteState = DriverTripRouteState.Idle
+        val routeState: DriverTripRouteState = DriverTripRouteState.Idle,
+        /** Remaining road distance from the live driver fix; null hides guidance. */
+        val remainingDistanceMeters: Double? = null,
+        val etaMinutes: Int? = null,
+        /** "Sau 180 m, rẽ phải" or "Đi thẳng theo lộ trình"; null hides guidance. */
+        val nextInstruction: String? = null,
+        /** Stable turn identity so one maneuver is voiced at most once. */
+        val maneuverKey: String? = null
     ) : DriverTripUiState
 
     data class ReadyToStart(
@@ -116,7 +123,14 @@ sealed interface DriverTripUiState {
         val canMarkArrived: Boolean = false,
         /** Real road-routed geometry; empty until the routing read succeeds. */
         val routePoints: List<GeoPoint> = emptyList(),
-        val routeState: DriverTripRouteState = DriverTripRouteState.Idle
+        val routeState: DriverTripRouteState = DriverTripRouteState.Idle,
+        /** Remaining road distance from the live driver fix; null hides guidance. */
+        val remainingDistanceMeters: Double? = null,
+        val etaMinutes: Int? = null,
+        /** "Sau 180 m, rẽ phải" or "Đi thẳng theo lộ trình"; null hides guidance. */
+        val nextInstruction: String? = null,
+        /** Stable turn identity so one maneuver is voiced at most once. */
+        val maneuverKey: String? = null
     ) : DriverTripUiState
 
     data class Starting(
@@ -131,7 +145,14 @@ sealed interface DriverTripUiState {
         val isRefreshing: Boolean = false,
         /** Real road-routed geometry; empty until the routing read succeeds. */
         val routePoints: List<GeoPoint> = emptyList(),
-        val routeState: DriverTripRouteState = DriverTripRouteState.Idle
+        val routeState: DriverTripRouteState = DriverTripRouteState.Idle,
+        /** Remaining road distance from the live driver fix; null hides guidance. */
+        val remainingDistanceMeters: Double? = null,
+        val etaMinutes: Int? = null,
+        /** "Sau 180 m, rẽ phải" or "Đi thẳng theo lộ trình"; null hides guidance. */
+        val nextInstruction: String? = null,
+        /** Stable turn identity so one maneuver is voiced at most once. */
+        val maneuverKey: String? = null
     ) : DriverTripUiState
 
     data class Completing(

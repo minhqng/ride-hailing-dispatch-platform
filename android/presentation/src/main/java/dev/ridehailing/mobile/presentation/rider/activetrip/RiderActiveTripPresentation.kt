@@ -3,6 +3,9 @@ package dev.ridehailing.mobile.presentation.rider.activetrip
 import dev.ridehailing.mobile.domain.trip.DriverProfileSnapshot
 import dev.ridehailing.mobile.presentation.geocode.displayText
 import dev.ridehailing.mobile.presentation.toi.ToiTripFormat
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.util.Locale
 
 /**
  * Server-derived Driver profile for the Rider active trip.
@@ -26,6 +29,9 @@ sealed interface DriverProfileUiState {
 /** Pure, testable copy and action policy for the Rider active-trip sheet. */
 internal object RiderActiveTripPresentation {
 
+    /** Real-clock threshold for the neutral "widening search" hint. */
+    const val EXPAND_HINT_SECONDS: Long = 20L
+
     data class Copy(
         val headline: String,
         val subtitle: String,
@@ -44,7 +50,7 @@ internal object RiderActiveTripPresentation {
         return when (state) {
             is RiderActiveTripUiState.Matching -> Copy(
                 headline = "Đang tìm tài xế",
-                subtitle = RiderActiveTripMapper.searchLabel(info),
+                subtitle = "Chúng tôi đang tìm tài xế gần bạn.",
                 pillStatus = "Đang tìm tài xế",
                 pillDetail = pickupDetail,
                 progressStep = 0,
@@ -125,6 +131,64 @@ internal object RiderActiveTripPresentation {
                 pillDetail = "Không có tài xế phù hợp",
                 progressStep = 0,
             )
+        }
+    }
+
+    /**
+     * Real elapsed mm:ss label for the matching panel. The clock is fed by the
+     * screen's once-per-second tick; this formatter never invents progress.
+     */
+    fun matchingElapsedLabel(elapsedSeconds: Long): String {
+        val safe = elapsedSeconds.coerceAtLeast(0L)
+        return String.format(Locale.US, "%02d:%02d", safe / 60L, safe % 60L)
+    }
+
+    /**
+     * Parses the canonical Trip creation instant. A missing or malformed value
+     * returns null so the screen can fall back to its own state-entry clock.
+     */
+    fun matchingCreatedAtMillis(createdAt: String): Long? {
+        val raw = createdAt.trim()
+        if (raw.isEmpty()) return null
+        val instant = runCatching { Instant.parse(raw) }.getOrNull()
+            ?: runCatching { OffsetDateTime.parse(raw).toInstant() }.getOrNull()
+        return instant?.toEpochMilli()
+    }
+
+    /**
+     * Server matching stage as a zero-based expansion index. S1/S2 are explicit
+     * expansion stages; a rescue matching round (> 0) also means the search was
+     * widened. S0 or an absent stage is the initial radius.
+     */
+    fun matchingStageIndex(matchingStage: String?, matchingRound: Int): Int =
+        when (matchingStage?.trim()?.uppercase(Locale.US)) {
+            "S1" -> 1
+            "S2" -> 2
+            "S0" -> 0
+            else -> if (matchingRound > 0) 1 else 0
+        }
+
+    /**
+     * Honest stage hint derived only from server fields plus real elapsed time.
+     * Server EXHAUSTED/UNKNOWN outcomes stay visible; the local clock only adds
+     * the neutral "widening search" hint after [EXPAND_HINT_SECONDS]. It never
+     * produces a terminal MATCH_FAILED result.
+     */
+    fun matchingStageHint(
+        matchingStage: String?,
+        matchingStatus: String?,
+        matchingRound: Int,
+        elapsedSeconds: Long,
+    ): String? {
+        val status = matchingStatus?.trim()?.uppercase(Locale.US)
+        return when {
+            status == "UNKNOWN" -> "Đang khôi phục trạng thái tìm kiếm…"
+            status == "EXHAUSTED" -> "Đang kiểm tra kết quả tìm kiếm…"
+            matchingStageIndex(matchingStage, matchingRound) > 0 ->
+                "Đang mở rộng khu vực tìm kiếm"
+            elapsedSeconds >= EXPAND_HINT_SECONDS ->
+                "Đang mở rộng bán kính tìm kiếm"
+            else -> null
         }
     }
 

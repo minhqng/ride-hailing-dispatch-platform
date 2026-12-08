@@ -25,6 +25,7 @@ class RiderBookingScreenTest {
     private fun setContent(
         uiState: RiderBookingUiState,
         onAction: (RiderBookingUiAction) -> Unit = {},
+        onNavigateToHome: () -> Unit = {},
         mapReadinessOverride: dev.ridehailing.mobile.presentation.map.RideMapReadiness? = null
     ) {
         composeTestRule.setContent {
@@ -32,6 +33,7 @@ class RiderBookingScreenTest {
                 RiderBookingScreenContent(
                     uiState = uiState,
                     onAction = onAction,
+                    onNavigateToHome = onNavigateToHome,
                     mapReadinessOverride = mapReadinessOverride
                 )
             }
@@ -147,6 +149,29 @@ class RiderBookingScreenTest {
         composeTestRule.onNodeWithText("MATCHING").assertExists()
         composeTestRule.onNodeWithText("Giá cước").assertExists()
         composeTestRule.onNodeWithText("185000 VND").assertExists()
+    }
+
+    @Test
+    fun matchFailedCreated_offersRebookAndHomeActions() {
+        var action: RiderBookingUiAction? = null
+        var wentHome = 0
+        setContent(
+            RiderBookingUiState.Created(
+                tripId = "trip-failed",
+                tripState = "MATCH_FAILED",
+                statusVersion = 7L,
+                fareAmountMinor = 185000L,
+                fareCurrency = "VND",
+                createdAt = "2026-10-05T09:00:00Z"
+            ),
+            onAction = { action = it },
+            onNavigateToHome = { wentHome++ }
+        )
+
+        composeTestRule.onNodeWithText("Đặt lại").performClick()
+        assertTrue(action is RiderBookingUiAction.StartNewBooking)
+        composeTestRule.onNodeWithText("Về trang chủ").performClick()
+        assertTrue(wentHome == 1)
     }
 
     @Test
