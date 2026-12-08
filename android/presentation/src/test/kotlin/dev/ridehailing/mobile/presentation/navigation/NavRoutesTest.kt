@@ -38,6 +38,12 @@ class NavRoutesTest {
         val deserializedRiderTrip = json.decodeFromString<RiderTrip>(riderTripJson)
         assertEquals(testTripId, deserializedRiderTrip.tripId)
 
+        val riderTripComplete = RiderTripComplete(tripId = testTripId)
+        val riderTripCompleteJson = json.encodeToString(riderTripComplete)
+        val deserializedRiderTripComplete =
+            json.decodeFromString<RiderTripComplete>(riderTripCompleteJson)
+        assertEquals(testTripId, deserializedRiderTripComplete.tripId)
+
         val driverOffer = DriverOffer(tripId = testTripId)
         val driverOfferJson = json.encodeToString(driverOffer)
         val deserializedDriverOffer = json.decodeFromString<DriverOffer>(driverOfferJson)

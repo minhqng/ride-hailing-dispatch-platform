@@ -163,7 +163,7 @@ class DriverTripViewModelTest {
         advanceUntilIdle()
         val completed = viewModel.uiState.value as DriverTripUiState.Completed
         assertTrue(completed.paymentState is PaymentReceiptState.PendingReview)
-        assertEquals("Payment pending/review", completed.paymentStatusText)
+        assertEquals("Đang chờ duyệt thanh toán", completed.paymentStatusText)
         assertFalse(completed.paymentState.isSettled)
     }
 
@@ -673,7 +673,7 @@ class DriverTripViewModelTest {
         val completed = state as DriverTripUiState.Completed
         assertEquals("COMPLETED", completed.trip.state)
         // D-W10-08: Truthful payment presentation
-        assertEquals("Trip complete", completed.rideCompletionText)
+        assertEquals("Chuyến đi đã hoàn tất.", completed.rideCompletionText)
         assertNotNull(completed.paymentState)
         assertTrue(completed.paymentState is PaymentReceiptState.Unavailable)
         assertFalse(completed.paymentState.isSettled)
@@ -737,7 +737,7 @@ class DriverTripViewModelTest {
         val state = viewModel.uiState.value as DriverTripUiState.Completed
         assertEquals("COMPLETED", state.trip.state)
         assertTrue(state.paymentState is PaymentReceiptState.Unavailable)
-        assertEquals("Payment unavailable", state.paymentStatusText)
+        assertEquals("Không có thông tin thanh toán", state.paymentStatusText)
     }
 
     @Test
@@ -1124,7 +1124,8 @@ class DriverTripViewModelTest {
         assertTrue("Expected Superseded but was $state", state is DriverTripUiState.Superseded)
         val superseded = state as DriverTripUiState.Superseded
         assertEquals("trip-case-a", superseded.trip.tripId)
-        assertTrue(superseded.reason.contains("recovery"))
+        assertTrue("Expected the ride-rescue supersede path", superseded.recovering)
+        assertTrue(superseded.reason.isNotBlank())
     }
 
     @Test
@@ -1301,6 +1302,80 @@ class DriverTripViewModelTest {
     }
 
     @Test
+    fun `pre-accept reservation is not a conflict and refresh opens the accepted trip`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("DRIVER_RESERVED", 10L, false))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-case-a",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        val pending = viewModel.uiState.value
+        assertTrue("Expected AwaitingAcceptance but was $pending", pending is DriverTripUiState.AwaitingAcceptance)
+        assertEquals("DRIVER_RESERVED", (pending as DriverTripUiState.AwaitingAcceptance).trip.state)
+        assertFalse(viewModel.uiState.value is DriverTripUiState.Conflict)
+
+        // The offer is accepted elsewhere; "Đối soát trạng thái" must perform
+        // a real canonical re-read and the screen must leave the pending view.
+        tripRepo.snapshot = sampleTrip("DRIVER_ACCEPTED", 11L, true)
+        val readsBefore = tripRepo.getByIdCalls
+        viewModel.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+
+        assertTrue(tripRepo.getByIdCalls > readsBefore)
+        assertTrue(viewModel.uiState.value is DriverTripUiState.Accepted)
+    }
+
+    @Test
+    fun `unknown canonical state uses Vietnamese conflict copy and reconciliation leaves it`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("FUTURE_TRIP_STATE", 10L, true))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-case-a",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue("Expected Conflict but was $state", state is DriverTripUiState.Conflict)
+        val conflict = state as DriverTripUiState.Conflict
+        assertTrue(conflict.message.startsWith("Chuyến đang ở trạng thái"))
+        assertTrue(conflict.message.contains("Chưa xác định"))
+        assertFalse(conflict.message.contains("FUTURE_TRIP_STATE"))
+        assertFalse(conflict.message.contains("Trip entered state"))
+
+        tripRepo.snapshot = sampleTrip("READY_TO_START", 11L, true)
+        val readsBefore = tripRepo.getByIdCalls
+        viewModel.onAction(DriverTripUiAction.Refresh)
+        advanceUntilIdle()
+
+        assertTrue(tripRepo.getByIdCalls > readsBefore)
+        assertTrue(viewModel.uiState.value is DriverTripUiState.ReadyToStart)
+    }
+
+    @Test
+    fun `terminal cancelled trip is a clear superseded exit not a conflict trap`() = runTest {
+        val tripRepo = FakeTripRepo(sampleTrip("CANCELLED", 11L, false))
+        val viewModel = DriverTripViewModel(
+            tripId = "trip-case-a",
+            driverId = "driver-101",
+            reservationId = "res-101",
+            tripRepository = tripRepo,
+            driverRepository = FakeDriverRepo()
+        )
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue("Expected Superseded but was $state", state is DriverTripUiState.Superseded)
+        assertTrue((state as DriverTripUiState.Superseded).reason.contains("bị huỷ"))
+    }
+
+    @Test
     fun `AcknowledgeSuperseded stops tracking and invokes completion callback (D-W11-04)`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("RECOVERING", 11L, true, driverId = null, reservationId = null))
         val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
@@ -1439,4 +1514,3 @@ class DriverTripViewModelTest {
         assertEquals(0, tripRepo.startCalls)
     }
 }
-

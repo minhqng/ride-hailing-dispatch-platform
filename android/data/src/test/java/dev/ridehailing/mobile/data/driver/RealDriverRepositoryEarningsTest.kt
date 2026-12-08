@@ -10,6 +10,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -115,6 +116,62 @@ class RealDriverRepositoryEarningsTest {
         server.enqueue(MockResponse().setResponseCode(404).setBody("""{"code":"ACTIVE_TRIP_NOT_FOUND","message":"x","retryDirective":"DO_NOT_RETRY"}"""))
 
         val failure = repository().getDailyEarnings(30).exceptionOrNull()
+
+        assertTrue(failure is UnsupportedOperationException)
+    }
+
+    @Test
+    fun `rating summary maps the real Trip-owned aggregate`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"average":4.5,"count":2}""")
+        )
+
+        val rating = repository().getRatingSummary().getOrThrow()
+
+        assertEquals(4.5, rating.average!!, 0.0)
+        assertEquals(2, rating.count)
+        assertTrue(rating.hasRatings)
+        assertEquals("/driver/rating-summary", server.takeRequest().path)
+    }
+
+    @Test
+    fun `rating summary keeps zero count as no ratings`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"average":null,"count":0}""")
+        )
+
+        val rating = repository().getRatingSummary().getOrThrow()
+
+        assertNull(rating.average)
+        assertEquals(0, rating.count)
+    }
+
+    @Test
+    fun `invalid rating aggregate fails closed`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"average":6.0,"count":2}""")
+        )
+
+        val failure = repository().getRatingSummary().exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+    }
+
+    @Test
+    fun `missing rating endpoint stays unsupported instead of zero count`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(404)
+                .setBody("""{"code":"NOT_FOUND","message":"x","retryDirective":"DO_NOT_RETRY"}""")
+        )
+
+        val failure = repository().getRatingSummary().exceptionOrNull()
 
         assertTrue(failure is UnsupportedOperationException)
     }

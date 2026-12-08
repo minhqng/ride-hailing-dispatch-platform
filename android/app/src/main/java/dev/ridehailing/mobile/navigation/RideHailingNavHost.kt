@@ -54,7 +54,9 @@ import dev.ridehailing.mobile.presentation.navigation.riderNavGraph
 import dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripViewModel
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 import dev.ridehailing.mobile.presentation.rider.membership.RiderMembershipViewModel
+import dev.ridehailing.mobile.presentation.rider.tripcomplete.RiderTripCompleteViewModel
 import dev.ridehailing.mobile.presentation.navigation.RiderTrip
+import dev.ridehailing.mobile.presentation.navigation.RiderTripComplete
 import dev.ridehailing.mobile.presentation.startup.StartupRecoveryPlan
 import dev.ridehailing.mobile.service.LocationForegroundService
 import kotlinx.coroutines.launch
@@ -276,11 +278,26 @@ fun RideHailingNavHost(
                         routeRepository = container.routeRepository
                     )
                 },
+            riderTripCompleteViewModelFactoryProvider = { tripId ->
+                RiderTripCompleteViewModel.Factory(
+                    tripId = tripId,
+                    tripRepository = container.tripRepository
+                )
+            },
             onNavigateToBooking = {
                 navigateRiderTab(RiderTab.BOOKING)
             },
             onNavigateToTrip = { tripId ->
                 navController.navigate(dev.ridehailing.mobile.presentation.navigation.RiderTrip(tripId))
+            },
+            onNavigateToTripComplete = { tripId ->
+                // A server-confirmed COMPLETED trip moves to the post-trip
+                // receipt/rating destination, and the finished active-trip
+                // destination leaves the back stack so Back cannot re-open it.
+                navController.navigate(RiderTripComplete(tripId)) {
+                    popUpTo<RiderTrip> { inclusive = true }
+                    launchSingleTop = true
+                }
             },
             onNavigateToHistory = {
                 navigateRiderTab(RiderTab.TRIPS)

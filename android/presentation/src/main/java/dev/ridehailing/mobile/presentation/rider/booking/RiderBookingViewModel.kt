@@ -15,6 +15,7 @@ import dev.ridehailing.mobile.domain.trip.ScheduledRideRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.presentation.map.MapCoordinates
 import dev.ridehailing.mobile.presentation.map.MapPointTarget
+import dev.ridehailing.mobile.presentation.rider.activetrip.RiderRebookHandoff
 import dev.ridehailing.mobile.presentation.rider.booking.location.RiderDeviceLocationException
 import dev.ridehailing.mobile.presentation.rider.booking.location.RiderDeviceLocationFailure
 import dev.ridehailing.mobile.presentation.rider.booking.location.RiderDeviceLocationFix
@@ -239,6 +240,7 @@ class RiderBookingViewModel(
                 dismissScheduledConfirmation()
             is RiderBookingUiAction.CancelScheduledRide ->
                 cancelScheduledRide(action.scheduledRideId)
+            RiderBookingUiAction.ConsumeRebookHandoff -> consumeRebookHandoff()
             RiderBookingUiAction.SubmitRide -> submitRide()
             RiderBookingUiAction.RetryPending -> retryPending()
             RiderBookingUiAction.RefreshCreatedTrip -> refreshCreatedTrip()
@@ -375,7 +377,10 @@ class RiderBookingViewModel(
                     updated.pickupLongitude.isNotBlank() &&
                     state.pickupLocation.status != RiderPickupLocationStatus.LOCATING
                 ) {
-                    state.pickupLocation.copy(status = RiderPickupLocationStatus.READY)
+                    state.pickupLocation.copy(
+                        status = RiderPickupLocationStatus.READY,
+                        label = updated.pickupLabel ?: state.pickupLocation.label
+                    )
                 } else {
                     state.pickupLocation
                 }
@@ -953,6 +958,45 @@ class RiderBookingViewModel(
                 it.copy(
                     stopQuery = "",
                     stopSearch = RiderDestinationSearchUiState.Idle
+                )
+            }
+        )
+    }
+
+    /**
+     * Restores the journey a failed Match kept on the canonical Trip. Only real
+     * saved coordinates are copied; a label is kept only when the active-trip
+     * screen actually resolved one. The handoff is consumed exactly once and a
+     * fresh quote is requested immediately, so the form is never empty and the
+     * restored points are never submit-ready on a stale fare.
+     */
+    private fun consumeRebookHandoff() {
+        val editing = currentEditing() ?: return
+        val draft = RiderRebookHandoff.consume() ?: return
+        val stop = draft.stops.firstOrNull()
+        val stopLabel = stop?.let {
+            draft.stopLabels.firstOrNull()?.trim()?.takeIf { label -> label.isNotEmpty() }
+        }
+        val updated = editing.input.copy(
+            pickupLatitude = MapCoordinates.formatCoordinate(draft.pickup.latitude),
+            pickupLongitude = MapCoordinates.formatCoordinate(draft.pickup.longitude),
+            pickupLabel = draft.pickupLabel,
+            dropoffLatitude = MapCoordinates.formatCoordinate(draft.dropoff.latitude),
+            dropoffLongitude = MapCoordinates.formatCoordinate(draft.dropoff.longitude),
+            dropoffLabel = draft.dropoffLabel,
+            stopLatitude = stop?.let { MapCoordinates.formatCoordinate(it.latitude) } ?: "",
+            stopLongitude = stop?.let { MapCoordinates.formatCoordinate(it.longitude) } ?: "",
+            stopLabel = stopLabel
+        )
+        commitInput(
+            state = editing,
+            updated = updated,
+            immediate = true,
+            editingTransform = {
+                it.copy(
+                    destinationQuery = draft.dropoffLabel ?: "",
+                    destinationSearch = RiderDestinationSearchUiState.Idle,
+                    stopQuery = stopLabel ?: ""
                 )
             }
         )

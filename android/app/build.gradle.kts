@@ -110,6 +110,15 @@ abstract class ValidateEndpointsTask : DefaultTask() {
     @get:Input
     abstract val allowDevelopmentHosts: Property<Boolean>
 
+    /**
+     * Narrow demo transport: accept a cleartext base URL **only** when the host is
+     * loopback (127.0.0.1/localhost), which on a device means the USB link mapped by
+     * `adb reverse`. Every non-loopback host still has to be HTTPS, and the default is
+     * false so a normal qaRelease never weakens the rule by accident.
+     */
+    @get:Input
+    abstract val allowLoopbackCleartext: Property<Boolean>
+
     @get:Input
     abstract val failureHeadline: Property<String>
 
@@ -119,9 +128,10 @@ abstract class ValidateEndpointsTask : DefaultTask() {
     @TaskAction
     fun validate() {
         val allowDev = allowDevelopmentHosts.getOrElse(false)
+        val allowLoopbackCleartextValue = allowLoopbackCleartext.getOrElse(false)
         val problems =
-            violations(gatewayPropertyName.get(), gatewayValue.orNull, allowDev) +
-                violations(identityPropertyName.get(), identityValue.orNull, allowDev)
+            violations(gatewayPropertyName.get(), gatewayValue.orNull, allowDev, allowLoopbackCleartextValue) +
+                violations(identityPropertyName.get(), identityValue.orNull, allowDev, allowLoopbackCleartextValue)
         if (problems.isNotEmpty()) {
             throw GradleException(
                 buildString {
@@ -145,7 +155,8 @@ abstract class ValidateEndpointsTask : DefaultTask() {
     private fun violations(
         property: String,
         rawValue: String?,
-        allowDevelopmentHosts: Boolean
+        allowDevelopmentHosts: Boolean,
+        allowLoopbackCleartext: Boolean = false
     ): List<String> {
         val problems = mutableListOf<String>()
         val shown = rawValue?.let(::redactUserInfo) ?: "<absent>"
@@ -181,9 +192,14 @@ abstract class ValidateEndpointsTask : DefaultTask() {
                 "(received value: \"$shown\"). Rule: a base URL must be hierarchical and absolute."
         }
         if (!uri.scheme.equals("https", ignoreCase = true)) {
-            problems += "[non-https-scheme] `$property` uses scheme \"${uri.scheme}\" " +
-                "(received value: \"$shown\"). Rule: only https is shippable; cleartext http is " +
-                "never acceptable."
+            val loopbackHost = uri.host?.removeSurrounding("[", "]")?.lowercase()?.removeSuffix(".")
+            val loopbackCleartextAllowed = allowLoopbackCleartext &&
+                (loopbackHost == "127.0.0.1" || loopbackHost == "localhost")
+            if (!loopbackCleartextAllowed) {
+                problems += "[non-https-scheme] `$property` uses scheme \"${uri.scheme}\" " +
+                    "(received value: \"$shown\"). Rule: only https is shippable; cleartext http is " +
+                    "never acceptable."
+            }
         }
         val host = uri.host
         if (host == null) {
@@ -533,6 +549,12 @@ val validateQaReleaseEndpoints =
         // qaRelease is deliberately NOT the distributable release: its whole purpose is
         // talking to the local TLS terminator, so dev-host/tunnel rules do not apply.
         allowDevelopmentHosts.set(true)
+        // Opt-in USB transport (`adb reverse`): loopback cleartext only.
+        allowLoopbackCleartext.set(
+            providers.gradleProperty("qaAllowLoopbackCleartext")
+                .map { it.equals("true", ignoreCase = true) }
+                .orElse(false)
+        )
         failureHeadline.set("qaRelease endpoint configuration invalid.")
         remediationHint.set(
             "qaRelease is non-distributable but still needs explicit HTTPS base URLs."
@@ -573,8 +595,8 @@ android {
         applicationId = "dev.ridehailing.mobile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.4"
+        versionCode = 6
+        versionName = "1.3.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // IDENTITY_DEMO_PASSWORD, GATEWAY_BASE_URL and IDENTITY_BASE_URL are
         // declared per build type below: release must never inherit a demo

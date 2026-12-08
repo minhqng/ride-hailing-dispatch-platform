@@ -17,6 +17,7 @@ import dev.ridehailing.mobile.data.remote.dto.CurrentDriverOfferResponseDto
 import dev.ridehailing.mobile.data.remote.dto.DriverDailyEarningsDto
 import dev.ridehailing.mobile.data.remote.dto.DriverEarningsSummaryDto
 import dev.ridehailing.mobile.data.remote.dto.DriverEarningsTripPageDto
+import dev.ridehailing.mobile.data.remote.dto.DriverRatingSummaryDto
 import dev.ridehailing.mobile.data.remote.dto.DriverOfferRejectRequestDto
 import dev.ridehailing.mobile.data.remote.dto.DriverOfferRejectResponseDto
 import retrofit2.http.Query
@@ -97,4 +98,11 @@ interface DriverApiService {
         @Query("limit") limit: Int,
         @Query("cursor") cursor: String?
     ): Response<DriverEarningsTripPageDto>
+
+    /**
+     * Trip-owned rating aggregate for the Driver income chip.
+     * `average` is null exactly when `count` is zero.
+     */
+    @GET("driver/rating-summary")
+    suspend fun getRatingSummary(): Response<DriverRatingSummaryDto>
 }

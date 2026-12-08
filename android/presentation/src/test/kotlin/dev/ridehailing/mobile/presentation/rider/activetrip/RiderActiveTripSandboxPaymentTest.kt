@@ -6,6 +6,7 @@ import dev.ridehailing.mobile.domain.trip.SandboxPayment
 import dev.ridehailing.mobile.domain.trip.SandboxPaymentStatus
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -81,6 +82,7 @@ class RiderActiveTripSandboxPaymentTest {
         var byIdHandler: (String) -> Result<TripSnapshot?> = { Result.success(null) }
         var startResult: Result<SandboxPayment> =
             Result.failure(UnsupportedOperationException("not stubbed"))
+        var startGate: CompletableDeferred<Result<SandboxPayment>>? = null
         val statusResults = ArrayDeque<Result<SandboxPayment>>()
         var statusCalls = 0
 
@@ -90,7 +92,7 @@ class RiderActiveTripSandboxPaymentTest {
             byIdHandler(tripId)
 
         override suspend fun startSandboxPayment(tripId: String): Result<SandboxPayment> =
-            startResult
+            startGate?.await() ?: startResult
 
         override suspend fun sandboxPaymentStatus(tripId: String): Result<SandboxPayment> {
             statusCalls++
@@ -213,6 +215,98 @@ class RiderActiveTripSandboxPaymentTest {
         assertTrue(
             RiderActiveTripPresentation.sandboxNotice(vm.sandboxPayment.value)!!
                 .text.contains("hết thời gian")
+        )
+    }
+
+    @Test
+    fun `screen stop resets a pending observation and no later tick polls`() = runTest(testDispatcher) {
+        val repo = FakeSandboxRepository()
+        repo.byIdHandler = { Result.success(snapshot()) }
+        repo.startResult = Result.success(payment(SandboxPaymentStatus.PENDING))
+        val vm = RiderActiveTripViewModel("trip-sb", repo)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.onAction(RiderActiveTripUiAction.StartSandboxPayment)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(vm.sandboxPayment.value is SandboxPaymentUiState.AwaitingPayment)
+
+        // ON_STOP happens when the Rider leaves for the browser.
+        vm.onAction(RiderActiveTripUiAction.SandboxScreenStopped)
+        assertEquals(SandboxPaymentUiState.Idle, vm.sandboxPayment.value)
+
+        // Returning must not resume a stale cadence: there is nothing pending.
+        vm.onAction(RiderActiveTripUiAction.PollSandboxPayment)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0, repo.statusCalls)
+    }
+
+    @Test
+    fun `a start answer landing after screen stop never revives the spinner`() =
+        runTest(testDispatcher) {
+            val repo = FakeSandboxRepository()
+            repo.byIdHandler = { Result.success(snapshot()) }
+            val gate = CompletableDeferred<Result<SandboxPayment>>()
+            repo.startGate = gate
+            val vm = RiderActiveTripViewModel("trip-sb", repo)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            vm.onAction(RiderActiveTripUiAction.StartSandboxPayment)
+            testDispatcher.scheduler.runCurrent()
+            assertEquals(SandboxPaymentUiState.Starting, vm.sandboxPayment.value)
+
+            vm.onAction(RiderActiveTripUiAction.SandboxScreenStopped)
+            assertEquals(SandboxPaymentUiState.Idle, vm.sandboxPayment.value)
+
+            gate.complete(Result.success(payment(SandboxPaymentStatus.PENDING)))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(
+                "a late start answer must not leave a spinner after ON_STOP",
+                SandboxPaymentUiState.Idle,
+                vm.sandboxPayment.value
+            )
+            assertEquals(0, repo.statusCalls)
+        }
+
+    @Test
+    fun `a paid canonical snapshot clears the pending sandbox spinner`() =
+        runTest(testDispatcher) {
+            val repo = FakeSandboxRepository()
+            var trip = snapshot()
+            repo.byIdHandler = { Result.success(trip) }
+            repo.startResult = Result.success(payment(SandboxPaymentStatus.PENDING))
+            val vm = RiderActiveTripViewModel("trip-sb", repo)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            vm.onAction(RiderActiveTripUiAction.StartSandboxPayment)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertTrue(vm.sandboxPayment.value is SandboxPaymentUiState.AwaitingPayment)
+
+            // Server truth changes while the screen was away: the trip is paid.
+            trip = snapshot(
+                version = 4L,
+                onlinePaid = true,
+                paymentReceiptState = PaymentReceiptState.OnlinePaid("2026-12-08T12:00:00Z")
+            )
+            vm.onAction(RiderActiveTripUiAction.Refresh)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            assertTrue((vm.uiState.value as RiderActiveTripUiState.Completed).trip.onlinePaid)
+            assertEquals(SandboxPaymentUiState.Idle, vm.sandboxPayment.value)
+            assertFalse(
+                RiderActiveTripPresentation.sandboxActionVisible(
+                    vm.uiState.value as RiderActiveTripUiState.Canonical,
+                    vm.sandboxPayment.value
+                )
+            )
+        }
+
+    @Test
+    fun `sandbox status tick is bounded by the five minute window`() {
+        assertTrue(SANDBOX_PAYMENT_POLL_INTERVAL_MS > 0L)
+        assertEquals(150, SANDBOX_PAYMENT_MAX_POLLS)
+        assertTrue(
+            SANDBOX_PAYMENT_MAX_POLLS * SANDBOX_PAYMENT_POLL_INTERVAL_MS >= 5 * 60 * 1_000L
         )
     }
 }

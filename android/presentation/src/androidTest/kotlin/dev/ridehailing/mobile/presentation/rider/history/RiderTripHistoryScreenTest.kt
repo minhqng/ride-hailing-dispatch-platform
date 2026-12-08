@@ -154,6 +154,19 @@ class RiderTripHistoryScreenTest {
     }
 
     @Test
+    fun content_cancelledTripHasNoReceiptAffordance() {
+        setContent(
+            RiderTripHistoryUiState.Content(
+                trips = listOf(item(state = "CANCELLED"))
+            )
+        )
+        composeTestRule.onAllNodesWithText("Đã huỷ").onFirst().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Xem hoá đơn").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Nhấn để xem hoá đơn.").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Chuyến đã huỷ — không phát sinh cước.").assertIsDisplayed()
+    }
+
+    @Test
     fun content_cashReceiptShowsFactsWithoutClaimingCapture() {
         setContent(
             RiderTripHistoryUiState.Content(

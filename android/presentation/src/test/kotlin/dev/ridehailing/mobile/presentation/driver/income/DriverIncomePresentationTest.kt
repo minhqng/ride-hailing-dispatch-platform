@@ -180,13 +180,45 @@ class DriverIncomePresentationTest {
 
     @Test
     fun `period and chart titles stay explicit about the selected window`() {
-        assertEquals("Thu nhập hôm nay (UTC)", incomePeriodTitle(1))
-        assertEquals("Thu nhập 7 ngày gần nhất (UTC)", incomePeriodTitle(7))
-        assertEquals("Thu nhập 30 ngày gần nhất (UTC)", incomePeriodTitle(30))
-        assertEquals("Thu nhập 14 ngày gần nhất (UTC)", incomePeriodTitle(14))
+        assertEquals("Hôm nay", incomePeriodLabel(1))
+        assertEquals("7 ngày", incomePeriodLabel(7))
+        assertEquals("30 ngày", incomePeriodLabel(30))
+        assertEquals("Thu nhập hôm nay", incomePeriodTitle(1))
+        assertEquals("Thu nhập 7 ngày gần nhất", incomePeriodTitle(7))
+        assertEquals("Thu nhập 30 ngày gần nhất", incomePeriodTitle(30))
+        assertEquals("Thu nhập 14 ngày gần nhất", incomePeriodTitle(14))
         assertEquals("Thu nhập theo khung giờ", incomeChartTitle(1))
         assertEquals("Thu nhập theo ngày", incomeChartTitle(7))
         assertEquals("Thu nhập theo ngày", incomeChartTitle(30))
+    }
+
+    @Test
+    fun `rating chip renders only the real profile aggregate`() {
+        assertEquals("4,8", incomeRatingLabel(4.8, 12))
+        assertEquals("5,0", incomeRatingLabel(5.0, null))
+        assertEquals("Đánh giá 4,8 trên 5 từ 12 lượt", incomeRatingDescription(4.8, 12))
+        assertEquals("Đánh giá 5,0 trên 5", incomeRatingDescription(5.0, null))
+    }
+
+    @Test
+    fun `rating chip keeps the no-rating fallback instead of inventing stars`() {
+        assertNull(incomeRatingLabel(null, null))
+        assertNull(incomeRatingLabel(null, 12))
+        assertNull(incomeRatingLabel(4.8, 0))
+        assertNull(incomeRatingLabel(Double.NaN, 3))
+        assertEquals("Chưa có đánh giá", incomeRatingDescription(null, null))
+        assertEquals("Chưa có đánh giá", incomeRatingDescription(4.8, 0))
+    }
+
+    @Test
+    fun `rating stars fill only from a real positive aggregate`() {
+        assertEquals(5, incomeFilledStarCount(4.8, 12))
+        assertEquals(4, incomeFilledStarCount(4.2, 3))
+        assertEquals(1, incomeFilledStarCount(1.4, 1))
+        assertEquals(0, incomeFilledStarCount(null, 12))
+        assertEquals(0, incomeFilledStarCount(4.8, 0))
+        assertEquals(0, incomeFilledStarCount(Double.NaN, 5))
+        assertEquals("12 đánh giá", incomeRatingCountLabel(12))
     }
 
     @Test

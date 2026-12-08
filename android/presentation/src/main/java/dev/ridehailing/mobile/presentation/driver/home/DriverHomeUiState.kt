@@ -118,8 +118,22 @@ sealed interface DriverHomeUiState {
         // Dimension 10: Trip-owned gross earnings projection (driver income UI)
         val earnings: DriverEarningsUiState = DriverEarningsUiState.Unavailable,
 
+        /** Trip-owned rating aggregate for the income rating chip/card. */
+        val rating: DriverRatingUiState = DriverRatingUiState.Loading,
+
         // Dimension 11: Server-owned current offer indication (query result only)
-        val offer: DriverHomeOfferUiState = DriverHomeOfferUiState.Unavailable
+        val offer: DriverHomeOfferUiState = DriverHomeOfferUiState.Unavailable,
+
+        /**
+         * Trip the current assignment belongs to, or null while the server has
+         * not exposed it yet. A RESERVED/ON_TRIP Driver with a reservation but
+         * no Trip id is not "holding" a trip: Home is still opening it.
+         */
+        val activeTripId: String? = null,
+
+        /** Trip-owned aggregate rating; null means the profile did not supply it. */
+        val ratingAverage: Double? = null,
+        val ratingCount: Int? = null
     ) : DriverHomeUiState {
         private val isMutationFenced: Boolean
             get() = isMutatingState || isReconciling ||
@@ -151,6 +165,14 @@ sealed interface DriverHomeUiState {
             !isMutationFenced && !isAuthorityActionRequired
 
         val canRecoverSession: Boolean get() = !isMutationFenced
+
+        /**
+         * True while dispatch already assigned this Driver to a trip but the
+         * Trip id is not available yet. The sheet says "Đang mở chuyến…" and
+         * offers a retry instead of a locked dispatch toggle.
+         */
+        val isOpeningTrip: Boolean
+            get() = driverHomeIsOpeningTrip(driverState, activeTripId)
 
         /**
          * True when dispatch considers this Driver online for active tracking
@@ -225,3 +247,74 @@ internal fun driverHomeShowsTrackingResumeNotice(
         status == DriverStatus.ON_TRIP
     return activeStatus && (trackingState is TrackingState.Stopped || trackingState is TrackingState.Error)
 }
+
+/**
+ * Trip identity for the current assignment.
+ *
+ * The authoritative Driver state is the only source of an active assignment. A
+ * reservation whose Trip id has not been projected yet keeps the Driver
+ * navigable: the Trip id remembered from the server-confirmed offer for the
+ * exact reservation is a reference to that same server fact, never a guess.
+ * OFFLINE/AVAILABLE never exposes a Trip, so a finished trip's retained id
+ * cannot keep a stale "current trip" card on screen.
+ */
+internal fun driverHomeActiveTripId(
+    driverState: DriverState?,
+    reservationTripHints: Map<String, String>
+): String? {
+    val status = driverState?.status ?: return null
+    if (status != DriverStatus.RESERVED && status != DriverStatus.ON_TRIP) return null
+    driverState.currentTripId?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+    val reservationId = driverState.currentReservationId
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: return null
+    return reservationTripHints[reservationId]?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+/** RESERVED/ON_TRIP assignment whose Trip id is still unknown. */
+internal fun driverHomeIsOpeningTrip(
+    driverState: DriverState?,
+    activeTripId: String?
+): Boolean {
+    val status = driverState?.status ?: return false
+    val assigned = status == DriverStatus.RESERVED || status == DriverStatus.ON_TRIP
+    return assigned && activeTripId.isNullOrBlank()
+}
+
+/**
+ * Short human-readable Trip reference. The full UUID stays in state; the UI
+ * shows its first eight characters in upper case so a raw identifier is never
+ * presented as a label.
+ */
+internal fun driverTripShortReference(tripId: String?): String? =
+    tripId?.trim()?.takeIf { it.isNotEmpty() }?.take(8)?.uppercase(java.util.Locale.ROOT)
+
+/**
+ * Neutral product copy for diagnostic session/authority failures.
+ *
+ * The state machine keeps its exact reasons and fences; only the text shown to
+ * the Driver is translated. Product-facing messages already written for the
+ * Driver pass through unchanged.
+ */
+internal fun driverHomeUserFacingError(message: String?): String? {
+    val text = message?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val diagnostic = listOf(
+        "driver lifecycle generation",
+        "lifecycle generation",
+        "stale callback",
+        "no authenticated driver lifecycle session",
+        "driver session recovery required",
+        "grant retired",
+        "session grant",
+        "recovery outcome is unresolved"
+    )
+    return if (diagnostic.any { text.contains(it, ignoreCase = true) }) {
+        DriverSessionChangedMessage
+    } else {
+        text
+    }
+}
+
+internal const val DriverSessionChangedMessage: String =
+    "Phiên làm việc vừa thay đổi, vui lòng thử lại."

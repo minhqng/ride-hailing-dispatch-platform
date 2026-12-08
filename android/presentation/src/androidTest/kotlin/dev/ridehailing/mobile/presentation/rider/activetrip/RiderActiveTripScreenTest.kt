@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -80,7 +81,7 @@ class RiderActiveTripScreenTest {
     fun cancelConfirmation_dispatchesOnlyExplicitConfirmation() {
         val actions = mutableListOf<RiderActiveTripUiAction>()
         setContent(RiderActiveTripUiState.CancelConfirm(RiderActiveTripUiState.Matching(info())), actions::add)
-        composeTestRule.onNodeWithText("Huỷ chuyến này?").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Huỷ yêu cầu đặt xe?").assertIsDisplayed()
         composeTestRule.onNodeWithText("Xác nhận huỷ").performScrollTo().performClick()
         assertEquals(listOf(RiderActiveTripUiAction.ConfirmCancel), actions)
     }
@@ -118,16 +119,21 @@ class RiderActiveTripScreenTest {
     }
 
     @Test
-    fun assigned_rendersAssignedStatusWithDriverReference() {
+    fun assigned_rendersNeutralSearchCardWithoutIdentity() {
         setContent(
             RiderActiveTripUiState.Assigned(
                 info(assignedDriverId = "driver-w05-a", reservationId = "res-1")
             )
         )
 
-        composeTestRule.onNodeWithText("Đã giữ chỗ").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Một tài xế đã được giữ chỗ").assertIsDisplayed()
-        composeTestRule.onNodeWithText("driver-w05-a").assertIsDisplayed()
+        // A reserved (not accepted) Driver must not expose identity.
+        composeTestRule
+            .onNodeWithText(
+                "Tài xế đã được giữ chỗ và chưa xác nhận. " +
+                    "Thông tin tài xế sẽ hiện khi tài xế nhận chuyến."
+            )
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("driver-w05-a").assertDoesNotExist()
     }
 
     @Test
@@ -137,16 +143,18 @@ class RiderActiveTripScreenTest {
                 info(assignedDriverId = "driver-w05-a", reservationId = "res-1")
             )
         )
-        composeTestRule.onNodeWithText("Tài xế đã nhận chuyến").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Tài xế đã nhận chuyến của bạn").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("Tài xế đã nhận chuyến và đang tới điểm hẹn.")
+            .assertIsDisplayed()
 
         setContent(
             RiderActiveTripUiState.ReadyToStart(
                 info(assignedDriverId = "driver-w05-a", reservationId = "res-1")
             )
         )
-        composeTestRule.onNodeWithText("Sẵn sàng khởi hành").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Chuyến đi đã sẵn sàng khởi hành").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithText("Đã xác nhận thanh toán. Tài xế đang tới điểm hẹn.")
+            .assertIsDisplayed()
     }
 
     @Test
@@ -217,8 +225,9 @@ class RiderActiveTripScreenTest {
         )
 
         composeTestRule.onNodeWithText("Không tìm thấy tài xế").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Đặt lại").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Về trang chủ").performScrollTo().performClick()
+        // "Đặt lại" lives in the pinned action area, outside the scrolling body.
+        composeTestRule.onNodeWithText("Đặt lại").performClick()
+        composeTestRule.onNodeWithText("Về trang chủ").performClick()
         assertEquals(1, rebooked)
         assertEquals(1, wentHome)
     }
@@ -255,7 +264,7 @@ class RiderActiveTripScreenTest {
 
         composeTestRule.onNodeWithText("Network connection is unavailable.").assertIsDisplayed()
         composeTestRule.onNodeWithText("driver-w05-a").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Thử lại").performScrollTo().assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithText("Thử lại").assertIsDisplayed().performClick()
         assertEquals(listOf(RiderActiveTripUiAction.Refresh), actions)
     }
 }

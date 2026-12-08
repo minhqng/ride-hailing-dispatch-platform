@@ -391,6 +391,65 @@ class DriverTripScreenTest {
     }
 
     @Test
+    fun awaitingAcceptance_isAnOfferPromptWithWorkingReconcileAndExit() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        var navigatedBack = false
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.AwaitingAcceptance(trip = sampleTrip.copy(state = "DRIVER_RESERVED")),
+                    canStart = false,
+                    onAction = { actions.add(it) },
+                    onNavigateBack = { navigatedBack = true }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Chuyến đang chờ nhận").assertExists()
+        composeTestRule.onNodeWithText("Xung đột trạng thái chuyến").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Đối soát trạng thái")
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(listOf(DriverTripUiAction.Refresh), actions)
+
+        composeTestRule.onNodeWithTag("driver_trip_awaiting_offer_back_button")
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(navigatedBack)
+    }
+
+    @Test
+    fun conflict_showsVietnameseCopyAndProvidesABackExit() {
+        val actions = mutableListOf<DriverTripUiAction>()
+        var navigatedBack = false
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.Conflict(
+                        message = "Chuyến đang ở trạng thái \"Đã huỷ\"."
+                    ),
+                    canStart = false,
+                    onAction = { actions.add(it) },
+                    onNavigateBack = { navigatedBack = true }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Xung đột trạng thái chuyến").assertExists()
+        composeTestRule.onNodeWithText("Chuyến đang ở trạng thái \"Đã huỷ\".").assertExists()
+        composeTestRule.onNodeWithText("Trip entered state", substring = true).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Đối soát trạng thái")
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(listOf(DriverTripUiAction.Refresh), actions)
+
+        composeTestRule.onNodeWithTag("driver_trip_conflict_back_button")
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(navigatedBack)
+    }
+
+    @Test
     fun superseded_showsReleasedStatusAndNoMutationControls() {
         val actions = mutableListOf<DriverTripUiAction>()
         var navigatedBack = false
@@ -409,9 +468,9 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Đã giải phóng chuyến").assertExists()
-        composeTestRule.onNodeWithText("Chuyến đang khôi phục").assertExists()
-        composeTestRule.onNodeWithText("Ride entered recovery. You are no longer assigned to this trip.").assertExists()
+        composeTestRule.onNodeWithText("Chuyến đã đóng").assertExists()
+        composeTestRule.onNodeWithText("Chuyến đang xử lý lại").assertExists()
+        composeTestRule.onNodeWithText("Chuyến đã được điều phối lại cho tài xế khác. Bạn không còn phụ trách chuyến này.").assertExists()
         composeTestRule.onNodeWithText("Bắt đầu chuyến").assertDoesNotExist()
         composeTestRule.onNodeWithText("Hoàn thành chuyến").assertDoesNotExist()
         composeTestRule.onNodeWithText("Không thể đón khách").assertDoesNotExist()
@@ -447,8 +506,8 @@ class DriverTripScreenTest {
 
         composeTestRule.onNodeWithText("Chuyến đã kết thúc").assertExists()
         composeTestRule.onNodeWithText("Tài xế khác đã nhận chuyến này.").assertExists()
-        composeTestRule.onNodeWithText("Chuyến đang khôi phục").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Đang khôi phục").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Chuyến đang xử lý lại").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Đang xử lý lại").assertDoesNotExist()
         composeTestRule.onNodeWithText("Sẵn sàng khởi hành").assertExists()
     }
 }

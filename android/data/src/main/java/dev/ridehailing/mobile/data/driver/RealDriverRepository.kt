@@ -6,6 +6,7 @@ import dev.ridehailing.mobile.data.remote.dto.GoOnlineRequestDto
 import dev.ridehailing.mobile.data.remote.dto.SessionRecoveryRequestDto
 import dev.ridehailing.mobile.data.remote.dto.SessionGrantDto
 import dev.ridehailing.mobile.data.remote.mapper.DriverProfileMapper
+import dev.ridehailing.mobile.data.remote.mapper.DriverRatingSummaryMapper
 import dev.ridehailing.mobile.data.remote.mapper.DriverStateMapper
 import dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapper
 import dev.ridehailing.mobile.data.remote.mapper.RideProductMapper
@@ -14,6 +15,7 @@ import dev.ridehailing.mobile.domain.driver.DriverDailyEarnings
 import dev.ridehailing.mobile.domain.driver.DriverEarningsRepository
 import dev.ridehailing.mobile.domain.driver.DriverEarningsSummary
 import dev.ridehailing.mobile.domain.driver.DriverEarningsTripPage
+import dev.ridehailing.mobile.domain.driver.DriverRatingSummary
 import dev.ridehailing.mobile.domain.driver.DriverRepository
 import dev.ridehailing.mobile.domain.driver.DriverSelfProfile
 import dev.ridehailing.mobile.domain.driver.DriverState
@@ -101,6 +103,39 @@ class RealDriverRepository(
                     Result.success(null)
                 else ->
                     Result.failure(mappedError(response.code(), response.errorBody()?.string(), isMutating = false))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * `GET /driver/rating-summary`. The score and count are Trip-owned facts;
+     * a zero count stays success with a null average so the income surface can
+     * say "Chưa có đánh giá" instead of inventing stars.
+     */
+    override suspend fun getRatingSummary(): Result<DriverRatingSummary> {
+        return try {
+            val response = driverApiService.getRatingSummary()
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(DriverRatingSummaryMapper.toDomain(body))
+            } else if (!response.isSuccessful && response.code() == 404) {
+                Result.failure(
+                    UnsupportedOperationException(
+                        "Driver rating summary is not available on this backend."
+                    )
+                )
+            } else {
+                Result.failure(mappedError(
+                    if (response.isSuccessful) 503 else response.code(),
+                    response.errorBody()?.string(),
+                    isMutating = false
+                ))
             }
         } catch (e: CancellationException) {
             throw e

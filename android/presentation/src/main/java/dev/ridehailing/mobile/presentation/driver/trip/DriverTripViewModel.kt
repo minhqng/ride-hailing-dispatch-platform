@@ -793,6 +793,9 @@ class DriverTripViewModel(
      */
     private fun fetchPickupChallengeOnEntryIfRequired(snapshot: TripSnapshot) {
         if (sessionInvalidated) return
+        // A pre-accept reservation has no PIN challenge yet; reading for one
+        // would only delay handing the Driver back to the pending offer.
+        if (snapshot.state == "DRIVER_RESERVED" || snapshot.state == "MATCHING") return
         if (snapshot.state !in PRE_START_TRIP_STATES) return
         if (currentPickupVerification.isVerified) return
         if (snapshot.pickupChallengeId.isNullOrBlank()) {
@@ -1164,13 +1167,22 @@ class DriverTripViewModel(
         val seededRouteState = if (routeSeed) routeState else DriverTripUiState.DriverTripRouteState.Idle
         val seededGuidance = if (routeSeed) guidance else null
         when (snapshot.state) {
+            // Pre-accept reservation / matching are normal offer states, not
+            // conflicts. The Driver belongs on the offer surface, so the trip
+            // screen publishes this state and immediately hands the foreground
+            // back instead of showing an English "entered state" error.
+            "DRIVER_RESERVED", "MATCHING" -> {
+                currentPickupVerification = PickupVerificationState.Unverified
+                clearPickupPin(clearState = false)
+                _uiState.value = DriverTripUiState.AwaitingAcceptance(trip = info)
+            }
             "DRIVER_ACCEPTED" -> {
                 if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
                     currentPickupVerification = PickupVerificationState.Unverified
                     clearPickupPin(clearState = false)
                     _uiState.value = DriverTripUiState.Superseded(
                         trip = info,
-                        reason = "Another driver has been assigned to this trip."
+                        reason = "Tài xế khác đã nhận chuyến này."
                     )
                 } else {
                     _uiState.value = DriverTripUiState.Accepted(
@@ -1193,7 +1205,7 @@ class DriverTripViewModel(
                     clearPickupPin(clearState = false)
                     _uiState.value = DriverTripUiState.Superseded(
                         trip = info,
-                        reason = "Another driver has been assigned to this trip."
+                        reason = "Tài xế khác đã nhận chuyến này."
                     )
                 } else {
                     _uiState.value = DriverTripUiState.Accepted(
@@ -1216,7 +1228,7 @@ class DriverTripViewModel(
                     clearPickupPin(clearState = false)
                     _uiState.value = DriverTripUiState.Superseded(
                         trip = info,
-                        reason = "Another driver has been assigned to this trip."
+                        reason = "Tài xế khác đã nhận chuyến này."
                     )
                 } else {
                     _uiState.value = DriverTripUiState.ReadyToStart(
@@ -1241,7 +1253,7 @@ class DriverTripViewModel(
                     currentPickupVerification = PickupVerificationState.Unverified
                     _uiState.value = DriverTripUiState.Superseded(
                         trip = info,
-                        reason = "Another driver has started this trip."
+                        reason = "Tài xế khác đã bắt đầu chuyến này."
                     )
                 } else {
                     val tracking = trackingCoordinator?.trackingState?.value ?: TrackingState.Stopped
@@ -1263,7 +1275,7 @@ class DriverTripViewModel(
                     currentPickupVerification = PickupVerificationState.Unverified
                     _uiState.value = DriverTripUiState.Superseded(
                         trip = info,
-                        reason = "Another driver completed this trip."
+                        reason = "Tài xế khác đã hoàn thành chuyến này."
                     )
                 } else {
                     // Render only the server-owned safe Payment projection.
@@ -1279,15 +1291,15 @@ class DriverTripViewModel(
                     _uiState.value = DriverTripUiState.Completed(
                         trip = info,
                         paymentState = paymentState,
-                        rideCompletionText = "Trip complete",
+                        rideCompletionText = "Chuyến đi đã hoàn tất.",
                         paymentStatusText = when {
                             onlinePaid -> "Đã thanh toán online"
                             cashCollected -> "Đã thu tiền mặt"
-                            paymentState is PaymentReceiptState.Captured -> "Payment captured"
-                            paymentState is PaymentReceiptState.PendingCapture -> "Payment pending"
-                            paymentState is PaymentReceiptState.PendingReview -> "Payment pending/review"
+                            paymentState is PaymentReceiptState.Captured -> "Đã thanh toán"
+                            paymentState is PaymentReceiptState.PendingCapture -> "Chờ quyết toán"
+                            paymentState is PaymentReceiptState.PendingReview -> "Đang chờ duyệt thanh toán"
                             paymentState is PaymentReceiptState.CashPendingCollection -> "Chờ thu tiền mặt"
-                            else -> "Payment unavailable"
+                            else -> "Không có thông tin thanh toán"
                         },
                         cashCollection = when {
                             // A prepaid trip structurally has no cash confirmation
@@ -1312,20 +1324,27 @@ class DriverTripViewModel(
                 currentPickupVerification = PickupVerificationState.Unverified
                 _uiState.value = DriverTripUiState.Superseded(
                     trip = info,
-                    reason = "Ride entered recovery. You are no longer assigned to this trip.",
+                    reason = "Chuyến đã được điều phối lại cho tài xế khác. Bạn không còn phụ trách chuyến này.",
                     recovering = true
                 )
             }
-            "CANCELLED" -> {
+            "CANCELLED", "CANCELED" -> {
                 currentPickupVerification = PickupVerificationState.Unverified
-                _uiState.value = DriverTripUiState.Conflict(
-                    message = "Trip has been cancelled.",
-                    lastKnownTrip = info
+                _uiState.value = DriverTripUiState.Superseded(
+                    trip = info,
+                    reason = "Chuyến đã bị huỷ. Bạn không cần thực hiện thêm thao tác."
+                )
+            }
+            "MATCH_FAILED" -> {
+                currentPickupVerification = PickupVerificationState.Unverified
+                _uiState.value = DriverTripUiState.Superseded(
+                    trip = info,
+                    reason = "Không tìm được tài xế cho chuyến này. Chuyến đã đóng."
                 )
             }
             else -> {
                 _uiState.value = DriverTripUiState.Conflict(
-                    message = "Trip entered state '${snapshot.state}'.",
+                    message = DriverTripPresentation.conflictMessage(snapshot.state),
                     lastKnownTrip = info
                 )
             }

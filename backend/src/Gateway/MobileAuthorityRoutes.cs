@@ -40,6 +40,9 @@ public static class MobileAuthorityRoutes
         // too and must be listed here or the catch-all would send it to Driver.
         foreach (var route in new[] { "/driver/earnings/summary", "/driver/earnings/daily", "/driver/earnings/trips" })
             app.MapMethods(route, ["GET"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip", requiredRole: "Driver"));
+        // Driver rating chip is Trip-owned too: ratings live with the Trip
+        // rows, so this literal route must precede the Driver catch-all.
+        app.MapMethods("/driver/rating-summary", ["GET"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip", requiredRole: "Driver"));
         app.MapMethods("/driver/{**path}", ["GET", "POST"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Driver", requiredRole: "Driver"));
         // Rider-only privacy-limited read model. Forwarded only when the
         // Matching authority URL is configured; the Matching service enforces
@@ -81,7 +84,8 @@ public static class MobileAuthorityRoutes
                 path == "/sandbox" || path.StartsWith("/sandbox/", StringComparison.Ordinal) ||
                 path == "/driver/rides" || path.StartsWith("/driver/rides/", StringComparison.Ordinal) ||
                 path == "/driver-offers/current" || path == "/quotes" || path == "/membership/me" || path == "/pricing/tiers" ||
-                path == "/driver/earnings/summary" || path == "/driver/earnings/daily" || path == "/driver/earnings/trips";
+                path == "/driver/earnings/summary" || path == "/driver/earnings/daily" || path == "/driver/earnings/trips" ||
+                path == "/driver/rating-summary";
             if (!allowed) { await ErrorAsync(h, 404, "NOT_FOUND", "DO_NOT_RETRY"); return; }
             using var request = new HttpRequestMessage(new HttpMethod(h.Request.Method), target);
             // Preserve the public Host. Downstream services build absolute links

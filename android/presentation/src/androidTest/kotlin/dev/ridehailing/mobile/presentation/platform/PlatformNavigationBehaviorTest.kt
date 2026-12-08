@@ -126,7 +126,7 @@ class PlatformNavigationBehaviorTest {
 
     @Test fun supersededGestureAcknowledgementOnlyStopsLocalTrackingAndPops() =
         withHost(PlatformEntry.DRIVER_TRIP, "RECOVERING") { f, s ->
-            visible("Đã giải phóng chuyến")
+            visible("Chuyến đã đóng")
             s.onActivity { assertTrue(f.tracking.startTracking(it.lifecycleScope, "platform-tracking")) }
             compose.waitUntil(TIMEOUT) { f.tracking.trackingState.value is TrackingState.Running && f.locationCollectors.get() == 1 }
             gestureBack(s)

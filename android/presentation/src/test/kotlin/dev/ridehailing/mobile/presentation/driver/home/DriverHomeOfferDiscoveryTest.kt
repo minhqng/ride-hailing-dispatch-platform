@@ -156,12 +156,17 @@ class DriverHomeOfferDiscoveryTest {
         Dispatchers.resetMain()
     }
 
-    private fun driverState(status: DriverStatus, version: Int = 1) = DriverState(
+    private fun driverState(
+        status: DriverStatus,
+        version: Int = 1,
+        currentTripId: String? = null,
+        currentReservationId: String? = null
+    ) = DriverState(
         driverId = DRIVER_ID,
         status = status,
         version = version,
-        currentTripId = null,
-        currentReservationId = null
+        currentTripId = currentTripId,
+        currentReservationId = currentReservationId
     )
 
     private fun currentOfferQuery(
@@ -298,6 +303,33 @@ class DriverHomeOfferDiscoveryTest {
 
         assertEquals(1, surface.queryCalls)
         assertTrue(viewModel.offer() is DriverHomeOfferUiState.Incoming)
+    }
+
+    @Test
+    fun `a reservation without a projected trip id still opens the accepted trip`() = runTest {
+        val reservationId = RESERVATION_ONE
+        driverRepository.stateResult = Result.success(
+            driverState(
+                DriverStatus.RESERVED,
+                currentReservationId = reservationId
+            )
+        )
+        val surface = FakeOfferSurface().apply {
+            reply = Result.success(currentOfferQuery(reservationId = reservationId))
+        }
+        val viewModel = createViewModel(surface)
+        advanceUntilIdle()
+
+        val unresolved = viewModel.content()
+        assertNull(unresolved.activeTripId)
+        assertTrue("the sheet must say the trip is opening", unresolved.isOpeningTrip)
+
+        viewModel.refreshOfferPresence()
+        advanceUntilIdle()
+
+        val resolved = viewModel.content()
+        assertEquals(TRIP_ONE, resolved.activeTripId)
+        assertFalse("the accepted trip is no longer opening", resolved.isOpeningTrip)
     }
 
     @Test

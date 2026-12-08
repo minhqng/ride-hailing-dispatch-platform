@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.activetrip
 
 import dev.ridehailing.mobile.domain.trip.DriverProfileSnapshot
+import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
 import dev.ridehailing.mobile.presentation.geocode.displayText
 import dev.ridehailing.mobile.presentation.toi.ToiTripFormat
 import java.time.Instant
@@ -90,7 +91,15 @@ internal object RiderActiveTripPresentation {
             } else {
                 Copy(
                     headline = "Tài xế đang đến",
-                    subtitle = "Đã xác nhận thanh toán. Tài xế đang tới điểm hẹn.",
+                    // Payment is stated from server truth only: an uncollected
+                    // cash trip is never described as already paid.
+                    subtitle = when {
+                        isCashCollected(info) ->
+                            "Đã thu tiền mặt. Tài xế đang tới điểm hẹn."
+                        isCashAwaitingCollection(info) ->
+                            CASH_AWAITING_PAYMENT_LABEL
+                        else -> "Đã xác nhận thanh toán. Tài xế đang tới điểm hẹn."
+                    },
                     pillStatus = "Tài xế đang đến",
                     pillDetail = pickupDetail,
                     progressStep = 0,
@@ -210,15 +219,46 @@ internal object RiderActiveTripPresentation {
         else -> false
     }
 
-    /** A profile read is useful only while an assignment is current. */
+    /** A profile read is useful only after the assigned Driver accepted. */
     fun profileEligible(state: RiderActiveTripUiState.Canonical): Boolean = when (state) {
-        is RiderActiveTripUiState.Assigned,
         is RiderActiveTripUiState.Accepted,
         is RiderActiveTripUiState.ReadyToStart,
         is RiderActiveTripUiState.InProgress,
         is RiderActiveTripUiState.Completed -> true
         else -> false
     }
+
+    /**
+     * A reserved-but-not-accepted Driver must not expose identity (name, plate,
+     * vehicle). MATCHING already renders the neutral search headline, so only
+     * the ASSIGNED reservation needs the explicit neutral card.
+     */
+    fun driverSearchCardVisible(state: RiderActiveTripUiState.Canonical): Boolean =
+        state is RiderActiveTripUiState.Assigned
+
+    /** True once the assigned Driver actually accepted the trip. */
+    fun driverAccepted(state: RiderActiveTripUiState.Canonical): Boolean = when (state) {
+        is RiderActiveTripUiState.Accepted,
+        is RiderActiveTripUiState.ReadyToStart,
+        is RiderActiveTripUiState.InProgress -> true
+        else -> false
+    }
+
+    /** Cancel-sheet copy that reflects whether a Driver is actually en route. */
+    data class CancelDialogCopy(val title: String, val message: String)
+
+    fun cancelDialogCopy(state: RiderActiveTripUiState.Canonical): CancelDialogCopy =
+        if (driverAccepted(state)) {
+            CancelDialogCopy(
+                title = "Huỷ chuyến này?",
+                message = "Tài xế đang trên đường tới điểm hẹn — huỷ chuyến?",
+            )
+        } else {
+            CancelDialogCopy(
+                title = "Huỷ yêu cầu đặt xe?",
+                message = "Chưa có tài xế nhận chuyến. Bạn chắc chắn muốn huỷ yêu cầu?",
+            )
+        }
 
     fun pickupValue(
         info: RiderActiveTripUiState.ActiveTripInfo,
@@ -249,14 +289,59 @@ internal object RiderActiveTripPresentation {
     fun isOnlinePaid(info: RiderActiveTripUiState.ActiveTripInfo): Boolean =
         info.onlinePaid || info.paymentStatus == "ONLINE_PAID"
 
+    /** Cash confirmations come from the boolean flag or the canonical status. */
+    fun isCashCollected(info: RiderActiveTripUiState.ActiveTripInfo): Boolean =
+        info.cashCollected || info.paymentStatus == "CASH_COLLECTED"
+
+    fun isCashMethod(info: RiderActiveTripUiState.ActiveTripInfo): Boolean =
+        info.paymentMethod?.trim()?.uppercase(Locale.US) == "CASH"
+
+    /** A cash trip whose money has not been recorded as collected yet. */
+    fun isCashAwaitingCollection(info: RiderActiveTripUiState.ActiveTripInfo): Boolean =
+        !isCashCollected(info) &&
+            (isCashMethod(info) || info.paymentStatus == "CASH_PENDING_COLLECTION")
+
+    /**
+     * One factual payment line for the sheet. Uncollected cash is never
+     * described as paid; a collected cash trip is never offered a second
+     * payment.
+     */
+    fun paymentStatusLine(info: RiderActiveTripUiState.ActiveTripInfo): String? = when {
+        isCashCollected(info) -> CASH_COLLECTED_LABEL
+        isOnlinePaid(info) -> ONLINE_PAID_LABEL
+        isCashAwaitingCollection(info) -> CASH_AWAITING_PAYMENT_LABEL
+        else -> null
+    }
+
+    /**
+     * State-aware payment line. A cancelled/failed trip never ran, so it is not
+     * "awaiting cash at the end"; only a real payment fact may still show.
+     */
+    fun paymentStatusLine(state: RiderActiveTripUiState.Canonical): String? = when {
+        state is RiderActiveTripUiState.Cancelled ||
+            state is RiderActiveTripUiState.MatchFailed ->
+            paymentStatusLine(state.trip)?.takeIf {
+                it == CASH_COLLECTED_LABEL || it == ONLINE_PAID_LABEL
+            }
+        else -> paymentStatusLine(state.trip)
+    }
+
+    /**
+     * True only while the started Trip still owes a payment. A settled trip
+     * (online paid or cash collected) and every pre-start/terminal state are
+     * not awaiting payment.
+     */
+    fun isAwaitingPayment(state: RiderActiveTripUiState.Canonical): Boolean =
+        state is RiderActiveTripUiState.InProgress || state is RiderActiveTripUiState.Completed
+
     /**
      * The sandbox checkout is offered only for an unpaid, started/completed
-     * Trip. Cash-held and online-paid trips must never be charged twice.
+     * Trip. Cash-collected and online-paid trips must never be charged twice.
      */
     fun canStartSandboxPayment(state: RiderActiveTripUiState.Canonical): Boolean =
-        (state is RiderActiveTripUiState.InProgress || state is RiderActiveTripUiState.Completed) &&
+        isAwaitingPayment(state) &&
             !isOnlinePaid(state.trip) &&
-            !state.trip.cashCollected
+            !isCashCollected(state.trip)
 
     /**
      * Button visibility also follows the sandbox observation state: while a
@@ -270,11 +355,24 @@ internal object RiderActiveTripPresentation {
         sandbox !is SandboxPaymentUiState.AwaitingPayment &&
         sandbox !is SandboxPaymentUiState.Paid
 
+    /**
+     * The transient start/pending UI is shown only while the Trip still owes a
+     * payment; a settled or non-payable trip can never keep a spinner alive.
+     */
+    fun sandboxObservationVisible(
+        state: RiderActiveTripUiState.Canonical,
+        sandbox: SandboxPaymentUiState
+    ): Boolean = canStartSandboxPayment(state) &&
+        (sandbox is SandboxPaymentUiState.Starting ||
+            sandbox is SandboxPaymentUiState.AwaitingPayment)
+
     /** Honest internal-sandbox caption rendered under the secondary action. */
     const val SANDBOX_CAPTION: String =
         "Cổng thanh toán giả lập nội bộ — không phải giao dịch thật"
     const val SANDBOX_METHOD_LABEL: String = "Trực tuyến (Sandbox)"
     const val ONLINE_PAID_LABEL: String = "Đã thanh toán online"
+    const val CASH_AWAITING_PAYMENT_LABEL: String = "Thanh toán tiền mặt khi kết thúc chuyến"
+    const val CASH_COLLECTED_LABEL: String = "Đã thu tiền mặt"
 
     /** Factual post-attempt notice; null while idle/starting/awaiting. */
     fun sandboxNotice(state: SandboxPaymentUiState): SandboxNotice? = when (state) {
@@ -296,6 +394,44 @@ internal object RiderActiveTripPresentation {
 
     /** One factual line for the sandbox result area. */
     data class SandboxNotice(val text: String, val isError: Boolean = false)
+
+    /**
+     * Retry ("Đặt lại") must not lose the journey. The draft carries exactly the
+     * canonical points the failed Trip already held, plus any real resolved
+     * labels; a missing endpoint yields null instead of a guessed destination.
+     */
+    fun retryDraft(
+        state: RiderActiveTripUiState.Canonical,
+        placeLabels: RiderActiveTripPlaceLabels = RiderActiveTripPlaceLabels()
+    ): RiderRebookDraft? {
+        val trip = state.trip
+        val pickup = trip.pickup ?: return null
+        val dropoff = trip.dropoff ?: return null
+        return RiderRebookDraft(
+            pickup = pickup,
+            dropoff = dropoff,
+            stops = trip.stops,
+            pickupLabel = resolvedLabel(placeLabels.pickup),
+            dropoffLabel = resolvedLabel(placeLabels.dropoff),
+            stopLabels = placeLabels.stops.map { resolvedLabel(it) ?: "" },
+        )
+    }
+
+    private fun resolvedLabel(state: PlaceLabelUiState?): String? =
+        (state as? PlaceLabelUiState.Resolved)?.place?.text
+
+    /**
+     * One-shot navigation target for the post-trip destination. Only a
+     * server-confirmed COMPLETED snapshot qualifies; a local action, an error
+     * or a stale last-known value never advances the Rider out of the live
+     * trip screen.
+     */
+    fun completionTarget(state: RiderActiveTripUiState): String? =
+        (state as? RiderActiveTripUiState.Completed)
+            ?.trip
+            ?.tripId
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
 
     /**
      * Arrival is the server's `arrivedAt` fact, never a state name.

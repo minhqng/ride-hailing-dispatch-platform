@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LocalTaxi
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -75,6 +77,7 @@ import dev.ridehailing.mobile.presentation.driver.home.DriverEarningsUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiAction
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
+import dev.ridehailing.mobile.presentation.driver.home.DriverRatingUiState
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionInk
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionLine
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionMuted
@@ -96,17 +99,24 @@ private val IncomeTeal = Color(0xFF0E8F82)
 private val IncomeTealBright = Color(0xFF5EEAD4)
 private val IncomeMint = Color(0xFFE3F4EF)
 private val IncomeWhite = Color.White
+private val IncomeRatingAmber = Color(0xFFB7791F)
 
 private data class IncomePeriod(
     val days: Int,
     val label: String
 )
 
-private val IncomePeriods = listOf(
-    IncomePeriod(days = 1, label = "Hôm nay (UTC)"),
-    IncomePeriod(days = 7, label = "7 ngày (UTC)"),
-    IncomePeriod(days = 30, label = "30 ngày (UTC)")
-)
+private val IncomePeriods = listOf(1, 7, 30).map { days ->
+    IncomePeriod(days = days, label = incomePeriodLabel(days))
+}
+
+/** Plain Vietnamese period label; the server window stays the same UTC window. */
+internal fun incomePeriodLabel(days: Int): String = when (days) {
+    1 -> "Hôm nay"
+    7 -> "7 ngày"
+    30 -> "30 ngày"
+    else -> "$days ngày"
+}
 
 /**
  * The earnings projection is server-owned and low-churn, so 15s keeps today's
@@ -116,9 +126,9 @@ internal val DriverIncomeRefreshInterval: Duration = 15.seconds
 
 /**
  * Driver Income tab. It reads the existing Trip-owned gross earnings
- * projection exposed by [DriverHomeUiState]; an unavailable backend renders an
- * honest empty state and never invents income, chart bars, a rating or a
- * payout.
+ * projection exposed by [DriverHomeUiState] plus the Trip-owned rating
+ * aggregate; an unavailable backend renders an honest empty state and never
+ * invents income, chart bars, a rating or a payout.
  */
 @Composable
 fun DriverIncomeScreen(
@@ -176,17 +186,28 @@ fun DriverIncomeScreenContent(
         earnings = content?.earnings,
         periodDays = selectedDays
     )
-
     MaterialTheme(colorScheme = ProductionToiColorScheme) {
         AppScaffold(
             modifier = modifier,
-            topBar = { IncomeHeader(onBack = backHandler) }
+            topBar = {
+                IncomeHeader(
+                    onBack = backHandler,
+                    rating = content?.rating ?: DriverRatingUiState.Loading
+                )
+            }
         ) { contentPadding ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
             ) {
+                IncomeRatingCard(
+                    rating = content?.rating ?: DriverRatingUiState.Loading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(top = 10.dp)
+                )
                 IncomePeriodTabs(
                     selectedDays = selectedDays,
                     onSelectDays = onSelectDays
@@ -272,7 +293,8 @@ private fun rememberRetainedEarnings(
 
 @Composable
 private fun IncomeHeader(
-    onBack: (() -> Unit)?
+    onBack: (() -> Unit)?,
+    rating: DriverRatingUiState
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -322,13 +344,25 @@ private fun IncomeHeader(
                     color = ProductionMuted
                 )
             }
-            IncomeRatingChip()
+            IncomeRatingChip(rating = rating)
         }
     }
 }
 
 @Composable
-private fun IncomeRatingChip() {
+private fun IncomeRatingChip(rating: DriverRatingUiState) {
+    val summary = (rating as? DriverRatingUiState.Loaded)?.summary
+    val loaded = summary != null
+    val label = if (loaded) {
+        incomeRatingLabel(summary?.average, summary?.count) ?: "Chưa có"
+    } else {
+        null
+    }
+    val description = when {
+        summary != null -> incomeRatingDescription(summary.average, summary.count)
+        rating is DriverRatingUiState.Loading -> "Đang tải đánh giá"
+        else -> "Chưa tải được đánh giá"
+    }
     Surface(
         shape = CircleShape,
         color = ProductionSand
@@ -336,23 +370,125 @@ private fun IncomeRatingChip() {
         Row(
             modifier = Modifier
                 .semantics(mergeDescendants = true) {
-                    contentDescription = "Chưa có đánh giá"
+                    contentDescription = description
                 }
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Rounded.StarBorder,
+                imageVector = if (label != null) {
+                    Icons.Rounded.Star
+                } else {
+                    Icons.Rounded.StarBorder
+                },
                 contentDescription = null,
-                tint = ProductionMuted,
+                tint = if (label != null) IncomeRatingAmber else ProductionMuted,
                 modifier = Modifier.size(14.dp)
             )
             Text(
-                text = "—",
+                text = label ?: "—",
                 style = MaterialTheme.typography.labelMedium,
-                color = ProductionMuted,
+                color = if (label != null) ProductionInk else ProductionMuted,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 4.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Real Trip-owned rating aggregate. Only a loaded, positive count draws filled
+ * stars; loading and unavailable are neutral text with no star, and a zero
+ * count says "Chưa có đánh giá" with outline stars only.
+ */
+@Composable
+private fun IncomeRatingCard(
+    rating: DriverRatingUiState,
+    modifier: Modifier = Modifier
+) {
+    val summary = (rating as? DriverRatingUiState.Loaded)?.summary
+    Surface(
+        modifier = modifier.testTag("driver_income_rating_card"),
+        shape = RoundedCornerShape(20.dp),
+        color = IncomeWhite,
+        border = BorderStroke(1.dp, ProductionLine)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Đánh giá của bạn",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ProductionMuted,
+                    fontWeight = FontWeight.Medium
+                )
+                when {
+                    summary == null && rating is DriverRatingUiState.Loading -> Text(
+                        text = "Đang tải đánh giá…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ProductionMuted,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    summary == null -> Text(
+                        text = "Chưa tải được đánh giá",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ProductionMuted,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    summary.hasRatings -> Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
+                        IncomeRatingStars(
+                            average = summary.average,
+                            count = summary.count
+                        )
+                        Text(
+                            text = "${incomeRatingLabel(summary.average, summary.count)}/5 · " +
+                                incomeRatingCountLabel(summary.count),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ProductionInk,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
+                    }
+                    else -> Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
+                        IncomeRatingStars(average = null, count = 0)
+                        Text(
+                            text = "Chưa có đánh giá",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ProductionMuted,
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IncomeRatingStars(
+    average: Double?,
+    count: Int
+) {
+    val filled = incomeFilledStarCount(average, count)
+    Row(modifier = Modifier.testTag("driver_income_rating_stars")) {
+        repeat(5) { index ->
+            Icon(
+                imageVector = if (index < filled) {
+                    Icons.Rounded.Star
+                } else {
+                    Icons.Rounded.StarBorder
+                },
+                contentDescription = null,
+                tint = if (index < filled) IncomeRatingAmber else ProductionMuted.copy(alpha = 0.5f),
+                modifier = Modifier.size(16.dp)
             )
         }
     }
@@ -539,7 +675,7 @@ private fun ColumnScope.IncomeLoadedSections(
     SectionCard(
         title = "Chi tiết thu nhập",
         subtitle = if (summary.from.isNotBlank() && summary.to.isNotBlank()) {
-            "Khoảng ${incomeFullDateLabel(summary.from)} → ${incomeFullDateLabel(incomeWindowLastDay(summary.to))} (UTC)."
+            "Khoảng ${incomeFullDateLabel(summary.from)} → ${incomeFullDateLabel(incomeWindowLastDay(summary.to))}."
         } else {
             "Số liệu do máy chủ cung cấp."
         }
@@ -559,11 +695,11 @@ private fun ColumnScope.IncomeLoadedSections(
             value = summary.completedTrips.toString()
         )
         InfoRow(
-            label = "Đã uỷ quyền thanh toán",
+            label = "Chuyến đã xác nhận thanh toán",
             value = summary.paymentAuthorizedTrips.toString()
         )
         InfoRow(
-            label = "Chuyến có xác nhận thu hoặc mô phỏng",
+            label = "Chuyến đã thu tiền hoặc đã xác nhận",
             value = summary.capturedTrips.toString()
         )
     }

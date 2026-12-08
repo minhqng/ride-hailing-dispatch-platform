@@ -148,7 +148,30 @@ class RiderBookingScreenTest {
         composeTestRule.onNodeWithText("Trạng thái").assertExists()
         composeTestRule.onNodeWithText("MATCHING").assertExists()
         composeTestRule.onNodeWithText("Giá cước").assertExists()
-        composeTestRule.onNodeWithText("185000 VND").assertExists()
+        composeTestRule.onNodeWithText("185.000 ₫").assertExists()
+        composeTestRule.onNodeWithText("185000 VND").assertDoesNotExist()
+    }
+
+    @Test
+    fun cancelledCreated_neverShowsPreBookingConfirmationOrFare() {
+        setContent(
+            RiderBookingUiState.Created(
+                tripId = "trip-cancelled",
+                tripState = "CANCELLED",
+                statusVersion = 2L,
+                fareAmountMinor = 20000L,
+                fareCurrency = "VND",
+                createdAt = "2026-10-05T09:00:00Z"
+            )
+        )
+
+        composeTestRule.onNodeWithText("Chuyến đã huỷ").assertExists()
+        composeTestRule.onNodeWithText("Chuyến đi đã tạo").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Yêu cầu đặt xe của bạn đã được ghi nhận.")
+            .assertDoesNotExist()
+        composeTestRule.onNodeWithText("Giá cước").assertDoesNotExist()
+        composeTestRule.onNodeWithText("20.000 ₫").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Xem chuyến đi").assertDoesNotExist()
     }
 
     @Test

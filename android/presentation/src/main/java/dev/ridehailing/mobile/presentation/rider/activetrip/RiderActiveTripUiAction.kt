@@ -15,6 +15,9 @@ sealed interface RiderActiveTripUiAction {
     data object StartSandboxPayment : RiderActiveTripUiAction
     data object PollSandboxPayment : RiderActiveTripUiAction
     data object SandboxCheckoutUnavailable : RiderActiveTripUiAction
+    // ON_STOP: reset the client-only sandbox observation so no spinner survives
+    // the return from the browser.
+    data object SandboxScreenStopped : RiderActiveTripUiAction
     // Notification is only an invalidation hint; status/assignment never come from its payload.
     data class ResourceInvalidated(val tripId: String) : RiderActiveTripUiAction
     data object Refresh : RiderActiveTripUiAction

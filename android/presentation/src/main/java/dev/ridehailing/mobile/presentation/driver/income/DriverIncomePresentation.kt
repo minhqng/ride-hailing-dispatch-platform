@@ -12,6 +12,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Pure presentation helpers for the Driver Income tab.
@@ -52,10 +53,45 @@ internal fun retainedEarningsState(
 }
 
 internal fun incomePeriodTitle(periodDays: Int): String = when (periodDays) {
-    1 -> "Thu nhập hôm nay (UTC)"
-    7 -> "Thu nhập 7 ngày gần nhất (UTC)"
-    30 -> "Thu nhập 30 ngày gần nhất (UTC)"
-    else -> "Thu nhập $periodDays ngày gần nhất (UTC)"
+    1 -> "Thu nhập hôm nay"
+    7 -> "Thu nhập 7 ngày gần nhất"
+    30 -> "Thu nhập 30 ngày gần nhất"
+    else -> "Thu nhập $periodDays ngày gần nhất"
+}
+
+/**
+ * Real Trip-owned aggregate rating, or null when the profile has no rating to
+ * show. A zero count is a settled "no ratings yet", never a 0-star score.
+ */
+internal fun incomeRatingLabel(average: Double?, count: Int?): String? {
+    if (average == null || !average.isFinite() || average < 0.0 || average > 5.0) return null
+    if (count != null && count <= 0) return null
+    return String.format(Locale.US, "%.1f", average).replace('.', ',')
+}
+
+internal fun incomeRatingDescription(average: Double?, count: Int?): String {
+    val rating = incomeRatingLabel(average, count) ?: return "Chưa có đánh giá"
+    return if (count != null && count > 0) {
+        "Đánh giá $rating trên 5 từ $count lượt"
+    } else {
+        "Đánh giá $rating trên 5"
+    }
+}
+
+internal fun incomeRatingCountLabel(count: Int): String = "$count đánh giá"
+
+/**
+ * Filled stars for the real average, rounded to the nearest whole star.
+ * No loaded rating (null/zero/out-of-range) fills none, so the card never
+ * draws a fabricated star row.
+ */
+internal fun incomeFilledStarCount(average: Double?, count: Int): Int {
+    if (count <= 0) return 0
+    val rating = incomeRatingLabel(average, count) ?: return 0
+    return rating.replace(',', '.').toDoubleOrNull()
+        ?.roundToInt()
+        ?.coerceIn(0, 5)
+        ?: 0
 }
 
 internal fun incomeChartTitle(periodDays: Int): String =

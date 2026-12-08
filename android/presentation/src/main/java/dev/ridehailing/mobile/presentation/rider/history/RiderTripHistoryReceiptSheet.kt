@@ -287,9 +287,6 @@ private fun ReceiptLoadedBody(
             label = "Khoảng cách",
             value = String.format(Locale.US, "%.1f km", receipt.distanceKm)
         )
-        receipt.driverId?.takeIf { !it.contains('@') }?.let { driverId ->
-            InfoRow(label = "Mã tài xế", value = driverId)
-        }
         InfoRow(
             label = "Yêu cầu lúc",
             value = historyWhenLabel(receipt.requestedAt)
@@ -459,10 +456,21 @@ private fun ReceiptRatingSection(
         }
 
         canRateHistoryReceipt(receipt) -> {
+            // A loaded receipt with no rating is a settled empty state, not a
+            // loading placeholder. Loading is a separate sheet body entirely.
+            historyRatingEmptyLabel(receipt)?.let { empty ->
+                Text(
+                    text = empty,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             Text(
                 text = "Bạn thấy chuyến đi thế nào? Đánh giá của bạn giúp TỚI phục vụ tốt hơn.",
                 style = MaterialTheme.typography.bodySmall,
-                color = ToiBrand.Muted
+                color = ToiBrand.Muted,
+                modifier = Modifier.padding(top = 4.dp)
             )
             if (note != null) {
                 Text(
@@ -505,7 +513,7 @@ private fun ReceiptRatingSection(
 }
 
 @Composable
-private fun ReceiptRatingSummary(rating: RideRating) {
+internal fun ReceiptRatingSummary(rating: RideRating) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             repeat(5) { index ->
@@ -527,7 +535,7 @@ private fun ReceiptRatingSummary(rating: RideRating) {
 }
 
 @Composable
-private fun HistoryRatingDialog(
+internal fun HistoryRatingDialog(
     receipt: RideReceipt,
     onDismiss: () -> Unit,
     onSubmit: (stars: Int, tipMinor: Long) -> Unit

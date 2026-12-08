@@ -383,12 +383,13 @@ private fun TripHistoryCard(
     onOpenTrip: (() -> Unit)?,
     onViewReceipt: () -> Unit
 ) {
+    val showReceipt = historyReceiptAvailable(trip.state)
     val cardModifier = Modifier
         .fillMaxWidth()
         .shadow(elevation = 3.dp, shape = RoundedCornerShape(22.dp), clip = false)
         .clip(RoundedCornerShape(22.dp))
         .then(
-            if (trip.stateIsTerminal) {
+            if (showReceipt) {
                 Modifier.clickable(onClick = onViewReceipt)
             } else {
                 Modifier
@@ -470,30 +471,39 @@ private fun TripHistoryCard(
                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    if (trip.isPaymentAuthorized) {
+                    val noReceiptCopy = historyNoReceiptCopy(trip.state)
+                    if (noReceiptCopy != null) {
                         Text(
-                            text = "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận.",
+                            text = noReceiptCopy,
                             style = MaterialTheme.typography.bodySmall,
-                            color = ToiBrand.Navy
+                            color = ToiBrand.Muted
+                        )
+                    } else {
+                        if (trip.isPaymentAuthorized) {
+                            Text(
+                                text = "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ToiBrand.Navy
+                            )
+                        }
+                        val isLoadingThisReceipt =
+                            receipt is RiderReceiptUiState.Loading && receipt.tripId == trip.tripId
+                        Text(
+                            text = when (trip.receiptState) {
+                                ReceiptPresentation.OnDemand -> if (isLoadingThisReceipt) {
+                                    "Đang tải hoá đơn…"
+                                } else {
+                                    "Nhấn để xem hoá đơn."
+                                }
+                                ReceiptPresentation.ReceiptUnavailable ->
+                                    "Hoá đơn chưa sẵn sàng cho chuyến này."
+                                ReceiptPresentation.Pending ->
+                                    "Thanh toán đang chờ đến khi chuyến đi hoàn thành."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ToiBrand.Muted
                         )
                     }
-                    val isLoadingThisReceipt =
-                        receipt is RiderReceiptUiState.Loading && receipt.tripId == trip.tripId
-                    Text(
-                        text = when (trip.receiptState) {
-                            ReceiptPresentation.OnDemand -> if (isLoadingThisReceipt) {
-                                "Đang tải hoá đơn…"
-                            } else {
-                                "Nhấn để xem hoá đơn."
-                            }
-                            ReceiptPresentation.ReceiptUnavailable ->
-                                "Hoá đơn chưa sẵn sàng cho chuyến này."
-                            ReceiptPresentation.Pending ->
-                                "Thanh toán đang chờ đến khi chuyến đi hoàn thành."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ToiBrand.Muted
-                    )
                 }
             }
 
@@ -511,7 +521,7 @@ private fun TripHistoryCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                if (trip.stateIsTerminal) {
+                if (showReceipt) {
                     Surface(
                         modifier = Modifier
                             .clip(CircleShape)

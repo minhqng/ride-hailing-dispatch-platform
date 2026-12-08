@@ -290,6 +290,7 @@ app.MapTripRealtimeEndpoints();
 app.MapRiderProductEndpoints();
 app.MapDriverLocationEndpoints();
 app.MapDriverProfileEndpoints();
+app.MapDriverRatingSummaryEndpoints();
 app.MapDriverEarningsEndpoints();
 app.MapMembershipEndpoints();
 app.MapPricingEndpoints();
