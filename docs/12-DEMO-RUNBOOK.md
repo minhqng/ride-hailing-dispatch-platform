@@ -204,3 +204,16 @@ Gửi lại lệnh `set-test-provider-location` mỗi ~30 giây (hoặc trước
 
 > Sau khi cài lại/clear app, tài xế phải đăng nhập lại để có grant chia sẻ vị trí; heartbeat 20s giữ vị trí tươi.
 
+
+## 11. Cập nhật 1.3.3 (tự phục hồi GEO, điều hướng chuyến, địa chỉ offer)
+
+- **Driver service tự rebuild Redis GEO** sau khi Redis restart/flush: `DriverProjectionRepairService` chạy 5 giây sau khởi động và mỗi 60 giây, đối chiếu PostgreSQL (trạng thái, version, session epoch, vị trí <=5 phút) rồi dựng lại `driver:candidates`. Log: `Driver projection repair rebuilt N of M projection(s)`.
+  - Đã kiểm chứng: xoá `driver:projection:*` + `driver:candidates`, không chạy app, restart driver container → GEO có lại sau ~14 giây.
+- **Tự vào chuyến đang giữ**: driver Home tự điều hướng sang màn chuyến khi trạng thái server là RESERVED/ON_TRIP có `currentTripId` (khắc phục trường hợp accept bị mất phản hồi, tài xế kẹt ở Home với "Đang giữ chuyến").
+- **Offer hiện địa chỉ thật**: màn offer reverse-geocode toạ độ điểm đón/trả (Nominatim) và hiển thị địa chỉ 2 dòng; không có thì "Đang cập nhật địa chỉ".
+- **Hết hạn ưu đãi** hiển thị giờ máy `HH:mm`; PIN rider hiển thị `HH:mm · dd/MM/yyyy`.
+
+### Lưu ý vận hành
+- Nếu đã **force-stop / clear app tài xế** giữa buổi demo: mở lại app rồi bấm **Tạm dừng nhận chuyến → Bật nhận chuyến** để cấp lại phiên chia sẻ vị trí (location cũ sẽ bị server trả 409 `STALE_COMMAND` cho tới khi làm vậy). Đừng kill app tài xế sát giờ demo.
+- Trước khi demo nên kiểm tra: `docker exec <redis> redis-cli TYPE driver:candidates` phải là `zset` và có `driver-demo@toi.local`.
+
