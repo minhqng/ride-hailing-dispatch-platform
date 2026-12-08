@@ -36,17 +36,25 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Straight
+import androidx.compose.material.icons.rounded.TurnLeft
+import androidx.compose.material.icons.rounded.TurnRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -141,6 +149,23 @@ fun DriverTripScreen(
     val canMarkArrived = viewModel.canMarkArrived
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    // Voice guidance lives above the state switch so the TTS engine and its
+    // once-per-maneuver memory survive Accepted → ReadyToStart → InProgress.
+    val guidance = uiState.guidanceDisplay()
+    var guidanceMuted by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val voiceGuidance = remember { DriverTripVoiceGuidance(context) }
+    DisposableEffect(voiceGuidance) {
+        onDispose { voiceGuidance.release() }
+    }
+    LaunchedEffect(guidance?.maneuverKey, guidance?.instruction, guidanceMuted) {
+        if (guidance == null || guidanceMuted) {
+            voiceGuidance.stop()
+        } else {
+            voiceGuidance.speak(guidance.maneuverKey, guidance.instruction)
+        }
+    }
+
     LaunchedEffect(lifecycleOwner, viewModel) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -166,7 +191,9 @@ fun DriverTripScreen(
         canReportUnable = canReportUnable,
         canMarkArrived = canMarkArrived,
         chatUnreadCount = chatUnreadCount,
-        onChatOpened = { viewModel.onAction(DriverTripUiAction.ClearChatUnread) }
+        onChatOpened = { viewModel.onAction(DriverTripUiAction.ClearChatUnread) },
+        guidanceMuted = guidanceMuted,
+        onToggleGuidanceMuted = { guidanceMuted = !guidanceMuted }
     )
 }
 
@@ -183,8 +210,11 @@ fun DriverTripScreenContent(
     onNavigateToChat: (String) -> Unit = {},
     chatUnreadCount: Int = 0,
     onChatOpened: () -> Unit = {},
-    onNavigateHome: () -> Unit = onNavigateBack
+    onNavigateHome: () -> Unit = onNavigateBack,
+    guidanceMuted: Boolean = false,
+    onToggleGuidanceMuted: () -> Unit = {}
 ) {
+    val guidance = uiState.guidanceDisplay()
     val primaryAction = DriverTripPresentation.primaryAction(
         state = uiState,
         canStart = canStart,
@@ -279,6 +309,9 @@ fun DriverTripScreenContent(
                             hasArrived = uiState.hasArrived,
                             routePoints = uiState.routePoints,
                             routeState = uiState.routeState,
+                            guidance = guidance,
+                            guidanceMuted = guidanceMuted,
+                            onToggleGuidanceMuted = onToggleGuidanceMuted,
                             onRetryRoute = { onAction(DriverTripUiAction.RetryRoute) },
                             onChatClick = {
                                 onChatOpened()
@@ -311,6 +344,9 @@ fun DriverTripScreenContent(
                             onConfirmArrival = { onAction(DriverTripUiAction.ConfirmArrival) },
                             routePoints = uiState.routePoints,
                             routeState = uiState.routeState,
+                            guidance = guidance,
+                            guidanceMuted = guidanceMuted,
+                            onToggleGuidanceMuted = onToggleGuidanceMuted,
                             onRetryRoute = { onAction(DriverTripUiAction.RetryRoute) },
                             onChatClick = {
                                 onChatOpened()
@@ -372,6 +408,9 @@ fun DriverTripScreenContent(
                             trackingNotice = trackingNotice,
                             routePoints = uiState.routePoints,
                             routeState = uiState.routeState,
+                            guidance = guidance,
+                            guidanceMuted = guidanceMuted,
+                            onToggleGuidanceMuted = onToggleGuidanceMuted,
                             onRetryRoute = { onAction(DriverTripUiAction.RetryRoute) },
                             onChatClick = {
                                 onChatOpened()
@@ -555,6 +594,9 @@ private fun ActiveTripLayout(
     trackingNotice: String? = null,
     routePoints: List<GeoPoint> = emptyList(),
     routeState: DriverTripUiState.DriverTripRouteState = DriverTripUiState.DriverTripRouteState.Idle,
+    guidance: DriverGuidanceDisplay? = null,
+    guidanceMuted: Boolean = false,
+    onToggleGuidanceMuted: () -> Unit = {},
     onRetryRoute: () -> Unit = {},
     onChatClick: (() -> Unit)? = null,
     chatUnreadCount: Int = 0,
@@ -666,6 +708,17 @@ private fun ActiveTripLayout(
                 )
             }
 
+            if (guidance != null) {
+                DriverGuidanceBanner(
+                    guidance = guidance,
+                    muted = guidanceMuted,
+                    onToggleMute = onToggleGuidanceMuted,
+                    modifier = Modifier
+                        .then(if (mapHeight == 0.dp) Modifier.statusBarsPadding() else Modifier)
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
+
             ToiTripSheet(
                 state = sheetState,
                 peekHeight = if (pinRequired) PIN_SHEET_PEEK_HEIGHT else SHEET_PEEK_HEIGHT,
@@ -732,6 +785,82 @@ private fun ActiveTripLayout(
                 }
                 ToiTripInfoNote(
                     text = "Không thể đón khách nếu không liên lạc được với khách."
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Compact turn-by-turn banner above the bottom sheet. It renders only from a
+ * loaded real route with a live fix; no route means no banner and no speech.
+ */
+@Composable
+private fun DriverGuidanceBanner(
+    guidance: DriverGuidanceDisplay,
+    muted: Boolean,
+    onToggleMute: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("driver_trip_guidance_banner"),
+        shape = RoundedCornerShape(18.dp),
+        color = ToiBrand.Navy,
+        contentColor = Color.White,
+        shadowElevation = 6.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = when (guidance.direction) {
+                    ManeuverDirection.LEFT -> Icons.Rounded.TurnLeft
+                    ManeuverDirection.RIGHT -> Icons.Rounded.TurnRight
+                    ManeuverDirection.STRAIGHT -> Icons.Rounded.Straight
+                },
+                contentDescription = null,
+                tint = ToiBrand.AmberBright,
+                modifier = Modifier.size(26.dp)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp)
+            ) {
+                Text(
+                    text = guidance.instruction,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 2
+                )
+                Text(
+                    text = "Còn ${formatGuidanceDistance(guidance.remainingDistanceMeters)} · " +
+                        guidanceEtaLabel(guidance.etaMinutes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.78f),
+                    maxLines = 1
+                )
+            }
+            IconButton(
+                onClick = onToggleMute,
+                modifier = Modifier.testTag("driver_trip_guidance_mute")
+            ) {
+                Icon(
+                    imageVector = if (muted) {
+                        Icons.AutoMirrored.Rounded.VolumeOff
+                    } else {
+                        Icons.AutoMirrored.Rounded.VolumeUp
+                    },
+                    contentDescription = if (muted) {
+                        "Bật hướng dẫn bằng giọng nói"
+                    } else {
+                        "Tắt hướng dẫn bằng giọng nói"
+                    },
+                    tint = Color.White
                 )
             }
         }

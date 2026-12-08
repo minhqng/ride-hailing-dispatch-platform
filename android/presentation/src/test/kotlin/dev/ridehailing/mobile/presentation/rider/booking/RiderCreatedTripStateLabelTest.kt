@@ -22,7 +22,7 @@ class RiderCreatedTripStateLabelTest {
             "IN_PROGRESS" to "Đang di chuyển",
             "COMPLETED" to "Đã hoàn thành",
             "CANCELLED" to "Đã huỷ",
-            "MATCH_FAILED" to "Không tìm được tài xế"
+            "MATCH_FAILED" to "Không tìm thấy tài xế"
         )
 
         expected.forEach { (state, label) ->
@@ -34,7 +34,7 @@ class RiderCreatedTripStateLabelTest {
     fun `labels are matched without regard to server casing`() {
         assertEquals("Đang tìm tài xế", riderCreatedTripStateLabel("matching"))
         assertEquals("Đã huỷ", riderCreatedTripStateLabel("Cancelled"))
-        assertEquals("Không tìm được tài xế", riderCreatedTripStateLabel("match_failed"))
+        assertEquals("Không tìm thấy tài xế", riderCreatedTripStateLabel("match_failed"))
     }
 
     @Test

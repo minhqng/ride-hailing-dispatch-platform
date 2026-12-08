@@ -53,6 +53,7 @@ import java.time.OffsetDateTime
  *   transient UI memory and is never persisted, logged or put in navigation arguments.
  */
 private const val ROUTE_RECOMPUTE_METERS = 300.0
+private const val GUIDANCE_RECOMPUTE_METERS = 50.0
 
 class DriverTripViewModel(
     val tripId: String,
@@ -124,8 +125,17 @@ class DriverTripViewModel(
     private var routePoints: List<GeoPoint> = emptyList()
     private var routeState: DriverTripUiState.DriverTripRouteState =
         DriverTripUiState.DriverTripRouteState.Idle
+    private var routeDurationSeconds: Double? = null
     private var routeJob: Job? = null
     private var routeGeneration = 0L
+
+    /**
+     * Live driving guidance projected from the same routed polyline the map
+     * draws. Recomputed only after >50 m of movement (or a new route), never
+     * synthesized when the routing read has no geometry.
+     */
+    private var guidance: DriverGuidanceDisplay? = null
+    private var lastGuidanceFix: GeoPoint? = null
 
     val canStartTrip: Boolean
         get() {
@@ -250,17 +260,16 @@ class DriverTripViewModel(
             }
         }
         // Re-route as the driver moves so guidance follows the car, not the
-        // pickup→dropoff pair frozen at accept time.
+        // pickup→dropoff pair frozen at accept time. Guidance is refreshed from
+        // every fix, but only after the >50 m throttle so a stationary car does
+        // not churn the UI or the voice channel.
         viewModelScope.launch {
             coordinator.lastSample.collect { sample ->
                 val snapshot = lastKnownSnapshot ?: return@collect
-                if (sample == null) return@collect
-                if (snapshot.state in setOf(
-                        "DRIVER_ACCEPTED", "DRIVER_ARRIVED", "READY_TO_START", "IN_PROGRESS"
-                    )
-                ) {
-                    ensureRoute(snapshot)
-                }
+                if (snapshot.state !in GUIDANCE_TRIP_STATES) return@collect
+                val fix = sample?.let { GeoPoint(it.latitude, it.longitude) }
+                recomputeGuidance(fix)
+                if (sample != null) ensureRoute(snapshot)
             }
         }
     }
@@ -1160,9 +1169,15 @@ class DriverTripViewModel(
             }
         }
         val info = DriverTripUiState.ActiveDriverTripInfo.fromDomain(snapshot)
-        val routeSeed = routeEndpoints == RouteEndpoints(snapshot.pickup, snapshot.dropoff)
+        // The routed origin is the live driver fix, not the pickup coordinate,
+        // so seeding is decided by the guidance target only. Comparing the full
+        // endpoints pair silently dropped the route on every snapshot refresh
+        // while a driver fix existed.
+        val expectedTarget = if (snapshot.state == "IN_PROGRESS") snapshot.dropoff else snapshot.pickup
+        val routeSeed = routeEndpoints?.dropoff == expectedTarget
         val seededRoutePoints = if (routeSeed) routePoints else emptyList()
         val seededRouteState = if (routeSeed) routeState else DriverTripUiState.DriverTripRouteState.Idle
+        val seededGuidance = if (routeSeed) guidance else null
         when (snapshot.state) {
             "DRIVER_ACCEPTED" -> {
                 if (snapshot.assignedDriverId != null && snapshot.assignedDriverId != driverId) {
@@ -1179,7 +1194,11 @@ class DriverTripViewModel(
                         pickupPin = pickupPinUiState(),
                         canMarkArrived = arrivalAuthority(snapshot),
                         routePoints = seededRoutePoints,
-                        routeState = seededRouteState
+                        routeState = seededRouteState,
+                        remainingDistanceMeters = seededGuidance?.remainingDistanceMeters,
+                        etaMinutes = seededGuidance?.etaMinutes,
+                        nextInstruction = seededGuidance?.instruction,
+                        maneuverKey = seededGuidance?.maneuverKey
                     )
                 }
             }
@@ -1198,7 +1217,11 @@ class DriverTripViewModel(
                         pickupPin = pickupPinUiState(),
                         hasArrived = true,
                         routePoints = seededRoutePoints,
-                        routeState = seededRouteState
+                        routeState = seededRouteState,
+                        remainingDistanceMeters = seededGuidance?.remainingDistanceMeters,
+                        etaMinutes = seededGuidance?.etaMinutes,
+                        nextInstruction = seededGuidance?.instruction,
+                        maneuverKey = seededGuidance?.maneuverKey
                     )
                 }
             }
@@ -1220,7 +1243,11 @@ class DriverTripViewModel(
                         hasArrived = snapshot.arrivedAt != null,
                         canMarkArrived = arrivalAuthority(snapshot),
                         routePoints = seededRoutePoints,
-                        routeState = seededRouteState
+                        routeState = seededRouteState,
+                        remainingDistanceMeters = seededGuidance?.remainingDistanceMeters,
+                        etaMinutes = seededGuidance?.etaMinutes,
+                        nextInstruction = seededGuidance?.instruction,
+                        maneuverKey = seededGuidance?.maneuverKey
                     )
                 }
             }
@@ -1238,7 +1265,11 @@ class DriverTripViewModel(
                         driverStatus = DriverStatus.ON_TRIP,
                         trackingState = tracking,
                         routePoints = seededRoutePoints,
-                        routeState = seededRouteState
+                        routeState = seededRouteState,
+                        remainingDistanceMeters = seededGuidance?.remainingDistanceMeters,
+                        etaMinutes = seededGuidance?.etaMinutes,
+                        nextInstruction = seededGuidance?.instruction,
+                        maneuverKey = seededGuidance?.maneuverKey
                     )
                 }
             }
@@ -1338,16 +1369,24 @@ class DriverTripViewModel(
         val driverFix = trackingCoordinator?.lastSample?.value
         val origin = driverFix?.let { GeoPoint(it.latitude, it.longitude) } ?: snapshot.pickup
         val endpoints = RouteEndpoints(origin, target)
+        // Re-route only when the guidance target/state changes, a manual
+        // refresh forces it, or the car actually moved ~300 m. Comparing the
+        // full endpoints pair would re-route on every single fix because the
+        // origin is the live position.
+        val targetChanged = routeEndpoints?.dropoff != target
+        val stateChanged = routeTriggerState != snapshot.state
         val moved = routeOrigin?.let { distanceMeters(it, origin) > ROUTE_RECOMPUTE_METERS } ?: true
-        val alreadyRequested =
-            routeEndpoints == endpoints && routeTriggerState == snapshot.state && !moved
-        if (!force && alreadyRequested) return
+        if (!force && !targetChanged && !stateChanged && !moved) return
         val repository = routeRepository
         if (repository == null) {
             routeEndpoints = null
+            routeOrigin = null
             routeTriggerState = null
             routePoints = emptyList()
+            routeDurationSeconds = null
             routeState = DriverTripUiState.DriverTripRouteState.Idle
+            guidance = null
+            lastGuidanceFix = null
             applyRouteToUiState()
             return
         }
@@ -1355,6 +1394,13 @@ class DriverTripViewModel(
         routeEndpoints = endpoints
         routeOrigin = origin
         routeTriggerState = snapshot.state
+        if (targetChanged) {
+            // A different guidance target (pickup → dropoff) invalidates both
+            // the previous geometry and its spoken maneuver identity.
+            guidance = null
+            lastGuidanceFix = null
+            routeDurationSeconds = null
+        }
         if (endpointsChanged) routePoints = emptyList()
         routeState = DriverTripUiState.DriverTripRouteState.Loading
         applyRouteToUiState()
@@ -1371,13 +1417,54 @@ class DriverTripViewModel(
             if (generation != routeGeneration || routeEndpoints != endpoints) return@launch
             val route = result?.getOrNull()
             routePoints = route?.points ?: emptyList()
+            routeDurationSeconds = route?.durationSeconds?.takeIf { it > 0.0 }
             routeState = if (route != null) {
                 DriverTripUiState.DriverTripRouteState.Loaded
             } else {
                 DriverTripUiState.DriverTripRouteState.Unavailable
             }
+            val fix = trackingCoordinator?.lastSample?.value
+                ?.let { GeoPoint(it.latitude, it.longitude) }
+            lastGuidanceFix = fix
+            guidance = if (routeState == DriverTripUiState.DriverTripRouteState.Loaded) {
+                fix?.let {
+                    DriverGuidanceEngine.build(
+                        points = routePoints,
+                        fix = it,
+                        routeDurationSeconds = routeDurationSeconds
+                    )
+                }
+            } else {
+                null
+            }
             applyRouteToUiState()
         }
+    }
+
+    /**
+     * Refreshes the banner projection for [fix] only after >50 m of movement;
+     * the caller already filters to the four active guidance states.
+     */
+    private fun recomputeGuidance(fix: GeoPoint?) {
+        if (fix == null || routeState != DriverTripUiState.DriverTripRouteState.Loaded ||
+            routePoints.size < 2
+        ) {
+            if (guidance != null || lastGuidanceFix != null) {
+                guidance = null
+                lastGuidanceFix = null
+                applyRouteToUiState()
+            }
+            return
+        }
+        val previous = lastGuidanceFix
+        if (previous != null && distanceMeters(previous, fix) <= GUIDANCE_RECOMPUTE_METERS) return
+        guidance = DriverGuidanceEngine.build(
+            points = routePoints,
+            fix = fix,
+            routeDurationSeconds = routeDurationSeconds
+        )
+        lastGuidanceFix = fix
+        applyRouteToUiState()
     }
 
     private fun retryRoute() {
@@ -1397,15 +1484,27 @@ class DriverTripViewModel(
         when (val current = _uiState.value) {
             is DriverTripUiState.Accepted -> _uiState.value = current.copy(
                 routePoints = routePoints,
-                routeState = routeState
+                routeState = routeState,
+                remainingDistanceMeters = guidance?.remainingDistanceMeters,
+                etaMinutes = guidance?.etaMinutes,
+                nextInstruction = guidance?.instruction,
+                maneuverKey = guidance?.maneuverKey
             )
             is DriverTripUiState.ReadyToStart -> _uiState.value = current.copy(
                 routePoints = routePoints,
-                routeState = routeState
+                routeState = routeState,
+                remainingDistanceMeters = guidance?.remainingDistanceMeters,
+                etaMinutes = guidance?.etaMinutes,
+                nextInstruction = guidance?.instruction,
+                maneuverKey = guidance?.maneuverKey
             )
             is DriverTripUiState.InProgress -> _uiState.value = current.copy(
                 routePoints = routePoints,
-                routeState = routeState
+                routeState = routeState,
+                remainingDistanceMeters = guidance?.remainingDistanceMeters,
+                etaMinutes = guidance?.etaMinutes,
+                nextInstruction = guidance?.instruction,
+                maneuverKey = guidance?.maneuverKey
             )
             else -> Unit
         }
@@ -1416,9 +1515,13 @@ class DriverTripViewModel(
         routeJob?.cancel()
         routeJob = null
         routeEndpoints = null
+        routeOrigin = null
         routeTriggerState = null
         routePoints = emptyList()
+        routeDurationSeconds = null
         routeState = DriverTripUiState.DriverTripRouteState.Idle
+        guidance = null
+        lastGuidanceFix = null
     }
 
     /**
@@ -1563,6 +1666,9 @@ class DriverTripViewModel(
         private val EVENT_TERMINAL_STATES = setOf("COMPLETED", "CANCELLED", "MATCH_FAILED")
         private val PRE_START_TRIP_STATES = setOf(
             "DRIVER_RESERVED", "DRIVER_ACCEPTED", "DRIVER_ARRIVED", "READY_TO_START"
+        )
+        private val GUIDANCE_TRIP_STATES = setOf(
+            "DRIVER_ACCEPTED", "DRIVER_ARRIVED", "READY_TO_START", "IN_PROGRESS"
         )
 
         fun provideFactory(

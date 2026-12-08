@@ -22,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -69,24 +72,42 @@ import kotlinx.coroutines.delay
  *   created, validation error, network-unavailable and fail-closed failure.
  * - Never shows "create new" after an ambiguous timeout: [RiderBookingUiState.NetworkUnavailable]
  *   offers same-key retry only, never a fresh submit.
- * - Created is the W4 terminal state; no W5 RiderTrip navigation is emitted here.
+ * - Created is the W4 terminal state; a MATCHING trip opens the canonical
+ *   RiderTrip search screen once so the live wait is rendered where it belongs.
  * - Coordinates are plain decimal inputs (no geocoding/routing/map validation in W4).
  *
  * A-W05 adds an explicit onward seam: the Created card offers entry into the
- * single canonical RiderTrip destination via [onNavigateToTrip]. Navigation is
- * user-initiated only, so the back stack never duplicates CreateRide and the
- * terminal Created state never re-submits.
+ * single canonical RiderTrip destination via [onNavigateToTrip]. A MATCHING
+ * Created trip opens that destination once automatically so the Rider sees the
+ * live search clock, stage hint and cancel action instead of a static status
+ * card. Assigned/terminal states never auto-open, and returning to Booking does
+ * not re-open the same Trip.
  */
 @Composable
 fun RiderBookingScreen(
     modifier: Modifier = Modifier,
     viewModelFactory: RiderBookingViewModel.Factory? = null,
     onNavigateToTrip: (String) -> Unit = {},
+    onNavigateToHome: () -> Unit = {},
     viewModel: RiderBookingViewModel =
         if (viewModelFactory != null) viewModel(factory = viewModelFactory) else viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    // A just-created MATCHING trip is a live wait, not a confirmation detail.
+    // Open the canonical RiderTrip screen once per Trip so the searching UI owns
+    // the experience; the same screen then follows DRIVER_RESERVED/ACCEPTED and
+    // terminal server states without any client-driven navigation.
+    val createdState = uiState as? RiderBookingUiState.Created
+    var autoOpenedTripId by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(createdState?.tripId, createdState?.tripState) {
+        val created = createdState ?: return@LaunchedEffect
+        if (!created.tripState.equals("MATCHING", ignoreCase = true)) return@LaunchedEffect
+        if (autoOpenedTripId == created.tripId) return@LaunchedEffect
+        autoOpenedTripId = created.tripId
+        onNavigateToTrip(created.tripId)
+    }
 
     // Production location wiring: bind the real Android adapter once and make
     // the first GPS attempt on entry. A denial is surfaced as an explicit
@@ -121,6 +142,7 @@ fun RiderBookingScreen(
         uiState = uiState,
         onAction = viewModel::onAction,
         onNavigateToTrip = onNavigateToTrip,
+        onNavigateToHome = onNavigateToHome,
         modifier = modifier
     )
 }
@@ -133,14 +155,16 @@ fun RiderBookingScreen(
  *
  * Visual layer: TỚI (warm sand page, navy ink, orange action, peach accents,
  * floating white rounded cards over a full-bleed map). The theme is scoped to
- * this screen only; the ViewModel, actions, callbacks and navigation branches
- * are unchanged.
+ * this screen only; the ViewModel, actions and canonical CreateRide branches
+ * are unchanged, with the caller supplying the explicit Home seam for a
+ * terminal match failure.
  */
 @Composable
 fun RiderBookingScreenContent(
     uiState: RiderBookingUiState,
     onAction: (RiderBookingUiAction) -> Unit,
     onNavigateToTrip: (String) -> Unit = {},
+    onNavigateToHome: () -> Unit = {},
     modifier: Modifier = Modifier,
     mapReadinessOverride: RideMapReadiness? = null
 ) {
@@ -191,6 +215,7 @@ fun RiderBookingScreenContent(
                             CreatedContent(
                                 uiState = state,
                                 onNavigateToTrip = onNavigateToTrip,
+                                onNavigateToHome = onNavigateToHome,
                                 onAction = onAction,
                                 contentPadding = contentPadding
                             )
@@ -313,10 +338,12 @@ private fun CheckingExistingTripContent(contentPadding: PaddingValues) {
 private fun CreatedContent(
     uiState: RiderBookingUiState.Created,
     onNavigateToTrip: (String) -> Unit,
+    onNavigateToHome: () -> Unit,
     onAction: (RiderBookingUiAction) -> Unit,
     contentPadding: PaddingValues
 ) {
     val terminal = isTerminalTripState(uiState.tripState)
+    val matchFailed = uiState.tripState.equals("MATCH_FAILED", ignoreCase = true)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -356,9 +383,9 @@ private fun CreatedContent(
                     valueColor = MaterialTheme.colorScheme.primary
                 )
             }
-            if (uiState.tripState.uppercase() == "MATCH_FAILED") {
+            if (matchFailed) {
                 Text(
-                    text = "Không tìm được tài xế cho chuyến này. Bạn có thể đặt lại chuyến mới.",
+                    text = "Không tìm thấy tài xế cho chuyến này. Bạn có thể đặt lại chuyến mới.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 4.dp)
@@ -367,15 +394,26 @@ private fun CreatedContent(
             Spacer(modifier = Modifier.height(Spacing.small))
         }
         ActionBar {
-            PrimaryButton(
-                text = "Xem chuyến đi",
-                onClick = { onNavigateToTrip(uiState.tripId) }
-            )
-            if (terminal) {
-                SecondaryButton(
-                    text = "Đặt chuyến mới",
+            if (matchFailed) {
+                PrimaryButton(
+                    text = "Đặt lại",
                     onClick = { onAction(RiderBookingUiAction.StartNewBooking) }
                 )
+                SecondaryButton(
+                    text = "Về trang chủ",
+                    onClick = onNavigateToHome
+                )
+            } else {
+                PrimaryButton(
+                    text = "Xem chuyến đi",
+                    onClick = { onNavigateToTrip(uiState.tripId) }
+                )
+                if (terminal) {
+                    SecondaryButton(
+                        text = "Đặt chuyến mới",
+                        onClick = { onAction(RiderBookingUiAction.StartNewBooking) }
+                    )
+                }
             }
         }
     }
@@ -559,7 +597,7 @@ internal fun riderCreatedTripStateLabel(state: String): String = when (state.upp
     "IN_PROGRESS" -> "Đang di chuyển"
     "COMPLETED" -> "Đã hoàn thành"
     "CANCELLED" -> "Đã huỷ"
-    "MATCH_FAILED" -> "Không tìm được tài xế"
+    "MATCH_FAILED" -> "Không tìm thấy tài xế"
     else -> state
 }
 

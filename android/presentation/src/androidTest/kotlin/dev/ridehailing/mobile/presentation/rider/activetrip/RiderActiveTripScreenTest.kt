@@ -41,22 +41,35 @@ class RiderActiveTripScreenTest {
     private var installed = false
     private val renderedState = mutableStateOf<RiderActiveTripUiState>(RiderActiveTripUiState.Loading)
     private var actionHandler: (RiderActiveTripUiAction) -> Unit = {}
+    private var rebookHandler: () -> Unit = {}
+    private var homeHandler: () -> Unit = {}
 
     private fun setContent(
         uiState: RiderActiveTripUiState,
-        onAction: (RiderActiveTripUiAction) -> Unit = {}
+        onAction: (RiderActiveTripUiAction) -> Unit = {},
+        onRebook: () -> Unit = {},
+        onNavigateHome: () -> Unit = {}
     ) {
         if (installed) {
             composeTestRule.runOnIdle {
                 actionHandler = onAction
+                rebookHandler = onRebook
+                homeHandler = onNavigateHome
                 renderedState.value = uiState
             }
         } else {
             actionHandler = onAction
+            rebookHandler = onRebook
+            homeHandler = onNavigateHome
             renderedState.value = uiState
             composeTestRule.setContent {
                 RideHailingTheme {
-                    RiderActiveTripScreenContent(uiState = renderedState.value, onAction = { actionHandler(it) })
+                    RiderActiveTripScreenContent(
+                        uiState = renderedState.value,
+                        onAction = { actionHandler(it) },
+                        onRebook = { rebookHandler() },
+                        onNavigateHome = { homeHandler() }
+                    )
                 }
             }
             installed = true
@@ -86,11 +99,11 @@ class RiderActiveTripScreenTest {
     @Test
     fun progressiveSearch_rendersServerStageAndUnknownOutcome() {
         setContent(RiderActiveTripUiState.Matching(info().copy(matchingStage = "S1", matchingStatus = "OPEN")))
-        composeTestRule.onNodeWithText("Đang mở rộng phạm vi tìm kiếm…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang mở rộng khu vực tìm kiếm").performScrollTo().assertIsDisplayed()
         setContent(RiderActiveTripUiState.Matching(info().copy(matchingStage = "S2", matchingStatus = "EXHAUSTED")))
-        composeTestRule.onNodeWithText("Đang kiểm tra kết quả tìm kiếm…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang kiểm tra kết quả tìm kiếm…").performScrollTo().assertIsDisplayed()
         setContent(RiderActiveTripUiState.Matching(info().copy(matchingStage = "S2", matchingStatus = "UNKNOWN")))
-        composeTestRule.onNodeWithText("Đang khôi phục trạng thái tìm kiếm…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đang khôi phục trạng thái tìm kiếm…").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -98,7 +111,8 @@ class RiderActiveTripScreenTest {
         setContent(RiderActiveTripUiState.Matching(info()))
 
         composeTestRule.onNodeWithText("Đang tìm tài xế").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Đang tìm tài xế phù hợp…").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Chúng tôi đang tìm tài xế gần bạn.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đã chờ").assertIsDisplayed()
         // Canonical state refreshes automatically; only error surfaces retry.
         composeTestRule.onNodeWithText("Làm mới trạng thái").assertDoesNotExist()
     }
@@ -190,6 +204,23 @@ class RiderActiveTripScreenTest {
 
         setContent(RiderActiveTripUiState.MatchFailed(info()))
         composeTestRule.onNodeWithText("Không tìm thấy tài xế").assertIsDisplayed()
+    }
+
+    @Test
+    fun matchFailed_offersRebookAndHomeActions() {
+        var rebooked = 0
+        var wentHome = 0
+        setContent(
+            RiderActiveTripUiState.MatchFailed(info()),
+            onRebook = { rebooked++ },
+            onNavigateHome = { wentHome++ }
+        )
+
+        composeTestRule.onNodeWithText("Không tìm thấy tài xế").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đặt lại").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Về trang chủ").performScrollTo().performClick()
+        assertEquals(1, rebooked)
+        assertEquals(1, wentHome)
     }
 
     @Test

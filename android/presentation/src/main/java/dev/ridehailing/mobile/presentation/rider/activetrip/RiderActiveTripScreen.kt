@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -122,6 +123,8 @@ fun RiderActiveTripScreen(
     viewModelFactory: RiderActiveTripViewModel.Factory? = null,
     onNavigateToChat: (String) -> Unit = {},
     onNavigateBack: () -> Unit = {},
+    onRebook: () -> Unit = {},
+    onNavigateHome: () -> Unit = {},
     viewModel: RiderActiveTripViewModel =
         if (viewModelFactory != null) viewModel(factory = viewModelFactory) else viewModel()
 ) {
@@ -166,6 +169,8 @@ fun RiderActiveTripScreen(
         onAction = viewModel::onAction,
         onNavigateToChat = onNavigateToChat,
         onNavigateBack = onNavigateBack,
+        onRebook = onRebook,
+        onNavigateHome = onNavigateHome,
         chatUnreadCount = chatUnreadCount,
         mapState = mapState,
         driverProfile = driverProfile,
@@ -186,7 +191,9 @@ fun RiderActiveTripScreenContent(
     onChatOpened: () -> Unit = {},
     driverProfile: DriverProfileUiState = DriverProfileUiState.Unknown,
     placeLabels: RiderActiveTripPlaceLabels = RiderActiveTripPlaceLabels(),
-    onNavigateBack: () -> Unit = {}
+    onNavigateBack: () -> Unit = {},
+    onRebook: () -> Unit = {},
+    onNavigateHome: () -> Unit = {}
 ) {
     MaterialTheme(colorScheme = ToiActiveTripColorScheme) {
         AppScaffold(
@@ -308,7 +315,9 @@ fun RiderActiveTripScreenContent(
                                     chatUnreadCount = chatUnreadCount,
                                     onAction = onAction,
                                     onNavigateToChat = onNavigateToChat,
-                                    onChatOpened = onChatOpened
+                                    onChatOpened = onChatOpened,
+                                    onRebook = onRebook,
+                                    onNavigateHome = onNavigateHome
                                 )
                             }
                             is RiderActiveTripUiState.NetworkUnavailable -> {
@@ -323,7 +332,9 @@ fun RiderActiveTripScreenContent(
                                         chatUnreadCount = chatUnreadCount,
                                         onAction = onAction,
                                         onNavigateToChat = onNavigateToChat,
-                                        onChatOpened = onChatOpened
+                                        onChatOpened = onChatOpened,
+                                        onRebook = onRebook,
+                                        onNavigateHome = onNavigateHome
                                     )
                                 } else {
                                     Text(
@@ -401,7 +412,9 @@ fun RiderActiveTripScreenContent(
                                     chatUnreadCount = chatUnreadCount,
                                     onAction = onAction,
                                     onNavigateToChat = onNavigateToChat,
-                                    onChatOpened = onChatOpened
+                                    onChatOpened = onChatOpened,
+                                    onRebook = onRebook,
+                                    onNavigateHome = onNavigateHome
                                 )
                             }
                         }
@@ -422,6 +435,8 @@ private fun RiderCanonicalSheet(
     onAction: (RiderActiveTripUiAction) -> Unit,
     onNavigateToChat: (String) -> Unit,
     onChatOpened: () -> Unit,
+    onRebook: () -> Unit,
+    onNavigateHome: () -> Unit,
 ) {
     val copy = RiderActiveTripPresentation.copy(canonical, placeLabels)
     if (isRefreshingFlag(canonical)) {
@@ -430,11 +445,15 @@ private fun RiderCanonicalSheet(
             modifier = Modifier.fillMaxWidth()
         )
     }
-    ToiTripHeadline(headline = copy.headline, subtitle = copy.subtitle)
-
-    when {
-        canonical is RiderActiveTripUiState.Matching -> SearchingDriverCard()
-        RiderActiveTripPresentation.profileEligible(canonical) -> {
+    if (canonical is RiderActiveTripUiState.Matching) {
+        MatchingHeadline(
+            info = canonical.trip,
+            headline = copy.headline,
+            subtitle = copy.subtitle,
+        )
+    } else {
+        ToiTripHeadline(headline = copy.headline, subtitle = copy.subtitle)
+        if (RiderActiveTripPresentation.profileEligible(canonical)) {
             when (driverProfile) {
                 is DriverProfileUiState.Loaded -> DriverProfileCard(
                     profile = driverProfile.profile,
@@ -453,7 +472,20 @@ private fun RiderCanonicalSheet(
                 DriverProfileUiState.Failed -> Unit
             }
         }
-        else -> Unit
+    }
+
+    // MATCH_FAILED is a server terminal state only. Nothing local synthesizes
+    // it; when the server reports it, the Rider can rebook or go Home directly.
+    if (canonical is RiderActiveTripUiState.MatchFailed) {
+        PrimaryButton(
+            text = "Đặt lại",
+            onClick = onRebook,
+            modifier = Modifier.fillMaxWidth()
+        )
+        SecondaryButton(
+            text = "Về trang chủ",
+            onClick = onNavigateHome
+        )
     }
 
     if (canonical !is RiderActiveTripUiState.Cancelled &&
@@ -663,37 +695,100 @@ private fun DriverProfileLoadingCard(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SearchingDriverCard(modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = ToiBrand.Sand,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                strokeWidth = 2.dp,
-                color = ToiBrand.Teal,
-            )
-            Column(modifier = Modifier.padding(start = 10.dp)) {
+private fun MatchingHeadline(
+    info: RiderActiveTripUiState.ActiveTripInfo,
+    headline: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+) {
+    val elapsedSeconds = rememberMatchingElapsedSeconds(info)
+    val stageHint = RiderActiveTripPresentation.matchingStageHint(
+        matchingStage = info.matchingStage,
+        matchingStatus = info.matchingStatus,
+        matchingRound = info.matchingRound,
+        elapsedSeconds = elapsedSeconds,
+    )
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Đang kết nối tài xế",
-                    style = MaterialTheme.typography.titleSmall,
+                    text = headline,
+                    style = MaterialTheme.typography.titleLarge,
                     color = ToiBrand.Navy,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "TỚI sẽ cập nhật ngay khi có tài xế nhận chuyến.",
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.padding(start = 12.dp),
+                horizontalAlignment = Alignment.End,
+            ) {
+                Text(
+                    text = "Đã chờ",
                     style = MaterialTheme.typography.labelSmall,
                     color = ToiBrand.Muted,
+                )
+                Text(
+                    text = RiderActiveTripPresentation.matchingElapsedLabel(elapsedSeconds),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ToiBrand.Navy,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+            }
+        }
+        if (stageHint != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = ToiBrand.Sand,
+            ) {
+                Text(
+                    text = stageHint,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ToiBrand.Teal,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
         }
     }
 }
+
+/**
+ * Real-clock elapsed seconds since the canonical Trip was created. The server
+ * `createdAt` is authoritative when parseable; otherwise the first rendering
+ * of this Trip starts the clock. The local tick only advances display text and
+ * never mutates the Trip state.
+ */
+@Composable
+private fun rememberMatchingElapsedSeconds(
+    info: RiderActiveTripUiState.ActiveTripInfo,
+): Long {
+    val fallbackStartMillis = remember(info.tripId) { System.currentTimeMillis() }
+    val serverStartMillis = remember(info.createdAt) {
+        RiderActiveTripPresentation.matchingCreatedAtMillis(info.createdAt)
+    }
+    var nowMillis by remember(info.tripId) {
+        mutableLongStateOf(System.currentTimeMillis())
+    }
+    LaunchedEffect(info.tripId) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(MATCHING_TIMER_TICK_MILLIS)
+        }
+    }
+    val startMillis = serverStartMillis
+        ?.coerceAtMost(nowMillis)
+        ?: fallbackStartMillis.coerceAtMost(nowMillis)
+    return ((nowMillis - startMillis) / 1_000L).coerceAtLeast(0L)
+}
+
+private const val MATCHING_TIMER_TICK_MILLIS = 1_000L
 
 @Composable
 private fun NoteCard(text: String, modifier: Modifier = Modifier) {

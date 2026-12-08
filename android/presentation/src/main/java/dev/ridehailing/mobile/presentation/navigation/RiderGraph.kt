@@ -134,7 +134,8 @@ fun NavGraphBuilder.riderNavGraph(
             ) {
                 RiderBookingScreen(
                     viewModelFactory = riderBookingViewModelFactory,
-                    onNavigateToTrip = onNavigateToTrip
+                    onNavigateToTrip = onNavigateToTrip,
+                    onNavigateToHome = onNavigateToHome
                 )
             }
         }
@@ -175,7 +176,9 @@ fun NavGraphBuilder.riderNavGraph(
             RiderActiveTripScreen(
                 viewModelFactory = factory,
                 onNavigateToChat = onNavigateToChat,
-                onNavigateBack = onNavigateBack
+                onNavigateBack = onNavigateBack,
+                onRebook = onNavigateToBooking,
+                onNavigateHome = onNavigateToHome
             )
         }
         composable<TripChat> { backStackEntry ->

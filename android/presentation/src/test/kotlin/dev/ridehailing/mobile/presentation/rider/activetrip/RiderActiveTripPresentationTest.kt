@@ -5,8 +5,10 @@ import dev.ridehailing.mobile.domain.trip.DriverProfileSnapshot
 import dev.ridehailing.mobile.presentation.geocode.PlaceLabel
 import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
 import dev.ridehailing.mobile.presentation.toi.ToiTripFormat
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -44,6 +46,7 @@ class RiderActiveTripPresentationTest {
             RiderActiveTripUiState.Matching(info("MATCHING", assignedDriverId = null))
         )
         assertEquals("Đang tìm tài xế", matching.headline)
+        assertEquals("Chúng tôi đang tìm tài xế gần bạn.", matching.subtitle)
         assertEquals(0, matching.progressStep)
 
         val enRoute = RiderActiveTripPresentation.copy(
@@ -224,6 +227,62 @@ class RiderActiveTripPresentationTest {
         assertEquals("Toyota Vios · Trắng", ToiTripFormat.vehicleLabel(named))
         assertEquals("51A-123.45", ToiTripFormat.plateLabel(named))
         assertEquals("4,8 · 8 đánh giá", ToiTripFormat.ratingLabel(named))
+    }
+
+    @Test
+    fun `matching elapsed label is a real mm ss clock`() {
+        assertEquals("00:00", RiderActiveTripPresentation.matchingElapsedLabel(0L))
+        assertEquals("00:59", RiderActiveTripPresentation.matchingElapsedLabel(59L))
+        assertEquals("01:01", RiderActiveTripPresentation.matchingElapsedLabel(61L))
+        assertEquals("60:00", RiderActiveTripPresentation.matchingElapsedLabel(3_600L))
+        assertEquals("00:00", RiderActiveTripPresentation.matchingElapsedLabel(-5L))
+    }
+
+    @Test
+    fun `matching stage hint uses server stage round and the 20s fallback`() {
+        val threshold = RiderActiveTripPresentation.EXPAND_HINT_SECONDS
+        assertNull(
+            RiderActiveTripPresentation.matchingStageHint("S0", "OPEN", 0, threshold - 1)
+        )
+        assertEquals(
+            "Đang mở rộng bán kính tìm kiếm",
+            RiderActiveTripPresentation.matchingStageHint("S0", "OPEN", 0, threshold)
+        )
+        assertEquals(
+            "Đang mở rộng khu vực tìm kiếm",
+            RiderActiveTripPresentation.matchingStageHint("S1", "OPEN", 0, 0L)
+        )
+        assertEquals(
+            "Đang mở rộng khu vực tìm kiếm",
+            RiderActiveTripPresentation.matchingStageHint("S2", "OPEN", 0, 0L)
+        )
+        // A rescue matching round (>0) is already an expanded search.
+        assertEquals(
+            "Đang mở rộng khu vực tìm kiếm",
+            RiderActiveTripPresentation.matchingStageHint(null, "OPEN", 1, 0L)
+        )
+        assertEquals(
+            "Đang kiểm tra kết quả tìm kiếm…",
+            RiderActiveTripPresentation.matchingStageHint("S2", "EXHAUSTED", 0, 0L)
+        )
+        assertEquals(
+            "Đang khôi phục trạng thái tìm kiếm…",
+            RiderActiveTripPresentation.matchingStageHint("S2", "UNKNOWN", 0, 0L)
+        )
+    }
+
+    @Test
+    fun `matching createdAt parses server instants and rejects malformed values`() {
+        assertEquals(
+            Instant.parse("2026-10-11T00:00:00Z").toEpochMilli(),
+            RiderActiveTripPresentation.matchingCreatedAtMillis("2026-10-11T00:00:00Z")
+        )
+        assertEquals(
+            Instant.parse("2026-10-11T07:00:00+07:00").toEpochMilli(),
+            RiderActiveTripPresentation.matchingCreatedAtMillis("2026-10-11T07:00:00+07:00")
+        )
+        assertNull(RiderActiveTripPresentation.matchingCreatedAtMillis(""))
+        assertNull(RiderActiveTripPresentation.matchingCreatedAtMillis("not-a-timestamp"))
     }
 
     @Test
