@@ -5,6 +5,7 @@ import dev.ridehailing.mobile.domain.auth.SessionState
 import dev.ridehailing.mobile.domain.auth.UserRole
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.DriverSelfProfile
 import dev.ridehailing.mobile.domain.driver.DriverSessionGrants
 import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
@@ -21,6 +22,7 @@ import dev.ridehailing.mobile.domain.location.LocationUploadState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiAction
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
+import dev.ridehailing.mobile.presentation.driver.home.driverHomeShowsTrackingResumeNotice
 import dev.ridehailing.mobile.presentation.platform.permission.PermissionCoordinator
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator
 import kotlinx.coroutines.CancellationException
@@ -123,6 +125,14 @@ class DriverHomeViewModelTest {
             callLog.add("recoverSession")
             recoveryGate?.await()
             return recoveryResult
+        }
+
+        var profileResult: Result<DriverSelfProfile?> = Result.success(null)
+        var profileCalls = 0
+
+        override suspend fun getProfile(): Result<DriverSelfProfile?> {
+            profileCalls++
+            return profileResult
         }
     }
 
@@ -264,6 +274,71 @@ class DriverHomeViewModelTest {
     }
 
     // 1. driverState == null -> canGoOnline false
+    @Test
+    fun `driver profile loads once after auth and feeds nullable header identity`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState("driver-1", DriverStatus.OFFLINE, 3)
+        )
+        fakeRepository.profileResult = Result.success(
+            DriverSelfProfile(
+                driverId = "driver-1",
+                displayName = "Nguyễn An",
+                vehiclePlate = "51A-123.45"
+            )
+        )
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertEquals("Nguyễn An", content.displayName)
+        assertEquals("51A-123.45", content.vehiclePlate)
+        assertEquals(1, fakeRepository.profileCalls)
+
+        // Foreground resume re-reads authority but never polls the profile again.
+        viewModel.onForegroundResumed()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, fakeRepository.profileCalls)
+    }
+
+    @Test
+    fun `missing driver profile keeps null identity instead of inventing one`() = runTest {
+        fakeRepository.stateResult = Result.success(
+            DriverState("driver-1", DriverStatus.OFFLINE, 3)
+        )
+        fakeRepository.profileResult = Result.success(null)
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val content = viewModel.uiState.value as DriverHomeUiState.Content
+        assertNull(content.displayName)
+        assertNull(content.vehiclePlate)
+    }
+
+    @Test
+    fun `tracking resume notice requires active status and stopped or errored capture`() {
+        assertTrue(driverHomeShowsTrackingResumeNotice(DriverStatus.AVAILABLE, TrackingState.Stopped))
+        assertTrue(driverHomeShowsTrackingResumeNotice(DriverStatus.RESERVED, TrackingState.Stopped))
+        assertTrue(
+            driverHomeShowsTrackingResumeNotice(
+                DriverStatus.ON_TRIP,
+                TrackingState.Error("upload failed")
+            )
+        )
+        assertFalse(driverHomeShowsTrackingResumeNotice(DriverStatus.OFFLINE, TrackingState.Stopped))
+        assertFalse(
+            driverHomeShowsTrackingResumeNotice(
+                DriverStatus.AVAILABLE,
+                TrackingState.Running("session", 1L)
+            )
+        )
+        assertFalse(
+            driverHomeShowsTrackingResumeNotice(
+                DriverStatus.ON_TRIP,
+                TrackingState.RecoveryRequired("rotation")
+            )
+        )
+    }
+
     @Test
     fun `recovery is explicit single flight and preserves reserved authority`() = runTest {
         val reserved = DriverState("driver-1", DriverStatus.RESERVED, 7, "trip-1", "reservation-1")

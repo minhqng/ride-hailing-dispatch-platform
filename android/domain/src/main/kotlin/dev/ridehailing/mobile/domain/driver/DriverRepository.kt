@@ -14,6 +14,19 @@ interface DriverRepository {
     suspend fun getDriverState(): Result<DriverState>
     suspend fun goOnline(): Result<DriverState>
     suspend fun goOffline(): Result<DriverState>
+
+    /**
+     * Reads the authenticated Driver's own profile (`GET /driver/profile`).
+     *
+     * `Result.success(null)` means the authority answered 404
+     * `DRIVER_PROFILE_NOT_FOUND`: no profile row exists, so callers fall back
+     * to neutral copy instead of inventing a name or plate. A transport or
+     * server failure stays a typed failure. The default keeps fixture/legacy
+     * implementations honest by reporting the capability as unavailable.
+     */
+    suspend fun getProfile(): Result<DriverSelfProfile?> =
+        Result.failure(UnsupportedOperationException("Driver profile is unavailable."))
+
     /** Explicit authenticated takeover. Ordinary reads and commands never rotate a grant. */
     suspend fun recoverSession(): Result<DriverState> =
         Result.failure(UnsupportedOperationException("Driver session recovery is unavailable."))

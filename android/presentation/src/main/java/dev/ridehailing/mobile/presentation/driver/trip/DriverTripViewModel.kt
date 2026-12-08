@@ -13,7 +13,6 @@ import dev.ridehailing.mobile.domain.error.AppError
 import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.error.RetryDirective
 import dev.ridehailing.mobile.domain.map.GeoPoint
-import dev.ridehailing.mobile.domain.trip.CashCollectionRecord
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
 import dev.ridehailing.mobile.domain.trip.PickupVerificationError
 import dev.ridehailing.mobile.domain.trip.PickupVerificationException
@@ -300,8 +299,9 @@ class DriverTripViewModel(
     /** Opens the confirmation dialog for a completed cash trip pending collection. */
     private fun requestCashCollectionConfirm() {
         val current = _uiState.value as? DriverTripUiState.Completed ?: return
+        if (current.trip.cashCollected) return
+        if (current.trip.state != "COMPLETED") return
         if (current.trip.paymentMethod?.equals("CASH", ignoreCase = true) != true) return
-        if (current.paymentState !is PaymentReceiptState.CashPendingCollection) return
         when (val cash = current.cashCollection) {
             DriverTripUiState.CashCollectionUiState.Idle -> Unit
             is DriverTripUiState.CashCollectionUiState.Failed -> if (!cash.canRetry) return
@@ -323,45 +323,30 @@ class DriverTripViewModel(
     private fun confirmCashCollection() {
         val current = _uiState.value as? DriverTripUiState.Completed ?: return
         val snapshot = lastKnownSnapshot ?: return
-        val assignment = snapshot.reservationId?.takeIf { it.isNotBlank() } ?: return
         if (sessionInvalidated || isMutating || driverId.isBlank() || snapshot.assignedDriverId != driverId) return
         if (current.cashCollection !is DriverTripUiState.CashCollectionUiState.AwaitingConfirmation) return
-        if (snapshot.paymentReceiptState !is PaymentReceiptState.CashPendingCollection) return
-        if (snapshot.state != "COMPLETED" || snapshot.statusVersion != current.trip.statusVersion) return
+        if (snapshot.state != "COMPLETED" || snapshot.cashCollected) return
+        if (snapshot.paymentMethod?.equals("CASH", ignoreCase = true) != true) return
 
         isMutating = true
         _uiState.value = current.copy(cashCollection = DriverTripUiState.CashCollectionUiState.Submitting)
-        val identity = "CashCollection|$tripId|$assignment|${snapshot.matchingRound}|${snapshot.statusVersion}"
-        val operationId = java.util.UUID.nameUUIDFromBytes(identity.toByteArray(Charsets.UTF_8)).toString()
         viewModelScope.launch {
             try {
-                val result = tripRepository.confirmCashCollection(
-                    tripId = tripId,
-                    expectedVersion = snapshot.statusVersion,
-                    driverId = driverId,
-                    reservationId = assignment,
-                    matchingRound = snapshot.matchingRound,
-                    operationId = operationId
-                )
+                // The endpoint is idempotent per Trip; the server owns the
+                // immutable first timestamp and returns the canonical snapshot.
+                val result = tripRepository.confirmCashCollected(tripId)
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 result.fold(
-                    onSuccess = { record -> applyCashCollectionConfirmed(snapshot, record) },
+                    onSuccess = { updated ->
+                        lastKnownSnapshot = updated
+                        mapSnapshotToUiState(updated)
+                    },
                     onFailure = { error -> handleCashCollectionFailure(snapshot, error) }
                 )
             } finally {
                 isMutating = false
             }
         }
-    }
-
-    private fun applyCashCollectionConfirmed(snapshot: TripSnapshot, record: CashCollectionRecord) {
-        val confirmed = snapshot.copy(paymentReceiptState = PaymentReceiptState.CashCollected(
-            collectedAmountMinor = record.collectedAmountMinor,
-            confirmedAt = record.confirmedAt,
-            confirmedByDriverId = record.confirmedByDriverId
-        ))
-        lastKnownSnapshot = confirmed
-        mapSnapshotToUiState(confirmed)
     }
 
     private suspend fun handleCashCollectionFailure(snapshot: TripSnapshot, error: Throwable) {
@@ -401,7 +386,7 @@ class DriverTripViewModel(
 
     private fun showCashCollectionFailure(message: String, canRetry: Boolean) {
         val current = _uiState.value as? DriverTripUiState.Completed ?: return
-        if (current.paymentState !is PaymentReceiptState.CashPendingCollection) return
+        if (current.trip.cashCollected) return
         _uiState.value = current.copy(
             cashCollection = DriverTripUiState.CashCollectionUiState.Failed(message, canRetry)
         )
@@ -1285,30 +1270,32 @@ class DriverTripViewModel(
                     val paymentState: PaymentReceiptState = snapshot.paymentReceiptState
                     val previousCash = (_uiState.value as? DriverTripUiState.Completed)?.cashCollection
                     val isCashTrip = snapshot.paymentMethod?.equals("CASH", ignoreCase = true) == true
+                    val cashCollected = isCashTrip && snapshot.cashCollected
+                    val cashPendingCollection = isCashTrip && !snapshot.cashCollected
+                    val collectedAmount = (paymentState as? PaymentReceiptState.CashCollected)
+                        ?.collectedAmountMinor
                     _uiState.value = DriverTripUiState.Completed(
                         trip = info,
                         paymentState = paymentState,
                         rideCompletionText = "Trip complete",
-                        paymentStatusText = when (paymentState) {
-                            is PaymentReceiptState.Captured -> "Payment captured"
-                            is PaymentReceiptState.PendingCapture -> "Payment pending"
-                            is PaymentReceiptState.PendingReview -> "Payment pending/review"
-                            is PaymentReceiptState.CashPendingCollection -> "Chờ thu tiền mặt"
-                            is PaymentReceiptState.CashCollected ->
-                                "Đã thu tiền mặt (tài xế xác nhận)"
+                        paymentStatusText = when {
+                            cashCollected -> "Đã thu tiền mặt"
+                            paymentState is PaymentReceiptState.Captured -> "Payment captured"
+                            paymentState is PaymentReceiptState.PendingCapture -> "Payment pending"
+                            paymentState is PaymentReceiptState.PendingReview -> "Payment pending/review"
+                            paymentState is PaymentReceiptState.CashPendingCollection -> "Chờ thu tiền mặt"
                             else -> "Payment unavailable"
                         },
                         cashCollection = when {
-                            paymentState is PaymentReceiptState.CashCollected ->
-                                DriverTripUiState.CashCollectionUiState.Confirmed(
-                                    collectedAmountMinor = paymentState.collectedAmountMinor,
-                                    confirmedAt = paymentState.confirmedAt
-                                )
-                            paymentState is PaymentReceiptState.CashPendingCollection &&
+                            cashCollected -> DriverTripUiState.CashCollectionUiState.Confirmed(
+                                collectedAmountMinor = collectedAmount,
+                                confirmedAt = snapshot.cashCollectedAt
+                                    ?: (paymentState as? PaymentReceiptState.CashCollected)?.confirmedAt
+                            )
+                            cashPendingCollection &&
                                 previousCash is DriverTripUiState.CashCollectionUiState.Failed ->
                                 previousCash
-                            isCashTrip && paymentState is PaymentReceiptState.CashPendingCollection ->
-                                DriverTripUiState.CashCollectionUiState.Idle
+                            cashPendingCollection -> DriverTripUiState.CashCollectionUiState.Idle
                             else -> null
                         }
                     )

@@ -43,6 +43,14 @@ data class TripSnapshot(
     val paymentMethod: String? = null,
     val arrivedAt: String? = null,
     val completedAt: String? = null,
+    /**
+     * Server truth for a completed CASH Trip: the assigned Driver attested the
+     * frozen fare was collected. False before that confirmation, never a
+     * locally invented paid state.
+     */
+    val cashCollected: Boolean = false,
+    /** Immutable first confirmation timestamp; null until [cashCollected]. */
+    val cashCollectedAt: String? = null,
     /** Ordered intermediate stops from the server payload; [] when absent. */
     val stops: List<GeoPoint> = emptyList()
 )

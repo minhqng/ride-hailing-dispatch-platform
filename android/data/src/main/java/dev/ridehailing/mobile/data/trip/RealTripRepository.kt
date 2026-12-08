@@ -647,6 +647,59 @@ class RealTripRepository(
         } catch (e: Exception) { Result.failure(e) }
     }
 
+    /**
+     * Canonical cash-collected confirmation (`POST /rides/{tripId}/cash-collected`).
+     * The driver identity is derived server-side; the endpoint is idempotent per
+     * Trip. A pre-read fences an unknown/foreign assignment and lets an already
+     * collected Trip resolve without a second command.
+     */
+    override suspend fun confirmCashCollected(tripId: String): Result<TripSnapshot> {
+        return try {
+            val snapshot = getDriverTripById(tripId).getOrThrow()
+                ?: return Result.failure(AppErrorException(AppError.Terminal(
+                    message = "Cash collection is only available for a completed cash trip.",
+                    retryDirective = RetryDirective.DO_NOT_RETRY)))
+            if (snapshot.state != "COMPLETED" ||
+                !snapshot.paymentMethod.equals("CASH", ignoreCase = true)
+            ) {
+                return Result.failure(AppErrorException(AppError.Conflict(
+                    message = "Cash collection is only available for a completed cash trip.",
+                    resourceId = tripId,
+                    retryDirective = RetryDirective.REFRESH_RESOURCE)))
+            }
+            if (snapshot.cashCollected) return Result.success(snapshot)
+            val response = tripApiService.confirmCashCollected(tripId)
+            if (!response.isSuccessful) {
+                return Result.failure(AppErrorException(ErrorEnvelopeMapper.mapHttpError(
+                    response.code(), response.errorBody()?.string(), isMutating = true)))
+            }
+            val body = response.body()
+                ?: return Result.failure(AppErrorException(AppError.UnknownOutcome(
+                    message = "Cash-collected response could not be read.", resourceId = tripId)))
+            val updated = TripSnapshotMapper.toDomain(body)
+            // Accept only the canonical, fully confirmed snapshot for this Trip.
+            if (updated.tripId != tripId || updated.state != "COMPLETED" ||
+                !updated.paymentMethod.equals("CASH", ignoreCase = true) ||
+                !updated.cashCollected ||
+                updated.assignedDriverId != snapshot.assignedDriverId
+            ) {
+                return Result.failure(AppErrorException(AppError.UnknownOutcome(
+                    message = "Cash-collected confirmation could not be verified.",
+                    resourceId = tripId)))
+            }
+            Result.success(updated)
+        } catch (e: CancellationException) { throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(AppError.UnknownOutcome(
+                message = "Cash-collected outcome is unknown. Refetch this Trip.",
+                resourceId = tripId), e))
+        } catch (e: kotlinx.serialization.SerializationException) {
+            Result.failure(AppErrorException(AppError.UnknownOutcome(
+                message = "Cash-collected response could not be read.",
+                resourceId = tripId), e))
+        } catch (e: Exception) { Result.failure(e) }
+    }
+
     override suspend fun confirmCashCollection(
         tripId: String,
         expectedVersion: Long,

@@ -43,7 +43,10 @@ data class RideReceiptDto(
     val cashCollection: CashCollectionDto? = null,
     val arrivedAt: String? = null,
     val completedAt: String? = null,
-    val rating: RideRatingDto? = null
+    val rating: RideRatingDto? = null,
+    /** Server truth; false/null until the assigned Driver confirms collection. */
+    val cashCollected: Boolean = false,
+    val cashCollectedAt: String? = null
 )
 
 /**

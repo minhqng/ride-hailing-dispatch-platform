@@ -75,6 +75,8 @@ object RideProductMapper {
         tipStatus = dto.fare.tipStatus?.let(::toTipStatus),
         priceVersion = dto.fare.priceVersion ?: dto.fare.pricing?.priceVersion,
         cashCollection = dto.cashCollection?.let { toDomain(it).copy(tripId = dto.tripId, currency = dto.fare.currency) },
+        cashCollected = dto.cashCollected,
+        cashCollectedAt = dto.cashCollectedAt,
         arrivedAt = dto.arrivedAt,
         completedAt = dto.completedAt,
         rating = dto.rating?.let(::toDomain)

@@ -34,6 +34,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -194,7 +195,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun cashConfirmationRetriesTheSameOperationAfterAnUnconfirmedOutcome() = runTest {
+    fun cashConfirmationRetriesTheTripScopedEndpointAfterAnUnconfirmedOutcome() = runTest {
         val repo = FakeTripRepo(sampleTrip("COMPLETED").copy(
             paymentMethod = "CASH",
             paymentReceiptState = PaymentReceiptState.CashPendingCollection
@@ -210,8 +211,52 @@ class DriverTripViewModelTest {
         }
 
         assertEquals(2, repo.cashOperations.size)
+        assertEquals("trip-case-a", repo.cashOperations.first())
         assertEquals(repo.cashOperations.first(), repo.cashOperations.last())
         assertTrue((viewModel.uiState.value as DriverTripUiState.Completed).paymentState is PaymentReceiptState.CashCollected)
+    }
+
+    @Test
+    fun alreadyCollectedCashTripRendersConfirmationAndNoConfirmAffordance() = runTest {
+        val repo = FakeTripRepo(sampleTrip("COMPLETED").copy(
+            paymentMethod = "CASH",
+            cashCollected = true,
+            cashCollectedAt = "2026-10-25T10:15:00Z",
+            paymentReceiptState = PaymentReceiptState.CashCollected(120000L, "2026-10-25T10:15:00Z", "driver-101")
+        ))
+        val viewModel = DriverTripViewModel("trip-case-a", "driver-101", "", repo)
+        advanceUntilIdle()
+
+        val completed = viewModel.uiState.value as DriverTripUiState.Completed
+        assertTrue(completed.trip.cashCollected)
+        val confirmed = completed.cashCollection as DriverTripUiState.CashCollectionUiState.Confirmed
+        assertEquals(120000L, confirmed.collectedAmountMinor)
+        assertEquals("2026-10-25T10:15:00Z", confirmed.confirmedAt)
+        assertEquals("Đã thu tiền mặt", completed.paymentStatusText)
+
+        // Already collected: the deliberate dialog cannot reopen.
+        viewModel.onAction(DriverTripUiAction.RequestCashCollectionConfirm)
+        assertFalse(
+            (viewModel.uiState.value as DriverTripUiState.Completed).cashCollection
+                is DriverTripUiState.CashCollectionUiState.AwaitingConfirmation
+        )
+        assertEquals(0, repo.cashOperations.size)
+    }
+
+    @Test
+    fun nonCashCompletedTripHasNoCashCollectionAffordance() = runTest {
+        val repo = FakeTripRepo(sampleTrip("COMPLETED").copy(
+            paymentMethod = "CARD",
+            paymentReceiptState = PaymentReceiptState.Captured()
+        ))
+        val viewModel = DriverTripViewModel("trip-case-a", "driver-101", "", repo)
+        advanceUntilIdle()
+
+        val completed = viewModel.uiState.value as DriverTripUiState.Completed
+        assertNull(completed.cashCollection)
+        viewModel.onAction(DriverTripUiAction.RequestCashCollectionConfirm)
+        assertNull((viewModel.uiState.value as DriverTripUiState.Completed).cashCollection)
+        assertEquals(0, repo.cashOperations.size)
     }
 
     private val testDispatcher = StandardTestDispatcher()
@@ -350,6 +395,30 @@ class DriverTripViewModelTest {
         var failCashAfterCommit = false
         var failCashBeforeCommit = false
         val cashOperations = mutableListOf<String>()
+
+        override suspend fun confirmCashCollected(tripId: String): Result<TripSnapshot> {
+            cashOperations += tripId
+            val unknown = AppErrorException(AppError.UnknownOutcome("Connection lost", tripId))
+            if (failCashBeforeCommit) {
+                failCashBeforeCommit = false
+                return Result.failure(unknown)
+            }
+            val current = snapshot
+                ?: return Result.failure(AppErrorException(AppError.Conflict("Not found", tripId)))
+            if (current.cashCollected) return Result.success(current)
+            val confirmedAt = "2026-10-25T10:15:00Z"
+            val updated = current.copy(
+                cashCollected = true,
+                cashCollectedAt = confirmedAt,
+                paymentReceiptState = PaymentReceiptState.CashCollected(
+                    collectedAmountMinor = 120000L,
+                    confirmedAt = confirmedAt,
+                    confirmedByDriverId = current.assignedDriverId ?: "driver-101"
+                )
+            )
+            snapshot = updated
+            return if (failCashAfterCommit) Result.failure(unknown) else Result.success(updated)
+        }
 
         override suspend fun confirmCashCollection(
             tripId: String,

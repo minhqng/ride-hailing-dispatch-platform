@@ -107,6 +107,14 @@ sealed interface DriverHomeUiState {
         // Dimension 9: Transient Error Message
         val errorMessage: String? = null,
 
+        /**
+         * Authenticated Driver's own profile (`GET /driver/profile`), loaded
+         * once after auth. Null means "not present / not loaded" — the header
+         * falls back to neutral copy and never invents a name or plate.
+         */
+        val displayName: String? = null,
+        val vehiclePlate: String? = null,
+
         // Dimension 10: Trip-owned gross earnings projection (driver income UI)
         val earnings: DriverEarningsUiState = DriverEarningsUiState.Unavailable,
 
@@ -143,6 +151,18 @@ sealed interface DriverHomeUiState {
             !isMutationFenced && !isAuthorityActionRequired
 
         val canRecoverSession: Boolean get() = !isMutationFenced
+
+        /**
+         * True when dispatch considers this Driver online for active tracking
+         * (AVAILABLE/RESERVED/ON_TRIP) but local capture is not running
+         * (Stopped or Error). The screen then shows the honest resume notice
+         * instead of pretending location is being shared.
+         */
+        val showsTrackingResumeNotice: Boolean
+            get() = driverHomeShowsTrackingResumeNotice(
+                status = driverState?.status,
+                trackingState = trackingState
+            )
 
         /**
          * True only while a server offer can exist for this Driver and the
@@ -189,3 +209,19 @@ internal fun driverHomeCanDiscoverOffers(
 ): Boolean = isBackendAvailable &&
     !isSessionActionRequired &&
     (driverState?.status == DriverStatus.AVAILABLE || driverState?.status == DriverStatus.RESERVED)
+
+/**
+ * Tracking-resume notice rule shared by the UiState projection and its tests:
+ * only an active-tracking Driver status (AVAILABLE/RESERVED/ON_TRIP) whose
+ * local capture is Stopped/Error qualifies. OFFLINE never resumes capture, and
+ * Starting/Running/Stopping/RecoveryRequired are handled by existing surfaces.
+ */
+internal fun driverHomeShowsTrackingResumeNotice(
+    status: DriverStatus?,
+    trackingState: TrackingState
+): Boolean {
+    val activeStatus = status == DriverStatus.AVAILABLE ||
+        status == DriverStatus.RESERVED ||
+        status == DriverStatus.ON_TRIP
+    return activeStatus && (trackingState is TrackingState.Stopped || trackingState is TrackingState.Error)
+}

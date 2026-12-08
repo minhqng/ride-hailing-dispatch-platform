@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Phone
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
@@ -95,6 +97,19 @@ fun ToiDriverOfferScreen(
             delay(1_000L)
         }
     }
+
+    val countdownText = if (state.isBackend) {
+        when {
+            state.backendOffer == null -> "Đang tải"
+            secondsLeft > 0 -> "Còn ${secondsLeft}s"
+            else -> "Hết hạn"
+        }
+    } else if (secondsLeft > 0) {
+        "Còn ${secondsLeft}s"
+    } else {
+        "Hết thời gian"
+    }
+    val offerLoading = state.isBackend && state.backendOffer == null
 
     Column(
         modifier = modifier
@@ -163,6 +178,12 @@ fun ToiDriverOfferScreen(
                     icon = Icons.Rounded.DirectionsCar,
                     tint = ToiBrand.Teal
                 )
+                Spacer(modifier = Modifier.weight(1f))
+                ToiStatusPill(
+                    text = countdownText,
+                    icon = Icons.Rounded.Schedule,
+                    tint = if (secondsLeft > 0) ToiBrand.Amber else ToiBrand.Muted
+                )
             }
 
             ToiMapControls(
@@ -177,71 +198,75 @@ fun ToiDriverOfferScreen(
 
         ToiSheet {
             Column(modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Chuyến mới",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = ToiBrand.Navy,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (state.isBackend) {
-                                "${state.driverServiceTitle} · Chuyến thật từ backend"
-                            } else {
-                                "${state.selectedService.title} · ${offerDistanceLabel(state.distanceKm)} km"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ToiBrand.Muted
-                        )
-                        if (state.isBackend) {
-                            Text(
-                                text = state.backendStatus ?: "Đang tải chuyến mới…",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (state.backendError != null) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    ToiBrand.Muted
-                                }
-                            )
-                        }
-                    }
-                    ToiStatusPill(
-                        text = if (state.isBackend) {
-                            when {
-                                state.backendOffer == null -> "Đang tải"
-                                secondsLeft > 0 -> "Còn ${secondsLeft}s"
-                                else -> "Hết hạn"
-                            }
-                        } else if (secondsLeft > 0) {
-                            "Còn ${secondsLeft}s"
+                Text(
+                    text = "CHUYẾN MỚI ĐANG MỜI",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = if (state.isBackend) {
+                        "${state.driverServiceTitle} · Chuyến thật từ backend"
+                    } else {
+                        "${state.selectedService.title} · ${offerDistanceLabel(state.distanceKm)} km"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ToiBrand.Navy
+                )
+                if (state.isBackend) {
+                    Text(
+                        text = state.backendStatus ?: "Đang tải chuyến mới…",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (state.backendError != null) {
+                            MaterialTheme.colorScheme.error
                         } else {
-                            "Hết thời gian"
+                            ToiBrand.Muted
                         },
-                        icon = Icons.Rounded.Schedule,
-                        tint = if (secondsLeft > 0) ToiBrand.Amber else ToiBrand.Muted
+                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Thu nhập ước tính",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ToiBrand.Muted
-                        )
-                        Text(
-                            text = state.fareLabel,
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = ToiBrand.Navy,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "THU NHẬP ƯỚC TÍNH",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+                if (offerLoading) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .width(190.dp)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(ToiBrand.Line.copy(alpha = 0.55f))
+                    )
+                } else {
+                    Text(
+                        text = state.fareLabel,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = ToiBrand.Navy,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(ToiBrand.Line)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ToiInfoChip(
                         icon = Icons.Rounded.DirectionsCar,
                         text = "Cách 2,4 km"
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
                     ToiInfoChip(
                         icon = Icons.Rounded.Schedule,
                         text = ToiDemoData.ETA
@@ -274,7 +299,10 @@ fun ToiDriverOfferScreen(
                 }
 
                 if (state.isBackend && state.backendError != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             text = "Backend: ${state.backendError}",
                             style = MaterialTheme.typography.labelSmall,
@@ -291,42 +319,52 @@ fun ToiDriverOfferScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = ToiBrand.Sand
-                ) {
-                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
-                        ToiPlaceRow(
-                            icon = Icons.Rounded.MyLocation,
-                            title = "Điểm đón",
-                            subtitle = state.driverPickupLabel,
-                            onClick = {
-                                state.showNotice("Điểm đón: ${state.driverPickupLabel}")
-                            }
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(ToiBrand.Line)
-                        )
-                        ToiPlaceRow(
-                            icon = Icons.Rounded.Place,
-                            title = "Điểm trả",
-                            subtitle = state.driverDropoffLabel,
-                            onClick = {
-                                state.showNotice("Điểm trả: ${state.driverDropoffLabel}")
-                            }
-                        )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "LỘ TRÌNH",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                ToiPlaceRow(
+                    icon = Icons.Rounded.MyLocation,
+                    title = "Điểm đón",
+                    subtitle = state.driverPickupLabel,
+                    onClick = {
+                        state.showNotice("Điểm đón: ${state.driverPickupLabel}")
                     }
-                }
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 50.dp)
+                        .height(1.dp)
+                        .background(ToiBrand.Line)
+                )
+                ToiPlaceRow(
+                    icon = Icons.Rounded.Place,
+                    title = "Điểm trả",
+                    subtitle = state.driverDropoffLabel,
+                    onClick = {
+                        state.showNotice("Điểm trả: ${state.driverDropoffLabel}")
+                    }
+                )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "KHÁCH HÀNG",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ToiBrand.Muted,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(40.dp)
                             .background(ToiBrand.Navy, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
@@ -340,7 +378,7 @@ fun ToiDriverOfferScreen(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(start = 10.dp)
+                            .padding(start = 12.dp)
                     ) {
                         Text(
                             text = "Khách TỚI",
@@ -350,7 +388,7 @@ fun ToiDriverOfferScreen(
                         )
                         Text(
                             text = "Thanh toán · ${state.driverPaymentLabel}",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = ToiBrand.Muted
                         )
                     }
@@ -359,7 +397,7 @@ fun ToiDriverOfferScreen(
                         label = "Gọi khách",
                         onClick = { state.showNotice("Đang gọi khách (demo).") }
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     OfferContactAction(
                         icon = Icons.Rounded.ChatBubble,
                         label = "Nhắn khách",
@@ -373,7 +411,7 @@ fun ToiDriverOfferScreen(
                         onClick = { state.declineOffer() },
                         modifier = Modifier
                             .weight(1f)
-                            .height(52.dp),
+                            .height(56.dp),
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.dp, ToiBrand.Line),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = ToiBrand.Navy)
@@ -384,7 +422,7 @@ fun ToiDriverOfferScreen(
                         onClick = { state.acceptOffer() },
                         modifier = Modifier
                             .weight(1f)
-                            .height(52.dp),
+                            .height(56.dp),
                         enabled = !state.backendBusy && (
                             !state.isBackend || (
                                 state.backendOffer != null &&
@@ -398,6 +436,12 @@ fun ToiDriverOfferScreen(
                             contentColor = Color.White
                         )
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (state.isBackend && state.backendBusy) "Đang nhận…" else "Nhận chuyến",
                             fontWeight = FontWeight.Bold

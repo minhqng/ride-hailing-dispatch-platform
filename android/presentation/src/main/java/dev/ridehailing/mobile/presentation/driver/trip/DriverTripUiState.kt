@@ -40,6 +40,10 @@ sealed interface DriverTripUiState {
         val paymentMethod: String? = null,
         val arrivedAt: String? = null,
         val completedAt: String? = null,
+        /** Server truth: the assigned Driver confirmed the cash fare was collected. */
+        val cashCollected: Boolean = false,
+        /** Immutable first confirmation timestamp; null until [cashCollected]. */
+        val cashCollectedAt: String? = null,
         /** Server-reported payment-saga review condition; independent of cash. */
         val paymentReviewRequired: Boolean = false
     ) {
@@ -62,6 +66,8 @@ sealed interface DriverTripUiState {
                 paymentMethod = trip.paymentMethod,
                 arrivedAt = trip.arrivedAt,
                 completedAt = trip.completedAt,
+                cashCollected = trip.cashCollected,
+                cashCollectedAt = trip.cashCollectedAt,
                 paymentReviewRequired = trip.paymentReviewRequired
             )
         }
@@ -178,6 +184,8 @@ sealed interface DriverTripUiState {
             is PaymentReceiptState.PendingCapture -> "Payment pending"
             is PaymentReceiptState.PendingReview -> "Payment pending/review"
             is PaymentReceiptState.Failed -> "Payment failed"
+            is PaymentReceiptState.CashPendingCollection -> "Chờ thu tiền mặt"
+            is PaymentReceiptState.CashCollected -> "Đã thu tiền mặt"
             else -> "Payment unavailable"
         },
         /**
@@ -191,8 +199,8 @@ sealed interface DriverTripUiState {
      *
      * Truthfulness rules:
      * - [Submitting] guards against duplicate clicks; only one confirmation
-     *   POST is in flight and the idempotent operationId is fixed per
-     *   trip/version, so a retry replays the same operation.
+     *   POST is in flight and the endpoint is idempotent per Trip, so a retry
+     *   can never mint a second confirmation.
      * - [Confirmed] is an ATTESTATION ("tài xế xác nhận đã thu"), never a
      *   verified system capture.
      * - [Failed] keeps the last authoritative snapshot on screen and offers

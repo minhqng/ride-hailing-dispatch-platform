@@ -5,6 +5,7 @@ import dev.ridehailing.mobile.data.remote.dto.GoOfflineRequestDto
 import dev.ridehailing.mobile.data.remote.dto.GoOnlineRequestDto
 import dev.ridehailing.mobile.data.remote.dto.SessionRecoveryRequestDto
 import dev.ridehailing.mobile.data.remote.dto.SessionGrantDto
+import dev.ridehailing.mobile.data.remote.mapper.DriverProfileMapper
 import dev.ridehailing.mobile.data.remote.mapper.DriverStateMapper
 import dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapper
 import dev.ridehailing.mobile.data.remote.mapper.RideProductMapper
@@ -14,6 +15,7 @@ import dev.ridehailing.mobile.domain.driver.DriverEarningsRepository
 import dev.ridehailing.mobile.domain.driver.DriverEarningsSummary
 import dev.ridehailing.mobile.domain.driver.DriverEarningsTripPage
 import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.DriverSelfProfile
 import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.error.AppErrorException
@@ -70,6 +72,35 @@ class RealDriverRepository(
                 }
             } else {
                 Result.failure(mappedError(response.code(), response.errorBody()?.string(), isMutating = false))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(AppErrorException(ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false), e))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * `GET /driver/profile`. A 404 `DRIVER_PROFILE_NOT_FOUND` is a definitive
+     * "no profile row" answer, so it resolves to success(null) and the header
+     * falls back to neutral copy. Every other failure stays typed; no identity
+     * is ever fabricated.
+     */
+    override suspend fun getProfile(): Result<DriverSelfProfile?> {
+        return try {
+            val response = driverApiService.getOwnProfile()
+            val body = response.body()
+            when {
+                response.isSuccessful && body != null ->
+                    Result.success(DriverProfileMapper.toDomain(body))
+                response.isSuccessful ->
+                    Result.failure(IllegalStateException("Empty Driver profile response"))
+                response.code() == 404 ->
+                    Result.success(null)
+                else ->
+                    Result.failure(mappedError(response.code(), response.errorBody()?.string(), isMutating = false))
             }
         } catch (e: CancellationException) {
             throw e

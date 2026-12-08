@@ -7,6 +7,7 @@ import dev.ridehailing.mobile.domain.auth.AuthRepository
 import dev.ridehailing.mobile.domain.driver.DriverEarningsRepository
 import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.driver.DriverRepository
+import dev.ridehailing.mobile.domain.driver.DriverSelfProfile
 import dev.ridehailing.mobile.domain.driver.DriverSessionGrants
 import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
@@ -105,7 +106,9 @@ class DriverHomeViewModel(
         val isSessionActionRequired: Boolean,
         val isAccountPermissionRequired: Boolean,
         val hasStatusCheckCompleted: Boolean,
-        val earnings: DriverEarningsUiState
+        val earnings: DriverEarningsUiState,
+        val displayName: String?,
+        val vehiclePlate: String?
     )
 
     private data class MutationSlice(
@@ -149,6 +152,9 @@ class DriverHomeViewModel(
     private val _mutationAuthorityRequirement = MutableStateFlow(MutationAuthorityRequirement.NONE)
     private val _hasStatusCheckCompleted = MutableStateFlow(false)
     private val _earnings = MutableStateFlow<DriverEarningsUiState>(DriverEarningsUiState.Unavailable)
+    /** Authenticated Driver's own profile; null means not loaded/present. */
+    private val _driverProfile = MutableStateFlow<DriverSelfProfile?>(null)
+    private var driverProfileRequested = false
     private var earningsGeneration = 0L
     /** Period of the last requested projection, so a refresh never silently re-scopes it. */
     private var earningsPeriodDays = 30
@@ -286,8 +292,8 @@ class DriverHomeViewModel(
         backendReachabilityFlow,
         mutationFlow,
         guardFlow,
-        _earnings
-    ) { dState, (isAvail, statusText, notice), mutation, guard, earnings ->
+        combine(_earnings, _driverProfile) { earnings, profile -> earnings to profile }
+    ) { dState, (isAvail, statusText, notice), mutation, guard, (earnings, profile) ->
         StateSlice(
             driverState = dState,
             isBackendAvailable = isAvail,
@@ -301,7 +307,9 @@ class DriverHomeViewModel(
             isSessionActionRequired = guard.isSessionActionRequired,
             isAccountPermissionRequired = guard.isAccountPermissionRequired,
             hasStatusCheckCompleted = guard.hasStatusCheckCompleted,
-            earnings = earnings
+            earnings = earnings,
+            displayName = profile?.displayName,
+            vehiclePlate = profile?.vehiclePlate
         )
     }
 
@@ -345,6 +353,8 @@ class DriverHomeViewModel(
             isAccountPermissionRequired = slice.isAccountPermissionRequired,
             hasStatusCheckCompleted = slice.hasStatusCheckCompleted,
             errorMessage = slice.errorMessage,
+            displayName = slice.displayName,
+            vehiclePlate = slice.vehiclePlate,
             earnings = slice.earnings,
             offer = if (
                 driverHomeCanDiscoverOffers(
@@ -394,6 +404,8 @@ class DriverHomeViewModel(
                 earningsRefreshPending = false
                 inFlightEarningsPeriod = null
                 _earnings.value = DriverEarningsUiState.Unavailable
+                _driverProfile.value = null
+                driverProfileRequested = false
                 _offer.value = DriverHomeOfferUiState.Unavailable
                 _offerNavigation.value = null
                 navigatedOfferIdentities.clear()
@@ -552,6 +564,9 @@ class DriverHomeViewModel(
             is DriverHomeUiAction.Refresh -> {
                 _errorMessage.value = null
                 conflictMessageActive = false
+                // A manual refresh is the only way to retry a profile read that
+                // failed or resolved "no profile"; it stays one-shot otherwise.
+                if (_driverProfile.value == null) driverProfileRequested = false
                 requestDriverStateRefresh()
                 loadEarnings()
                 loadEarningsTrips()
@@ -695,6 +710,7 @@ class DriverHomeViewModel(
                             false -> {
                                 maybeResumeTracking(state, capturedEpoch, mySequence)
                                 maybeBootstrapSessionGrant(state)
+                                loadDriverProfileOnce()
                             }
                         }
                     },
@@ -787,6 +803,33 @@ class DriverHomeViewModel(
         return true
     }
 
+
+    /**
+     * One profile read after the first authenticated Driver-state success.
+     *
+     * `Result.success(null)` (404 DRIVER_PROFILE_NOT_FOUND) and any failed read
+     * both leave the profile null, so the header renders neutral copy instead
+     * of inventing identity. A response that belongs to a different Driver than
+     * the current authoritative state is discarded. A manual Refresh may retry
+     * when no profile is loaded; nothing polls.
+     */
+    private fun loadDriverProfileOnce() {
+        if (driverProfileRequested || endingSession) return
+        driverProfileRequested = true
+        viewModelScope.launch {
+            try {
+                val profile = driverRepository.getProfile().getOrNull()
+                if (endingSession) return@launch
+                val currentDriverId = _driverState.value?.driverId
+                if (profile != null && currentDriverId != profile.driverId) return@launch
+                _driverProfile.value = profile
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the honest fallback; never synthesize a name or plate.
+            }
+        }
+    }
 
     /**
      * Trip-owned gross earnings read. A repository that does not implement
@@ -1026,6 +1069,7 @@ class DriverHomeViewModel(
                         // grant, epoch, identity and prerequisite checks as
                         // continuity resume still decide whether capture starts.
                         maybeResumeTracking(state, recoveryEpoch)
+                        loadDriverProfileOnce()
                         resumeOnline = resumeOnlineAfterRecovery && state.status == DriverStatus.OFFLINE
                     },
                     onFailure = { error ->

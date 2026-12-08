@@ -205,6 +205,20 @@ class RiderActiveTripMapperTest {
     }
 
     @Test
+    fun `intermediate stops stay ordered on the active trip`() {
+        val stops = listOf(
+            GeoPoint(10.7725, 106.6980),
+            GeoPoint(10.7950, 106.6750)
+        )
+        val mapped = RiderActiveTripMapper.map(
+            assigned("DRIVER_ACCEPTED").copy(stops = stops)
+        )
+
+        val trip = (mapped as RiderActiveTripUiState.Accepted).trip
+        assertEquals(stops, trip.stops)
+    }
+
+    @Test
     fun `terminal states remain distinguishable`() {
         val completed = RiderActiveTripMapper.map(snapshot("COMPLETED"))
         val cancelled = RiderActiveTripMapper.map(snapshot("CANCELLED"))

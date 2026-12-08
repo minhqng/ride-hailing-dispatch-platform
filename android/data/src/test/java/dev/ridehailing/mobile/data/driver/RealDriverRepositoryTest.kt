@@ -171,4 +171,38 @@ class RealDriverRepositoryTest {
         assertTrue(result.isFailure)
         appError(result)
     }
+
+    @Test
+    fun `own profile maps nullable identity and vehicle fields`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""
+            {"driverId":"driver-1","displayName":"Nguyễn An","vehicleModel":"Honda Vision",
+             "vehicleColor":"Đen","vehiclePlate":"51A-123.45","ratingAverage":null,"ratingCount":null}
+        """.trimIndent()))
+        val result = repository().getProfile()
+        val profile = result.getOrNull()
+        assertEquals("driver-1", profile?.driverId)
+        assertEquals("Nguyễn An", profile?.displayName)
+        assertEquals("51A-123.45", profile?.vehiclePlate)
+        assertEquals(null, profile?.ratingAverage)
+        assertEquals(null, profile?.ratingCount)
+        assertEquals("/driver/profile", server.takeRequest().path)
+    }
+
+    @Test
+    fun `missing own profile resolves to no profile without inventing identity`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""
+            {"code":"DRIVER_PROFILE_NOT_FOUND","message":"No authorized Driver row exists for this identity."}
+        """.trimIndent()))
+        val result = repository().getProfile()
+        assertTrue(result.isSuccess)
+        assertEquals(null, result.getOrNull())
+    }
+
+    @Test
+    fun `own profile transport failure stays typed instead of a fake profile`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(503).setBody("""{"code":"UNAVAILABLE"}"""))
+        val result = repository().getProfile()
+        assertTrue(result.isFailure)
+        appError(result)
+    }
 }

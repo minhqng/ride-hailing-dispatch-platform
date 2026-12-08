@@ -76,6 +76,15 @@ interface TripApiService {
         @Path("tripId") tripId: String,
         @Body body: CashCollectionConfirmRequestDto
     ): Response<CashCollectionConfirmationDto>
+
+    /**
+     * Canonical cash-collected confirmation (`POST /rides/{tripId}/cash-collected`).
+     * No body: identity is derived from auth, and the Trip carries its own
+     * assignment. The response is the canonical Trip snapshot with
+     * `cashCollected = true`; retries are idempotent 200.
+     */
+    @POST("rides/{tripId}/cash-collected")
+    suspend fun confirmCashCollected(@Path("tripId") tripId: String): Response<TripSnapshotDto>
     @POST("rides/{tripId}/cancel")
     suspend fun cancelTrip(@Path("tripId") tripId: String,
         @Body body: CancelTripRequestDto): Response<TripSnapshotDto>

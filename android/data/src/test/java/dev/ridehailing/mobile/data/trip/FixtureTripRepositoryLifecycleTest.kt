@@ -166,6 +166,8 @@ class FixtureTripRepositoryLifecycleTest {
             override suspend fun arrivedDriverTrip(tripId: String, body: dev.ridehailing.mobile.data.remote.api.DriverTripCommandDto) = getDriverTripById(tripId)
             override suspend fun confirmCashCollection(tripId: String, body: dev.ridehailing.mobile.data.remote.api.CashCollectionConfirmRequestDto) =
                 throw AssertionError("The lifecycle test must not submit cash collection.")
+            override suspend fun confirmCashCollected(tripId: String) =
+                throw AssertionError("The lifecycle test must not submit cash collection.")
             override suspend fun cancelTrip(tripId: String, body: dev.ridehailing.mobile.data.remote.api.CancelTripRequestDto) = throw NotImplementedError()
             override suspend fun getActiveTrip() = throw NotImplementedError()
             override suspend fun getTripById(tripId: String) = throw NotImplementedError()

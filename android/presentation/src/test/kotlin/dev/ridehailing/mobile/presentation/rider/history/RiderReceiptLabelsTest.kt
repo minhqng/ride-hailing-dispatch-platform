@@ -35,7 +35,7 @@ class RiderReceiptLabelsTest {
             "TỚI đang chờ tài xế xác nhận đã thu tiền mặt.",
             cashPaymentDetail("CASH_PENDING_COLLECTION")
         )
-        assertEquals("Đã thu tiền mặt (tài xế xác nhận)", receiptPaymentStatusLabel("CASH_COLLECTED"))
+        assertEquals("Đã thu tiền mặt", receiptPaymentStatusLabel("CASH_COLLECTED"))
         assertTrue(cashPaymentDetail("CASH_COLLECTED").contains("Tài xế xác nhận đã thu tiền mặt"))
     }
 
@@ -79,6 +79,28 @@ class RiderReceiptLabelsTest {
         assertEquals("CASH_PENDING_COLLECTION", effectiveReceiptPaymentStatus(pending))
         assertEquals("Chưa thu (chờ tài xế xác nhận)", chargedLineLabel(pending))
         assertEquals("Chờ thu tiền mặt", receiptPaymentStatusLabel(effectiveReceiptPaymentStatus(pending)))
+    }
+
+    @Test
+    fun cashCollectedServerFlagIsTheReceiptTruthWithoutALegacyNestedFact() {
+        // The new contract reports confirmation through cashCollected +
+        // CASH_COLLECTED. A payload may omit the legacy nested fact; the status
+        // and the fare amount still come from server truth, not local invention.
+        val collected = receipt("CASH").copy(
+            paymentStatus = "CASH_COLLECTED",
+            cashCollected = true,
+            cashCollectedAt = "2026-12-08T09:15:00Z"
+        )
+        assertEquals("CASH_COLLECTED", effectiveReceiptPaymentStatus(collected))
+        assertEquals(120000L, receiptChargedAmount(collected))
+        assertEquals("Đã thu tiền mặt", receiptPaymentStatusLabel(effectiveReceiptPaymentStatus(collected)))
+        assertEquals("Đã thu (tài xế xác nhận)", chargedLineLabel(collected))
+
+        // False keeps the pending-collection truth even beside a stale status.
+        val pending = collected.copy(cashCollected = false)
+        assertEquals("CASH_PENDING_COLLECTION", effectiveReceiptPaymentStatus(pending))
+        assertEquals("Chờ thu tiền mặt", receiptPaymentStatusLabel(effectiveReceiptPaymentStatus(pending)))
+        assertEquals(0L, receiptChargedAmount(pending))
     }
 
     @Test
@@ -199,7 +221,7 @@ class RiderReceiptLabelsTest {
         assertEquals("CASH_COLLECTED", effectiveReceiptPaymentStatus(attestedReview))
         assertEquals("Đã thu (tài xế xác nhận)", chargedLineLabel(attestedReview))
         assertEquals(120000L, receiptChargedAmount(attestedReview))
-        assertEquals("Đã thu tiền mặt (tài xế xác nhận)", receiptPaymentStatusLabel("CASH_COLLECTED"))
+        assertEquals("Đã thu tiền mặt", receiptPaymentStatusLabel("CASH_COLLECTED"))
         assertTrue(showsPaymentReviewNotice(attestedReview.paymentReviewRequired))
     }
 
