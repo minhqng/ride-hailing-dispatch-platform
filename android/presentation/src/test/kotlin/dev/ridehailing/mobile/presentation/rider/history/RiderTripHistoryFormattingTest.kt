@@ -7,6 +7,7 @@ import dev.ridehailing.mobile.presentation.geocode.PlaceLabel
 import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
@@ -144,5 +145,50 @@ class RiderTripHistoryFormattingTest {
         assertEquals("Ổn", historyRatingCaption(3))
         assertEquals("Cần cải thiện", historyRatingCaption(2))
         assertEquals("Rất tiếc vì trải nghiệm này", historyRatingCaption(1))
+    }
+
+    @Test
+    fun `only a completed trip exposes the receipt action`() {
+        assertTrue(historyReceiptAvailable("COMPLETED"))
+        assertTrue(historyReceiptAvailable("completed"))
+        assertFalse(historyReceiptAvailable("CANCELLED"))
+        assertFalse(historyReceiptAvailable("cancelled"))
+        assertFalse(historyReceiptAvailable("MATCH_FAILED"))
+    }
+
+    @Test
+    fun `a loaded completed receipt without a rating reads no rating yet`() {
+        // The empty state is a settled server fact; the loading sheet is a
+        // different body, so "Đang cập nhật" must not appear here.
+        assertEquals("Chưa có đánh giá", historyRatingEmptyLabel(receipt()))
+        assertNull(
+            historyRatingEmptyLabel(
+                receipt(
+                    rating = RideRating(
+                        tripId = "trip-1",
+                        stars = 4,
+                        tipMinor = 0L,
+                        driverId = "driver-a",
+                        createdAt = "2026-11-27T08:11:00Z"
+                    )
+                )
+            )
+        )
+        assertNull(historyRatingEmptyLabel(receipt(state = "CANCELLED")))
+        assertNull(historyRatingEmptyLabel(receipt(state = "MATCH_FAILED")))
+    }
+
+    @Test
+    fun `cancelled and failed trips show no receipt affordance copy`() {
+        assertEquals(
+            "Chuyến đã huỷ — không phát sinh cước.",
+            historyNoReceiptCopy("CANCELLED")
+        )
+        assertEquals(
+            "Không tìm thấy tài xế — không phát sinh cước.",
+            historyNoReceiptCopy("MATCH_FAILED")
+        )
+        assertNull(historyNoReceiptCopy("COMPLETED"))
+        assertNull(historyNoReceiptCopy("IN_PROGRESS"))
     }
 }

@@ -1,5 +1,6 @@
 package dev.ridehailing.mobile.presentation.rider.account
 
+import dev.ridehailing.mobile.domain.auth.AccountProfile
 import dev.ridehailing.mobile.presentation.rider.membership.RiderMembershipUiState
 
 /**
@@ -23,6 +24,22 @@ internal fun accountInitials(displayName: String?): String {
     return initials.ifEmpty { "TỚI" }.uppercase()
 }
 
+/**
+ * Fills a profile whose server name is missing with the composition-supplied
+ * session name, so the "Họ và tên" row never reads "Chưa cập nhật" beside a
+ * hero that already shows the known name. A blank fallback is never used and
+ * no brand label is ever written into a person's profile.
+ */
+internal fun accountProfileWithFallbackName(
+    profile: AccountProfile,
+    fallbackName: String?
+): AccountProfile {
+    if (!profile.displayName.isNullOrBlank()) return profile
+    val fallback = fallbackName?.trim().orEmpty()
+    if (fallback.isEmpty()) return profile
+    return profile.copy(displayName = fallback)
+}
+
 /** Rendered when no authoritative identity value exists for this session. */
 internal const val AccountIdentifierUnavailable: String = "Máy chủ chưa cung cấp"
 
@@ -43,9 +60,34 @@ internal const val AccountContactUnavailable: String = "Chưa có trong phiên n
  * unavailable copy instead of an invented id, email, phone or plate.
  */
 internal fun riderAccountIdentifier(membership: RiderMembershipUiState?): String =
+    riderAccountIdentifierOrNull(membership) ?: AccountIdentifierUnavailable
+
+/**
+ * The membership id when it is safe to show as a user-facing code.
+ *
+ * An email address or an opaque UUID-style internal id is not a membership
+ * code; presenting one leaks the sign-in identity. Such rows are hidden
+ * instead of relabelled with a made-up code.
+ */
+internal fun riderAccountIdentifierOrNull(membership: RiderMembershipUiState?): String? =
     (membership as? RiderMembershipUiState.Content)
         ?.data
         ?.riderId
         ?.trim()
-        ?.takeIf { it.isNotEmpty() }
-        ?: AccountIdentifierUnavailable
+        ?.takeIf(::isUserFacingIdentifier)
+
+/**
+ * True only when [raw] can be shown as a human-facing code. Emails and
+ * UUID-shaped internal identifiers are never user-facing codes.
+ */
+internal fun isUserFacingIdentifier(raw: String?): Boolean {
+    val value = raw?.trim().orEmpty()
+    if (value.isEmpty()) return false
+    if (value.contains('@')) return false
+    if (INTERNAL_UUID.matches(value)) return false
+    return true
+}
+
+private val INTERNAL_UUID = Regex(
+    "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)

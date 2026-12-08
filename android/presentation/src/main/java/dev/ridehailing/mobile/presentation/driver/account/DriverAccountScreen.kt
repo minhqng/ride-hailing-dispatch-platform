@@ -66,6 +66,7 @@ import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiAction
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
+import dev.ridehailing.mobile.presentation.driver.home.driverTripShortReference
 import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiAboutEntryRow
@@ -79,9 +80,9 @@ internal val DriverAccountRefreshInterval: Duration = 30.seconds
 /**
  * Driver Account tab. Sign-out reuses the established DriverHomeViewModel
  * auth-owner seam; the screen never clears credentials or session grants
- * itself. No profile fields are invented when the backend has not supplied
- * them: [displayName] and [rating] are optional session/profile projections,
- * and every missing field renders "Đang cập nhật".
+ * itself. The visible Driver name is the same `GET /driver/profile`
+ * projection Home renders; when the authority supplies no name the row says
+ * "Chưa cập nhật tên" instead of promising a generic update.
  */
 @Composable
 fun DriverAccountScreen(
@@ -167,13 +168,20 @@ fun DriverAccountScreenContent(
 ) {
     val content = uiState as? DriverHomeUiState.Content
     val driverId = content?.driverState?.driverId
-    // The Identity profile is the only source of a real person's name here.
-    // `displayName` stays as a composition override for previews, but it is not
-    // supplied by the production graph, so deriving from it alone left the hero
-    // permanently claiming "Đang cập nhật" next to a loaded profile card.
+    // The Driver profile (`GET /driver/profile`) is the only source of the
+    // displayed driver name. The Identity profile can carry a different
+    // account label, so it is never substituted here: that mismatch is what
+    // made "Driver Demo" appear beside the real dispatch name.
     val profile = (profileUiState as? AccountProfileUiState.Content)?.profile
-    val resolvedName = profile?.displayName ?: displayName
+    val profileDriverName = content?.displayName
+    val resolvedName = profileDriverName ?: displayName
     val resolvedApproval = profile?.approved
+    val activeTripId = content?.activeTripId
+    val currentTripValue = when {
+        activeTripId != null -> driverCurrentTripValue(activeTripId)
+        content?.isOpeningTrip == true -> "Đang mở chuyến…"
+        else -> "Không có chuyến đang mở"
+    }
     val statusCopy = driverAccountStatusCopy(content)
 
     MaterialTheme(colorScheme = ToiAccountColorScheme) {
@@ -239,7 +247,7 @@ fun DriverAccountScreenContent(
                         AccountFieldRow(
                             icon = Icons.Rounded.Person,
                             title = "Họ tên",
-                            value = accountProfileValue(displayName)
+                            value = driverAccountName(resolvedName)
                         )
                         AccountDivider()
                         AccountFieldRow(
@@ -259,7 +267,9 @@ fun DriverAccountScreenContent(
                 AccountSectionLabel(text = "Thông tin cá nhân")
                 when (val state = profileUiState) {
                     is AccountProfileUiState.Content -> AccountPersonalInfoCard(
-                        profile = state.profile,
+                        // The Driver profile name is the single displayed name;
+                        // an absent name is a settled absence, not a pending update.
+                        profile = state.profile.copy(displayName = driverAccountName(resolvedName)),
                         onEdit = { onProfileAction(AccountProfileUiAction.BeginEdit) },
                         extraRows = {
                             AccountInfoLine(
@@ -268,9 +278,7 @@ fun DriverAccountScreenContent(
                             )
                             AccountInfoLine(
                                 label = "Chuyến hiện tại",
-                                value = driverCurrentTripValue(
-                                    content?.driverState?.currentTripId
-                                )
+                                value = currentTripValue
                             )
                         }
                     )
@@ -337,7 +345,7 @@ fun DriverAccountScreenContent(
                         )
                         AccountInfoLine(
                             label = "Chuyến hiện tại",
-                            value = driverCurrentTripValue(content?.driverState?.currentTripId)
+                            value = currentTripValue
                         )
                         AccountInfoLine(
                             label = "Chia sẻ vị trí",
@@ -450,6 +458,9 @@ private data class DriverAccountStatusCopy(
 private fun driverAccountStatusCopy(
     content: DriverHomeUiState.Content?
 ): DriverAccountStatusCopy {
+    if (content?.isOpeningTrip == true) {
+        return DriverAccountStatusCopy("Đang mở chuyến…", ToiBrand.Amber)
+    }
     val status = content?.driverState?.status
     return when (status) {
         DriverStatus.AVAILABLE -> DriverAccountStatusCopy("Đang trực tuyến", ToiBrand.Online)
@@ -507,7 +518,7 @@ private fun DriverProfileHero(
                         color = Color.White.copy(alpha = 0.62f)
                     )
                     Text(
-                        text = accountProfileValue(displayName),
+                        text = driverAccountName(displayName),
                         style = MaterialTheme.typography.titleLarge,
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
@@ -771,6 +782,15 @@ internal fun accountProfileValue(value: String?): String =
     value?.trim()?.takeIf { it.isNotEmpty() } ?: "Đang cập nhật"
 
 /**
+ * Driver display name from `GET /driver/profile`. A known profile without a
+ * name is a settled absence, not a pending update, so it says so explicitly.
+ */
+internal fun driverAccountName(displayName: String?): String =
+    displayName?.trim()?.takeIf { it.isNotEmpty() } ?: AccountNameNotProvided
+
+internal const val AccountNameNotProvided: String = "Chưa cập nhật tên"
+
+/**
  * Rendered for a field this build has no contract for at all. Distinct from
  * [accountProfileValue]'s "Đang cập nhật": nothing is loading and nothing is
  * pending — `DriverState` simply has no vehicle, document or payout field
@@ -795,9 +815,27 @@ internal fun driverApprovalLabel(approved: Boolean?): String = when (approved) {
     null -> AccountValueNotProvided
 }
 
-/** Current assignment reference, or an explicit "none". */
-internal fun driverCurrentTripValue(tripId: String?): String =
-    tripId?.trim()?.takeIf { it.isNotEmpty() } ?: "Không có chuyến đang mở"
+/**
+ * Current assignment reference, or an explicit "none".
+ *
+ * The raw Trip UUID is never printed. The short reference is the first eight
+ * characters in upper case; when the caller also has the server-provided stop
+ * labels they are appended as "pickup → dropoff".
+ */
+internal fun driverCurrentTripValue(
+    tripId: String?,
+    pickupLabel: String? = null,
+    dropoffLabel: String? = null
+): String {
+    val reference = driverTripShortReference(tripId) ?: return "Không có chuyến đang mở"
+    val pickup = pickupLabel?.trim()?.takeIf { it.isNotEmpty() }
+    val dropoff = dropoffLabel?.trim()?.takeIf { it.isNotEmpty() }
+    return if (pickup != null && dropoff != null) {
+        "$reference · $pickup → $dropoff"
+    } else {
+        reference
+    }
+}
 
 /**
  * Local foreground tracking lifecycle (`domain/driver/TrackingState.kt`).

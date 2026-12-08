@@ -301,7 +301,7 @@ fun ToiDriverAccountScreen(
                     AccountActionRow(
                         icon = Icons.Rounded.Info,
                         title = "Về TỚI",
-                        subtitle = "Phiên bản 1.3.0 · Thông tin demo",
+                        subtitle = "Phiên bản 1.3.5 · Thông tin demo",
                         onClick = { state.navigate(ToiDemoScreen.About) }
                     )
                 }

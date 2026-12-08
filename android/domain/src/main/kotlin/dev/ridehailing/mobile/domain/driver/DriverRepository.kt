@@ -27,6 +27,17 @@ interface DriverRepository {
     suspend fun getProfile(): Result<DriverSelfProfile?> =
         Result.failure(UnsupportedOperationException("Driver profile is unavailable."))
 
+    /**
+     * Trip-owned rating aggregate (`GET /driver/rating-summary`, Driver auth).
+     *
+     * Returns an honest `count == 0` / null average when the Driver has not
+     * been rated yet. The default keeps fixture/legacy implementations honest
+     * by reporting the capability as unavailable, so the income chip renders a
+     * neutral placeholder instead of a fabricated score.
+     */
+    suspend fun getRatingSummary(): Result<DriverRatingSummary> =
+        Result.failure(UnsupportedOperationException("Driver rating summary is unavailable."))
+
     /** Explicit authenticated takeover. Ordinary reads and commands never rotate a grant. */
     suspend fun recoverSession(): Result<DriverState> =
         Result.failure(UnsupportedOperationException("Driver session recovery is unavailable."))

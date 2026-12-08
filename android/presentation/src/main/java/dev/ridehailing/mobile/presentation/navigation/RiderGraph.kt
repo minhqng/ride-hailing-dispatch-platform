@@ -3,6 +3,7 @@ package dev.ridehailing.mobile.presentation.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
@@ -10,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridehailing.mobile.presentation.chat.TripChatScreen
 import dev.ridehailing.mobile.presentation.chat.TripChatViewModel
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionRiderOrange
@@ -26,12 +28,15 @@ import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingScreen
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingViewModel
 import dev.ridehailing.mobile.presentation.rider.membership.RiderMembershipViewModel
 import dev.ridehailing.mobile.presentation.rider.promotions.RiderPromotionsScreen
+import dev.ridehailing.mobile.presentation.rider.tripcomplete.RiderTripCompleteScreen
+import dev.ridehailing.mobile.presentation.rider.tripcomplete.RiderTripCompleteViewModel
 import dev.ridehailing.mobile.presentation.toi.ToiAboutScreen
 
 /**
  * Type-safe Rider navigation graph (D-W02-01).
  * Registers the five production TỚI v2 root tabs plus the canonical
- * RiderTrip detail destination.
+ * RiderTrip detail destination and the RiderTripComplete post-trip receipt/
+ * rating destination.
  * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
  *
  * The RiderBooking destination receives its ViewModel factory downward from the
@@ -60,10 +65,12 @@ fun NavGraphBuilder.riderNavGraph(
     riderHomeViewModelFactory: dev.ridehailing.mobile.presentation.rider.home.RiderHomeViewModel.Factory? = null,
     riderBookingViewModelFactory: RiderBookingViewModel.Factory? = null,
     activeTripViewModelFactoryProvider: ((String) -> RiderActiveTripViewModel.Factory)? = null,
+    riderTripCompleteViewModelFactoryProvider: ((String) -> RiderTripCompleteViewModel.Factory)? = null,
     riderTripHistoryViewModelFactory: dev.ridehailing.mobile.presentation.rider.history.RiderTripHistoryViewModel.Factory? = null,
     riderMembershipViewModelFactory: RiderMembershipViewModel.Factory? = null,
     onNavigateToBooking: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {},
+    onNavigateToTripComplete: (String) -> Unit = {},
     onNavigateToHistory: () -> Unit = {},
     onNavigateToHome: () -> Unit = {},
     onNavigateToPromotions: () -> Unit = {},
@@ -178,8 +185,31 @@ fun NavGraphBuilder.riderNavGraph(
                 onNavigateToChat = onNavigateToChat,
                 onNavigateBack = onNavigateBack,
                 onRebook = onNavigateToBooking,
-                onNavigateHome = onNavigateToHome
+                onNavigateHome = onNavigateToHome,
+                onTripCompleted = onNavigateToTripComplete
             )
+        }
+        composable<RiderTripComplete> { backStackEntry ->
+            val route = backStackEntry.toRoute<RiderTripComplete>()
+            val factory = riderTripCompleteViewModelFactoryProvider?.invoke(route.tripId)
+            if (factory != null) {
+                val viewModel = viewModel<RiderTripCompleteViewModel>(factory = factory)
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                RiderTripCompleteScreen(
+                    state = state,
+                    onBack = onNavigateBack,
+                    onRate = viewModel::onRate,
+                    onViewHistory = onNavigateToHistory,
+                    onBookAgain = onNavigateToBooking
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "Hoá đơn chuyến đi: ${route.tripId}")
+                }
+            }
         }
         composable<TripChat> { backStackEntry ->
             val route = backStackEntry.toRoute<TripChat>()

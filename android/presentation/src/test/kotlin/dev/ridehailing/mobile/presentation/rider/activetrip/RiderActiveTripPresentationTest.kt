@@ -183,6 +183,191 @@ class RiderActiveTripPresentationTest {
     }
 
     @Test
+    fun `a reserved driver exposes no identity before acceptance`() {
+        val reserved = RiderActiveTripUiState.Assigned(info("DRIVER_RESERVED"))
+        assertFalse(
+            "a reserved (not accepted) driver must not show name/plate/vehicle",
+            RiderActiveTripPresentation.profileEligible(reserved)
+        )
+        assertTrue(RiderActiveTripPresentation.driverSearchCardVisible(reserved))
+        assertFalse(RiderActiveTripPresentation.driverAccepted(reserved))
+
+        val accepted = RiderActiveTripUiState.Accepted(info("DRIVER_ACCEPTED"))
+        assertTrue(RiderActiveTripPresentation.profileEligible(accepted))
+        assertFalse(RiderActiveTripPresentation.driverSearchCardVisible(accepted))
+        assertTrue(RiderActiveTripPresentation.driverAccepted(accepted))
+    }
+
+    @Test
+    fun `cancel dialog copy follows the actual assignment`() {
+        val matching = RiderActiveTripPresentation.cancelDialogCopy(
+            RiderActiveTripUiState.Matching(info("MATCHING", assignedDriverId = null))
+        )
+        assertEquals("Huỷ yêu cầu đặt xe?", matching.title)
+        assertFalse(matching.message.contains("trên đường tới điểm hẹn"))
+
+        val reserved = RiderActiveTripPresentation.cancelDialogCopy(
+            RiderActiveTripUiState.Assigned(info("DRIVER_RESERVED"))
+        )
+        assertEquals("Huỷ yêu cầu đặt xe?", reserved.title)
+
+        val enRoute = RiderActiveTripPresentation.cancelDialogCopy(
+            RiderActiveTripUiState.Accepted(info("DRIVER_ACCEPTED"))
+        )
+        assertEquals("Huỷ chuyến này?", enRoute.title)
+        assertEquals("Tài xế đang trên đường tới điểm hẹn — huỷ chuyến?", enRoute.message)
+    }
+
+    @Test
+    fun `cash copy is uncollected until the server records collection`() {
+        val awaitingCash = RiderActiveTripUiState.ReadyToStart(info("READY_TO_START"))
+        assertEquals(
+            "Thanh toán tiền mặt khi kết thúc chuyến",
+            RiderActiveTripPresentation.copy(awaitingCash).subtitle
+        )
+        assertEquals(
+            "Thanh toán tiền mặt khi kết thúc chuyến",
+            RiderActiveTripPresentation.paymentStatusLine(info("IN_PROGRESS"))
+        )
+
+        val collectedInfo = info("IN_PROGRESS", cashCollected = true)
+        assertEquals("Đã thu tiền mặt", RiderActiveTripPresentation.paymentStatusLine(collectedInfo))
+        assertTrue(
+            RiderActiveTripPresentation
+                .copy(RiderActiveTripUiState.ReadyToStart(collectedInfo))
+                .subtitle
+                .startsWith("Đã thu tiền mặt")
+        )
+        // Status-only collection (legacy projection) must count as collected too.
+        assertEquals(
+            "Đã thu tiền mặt",
+            RiderActiveTripPresentation.paymentStatusLine(
+                info("COMPLETED", paymentStatus = "CASH_COLLECTED")
+            )
+        )
+    }
+
+    @Test
+    fun `sandbox action is hidden for settled and not-yet-payable trips`() {
+        val unpaid = RiderActiveTripUiState.InProgress(info("IN_PROGRESS"))
+        assertTrue(RiderActiveTripPresentation.canStartSandboxPayment(unpaid))
+        assertTrue(
+            RiderActiveTripPresentation.sandboxActionVisible(unpaid, SandboxPaymentUiState.Idle)
+        )
+
+        val cashCollected = RiderActiveTripUiState.Completed(
+            info("COMPLETED", cashCollected = true)
+        )
+        assertFalse(
+            "a collected cash trip must never offer a second payment",
+            RiderActiveTripPresentation.sandboxActionVisible(cashCollected, SandboxPaymentUiState.Idle)
+        )
+        assertFalse(
+            RiderActiveTripPresentation.canStartSandboxPayment(
+                RiderActiveTripUiState.Completed(info("COMPLETED", paymentStatus = "CASH_COLLECTED"))
+            )
+        )
+        assertFalse(
+            RiderActiveTripPresentation.canStartSandboxPayment(
+                RiderActiveTripUiState.Completed(info("COMPLETED", onlinePaid = true))
+            )
+        )
+        // A settled trip can never keep the transient spinner/chip alive.
+        assertFalse(
+            RiderActiveTripPresentation.sandboxObservationVisible(
+                cashCollected,
+                SandboxPaymentUiState.AwaitingPayment(0L)
+            )
+        )
+        assertFalse(
+            RiderActiveTripPresentation.sandboxObservationVisible(
+                cashCollected,
+                SandboxPaymentUiState.Starting
+            )
+        )
+        assertTrue(
+            RiderActiveTripPresentation.sandboxObservationVisible(
+                unpaid,
+                SandboxPaymentUiState.AwaitingPayment(0L)
+            )
+        )
+        // Payment is due only for a started trip; pre-start states hide it.
+        assertFalse(
+            RiderActiveTripPresentation.sandboxActionVisible(
+                RiderActiveTripUiState.Accepted(info("DRIVER_ACCEPTED")),
+                SandboxPaymentUiState.Idle
+            )
+        )
+        assertFalse(
+            RiderActiveTripPresentation.sandboxActionVisible(
+                RiderActiveTripUiState.Assigned(info("DRIVER_RESERVED")),
+                SandboxPaymentUiState.Idle
+            )
+        )
+    }
+
+    @Test
+    fun `retry draft preserves the failed journey endpoints and stops`() {
+        val stop = GeoPoint(10.79, 106.68)
+        val failed = RiderActiveTripUiState.MatchFailed(
+            info("MATCH_FAILED", assignedDriverId = null).copy(stops = listOf(stop))
+        )
+        val labels = RiderActiveTripPlaceLabels(
+            pickup = PlaceLabelUiState.Resolved(PlaceLabel("12 Nguyễn Huệ")),
+            dropoff = PlaceLabelUiState.Resolved(PlaceLabel("Chợ Bến Thành")),
+            stops = listOf(PlaceLabelUiState.Resolved(PlaceLabel("Dinh Độc Lập")))
+        )
+
+        val draft = RiderActiveTripPresentation.retryDraft(failed, labels)
+        assertTrue(draft != null)
+        assertEquals(failed.trip.pickup, draft!!.pickup)
+        assertEquals(failed.trip.dropoff, draft.dropoff)
+        assertEquals(listOf(stop), draft.stops)
+        assertEquals("12 Nguyễn Huệ", draft.pickupLabel)
+        assertEquals("Chợ Bến Thành", draft.dropoffLabel)
+        assertEquals(listOf("Dinh Độc Lập"), draft.stopLabels)
+    }
+
+    @Test
+    fun `retry draft fails closed when the trip has no canonical destination`() {
+        val failed = RiderActiveTripUiState.MatchFailed(
+            info("MATCH_FAILED", assignedDriverId = null).copy(dropoff = null)
+        )
+        assertNull(
+            "a retry must not invent a destination the backend never confirmed",
+            RiderActiveTripPresentation.retryDraft(failed)
+        )
+    }
+
+    @Test
+    fun `only a server completed trip hands off to the post-trip destination`() {
+        val completed = RiderActiveTripUiState.Completed(info("COMPLETED"))
+        assertEquals(
+            completed.trip.tripId,
+            RiderActiveTripPresentation.completionTarget(completed)
+        )
+        assertNull(
+            RiderActiveTripPresentation.completionTarget(
+                RiderActiveTripUiState.InProgress(info("IN_PROGRESS"))
+            )
+        )
+        assertNull(
+            RiderActiveTripPresentation.completionTarget(
+                RiderActiveTripUiState.MatchFailed(info("MATCH_FAILED"))
+            )
+        )
+        assertNull(
+            RiderActiveTripPresentation.completionTarget(RiderActiveTripUiState.Loading)
+        )
+        assertNull(
+            "a refreshing sheet keeps the live trip until the new snapshot lands",
+            RiderActiveTripPresentation.completionTarget(
+                RiderActiveTripUiState.Refreshing(completed)
+            )
+        )
+    }
+
+    @Test
     fun `rider actions follow the existing cancel and chat policy`() {
         val accepted = RiderActiveTripUiState.Accepted(info("DRIVER_ACCEPTED"))
         assertTrue(RiderActiveTripPresentation.canCancel(accepted))

@@ -80,6 +80,8 @@ class DriverEarningsViewModelTest {
     private class EarningDriverRepository : DriverRepository, DriverEarningsRepository {
         var summaryResult: Result<DriverEarningsSummary> = Result.failure(IllegalStateException("unset"))
         var dailyResult: Result<DriverDailyEarnings> = Result.failure(IllegalStateException("unset"))
+        var ratingResult: Result<dev.ridehailing.mobile.domain.driver.DriverRatingSummary> =
+            Result.failure(UnsupportedOperationException("rating unavailable"))
         val requestedDays = mutableListOf<Int>()
 
         /**
@@ -105,6 +107,9 @@ class DriverEarningsViewModelTest {
             dailyGate?.await()
             return dailyResult
         }
+
+        override suspend fun getRatingSummary(): Result<dev.ridehailing.mobile.domain.driver.DriverRatingSummary> =
+            ratingResult
     }
 
     private class Uploader : DriverLocationUploader {
@@ -404,5 +409,47 @@ class DriverEarningsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(reads, repo.requestedDays.size)
+    }
+
+    @Test
+    fun `driver rating chip loads the real Trip-owned aggregate`() = runTest {
+        val repo = EarningDriverRepository()
+        repo.summaryResult = Result.success(summary())
+        repo.dailyResult = Result.success(daily())
+        repo.ratingResult = Result.success(
+            dev.ridehailing.mobile.domain.driver.DriverRatingSummary(average = 4.5, count = 2)
+        )
+        val vm = viewModel(repo)
+        advanceUntilIdle()
+
+        val rating = (vm.uiState.value as DriverHomeUiState.Content).rating
+        assertTrue(rating is DriverRatingUiState.Loaded)
+        assertEquals(4.5, (rating as DriverRatingUiState.Loaded).summary.average!!, 0.0)
+        assertEquals(2, rating.summary.count)
+    }
+
+    @Test
+    fun `zero-count rating stays a loaded no-rating fact`() = runTest {
+        val repo = EarningDriverRepository()
+        repo.summaryResult = Result.success(summary())
+        repo.dailyResult = Result.success(daily())
+        repo.ratingResult = Result.success(
+            dev.ridehailing.mobile.domain.driver.DriverRatingSummary(average = null, count = 0)
+        )
+        val vm = viewModel(repo)
+        advanceUntilIdle()
+
+        val rating = (vm.uiState.value as DriverHomeUiState.Content).rating
+        assertTrue(rating is DriverRatingUiState.Loaded)
+        assertEquals(0, (rating as DriverRatingUiState.Loaded).summary.count)
+    }
+
+    @Test
+    fun `unsupported rating read stays unavailable instead of fabricating stars`() = runTest {
+        val vm = viewModel(EarningDriverRepository())
+        advanceUntilIdle()
+
+        val rating = (vm.uiState.value as DriverHomeUiState.Content).rating
+        assertTrue(rating is DriverRatingUiState.Unavailable)
     }
 }

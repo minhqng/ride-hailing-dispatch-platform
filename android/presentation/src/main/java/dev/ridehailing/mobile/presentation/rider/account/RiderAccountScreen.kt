@@ -190,7 +190,10 @@ fun RiderAccountScreenContent(
     val content = uiState as? RiderHomeUiState.Content
     val signingOut = content?.isSigningOut == true
     val profileContent = profileUiState as? AccountProfileUiState.Content
-    val profile = profileContent?.profile
+    // The server-issued display name wins, but a profile payload that omitted
+    // the name must not contradict the hero; fill it from the same session
+    // display name the rest of the app uses.
+    val profile = profileContent?.profile?.let { accountProfileWithFallbackName(it, displayName) }
     // The server-issued display name wins; the composition-supplied name stays
     // as the fallback for a build whose profile read has not settled yet.
     val resolvedName = accountDisplayName(profile?.displayName ?: displayName)
@@ -223,13 +226,14 @@ fun RiderAccountScreenContent(
                 // before membership, which must not push the person off screen.
                 when (profileUiState) {
                     is AccountProfileUiState.Content -> AccountPersonalInfoCard(
-                        profile = profileUiState.profile,
+                        profile = profile ?: profileUiState.profile,
                         onEdit = { onProfileAction(AccountProfileUiAction.BeginEdit) },
                         extraRows = {
-                            InfoRow(
-                                label = "Mã thành viên",
-                                value = riderAccountIdentifier(membershipUiState)
-                            )
+                            // An email/UUID is not a membership code. The row is
+                            // omitted rather than relabelled with invented copy.
+                            riderAccountIdentifierOrNull(membershipUiState)?.let { memberCode ->
+                                InfoRow(label = "Mã thành viên", value = memberCode)
+                            }
                             InfoRow(label = "Duyệt tài khoản", value = "Không yêu cầu")
                         }
                     )

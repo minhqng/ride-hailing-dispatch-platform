@@ -67,7 +67,35 @@ internal fun historyRouteValue(
  * no rating yet. Cancelled and failed trips are terminal but not rateable.
  */
 internal fun canRateHistoryReceipt(receipt: RideReceipt): Boolean =
-    receipt.state.equals("COMPLETED", ignoreCase = true) && receipt.rating == null
+    historyReceiptAvailable(receipt.state) && receipt.rating == null
+
+/**
+ * A receipt action is truthful only for a completed, paid Trip. CANCELLED and
+ * MATCH_FAILED rows are terminal but never produced a charge, so they must not
+ * offer "Xem hoá đơn".
+ */
+internal fun historyReceiptAvailable(state: String): Boolean =
+    state.equals("COMPLETED", ignoreCase = true)
+
+/**
+ * Neutral copy for a terminal Trip that never produced a charge. Null means
+ * the normal payment/receipt presentation applies.
+ */
+internal fun historyNoReceiptCopy(state: String): String? = when (state.uppercase()) {
+    "CANCELLED" -> "Chuyến đã huỷ — không phát sinh cước."
+    "MATCH_FAILED" -> "Không tìm thấy tài xế — không phát sinh cước."
+    else -> null
+}
+
+/**
+ * "No rating yet" is a settled fact, distinct from a rating that has not
+ * loaded. Null means the receipt is not a completed, unrated Trip and the
+ * caller must not render the empty-state line.
+ */
+internal fun historyRatingEmptyLabel(receipt: RideReceipt): String? =
+    if (canRateHistoryReceipt(receipt)) HistoryNoRatingLabel else null
+
+internal const val HistoryNoRatingLabel: String = "Chưa có đánh giá"
 
 internal fun historyRatingCaption(stars: Int): String = when (stars.coerceIn(1, 5)) {
     5 -> "Tuyệt vời! Cảm ơn bạn."

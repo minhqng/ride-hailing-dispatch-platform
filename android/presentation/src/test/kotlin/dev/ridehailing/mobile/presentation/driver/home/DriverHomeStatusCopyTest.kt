@@ -5,6 +5,7 @@ import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,7 +23,8 @@ class DriverHomeStatusCopyTest {
         isMutationOutcomeUnconfirmed: Boolean = false,
         isDriverStateStale: Boolean = false,
         isSessionActionRequired: Boolean = false,
-        isAccountPermissionRequired: Boolean = false
+        isAccountPermissionRequired: Boolean = false,
+        activeTripId: String? = null
     ) = DriverHomeUiState.Content(
         driverState = status?.let {
             DriverState(driverId = "driver-1", status = it, version = 1)
@@ -33,7 +35,8 @@ class DriverHomeStatusCopyTest {
         isMutationOutcomeUnconfirmed = isMutationOutcomeUnconfirmed,
         isDriverStateStale = isDriverStateStale,
         isSessionActionRequired = isSessionActionRequired,
-        isAccountPermissionRequired = isAccountPermissionRequired
+        isAccountPermissionRequired = isAccountPermissionRequired,
+        activeTripId = activeTripId
     )
 
     @Test
@@ -101,5 +104,58 @@ class DriverHomeStatusCopyTest {
         assertEquals("Trạng thái cũ", copy.chipLabel)
         assertEquals("Trạng thái cần làm mới", copy.headline)
         assertEquals(StatusStyle.WARNING, copy.style)
+    }
+
+    @Test
+    fun `reserved without a trip id is opening the trip not holding it`() {
+        val state = DriverHomeUiState.Content(
+            driverState = DriverState(
+                driverId = "driver-1",
+                status = DriverStatus.RESERVED,
+                version = 2,
+                currentReservationId = "reservation-1"
+            )
+        )
+        assertTrue(state.isOpeningTrip)
+        val copy = driverHomeStatusCopy(state)
+        assertEquals("Đang mở chuyến", copy.chipLabel)
+        assertEquals("Đang mở chuyến…", copy.headline)
+    }
+
+    @Test
+    fun `a confirmed reservation resolves the trip from its server offer identity`() {
+        val state = DriverState(
+            driverId = "driver-1",
+            status = DriverStatus.RESERVED,
+            version = 2,
+            currentTripId = null,
+            currentReservationId = "reservation-1"
+        )
+        assertEquals(
+            "trip-900",
+            driverHomeActiveTripId(state, mapOf("reservation-1" to "trip-900"))
+        )
+        assertEquals(
+            "trip-900",
+            driverHomeActiveTripId(
+                state.copy(currentTripId = "trip-900"),
+                emptyMap()
+            )
+        )
+        assertNull(driverHomeActiveTripId(state, emptyMap()))
+    }
+
+    @Test
+    fun `a finished assignment never keeps a stale current trip id`() {
+        val available = DriverState(
+            driverId = "driver-1",
+            status = DriverStatus.AVAILABLE,
+            version = 3,
+            currentTripId = "trip-900"
+        )
+        assertNull(driverHomeActiveTripId(available, emptyMap()))
+        assertFalse(
+            DriverHomeUiState.Content(driverState = available).isOpeningTrip
+        )
     }
 }

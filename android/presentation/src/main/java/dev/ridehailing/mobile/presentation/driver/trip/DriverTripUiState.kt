@@ -82,6 +82,19 @@ sealed interface DriverTripUiState {
 
     data object Loading : DriverTripUiState
 
+    /**
+     * The canonical Trip is still a pre-accept reservation (DRIVER_RESERVED /
+     * MATCHING): the Driver has an offer to answer, not a Trip to execute yet.
+     *
+     * This state exists so the screen hands the Driver back to offer discovery
+     * instead of stranding them on a conflict surface for a normal matching
+     * state. It carries the authoritative snapshot only for display identity.
+     */
+    data class AwaitingAcceptance(
+        val trip: ActiveDriverTripInfo,
+        val isRefreshing: Boolean = false
+    ) : DriverTripUiState
+
     data class Accepted(
         val trip: ActiveDriverTripInfo,
         val pickupVerificationState: PickupVerificationState = PickupVerificationState.Unverified,
@@ -178,23 +191,23 @@ sealed interface DriverTripUiState {
 
     data class Superseded(
         val trip: ActiveDriverTripInfo,
-        val reason: String = "Ride entered recovery. You are no longer assigned to this trip.",
+        val reason: String = "Chuyến đã được điều phối lại cho tài xế khác. Bạn không còn phụ trách chuyến này.",
         val recovering: Boolean = false
     ) : DriverTripUiState
 
     data class Completed(
         val trip: ActiveDriverTripInfo,
         val paymentState: PaymentReceiptState = PaymentReceiptState.PendingCapture,
-        val rideCompletionText: String = "Trip complete",
+        val rideCompletionText: String = "Chuyến đi đã hoàn tất.",
         val paymentStatusText: String = when (paymentState) {
-            is PaymentReceiptState.Captured -> "Payment captured"
-            is PaymentReceiptState.PendingCapture -> "Payment pending"
-            is PaymentReceiptState.PendingReview -> "Payment pending/review"
-            is PaymentReceiptState.Failed -> "Payment failed"
+            is PaymentReceiptState.Captured -> "Đã thanh toán"
+            is PaymentReceiptState.PendingCapture -> "Chờ quyết toán"
+            is PaymentReceiptState.PendingReview -> "Đang chờ duyệt thanh toán"
+            is PaymentReceiptState.Failed -> "Thanh toán thất bại"
             is PaymentReceiptState.OnlinePaid -> "Đã thanh toán online"
             is PaymentReceiptState.CashPendingCollection -> "Chờ thu tiền mặt"
             is PaymentReceiptState.CashCollected -> "Đã thu tiền mặt"
-            else -> "Payment unavailable"
+            else -> "Không có thông tin thanh toán"
         },
         /**
          * Confirmation state for a completed cash trip.
@@ -284,4 +297,3 @@ sealed interface DriverTripUiState {
         data class Failed(val message: String) : PickupPinError
     }
 }
-

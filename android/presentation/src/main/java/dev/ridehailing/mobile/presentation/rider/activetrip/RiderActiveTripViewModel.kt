@@ -117,6 +117,13 @@ class RiderActiveTripViewModel(
     private var sandboxPollInFlight = false
     private var sandboxTripId: String? = null
 
+    /**
+     * Fences the sandbox start/poll coroutines against a screen stop. A start
+     * answer that lands after ON_STOP must never revive the spinner or open a
+     * browser the Rider did not ask for.
+     */
+    private var sandboxGeneration = 0L
+
     private var reverseGeocoder: ReverseGeocoder? = null
     private var placeLabelKey: PlaceLabelKey? = null
     private var placeLabelJob: Job? = null
@@ -306,6 +313,7 @@ class RiderActiveTripViewModel(
             RiderActiveTripUiAction.StartSandboxPayment -> startSandboxPayment()
             RiderActiveTripUiAction.PollSandboxPayment -> pollSandboxPayment()
             RiderActiveTripUiAction.SandboxCheckoutUnavailable -> onSandboxCheckoutUnavailable()
+            RiderActiveTripUiAction.SandboxScreenStopped -> onSandboxScreenStopped()
             RiderActiveTripUiAction.PollChatUnread -> pollChatUnread()
             RiderActiveTripUiAction.ClearChatUnread -> _chatUnreadCount.value = 0
         }
@@ -377,6 +385,7 @@ class RiderActiveTripViewModel(
         val canonical = lastKnownCanonical() ?: return
         if (!RiderActiveTripPresentation.canStartSandboxPayment(canonical)) return
         val tripId = canonical.trip.tripId
+        val generation = ++sandboxGeneration
         sandboxStartInFlight = true
         _sandboxPayment.value = SandboxPaymentUiState.Starting
         viewModelScope.launch {
@@ -387,6 +396,7 @@ class RiderActiveTripViewModel(
             } catch (_: Exception) {
                 null
             }
+            if (generation != sandboxGeneration) return@launch
             sandboxStartInFlight = false
             val payment = result?.getOrNull()
             if (payment == null) {
@@ -439,6 +449,7 @@ class RiderActiveTripViewModel(
             return
         }
         sandboxPollInFlight = true
+        val generation = sandboxGeneration
         viewModelScope.launch {
             val result = try {
                 repository.sandboxPaymentStatus(tripId)
@@ -447,6 +458,7 @@ class RiderActiveTripViewModel(
             } catch (_: Exception) {
                 null
             }
+            if (generation != sandboxGeneration) return@launch
             sandboxPollInFlight = false
             // A newer attempt/terminal state supersedes this read.
             if (_sandboxPayment.value !is SandboxPaymentUiState.AwaitingPayment) return@launch
@@ -504,6 +516,44 @@ class RiderActiveTripViewModel(
         _sandboxPayment.value = SandboxPaymentUiState.Failed(
             "Không tìm thấy ứng dụng trình duyệt để mở cổng thanh toán."
         )
+    }
+
+    /**
+     * ON_STOP: the browser (or any other screen) took the Rider away. The
+     * sandbox observation is a client-only spinner, so it is dropped instead of
+     * surviving the return; late start/poll answers are fenced by generation.
+     * Trip payment truth itself is untouched and stays server-owned.
+     */
+    private fun onSandboxScreenStopped() {
+        sandboxGeneration++
+        sandboxTripId = null
+        sandboxStartInFlight = false
+        sandboxPollInFlight = false
+        if (_sandboxPayment.value != SandboxPaymentUiState.Idle) {
+            _sandboxPayment.value = SandboxPaymentUiState.Idle
+        }
+    }
+
+    /**
+     * A canonical snapshot that already proves settlement (paid/collected) or a
+     * terminal end makes any pending sandbox observation stale: drop it so the
+     * "Đang chờ thanh toán…" chip cannot outlive the truth.
+     */
+    private fun clearSandboxIfSettledByTrip(state: RiderActiveTripUiState.Canonical) {
+        val pending = _sandboxPayment.value is SandboxPaymentUiState.AwaitingPayment ||
+            _sandboxPayment.value is SandboxPaymentUiState.Starting
+        if (!pending) return
+        val info = state.trip
+        val settled = RiderActiveTripPresentation.isOnlinePaid(info) ||
+            RiderActiveTripPresentation.isCashCollected(info) ||
+            state is RiderActiveTripUiState.Cancelled ||
+            state is RiderActiveTripUiState.MatchFailed
+        if (!settled) return
+        sandboxGeneration++
+        sandboxTripId = null
+        sandboxStartInFlight = false
+        sandboxPollInFlight = false
+        _sandboxPayment.value = SandboxPaymentUiState.Idle
     }
 
     /** Typed sandbox failure → deterministic Vietnamese copy, never raw wire text. */
@@ -707,6 +757,9 @@ class RiderActiveTripViewModel(
             return false
         }
         publishWithPickupPin(mapped, snapshot, refreshPickupPin)
+        if (mapped is RiderActiveTripUiState.Canonical) {
+            clearSandboxIfSettledByTrip(mapped)
+        }
         // Labels are a presentation-only supplement: they never gate the
         // canonical state and are rebuilt only when the endpoint pair changes
         // (or on an explicit refresh).
@@ -1348,6 +1401,7 @@ class RiderActiveTripViewModel(
         clearDriverLocation()
         clearDriverProfile()
         clearPlaceLabels()
+        sandboxGeneration++
         sandboxTripId = null
         sandboxStartInFlight = false
         sandboxPollInFlight = false

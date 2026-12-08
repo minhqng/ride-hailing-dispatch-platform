@@ -50,4 +50,14 @@
         </trust-anchors>
     </domain-config>
 
+    <!-- Demo transport over USB: `adb reverse tcp:8090 tcp:8090` maps the
+         device's loopback to the host gateway, so the APK can be built against
+         http://127.0.0.1:8090/ when a public tunnel is unavailable. Loopback is
+         physically the USB cable, never a network peer, and this stays
+         qaRelease-only: every non-loopback host still refuses cleartext. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+
 </network-security-config>

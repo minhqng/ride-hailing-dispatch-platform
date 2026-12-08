@@ -179,10 +179,16 @@ fun DriverOfferScreen(
     }
 
     // The displayed deadline is server metadata. Passing it only *requests*
-    // expiry; the authority decides whether the offer actually expires.
-    val deadline = (actionState as? DriverOfferActionUiState.Available)
-        ?.offer
-        ?.let { serverDeadlineOnDeviceClock(it) }
+    // expiry; the authority decides whether the offer actually expires. Once
+    // the Trip belongs to this Driver there is nothing left to expire, so the
+    // timer is withdrawn together with the Reject/Expire row.
+    val deadline = if (DriverOfferExit.showsDecisionActions(acceptState)) {
+        (actionState as? DriverOfferActionUiState.Available)
+            ?.offer
+            ?.let { serverDeadlineOnDeviceClock(it) }
+    } else {
+        null
+    }
     LaunchedEffect(deadline) {
         if (deadline == null) return@LaunchedEffect
         val remaining = Duration.between(Instant.now(), deadline).toMillis()
@@ -318,9 +324,14 @@ internal fun DriverOfferScreenContent(
                 is DriverOfferUiState.OfferReady -> {
                     // The countdown ticks the server's own window on this
                     // device's clock; it never extends or invents a deadline.
-                    val deadline = (actionState as? DriverOfferActionUiState.Available)
-                        ?.offer
-                        ?.let { serverDeadlineOnDeviceClock(it) }
+                    // After acceptance the window is no longer actionable.
+                    val deadline = if (DriverOfferExit.showsDecisionActions(acceptState)) {
+                        (actionState as? DriverOfferActionUiState.Available)
+                            ?.offer
+                            ?.let { serverDeadlineOnDeviceClock(it) }
+                    } else {
+                        null
+                    }
                     OfferReadyContent(
                         tripId = state.offer.tripId,
                         details = state.details,
@@ -832,14 +843,16 @@ private fun OfferSheet(
                         actionBusy = actionState is DriverOfferActionUiState.Rejecting ||
                             actionState is DriverOfferActionUiState.Expiring
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    DriverOfferActionStatus(
-                        state = actionState,
-                        onReject = onReject,
-                        onExpire = onExpire,
-                        acceptBusy = acceptState is DriverAcceptUiState.Submitting ||
-                            acceptState is DriverAcceptUiState.Checking
-                    )
+                    if (DriverOfferExit.showsDecisionActions(acceptState)) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        DriverOfferActionStatus(
+                            state = actionState,
+                            onReject = onReject,
+                            onExpire = onExpire,
+                            acceptBusy = acceptState is DriverAcceptUiState.Submitting ||
+                                acceptState is DriverAcceptUiState.Checking
+                        )
+                    }
                     Spacer(modifier = Modifier.height(4.dp))
                 }
             }
@@ -1163,18 +1176,24 @@ private fun DriverAcceptStatus(
                 else -> ToiBrand.Muted
             }
             OfferNoticeCard(message = message, accent = accent) {
-                if (DriverOfferExit.showsHomeAction(state)) {
+                // Once the server recorded this offer as this Driver's trip,
+                // the only remaining action is to open that trip. Reject and
+                // Expire are hidden by the action-row policy, and the status
+                // check is replaced by the single Open-trip action.
+                val openTripLabel = DriverOfferExit.openTripLabel(state)
+                if (openTripLabel != null) {
                     OfferCompactButton(
-                        text = DriverOfferExit.HOME_ACTION_LABEL,
+                        text = openTripLabel,
                         onClick = onNavigateBack,
                         modifier = Modifier
                             .padding(top = 2.dp)
+                            // Existing automation identifies the post-accept
+                            // navigation action by this tag; the destination is
+                            // unchanged, only its label is now "Mở chuyến".
                             .testTag("driver_offer_home_button")
                     )
                 }
-                if (state.result is DriverAcceptResult.Unknown ||
-                    state.result is DriverAcceptResult.Acknowledged
-                ) {
+                if (state.result is DriverAcceptResult.Unknown) {
                     OfferCompactButton(
                         text = "Kiểm tra trạng thái nhận chuyến",
                         onClick = onReconcile,

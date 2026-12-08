@@ -1,5 +1,7 @@
 package dev.ridehailing.mobile.presentation.driver.trip
 
+import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
+import dev.ridehailing.mobile.presentation.geocode.displayText
 import dev.ridehailing.mobile.presentation.toi.ToiTripFormat
 
 /**
@@ -154,14 +156,27 @@ internal object DriverTripPresentation {
     fun fareLabel(trip: DriverTripUiState.ActiveDriverTripInfo): String =
         ToiTripFormat.fare(trip.fareAmountMinor, trip.fareCurrency)
 
+    /**
+     * Honest payment copy for the trip sheet.
+     *
+     * "Đã xác thực · Tiền mặt" was ambiguous: authorization is not collection.
+     * A cash trip therefore states its collection fact explicitly, before and
+     * after the Driver's confirmation, and a prepaid online trip states that
+     * the money was already settled through the sandbox gateway.
+     */
     fun paymentLabel(trip: DriverTripUiState.ActiveDriverTripInfo): String =
         when {
             trip.onlinePaid ->
                 "Đã thanh toán online · Trực tuyến (Sandbox)"
+            isCash(trip.paymentMethod) && trip.cashCollected -> "Đã thu tiền mặt"
+            isCash(trip.paymentMethod) -> "Tiền mặt · chưa thu"
             trip.isPaymentAuthorized ->
                 "Đã xác thực · ${ToiTripFormat.paymentMethodLabel(trip.paymentMethod)}"
             else -> ToiTripFormat.paymentMethodLabel(trip.paymentMethod)
         }
+
+    private fun isCash(paymentMethod: String?): Boolean =
+        paymentMethod?.trim()?.equals("CASH", ignoreCase = true) == true
 
     /**
      * Human stop value for the sheet. A real trip label is preferred; otherwise
@@ -173,14 +188,66 @@ internal object DriverTripPresentation {
     fun dropoffLabel(trip: DriverTripUiState.ActiveDriverTripInfo): String =
         trip.dropoffLabel.usableLabel() ?: DROPOFF_FALLBACK
 
+    /**
+     * A real stop value for the trip sheet: the snapshot label wins, then the
+     * reverse-geocoded address, then an honest "updating" placeholder. The row
+     * is never blank and never shows raw coordinates.
+     */
+    fun stopAddress(label: String?, resolution: PlaceLabelUiState?): String =
+        label.usableLabel() ?: resolution.displayText(ADDRESS_FALLBACK)
+
+    fun pickupAddress(
+        trip: DriverTripUiState.ActiveDriverTripInfo,
+        resolution: PlaceLabelUiState?
+    ): String = stopAddress(trip.pickupLabel?.neutralLabelOrNull(PICKUP_FALLBACK), resolution)
+
+    fun dropoffAddress(
+        trip: DriverTripUiState.ActiveDriverTripInfo,
+        resolution: PlaceLabelUiState?
+    ): String = stopAddress(trip.dropoffLabel?.neutralLabelOrNull(DROPOFF_FALLBACK), resolution)
+
+    /** Vietnamese label for every canonical Trip state, never the wire code. */
+    fun tripStateLabel(state: String): String = when (state.trim().uppercase()) {
+        "MATCHING" -> "Đang tìm tài xế"
+        "DRIVER_RESERVED" -> "Đã giữ chỗ cho tài xế"
+        "DRIVER_ACCEPTED", "ACCEPTED" -> "Tài xế đã nhận chuyến"
+        "DRIVER_ARRIVED" -> "Tài xế đã đến điểm đón"
+        "READY_TO_START" -> "Sẵn sàng khởi hành"
+        "RECOVERING" -> "Đang xử lý lại"
+        "IN_PROGRESS" -> "Đang di chuyển"
+        "COMPLETED" -> "Đã hoàn thành"
+        "CANCELLED", "CANCELED" -> "Đã huỷ"
+        "MATCH_FAILED" -> "Không tìm được tài xế"
+        "EXPIRED" -> "Đã hết hạn"
+        // An unrecognised future state must never leak a wire code into
+        // Vietnamese copy; "Chưa xác định" stays honest without English.
+        else -> "Chưa xác định"
+    }
+
+    /**
+     * Conflict copy for a canonical state this screen does not execute.
+     * Always Vietnamese; the raw wire code is never rendered as a sentence.
+     */
+    fun conflictMessage(state: String): String =
+        "Chuyến đang ở trạng thái \"${tripStateLabel(state)}\"."
+
     private fun stopDetail(stopName: String, label: String?): String =
         label.usableLabel()?.let { "$stopName · $it" } ?: stopName
 
     private fun String?.usableLabel(): String? =
         this?.trim()?.takeIf { it.isNotEmpty() }
 
+    /**
+     * The row label is not an address. A snapshot label equal to the neutral
+     * row name would be suppressed by the stop component and leave a blank
+     * row, so treat it as absent and let reverse geocoding fill it.
+     */
+    private fun String.neutralLabelOrNull(neutral: String): String? =
+        usableLabel()?.takeUnless { it.equals(neutral, ignoreCase = true) }
+
     const val PICKUP_FALLBACK = "Điểm đón"
     const val DROPOFF_FALLBACK = "Điểm trả"
+    const val ADDRESS_FALLBACK = "Đang cập nhật địa chỉ"
     /** Single arrival label shared by the primary slot and [arrivalAction]. */
     const val ARRIVE_TEXT = "Đã đến điểm đón"
 }

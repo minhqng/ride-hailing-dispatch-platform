@@ -163,13 +163,7 @@ fun DriverHomeScreen(
     // server state still resumes the trip instead of stranding the Driver on
     // Home with a held reservation and no obvious way in.
     var autoOpenedTripId by rememberSaveable { mutableStateOf<String?>(null) }
-    val activeTripId = (uiState as? DriverHomeUiState.Content)?.driverState?.let { state ->
-        if (state.status == DriverStatus.RESERVED || state.status == DriverStatus.ON_TRIP) {
-            state.currentTripId
-        } else {
-            null
-        }
-    }
+    val activeTripId = (uiState as? DriverHomeUiState.Content)?.activeTripId
     LaunchedEffect(activeTripId) {
         if (activeTripId == null) {
             autoOpenedTripId = null
@@ -508,6 +502,7 @@ private fun DriverHomeDashboard(
                 onGrantLocationAccess = onGrantLocationAccess,
                 onOpenAppSettings = onOpenAppSettings,
                 onOpenLocationSettings = onOpenLocationSettings,
+                onOpenTrip = onNavigateToTrip,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
@@ -950,6 +945,7 @@ private fun DriverFloatingTopBar(
     onGrantLocationAccess: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit,
+    onOpenTrip: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val trimmedName = displayName?.trim()?.takeIf { it.isNotEmpty() }
@@ -977,11 +973,13 @@ private fun DriverFloatingTopBar(
     }
     // Same authority as the sheet's primary action: never a second mutation
     // path, never a local toggle.
+    val activeTripId = uiState.activeTripId
     val onToggleStatus: () -> Unit = {
         when {
             uiState.isMutatingState || uiState.isReconciling ||
                 uiState.isMutationOutcomeUnconfirmed || uiState.isSessionActionRequired ||
                 uiState.isAccountPermissionRequired -> Unit
+            activeTripId != null -> onOpenTrip(activeTripId)
             driverStatus == DriverStatus.AVAILABLE ->
                 if (uiState.canGoOffline) onAction(DriverHomeUiAction.GoOffline) else Unit
             uiState.canGoOnline -> onAction(DriverHomeUiAction.GoOnline)
@@ -1158,7 +1156,8 @@ private fun DriverDashboardContent(
             onAction = onAction,
             onGrantLocationAccess = onGrantLocationAccess,
             onOpenAppSettings = onOpenAppSettings,
-            onOpenLocationSettings = onOpenLocationSettings
+            onOpenLocationSettings = onOpenLocationSettings,
+            onOpenTrip = onNavigateToTrip
         )
 
         if (uiState.showsTrackingResumeNotice) {
@@ -1176,7 +1175,7 @@ private fun DriverDashboardContent(
             DriverNoticeCard(message = message)
         }
 
-        uiState.driverState?.currentTripId?.let { tripId ->
+        uiState.activeTripId?.let { tripId ->
             DriverCurrentTripCard(
                 tripId = tripId,
                 onOpenTrip = { onNavigateToTrip(tripId) }
@@ -1383,12 +1382,15 @@ private fun DriverGoOnlineCard(
     onGrantLocationAccess: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit,
+    onOpenTrip: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val driverStatus = uiState.driverState?.status
     val online = driverStatus == DriverStatus.AVAILABLE
     val offline = driverStatus == DriverStatus.OFFLINE
     val blocker = uiState.goOnlineBlocker
+    val activeTripId = uiState.activeTripId
+    val openingTrip = uiState.isOpeningTrip
     val fenced = uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ||
         uiState.isDriverStateStale || uiState.isSessionActionRequired ||
         uiState.isAccountPermissionRequired
@@ -1396,6 +1398,7 @@ private fun DriverGoOnlineCard(
         fenced -> status.headline
         online -> "Đang nhận chuyến"
         offline -> "Đang tắt nhận chuyến"
+        openingTrip -> "Đang mở chuyến…"
         else -> status.headline
     }
     val statusTint = when {
@@ -1405,13 +1408,19 @@ private fun DriverGoOnlineCard(
         else -> status.tint
     }
     val reason: String? = when {
+        openingTrip -> null
         online && !uiState.canGoOffline && !uiState.isMutatingState ->
             "Không thể tắt nhận chuyến: ${goOfflineReason(uiState)}"
-        !online && blocker != GoOnlineBlocker.NONE && blocker != GoOnlineBlocker.PROCESSING ->
+        !online && activeTripId == null &&
+            blocker != GoOnlineBlocker.NONE && blocker != GoOnlineBlocker.PROCESSING ->
             "Không thể bật nhận chuyến: ${goOnlineReason(uiState)}"
         else -> null
     }
-    val secondaryText = reason ?: status.headline
+    val secondaryText = when {
+        openingTrip -> "Đang xác định chuyến hiện tại từ máy chủ."
+        activeTripId != null && !online -> "Chuyến đã được giữ. Mở chuyến để tiếp tục."
+        else -> reason ?: status.headline
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -1450,6 +1459,20 @@ private fun DriverGoOnlineCard(
                 onClick = { onAction(DriverHomeUiAction.GoOffline) },
                 enabled = uiState.canGoOffline,
                 isLoading = uiState.isMutatingState
+            )
+        } else if (activeTripId != null) {
+            // A held trip is not a dead dispatch toggle: let the Driver reopen
+            // the assignment even after the automatic navigation has run once.
+            PrimaryButton(
+                text = "Mở chuyến",
+                onClick = { onOpenTrip(activeTripId) }
+            )
+        } else if (openingTrip) {
+            // The server assigned a trip but has not projected its Trip id yet.
+            // Keep a working action instead of a locked "Bật nhận chuyến".
+            PrimaryButton(
+                text = "Làm mới trạng thái",
+                onClick = { onAction(DriverHomeUiAction.Refresh) }
             )
         } else {
             // Never render a dead primary action. Dispatch remains the
@@ -1580,7 +1603,7 @@ internal fun DriverCurrentTripCard(
                 modifier = Modifier.padding(top = 4.dp)
             )
             Text(
-                text = tripId,
+                text = driverTripShortReference(tripId) ?: tripId,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -1856,6 +1879,7 @@ internal fun driverHomeStatusCopy(uiState: DriverHomeUiState.Content): DriverHom
         uiState.isAccountPermissionRequired ->
             "Cần quyền tài khoản" to StatusStyle.ERROR
         uiState.isDriverStateStale -> "Trạng thái cũ" to StatusStyle.WARNING
+        uiState.isOpeningTrip -> "Đang mở chuyến" to StatusStyle.WARNING
         driverStatus == DriverStatus.AVAILABLE -> "Đang trực tuyến" to StatusStyle.SUCCESS
         driverStatus == DriverStatus.OFFLINE -> "Đang ngoại tuyến" to StatusStyle.WARNING
         driverStatus == DriverStatus.RESERVED -> "Đã giữ chuyến" to StatusStyle.NEUTRAL
@@ -1871,6 +1895,7 @@ internal fun driverHomeStatusCopy(uiState: DriverHomeUiState.Content): DriverHom
         uiState.isSessionActionRequired -> "Cần khôi phục phiên"
         uiState.isAccountPermissionRequired -> "Tài khoản chưa đủ quyền"
         uiState.isDriverStateStale -> "Trạng thái cần làm mới"
+        uiState.isOpeningTrip -> "Đang mở chuyến…"
         driverStatus == DriverStatus.AVAILABLE -> "Sẵn sàng nhận chuyến"
         driverStatus == DriverStatus.OFFLINE -> "Chưa nhận chuyến"
         driverStatus == DriverStatus.RESERVED -> "Đang giữ chuyến"
@@ -1939,8 +1964,10 @@ private fun trackingCopy(trackingState: TrackingState): String = when (trackingS
     is TrackingState.Starting -> "Đang bắt đầu theo dõi…"
     is TrackingState.Running -> "Đang theo dõi (Phiên: ${trackingState.sessionId.take(8)})"
     is TrackingState.Stopping -> "Đang dừng theo dõi…"
-    is TrackingState.RecoveryRequired -> "Theo dõi bị gián đoạn: ${trackingState.reason}"
-    is TrackingState.Error -> "Lỗi theo dõi: ${trackingState.message}"
+    is TrackingState.RecoveryRequired -> "Theo dõi bị gián đoạn: " +
+        (driverHomeUserFacingError(trackingState.reason) ?: "Cần khôi phục phiên.")
+    is TrackingState.Error -> "Lỗi theo dõi: " +
+        (driverHomeUserFacingError(trackingState.message) ?: "Không chia sẻ được vị trí.")
 }
 
 private fun driverStatusLabel(status: DriverStatus): String = when (status) {

@@ -42,6 +42,13 @@ class DriverAccountProfileTest {
     }
 
     @Test
+    fun `known driver profile without a name is not promised as updating`() {
+        assertEquals("Nguyễn Minh", driverAccountName("  Nguyễn Minh  "))
+        assertEquals("Chưa cập nhật tên", driverAccountName(null))
+        assertEquals("Chưa cập nhật tên", driverAccountName("   "))
+    }
+
+    @Test
     fun `account status polls every thirty seconds`() {
         assertEquals(30.seconds, DriverAccountRefreshInterval)
     }
@@ -54,9 +61,20 @@ class DriverAccountProfileTest {
     }
 
     @Test
-    fun `current trip value is the assignment id or an explicit none`() {
-        assertEquals("trip-42", driverCurrentTripValue("trip-42"))
-        assertEquals("trip-42", driverCurrentTripValue("  trip-42  "))
+    fun `current trip value is a short reference or an explicit none`() {
+        assertEquals(
+            "12345678",
+            driverCurrentTripValue("12345678-1234-1234-1234-123456789abc")
+        )
+        assertEquals("TRIP-42", driverCurrentTripValue("  trip-42  "))
+        assertEquals(
+            "12345678 · Chợ Bến Thành → Sân bay Tân Sơn Nhất",
+            driverCurrentTripValue(
+                "12345678-1234-1234-1234-123456789abc",
+                pickupLabel = "Chợ Bến Thành",
+                dropoffLabel = "Sân bay Tân Sơn Nhất"
+            )
+        )
         assertEquals("Không có chuyến đang mở", driverCurrentTripValue(null))
         assertEquals("Không có chuyến đang mở", driverCurrentTripValue("   "))
     }

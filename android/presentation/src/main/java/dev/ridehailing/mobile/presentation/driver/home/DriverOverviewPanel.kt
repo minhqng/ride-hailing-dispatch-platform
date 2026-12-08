@@ -57,7 +57,7 @@ internal fun DriverOverviewPanel(
 
         DriverOverviewEarningsCard(earnings = uiState.earnings)
 
-        uiState.driverState?.currentTripId?.let { tripId ->
+        uiState.activeTripId?.let { tripId ->
             DriverCurrentTripCard(tripId = tripId, onOpenTrip = { onOpenTrip(tripId) })
         }
 
@@ -103,12 +103,13 @@ private fun DriverOverviewStatusCard(uiState: DriverHomeUiState.Content) {
                 modifier = Modifier.padding(top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val (label, tint) = when (driverState?.status) {
-                    DriverStatus.AVAILABLE -> "Đang nhận chuyến" to ToiBrand.Online
-                    DriverStatus.RESERVED -> "Đang có lời mời" to ToiBrand.Amber
-                    DriverStatus.ON_TRIP -> "Đang phục vụ chuyến" to ToiBrand.Teal
-                    DriverStatus.OFFLINE -> "Đang tắt nhận chuyến" to ToiBrand.Muted
-                    null -> "Chưa xác định" to ToiBrand.Muted
+                val (label, tint) = when {
+                    uiState.isOpeningTrip -> "Đang mở chuyến…" to ToiBrand.Amber
+                    driverState?.status == DriverStatus.AVAILABLE -> "Đang nhận chuyến" to ToiBrand.Online
+                    driverState?.status == DriverStatus.RESERVED -> "Đang giữ chuyến" to ToiBrand.Amber
+                    driverState?.status == DriverStatus.ON_TRIP -> "Đang phục vụ chuyến" to ToiBrand.Teal
+                    driverState?.status == DriverStatus.OFFLINE -> "Đang tắt nhận chuyến" to ToiBrand.Muted
+                    else -> "Chưa xác định" to ToiBrand.Muted
                 }
                 Surface(
                     modifier = Modifier.size(10.dp),

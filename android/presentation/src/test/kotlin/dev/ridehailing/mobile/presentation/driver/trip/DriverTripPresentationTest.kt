@@ -2,6 +2,8 @@ package dev.ridehailing.mobile.presentation.driver.trip
 
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PickupVerificationState
+import dev.ridehailing.mobile.presentation.geocode.PlaceLabel
+import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -263,18 +265,117 @@ class DriverTripPresentationTest {
     }
 
     @Test
-    fun `customer card uses only real fare payment and no passenger identity`() {
+    fun `cash payment copy states collection instead of ambiguous verification`() {
         val state = trip()
         assertEquals("150.000 ₫", DriverTripPresentation.fareLabel(state))
-        assertEquals("Đã xác thực · Tiền mặt", DriverTripPresentation.paymentLabel(state))
+        assertEquals("Tiền mặt · chưa thu", DriverTripPresentation.paymentLabel(state))
         assertEquals(
-            "Tiền mặt",
+            "Tiền mặt · chưa thu",
             DriverTripPresentation.paymentLabel(state.copy(isPaymentAuthorized = false))
+        )
+        assertEquals(
+            "Đã thu tiền mặt",
+            DriverTripPresentation.paymentLabel(state.copy(cashCollected = true))
+        )
+        assertEquals(
+            "Đã thanh toán online · Trực tuyến (Sandbox)",
+            DriverTripPresentation.paymentLabel(state.copy(onlinePaid = true))
         )
         assertEquals(
             "Đang cập nhật",
             DriverTripPresentation.paymentLabel(
                 state.copy(isPaymentAuthorized = false, paymentMethod = null)
+            )
+        )
+        assertEquals(
+            "Đã xác thực · Thẻ",
+            DriverTripPresentation.paymentLabel(
+                state.copy(paymentMethod = "CARD", cashCollected = false)
+            )
+        )
+    }
+
+    @Test
+    fun `every canonical trip state maps to Vietnamese copy and conflict copy never leaks the wire code`() {
+        val labels = mapOf(
+            "MATCHING" to "Đang tìm tài xế",
+            "DRIVER_RESERVED" to "Đã giữ chỗ cho tài xế",
+            "DRIVER_ACCEPTED" to "Tài xế đã nhận chuyến",
+            "DRIVER_ARRIVED" to "Tài xế đã đến điểm đón",
+            "READY_TO_START" to "Sẵn sàng khởi hành",
+            "RECOVERING" to "Đang xử lý lại",
+            "IN_PROGRESS" to "Đang di chuyển",
+            "COMPLETED" to "Đã hoàn thành",
+            "CANCELLED" to "Đã huỷ",
+            "MATCH_FAILED" to "Không tìm được tài xế",
+            "EXPIRED" to "Đã hết hạn"
+        )
+        labels.forEach { (state, label) ->
+            assertEquals(label, DriverTripPresentation.tripStateLabel(state))
+            val message = DriverTripPresentation.conflictMessage(state)
+            assertTrue(message, message.contains(label))
+            assertFalse(message, message.contains(state))
+            assertFalse(message, message.contains("Trip entered state"))
+        }
+        assertEquals("Chưa xác định", DriverTripPresentation.tripStateLabel(""))
+        assertEquals("Chưa xác định", DriverTripPresentation.tripStateLabel("SOME_FUTURE_STATE"))
+    }
+
+    @Test
+    fun `stop rows prefer the snapshot label then the geocoded address then an honest fallback`() {
+        val labelled = trip().copy(
+            pickupLabel = "Chợ Bến Thành",
+            dropoffLabel = "Landmark 81"
+        )
+        assertEquals(
+            "Chợ Bến Thành",
+            DriverTripPresentation.pickupAddress(
+                labelled,
+                PlaceLabelUiState.Loading
+            )
+        )
+        assertEquals(
+            "Landmark 81",
+            DriverTripPresentation.dropoffAddress(
+                labelled,
+                PlaceLabelUiState.Unavailable
+            )
+        )
+        val resolved = PlaceLabelUiState.Resolved(
+            PlaceLabel("12 Lê Lợi, Quận 1")
+        )
+        assertEquals("12 Lê Lợi, Quận 1", DriverTripPresentation.pickupAddress(trip(), resolved))
+        assertEquals(
+            DriverTripPresentation.ADDRESS_FALLBACK,
+            DriverTripPresentation.pickupAddress(
+                trip(),
+                PlaceLabelUiState.Unavailable
+            )
+        )
+        assertEquals(
+            "Đang xác định địa chỉ",
+            DriverTripPresentation.dropoffAddress(
+                trip(),
+                PlaceLabelUiState.Loading
+            )
+        )
+        assertEquals(
+            DriverTripPresentation.ADDRESS_FALLBACK,
+            DriverTripPresentation.stopAddress("   ", null)
+        )
+        // A neutral snapshot label must not collapse the row back to a blank.
+        assertEquals(
+            DriverTripPresentation.ADDRESS_FALLBACK,
+            DriverTripPresentation.pickupAddress(
+                trip().copy(pickupLabel = "Điểm đón"),
+                PlaceLabelUiState.Unavailable
+            )
+        )
+        assertEquals(
+            DriverTripPresentation.ADDRESS_FALLBACK,
+            DriverTripPresentation.dropoffAddress(
+                trip().copy(dropoffLabel = "Điểm trả"),
+                PlaceLabelUiState.Unavailable
             )
         )
     }

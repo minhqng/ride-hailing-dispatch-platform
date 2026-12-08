@@ -46,6 +46,10 @@ data object RiderAbout
 @Serializable
 data class RiderTrip(val tripId: String)
 
+/** Rider post-trip receipt + one rating/tip write for a COMPLETED Trip. */
+@Serializable
+data class RiderTripComplete(val tripId: String)
+
 @Serializable
 data object DriverHome
 

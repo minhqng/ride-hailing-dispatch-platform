@@ -223,7 +223,7 @@ fun ToiAccountScreen(
                 AccountRow(
                     icon = Icons.Rounded.Info,
                     title = "Về TỚI",
-                    value = "Phiên bản 1.3.0 · Thông tin demo",
+                    value = "Phiên bản 1.3.5 · Thông tin demo",
                     onClick = { state.navigate(ToiDemoScreen.About) }
                 )
             }
@@ -245,7 +245,7 @@ fun ToiAccountScreen(
             }
 
             Text(
-                text = "TỚI · Bản demo giao diện · 1.3.0",
+                text = "TỚI · Bản demo giao diện · 1.3.5",
                 style = MaterialTheme.typography.labelSmall,
                 color = ToiBrand.Muted,
                 modifier = Modifier.padding(top = 12.dp)

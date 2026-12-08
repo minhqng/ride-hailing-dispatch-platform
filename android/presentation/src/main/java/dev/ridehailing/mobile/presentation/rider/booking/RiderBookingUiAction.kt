@@ -87,6 +87,14 @@ sealed interface RiderBookingUiAction {
     /** Cancels the scheduled ride shown in the confirmation dialog. */
     data class CancelScheduledRide(val scheduledRideId: String) : RiderBookingUiAction
 
+    /**
+     * Consumes the one-shot "Đặt lại" journey offered by a failed Trip
+     * (pickup/dropoff/stops + real labels), restores it and re-quotes. The
+     * handoff is cleared after this action, so a stale draft can never leak
+     * into a later unrelated booking.
+     */
+    data object ConsumeRebookHandoff : RiderBookingUiAction
+
     /** Starts a new logical submit (new idempotency key) from an input-bearing state. */
     data object SubmitRide : RiderBookingUiAction
 

@@ -45,6 +45,7 @@ import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.CheckingStatusIndicator
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
+import dev.ridehailing.mobile.presentation.designsystem.components.formatFareAmount
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.components.OfflineBanner
 import dev.ridehailing.mobile.presentation.designsystem.components.PrimaryButton
@@ -95,14 +96,38 @@ fun RiderBookingScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    val createdState = uiState as? RiderBookingUiState.Created
+    var autoOpenedTripId by rememberSaveable { mutableStateOf("") }
+    var leftCreatedTripId by rememberSaveable { mutableStateOf("") }
+
+    // A created-Trip card is a one-shot handoff, never a return destination.
+    // If this screen already opened the live Trip, coming back (including the
+    // Back press after a Rider cancellation) must not resurrect the
+    // pre-booking "Chuyến đi đã tạo" copy; leave for Home instead. A Trip that
+    // converged to CANCELLED is terminal and takes the same exit.
+    LaunchedEffect(Unit) {
+        val created = createdState ?: return@LaunchedEffect
+        if (shouldLeaveCreatedConfirmation(created.tripId, autoOpenedTripId, created.tripState) &&
+            leftCreatedTripId != created.tripId
+        ) {
+            leftCreatedTripId = created.tripId
+            onNavigateToHome()
+        }
+    }
+
     // A just-created MATCHING trip is a live wait, not a confirmation detail.
     // Open the canonical RiderTrip screen once per Trip so the searching UI owns
     // the experience; the same screen then follows DRIVER_RESERVED/ACCEPTED and
     // terminal server states without any client-driven navigation.
-    val createdState = uiState as? RiderBookingUiState.Created
-    var autoOpenedTripId by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(createdState?.tripId, createdState?.tripState) {
         val created = createdState ?: return@LaunchedEffect
+        if (created.tripState.equals("CANCELLED", ignoreCase = true)) {
+            if (leftCreatedTripId != created.tripId) {
+                leftCreatedTripId = created.tripId
+                onNavigateToHome()
+            }
+            return@LaunchedEffect
+        }
         if (!created.tripState.equals("MATCHING", ignoreCase = true)) return@LaunchedEffect
         if (autoOpenedTripId == created.tripId) return@LaunchedEffect
         autoOpenedTripId = created.tripId
@@ -113,6 +138,10 @@ fun RiderBookingScreen(
     // the first GPS attempt on entry. A denial is surfaced as an explicit
     // "Bật GPS" state; no coordinate is ever defaulted.
     LaunchedEffect(viewModel, context) {
+        // "Đặt lại" arrives as a process-local draft. Consume it before the
+        // first GPS attempt so the failed Trip's pickup is not replaced by the
+        // Rider's current position, and so the form is never briefly empty.
+        viewModel.onAction(RiderBookingUiAction.ConsumeRebookHandoff)
         viewModel.attachDeviceLocationProvider(
             AndroidRiderDeviceLocationProvider(context.applicationContext)
         )
@@ -343,6 +372,7 @@ private fun CreatedContent(
     contentPadding: PaddingValues
 ) {
     val terminal = isTerminalTripState(uiState.tripState)
+    val cancelled = uiState.tripState.equals("CANCELLED", ignoreCase = true)
     val matchFailed = uiState.tripState.equals("MATCH_FAILED", ignoreCase = true)
     Column(
         modifier = Modifier
@@ -359,12 +389,20 @@ private fun CreatedContent(
         ) {
             ToiBookingBrandBar()
             ToiBookingHeader(
-                title = "Chuyến đi đã tạo",
+                title = if (cancelled) "Chuyến đã huỷ" else "Chuyến đi đã tạo",
                 eyebrow = "Đặt xe",
-                subtitle = "Yêu cầu đặt xe của bạn đã được ghi nhận."
+                subtitle = if (cancelled) {
+                    "Yêu cầu đặt xe đã được huỷ."
+                } else {
+                    "Yêu cầu đặt xe của bạn đã được ghi nhận."
+                }
             )
             StatusChip(
-                label = if (terminal) "Chuyến đã kết thúc" else "Đã tạo chuyến",
+                label = when {
+                    cancelled -> "Đã huỷ"
+                    terminal -> "Chuyến đã kết thúc"
+                    else -> "Đã tạo chuyến"
+                },
                 style = if (terminal) StatusStyle.WARNING else StatusStyle.SUCCESS
             )
             SectionCard(
@@ -377,11 +415,16 @@ private fun CreatedContent(
                     value = riderCreatedTripStateLabel(uiState.tripState),
                     valueColor = MaterialTheme.colorScheme.primary
                 )
-                InfoRow(
-                    label = "Giá cước",
-                    value = "${uiState.fareAmountMinor} ${uiState.fareCurrency}",
-                    valueColor = MaterialTheme.colorScheme.primary
-                )
+                if (createdTripShowsFare(uiState.tripState)) {
+                    InfoRow(
+                        label = "Giá cước",
+                        value = createdTripFareLabel(
+                            uiState.fareAmountMinor,
+                            uiState.fareCurrency
+                        ),
+                        valueColor = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
             if (matchFailed) {
                 Text(
@@ -397,6 +440,15 @@ private fun CreatedContent(
             if (matchFailed) {
                 PrimaryButton(
                     text = "Đặt lại",
+                    onClick = { onAction(RiderBookingUiAction.StartNewBooking) }
+                )
+                SecondaryButton(
+                    text = "Về trang chủ",
+                    onClick = onNavigateToHome
+                )
+            } else if (cancelled) {
+                PrimaryButton(
+                    text = "Đặt chuyến mới",
                     onClick = { onAction(RiderBookingUiAction.StartNewBooking) }
                 )
                 SecondaryButton(
@@ -600,6 +652,34 @@ internal fun riderCreatedTripStateLabel(state: String): String = when (state.upp
     "MATCH_FAILED" -> "Không tìm thấy tài xế"
     else -> state
 }
+
+/**
+ * The confirmation card is a one-shot handoff, not a return destination.
+ *
+ * [autoOpenedTripId] is the Trip this screen already handed to the live Trip
+ * destination. Returning to Booking after that handoff (including the Back
+ * press after a Rider cancellation) must leave for Home instead of reviving
+ * the pre-booking "Chuyến đi đã tạo" copy. A CANCELLED Trip is terminal, so it
+ * can never reopen the confirmation either — even if the saved handoff id is
+ * missing after process death.
+ */
+internal fun shouldLeaveCreatedConfirmation(
+    createdTripId: String,
+    autoOpenedTripId: String,
+    tripState: String
+): Boolean {
+    if (createdTripId.isBlank()) return false
+    if (autoOpenedTripId.isNotBlank() && autoOpenedTripId == createdTripId) return true
+    return tripState.equals("CANCELLED", ignoreCase = true)
+}
+
+/** Shared currency formatter; never render a raw "20000 VND" pair. */
+internal fun createdTripFareLabel(amountMinor: Long, currency: String): String =
+    formatFareAmount(amountMinor, currency)
+
+/** A cancelled Trip has no charge to show beside its status. */
+internal fun createdTripShowsFare(tripState: String): Boolean =
+    !tripState.equals("CANCELLED", ignoreCase = true)
 
 private val ToiBookingColorScheme = LightColorScheme.copy(
     // Deep orange keeps white CTA labels above the 4.5:1 contrast gate while

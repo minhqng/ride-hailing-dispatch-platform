@@ -97,6 +97,9 @@ import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 import dev.ridehailing.mobile.presentation.designsystem.theme.OnStatusSuccessContainer
 import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccessContainer
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
+import dev.ridehailing.mobile.presentation.geocode.NominatimReverseGeocoder
+import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
+import dev.ridehailing.mobile.presentation.geocode.resolvePlaceLabel
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiTripBackButton
@@ -177,6 +180,15 @@ fun DriverTripScreen(
 
     BackHandler(enabled = uiState is DriverTripUiState.Superseded) {
         viewModel.onAction(DriverTripUiAction.AcknowledgeSuperseded(onNavigateBack))
+    }
+
+    // A pre-accept reservation is an offer, not a Trip to execute. Driver Home
+    // resumes DRIVER_RESERVED/ON_TRIP trips automatically, so this screen can
+    // be opened for a Trip the Driver has not accepted yet. Hand the foreground
+    // straight back: Home's offer discovery then shows the pending offer
+    // instead of leaving the Driver on a dead-end Trip surface.
+    LaunchedEffect(uiState is DriverTripUiState.AwaitingAcceptance) {
+        if (uiState is DriverTripUiState.AwaitingAcceptance) onNavigateBack()
     }
 
     DriverTripScreenContent(
@@ -293,6 +305,13 @@ fun DriverTripScreenContent(
                 is DriverTripUiState.ReportingUnableToPickup -> {
                     ToiTripLoadingState(
                         message = "Đang báo không thể đón…",
+                        modifier = Modifier.padding(contentPadding)
+                    )
+                }
+                is DriverTripUiState.AwaitingAcceptance -> {
+                    AwaitingAcceptanceContent(
+                        onRefresh = { onAction(DriverTripUiAction.Refresh) },
+                        onNavigateBack = onNavigateBack,
                         modifier = Modifier.padding(contentPadding)
                     )
                 }
@@ -458,6 +477,20 @@ fun DriverTripScreenContent(
                                 .fillMaxWidth()
                                 .weight(1f)
                         )
+                        // Reconciliation can legitimately keep returning the
+                        // same authoritative state (for example a matching Trip
+                        // that is not this Driver's). The Driver must always be
+                        // able to return to the dashboard instead of being
+                        // trapped here.
+                        SecondaryButton(
+                            text = "Quay lại bảng điều khiển",
+                            onClick = onNavigateBack,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Spacing.screenHorizontal)
+                                .padding(bottom = Spacing.large)
+                                .testTag("driver_trip_conflict_back_button")
+                        )
                     }
                 }
                 is DriverTripUiState.UnknownOutcome -> {
@@ -604,6 +637,42 @@ private fun ActiveTripLayout(
 ) {
     var recenterSignal by remember(trip.tripId) { mutableIntStateOf(0) }
     val sheetState = rememberToiSheetState()
+
+    // The canonical Trip carries coordinates, not address strings. Resolve the
+    // authoritative endpoints exactly like the offer sheet does: the snapshot
+    // label wins, otherwise the real reverse-geocoded address, otherwise an
+    // explicit "updating" row. A stop row must never render blank.
+    val reverseGeocoder = remember { NominatimReverseGeocoder() }
+    var pickupAddressState by remember(trip.pickup, trip.pickupLabel) {
+        mutableStateOf<PlaceLabelUiState>(
+            if (trip.pickupLabel.isNullOrBlank()) PlaceLabelUiState.Loading
+            else PlaceLabelUiState.Unavailable
+        )
+    }
+    var dropoffAddressState by remember(trip.dropoff, trip.dropoffLabel) {
+        mutableStateOf<PlaceLabelUiState>(
+            if (trip.dropoffLabel.isNullOrBlank()) PlaceLabelUiState.Loading
+            else PlaceLabelUiState.Unavailable
+        )
+    }
+    LaunchedEffect(trip.pickup, trip.dropoff, trip.pickupLabel, trip.dropoffLabel) {
+        val needsPickup = trip.pickupLabel.isNullOrBlank() ||
+            trip.pickupLabel?.trim()
+                ?.equals(DriverTripPresentation.PICKUP_FALLBACK, ignoreCase = true) == true
+        val needsDropoff = trip.dropoffLabel.isNullOrBlank() ||
+            trip.dropoffLabel?.trim()
+                ?.equals(DriverTripPresentation.DROPOFF_FALLBACK, ignoreCase = true) == true
+        pickupAddressState = if (needsPickup) PlaceLabelUiState.Loading else PlaceLabelUiState.Unavailable
+        dropoffAddressState = if (needsDropoff) PlaceLabelUiState.Loading else PlaceLabelUiState.Unavailable
+        // Sequential on purpose: the public geocoder is rate-limited.
+        if (needsPickup) {
+            pickupAddressState = resolvePlaceLabel(reverseGeocoder, trip.pickup)
+        }
+        if (needsDropoff) {
+            dropoffAddressState = resolvePlaceLabel(reverseGeocoder, trip.dropoff)
+        }
+    }
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         val pinRequired = pickupVerification?.toPresentation()?.isVerified == false
@@ -758,8 +827,8 @@ private fun ActiveTripLayout(
                 }
 
                 ToiTripStops(
-                    pickupValue = DriverTripPresentation.pickupLabel(trip),
-                    dropoffValue = DriverTripPresentation.dropoffLabel(trip)
+                    pickupValue = DriverTripPresentation.pickupAddress(trip, pickupAddressState),
+                    dropoffValue = DriverTripPresentation.dropoffAddress(trip, dropoffAddressState)
                 )
 
                 ToiTripPaymentRow(
@@ -1404,6 +1473,48 @@ private fun CashCollectionConfirmationDialog(
     )
 }
 
+/**
+ * Rendered for a pre-accept reservation while the screen hands control back to
+ * offer discovery. It is deliberately not a conflict: the Driver has not
+ * accepted this Trip yet, so there is nothing to execute and nothing to fix.
+ * The manual controls exist for previews and for hosts whose back callback is
+ * a no-op, and Refresh still performs a real canonical Trip re-read.
+ */
+@Composable
+private fun AwaitingAcceptanceContent(
+    onRefresh: () -> Unit,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxSize()
+    ) {
+        ToiTripBrandBar(
+            modifier = Modifier
+                .padding(horizontal = Spacing.screenHorizontal)
+                .padding(top = Spacing.large)
+        )
+        ConflictStateView(
+            title = "Chuyến đang chờ nhận",
+            message = "Ưu đãi chuyến này đang chờ bạn xác nhận. Quay lại Bảng điều khiển để nhận chuyến.",
+            refreshButtonText = "Đối soát trạng thái",
+            onRefresh = onRefresh,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        )
+        SecondaryButton(
+            text = "Quay lại bảng điều khiển",
+            onClick = onNavigateBack,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.screenHorizontal)
+                .padding(bottom = Spacing.large)
+                .testTag("driver_trip_awaiting_offer_back_button")
+        )
+    }
+}
+
 @Composable
 private fun SupersededTripContent(
     uiState: DriverTripUiState.Superseded,
@@ -1425,12 +1536,12 @@ private fun SupersededTripContent(
         )
         SectionCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
             StatusChip(
-                label = "Đã giải phóng chuyến",
+                label = "Chuyến đã đóng",
                 style = StatusStyle.WARNING,
                 modifier = Modifier.testTag("driver_trip_superseded_chip")
             )
             Text(
-                text = if (uiState.recovering) "Chuyến đang khôi phục" else "Chuyến đã kết thúc",
+                text = if (uiState.recovering) "Chuyến đang xử lý lại" else "Chuyến đã kết thúc",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
             )
@@ -1442,8 +1553,8 @@ private fun SupersededTripContent(
             InfoRow(label = "Mã chuyến", value = uiState.trip.tripId)
             InfoRow(
                 label = "Trạng thái",
-                value = if (uiState.recovering) "Đang khôi phục"
-                else tripStateLabel(uiState.trip.state)
+                value = if (uiState.recovering) "Đang xử lý lại"
+                else DriverTripPresentation.tripStateLabel(uiState.trip.state)
             )
         }
         PrimaryButton(
@@ -1535,20 +1646,13 @@ private fun ToiTripBrandBar(modifier: Modifier = Modifier) {
  * Displays the exact screen copy for the known replacement reason while leaving
  * every other server/state message untouched.
  */
-private fun supersededReasonText(reason: String): String =
-    if (reason == "Another driver has been assigned to this trip.") {
-        "Tài xế khác đã nhận chuyến này."
-    } else {
-        reason
-    }
-
-private fun tripStateLabel(state: String): String = when (state) {
-    "READY_TO_START" -> "Sẵn sàng khởi hành"
-    "RECOVERING" -> "Đang khôi phục"
-    "DRIVER_ACCEPTED", "ACCEPTED" -> "Đã nhận chuyến"
-    "IN_PROGRESS" -> "Đang di chuyển"
-    "COMPLETED" -> "Đã hoàn thành"
-    else -> state.replace('_', ' ')
+private fun supersededReasonText(reason: String): String = when (reason) {
+    "Another driver has been assigned to this trip." -> "Tài xế khác đã nhận chuyến này."
+    "Another driver has started this trip." -> "Tài xế khác đã bắt đầu chuyến này."
+    "Another driver completed this trip." -> "Tài xế khác đã hoàn thành chuyến này."
+    "Ride entered recovery. You are no longer assigned to this trip." ->
+        "Chuyến đã được điều phối lại cho tài xế khác. Bạn không còn phụ trách chuyến này."
+    else -> reason
 }
 
 @Composable

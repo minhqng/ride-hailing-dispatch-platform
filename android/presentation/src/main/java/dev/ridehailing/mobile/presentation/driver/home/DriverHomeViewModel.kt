@@ -107,8 +107,11 @@ class DriverHomeViewModel(
         val isAccountPermissionRequired: Boolean,
         val hasStatusCheckCompleted: Boolean,
         val earnings: DriverEarningsUiState,
+        val rating: DriverRatingUiState,
         val displayName: String?,
-        val vehiclePlate: String?
+        val vehiclePlate: String?,
+        val ratingAverage: Double?,
+        val ratingCount: Int?
     )
 
     private data class MutationSlice(
@@ -152,6 +155,10 @@ class DriverHomeViewModel(
     private val _mutationAuthorityRequirement = MutableStateFlow(MutationAuthorityRequirement.NONE)
     private val _hasStatusCheckCompleted = MutableStateFlow(false)
     private val _earnings = MutableStateFlow<DriverEarningsUiState>(DriverEarningsUiState.Unavailable)
+    /** Trip-owned rating aggregate; Loading until the first answer. */
+    private val _rating = MutableStateFlow<DriverRatingUiState>(DriverRatingUiState.Loading)
+    private var ratingRequested = false
+    private var ratingGeneration = 0L
     /** Authenticated Driver's own profile; null means not loaded/present. */
     private val _driverProfile = MutableStateFlow<DriverSelfProfile?>(null)
     private var driverProfileRequested = false
@@ -237,6 +244,14 @@ class DriverHomeViewModel(
      * absence before a query proves it.
      */
     private val _offer = MutableStateFlow<DriverHomeOfferUiState>(DriverHomeOfferUiState.Unavailable)
+
+    /**
+     * Reservation → Trip references confirmed by the server for this session.
+     * Used only when the Driver state has a reservation but its Trip projection
+     * has not arrived yet, so Home can still open the trip the Driver accepted.
+     * Bounded and cleared with the session; never persisted or invented.
+     */
+    private val _reservationTripHints = MutableStateFlow<Map<String, String>>(emptyMap())
 
     /**
      * One-shot navigation request for a newly discovered offer identity.
@@ -335,8 +350,10 @@ class DriverHomeViewModel(
         backendReachabilityFlow,
         mutationFlow,
         guardFlow,
-        combine(_earnings, _driverProfile) { earnings, profile -> earnings to profile }
-    ) { dState, (isAvail, statusText, notice), mutation, guard, (earnings, profile) ->
+        combine(_earnings, _driverProfile, _rating) { earnings, profile, rating ->
+            Triple(earnings, profile, rating)
+        }
+    ) { dState, (isAvail, statusText, notice), mutation, guard, (earnings, profile, rating) ->
         StateSlice(
             driverState = dState,
             isBackendAvailable = isAvail,
@@ -351,8 +368,11 @@ class DriverHomeViewModel(
             isAccountPermissionRequired = guard.isAccountPermissionRequired,
             hasStatusCheckCompleted = guard.hasStatusCheckCompleted,
             earnings = earnings,
+            rating = rating,
             displayName = profile?.displayName,
-            vehiclePlate = profile?.vehiclePlate
+            vehiclePlate = profile?.vehiclePlate,
+            ratingAverage = profile?.ratingAverage,
+            ratingCount = profile?.ratingCount
         )
     }
 
@@ -363,8 +383,12 @@ class DriverHomeViewModel(
      * OFFLINE/ON_TRIP stops advertising an offer immediately, without waiting
      * for the next poll to fail.
      */
-    private val stateWithOfferSliceFlow = combine(stateSliceFlow, _offer) { slice, offer ->
-        slice to offer
+    private val stateWithOfferSliceFlow = combine(
+        stateSliceFlow,
+        _offer,
+        _reservationTripHints
+    ) { slice, offer, hints ->
+        Triple(slice, offer, hints)
     }
 
     val uiState: StateFlow<DriverHomeUiState> = combine(
@@ -378,6 +402,7 @@ class DriverHomeViewModel(
     ) { offerSlice, permState, locSvcState, trackState, (sample, upload) ->
         val slice = offerSlice.first
         val offer = offerSlice.second
+        val hints = offerSlice.third
         DriverHomeUiState.Content(
             driverState = slice.driverState,
             isBackendAvailable = slice.isBackendAvailable,
@@ -399,6 +424,10 @@ class DriverHomeViewModel(
             displayName = slice.displayName,
             vehiclePlate = slice.vehiclePlate,
             earnings = slice.earnings,
+            rating = slice.rating,
+            activeTripId = driverHomeActiveTripId(slice.driverState, hints),
+            ratingAverage = slice.ratingAverage,
+            ratingCount = slice.ratingCount,
             offer = if (
                 driverHomeCanDiscoverOffers(
                     driverState = slice.driverState,
@@ -447,15 +476,20 @@ class DriverHomeViewModel(
                 earningsRefreshPending = false
                 inFlightEarningsPeriod = null
                 _earnings.value = DriverEarningsUiState.Unavailable
+                _rating.value = DriverRatingUiState.Loading
+                ratingRequested = false
+                ratingGeneration++
                 _driverProfile.value = null
                 driverProfileRequested = false
                 _offer.value = DriverHomeOfferUiState.Unavailable
                 _offerNavigation.value = null
                 navigatedOfferIdentities.clear()
+                _reservationTripHints.value = emptyMap()
             }
         }
         requestDriverStateRefresh()
         loadEarnings()
+        loadRatingSummary()
     }
 
     /**
@@ -478,7 +512,10 @@ class DriverHomeViewModel(
      */
     fun onForegroundResumed(refreshEarnings: Boolean = true) {
         requestDriverStateRefresh(fromForeground = true)
-        if (refreshEarnings) refreshEarningsOnForeground()
+        if (refreshEarnings) {
+            refreshEarningsOnForeground()
+            loadRatingSummary(force = true)
+        }
     }
 
     /**
@@ -586,10 +623,29 @@ class DriverHomeViewModel(
     }
 
     private fun publishOffer(offer: DriverHomeOfferUiState.Incoming) {
+        rememberReservationTripHint(offer.reservationId, offer.tripId)
         _offer.value = offer
         if (navigatedOfferIdentities.add(offer.identityKey)) {
             _offerNavigation.value = DriverHomeOfferNavigation(offer.identityKey)
         }
+    }
+
+    /**
+     * Remembers a server-confirmed reservation → Trip reference. A later
+     * Driver-state read can carry the reservation before its Trip projection,
+     * so the accepted trip stays reachable without waiting for a retry.
+     */
+    private fun rememberReservationTripHint(reservationId: String?, tripId: String?) {
+        val reservation = reservationId?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        val trip = tripId?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        val current = _reservationTripHints.value
+        if (current[reservation] == trip) return
+        val next = LinkedHashMap(current)
+        next[reservation] = trip
+        while (next.size > 8) {
+            next.remove(next.keys.first())
+        }
+        _reservationTripHints.value = next
     }
 
     /**
@@ -612,6 +668,7 @@ class DriverHomeViewModel(
                 if (_driverProfile.value == null) driverProfileRequested = false
                 requestDriverStateRefresh()
                 loadEarnings()
+                loadRatingSummary(force = true)
                 loadEarningsTrips()
             }
             is DriverHomeUiAction.RefreshEarnings -> loadEarnings(action.days)
@@ -706,6 +763,10 @@ class DriverHomeViewModel(
                         val hadAuthorityRequirement = _mutationAuthorityRequirement.value != MutationAuthorityRequirement.NONE
                         val hadConflictNotice = conflictMessageActive
                         _driverState.value = state
+                        rememberReservationTripHint(
+                            reservationId = state.currentReservationId,
+                            tripId = state.currentTripId
+                        )
                         if (state.status == DriverStatus.OFFLINE) {
                             val tracking = trackingCoordinator.trackingState.value
                             if (tracking is TrackingState.Running || tracking is TrackingState.Starting) {
@@ -951,6 +1012,34 @@ class DriverHomeViewModel(
     }
 
     /**
+     * Trip-owned rating aggregate. A failed or unsupported read stays
+     * [DriverRatingUiState.Unavailable]; no score is ever synthesized. A zero
+     * count is a Loaded fact and renders "Chưa có đánh giá".
+     */
+    private fun loadRatingSummary(force: Boolean = false) {
+        if (endingSession) return
+        if (ratingRequested && !force) return
+        ratingRequested = true
+        val generation = ++ratingGeneration
+        viewModelScope.launch {
+            try {
+                val result = driverRepository.getRatingSummary()
+                if (generation != ratingGeneration || endingSession) return@launch
+                _rating.value = result.fold(
+                    onSuccess = { DriverRatingUiState.Loaded(it) },
+                    onFailure = { DriverRatingUiState.Unavailable }
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (generation == ratingGeneration && !endingSession) {
+                    _rating.value = DriverRatingUiState.Unavailable
+                }
+            }
+        }
+    }
+
+    /**
      * Re-reads the Trip-owned projection when Home becomes visible again.
      *
      * A trip is completed — and, for cash, collected — on the trip destination,
@@ -965,6 +1054,9 @@ class DriverHomeViewModel(
      * does not expose the projection at all; a resume retry would only repeat a known
      * absence. A failed refresh still surfaces [DriverEarningsUiState.Error], so a
      * stale amount is never presented as current.
+     *
+     * The same boundary re-reads the Trip-owned rating aggregate, so a
+     * completed+rated Trip updates the income chip/card count.
      */
     private fun refreshEarningsOnForeground() {
         if (endingSession) return
@@ -1105,6 +1197,10 @@ class DriverHomeViewModel(
                         sessionGrantBound = true
                         sessionRotationDetected = false
                         _driverState.value = state
+                        rememberReservationTripHint(
+                            reservationId = state.currentReservationId,
+                            tripId = state.currentTripId
+                        )
                         _isBackendAvailable.value = true
                         _backendStatusText.value = "Dispatch Connected — ${state.status.name}"
                         _backendNotice.value = "Driver session recovered. Tracking can resume when location requirements are met."
@@ -1129,6 +1225,10 @@ class DriverHomeViewModel(
                         if (endingSession || recoveryEpoch != authorityEpoch) return@fold
                         if (authorized && confirmed != null) {
                             _driverState.value = confirmed
+                            rememberReservationTripHint(
+                                reservationId = confirmed.currentReservationId,
+                                tripId = confirmed.currentTripId
+                            )
                             _hasStatusCheckCompleted.value = true
                             _mutationAuthorityRequirement.value = MutationAuthorityRequirement.NONE
                             conflictMessageActive = false
@@ -1140,7 +1240,8 @@ class DriverHomeViewModel(
                             trackingCoordinator.markRecoveryRequired(
                                 "Recovery not confirmed: ${error.message ?: "unknown failure"}.")
                         }
-                        _errorMessage.value = error.message ?: "Driver session recovery could not be confirmed."
+                        _errorMessage.value = driverHomeUserFacingError(error.message)
+                            ?: "Không thể xác nhận phiên tài xế. Vui lòng thử lại."
                         resumeOnline = false
                     }
                 )
@@ -1329,6 +1430,7 @@ class DriverHomeViewModel(
         _offer.value = DriverHomeOfferUiState.Unavailable
         _offerNavigation.value = null
         navigatedOfferIdentities.clear()
+        _reservationTripHints.value = emptyMap()
         viewModelScope.launch {
             try {
                 authRepository.logout()

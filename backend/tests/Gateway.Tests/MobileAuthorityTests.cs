@@ -114,6 +114,24 @@ public sealed class MobileAuthorityTests
         Assert.Empty(stream.Requests);
     }
 
+    [Fact]
+    public async Task DriverRatingSummary_ForwardsToTripForDriver()
+    {
+        var mobile = new FakeTripHandler { ResponseBody = """{"average":4.5,"count":2}""" };
+        using var factory = MobileTestHost.Create(mobile, new FakeTripHandler());
+        using var client = factory.CreateClient();
+
+        using var response = await client.SendAsync(MobileTestHost.Get(
+            "/driver/rating-summary", "driver-1", "Driver", "Bearer driver-token"));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("""{"average":4.5,"count":2}""", await response.Content.ReadAsStringAsync());
+        var forwarded = Assert.Single(mobile.Requests);
+        Assert.Equal("trip.test", forwarded.Host);
+        Assert.Equal("/driver/rating-summary", forwarded.Path);
+        Assert.Equal("Bearer driver-token", forwarded.Header("Authorization"));
+    }
+
     [Theory]
     [InlineData("/driver/earnings/summary", null, null, HttpStatusCode.Unauthorized)]
     [InlineData("/driver/earnings/summary", "rider-1", "Rider", HttpStatusCode.Forbidden)]
@@ -121,6 +139,8 @@ public sealed class MobileAuthorityTests
     [InlineData("/driver/earnings/daily", null, null, HttpStatusCode.Unauthorized)]
     [InlineData("/driver/earnings/daily", "rider-1", "Rider", HttpStatusCode.Forbidden)]
     [InlineData("/driver/earnings/trips?limit=20", "rider-1", "Rider", HttpStatusCode.Forbidden)]
+    [InlineData("/driver/rating-summary", "driver-1", null, HttpStatusCode.Forbidden)]
+    [InlineData("/driver/rating-summary", "rider-1", "Rider", HttpStatusCode.Forbidden)]
     public async Task Earnings_RequireDriverWithSubject(
         string path, string? sub, string? role, HttpStatusCode expected)
     {
@@ -156,6 +176,7 @@ public sealed class MobileAuthorityTests
     [InlineData("/driver-offers/current")]
     [InlineData("/driver/earnings/summary")]
     [InlineData("/driver/earnings/trips")]
+    [InlineData("/driver/rating-summary")]
     public async Task UnapprovedDriver_IsForbiddenBeforeForwarding(string path)
     {
         var mobile = new FakeTripHandler();

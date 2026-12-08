@@ -308,7 +308,7 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         val driverState6 = driverVm.uiState.value
         assertTrue("Driver sees Completed", driverState6 is DriverTripUiState.Completed)
         val completed = driverState6 as DriverTripUiState.Completed
-        assertEquals("Trip complete", completed.rideCompletionText)
+        assertEquals("Chuyến đi đã hoàn tất.", completed.rideCompletionText)
         assertTrue("Payment result is unavailable without a server projection", completed.paymentState is PaymentReceiptState.Unavailable)
         assertFalse("Payment is not settled yet", completed.paymentState.isSettled)
 
@@ -467,4 +467,3 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         assertEquals("trip-rescue-11", (riderVm.uiState.value as RiderActiveTripUiState.Completed).trip.tripId)
     }
 }
-
