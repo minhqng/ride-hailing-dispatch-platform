@@ -99,6 +99,12 @@ if (driverDbConfigured)
     builder.Services.AddDbContext<DriverDbContext>(options => options.UseNpgsql(driverConnection));
     builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
+    // Redis is a rebuildable derived projection: after a Redis restart or
+    // flush the candidate GEO set can be empty while PostgreSQL still says
+    // AVAILABLE, which makes matching silently see no candidates. Rebuild the
+    // disagreeing rows from authoritative state on startup and periodically.
+    builder.Services.AddHostedService<DriverProjectionRepairService>();
+
     // Status projection never invents coordinates: non-AVAILABLE transitions
     // remove GEO, while release/completion to AVAILABLE re-indexes the last
     // authoritative position at the new revision (bounded by matching
