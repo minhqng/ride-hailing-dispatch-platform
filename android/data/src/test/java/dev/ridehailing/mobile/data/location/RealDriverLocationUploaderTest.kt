@@ -115,7 +115,8 @@ class RealDriverLocationUploaderTest {
         awaitSettled(uploader)
         // Terminal 409 is dropped (never retried blindly), not retained.
         assertEquals(0, uploader.buffer.size)
-        assertTrue(uploader.uploadState.value is LocationUploadState.Failed)
+        val rejected = uploader.uploadState.value as LocationUploadState.Failed
+        assertTrue("409 must be terminal so the session is repaired", rejected.terminal)
     }
 
     @Test

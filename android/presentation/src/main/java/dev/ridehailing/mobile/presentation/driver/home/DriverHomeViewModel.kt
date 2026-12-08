@@ -185,6 +185,49 @@ class DriverHomeViewModel(
     private var sessionRotationDetected = false
     private var resumeOnlineAfterRecovery = false
 
+    // One automatic repair per foreground session. A terminal location refusal
+    // (409 STALE_COMMAND) means the persisted grant can no longer authorize
+    // uploads; recovery rotates it. It is attempted once so a genuinely broken
+    // backend cannot turn into a recovery loop, and it re-arms only after
+    // capture is running again.
+    private var trackingRejectionRepairAttempted = false
+
+    init {
+        viewModelScope.launch {
+            trackingCoordinator.trackingState.collect { tracking ->
+                when (tracking) {
+                    is TrackingState.Running -> trackingRejectionRepairAttempted = false
+                    is TrackingState.RecoveryRequired -> maybeRepairRejectedTracking(tracking.reason)
+                    is TrackingState.Error -> maybeRepairRejectedTracking(tracking.message)
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    /**
+     * Repairs a location session the backend terminally refused, without the
+     * Driver tapping anything: the persisted grant is rotated through the
+     * existing recovery flow, and that flow restarts capture under the new
+     * epoch. Only session/authority refusals qualify; permission and provider
+     * failures are repaired by their own surfaces, never by rotating a grant.
+     */
+    private fun maybeRepairRejectedTracking(message: String) {
+        if (trackingRejectionRepairAttempted || endingSession || _isMutatingState.value ||
+            _isReconciling.value || _isMutationOutcomeUnconfirmed.value || _isDriverStateStale.value ||
+            !_isBackendAvailable.value || activeQueries.isNotEmpty()
+        ) return
+        val state = _driverState.value ?: return
+        if (!state.status.supportsActiveTracking()) return
+        if (!message.contains("hiệu lực") && !message.contains("session", ignoreCase = true)) return
+        // Only the location-rejection marker qualifies. A server-side grant
+        // rotation is a different, deliberate event: it stays an explicit user
+        // action and must never auto-recover from here.
+        if (!message.startsWith("Location session rejected")) return
+        trackingRejectionRepairAttempted = true
+        beginRecovery(recoveryAttempts)
+    }
+
 
     val sessionEnded: StateFlow<Boolean> = _sessionEnded.asStateFlow()
 
@@ -710,6 +753,12 @@ class DriverHomeViewModel(
                             false -> {
                                 maybeResumeTracking(state, capturedEpoch, mySequence)
                                 maybeBootstrapSessionGrant(state)
+                                // A location session the backend refused stays
+                                // locked behind recovery. Re-attempt the repair on
+                                // every successful state read, because the first
+                                // attempt can be blocked by an in-flight read.
+                                (trackingCoordinator.trackingState.value as? TrackingState.RecoveryRequired)
+                                    ?.let { maybeRepairRejectedTracking(it.reason) }
                                 loadDriverProfileOnce()
                             }
                         }

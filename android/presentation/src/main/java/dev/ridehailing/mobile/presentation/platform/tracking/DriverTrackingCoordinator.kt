@@ -8,6 +8,7 @@ import dev.ridehailing.mobile.domain.driver.DriverLocationUploader
 import dev.ridehailing.mobile.domain.location.DriverLocationSource
 import dev.ridehailing.mobile.domain.location.LocationCaptureConfig
 import dev.ridehailing.mobile.domain.location.LocationSample
+import dev.ridehailing.mobile.domain.location.LocationUploadState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -79,6 +80,7 @@ class DriverTrackingCoordinator(
 
     private var trackingJob: Job? = null
     private var previewJob: Job? = null
+    private var rejectionWatcher: Job? = null
     private var collectorGeneration = 0L
 
     fun canStartTracking(
@@ -149,6 +151,31 @@ class DriverTrackingCoordinator(
         _trackingState.value = TrackingState.Starting
         val generation = ++collectorGeneration
         trackingJob?.cancel()
+        // A terminal upload refusal (HTTP 409 STALE_COMMAND, or a retired
+        // grant) means the local session identity no longer matches the
+        // Driver's authoritative grant. Retrying the same sample can never
+        // succeed, and a healthy-looking Running state would hide a Driver who
+        // is not sharing any accepted position. Stop capture and surface an
+        // honest Error so the UI offers session recovery instead.
+        rejectionWatcher?.cancel()
+        rejectionWatcher = uploader?.let { sink ->
+            scope.launch {
+                sink.uploadState.collect { state ->
+                    if (state is LocationUploadState.Failed && state.terminal &&
+                        generation == collectorGeneration &&
+                        _trackingState.value is TrackingState.Running
+                    ) {
+                        // RecoveryRequired (not Error) so ordinary resume cannot
+                        // restart capture under the same refused grant: only a
+                        // confirmed recovery may unlock tracking again.
+                        markRecoveryRequired(
+                            "Location session rejected: phiên chia sẻ vị trí không còn hiệu lực. " +
+                                "Khôi phục phiên để chia sẻ vị trí lại."
+                        )
+                    }
+                }
+            }
+        }
         // A UI-only seed read must never compete with the authoritative
         // tracking collector or land after tracking ownership changed.
         previewJob?.cancel()
@@ -298,6 +325,8 @@ class DriverTrackingCoordinator(
         collectorGeneration++
         previewJob?.cancel()
         previewJob = null
+        rejectionWatcher?.cancel()
+        rejectionWatcher = null
         if (_trackingState.value is TrackingState.Stopped) return
 
         _trackingState.value = TrackingState.Stopping

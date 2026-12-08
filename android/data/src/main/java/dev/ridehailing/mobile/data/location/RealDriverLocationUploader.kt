@@ -284,14 +284,17 @@ class RealDriverLocationUploader(
             _uploadState.value = when {
                 buffer.size > 0 -> LocationUploadState.Buffering(buffer.size)
                 sawTerminal -> LocationUploadState.Failed(
-                    "Upload rejected ($terminalCode); rejected sample dropped."
+                    "Upload rejected ($terminalCode); rejected sample dropped.",
+                    terminal = true
                 )
                 suppressed > 0 -> LocationUploadState.Failed(
-                    "Retired-session samples suppressed ($suppressed); no request sent."
+                    "Retired-session samples suppressed ($suppressed); no request sent.",
+                    terminal = true
                 )
                 grantSuppressed > 0 -> LocationUploadState.Failed(
                     "Driver session grant is not current; $grantSuppressed sample(s) not sent " +
-                        "($grantSuppressionContext)."
+                        "($grantSuppressionContext).",
+                    terminal = true
                 )
                 else -> LocationUploadState.Idle
             }
