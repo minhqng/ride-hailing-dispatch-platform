@@ -25,6 +25,13 @@ sealed interface LocationUploadState {
     ) : LocationUploadState
 
     data class Failed(
-        val message: String
+        val message: String,
+        /**
+         * True when the backend terminally refused the sample (HTTP 4xx such
+         * as 409 STALE_COMMAND), or when the local session identity is no
+         * longer current enough to send. Retrying cannot help: the session
+         * must be recovered before another sample can be accepted.
+         */
+        val terminal: Boolean = false
     ) : LocationUploadState
 }
