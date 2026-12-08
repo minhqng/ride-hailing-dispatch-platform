@@ -285,6 +285,7 @@ app.MapPricingEndpoints();
 app.MapRideQuoteEndpoints();
 app.MapDriverTripEndpoints();
 app.MapDriverCashCollectionEndpoints();
+app.MapCashCollectedEndpoints();
 app.MapPickupChallengeEndpoints();
 // The rescue command is gated by the same decision that maps the replacement
 // authority endpoint: without a replacement consumer the command would move a

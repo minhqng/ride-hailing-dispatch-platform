@@ -109,6 +109,13 @@ public sealed record TripSnapshotDto(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DriverCashCollectionEndpoints.CashCollectionFactDto? CashCollection { get; init; }
 
+    // Cash-collected confirmation. Always present: false/null until the
+    // assigned Driver confirms the completed CASH fare, then true with the
+    // immutable first timestamp.
+    public bool CashCollected { get; init; }
+
+    public DateTime? CashCollectedAt { get; init; }
+
     // The current round's capture outcome is unresolved (a payment-saga condition,
     // never a money-collected fact). Null means the producing read did not consult
     // the saga, so the property is omitted rather than reported as a false negative.
@@ -177,6 +184,8 @@ public static class ErrorCodes
     public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";
     public const string ActiveTripConflict = "ACTIVE_TRIP_CONFLICT";
     public const string ActiveTripNotFound = "ACTIVE_TRIP_NOT_FOUND";
+    public const string TripNotCompleted = "TRIP_NOT_COMPLETED";
+    public const string CashNotApplicable = "CASH_NOT_APPLICABLE";
     public const string RescueConflict = "RESCUE_CONFLICT";
     public const string RescueLimitReached = "RESCUE_LIMIT_REACHED";
     public const string RescueUnknown = "RESCUE_UNKNOWN";

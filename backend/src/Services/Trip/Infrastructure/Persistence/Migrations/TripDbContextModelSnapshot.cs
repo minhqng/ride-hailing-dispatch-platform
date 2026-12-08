@@ -843,6 +843,14 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("cancellation_reason");
 
+                    b.Property<DateTime?>("CashCollectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cash_collected_at");
+
+                    b.Property<string>("CashCollectedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("cash_collected_by");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");

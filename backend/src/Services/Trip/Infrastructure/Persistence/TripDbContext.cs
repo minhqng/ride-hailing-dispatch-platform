@@ -409,6 +409,12 @@ public sealed class TripDbContext : DbContext
                 .HasDefaultValue("CASH");
             entity.Property(r => r.ArrivedAt).HasColumnName("arrived_at");
             entity.Property(r => r.CompletedAt).HasColumnName("completed_at");
+            // Cash-collected attestation. Both columns are null until the
+            // assigned Driver confirms collection; the first timestamp is
+            // immutable. Historical cash_collections rows are backfilled by
+            // the migration so these columns stay the read-side truth.
+            entity.Property(r => r.CashCollectedAt).HasColumnName("cash_collected_at");
+            entity.Property(r => r.CashCollectedBy).HasColumnName("cash_collected_by");
 
             // Slice-2 one-active-Rider defense (RHI-031): the database is the
             // final authority, not the application pre-check. A partial unique
