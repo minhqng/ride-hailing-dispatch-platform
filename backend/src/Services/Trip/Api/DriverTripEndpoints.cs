@@ -234,13 +234,13 @@ public static class DriverTripEndpoints
         var saga = await db.Sagas.AsNoTracking()
             .SingleOrDefaultAsync(x => x.TripId == row.TripId && x.MatchingRound == row.MatchingRound, ct);
         string payment;
+        DateTime? collectedAt = null;
         if (row.State == "COMPLETED" && row.PaymentMethod == "CASH")
         {
             cashCollection = await db.CurrentCashCollections()
                 .SingleOrDefaultAsync(x => x.TripId == row.TripId, ct);
-            payment = cashCollection is null
-                ? RiderProductEndpoints.PaymentStatusCashPendingCollection
-                : RiderProductEndpoints.PaymentStatusCashCollected;
+            collectedAt = row.CashCollectedAt ?? cashCollection?.CollectedAt;
+            payment = CashCollectionConfirmation.CashPaymentStatus(collectedAt);
         }
         else
         {
@@ -256,6 +256,8 @@ public static class DriverTripEndpoints
         {
             PaymentStatus = payment,
             ReviewRequired = saga is not null && saga.Status == "REQUIRES_REVIEW",
+            CashCollected = collectedAt is not null,
+            CashCollectedAt = collectedAt,
             CashCollection = cashCollection is null
                 ? null : DriverCashCollectionEndpoints.CashCollectionFactDto.From(cashCollection),
             DriverSynchronizationStatus = sync,

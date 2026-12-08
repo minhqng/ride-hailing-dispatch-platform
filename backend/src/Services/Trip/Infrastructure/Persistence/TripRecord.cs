@@ -137,6 +137,13 @@ public sealed class TripRecord
     // Rider cancellation). Null for non-cancelled and legacy rows.
     public string? CancellationReason { get; private set; }
 
+    // Driver attestation that the frozen fare was collected in cash. Written
+    // atomically with the durable cash_collections fact; a retry never replaces
+    // the first timestamp (the attestation is the money truth).
+    public DateTime? CashCollectedAt { get; private set; }
+
+    public string? CashCollectedBy { get; private set; }
+
     // W11 Ride Rescue lineage. RescueCount enforces the P0 one-cycle limit
     // across process death; PickupContextRevokedAt is the revocation hook for
     // the W12 pickup challenge of a superseded assignment.
@@ -232,6 +239,17 @@ public sealed class TripRecord
             : null;
         CurrentPickupChallengeId = currentPickupChallengeId;
         CancellationReason = cancellationReason;
+    }
+
+    // First attestation wins: the timestamp and driver are immutable so an
+    // idempotent retry observes exactly the fact the first call committed.
+    internal void MarkCashCollected(string driverId, DateTime collectedAtUtc)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(driverId);
+        if (CashCollectedAt is not null) return;
+
+        CashCollectedAt = DateTime.SpecifyKind(collectedAtUtc, DateTimeKind.Utc);
+        CashCollectedBy = driverId;
     }
 
     internal static TripRecord CreateAuthoritative(

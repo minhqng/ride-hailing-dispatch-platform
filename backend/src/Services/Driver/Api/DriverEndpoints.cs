@@ -18,6 +18,8 @@ public static class DriverEndpoints
     public static void MapDriverEndpoints(this WebApplication app)
     {
         app.MapGet("/driver/state", HandleGetStateAsync).RequireAuthorization("Driver");
+        // The caller's own authoritative profile. Never another Driver's row.
+        app.MapGet("/driver/profile", HandleOwnProfileAsync).RequireAuthorization("Driver");
         app.MapPost("/driver/go-online", HandleGoOnlineAsync).RequireAuthorization("Driver");
         app.MapPost("/driver/go-offline", HandleGoOfflineAsync).RequireAuthorization("Driver");
         app.MapPost("/driver/location", HandleLocationAsync).RequireAuthorization("Driver");
@@ -279,6 +281,50 @@ public static class DriverEndpoints
             .SingleOrDefaultAsync(ct).ConfigureAwait(false);
 
         return profile is null ? DriverProfileUnavailable() : Results.Ok(profile);
+    }
+
+    /// <summary>
+    /// Read-only authoritative profile for the authenticated Driver. The
+    /// subject is taken only from the validated principal; a missing row is a
+    /// stable 404 envelope. Trip-owned rating aggregates are null here because
+    /// this service never reads another service's database.
+    /// </summary>
+    private static async Task<IResult> HandleOwnProfileAsync(
+        HttpContext http, IServiceProvider services, CancellationToken ct)
+    {
+        if (!DriverIdentity.TryGetAuthenticatedDriverId(http.User, out var driverId))
+            return Results.Unauthorized();
+
+        var db = services.GetService<DriverDbContext>();
+        if (db is null) return AuthorityUnavailable();
+
+        var row = await db.Drivers.AsNoTracking()
+            .Where(x => x.DriverId == driverId)
+            .Select(x => new
+            {
+                x.DriverId,
+                x.DisplayName,
+                x.VehicleModel,
+                x.VehicleColor,
+                x.VehiclePlate,
+            })
+            .SingleOrDefaultAsync(ct).ConfigureAwait(false);
+
+        if (row is null)
+            return Results.Json(new
+            {
+                code = "DRIVER_PROFILE_NOT_FOUND",
+                message = "No authorized Driver row exists for this identity.",
+            }, statusCode: StatusCodes.Status404NotFound);
+
+        return Results.Ok(new DriverSelfProfileContract(
+            row.DriverId,
+            row.DisplayName,
+            row.VehicleModel,
+            row.VehicleColor,
+            row.VehiclePlate,
+            RatingAverage: null,
+            RatingCount: null));
     }
 
     private static IResult DriverProfileUnavailable() =>

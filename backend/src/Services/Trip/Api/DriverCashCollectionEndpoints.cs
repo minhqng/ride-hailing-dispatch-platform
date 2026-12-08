@@ -107,15 +107,24 @@ public static class DriverCashCollectionEndpoints
                     prior.MatchingRound != body.MatchingRound ||
                     prior.DriverId != actor || prior.CollectedAmountMinor != fare.AmountMinor)
                     return Error(h, 409, "CASH_CONFIRMATION_CONFLICT", RetryDirectives.DoNotRetry, tripId);
+                // Keep the Trips cash-collected columns in lockstep with the
+                // durable fact; a pre-migration row may still be unset.
+                if (row.CashCollectedAt is null)
+                {
+                    row.MarkCashCollected(prior.DriverId, prior.CollectedAt);
+                    await db.SaveChangesAsync(ct);
+                }
                 h.Response.Headers["X-Operation-Outcome"] = "Replay";
                 return Results.Ok(ToResult(row, prior));
             }
 
-            var now = DateTime.UtcNow;
+            var now = CashCollectionConfirmation.ResolveCollectedAt(null, DateTime.UtcNow);
             var fact = TripCashCollection.Create(
                 tripId, body.OperationId, body.ReservationId, body.MatchingRound,
                 actor, fare.AmountMinor, fare.Currency, now);
             db.CashCollections.Add(fact);
+            // The Trips columns and the durable fact are written in one unit.
+            row.MarkCashCollected(actor, now);
             await db.SaveChangesAsync(ct);
             // Recompute paid-trip membership in the same transaction as the attestation.
             await membership.ApplyCompletionAsync(row.RiderId, now, ct).ConfigureAwait(false);

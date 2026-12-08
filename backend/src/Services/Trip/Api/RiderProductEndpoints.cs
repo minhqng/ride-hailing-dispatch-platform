@@ -56,8 +56,8 @@ public static class RiderProductEndpoints
     public const string TipStatusNone = "NONE";
     public const string TipStatusRecordedNotCollected = "RECORDED_NOT_COLLECTED";
     public const string TipStatusOutOfBand = "OUT_OF_BAND";
-    public const string PaymentStatusCashPendingCollection = "CASH_PENDING_COLLECTION";
-    public const string PaymentStatusCashCollected = "CASH_COLLECTED";
+    public const string PaymentStatusCashPendingCollection = CashCollectionConfirmation.CashPendingCollection;
+    public const string PaymentStatusCashCollected = CashCollectionConfirmation.CashCollected;
 
     public sealed record ReceiptPaymentDto(string Method, bool Authorized, string Status)
     {
@@ -89,6 +89,12 @@ public static class RiderProductEndpoints
         // Contract §c.2: present only when a driver attestation exists.
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public ReceiptCashCollectionDto? CashCollection { get; init; }
+
+        // Cash-collected confirmation. false/null before the assigned Driver
+        // attests; only then does the payment status become CASH_COLLECTED.
+        public bool CashCollected { get; init; }
+
+        public DateTime? CashCollectedAt { get; init; }
     }
 
     public sealed record RideHistoryItemDto(
@@ -104,7 +110,12 @@ public static class RiderProductEndpoints
         DateTime CreatedAt,
         DateTime LastUpdatedAt,
         DateTime? ArrivedAt,
-        DateTime? CompletedAt);
+        DateTime? CompletedAt)
+    {
+        public bool CashCollected { get; init; }
+
+        public DateTime? CashCollectedAt { get; init; }
+    }
 
     public sealed record RideHistoryPageDto(
         IReadOnlyList<RideHistoryItemDto> Items,
@@ -214,6 +225,9 @@ public static class RiderProductEndpoints
             var cashCollection = record.State == "COMPLETED" && record.PaymentMethod == "CASH"
                 ? await db.CurrentCashCollections().SingleOrDefaultAsync(x => x.TripId == tripId, ct)
                 : null;
+            // The Trips columns are the read-side truth; the legacy fact is a
+            // backfilled fallback for rows confirmed before the columns existed.
+            var cashCollectedAt = record.CashCollectedAt ?? cashCollection?.CollectedAt;
 
             var domain = TripMapper.ToDomain(record);
             var tip = rating?.TipMinor ?? 0;
@@ -233,10 +247,10 @@ public static class RiderProductEndpoints
             }
             else if (isCash)
             {
-                if (cashCollection is not null)
+                if (cashCollectedAt is not null)
                 {
                     paymentStatus = PaymentStatusCashCollected;
-                    chargedMinor = cashCollection.CollectedAmountMinor;
+                    chargedMinor = cashCollection?.CollectedAmountMinor ?? domain.Fare.AmountMinor;
                 }
                 else
                 {
@@ -319,8 +333,16 @@ public static class RiderProductEndpoints
                 domain.CompletedAt,
                 rating is null ? null : ToDto(rating))
             {
-                CashCollection = cashCollection is null ? null : new ReceiptCashCollectionDto(
-                    cashCollection.CollectedAt, cashCollection.CollectedAmountMinor, cashCollection.DriverId),
+                CashCollection = cashCollection is not null
+                    ? new ReceiptCashCollectionDto(
+                        cashCollection.CollectedAt, cashCollection.CollectedAmountMinor,
+                        cashCollection.DriverId)
+                    : cashCollectedAt is { } collected
+                        ? new ReceiptCashCollectionDto(collected, domain.Fare.AmountMinor,
+                            record.CashCollectedBy ?? record.AssignedDriverId ?? string.Empty)
+                        : null,
+                CashCollected = cashCollectedAt is not null,
+                CashCollectedAt = cashCollectedAt,
             });
         }
         catch (TripDataException)
@@ -387,6 +409,10 @@ public static class RiderProductEndpoints
             foreach (var row in rows)
             {
                 var domain = TripMapper.ToDomain(row);
+                var cashCollectedAt = string.Equals(row.State, "COMPLETED", StringComparison.Ordinal) &&
+                    string.Equals(row.PaymentMethod, "CASH", StringComparison.Ordinal)
+                        ? row.CashCollectedAt
+                        : null;
                 items.Add(new RideHistoryItemDto(
                     domain.TripId,
                     TripStateRules.ToCanonicalName(domain.State),
@@ -401,7 +427,11 @@ public static class RiderProductEndpoints
                     domain.CreatedAt,
                     domain.UpdatedAt,
                     domain.ArrivedAt,
-                    domain.CompletedAt));
+                    domain.CompletedAt)
+                {
+                    CashCollected = cashCollectedAt is not null,
+                    CashCollectedAt = cashCollectedAt,
+                });
             }
 
             var next = hasMore && rows.Count > 0
