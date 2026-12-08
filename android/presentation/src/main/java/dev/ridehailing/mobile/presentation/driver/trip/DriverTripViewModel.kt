@@ -52,6 +52,8 @@ import java.time.OffsetDateTime
  * - Pickup verification is server-authoritative through the W12 verify endpoint; the PIN is
  *   transient UI memory and is never persisted, logged or put in navigation arguments.
  */
+private const val ROUTE_RECOMPUTE_METERS = 300.0
+
 class DriverTripViewModel(
     val tripId: String,
     driverId: String = "",
@@ -108,7 +110,16 @@ class DriverTripViewModel(
      */
     private data class RouteEndpoints(val pickup: GeoPoint, val dropoff: GeoPoint)
 
+    /** Cheap equirectangular distance; only used to decide when to re-route. */
+    private fun distanceMeters(a: GeoPoint, b: GeoPoint): Double {
+        val meanLat = Math.toRadians((a.latitude + b.latitude) / 2.0)
+        val dLat = Math.toRadians(b.latitude - a.latitude)
+        val dLon = Math.toRadians(b.longitude - a.longitude) * Math.cos(meanLat)
+        return Math.sqrt(dLat * dLat + dLon * dLon) * 6_371_000.0
+    }
+
     private var routeEndpoints: RouteEndpoints? = null
+    private var routeOrigin: GeoPoint? = null
     private var routeTriggerState: String? = null
     private var routePoints: List<GeoPoint> = emptyList()
     private var routeState: DriverTripUiState.DriverTripRouteState =
@@ -235,6 +246,20 @@ class DriverTripViewModel(
                 val current = _uiState.value
                 if (current is DriverTripUiState.InProgress && current.trackingState != tracking) {
                     _uiState.value = current.copy(trackingState = tracking)
+                }
+            }
+        }
+        // Re-route as the driver moves so guidance follows the car, not the
+        // pickup→dropoff pair frozen at accept time.
+        viewModelScope.launch {
+            coordinator.lastSample.collect { sample ->
+                val snapshot = lastKnownSnapshot ?: return@collect
+                if (sample == null) return@collect
+                if (snapshot.state in setOf(
+                        "DRIVER_ACCEPTED", "DRIVER_ARRIVED", "READY_TO_START", "IN_PROGRESS"
+                    )
+                ) {
+                    ensureRoute(snapshot)
                 }
             }
         }
@@ -1305,9 +1330,17 @@ class DriverTripViewModel(
      * map keeps its markers and never draws a fabricated straight line.
      */
     private fun ensureRoute(snapshot: TripSnapshot, force: Boolean = false) {
-        val endpoints = RouteEndpoints(snapshot.pickup, snapshot.dropoff)
+        // Two-way driver guidance: before pickup the route starts at the
+        // driver's latest local fix and ends at the pickup; after START it
+        // starts at that fix and ends at the dropoff. Falls back to the trip
+        // endpoints when no local sample exists yet.
+        val target = if (snapshot.state == "IN_PROGRESS") snapshot.dropoff else snapshot.pickup
+        val driverFix = trackingCoordinator?.lastSample?.value
+        val origin = driverFix?.let { GeoPoint(it.latitude, it.longitude) } ?: snapshot.pickup
+        val endpoints = RouteEndpoints(origin, target)
+        val moved = routeOrigin?.let { distanceMeters(it, origin) > ROUTE_RECOMPUTE_METERS } ?: true
         val alreadyRequested =
-            routeEndpoints == endpoints && routeTriggerState == snapshot.state
+            routeEndpoints == endpoints && routeTriggerState == snapshot.state && !moved
         if (!force && alreadyRequested) return
         val repository = routeRepository
         if (repository == null) {
@@ -1320,6 +1353,7 @@ class DriverTripViewModel(
         }
         val endpointsChanged = routeEndpoints != endpoints
         routeEndpoints = endpoints
+        routeOrigin = origin
         routeTriggerState = snapshot.state
         if (endpointsChanged) routePoints = emptyList()
         routeState = DriverTripUiState.DriverTripRouteState.Loading
