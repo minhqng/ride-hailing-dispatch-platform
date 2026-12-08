@@ -7,8 +7,8 @@ Bản demo môn Mobile, bổ sung multi-stop, đặt lịch, offer khi app nền
 - File: `TOI-1.3.1-demo.apk` (42.7 MB, đã ký)
 - Package: `dev.ridehailing.mobile.qa`
 - Version: `1.3.1-qa-local` (versionCode 4)
-- Endpoint nhúng: `https://acquire-nat-highly-hoped.trycloudflare.com` (quick tunnel, sẽ chết khi restart)
-- SHA-256: `46c9526b074e63c655fdbdbdcaec96805ba9e529a47a1db459ee0fad1950828d`
+- Endpoint nhúng: `https://bluetooth-cat-awarded-got.trycloudflare.com` (quick tunnel, sẽ chết khi restart)
+- SHA-256: `700567670b988b7e423d16e03a54e3b47b7a40e7a797f72d16872e0a65dd7da0`
 
 ## Mới trong bản này
 
@@ -26,6 +26,7 @@ Bản demo môn Mobile, bổ sung multi-stop, đặt lịch, offer khi app nền
 - Backend: quote 1 điểm dừng **8.283 km / 152.994 đ** (không dừng 3.278 km / 70.286 đ); create + active trả `stops`.
 - Backend: `POST /rides/scheduled` 201 → worker chuyển `DISPATCHED` → tạo trip `MATCHING`.
 - Android: `assembleQaRelease` OK; `:app:testDebugUnitTest` + `:presentation:testDebugUnitTest` **PASS**.
+- **2 tablet thật (Galaxy Tab A9 Wi-Fi) 2026-12-08:** rider đặt Hồ Tây → driver nhận offer trên máy 2 → Nhận chuyến → PIN `269 969` → hoàn thành; rider thấy lịch sử **Đã hoàn thành 127.654đ**, driver thấy **94.558đ net / 1 chuyến**. Tablet Wi-Fi không GPS nên dùng test provider qua adb; máy có GPS thật không cần bước này.
 - Emulator 2026-12-08: **offer khi app nền** — tắt màn hình/Home, rider tạo chuyến, notification "Chuyến mới" hiện, bấm mở đúng màn nhận chuyến. Thu nhập hôm nay hiển thị **net 62.476đ**. Đặt lịch 15 phút hiện dialog "Đã lên lịch lúc 04:51" + mã lịch; promo card nhập mã hiển thị; chip "Gần đây" chọn lại Hồ Tây; card "Điểm dừng" + nút thêm; bản đồ + GPS OK; lỗi parse danh sách lịch đã sửa.
 
 ## Giới hạn
