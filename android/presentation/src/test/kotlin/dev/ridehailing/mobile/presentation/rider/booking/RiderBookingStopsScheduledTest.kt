@@ -74,13 +74,13 @@ class RiderBookingStopsScheduledTest {
                     )
                 )
             } else {
-                Result.success(quote())
+                Result.success(quote(withStop = stops.isNotEmpty()))
             }
         }
 
-        private fun quote(): RideQuote = RideQuote(
+        private fun quote(withStop: Boolean = false): RideQuote = RideQuote(
             quoteId = "quote-stop-1",
-            fareAmountMinor = 52_000L,
+            fareAmountMinor = if (withStop) 52_000L else 49_000L,
             currency = "VND",
             priceVersion = "p1-v1",
             frozenAt = Instant.parse("2026-12-08T02:00:00Z"),
@@ -108,7 +108,7 @@ class RiderBookingStopsScheduledTest {
                 taxMode = "INCLUDED",
                 commissionMinor = 12_000L,
                 driverNetMinor = 56_000L,
-                totalMinor = 52_000L,
+                totalMinor = if (withStop) 52_000L else 49_000L,
                 distanceMeters = 5_100.0,
                 durationSeconds = 780.0,
                 distanceSource = "VALHALLA",
@@ -230,12 +230,18 @@ class RiderBookingStopsScheduledTest {
         val vm = viewModel(quotes, trips)
         fillValidInput(vm)
         testDispatcher.scheduler.advanceUntilIdle()
+        val fareBeforeStop = (editing(vm).quote as RiderQuoteUiState.Ready)
+            .quote.fareAmountMinor
+        assertEquals(49_000L, fareBeforeStop)
 
         vm.onAction(RiderBookingUiAction.StopSelected(stop))
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, quotes.stopRequests.last().size)
         assertEquals(10.7725, quotes.stopRequests.last().single().latitude, 0.00001)
+        val fareAfterStop = (editing(vm).quote as RiderQuoteUiState.Ready)
+            .quote.fareAmountMinor
+        assertEquals(52_000L, fareAfterStop)
         assertTrue(editing(vm).canSubmit)
 
         vm.onAction(RiderBookingUiAction.SubmitRide)

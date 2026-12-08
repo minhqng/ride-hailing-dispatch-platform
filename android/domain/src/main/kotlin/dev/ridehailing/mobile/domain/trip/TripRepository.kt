@@ -196,6 +196,19 @@ interface TripRepository {
         Result.failure(UnsupportedOperationException("ReportUnableToPickup is unavailable."))
 
     /**
+     * Confirms that the assigned Driver collected the frozen cash fare
+     * (`POST /rides/{tripId}/cash-collected`, Driver auth).
+     *
+     * The endpoint is idempotent per Trip: a repeat returns 200 with the
+     * original immutable timestamp. Success carries the canonical Trip snapshot
+     * with `cashCollected = true`, so callers update from server truth instead
+     * of inventing a paid state. A backend that does not map the route keeps
+     * the default failure.
+     */
+    suspend fun confirmCashCollected(tripId: String): Result<TripSnapshot> =
+        Result.failure(UnsupportedOperationException("Cash-collected confirmation is unavailable."))
+
+    /**
      * Records cash collection on a completed trip for the current assignment and version.
      * Replays of the same [operationId] return the stored attestation. When provided,
      * [collectedAmountMinor] must equal the frozen fare.

@@ -112,6 +112,13 @@ data class RideReceipt(
     val priceVersion: String? = null,
     /** Present only when a driver cash-collection attestation exists. */
     val cashCollection: CashCollectionRecord? = null,
+    /**
+     * Server truth for a completed CASH Trip: the assigned Driver confirmed
+     * collection. False means still pending collection; never a fake paid state.
+     */
+    val cashCollected: Boolean = false,
+    /** Immutable first confirmation timestamp; null until [cashCollected]. */
+    val cashCollectedAt: String? = null,
     val arrivedAt: String? = null,
     val completedAt: String? = null,
     val rating: RideRating? = null

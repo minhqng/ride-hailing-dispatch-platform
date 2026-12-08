@@ -1148,7 +1148,7 @@ private fun CompletedTripContent(
     val (payLabel, payStyle) = when (uiState.paymentState) {
         is PaymentReceiptState.Captured -> "Thanh toán: Đã thanh toán (mô phỏng)" to StatusStyle.SUCCESS
         is PaymentReceiptState.CashPendingCollection -> "Thanh toán: Chờ thu tiền mặt" to StatusStyle.NEUTRAL
-        is PaymentReceiptState.CashCollected -> "Thanh toán: Đã thu (tài xế xác nhận)" to StatusStyle.SUCCESS
+        is PaymentReceiptState.CashCollected -> "Thanh toán: Đã thu tiền mặt" to StatusStyle.SUCCESS
         is PaymentReceiptState.PendingCapture -> "Thanh toán: Chờ quyết toán" to StatusStyle.NEUTRAL
         is PaymentReceiptState.PendingReview -> "Thanh toán: Đang chờ duyệt" to StatusStyle.WARNING
         is PaymentReceiptState.Failed -> "Thanh toán: Thất bại" to StatusStyle.ERROR
@@ -1299,7 +1299,7 @@ private fun CashCollectionCard(
         when (cashState) {
             is DriverTripUiState.CashCollectionUiState.Idle -> {
                 PrimaryButton(
-                    text = "Xác nhận đã thu tiền mặt",
+                    text = "Đã thu tiền mặt",
                     onClick = onRequestConfirm,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1313,7 +1313,7 @@ private fun CashCollectionCard(
                     onDismiss = onDismiss
                 )
                 PrimaryButton(
-                    text = "Xác nhận đã thu tiền mặt",
+                    text = "Đã thu tiền mặt",
                     onClick = onRequestConfirm,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1330,7 +1330,7 @@ private fun CashCollectionCard(
             }
             is DriverTripUiState.CashCollectionUiState.Confirmed -> {
                 StatusChip(
-                    label = "Đã thu tiền mặt (tài xế xác nhận)",
+                    label = "Đã thu tiền mặt",
                     style = StatusStyle.SUCCESS,
                     modifier = Modifier.testTag("driver_cash_collect_confirmed_chip")
                 )

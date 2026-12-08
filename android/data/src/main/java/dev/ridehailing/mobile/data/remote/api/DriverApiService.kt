@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.data.remote.api
 
 import dev.ridehailing.mobile.data.remote.dto.DriverStateDto
+import dev.ridehailing.mobile.data.remote.dto.DriverSelfProfileDto
 import dev.ridehailing.mobile.data.remote.dto.GoOfflineRequestDto
 import dev.ridehailing.mobile.data.remote.dto.GoOnlineRequestDto
 import dev.ridehailing.mobile.data.remote.dto.LocationUploadRequestDto
@@ -60,6 +61,14 @@ interface DriverApiService {
 
     @GET("driver/state")
     suspend fun getDriverState(): Response<DriverStateDto>
+
+    /**
+     * Authenticated Driver's own profile. A missing row is a 404
+     * `DRIVER_PROFILE_NOT_FOUND`; the repository resolves it to "no profile"
+     * instead of inventing identity.
+     */
+    @GET("driver/profile")
+    suspend fun getOwnProfile(): Response<DriverSelfProfileDto>
 
     @POST("driver/go-online")
     suspend fun goOnline(@Body body: GoOnlineRequestDto): Response<DriverStateDto>

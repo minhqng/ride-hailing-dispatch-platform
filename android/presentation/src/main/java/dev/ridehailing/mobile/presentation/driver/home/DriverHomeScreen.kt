@@ -480,8 +480,8 @@ private fun DriverHomeDashboard(
             DriverFloatingTopBar(
                 uiState = uiState,
                 status = status,
-                displayName = driverDisplayName,
-                vehiclePlate = driverVehiclePlate,
+                displayName = uiState.displayName ?: driverDisplayName,
+                vehiclePlate = uiState.vehiclePlate ?: driverVehiclePlate,
                 onAction = onAction,
                 onGrantLocationAccess = onGrantLocationAccess,
                 onOpenAppSettings = onOpenAppSettings,
@@ -1139,6 +1139,13 @@ private fun DriverDashboardContent(
             onOpenLocationSettings = onOpenLocationSettings
         )
 
+        if (uiState.showsTrackingResumeNotice) {
+            DriverTrackingResumeNotice(
+                uiState = uiState,
+                onAction = onAction
+            )
+        }
+
         if (todayEarnings != null) {
             DriverTodayMetrics(today = todayEarnings)
         }
@@ -1197,6 +1204,64 @@ private fun DriverDashboardContent(
             onClick = { onAction(DriverHomeUiAction.EndSession) },
             enabled = true
         )
+    }
+}
+
+/**
+ * Honest tracking continuity notice.
+ *
+ * Shown only when the authoritative Driver status says location should be
+ * flowing (AVAILABLE/RESERVED/ON_TRIP) while local capture is Stopped/Error.
+ * The screen never presents tracking as running here; both recovery controls
+ * reuse the existing session actions and their guards.
+ */
+@Composable
+private fun DriverTrackingResumeNotice(
+    uiState: DriverHomeUiState.Content,
+    onAction: (DriverHomeUiAction) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("driver_tracking_resume_notice"),
+        shape = RoundedCornerShape(18.dp),
+        color = ToiBrand.Amber.copy(alpha = 0.12f)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Chưa chia sẻ vị trí",
+                style = MaterialTheme.typography.titleSmall,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Bạn đang nhận chuyến nhưng ứng dụng chưa gửi vị trí. " +
+                    "Khôi phục phiên hoặc đăng nhập lại để tiếp tục chia sẻ.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Muted
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PrimaryButton(
+                    text = "Khôi phục phiên",
+                    onClick = { onAction(DriverHomeUiAction.RecoverSession) },
+                    enabled = uiState.canRecoverSession,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("driver_tracking_resume_recover")
+                )
+                SecondaryButton(
+                    text = "Đăng nhập lại",
+                    onClick = { onAction(DriverHomeUiAction.EndSession) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("driver_tracking_resume_relogin")
+                )
+            }
+        }
     }
 }
 

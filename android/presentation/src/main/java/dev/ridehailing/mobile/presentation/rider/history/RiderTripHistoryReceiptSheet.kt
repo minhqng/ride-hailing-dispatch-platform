@@ -849,7 +849,9 @@ internal fun effectiveReceiptPaymentStatus(receipt: RideReceipt): String {
         }
     }
     return when {
-        confirmedCashReceiptFact(receipt) != null -> "CASH_COLLECTED"
+        // Server truth for the confirmation wins even when the legacy nested
+        // fact is absent; the fact stays a fallback for pre-flag payloads.
+        receipt.cashCollected || confirmedCashReceiptFact(receipt) != null -> "CASH_COLLECTED"
         receipt.state == "COMPLETED" -> "CASH_PENDING_COLLECTION"
         receipt.paymentStatus == "CAPTURED" || receipt.paymentStatus == "CASH_COLLECTED" -> "UNAVAILABLE"
         else -> receipt.paymentStatus
@@ -858,7 +860,8 @@ internal fun effectiveReceiptPaymentStatus(receipt: RideReceipt): String {
 
 internal fun receiptChargedAmount(receipt: RideReceipt): Long? {
     if (receipt.paymentMethod.equals("CASH", ignoreCase = true)) {
-        return confirmedCashReceiptFact(receipt)?.collectedAmountMinor ?: 0L
+        return confirmedCashReceiptFact(receipt)?.collectedAmountMinor
+            ?: if (receipt.cashCollected && receipt.state == "COMPLETED") receipt.fareMinor else 0L
     }
     if (receipt.tipMinor > 0L && receipt.chargedMinor > receipt.fareMinor) return null
     // The server reports chargedMinor = 0 for every state that has captured
@@ -985,7 +988,7 @@ internal fun receiptPaymentStatusLabel(status: String): String = when (status.up
     "NOT_CHARGED" -> "Chưa thu tiền"
     "CAPTURE_PENDING" -> "Đang xác nhận thu tiền"
     "CASH_PENDING_COLLECTION" -> "Chờ thu tiền mặt"
-    "CASH_COLLECTED" -> "Đã thu tiền mặt (tài xế xác nhận)"
+    "CASH_COLLECTED" -> "Đã thu tiền mặt"
     // Reachable from RiderProductEndpoints: the capture outcome is unresolved.
     "REQUIRES_REVIEW" -> "Cần xem xét thanh toán"
     "UNAVAILABLE" -> "Chưa có trạng thái thanh toán"

@@ -389,6 +389,37 @@ class RiderBookingQuoteViewModelTest {
     }
 
     @Test
+    fun `applied promo is redeemed when the quote echoes it only in pricing`() = runTest {
+        // The server may return the discount in `pricing` without echoing the
+        // top-level code. CreateRide must still redeem the applied promo, never
+        // silently re-price the ride without it.
+        val quotes = FakeQuoteRepository().apply {
+            nextResult = {
+                Result.success(
+                    quote(quoteId = "quote-pricing-only").copy(
+                        promoCode = null,
+                        pricing = quote(promoCode = "TOI20").pricing
+                    )
+                )
+            }
+        }
+        val trips = FakeTripRepository()
+        val vm = viewModel(quotes, trips)
+        fillValidInput(vm)
+        vm.onAction(RiderBookingUiAction.PromoCodeChanged("TOI20"))
+        vm.onAction(RiderBookingUiAction.ApplyPromo("TOI20"))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals("TOI20", quotes.requests.last().promoCode)
+
+        vm.onAction(RiderBookingUiAction.SubmitRide)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val call = trips.createCalls.single()
+        assertEquals("quote-pricing-only", call.quoteId)
+        assertEquals("TOI20", call.promoCode)
+    }
+
+    @Test
     fun `no current quote means no submit even with complete coordinates`() = runTest {
         val trips = FakeTripRepository()
         val quotes = FakeQuoteRepository()

@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.data.remote.mapper
 
 import dev.ridehailing.mobile.data.remote.dto.DriverProfileDto
+import dev.ridehailing.mobile.data.remote.dto.DriverSelfProfileDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -87,6 +88,53 @@ class DriverProfileMapperTest {
         assertTrue(
             runCatching {
                 DriverProfileMapper.toDomain(DriverProfileDto(driverId = " "))
+            }.isFailure
+        )
+    }
+
+    @Test
+    fun `self profile keeps nullable identity and absent rating aggregates`() {
+        val mapped = DriverProfileMapper.toDomain(
+            DriverSelfProfileDto(
+                driverId = "driver-1",
+                displayName = " Nguyen An ",
+                vehicleModel = " Honda Vision ",
+                vehicleColor = " Đen ",
+                vehiclePlate = " 51A-123.45 ",
+                ratingAverage = null,
+                ratingCount = null
+            )
+        )
+
+        assertEquals("driver-1", mapped.driverId)
+        assertEquals("Nguyen An", mapped.displayName)
+        assertEquals("Honda Vision", mapped.vehicleModel)
+        assertEquals("Đen", mapped.vehicleColor)
+        assertEquals("51A-123.45", mapped.vehiclePlate)
+        assertNull(mapped.ratingAverage)
+        assertNull(mapped.ratingCount)
+    }
+
+    @Test
+    fun `self profile normalizes blank identity to null and fails closed on invalid ratings`() {
+        val mapped = DriverProfileMapper.toDomain(
+            DriverSelfProfileDto(driverId = "driver-1", displayName = "  ", vehiclePlate = "")
+        )
+        assertNull(mapped.displayName)
+        assertNull(mapped.vehiclePlate)
+
+        assertTrue(
+            runCatching {
+                DriverProfileMapper.toDomain(
+                    DriverSelfProfileDto(driverId = "driver-1", ratingAverage = 9.0, ratingCount = 1)
+                )
+            }.isFailure
+        )
+        assertTrue(
+            runCatching {
+                DriverProfileMapper.toDomain(
+                    DriverSelfProfileDto(driverId = "driver-1", ratingAverage = 4.0, ratingCount = -1)
+                )
             }.isFailure
         )
     }

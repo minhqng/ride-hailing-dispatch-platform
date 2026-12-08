@@ -72,6 +72,8 @@ data class TripSnapshotDto(
     val paymentMethod: String? = null,
     val arrivedAt: String? = null,
     val completedAt: String? = null,
+    val cashCollected: Boolean = false,
+    val cashCollectedAt: String? = null,
     val cashCollection: DriverCashCollectionFactDto? = null
 ) {
     /**

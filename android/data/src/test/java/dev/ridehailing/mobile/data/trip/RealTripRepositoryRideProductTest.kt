@@ -298,4 +298,46 @@ class RealTripRepositoryRideProductTest {
         assertEquals("2026-11-27T08:11:00Z", payment.confirmedAt)
     }
 
+    private fun cashCollectedSnapshot(): String =
+        snapshotBody(state = "COMPLETED").dropLast(1) +
+            "," + """"paymentMethod":"CASH","paymentStatus":"CASH_COLLECTED",
+            "cashCollected":true,"cashCollectedAt":"2026-11-27T08:11:00Z","cashCollection":$cashFact}"""
+
+    @Test
+    fun cashCollectedConfirmationPostsTheTripScopedEndpointAndMapsServerTruth() = runTest {
+        server.enqueue(MockResponse().setBody(cashSnapshot("CASH_PENDING_COLLECTION")))
+        server.enqueue(MockResponse().setBody(cashCollectedSnapshot()))
+        val updated = repository().confirmCashCollected("trip-arrive").getOrThrow()
+
+        assertTrue(updated.cashCollected)
+        assertEquals("2026-11-27T08:11:00Z", updated.cashCollectedAt)
+        val payment = updated.paymentReceiptState as PaymentReceiptState.CashCollected
+        assertEquals(101000L, payment.collectedAmountMinor)
+        assertEquals("/driver/rides/trip-arrive", server.takeRequest().path)
+        val command = server.takeRequest()
+        assertEquals("POST", command.method)
+        assertEquals("/rides/trip-arrive/cash-collected", command.path)
+        assertEquals(0L, command.bodySize)
+    }
+
+    @Test
+    fun cashCollectedConfirmationIsLocallyIdempotentWhenAlreadyConfirmed() = runTest {
+        // An already confirmed server snapshot resolves without a second POST.
+        server.enqueue(MockResponse().setBody(cashCollectedSnapshot()))
+        val updated = repository().confirmCashCollected("trip-arrive").getOrThrow()
+
+        assertTrue(updated.cashCollected)
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun cashCollectedConfirmationRejectsANonCashTripWithoutIssuingTheCommand() = runTest {
+        server.enqueue(MockResponse().setBody(snapshotBody(state = "COMPLETED")))
+        val error = (repository().confirmCashCollected("trip-arrive")
+            .exceptionOrNull() as AppErrorException).error
+
+        assertTrue(error is AppError.Conflict)
+        assertEquals(1, server.requestCount)
+    }
+
 }

@@ -51,6 +51,8 @@ object TripSnapshotMapper {
             paymentMethod = dto.paymentMethod,
             arrivedAt = dto.arrivedAt,
             completedAt = dto.completedAt,
+            cashCollected = dto.cashCollected,
+            cashCollectedAt = dto.cashCollectedAt,
             stops = dto.stops.map {
                 GeoPoint(latitude = it.latitude, longitude = it.longitude)
             }
@@ -60,15 +62,22 @@ object TripSnapshotMapper {
     private fun paymentState(dto: TripSnapshotDto, fareAmountMinor: Long, currency: String): PaymentReceiptState {
         if (dto.state == "COMPLETED" && dto.paymentMethod.equals("CASH", ignoreCase = true)) {
             val fact = dto.cashCollection
+            // `cashCollected` is the server's canonical confirmation truth. The
+            // nested fact remains a legacy fallback for payloads that predate
+            // the flag: it may only prove collection when it matches the Trip,
+            // assigned Driver and frozen fare.
+            val matchingFact = fact?.takeIf {
+                it.tripId == dto.tripId && it.collectedAmountMinor == fareAmountMinor &&
+                    it.currency == currency && it.confirmedAt.isNotBlank() &&
+                    it.confirmedByDriverId == dto.assignedDriverId
+            }
+            val legacyAttested = dto.paymentStatus == "CASH_COLLECTED" && matchingFact != null
             return when {
-                dto.paymentStatus == "CASH_COLLECTED" && fact != null &&
-                    fact.tripId == dto.tripId && fact.collectedAmountMinor == fareAmountMinor &&
-                    fact.currency == currency && fact.confirmedAt.isNotBlank() &&
-                    fact.confirmedByDriverId == dto.assignedDriverId ->
+                dto.cashCollected || legacyAttested ->
                     PaymentReceiptState.CashCollected(
-                        collectedAmountMinor = fact.collectedAmountMinor,
-                        confirmedAt = fact.confirmedAt,
-                        confirmedByDriverId = fact.confirmedByDriverId
+                        collectedAmountMinor = matchingFact?.collectedAmountMinor,
+                        confirmedAt = dto.cashCollectedAt ?: matchingFact?.confirmedAt,
+                        confirmedByDriverId = matchingFact?.confirmedByDriverId
                     )
                 dto.paymentStatus == "CASH_PENDING_COLLECTION" -> PaymentReceiptState.CashPendingCollection
                 else -> PaymentReceiptState.Unavailable

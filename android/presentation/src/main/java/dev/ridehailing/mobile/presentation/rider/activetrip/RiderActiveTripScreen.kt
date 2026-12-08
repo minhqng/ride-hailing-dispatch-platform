@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Phone
@@ -80,7 +81,6 @@ import dev.ridehailing.mobile.presentation.toi.ToiTripBackButton
 import dev.ridehailing.mobile.presentation.toi.dialToiHotline
 import dev.ridehailing.mobile.presentation.toi.ToiTripContactPill
 import dev.ridehailing.mobile.presentation.toi.ToiTripFormat
-import dev.ridehailing.mobile.presentation.toi.ToiTripHeadline
 import dev.ridehailing.mobile.presentation.toi.ToiTripInfoNote
 import dev.ridehailing.mobile.presentation.toi.ToiTripPaymentRow
 import dev.ridehailing.mobile.presentation.toi.ToiTripProgressRail
@@ -452,7 +452,8 @@ private fun RiderCanonicalSheet(
             subtitle = copy.subtitle,
         )
     } else {
-        ToiTripHeadline(headline = copy.headline, subtitle = copy.subtitle)
+        RiderTripHeadline(headline = copy.headline, subtitle = copy.subtitle)
+        RiderTripEtaCard(canonical = canonical, mapState = mapState)
         if (RiderActiveTripPresentation.profileEligible(canonical)) {
             when (driverProfile) {
                 is DriverProfileUiState.Loaded -> DriverProfileCard(
@@ -561,6 +562,114 @@ private fun RiderCanonicalSheet(
             )
         }
     }
+}
+
+/**
+ * Sheet header: the existing factual copy with a tighter title rhythm and a
+ * slightly larger subtitle gap. Presentational only — the strings, state
+ * derivation and test tags above it are unchanged.
+ */
+@Composable
+private fun RiderTripHeadline(
+    headline: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = headline,
+            style = MaterialTheme.typography.titleLarge,
+            color = ToiBrand.Navy,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.2).sp,
+            modifier = Modifier.semantics { heading() }
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            lineHeight = 18.sp,
+            color = ToiBrand.Muted,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+}
+
+/**
+ * Rider-facing remaining-time line for the active trip.
+ *
+ * Visible only while the latest authenticated Driver location is present and
+ * at most two minutes old. The pure [RiderTripEta] object owns the formula and
+ * returns null for every missing/stale case, so no marker, ETA or distance is
+ * ever fabricated. A 15s tick re-evaluates freshness without a new poll.
+ */
+@Composable
+private fun RiderTripEtaCard(
+    canonical: RiderActiveTripUiState.Canonical,
+    mapState: RiderActiveTripMapState,
+    modifier: Modifier = Modifier,
+) {
+    val driverLocation = mapState.driverLocation
+    val nowMillis = rememberRiderEtaNowMillis(driverLocation?.capturedAt)
+    val estimate = RiderTripEta.estimate(
+        state = canonical,
+        driver = driverLocation,
+        routePoints = mapState.routePoints,
+        nowEpochMillis = nowMillis,
+    )
+    if (estimate != null) {
+        Surface(
+            modifier = modifier
+                .fillMaxWidth()
+                .testTag("rider_trip_eta"),
+            shape = RoundedCornerShape(16.dp),
+            color = ToiBrand.Mint,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .background(Color.White, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DirectionsCar,
+                        contentDescription = null,
+                        tint = ToiBrand.Teal,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Column(modifier = Modifier.padding(start = 10.dp)) {
+                    Text(
+                        text = RiderTripEta.headline(estimate),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = ToiBrand.Navy,
+                    )
+                    Text(
+                        text = RiderTripEta.detail(estimate),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ToiBrand.Muted,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberRiderEtaNowMillis(driverCapturedAt: String?): Long {
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(driverCapturedAt) {
+        while (true) {
+            nowMillis = System.currentTimeMillis()
+            delay(RIDER_ETA_TICK_MILLIS)
+        }
+    }
+    return nowMillis
 }
 
 @Composable
@@ -1150,6 +1259,9 @@ private val MapPaper = Color(0xFFF5F1E8)
 private val MapSage = Color(0xFFE6EDE1)
 
 private const val CHAT_UNREAD_POLL_INTERVAL_MS = 5_000L
+
+/** Freshness re-evaluation cadence for the Driver-location ETA line. */
+private const val RIDER_ETA_TICK_MILLIS = 15_000L
 
 /**
  * Light-only TỚI active-trip scheme. Theme files are owned by the design-system
