@@ -194,3 +194,13 @@ Gửi lại lệnh `set-test-provider-location` mỗi ~30 giây (hoặc trước
 
 > Nếu tài xế ở ngoài bán kính 25 km thì vẫn không match; màn chờ sẽ hiện thay vì im lặng.
 
+
+## 10. Cập nhật 1.3.2 (profile, thu tiền mặt, ETA rider)
+
+- Header tài xế hiển thị **tên + biển số** từ `GET /driver/profile` (fallback "Tài xế" nếu lỗi).
+- Chuyến CASH hoàn thành có nút **Đã thu tiền mặt**; receipt rider chỉ đổi "Đã thu tiền mặt" sau khi xác nhận (`POST /rides/{id}/cash-collected`).
+- Rider active trip hiện **"Tài xế còn ~N phút"** (ẩn nếu vị trí cũ >2 phút).
+- Nếu app mở lại mà chưa chia sẻ vị trí: sheet hiện **"Chưa chia sẻ vị trí"** + **Khôi phục phiên** / **Đăng nhập lại**.
+
+> Sau khi cài lại/clear app, tài xế phải đăng nhập lại để có grant chia sẻ vị trí; heartbeat 20s giữ vị trí tươi.
+
