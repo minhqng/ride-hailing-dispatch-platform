@@ -47,6 +47,7 @@ Supporting: `../README.md` (pilot overview), `../CONTRIBUTING.md` (workflow),
   (backend, bảo mật, Android, ops, pháp lý) + gate GO/NO-GO + lộ trình trả nợ.
 - `12-DEMO-RUNBOOK.md` - kịch bản demo môn Mobile 6-8 phút, tài khoản, stack,
   tunnel, build/ký APK, fallback và giới hạn cần nói.
+- `13-DEMO-SLIDES.md` - dàn ý slide thuyết trình, kịch bản demo live, Q&A.
 
 Also kept: `DECISION-LOG.md` (decision history) and
 `RELEASE-NOTES-v1.2.1-pilot.md` (current release notes). Older release notes,
