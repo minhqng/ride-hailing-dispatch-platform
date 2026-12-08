@@ -183,3 +183,14 @@ Gửi lại lệnh `set-test-provider-location` mỗi ~30 giây (hoặc trước
 
 > Bán kính matching đã mở 3/10/25 km cho demo 2 quận; production nên trả về 1/3/6 km.
 
+
+## 9. Cập nhật 1.3.2 (chờ tài xế, chỉ đường, ETA)
+
+- **Màn chờ tài xế**: hiện mm:ss từ `createdAt` server, gợi ý mở rộng bán kính, nút huỷ; chỉ báo lỗi khi server trả `MATCH_FAILED`.
+- **Chỉ đường tài xế**: trước khi đón = vị trí tài xế → điểm đón; sau khi bắt đầu = vị trí tài xế → điểm trả; tự tính lại mỗi 300 m.
+- **Giọng nói**: TTS tiếng Việt đọc maneuver ("Sau 180 m, rẽ phải"), có nút tắt tiếng; chỉ đọc khi có route thật.
+- **ETA động**: "Còn 2,3 km · 7 phút" theo vị trí hiện tại và duration của route; fallback 20 km/h.
+- **Heartbeat vị trí 20 giây**: tài xế đứng yên vẫn còn trong matching (trước đây quá 60 giây là bị loại, khiến rider tìm không ra).
+
+> Nếu tài xế ở ngoài bán kính 25 km thì vẫn không match; màn chờ sẽ hiện thay vì im lặng.
+
