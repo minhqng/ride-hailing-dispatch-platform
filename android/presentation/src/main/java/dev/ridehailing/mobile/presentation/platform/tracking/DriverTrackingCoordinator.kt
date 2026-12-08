@@ -11,6 +11,8 @@ import dev.ridehailing.mobile.domain.location.LocationSample
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +21,14 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Backend matching drops Driver locations older than 60 seconds. A stationary
+ * Driver receives no new LocationManager callbacks, so the last sample must be
+ * re-sent with a fresh timestamp/sequence to stay dispatchable.
+ */
+private const val LOCATION_HEARTBEAT_INTERVAL_MS = 20_000L
 
 /**
  * Presentation-level coordinator for local driver location tracking (D-W04-06, D-W04-07).
@@ -147,6 +157,32 @@ class DriverTrackingCoordinator(
             if (generation != collectorGeneration) return@launch
             var deliveredSamples = 0
             var refusedSamples = 0
+            val heartbeatSequence = AtomicLong(0)
+            // Keep the backend projection fresh while the Driver is stationary.
+            // The source stops emitting fixes when nothing moves; matching
+            // ignores locations older than 60 seconds.
+            val heartbeatJob = launch {
+                while (isActive) {
+                    delay(LOCATION_HEARTBEAT_INTERVAL_MS)
+                    val last = _lastSample.value ?: continue
+                    val sink = uploader ?: continue
+                    val sequence = heartbeatSequence.updateAndGet { current ->
+                        maxOf(current, last.sequenceNo) + 1
+                    }
+                    try {
+                        sink.enqueueSample(
+                            last.copy(
+                                messageId = UUID.randomUUID().toString(),
+                                sequenceNo = sequence,
+                                capturedAt = System.currentTimeMillis()
+                            )
+                        )
+                    } catch (_: Exception) {
+                        // Heartbeat failures never crash tracking; the uploader
+                        // surfaces transport state through uploadState.
+                    }
+                }
+            }
             // The displayed/uploaded session id is always the server grant.
             // Never mint a local UUID when the production provider exists.
             val canonicalSessionId = sessionId ?: sessionIdProvider?.invoke()
@@ -174,6 +210,7 @@ class DriverTrackingCoordinator(
                     .collect { sample ->
                         if (generation != collectorGeneration) return@collect
                         _lastSample.value = sample
+                        heartbeatSequence.updateAndGet { current -> maxOf(current, sample.sequenceNo) }
                         deliveredSamples++
                         if (deliveredSamples == 1 || deliveredSamples % DIAGNOSTIC_SAMPLE_STRIDE == 0) {
                             onDeliveryDiagnostic(
@@ -208,6 +245,7 @@ class DriverTrackingCoordinator(
                         }
                     }
             } finally {
+                heartbeatJob.cancel()
                 if (generation == collectorGeneration && _trackingState.value is TrackingState.Running) {
                     _trackingState.value = TrackingState.Stopped
                 }
