@@ -157,3 +157,29 @@ Checklist trên máy:
 
 > Script `start-demo.ps1` tự mint lại 3 service token với TTL **720 phút** trước khi `compose up`. Mặc định của `mint-token.py` chỉ 15 phút — nếu mint tay, matching sẽ chết giữa demo với lỗi 401 `PERMISSION_UNCONFIRMED`.
 
+
+### 8.1 Tablet Wi-Fi không có GPS
+
+Galaxy Tab A9 Wi-Fi (SM-X110) không có GNSS. Trên mỗi máy chạy:
+
+```powershell
+$adb = "C:\Users\leanh\Android\Sdk\platform-tools\adb.exe"
+$id  = "<serial>"
+& $adb -s $id shell appops set 2000 android:mock_location allow
+& $adb -s $id shell cmd location providers add-test-provider gps --requiresSatellite
+& $adb -s $id shell cmd location providers set-test-provider-enabled gps true
+& $adb -s $id shell cmd location providers set-test-provider-location gps --location 20.978225,105.775525 --accuracy 5
+```
+
+Gửi lại lệnh `set-test-provider-location` mỗi ~30 giây (hoặc trước khi đặt chuyến) vì matching bỏ qua vị trí cũ hơn 60 giây.
+
+### 8.2 Bằng chứng E2E 2 máy (2026-12-08)
+
+- Rider: đặt Hồ Tây, mã chuyến `53489547-...`, cước **127.654đ**.
+- Driver: offer hiện trên máy 2, nhận chuyến, PIN `269 969`, hoàn thành.
+- Rider history: **Đã hoàn thành**, 127.654đ, tiền mặt.
+- Driver home: **94.558đ net**, 1 chuyến.
+- Ảnh: `e2e-driver-2/3`, `e2e-rider-3/4`, `e2e-driver-5` trong `C:\Users\leanh\toi-demo`.
+
+> Bán kính matching đã mở 3/10/25 km cho demo 2 quận; production nên trả về 1/3/6 km.
+
