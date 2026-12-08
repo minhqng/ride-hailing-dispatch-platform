@@ -217,3 +217,26 @@ Gửi lại lệnh `set-test-provider-location` mỗi ~30 giây (hoặc trước
 - Nếu đã **force-stop / clear app tài xế** giữa buổi demo: mở lại app rồi bấm **Tạm dừng nhận chuyến → Bật nhận chuyến** để cấp lại phiên chia sẻ vị trí (location cũ sẽ bị server trả 409 `STALE_COMMAND` cho tới khi làm vậy). Đừng kill app tài xế sát giờ demo.
 - Trước khi demo nên kiểm tra: `docker exec <redis> redis-cli TYPE driver:candidates` phải là `zset` và có `driver-demo@toi.local`.
 
+
+## 12. Cổng thanh toán giả lập (Sandbox nội bộ)
+
+Mục đích: demo luồng **thanh toán online** (tạo link → mở cổng → webhook → hoá đơn) mà không cần merchant account bên thứ ba. Toàn bộ nằm trong Trip service, mặc định **tắt**.
+
+### Cấu hình
+- `Payment__Sandbox__Enabled=true` (chỉ bật trong `compose.integration.yaml`).
+- `Payment__Sandbox__Secret=<chuỗi ngẫu nhiên>` — khoá HMAC-SHA256 cho IPN.
+- `Payment__Sandbox__PublicBaseUrl=https://<tunnel>` — dựng `checkoutUrl` tuyệt đối (trống thì lấy host của request).
+- Gateway mở route công khai `/sandbox/*` → Trip (trang checkout mở bằng trình duyệt, không Bearer token).
+
+### Luồng
+1. Rider bấm **Thanh toán online (Sandbox)** trên màn chuyến đang đi/đã xong.
+2. App gọi `POST /rides/{tripId}/sandbox-payment` → nhận `checkoutUrl`, mở bằng trình duyệt.
+3. Trang checkout ghi rõ “Sandbox nội bộ, không phải giao dịch thật”, có **Thanh toán thử** / **Huỷ**.
+4. Form POST `/sandbox/ipn` kèm chữ ký HMAC; Trip xác thực, đánh dấu session PAID và ghi `online_paid_at` (idempotent, giữ mốc đầu tiên).
+5. App poll `GET /rides/{tripId}/sandbox-payment` mỗi 2 giây → hoá đơn hiện **Đã thanh toán online**, tài xế không còn nút “Đã thu tiền mặt”.
+6. Trang thành công có link `toi://payment/return?tripId=...` để quay lại app.
+
+### Lưu ý
+- Không có tiền thật; mọi chỗ hiển thị đều ghi Sandbox.
+- Không dùng cho production: nằm trong Trip service, không có đối soát/hoàn tiền.
+
