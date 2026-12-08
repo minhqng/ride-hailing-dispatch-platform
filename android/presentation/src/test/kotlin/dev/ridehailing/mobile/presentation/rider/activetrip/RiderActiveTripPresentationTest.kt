@@ -23,7 +23,10 @@ class RiderActiveTripPresentationTest {
         assignedDriverId: String? = "driver-a",
         paymentMethod: String? = "CASH",
         isPaymentAuthorized: Boolean = false,
-        arrivedAt: String? = null
+        arrivedAt: String? = null,
+        onlinePaid: Boolean = false,
+        paymentStatus: String? = null,
+        cashCollected: Boolean = false
     ) = RiderActiveTripUiState.ActiveTripInfo(
         tripId = "trip-1",
         statusVersion = 5,
@@ -37,7 +40,11 @@ class RiderActiveTripPresentationTest {
         pickup = GeoPoint(10.772, 106.698),
         dropoff = GeoPoint(10.818, 106.652),
         state = state,
-        arrivedAt = arrivedAt
+        arrivedAt = arrivedAt,
+        onlinePaid = onlinePaid,
+        onlinePaidAt = if (onlinePaid) "2026-12-08T12:00:00Z" else null,
+        paymentStatus = paymentStatus,
+        cashCollected = cashCollected
     )
 
     @Test
@@ -188,6 +195,66 @@ class RiderActiveTripPresentationTest {
         val completed = RiderActiveTripUiState.Completed(info("COMPLETED"))
         assertFalse(RiderActiveTripPresentation.canCancel(completed))
         assertFalse(RiderActiveTripPresentation.canChat(completed))
+    }
+
+    @Test
+    fun `online paid uses the sandbox method and blocks a second payment`() {
+        val paid = info(
+            "COMPLETED",
+            onlinePaid = true,
+            paymentStatus = "ONLINE_PAID",
+            cashCollected = false
+        )
+        assertTrue(RiderActiveTripPresentation.isOnlinePaid(paid))
+        assertEquals(
+            RiderActiveTripPresentation.SANDBOX_METHOD_LABEL,
+            RiderActiveTripPresentation.paymentLabel(paid)
+        )
+        assertEquals("Trực tuyến (Sandbox)", RiderActiveTripPresentation.paymentLabel(paid))
+        assertFalse(
+            RiderActiveTripPresentation.canStartSandboxPayment(
+                RiderActiveTripUiState.Completed(paid)
+            )
+        )
+        assertNull(RiderActiveTripPresentation.sandboxNotice(SandboxPaymentUiState.Idle))
+        assertEquals(
+            "Đã thanh toán online",
+            RiderActiveTripPresentation.sandboxNotice(SandboxPaymentUiState.Paid)?.text
+        )
+    }
+
+    @Test
+    fun `sandbox action is offered only for an unpaid started or completed trip`() {
+        val inProgress = RiderActiveTripUiState.InProgress(info("IN_PROGRESS"))
+        val completed = RiderActiveTripUiState.Completed(info("COMPLETED"))
+        assertTrue(RiderActiveTripPresentation.canStartSandboxPayment(inProgress))
+        assertTrue(RiderActiveTripPresentation.canStartSandboxPayment(completed))
+        assertTrue(
+            RiderActiveTripPresentation.SANDBOX_CAPTION.contains("không phải giao dịch thật")
+        )
+
+        assertFalse(
+            RiderActiveTripPresentation.canStartSandboxPayment(
+                RiderActiveTripUiState.Accepted(info("DRIVER_ACCEPTED"))
+            )
+        )
+        assertFalse(
+            RiderActiveTripPresentation.canStartSandboxPayment(
+                RiderActiveTripUiState.Completed(info("COMPLETED", cashCollected = true))
+            )
+        )
+        assertFalse(
+            RiderActiveTripPresentation.sandboxActionVisible(
+                inProgress,
+                SandboxPaymentUiState.AwaitingPayment(0L)
+            )
+        )
+        assertTrue(
+            RiderActiveTripPresentation.sandboxActionVisible(
+                inProgress,
+                SandboxPaymentUiState.Failed("Lỗi")
+            )
+        )
     }
 
     @Test

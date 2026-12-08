@@ -202,6 +202,7 @@ Gửi lại lệnh `set-test-provider-location` mỗi ~30 giây (hoặc trước
 - Rider active trip hiện **"Tài xế còn ~N phút"** (ẩn nếu vị trí cũ >2 phút).
 - Nếu app mở lại mà chưa chia sẻ vị trí: sheet hiện **"Chưa chia sẻ vị trí"** + **Khôi phục phiên** / **Đăng nhập lại**.
 
+- **Giữ WSL sống**: WSL2 tự tắt VM khi không có phiên `wsl.exe` → container chết, tunnel trả 502. `start-demo.ps1` đã pin một phiên `sleep 100000`; nếu nghi ngờ, kiểm tra `wsl -l --running` và chạy lại script.
 > Sau khi cài lại/clear app, tài xế phải đăng nhập lại để có grant chia sẻ vị trí; heartbeat 20s giữ vị trí tươi.
 
 
@@ -225,7 +226,7 @@ Mục đích: demo luồng **thanh toán online** (tạo link → mở cổng �
 ### Cấu hình
 - `Payment__Sandbox__Enabled=true` (chỉ bật trong `compose.integration.yaml`).
 - `Payment__Sandbox__Secret=<chuỗi ngẫu nhiên>` — khoá HMAC-SHA256 cho IPN.
-- `Payment__Sandbox__PublicBaseUrl=https://<tunnel>` — dựng `checkoutUrl` tuyệt đối (trống thì lấy host của request).
+- `Payment__Sandbox__PublicBaseUrl` — để **trống** để link checkout lấy theo Host của request (gateway đã forward Host gốc), nhờ vậy đổi tunnel không cần sửa `.env` hay restart Trip.
 - Gateway mở route công khai `/sandbox/*` → Trip (trang checkout mở bằng trình duyệt, không Bearer token).
 
 ### Luồng

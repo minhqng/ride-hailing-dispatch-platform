@@ -234,11 +234,68 @@ internal object RiderActiveTripPresentation {
         ToiTripFormat.fare(info.fareAmountMinor, info.fareCurrency)
 
     fun paymentLabel(info: RiderActiveTripUiState.ActiveTripInfo): String =
-        if (info.isPaymentAuthorized) {
-            "Đã xác thực · ${ToiTripFormat.paymentMethodLabel(info.paymentMethod)}"
-        } else {
-            ToiTripFormat.paymentMethodLabel(info.paymentMethod)
+        when {
+            isOnlinePaid(info) -> SANDBOX_METHOD_LABEL
+            info.isPaymentAuthorized ->
+                "Đã xác thực · ${ToiTripFormat.paymentMethodLabel(info.paymentMethod)}"
+            else -> ToiTripFormat.paymentMethodLabel(info.paymentMethod)
         }
+
+    /**
+     * Effective paid truth for the Rider surface. The canonical boolean is the
+     * primary signal; an explicit ONLINE_PAID status is equally server-owned
+     * truth. Absent/false never reads as paid.
+     */
+    fun isOnlinePaid(info: RiderActiveTripUiState.ActiveTripInfo): Boolean =
+        info.onlinePaid || info.paymentStatus == "ONLINE_PAID"
+
+    /**
+     * The sandbox checkout is offered only for an unpaid, started/completed
+     * Trip. Cash-held and online-paid trips must never be charged twice.
+     */
+    fun canStartSandboxPayment(state: RiderActiveTripUiState.Canonical): Boolean =
+        (state is RiderActiveTripUiState.InProgress || state is RiderActiveTripUiState.Completed) &&
+            !isOnlinePaid(state.trip) &&
+            !state.trip.cashCollected
+
+    /**
+     * Button visibility also follows the sandbox observation state: while a
+     * session is starting/pending/paid there is nothing safe to start again.
+     */
+    fun sandboxActionVisible(
+        state: RiderActiveTripUiState.Canonical,
+        sandbox: SandboxPaymentUiState
+    ): Boolean = canStartSandboxPayment(state) &&
+        sandbox !is SandboxPaymentUiState.Starting &&
+        sandbox !is SandboxPaymentUiState.AwaitingPayment &&
+        sandbox !is SandboxPaymentUiState.Paid
+
+    /** Honest internal-sandbox caption rendered under the secondary action. */
+    const val SANDBOX_CAPTION: String =
+        "Cổng thanh toán giả lập nội bộ — không phải giao dịch thật"
+    const val SANDBOX_METHOD_LABEL: String = "Trực tuyến (Sandbox)"
+    const val ONLINE_PAID_LABEL: String = "Đã thanh toán online"
+
+    /** Factual post-attempt notice; null while idle/starting/awaiting. */
+    fun sandboxNotice(state: SandboxPaymentUiState): SandboxNotice? = when (state) {
+        SandboxPaymentUiState.Idle,
+        SandboxPaymentUiState.Starting -> null
+        is SandboxPaymentUiState.AwaitingPayment -> null
+        SandboxPaymentUiState.Paid -> SandboxNotice(ONLINE_PAID_LABEL)
+        SandboxPaymentUiState.Cancelled -> SandboxNotice(
+            "Phiên thanh toán đã bị huỷ. Bạn có thể thử thanh toán lại."
+        )
+        SandboxPaymentUiState.Expired -> SandboxNotice(
+            "Phiên thanh toán đã hết hạn. Bạn có thể thử thanh toán lại."
+        )
+        SandboxPaymentUiState.TimedOut -> SandboxNotice(
+            "Đã hết thời gian chờ thanh toán. Bạn có thể thử lại."
+        )
+        is SandboxPaymentUiState.Failed -> SandboxNotice(state.message, isError = true)
+    }
+
+    /** One factual line for the sandbox result area. */
+    data class SandboxNotice(val text: String, val isError: Boolean = false)
 
     /**
      * Arrival is the server's `arrivedAt` fact, never a state name.

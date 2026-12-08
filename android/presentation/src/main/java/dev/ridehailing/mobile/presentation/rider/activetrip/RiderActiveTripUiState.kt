@@ -47,6 +47,16 @@ sealed interface RiderActiveTripUiState {
         val serviceTier: String? = null,
         val paymentMethod: String? = null,
         val arrivedAt: String? = null,
+        /** Canonical payment state name (ONLINE_PAID, CASH_COLLECTED, …). */
+        val paymentStatus: String? = null,
+        /** Server truth: the assigned Driver confirmed cash collection. */
+        val cashCollected: Boolean = false,
+        /** Immutable cash confirmation timestamp; null until [cashCollected]. */
+        val cashCollectedAt: String? = null,
+        /** Server truth: this Trip was paid through the internal mock PSP. */
+        val onlinePaid: Boolean = false,
+        /** Immutable online payment timestamp; null until [onlinePaid]. */
+        val onlinePaidAt: String? = null,
         /** Backend pickup point, never inferred locally. */
         val pickup: GeoPoint? = null,
         /** Backend dropoff point, never inferred locally. */

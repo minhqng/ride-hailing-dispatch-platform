@@ -53,6 +53,11 @@ object TripSnapshotMapper {
             completedAt = dto.completedAt,
             cashCollected = dto.cashCollected,
             cashCollectedAt = dto.cashCollectedAt,
+            // ONLINE_PAID is explicit server truth; deriving the boolean from
+            // it never invents a paid state, and keeps callers that only read
+            // the boolean (Driver cash gate) correct on either wire shape.
+            onlinePaid = dto.onlinePaid || dto.paymentStatus == "ONLINE_PAID",
+            onlinePaidAt = dto.onlinePaidAt,
             stops = dto.stops.map {
                 GeoPoint(latitude = it.latitude, longitude = it.longitude)
             }
@@ -60,6 +65,11 @@ object TripSnapshotMapper {
     }
 
     private fun paymentState(dto: TripSnapshotDto, fareAmountMinor: Long, currency: String): PaymentReceiptState {
+        // ONLINE_PAID takes precedence over CASH_COLLECTED: a sandbox payment
+        // settles the trip even when a stale cash flag/status is present.
+        if (dto.onlinePaid || dto.paymentStatus == "ONLINE_PAID") {
+            return PaymentReceiptState.OnlinePaid(paidAt = dto.onlinePaidAt)
+        }
         if (dto.state == "COMPLETED" && dto.paymentMethod.equals("CASH", ignoreCase = true)) {
             val fact = dto.cashCollection
             // `cashCollected` is the server's canonical confirmation truth. The

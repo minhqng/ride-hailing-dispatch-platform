@@ -38,6 +38,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Sandbox checkout success page returns here via
+                 toi://payment/return?tripId=... . Reopening the app is enough:
+                 the active Rider screen polls the sandbox session. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="toi"
+                    android:host="payment" />
+            </intent-filter>
         </activity>
         <service
             android:name=".service.LocationForegroundService"

@@ -1,5 +1,8 @@
 package dev.ridehailing.mobile.presentation.rider.activetrip
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -138,10 +141,40 @@ fun RiderActiveTripScreen(
     val chatUnreadCount by viewModel.chatUnreadCount.collectAsStateWithLifecycle()
     val placeLabels by viewModel.placeLabels.collectAsStateWithLifecycle()
     val eventStreamActive by viewModel.eventStreamActive.collectAsStateWithLifecycle()
+    val sandboxPayment by viewModel.sandboxPayment.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val reverseGeocoder = remember { NominatimReverseGeocoder() }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel, reverseGeocoder) {
         viewModel.attachReverseGeocoder(reverseGeocoder)
+    }
+
+    // The checkout URL is an ordinary web page: the app only opens it, and
+    // only while the screen is RESUMED. A missing browser is reported back to
+    // the ViewModel as a typed failure so the session never hangs silently.
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.checkoutRequests.collect { url ->
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (_: ActivityNotFoundException) {
+                    viewModel.onAction(RiderActiveTripUiAction.SandboxCheckoutUnavailable)
+                }
+            }
+        }
+    }
+    // Sandbox status polling is strictly RESUMED-scoped: leaving the screen
+    // (background or another activity such as the browser) cancels the ticker,
+    // and returning starts it again. The ViewModel owns the 5-minute window.
+    val sandboxAwaiting = sandboxPayment is SandboxPaymentUiState.AwaitingPayment
+    LaunchedEffect(lifecycleOwner, viewModel, sandboxAwaiting) {
+        if (!sandboxAwaiting) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                viewModel.onAction(RiderActiveTripUiAction.PollSandboxPayment)
+                delay(SANDBOX_PAYMENT_POLL_INTERVAL_MS)
+            }
+        }
     }
 
     // One canonical loop per screen. A healthy SSE channel drives the trip, so
@@ -179,6 +212,7 @@ fun RiderActiveTripScreen(
         mapState = mapState,
         driverProfile = driverProfile,
         placeLabels = placeLabels,
+        sandboxPayment = sandboxPayment,
         onChatOpened = { viewModel.onAction(RiderActiveTripUiAction.ClearChatUnread) },
         modifier = modifier
     )
@@ -195,6 +229,7 @@ fun RiderActiveTripScreenContent(
     onChatOpened: () -> Unit = {},
     driverProfile: DriverProfileUiState = DriverProfileUiState.Unknown,
     placeLabels: RiderActiveTripPlaceLabels = RiderActiveTripPlaceLabels(),
+    sandboxPayment: SandboxPaymentUiState = SandboxPaymentUiState.Idle,
     onNavigateBack: () -> Unit = {},
     onRebook: () -> Unit = {},
     onNavigateHome: () -> Unit = {}
@@ -316,6 +351,7 @@ fun RiderActiveTripScreenContent(
                                     mapState = mapState,
                                     driverProfile = driverProfile,
                                     placeLabels = placeLabels,
+                                    sandboxPayment = sandboxPayment,
                                     chatUnreadCount = chatUnreadCount,
                                     onAction = onAction,
                                     onNavigateToChat = onNavigateToChat,
@@ -333,6 +369,7 @@ fun RiderActiveTripScreenContent(
                                         mapState = mapState,
                                         driverProfile = driverProfile,
                                         placeLabels = placeLabels,
+                                        sandboxPayment = sandboxPayment,
                                         chatUnreadCount = chatUnreadCount,
                                         onAction = onAction,
                                         onNavigateToChat = onNavigateToChat,
@@ -413,6 +450,7 @@ fun RiderActiveTripScreenContent(
                                     mapState = mapState,
                                     driverProfile = driverProfile,
                                     placeLabels = placeLabels,
+                                    sandboxPayment = sandboxPayment,
                                     chatUnreadCount = chatUnreadCount,
                                     onAction = onAction,
                                     onNavigateToChat = onNavigateToChat,
@@ -436,6 +474,7 @@ private fun RiderCanonicalSheet(
     driverProfile: DriverProfileUiState,
     chatUnreadCount: Int,
     placeLabels: RiderActiveTripPlaceLabels,
+    sandboxPayment: SandboxPaymentUiState,
     onAction: (RiderActiveTripUiAction) -> Unit,
     onNavigateToChat: (String) -> Unit,
     onChatOpened: () -> Unit,
@@ -524,6 +563,10 @@ private fun RiderCanonicalSheet(
         fareLabel = RiderActiveTripPresentation.fareLabel(canonical.trip),
     )
 
+    if (RiderActiveTripPresentation.isOnlinePaid(canonical.trip)) {
+        ToiTripInfoNote(text = RiderActiveTripPresentation.ONLINE_PAID_LABEL)
+    }
+
     if (canonical is RiderActiveTripUiState.Recovering) {
         NoteCard(
             text = "Cùng chuyến đi, cùng giá cước — không cần đặt lại."
@@ -534,6 +577,41 @@ private fun RiderCanonicalSheet(
         ToiTripInfoNote(
             text = "Chuyến đã kết thúc. Cảm ơn bạn đã đi cùng TỚI."
         )
+    }
+
+    if (RiderActiveTripPresentation.sandboxActionVisible(canonical, sandboxPayment)) {
+        SecondaryButton(
+            text = "Thanh toán online (Sandbox)",
+            onClick = { onAction(RiderActiveTripUiAction.StartSandboxPayment) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("rider_sandbox_payment_button"),
+        )
+        Text(
+            text = RiderActiveTripPresentation.SANDBOX_CAPTION,
+            style = MaterialTheme.typography.labelSmall,
+            color = ToiBrand.Muted,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .testTag("rider_sandbox_payment_caption"),
+        )
+    }
+    if (sandboxPayment is SandboxPaymentUiState.Starting) {
+        SecondaryButton(
+            text = "Đang mở cổng thanh toán…",
+            onClick = {},
+            enabled = false,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("rider_sandbox_payment_button"),
+        )
+    }
+    if (sandboxPayment is SandboxPaymentUiState.AwaitingPayment) {
+        SandboxPendingChip()
+    }
+    RiderActiveTripPresentation.sandboxNotice(sandboxPayment)?.let { notice ->
+        SandboxNoticeCard(notice)
     }
 
     if (RiderActiveTripPresentation.canChat(canonical) &&
@@ -914,6 +992,67 @@ private fun NoteCard(text: String, modifier: Modifier = Modifier) {
             text = text,
             style = MaterialTheme.typography.bodySmall,
             color = ToiBrand.Navy,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        )
+    }
+}
+
+/** Sandbox status cadence; the screen gates it on Lifecycle.State.RESUMED. */
+internal const val SANDBOX_PAYMENT_POLL_INTERVAL_MS = 2_000L
+
+@Composable
+private fun SandboxPendingChip(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("rider_sandbox_payment_pending_chip"),
+        shape = RoundedCornerShape(14.dp),
+        color = ToiBrand.Mint,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+                color = ToiBrand.Teal,
+            )
+            Text(
+                text = "Đang chờ thanh toán…",
+                style = MaterialTheme.typography.labelMedium,
+                color = ToiBrand.Navy,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SandboxNoticeCard(
+    notice: RiderActiveTripPresentation.SandboxNotice,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("rider_sandbox_payment_result"),
+        shape = RoundedCornerShape(16.dp),
+        color = if (notice.isError) {
+            MaterialTheme.colorScheme.errorContainer
+        } else {
+            ToiBrand.Mint
+        },
+    ) {
+        Text(
+            text = notice.text,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (notice.isError) {
+                MaterialTheme.colorScheme.onErrorContainer
+            } else {
+                ToiBrand.Navy
+            },
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
         )
     }

@@ -1,5 +1,6 @@
 package dev.ridehailing.mobile.presentation.rider.activetrip
 
+import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 
 /**
@@ -64,6 +65,12 @@ object RiderActiveTripMapper {
             serviceTier = snapshot.serviceTier,
             paymentMethod = snapshot.paymentMethod,
             arrivedAt = snapshot.arrivedAt,
+            paymentStatus = snapshot.paymentReceiptState.canonicalName,
+            cashCollected = snapshot.cashCollected,
+            cashCollectedAt = snapshot.cashCollectedAt,
+            onlinePaid = snapshot.onlinePaid ||
+                snapshot.paymentReceiptState is PaymentReceiptState.OnlinePaid,
+            onlinePaidAt = snapshot.onlinePaidAt,
             pickup = snapshot.pickup,
             dropoff = snapshot.dropoff,
             stops = snapshot.stops,

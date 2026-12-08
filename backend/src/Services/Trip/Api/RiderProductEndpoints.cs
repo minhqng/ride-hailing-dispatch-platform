@@ -58,6 +58,7 @@ public static class RiderProductEndpoints
     public const string TipStatusOutOfBand = "OUT_OF_BAND";
     public const string PaymentStatusCashPendingCollection = CashCollectionConfirmation.CashPendingCollection;
     public const string PaymentStatusCashCollected = CashCollectionConfirmation.CashCollected;
+    public const string PaymentStatusOnlinePaid = SandboxPaymentPolicy.OnlinePaid;
 
     public sealed record ReceiptPaymentDto(string Method, bool Authorized, string Status)
     {
@@ -95,6 +96,12 @@ public static class RiderProductEndpoints
         public bool CashCollected { get; init; }
 
         public DateTime? CashCollectedAt { get; init; }
+
+        // Sandbox online-payment fact. Additive beside the cash flags; the
+        // receipt status is ONLINE_PAID whenever this is set.
+        public bool OnlinePaid { get; init; }
+
+        public DateTime? OnlinePaidAt { get; init; }
     }
 
     public sealed record RideHistoryItemDto(
@@ -115,6 +122,10 @@ public static class RiderProductEndpoints
         public bool CashCollected { get; init; }
 
         public DateTime? CashCollectedAt { get; init; }
+
+        public bool OnlinePaid { get; init; }
+
+        public DateTime? OnlinePaidAt { get; init; }
     }
 
     public sealed record RideHistoryPageDto(
@@ -235,28 +246,31 @@ public static class RiderProductEndpoints
             var total = domain.Fare.AmountMinor + tip;
             var completed = record.State == "COMPLETED";
             var isCash = string.Equals(record.PaymentMethod, "CASH", StringComparison.Ordinal);
+            var onlinePaidAt = record.OnlinePaidAt;
 
             // Only the current-round attestation or simulator capture contributes
             // to the charged amount, according to the payment method.
             string paymentStatus;
             long chargedMinor;
-            if (!completed)
+            if (onlinePaidAt is not null)
+            {
+                // ONLINE_PAID is the highest-precedence money state; the
+                // sandbox gateway charges exactly the frozen fare.
+                paymentStatus = PaymentStatusOnlinePaid;
+                chargedMinor = domain.Fare.AmountMinor;
+            }
+            else if (!completed)
             {
                 paymentStatus = "NOT_CHARGED";
                 chargedMinor = 0;
             }
             else if (isCash)
             {
-                if (cashCollectedAt is not null)
-                {
-                    paymentStatus = PaymentStatusCashCollected;
-                    chargedMinor = cashCollection?.CollectedAmountMinor ?? domain.Fare.AmountMinor;
-                }
-                else
-                {
-                    paymentStatus = PaymentStatusCashPendingCollection;
-                    chargedMinor = 0;
-                }
+                paymentStatus = SandboxPaymentPolicy.ResolvePaymentStatus(
+                    onlinePaidAt, cashCollectedAt);
+                chargedMinor = cashCollectedAt is not null
+                    ? cashCollection?.CollectedAmountMinor ?? domain.Fare.AmountMinor
+                    : 0;
             }
             else if (saga is not null && saga.Status == "REQUIRES_REVIEW")
             {
@@ -343,6 +357,8 @@ public static class RiderProductEndpoints
                         : null,
                 CashCollected = cashCollectedAt is not null,
                 CashCollectedAt = cashCollectedAt,
+                OnlinePaid = onlinePaidAt is not null,
+                OnlinePaidAt = onlinePaidAt,
             });
         }
         catch (TripDataException)
@@ -413,6 +429,7 @@ public static class RiderProductEndpoints
                     string.Equals(row.PaymentMethod, "CASH", StringComparison.Ordinal)
                         ? row.CashCollectedAt
                         : null;
+                var onlinePaidAt = row.OnlinePaidAt;
                 items.Add(new RideHistoryItemDto(
                     domain.TripId,
                     TripStateRules.ToCanonicalName(domain.State),
@@ -431,6 +448,8 @@ public static class RiderProductEndpoints
                 {
                     CashCollected = cashCollectedAt is not null,
                     CashCollectedAt = cashCollectedAt,
+                    OnlinePaid = onlinePaidAt is not null,
+                    OnlinePaidAt = onlinePaidAt,
                 });
             }
 

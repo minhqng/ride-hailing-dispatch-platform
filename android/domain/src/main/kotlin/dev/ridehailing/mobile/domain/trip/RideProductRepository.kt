@@ -119,6 +119,10 @@ data class RideReceipt(
     val cashCollected: Boolean = false,
     /** Immutable first confirmation timestamp; null until [cashCollected]. */
     val cashCollectedAt: String? = null,
+    /** Server truth for a Trip paid through the internal mock PSP (sandbox). */
+    val onlinePaid: Boolean = false,
+    /** Immutable online payment timestamp; null until [onlinePaid]. */
+    val onlinePaidAt: String? = null,
     val arrivedAt: String? = null,
     val completedAt: String? = null,
     val rating: RideRating? = null

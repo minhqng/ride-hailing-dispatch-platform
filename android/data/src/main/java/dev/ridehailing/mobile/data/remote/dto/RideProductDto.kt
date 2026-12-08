@@ -46,7 +46,10 @@ data class RideReceiptDto(
     val rating: RideRatingDto? = null,
     /** Server truth; false/null until the assigned Driver confirms collection. */
     val cashCollected: Boolean = false,
-    val cashCollectedAt: String? = null
+    val cashCollectedAt: String? = null,
+    /** Internal mock PSP (sandbox) payment truth; absent means "not paid". */
+    val onlinePaid: Boolean = false,
+    val onlinePaidAt: String? = null
 )
 
 /**

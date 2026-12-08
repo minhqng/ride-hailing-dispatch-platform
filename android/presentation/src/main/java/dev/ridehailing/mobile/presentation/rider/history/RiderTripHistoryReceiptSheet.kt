@@ -333,12 +333,17 @@ private fun ReceiptLoadedBody(
 
         InfoRow(
             label = "Phương thức",
-            value = receiptPaymentMethodLabel(receipt.paymentMethod)
+            value = receiptPaymentMethodLabel(receipt)
         )
         InfoRow(
             label = "Trạng thái thanh toán",
             value = receiptPaymentStatusLabel(paymentStatus)
         )
+        if (isOnlinePaid(receipt)) {
+            receipt.onlinePaidAt?.takeIf { it.isNotBlank() }?.let { paidAt ->
+                InfoRow(label = "Thanh toán online lúc", value = historyWhenLabel(paidAt))
+            }
+        }
         InfoRow(
             label = "Uỷ quyền thanh toán",
             value = if (receipt.paymentAuthorized) "Đã ghi nhận" else "Chưa ghi nhận"
@@ -351,7 +356,7 @@ private fun ReceiptLoadedBody(
             PaymentReviewNotice()
         }
 
-        if (receipt.paymentMethod.equals("CASH", ignoreCase = true)) {
+        if (receipt.paymentMethod.equals("CASH", ignoreCase = true) && !isOnlinePaid(receipt)) {
             Spacer(modifier = Modifier.height(10.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -842,6 +847,9 @@ private fun confirmedCashReceiptFact(receipt: RideReceipt) = receipt.cashCollect
 }
 
 internal fun effectiveReceiptPaymentStatus(receipt: RideReceipt): String {
+    // ONLINE_PAID takes precedence over CASH_COLLECTED: the sandbox payment is
+    // the settled money truth even if a stale cash status is also present.
+    if (isOnlinePaid(receipt)) return "ONLINE_PAID"
     if (!receipt.paymentMethod.equals("CASH", ignoreCase = true)) {
         return when (receipt.paymentStatus) {
             "CASH_COLLECTED", "CASH_PENDING_COLLECTION" -> "UNAVAILABLE"
@@ -859,6 +867,12 @@ internal fun effectiveReceiptPaymentStatus(receipt: RideReceipt): String {
 }
 
 internal fun receiptChargedAmount(receipt: RideReceipt): Long? {
+    if (isOnlinePaid(receipt)) {
+        // A settled sandbox payment charged the receipt's own captured amount;
+        // a zero captured value means "not reported", so the frozen total is
+        // the truthful charged figure instead of a fake 0.
+        return receipt.chargedMinor.takeIf { it > 0L } ?: receipt.totalMinor
+    }
     if (receipt.paymentMethod.equals("CASH", ignoreCase = true)) {
         return confirmedCashReceiptFact(receipt)?.collectedAmountMinor
             ?: if (receipt.cashCollected && receipt.state == "COMPLETED") receipt.fareMinor else 0L
@@ -874,6 +888,8 @@ internal fun receiptChargedAmount(receipt: RideReceipt): Long? {
 }
 
 internal fun chargedLineLabel(receipt: RideReceipt): String = when (effectiveReceiptPaymentStatus(receipt)) {
+    // The internal sandbox PSP flipped the Trip to paid: state it plainly.
+    "ONLINE_PAID" -> "Đã thanh toán online"
     // Unconfirmed cash has collected nothing: the amount row must agree with
     // the "Chờ thu tiền mặt" status, never claim a collection.
     "CASH_PENDING_COLLECTION" -> "Chưa thu (chờ tài xế xác nhận)"
@@ -979,8 +995,21 @@ internal fun receiptPaymentMethodLabel(method: String): String = when (method.up
     else -> method
 }
 
+/** True only for explicit server sandbox-payment truth; absent means unpaid. */
+internal fun isOnlinePaid(receipt: RideReceipt): Boolean =
+    receipt.onlinePaid || receipt.paymentStatus == "ONLINE_PAID"
+
+/**
+ * Effective method for the receipt. An online-paid CASH trip must never print
+ * "Tiền mặt": the money moved through the internal sandbox PSP instead.
+ */
+internal fun receiptPaymentMethodLabel(receipt: RideReceipt): String =
+    if (isOnlinePaid(receipt)) "Trực tuyến (Sandbox)" else receiptPaymentMethodLabel(receipt.paymentMethod)
+
 /** Every status maps to a factual label; none of them claims a capture. */
 internal fun receiptPaymentStatusLabel(status: String): String = when (status.uppercase()) {
+    // The internal sandbox PSP settled the trip; this is not a simulated CARD capture.
+    "ONLINE_PAID" -> "Đã thanh toán online"
     // CARD capture truth is the pilot simulator; the copy never claims a real PSP.
     "CAPTURED" -> "Đã thanh toán (mô phỏng)"
     "AUTHORIZED" -> "Đã uỷ quyền"
@@ -997,6 +1026,7 @@ internal fun receiptPaymentStatusLabel(status: String): String = when (status.up
 
 /** Cash is attested by the driver; only the reported state is shown. */
 internal fun cashPaymentDetail(status: String): String = when (status.uppercase()) {
+    "ONLINE_PAID" -> "Chuyến đã được thanh toán online qua cổng sandbox nội bộ."
     "CAPTURED" -> "TỚI chưa có xác nhận thu tiền mặt của tài xế."
     "AUTHORIZED" -> "TỚI đã ghi nhận uỷ quyền thanh toán tiền mặt."
     "NOT_AUTHORIZED" -> "TỚI chưa ghi nhận uỷ quyền thanh toán tiền mặt."
