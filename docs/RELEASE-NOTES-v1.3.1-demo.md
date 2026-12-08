@@ -8,7 +8,7 @@ Bản demo môn Mobile, bổ sung multi-stop, đặt lịch, offer khi app nền
 - Package: `dev.ridehailing.mobile.qa`
 - Version: `1.3.1-qa-local` (versionCode 4)
 - Endpoint nhúng: `https://studio-tag-procedure-firewire.trycloudflare.com` (quick tunnel, sẽ chết khi restart)
-- SHA-256: `419fa91389b7f85ae3763f54d6ec96701187df319a3b363136db626febde327f`
+- SHA-256: `40a65fddf06b59a996d251d84a89f2b5e4ebb092bf8f0bbbde5d46640d225a0f`
 
 ## Mới trong bản này
 
