@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiBottomNav
@@ -166,9 +168,11 @@ fun ToiDriverIncomeScreen(
                             )
                             Text(
                                 text = formatVnd(total),
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = MaterialTheme.typography.headlineLarge,
                                 color = Color.White,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "$trips chuyến đã hoàn thành",
@@ -217,6 +221,51 @@ fun ToiDriverIncomeScreen(
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
+            if (total == 0L && trips == 0) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, ToiBrand.Line)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .background(ToiBrand.Mint, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Payments,
+                                contentDescription = null,
+                                tint = ToiBrand.Teal,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Text(
+                            text = "Chưa có thu nhập trong kỳ này",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = ToiBrand.Navy,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 10.dp)
+                        )
+                        Text(
+                            text = "Hoàn thành chuyến để bắt đầu theo dõi thu nhập.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ToiBrand.Muted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            } else {
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = Color.White,
@@ -309,6 +358,7 @@ fun ToiDriverIncomeScreen(
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
+            }
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = Color.White,
@@ -340,27 +390,25 @@ fun ToiDriverIncomeScreen(
                             text = "Tài khoản nhận tiền",
                             style = MaterialTheme.typography.titleSmall,
                             color = ToiBrand.Navy,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "Ví TỚI · •••• 1234",
                             style = MaterialTheme.typography.bodySmall,
-                            color = ToiBrand.Muted
+                            color = ToiBrand.Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     ToiStatusPill(
                         text = "Đã liên kết",
-                        icon = Icons.Rounded.TrendingUp,
+                        icon = Icons.Rounded.AccountBalanceWallet,
                         tint = ToiBrand.Teal
                     )
                 }
             }
-            Text(
-                text = "",
-                style = MaterialTheme.typography.labelSmall,
-                color = ToiBrand.Muted,
-                modifier = Modifier.padding(top = 10.dp, start = 4.dp)
-            )
         }
         ToiBottomNav(
             selected = 2,
@@ -470,24 +518,35 @@ private fun IncomeStatTile(
         color = Color.White,
         border = BorderStroke(1.dp, ToiBrand.Line)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = ToiBrand.Teal,
-                modifier = Modifier.size(18.dp)
-            )
+        Column(modifier = Modifier.padding(14.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .background(ToiBrand.Mint, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = ToiBrand.Teal,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = ToiBrand.Navy,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 6.dp)
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.dp)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = ToiBrand.Muted
+                color = ToiBrand.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

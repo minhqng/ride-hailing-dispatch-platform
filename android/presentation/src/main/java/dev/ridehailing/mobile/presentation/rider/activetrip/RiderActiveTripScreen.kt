@@ -89,6 +89,10 @@ import dev.ridehailing.mobile.presentation.toi.ToiTripSheet
 import dev.ridehailing.mobile.presentation.toi.ToiTripStatusPill
 import dev.ridehailing.mobile.presentation.toi.rememberToiSheetState
 import dev.ridehailing.mobile.presentation.toi.ToiTripStops
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -1200,11 +1204,13 @@ private fun PickupPinCard(
                             contentDescription = pickupPinContentDescription(state.pin)
                         }
                     )
-                    Text(
-                        text = "Hết hạn lúc: ${state.expiresAt}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ToiBrand.Muted
-                    )
+                    formatPickupPinExpiry(state.expiresAt)?.let { expiry ->
+                        Text(
+                            text = "Hết hạn lúc: $expiry",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ToiBrand.Muted
+                        )
+                    }
                     Text(
                         text = "Chia sẻ mã PIN này với tài xế khi gặp.",
                         style = MaterialTheme.typography.bodySmall,
@@ -1215,6 +1221,17 @@ private fun PickupPinCard(
         }
     }
 }
+
+private val PickupPinExpiryFormat: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm · dd/MM/yyyy", Locale.forLanguageTag("vi-VN"))
+
+/** Server ISO instant → local Vietnamese clock; null when unparseable. */
+private fun formatPickupPinExpiry(raw: String): String? =
+    runCatching {
+        OffsetDateTime.parse(raw)
+            .atZoneSameInstant(ZoneId.systemDefault())
+            .format(PickupPinExpiryFormat)
+    }.getOrNull()
 
 private fun RiderActiveTripUiState.activeTripInfoOrNull(): RiderActiveTripUiState.ActiveTripInfo? =
     canonicalOrNull()?.trip

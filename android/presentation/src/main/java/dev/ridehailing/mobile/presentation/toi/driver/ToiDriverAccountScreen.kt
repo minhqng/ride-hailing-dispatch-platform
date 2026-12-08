@@ -55,7 +55,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiBottomNav
 import dev.ridehailing.mobile.presentation.toi.ToiDemoData
@@ -183,6 +185,7 @@ fun ToiDriverAccountScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
             OutlinedButton(
                 onClick = { state.switchToRider() },
                 modifier = Modifier
@@ -211,7 +214,7 @@ fun ToiDriverAccountScreen(
                     AccountActionRow(
                         icon = Icons.Rounded.Person,
                         title = "Thông tin cá nhân",
-                        subtitle = "Họ tên, ảnh đại diện, số điện thoại",
+                        subtitle = "Họ tên, ảnh đại diện, SĐT",
                         onClick = {
                             state.showNotice("Hồ sơ cá nhân của Nguyễn Minh đã được xác minh (demo).")
                         }
@@ -246,7 +249,7 @@ fun ToiDriverAccountScreen(
                 }
             }
 
-            AccountSectionLabel(text = "Thông báo & ngôn ngữ")
+            AccountSectionLabel(text = "Cài đặt")
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = Color.White,
@@ -256,7 +259,7 @@ fun ToiDriverAccountScreen(
                     AccountSwitchRow(
                         icon = Icons.Rounded.Notifications,
                         title = "Thông báo chuyến đi",
-                        subtitle = "Âm thanh và rung khi có chuyến mới",
+                        subtitle = "Âm thanh và rung khi có chuyến",
                         checked = tripNotifications,
                         onCheckedChange = { checked ->
                             tripNotifications = checked
@@ -273,10 +276,19 @@ fun ToiDriverAccountScreen(
                     AccountActionRow(
                         icon = Icons.Rounded.Language,
                         title = "Ngôn ngữ",
-                        subtitle = "$language · Thay đổi ngôn ngữ hiển thị",
+                        subtitle = "$language · Ngôn ngữ hiển thị",
                         onClick = { showLanguageDialog = true }
                     )
-                    AccountDivider()
+                }
+            }
+
+            AccountSectionLabel(text = "Hỗ trợ & thông tin")
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, ToiBrand.Line)
+            ) {
+                Column {
                     AccountActionRow(
                         icon = Icons.Rounded.HelpOutline,
                         title = "Trung tâm trợ giúp",
@@ -295,17 +307,17 @@ fun ToiDriverAccountScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            AccountSectionLabel(text = "Phiên đăng nhập")
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { showLogoutDialog = true },
                 shape = RoundedCornerShape(20.dp),
                 color = Color.White,
-                border = BorderStroke(1.dp, ToiBrand.Line)
+                border = BorderStroke(1.dp, AccountDanger.copy(alpha = 0.22f))
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -330,12 +342,16 @@ fun ToiDriverAccountScreen(
                             text = "Đăng xuất",
                             style = MaterialTheme.typography.titleSmall,
                             color = AccountDanger,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Đăng xuất khỏi tài khoản tài xế demo",
+                            text = "Đăng xuất khỏi tài khoản demo",
                             style = MaterialTheme.typography.bodySmall,
-                            color = ToiBrand.Muted
+                            color = ToiBrand.Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Icon(
@@ -346,12 +362,6 @@ fun ToiDriverAccountScreen(
                     )
                 }
             }
-            Text(
-                text = "",
-                style = MaterialTheme.typography.labelSmall,
-                color = ToiBrand.Muted,
-                modifier = Modifier.padding(top = 10.dp, start = 4.dp)
-            )
         }
         ToiBottomNav(
             selected = 3,
@@ -517,6 +527,7 @@ private fun AccountSectionLabel(text: String) {
         style = MaterialTheme.typography.labelSmall,
         color = ToiBrand.Muted,
         fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
         modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp)
     )
 }
@@ -557,12 +568,16 @@ private fun AccountActionRow(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 color = ToiBrand.Navy,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = ToiBrand.Muted
+                color = ToiBrand.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
         Icon(
@@ -585,7 +600,7 @@ private fun AccountSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -610,12 +625,16 @@ private fun AccountSwitchRow(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 color = ToiBrand.Navy,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = ToiBrand.Muted
+                color = ToiBrand.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
         Switch(

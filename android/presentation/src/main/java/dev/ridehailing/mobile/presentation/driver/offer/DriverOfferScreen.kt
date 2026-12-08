@@ -80,12 +80,19 @@ import dev.ridehailing.mobile.presentation.designsystem.components.EmptyState
 import dev.ridehailing.mobile.presentation.designsystem.components.ErrorState
 import dev.ridehailing.mobile.presentation.designsystem.components.LoadingState
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
+import dev.ridehailing.mobile.presentation.geocode.NominatimReverseGeocoder
+import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
+import dev.ridehailing.mobile.presentation.geocode.displayText
+import dev.ridehailing.mobile.presentation.geocode.resolvePlaceLabel
 import dev.ridehailing.mobile.presentation.map.RideMap
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiTripBackButton
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 /**
@@ -101,6 +108,9 @@ import kotlinx.coroutines.delay
 internal const val DRIVER_OFFER_ACCEPT_TAG = "driver_offer_accept_button"
 internal const val DRIVER_OFFER_REJECT_TAG = "driver_offer_reject_button"
 internal const val DRIVER_OFFER_EXPIRE_TAG = "driver_offer_expire_button"
+
+/** Honest row copy while a real address is absent or still being resolved. */
+private const val OFFER_ADDRESS_FALLBACK = "Đang cập nhật địa chỉ"
 
 /**
  * Production Driver Offer screen (D-W06-03 query slice; explicit W07 actions).
@@ -191,6 +201,14 @@ fun DriverOfferScreen(
  */
 private fun serverDeadlineOnDeviceClock(offer: CurrentDriverOffer): Instant =
     offer.localDeadline()
+
+/** Human local clock for the server-owned offer deadline. */
+private val OfferLocalDeadlineFormat: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm", Locale.forLanguageTag("vi-VN"))
+        .withZone(ZoneId.systemDefault())
+
+private fun formatOfferLocalDeadline(deadline: Instant): String =
+    OfferLocalDeadlineFormat.format(deadline)
 
 /**
  * Why this destination must hand the foreground back, or null to stay.
@@ -741,6 +759,45 @@ private fun OfferSheet(
     // would hide Accept/Reject and the countdown, so it keeps one stable,
     // scrollable height and exposes no inert drag affordance.
     val scrollState = rememberScrollState()
+
+    // The canonical Trip snapshot carries coordinates, not address strings
+    // (the domain mapper drops GeoDto.label), so resolve the real addresses the
+    // same way the rider active-trip screen does. The server label wins when it
+    // exists; otherwise the rows show an honest placeholder, never a blank.
+    val reverseGeocoder = remember { NominatimReverseGeocoder() }
+    var pickupLabelState by remember(details?.pickup) {
+        mutableStateOf<PlaceLabelUiState>(PlaceLabelUiState.Unavailable)
+    }
+    var dropoffLabelState by remember(details?.dropoff) {
+        mutableStateOf<PlaceLabelUiState>(PlaceLabelUiState.Unavailable)
+    }
+    LaunchedEffect(details?.pickup, details?.dropoff) {
+        val pickupPoint = details?.pickup
+        val dropoffPoint = details?.dropoff
+        pickupLabelState = if (pickupPoint == null) {
+            PlaceLabelUiState.Unavailable
+        } else {
+            PlaceLabelUiState.Loading
+        }
+        dropoffLabelState = if (dropoffPoint == null) {
+            PlaceLabelUiState.Unavailable
+        } else {
+            PlaceLabelUiState.Loading
+        }
+        // Sequential on purpose: the public geocoder is rate-limited, and the
+        // rider active-trip screen resolves its endpoints one at a time too.
+        if (pickupPoint != null) {
+            pickupLabelState = resolvePlaceLabel(reverseGeocoder, pickupPoint)
+        }
+        if (dropoffPoint != null) {
+            dropoffLabelState = resolvePlaceLabel(reverseGeocoder, dropoffPoint)
+        }
+    }
+    val pickupText = details?.pickupLabel?.takeIf { it.isNotBlank() }
+        ?: pickupLabelState.displayText(OFFER_ADDRESS_FALLBACK)
+    val dropoffText = details?.dropoffLabel?.takeIf { it.isNotBlank() }
+        ?: dropoffLabelState.displayText(OFFER_ADDRESS_FALLBACK)
+
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Surface(
             modifier = Modifier
@@ -761,7 +818,10 @@ private fun OfferSheet(
                     Spacer(modifier = Modifier.height(14.dp))
                     OfferFareBlock(details = details)
                     Spacer(modifier = Modifier.height(14.dp))
-                    OfferRouteCard(details = details)
+                    OfferRouteCard(
+                        pickupLabel = pickupText,
+                        dropoffLabel = dropoffText
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     DriverAcceptStatus(
                         state = acceptState,
@@ -946,7 +1006,10 @@ private fun OfferInfoChip(
 }
 
 @Composable
-private fun OfferRouteCard(details: DriverOfferTripDetails?) {
+private fun OfferRouteCard(
+    pickupLabel: String,
+    dropoffLabel: String
+) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
@@ -958,7 +1021,7 @@ private fun OfferRouteCard(details: DriverOfferTripDetails?) {
             OfferStopRow(
                 icon = Icons.Rounded.MyLocation,
                 title = "Điểm đón",
-                value = details?.pickupLabel?.takeIf { it.isNotBlank() },
+                value = pickupLabel,
                 iconBackground = ToiBrand.Mint,
                 iconTint = ToiBrand.Teal
             )
@@ -972,7 +1035,7 @@ private fun OfferRouteCard(details: DriverOfferTripDetails?) {
             OfferStopRow(
                 icon = Icons.Rounded.Place,
                 title = "Điểm trả",
-                value = details?.dropoffLabel?.takeIf { it.isNotBlank() },
+                value = dropoffLabel,
                 iconBackground = Color.White,
                 iconTint = ToiBrand.Navy
             )
@@ -984,7 +1047,7 @@ private fun OfferRouteCard(details: DriverOfferTripDetails?) {
 private fun OfferStopRow(
     icon: ImageVector,
     title: String,
-    value: String?,
+    value: String,
     iconBackground: Color,
     iconTint: Color
 ) {
@@ -1018,17 +1081,16 @@ private fun OfferStopRow(
                 color = ToiBrand.Muted,
                 fontWeight = FontWeight.Bold
             )
-            // Only a real server label is shown; a fabricated or placeholder
-            // address is never invented for an absent value.
-            if (value != null) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ToiBrand.Navy,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            // The caller supplies either the server label, the real
+            // reverse-geocoded address, or the explicit "updating" placeholder;
+            // the row is never allowed to collapse to an icon-only blank.
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodySmall,
+                color = ToiBrand.Navy,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -1206,7 +1268,9 @@ private fun DriverOfferActionStatus(
         Text(
             text = when (state) {
                 is DriverOfferActionUiState.Available ->
-                    "Hạn ưu đãi ${formatOfferServerDeadline(state.offer.expiresAt)}."
+                    "Ưu đãi hết hạn lúc " +
+                        "${formatOfferLocalDeadline(serverDeadlineOnDeviceClock(state.offer))} " +
+                        "(theo giờ máy)."
                 DriverOfferActionUiState.Unavailable ->
                     "Chưa thể từ chối/hết hạn cho đến khi máy chủ xác nhận chuyến hiện tại."
                 DriverOfferActionUiState.Rejecting -> "Đang gửi từ chối…"

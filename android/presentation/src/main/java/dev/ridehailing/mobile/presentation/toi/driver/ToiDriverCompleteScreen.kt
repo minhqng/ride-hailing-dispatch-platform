@@ -103,12 +103,12 @@ fun ToiDriverCompleteScreen(
             )
             Text(
                 text = formatVnd(total),
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.displaySmall,
                 color = Color.White,
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "Đã cộng vào thu nhập hôm nay",
+                text = "Thực nhận · Đã cộng vào thu nhập hôm nay",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.75f)
             )
@@ -128,7 +128,7 @@ fun ToiDriverCompleteScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "Biên nhận chuyến",
+                            text = "Biên lai chuyến",
                             style = MaterialTheme.typography.titleMedium,
                             color = ToiBrand.Navy,
                             fontWeight = FontWeight.Bold,
@@ -143,21 +143,29 @@ fun ToiDriverCompleteScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                     ReceiptLine(label = "Cước phí", value = state.fareLabel)
                     ReceiptLine(label = "Tip từ khách", value = formatVnd(tip))
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(1.dp)
                             .background(ToiBrand.Line)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ReceiptLine(
-                        label = "Tổng nhận",
-                        value = formatVnd(total),
-                        emphasized = true
-                    )
-                    ReceiptLine(label = "Thanh toán", value = state.paymentMethod)
                     Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = ToiBrand.Sand
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            ReceiptLine(
+                                label = "Tổng nhận",
+                                value = formatVnd(total),
+                                emphasized = true
+                            )
+                            ReceiptLine(label = "Thanh toán", value = state.paymentMethod)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                     ReceiptStopRow(
                         icon = Icons.Rounded.MyLocation,
                         label = "Điểm đón",
@@ -189,7 +197,7 @@ fun ToiDriverCompleteScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Khách đánh giá $shownRating sao",
+                            text = "Khách đã đánh giá $shownRating sao",
                             style = MaterialTheme.typography.titleSmall,
                             color = ToiBrand.Navy,
                             fontWeight = FontWeight.Bold
@@ -227,7 +235,7 @@ fun ToiDriverCompleteScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
 
         Surface(
@@ -235,7 +243,7 @@ fun ToiDriverCompleteScreen(
             color = Color.White,
             shadowElevation = 12.dp
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 10.dp)
@@ -243,20 +251,20 @@ fun ToiDriverCompleteScreen(
                 OutlinedButton(
                     onClick = { state.navigate(ToiDemoScreen.DriverIncome) },
                     modifier = Modifier
-                        .weight(1f)
-                        .height(54.dp),
+                        .fillMaxWidth()
+                        .height(52.dp),
                     shape = RoundedCornerShape(18.dp),
                     border = BorderStroke(1.dp, ToiBrand.Line),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = ToiBrand.Navy)
                 ) {
                     Text(text = "Xem thu nhập", fontWeight = FontWeight.Bold)
                 }
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Button(
                     onClick = { state.switchToDriver() },
                     modifier = Modifier
-                        .weight(1f)
-                        .height(54.dp),
+                        .fillMaxWidth()
+                        .height(56.dp),
                     shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ToiBrand.Teal,
@@ -266,9 +274,9 @@ fun ToiDriverCompleteScreen(
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(20.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(7.dp))
                     Text(text = "Nhận tiền", fontWeight = FontWeight.Bold)
                 }
             }
@@ -285,7 +293,7 @@ private fun ReceiptLine(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 3.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
