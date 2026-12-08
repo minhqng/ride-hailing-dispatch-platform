@@ -309,6 +309,36 @@ class RiderReceiptLabelsTest {
         assertFalse(chainLabels.contains(ReceiptDriverNetNotChargeLabel))
     }
 
+    @Test
+    fun onlinePaidReceiptUsesOnlineLabelsAndPrecedenceOverCash() {
+        val paid = receipt("CASH").copy(
+            paymentStatus = "ONLINE_PAID",
+            onlinePaid = true,
+            onlinePaidAt = "2026-12-08T12:00:00Z",
+            cashCollected = true,
+            cashCollectedAt = "2026-12-08T11:59:00Z"
+        )
+        assertTrue(isOnlinePaid(paid))
+        assertEquals("ONLINE_PAID", effectiveReceiptPaymentStatus(paid))
+        assertEquals("Đã thanh toán online", receiptPaymentStatusLabel("ONLINE_PAID"))
+        assertEquals("Đã thanh toán online", chargedLineLabel(paid))
+        assertEquals("Trực tuyến (Sandbox)", receiptPaymentMethodLabel(paid))
+        // The receipt helper's charged amount is reported; the tip does not
+        // turn the settled online charge into an uncollected zero.
+        assertEquals(130000L, receiptChargedAmount(paid))
+
+        // The flag alone is enough: a stale CASH_COLLECTED status never wins.
+        val flagOnly = paid.copy(paymentStatus = "CASH_COLLECTED")
+        assertEquals("ONLINE_PAID", effectiveReceiptPaymentStatus(flagOnly))
+        assertEquals("Trực tuyến (Sandbox)", receiptPaymentMethodLabel(flagOnly))
+
+        // Absent online truth keeps the existing cash vocabulary.
+        val cash = paid.copy(onlinePaid = false, paymentStatus = "CASH_COLLECTED")
+        assertEquals("CASH_COLLECTED", effectiveReceiptPaymentStatus(cash))
+        assertEquals("Tiền mặt", receiptPaymentMethodLabel(cash))
+        assertEquals("Đã thu tiền mặt", receiptPaymentStatusLabel(effectiveReceiptPaymentStatus(cash)))
+    }
+
     private fun receipt(method: String) = RideReceipt(
         tripId = "trip",
         state = "COMPLETED",

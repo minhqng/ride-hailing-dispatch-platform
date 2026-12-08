@@ -46,6 +46,24 @@ class RiderActiveTripMapperTest {
         assertEquals("driver-w05-a", (mapped as RiderActiveTripUiState.Recovering).trip.assignedDriverId)
     }
 
+    @Test
+    fun `onlinePaid and paid time map into the canonical trip info`() {
+        val mapped = RiderActiveTripMapper.map(
+            snapshot("COMPLETED").copy(
+                onlinePaid = true,
+                onlinePaidAt = "2026-12-08T12:00:00Z"
+            )
+        ) as RiderActiveTripUiState.Completed
+
+        assertTrue(mapped.trip.onlinePaid)
+        assertEquals("2026-12-08T12:00:00Z", mapped.trip.onlinePaidAt)
+        assertTrue(RiderActiveTripPresentation.isOnlinePaid(mapped.trip))
+        assertEquals(
+            "Trực tuyến (Sandbox)",
+            RiderActiveTripPresentation.paymentLabel(mapped.trip)
+        )
+    }
+
     private fun snapshot(
         state: String,
         assignedDriverId: String? = null,

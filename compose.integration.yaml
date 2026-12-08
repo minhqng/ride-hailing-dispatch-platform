@@ -71,6 +71,12 @@ services:
       Scheduling__Enabled: "true"
       Scheduling__PollIntervalSeconds: "10"
       DriverRuntime__RecoveryEnabled: "true"
+      # Internal mock PSP (sandbox). The HMAC secret and the public tunnel are
+      # local-only values supplied by the untracked .env; the tunnel hostname
+      # must never be hardcoded here.
+      Payment__Sandbox__Enabled: "true"
+      Payment__Sandbox__Secret: ${PAYMENT_SANDBOX_SECRET}
+      Payment__Sandbox__PublicBaseUrl: ${PAYMENT_SANDBOX_PUBLIC_BASE_URL}
       # Migrate before the cleanup executor hosted service starts; the message
       # worker's own migration remains idempotent.
       DatabaseMigrate__OnStartup: "true"

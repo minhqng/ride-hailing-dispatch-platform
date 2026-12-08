@@ -209,6 +209,31 @@ interface TripRepository {
         Result.failure(UnsupportedOperationException("Cash-collected confirmation is unavailable."))
 
     /**
+     * Starts (or replays) the internal mock PSP session for [tripId]
+     * (`POST /rides/{tripId}/sandbox-payment`, Rider auth).
+     *
+     * The returned [SandboxPayment.checkoutUrl] is an ordinary web page; the
+     * app only opens it and polls [sandboxPaymentStatus]. Failures carry
+     * [SandboxPaymentException] with a typed [SandboxPaymentError] so the UI can
+     * show factual Vietnamese copy for 409 SANDBOX_DISABLED /
+     * PAYMENT_NOT_APPLICABLE and 404 ACTIVE_TRIP_NOT_FOUND. A backend that does
+     * not map the route keeps the default failure.
+     */
+    suspend fun startSandboxPayment(tripId: String): Result<SandboxPayment> =
+        Result.failure(UnsupportedOperationException("Sandbox payment is unavailable."))
+
+    /**
+     * Reads the current sandbox payment session for [tripId]
+     * (`GET /rides/{tripId}/sandbox-payment`, Rider auth).
+     *
+     * A successful answer with status `NONE` means no session exists. Every
+     * failure carries [SandboxPaymentException] with a typed reason; an absent
+     * status is never treated as paid.
+     */
+    suspend fun sandboxPaymentStatus(tripId: String): Result<SandboxPayment> =
+        Result.failure(UnsupportedOperationException("Sandbox payment is unavailable."))
+
+    /**
      * Records cash collection on a completed trip for the current assignment and version.
      * Replays of the same [operationId] return the stored attestation. When provided,
      * [collectedAmountMinor] must equal the frozen fare.

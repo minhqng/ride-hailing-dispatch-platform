@@ -9,6 +9,9 @@ import dev.ridehailing.mobile.domain.error.AppErrorException
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.recovery.RecoveryPreferencesRepository
 import dev.ridehailing.mobile.domain.trip.RouteRepository
+import dev.ridehailing.mobile.domain.trip.SandboxPaymentError
+import dev.ridehailing.mobile.domain.trip.SandboxPaymentException
+import dev.ridehailing.mobile.domain.trip.SandboxPaymentStatus
 import dev.ridehailing.mobile.domain.trip.TripEventSource
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
@@ -18,12 +21,15 @@ import dev.ridehailing.mobile.presentation.geocode.ReverseGeocoder
 import dev.ridehailing.mobile.presentation.geocode.resolvePlaceLabel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -89,6 +95,27 @@ class RiderActiveTripViewModel(
      */
     private val _placeLabels = MutableStateFlow(RiderActiveTripPlaceLabels())
     val placeLabels: StateFlow<RiderActiveTripPlaceLabels> = _placeLabels.asStateFlow()
+
+    /**
+     * Internal mock PSP (sandbox) observation state. Polling is driven by the
+     * screen's RESUMED lifecycle loop; this ViewModel owns the 2s cadence's
+     * window, deadline and every status transition.
+     */
+    private val _sandboxPayment =
+        MutableStateFlow<SandboxPaymentUiState>(SandboxPaymentUiState.Idle)
+    val sandboxPayment: StateFlow<SandboxPaymentUiState> = _sandboxPayment.asStateFlow()
+
+    /**
+     * One-shot checkout URL requests. A buffered channel keeps the URL until
+     * the RESUMED screen consumes it, so a start answer that lands while the
+     * app is backgrounded still opens exactly once on return.
+     */
+    private val _checkoutRequests = Channel<String>(capacity = Channel.BUFFERED)
+    val checkoutRequests: Flow<String> = _checkoutRequests.receiveAsFlow()
+
+    private var sandboxStartInFlight = false
+    private var sandboxPollInFlight = false
+    private var sandboxTripId: String? = null
 
     private var reverseGeocoder: ReverseGeocoder? = null
     private var placeLabelKey: PlaceLabelKey? = null
@@ -276,6 +303,9 @@ class RiderActiveTripViewModel(
             }
             is RiderActiveTripUiAction.Refresh -> refresh()
             is RiderActiveTripUiAction.DismissError -> dismissTransientError()
+            RiderActiveTripUiAction.StartSandboxPayment -> startSandboxPayment()
+            RiderActiveTripUiAction.PollSandboxPayment -> pollSandboxPayment()
+            RiderActiveTripUiAction.SandboxCheckoutUnavailable -> onSandboxCheckoutUnavailable()
             RiderActiveTripUiAction.PollChatUnread -> pollChatUnread()
             RiderActiveTripUiAction.ClearChatUnread -> _chatUnreadCount.value = 0
         }
@@ -326,6 +356,173 @@ class RiderActiveTripViewModel(
             is RiderActiveTripUiState.UnknownOutcome -> state.lastKnown
             is RiderActiveTripUiState.Inconsistent -> state.lastKnown
             else -> null
+        }
+
+    /**
+     * Starts (or replays) the sandbox session and hands the checkout URL to
+     * the screen. Only a server PENDING/PAID answer advances the state; every
+     * failure keeps a typed Vietnamese message and never a paid claim.
+     */
+    private fun startSandboxPayment() {
+        val repository = tripRepository ?: return
+        if (sandboxStartInFlight) return
+        // A second start is only meaningful after a terminal/failed observation;
+        // starting/pending/paid already own the current session.
+        if (_sandboxPayment.value is SandboxPaymentUiState.Starting ||
+            _sandboxPayment.value is SandboxPaymentUiState.AwaitingPayment ||
+            _sandboxPayment.value is SandboxPaymentUiState.Paid
+        ) {
+            return
+        }
+        val canonical = lastKnownCanonical() ?: return
+        if (!RiderActiveTripPresentation.canStartSandboxPayment(canonical)) return
+        val tripId = canonical.trip.tripId
+        sandboxStartInFlight = true
+        _sandboxPayment.value = SandboxPaymentUiState.Starting
+        viewModelScope.launch {
+            val result = try {
+                repository.startSandboxPayment(tripId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            sandboxStartInFlight = false
+            val payment = result?.getOrNull()
+            if (payment == null) {
+                _sandboxPayment.value = SandboxPaymentUiState.Failed(
+                    sandboxFailureMessage(result?.exceptionOrNull())
+                )
+                return@launch
+            }
+            when (payment.status) {
+                SandboxPaymentStatus.PAID -> onSandboxPaid()
+                SandboxPaymentStatus.PENDING -> {
+                    val checkoutUrl = payment.checkoutUrl?.takeIf { it.isNotBlank() }
+                    if (checkoutUrl == null) {
+                        _sandboxPayment.value = SandboxPaymentUiState.Failed(
+                            "Không nhận được đường dẫn cổng thanh toán. Vui lòng thử lại."
+                        )
+                        return@launch
+                    }
+                    sandboxTripId = tripId
+                    _sandboxPayment.value =
+                        SandboxPaymentUiState.AwaitingPayment(nowEpochMillis())
+                    _checkoutRequests.trySend(checkoutUrl)
+                }
+                SandboxPaymentStatus.CANCELLED ->
+                    _sandboxPayment.value = SandboxPaymentUiState.Cancelled
+                SandboxPaymentStatus.EXPIRED ->
+                    _sandboxPayment.value = SandboxPaymentUiState.Expired
+                SandboxPaymentStatus.NONE,
+                SandboxPaymentStatus.UNKNOWN ->
+                    _sandboxPayment.value = SandboxPaymentUiState.Failed(
+                        "Không tạo được phiên thanh toán online. Vui lòng thử lại."
+                    )
+            }
+        }
+    }
+
+    /**
+     * One status read per screen tick. The 5-minute window is measured from
+     * the accepted PENDING start; a transient read failure keeps polling, a
+     * typed terminal failure stops with honest copy.
+     */
+    private fun pollSandboxPayment() {
+        val awaiting = _sandboxPayment.value as? SandboxPaymentUiState.AwaitingPayment ?: return
+        if (sandboxPollInFlight) return
+        val repository = tripRepository ?: return
+        val tripId = sandboxTripId ?: return
+        if (nowEpochMillis() - awaiting.startedAtMillis >= SANDBOX_POLL_WINDOW_MILLIS) {
+            sandboxTripId = null
+            _sandboxPayment.value = SandboxPaymentUiState.TimedOut
+            return
+        }
+        sandboxPollInFlight = true
+        viewModelScope.launch {
+            val result = try {
+                repository.sandboxPaymentStatus(tripId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            sandboxPollInFlight = false
+            // A newer attempt/terminal state supersedes this read.
+            if (_sandboxPayment.value !is SandboxPaymentUiState.AwaitingPayment) return@launch
+            val payment = result?.getOrNull()
+            if (payment == null) {
+                val reason = (result?.exceptionOrNull() as? SandboxPaymentException)?.reason
+                if (reason != null && reason !is SandboxPaymentError.Unavailable) {
+                    sandboxTripId = null
+                    _sandboxPayment.value = SandboxPaymentUiState.Failed(
+                        sandboxFailureMessage(result?.exceptionOrNull())
+                    )
+                }
+                // Unavailable/transport failures keep the pending session and
+                // retry on the next tick until the 5-minute window closes.
+                return@launch
+            }
+            when (payment.status) {
+                SandboxPaymentStatus.PAID -> onSandboxPaid()
+                SandboxPaymentStatus.CANCELLED -> {
+                    sandboxTripId = null
+                    _sandboxPayment.value = SandboxPaymentUiState.Cancelled
+                }
+                SandboxPaymentStatus.EXPIRED -> {
+                    sandboxTripId = null
+                    _sandboxPayment.value = SandboxPaymentUiState.Expired
+                }
+                SandboxPaymentStatus.NONE -> {
+                    // The session disappeared server-side: stop claiming that a
+                    // checkout is still pending and let the Rider start again.
+                    sandboxTripId = null
+                    _sandboxPayment.value = SandboxPaymentUiState.Failed(
+                        "Phiên thanh toán không còn tồn tại. Vui lòng thử lại."
+                    )
+                }
+                SandboxPaymentStatus.PENDING,
+                SandboxPaymentStatus.UNKNOWN -> Unit
+            }
+        }
+    }
+
+    /** Server confirmation: stop polling and re-read the canonical Trip. */
+    private fun onSandboxPaid() {
+        sandboxTripId = null
+        _sandboxPayment.value = SandboxPaymentUiState.Paid
+        refresh()
+    }
+
+    private fun onSandboxCheckoutUnavailable() {
+        if (_sandboxPayment.value !is SandboxPaymentUiState.AwaitingPayment &&
+            _sandboxPayment.value !is SandboxPaymentUiState.Starting
+        ) {
+            return
+        }
+        sandboxTripId = null
+        _sandboxPayment.value = SandboxPaymentUiState.Failed(
+            "Không tìm thấy ứng dụng trình duyệt để mở cổng thanh toán."
+        )
+    }
+
+    /** Typed sandbox failure → deterministic Vietnamese copy, never raw wire text. */
+    private fun sandboxFailureMessage(error: Throwable?): String =
+        when (val reason = (error as? SandboxPaymentException)?.reason) {
+            SandboxPaymentError.Disabled ->
+                "Thanh toán online đang tắt trong bản này."
+            SandboxPaymentError.NotApplicable ->
+                "Chuyến này không thể thanh toán online."
+            SandboxPaymentError.TripNotFound ->
+                "Không tìm thấy chuyến đi đang diễn ra."
+            is SandboxPaymentError.Unavailable ->
+                if ((error as? SandboxPaymentException)?.error is AppError.NetworkUnavailable) {
+                    "Không kết nối được cổng thanh toán. Vui lòng thử lại."
+                } else {
+                    "Không thể thanh toán online. Vui lòng thử lại."
+                }
+            null ->
+                "Không thể bắt đầu thanh toán online. Vui lòng thử lại."
         }
 
     private fun cancel() {
@@ -1151,6 +1348,9 @@ class RiderActiveTripViewModel(
         clearDriverLocation()
         clearDriverProfile()
         clearPlaceLabels()
+        sandboxTripId = null
+        sandboxStartInFlight = false
+        sandboxPollInFlight = false
         super.onCleared()
     }
 
@@ -1158,6 +1358,7 @@ class RiderActiveTripViewModel(
         const val INITIAL_EVENT_BACKOFF_MS = 1_000L
         const val MAX_EVENT_BACKOFF_MS = 15_000L
         const val CHAT_CLOSED_CODE = "CHAT_CLOSED"
+        const val SANDBOX_POLL_WINDOW_MILLIS = 5 * 60 * 1_000L
         val TERMINAL_STATES = setOf("COMPLETED", "CANCELLED", "MATCH_FAILED")
     }
 }

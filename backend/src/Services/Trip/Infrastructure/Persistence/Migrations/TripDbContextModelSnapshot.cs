@@ -88,6 +88,64 @@ namespace Trip.Infrastructure.Persistence.Migrations
                     b.ToTable("rider_memberships", (string)null);
                 });
 
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.SandboxPaymentSession", b =>
+                {
+                    b.Property<Guid>("SessionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<long>("AmountMinor")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount_minor");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<string>("RiderId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("rider_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TripId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("trip_id");
+
+                    b.HasKey("SessionId");
+
+                    b.HasIndex(new[] { "TripId" }, "ix_sandbox_payment_sessions_trip_id");
+
+                    b.HasIndex(new[] { "TripId" }, "ux_sandbox_payment_sessions_trip_pending")
+                        .IsUnique()
+                        .HasFilter("status = 'PENDING'");
+
+                    b.ToTable("sandbox_payment_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_sandbox_payment_sessions_status", "status IN ('PENDING', 'PAID', 'CANCELLED', 'EXPIRED')");
+                        });
+                });
+
             modelBuilder.Entity("Trip.Infrastructure.Persistence.ScheduledRideRecord", b =>
                 {
                     b.Property<Guid>("ScheduledRideId")
@@ -1000,6 +1058,14 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<DateTime?>("OnlinePaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("online_paid_at");
+
+                    b.Property<Guid?>("OnlinePaymentSessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("online_payment_session_id");
+
                     b.Property<string>("PaymentMethod")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1216,6 +1282,15 @@ namespace Trip.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("trip_sagas", (string)null);
+                });
+
+            modelBuilder.Entity("Trip.Infrastructure.Persistence.SandboxPaymentSession", b =>
+                {
+                    b.HasOne("Trip.Infrastructure.Persistence.TripRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TripId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Trip.Infrastructure.Persistence.TripCashCollection", b =>

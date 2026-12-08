@@ -240,7 +240,16 @@ public static class DriverTripEndpoints
             cashCollection = await db.CurrentCashCollections()
                 .SingleOrDefaultAsync(x => x.TripId == row.TripId, ct);
             collectedAt = row.CashCollectedAt ?? cashCollection?.CollectedAt;
-            payment = CashCollectionConfirmation.CashPaymentStatus(collectedAt);
+        }
+        if (row.OnlinePaidAt is not null)
+        {
+            // ONLINE_PAID outranks every cash state (the shared resolver in
+            // SandboxPaymentPolicy encodes the same precedence for receipts).
+            payment = SandboxPaymentPolicy.OnlinePaid;
+        }
+        else if (row.State == "COMPLETED" && row.PaymentMethod == "CASH")
+        {
+            payment = SandboxPaymentPolicy.ResolvePaymentStatus(row.OnlinePaidAt, collectedAt);
         }
         else
         {

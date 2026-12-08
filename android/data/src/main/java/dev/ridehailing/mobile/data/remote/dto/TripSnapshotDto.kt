@@ -74,6 +74,9 @@ data class TripSnapshotDto(
     val completedAt: String? = null,
     val cashCollected: Boolean = false,
     val cashCollectedAt: String? = null,
+    /** Internal mock PSP (sandbox) payment truth; absent means "not paid". */
+    val onlinePaid: Boolean = false,
+    val onlinePaidAt: String? = null,
     val cashCollection: DriverCashCollectionFactDto? = null
 ) {
     /**

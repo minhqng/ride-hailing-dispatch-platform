@@ -44,6 +44,10 @@ sealed interface DriverTripUiState {
         val cashCollected: Boolean = false,
         /** Immutable first confirmation timestamp; null until [cashCollected]. */
         val cashCollectedAt: String? = null,
+        /** Server truth: the Rider paid through the internal mock PSP (sandbox). */
+        val onlinePaid: Boolean = false,
+        /** Immutable online payment timestamp; null until [onlinePaid]. */
+        val onlinePaidAt: String? = null,
         /** Server-reported payment-saga review condition; independent of cash. */
         val paymentReviewRequired: Boolean = false
     ) {
@@ -68,6 +72,9 @@ sealed interface DriverTripUiState {
                 completedAt = trip.completedAt,
                 cashCollected = trip.cashCollected,
                 cashCollectedAt = trip.cashCollectedAt,
+                onlinePaid = trip.onlinePaid ||
+                    trip.paymentReceiptState is PaymentReceiptState.OnlinePaid,
+                onlinePaidAt = trip.onlinePaidAt,
                 paymentReviewRequired = trip.paymentReviewRequired
             )
         }
@@ -184,6 +191,7 @@ sealed interface DriverTripUiState {
             is PaymentReceiptState.PendingCapture -> "Payment pending"
             is PaymentReceiptState.PendingReview -> "Payment pending/review"
             is PaymentReceiptState.Failed -> "Payment failed"
+            is PaymentReceiptState.OnlinePaid -> "Đã thanh toán online"
             is PaymentReceiptState.CashPendingCollection -> "Chờ thu tiền mặt"
             is PaymentReceiptState.CashCollected -> "Đã thu tiền mặt"
             else -> "Payment unavailable"

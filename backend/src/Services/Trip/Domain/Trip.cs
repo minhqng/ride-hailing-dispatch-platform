@@ -19,6 +19,7 @@ namespace Trip.Domain;
 //     CompleteTrip, CancelBeforeStart, MarkMatchingFailed. Each validates ALL guards before mutating anything;
 //     Applied advances N -> N+1, replay returns false without mutation, and
 //     business rejections throw InvalidOperationException without mutation.
+//   Sandbox intent — MarkOnlinePaid (first signed PAID wins; CANCELLED is rejected).
 //   W11 rescue intents — StartRescue (DRIVER_ACCEPTED/READY_TO_START ->
 //     RECOVERING, at most one per Trip) and ConcludeRescueRelease (conclusive
 //     old-assignment cleanup -> MATCHING with MatchingRound + 1). The same
@@ -124,6 +125,13 @@ public sealed class Trip
 
     public DateTime? CompletedAt { get; private set; }
 
+    // Sandbox online-payment fact. The first PAID webhook for this Trip fixes
+    // the timestamp and session id; later webhooks are idempotent no-ops and
+    // can never overwrite them. A CANCELLED Trip is never marked online paid.
+    public DateTime? OnlinePaidAt { get; private set; }
+
+    public Guid? OnlinePaymentSessionId { get; private set; }
+
     // Persisted cause of a pre-start cancellation. Null for non-cancelled
     // Trips and for legacy CANCELLED rows created before this fact existed.
     public string? CancellationReason { get; private set; }
@@ -170,7 +178,9 @@ public sealed class Trip
         string paymentMethod = TripPaymentMethod.Default,
         DateTime? arrivedAtUtc = null,
         DateTime? completedAtUtc = null,
-        IReadOnlyList<GeoPoint>? stops = null)
+        IReadOnlyList<GeoPoint>? stops = null,
+        DateTime? onlinePaidAtUtc = null,
+        Guid? onlinePaymentSessionId = null)
     {
         TripId = tripId;
         RiderId = riderId;
@@ -207,6 +217,10 @@ public sealed class Trip
             : null;
         CancellationReason = cancellationReason;
         CurrentPickupChallengeId = currentPickupChallengeId;
+        OnlinePaidAt = onlinePaidAtUtc is { } onlinePaid
+            ? DateTime.SpecifyKind(onlinePaid, DateTimeKind.Utc)
+            : null;
+        OnlinePaymentSessionId = onlinePaymentSessionId;
     }
 
     // Called by the repository after a successful persist so a continued
@@ -294,7 +308,9 @@ public sealed class Trip
         string paymentMethod = TripPaymentMethod.Default,
         DateTime? arrivedAtUtc = null,
         DateTime? completedAtUtc = null,
-        IReadOnlyList<GeoPoint>? stops = null)
+        IReadOnlyList<GeoPoint>? stops = null,
+        DateTime? onlinePaidAtUtc = null,
+        Guid? onlinePaymentSessionId = null)
     {
         if (tripId == Guid.Empty)
         {
@@ -345,6 +361,12 @@ public sealed class Trip
             throw new ArgumentException("Persisted payment method is corrupted.");
         if (completedAtUtc is not null && state != TripState.Completed)
             throw new ArgumentException("Persisted completion time requires COMPLETED state.");
+        if (onlinePaymentSessionId == Guid.Empty)
+            throw new ArgumentException("Persisted online payment session id must not be empty.");
+        if ((onlinePaidAtUtc is null) != (onlinePaymentSessionId is null))
+            throw new ArgumentException("Persisted online payment timestamp and session id must both be set or both be null.");
+        if (onlinePaidAtUtc is not null && state == TripState.Cancelled)
+            throw new ArgumentException("Persisted online payment time is incompatible with CANCELLED state.");
         if (arrivedAtUtc is not null &&
             state is TripState.Matching or TripState.DriverReserved or TripState.MatchFailed)
             throw new ArgumentException("Persisted arrival time is incompatible with the state.");
@@ -359,7 +381,8 @@ public sealed class Trip
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
             rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId,
-            normalizedTier, normalizedPayment, arrivedAtUtc, completedAtUtc, validatedStops);
+            normalizedTier, normalizedPayment, arrivedAtUtc, completedAtUtc, validatedStops,
+            onlinePaidAtUtc, onlinePaymentSessionId);
     }
 
     // Structural state transition + Version discipline shared by all intent
@@ -992,6 +1015,37 @@ public sealed class Trip
         CompletedAt = now;
         TransitionTo(TripState.Completed, now);
         return true;
+    }
+
+    // Sandbox online payment: records the first PAID webhook for this Trip.
+    //   Sources: every non-CANCELLED state (the fare may be paid before or after
+    //     physical completion in the demo flow).
+    //   Target: same lifecycle state; OnlinePaidAt + OnlinePaymentSessionId set.
+    //   Replay: already online-paid -> false without mutation; the first
+    //     timestamp/session id is immutable and never overwritten.
+    //   Rejection: CANCELLED throws without mutation; an empty session id throws.
+    public bool MarkOnlinePaid(Guid sessionId, DateTime nowUtc)
+    {
+        if (sessionId == Guid.Empty)
+            throw new ArgumentException("Online payment session id must not be empty.", nameof(sessionId));
+        var now = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+
+        if (State == TripState.Cancelled)
+            throw new InvalidOperationException("A cancelled Trip cannot be marked online paid.");
+
+        if (OnlinePaidAt is not null) return false;
+
+        OnlinePaidAt = TruncateToMicrosecond(now);
+        OnlinePaymentSessionId = sessionId;
+        UpdatedAt = now;
+        Version++;
+        return true;
+    }
+
+    private static DateTime TruncateToMicrosecond(DateTime value)
+    {
+        var ticks = value.Ticks - value.Ticks % TimeSpan.TicksPerMicrosecond;
+        return new DateTime(ticks, DateTimeKind.Utc);
     }
 
     // W05-01h CancelBeforeStart: pre-start terminal cancellation.

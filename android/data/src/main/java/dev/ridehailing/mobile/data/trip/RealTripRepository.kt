@@ -11,6 +11,7 @@ import dev.ridehailing.mobile.data.remote.mapper.ErrorEnvelopeMapper
 import dev.ridehailing.mobile.data.remote.mapper.PickupChallengeMapper
 import dev.ridehailing.mobile.data.remote.mapper.PickupVerificationMapper
 import dev.ridehailing.mobile.data.remote.mapper.RideProductMapper
+import dev.ridehailing.mobile.data.remote.mapper.SandboxPaymentMapper
 import dev.ridehailing.mobile.data.remote.mapper.TripSnapshotMapper
 import dev.ridehailing.mobile.domain.error.AppCapability
 import dev.ridehailing.mobile.domain.error.AppError
@@ -28,6 +29,9 @@ import dev.ridehailing.mobile.domain.trip.RideHistoryPage
 import dev.ridehailing.mobile.domain.trip.RideProductRepository
 import dev.ridehailing.mobile.domain.trip.RideRating
 import dev.ridehailing.mobile.domain.trip.RideReceipt
+import dev.ridehailing.mobile.domain.trip.SandboxPayment
+import dev.ridehailing.mobile.domain.trip.SandboxPaymentError
+import dev.ridehailing.mobile.domain.trip.SandboxPaymentException
 import dev.ridehailing.mobile.domain.trip.TripEventSource
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
@@ -660,7 +664,8 @@ class RealTripRepository(
                     message = "Cash collection is only available for a completed cash trip.",
                     retryDirective = RetryDirective.DO_NOT_RETRY)))
             if (snapshot.state != "COMPLETED" ||
-                !snapshot.paymentMethod.equals("CASH", ignoreCase = true)
+                !snapshot.paymentMethod.equals("CASH", ignoreCase = true) ||
+                snapshot.onlinePaid
             ) {
                 return Result.failure(AppErrorException(AppError.Conflict(
                     message = "Cash collection is only available for a completed cash trip.",
@@ -700,6 +705,109 @@ class RealTripRepository(
         } catch (e: Exception) { Result.failure(e) }
     }
 
+    /**
+     * Internal mock PSP (sandbox) session start/replay
+     * (`POST /rides/{tripId}/sandbox-payment`, Rider auth).
+     *
+     * 409 SANDBOX_DISABLED / PAYMENT_NOT_APPLICABLE and 404
+     * ACTIVE_TRIP_NOT_FOUND become typed [SandboxPaymentError]s, never generic
+     * text. A lost response is outcome-unknown: the caller may retry the same
+     * POST because the server replays the existing session.
+     */
+    override suspend fun startSandboxPayment(tripId: String): Result<SandboxPayment> {
+        return try {
+            val response = tripApiService.startSandboxPayment(tripId)
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(SandboxPaymentMapper.toDomain(body))
+            } else if (response.isSuccessful) {
+                Result.failure(sandboxPaymentFailure(503, null, tripId, isMutating = true))
+            } else {
+                Result.failure(sandboxPaymentFailure(
+                    statusCode = response.code(),
+                    rawBody = response.errorBody()?.string(),
+                    tripId = tripId,
+                    isMutating = true
+                ))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            // The POST may have created a session before the response was lost;
+            // retrying the same Trip-scoped command is idempotent server-side.
+            val reason = SandboxPaymentError.Unavailable()
+            Result.failure(SandboxPaymentException(
+                reason = reason,
+                error = ErrorEnvelopeMapper.mapNetworkException(e, isMutating = true),
+                cause = e
+            ))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Internal mock PSP (sandbox) session read
+     * (`GET /rides/{tripId}/sandbox-payment`, Rider auth). A 200 with
+     * `{ "status": "NONE" }` is a successful "no session" answer.
+     */
+    override suspend fun sandboxPaymentStatus(tripId: String): Result<SandboxPayment> {
+        return try {
+            val response = tripApiService.getSandboxPayment(tripId)
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(SandboxPaymentMapper.toDomain(body))
+            } else if (response.isSuccessful) {
+                Result.failure(sandboxPaymentFailure(503, null, tripId))
+            } else {
+                Result.failure(sandboxPaymentFailure(
+                    statusCode = response.code(),
+                    rawBody = response.errorBody()?.string(),
+                    tripId = tripId
+                ))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            val reason = SandboxPaymentError.Unavailable()
+            Result.failure(SandboxPaymentException(
+                reason = reason,
+                error = ErrorEnvelopeMapper.mapNetworkException(e, isMutating = false),
+                cause = e
+            ))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Maps a sandbox-payment HTTP failure to a typed reason using the stable
+     * wire code, with a status-code fallback only when no envelope is present.
+     */
+    private fun sandboxPaymentFailure(
+        statusCode: Int,
+        rawBody: String?,
+        tripId: String,
+        isMutating: Boolean = false
+    ): SandboxPaymentException {
+        val wireCode = ErrorEnvelopeMapper.wireCode(rawBody)
+        val reason = when (wireCode) {
+            "SANDBOX_DISABLED" -> SandboxPaymentError.Disabled
+            "PAYMENT_NOT_APPLICABLE" -> SandboxPaymentError.NotApplicable
+            "ACTIVE_TRIP_NOT_FOUND" -> SandboxPaymentError.TripNotFound
+            else -> when (statusCode) {
+                404 -> SandboxPaymentError.TripNotFound
+                else -> SandboxPaymentError.Unavailable()
+            }
+        }
+        val appError = if (reason is SandboxPaymentError.Unavailable) {
+            ErrorEnvelopeMapper.mapHttpError(statusCode, rawBody, isMutating = isMutating)
+        } else {
+            reason.toAppError(tripId)
+        }
+        return SandboxPaymentException(reason, appError, wireCode)
+    }
+
     override suspend fun confirmCashCollection(
         tripId: String,
         expectedVersion: Long,
@@ -721,7 +829,9 @@ class RealTripRepository(
                     message = "Assignment changed. Refresh this Trip.", resourceId = tripId,
                     retryDirective = RetryDirective.REFRESH_RESOURCE)))
             }
-            if (snapshot.state != "COMPLETED" || !snapshot.paymentMethod.equals("CASH", ignoreCase = true)) {
+            if (snapshot.state != "COMPLETED" || !snapshot.paymentMethod.equals("CASH", ignoreCase = true) ||
+                snapshot.onlinePaid
+            ) {
                 return Result.failure(AppErrorException(AppError.Conflict(
                     message = "Cash collection is only available for a completed cash trip.",
                     resourceId = tripId, retryDirective = RetryDirective.REFRESH_RESOURCE)))

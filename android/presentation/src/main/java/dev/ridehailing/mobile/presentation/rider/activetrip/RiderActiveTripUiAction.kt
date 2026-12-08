@@ -10,6 +10,11 @@ sealed interface RiderActiveTripUiAction {
     data object ConfirmCancel : RiderActiveTripUiAction
     data object DismissCancel : RiderActiveTripUiAction
     data object Poll : RiderActiveTripUiAction
+    // Sandbox PSP: start opens the checkout URL; each poll tick reads the
+    // session status. The screen only drives the 2s tick while resumed.
+    data object StartSandboxPayment : RiderActiveTripUiAction
+    data object PollSandboxPayment : RiderActiveTripUiAction
+    data object SandboxCheckoutUnavailable : RiderActiveTripUiAction
     // Notification is only an invalidation hint; status/assignment never come from its payload.
     data class ResourceInvalidated(val tripId: String) : RiderActiveTripUiAction
     data object Refresh : RiderActiveTripUiAction

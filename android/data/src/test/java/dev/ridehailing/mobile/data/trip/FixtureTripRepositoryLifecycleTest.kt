@@ -179,6 +179,10 @@ class FixtureTripRepositoryLifecycleTest {
             override suspend fun reportUnableToPickup(tripId: String, body: dev.ridehailing.mobile.data.remote.api.UnableToPickupRequestDto) = throw NotImplementedError()
             override suspend fun getRideHistory(limit: Int, cursor: String?) = throw NotImplementedError()
             override suspend fun getRideReceipt(tripId: String) = throw NotImplementedError()
+            override suspend fun startSandboxPayment(tripId: String) =
+                throw AssertionError("The lifecycle test must not start a sandbox payment.")
+            override suspend fun getSandboxPayment(tripId: String) =
+                throw AssertionError("The lifecycle test must not poll a sandbox payment.")
             override suspend fun rateRide(tripId: String, body: dev.ridehailing.mobile.data.remote.dto.RateRideRequestDto) = throw NotImplementedError()
         }
         val realRepo = RealTripRepository(mockService)

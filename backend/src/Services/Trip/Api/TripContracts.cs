@@ -116,6 +116,12 @@ public sealed record TripSnapshotDto(
 
     public DateTime? CashCollectedAt { get; init; }
 
+    // Sandbox online-payment fact. Additive next to the cash flags; a paid
+    // online session is the highest-precedence payment state.
+    public bool OnlinePaid { get; init; }
+
+    public DateTime? OnlinePaidAt { get; init; }
+
     // The current round's capture outcome is unresolved (a payment-saga condition,
     // never a money-collected fact). Null means the producing read did not consult
     // the saga, so the property is omitted rather than reported as a false negative.
@@ -144,7 +150,11 @@ public sealed record TripSnapshotDto(
         ArrivedAt: trip.ArrivedAt,
         CompletedAt: trip.CompletedAt,
         Pricing: PricingBreakdownDto.From(trip.Fare),
-        Stops: trip.Stops.Select(stop => new GeoDto(stop.Latitude, stop.Longitude)).ToArray());
+        Stops: trip.Stops.Select(stop => new GeoDto(stop.Latitude, stop.Longitude)).ToArray())
+    {
+        OnlinePaid = trip.OnlinePaidAt is not null,
+        OnlinePaidAt = trip.OnlinePaidAt,
+    };
 }
 
 public sealed record CreateRideBody(

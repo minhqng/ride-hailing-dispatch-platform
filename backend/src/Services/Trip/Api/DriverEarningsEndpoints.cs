@@ -102,6 +102,11 @@ public static class DriverEarningsEndpoints
         // method; CASH keeps its attestation-derived PaymentStatus and never
         // suppresses this flag.
         public bool ReviewRequired { get; init; }
+
+        // Sandbox online-payment fact, additive beside CashConfirmed.
+        public bool OnlinePaid { get; init; }
+
+        public DateTime? OnlinePaidAt { get; init; }
     }
 
     public sealed record DriverEarningsTripsPageDto(
@@ -111,7 +116,8 @@ public static class DriverEarningsEndpoints
     private sealed record EarningRow(
         Guid TripId, string ServiceTier, string Currency, long FareMinor,
         bool Authorized, bool Captured, DateTime OccurredAt, long TipMinor,
-        long TaxMinor, long CommissionMinor, long DriverNetMinor, bool IsLegacy);
+        long TaxMinor, long CommissionMinor, long DriverNetMinor, bool IsLegacy,
+        bool OnlinePaid);
 
     private static async Task<IResult> HandleSummaryAsync(
         HttpContext http, TripDbContext db, CancellationToken ct, int? days = null)
@@ -327,6 +333,8 @@ public static class DriverEarningsEndpoints
                     row.FareCurrency ?? "VND")
                 {
                     ReviewRequired = currentSaga is not null && currentSaga.Status == "REQUIRES_REVIEW",
+                    OnlinePaid = row.OnlinePaidAt is not null,
+                    OnlinePaidAt = row.OnlinePaidAt,
                 });
             }
 
@@ -344,9 +352,12 @@ public static class DriverEarningsEndpoints
         }
     }
 
-    // Cash follows the current attestation. Simulated methods follow the current saga.
+    // Cash follows the current attestation. Online-paid is the highest
+    // precedence state; simulated methods otherwise follow the current saga.
     private static string TruthfulPaymentStatus(TripRecord row, TripSaga? currentSaga, bool cashConfirmed)
     {
+        if (row.OnlinePaidAt is not null)
+            return RiderProductEndpoints.PaymentStatusOnlinePaid;
         if (string.Equals(row.PaymentMethod, "CASH", StringComparison.Ordinal))
             return cashConfirmed
                 ? RiderProductEndpoints.PaymentStatusCashCollected
@@ -412,6 +423,7 @@ public static class DriverEarningsEndpoints
                 x.IsPaymentAuthorized,
                 x.PaymentMethod,
                 x.MatchingRound,
+                x.OnlinePaidAt,
                 OccurredAt = x.CompletedAt ?? x.UpdatedAt,
             })
             .ToListAsync(ct);
@@ -450,13 +462,15 @@ public static class DriverEarningsEndpoints
                 x.FareCurrency ?? "VND",
                 x.FareAmountMinor ?? 0,
                 x.IsPaymentAuthorized,
-                IsCaptured(x.PaymentMethod, x.TripId, x.MatchingRound, capturedRounds, cashConfirmed),
+                IsCaptured(x.PaymentMethod, x.TripId, x.MatchingRound, capturedRounds, cashConfirmed,
+                    x.OnlinePaidAt is not null),
                 DateTime.SpecifyKind(x.OccurredAt, DateTimeKind.Utc),
                 tips.GetValueOrDefault(x.TripId),
                 x.FareTaxMinor ?? 0,
                 x.FareCommissionMinor ?? 0,
                 DriverNet(x.FareDriverNetMinor, x.FareAmountMinor, isLegacy),
-                isLegacy);
+                isLegacy,
+                x.OnlinePaidAt is not null);
         }).ToList();
     }
 
@@ -466,15 +480,17 @@ public static class DriverEarningsEndpoints
     private static long DriverNet(long? frozenNet, long? fare, bool isLegacy) =>
         (isLegacy ? fare : frozenNet ?? fare) ?? 0;
 
-    // Truthful captured derivation shared by every earnings surface: CASH is
-    // captured iff a driver attestation exists; CARD/WALLET iff the current
-    // round's saga capture resolved.
+    // Truthful captured derivation shared by every earnings surface: an
+    // online-paid sandbox session is a collected payment; CASH is captured iff
+    // a driver attestation exists; CARD/WALLET iff the current round's saga
+    // capture resolved.
     private static bool IsCaptured(
         string? paymentMethod, Guid tripId, int matchingRound,
-        HashSet<(Guid, int)> capturedRounds, HashSet<Guid> cashConfirmed) =>
-        string.Equals(paymentMethod, "CASH", StringComparison.Ordinal)
+        HashSet<(Guid, int)> capturedRounds, HashSet<Guid> cashConfirmed, bool onlinePaid) =>
+        onlinePaid ||
+        (string.Equals(paymentMethod, "CASH", StringComparison.Ordinal)
             ? cashConfirmed.Contains(tripId)
-            : capturedRounds.Contains((tripId, matchingRound));
+            : capturedRounds.Contains((tripId, matchingRound)));
 
     private static bool TryWindow(
         HttpContext http, int? days, out DateTime from, out DateTime to, out IResult? error)

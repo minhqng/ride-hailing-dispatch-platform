@@ -51,6 +51,13 @@ data class TripSnapshot(
     val cashCollected: Boolean = false,
     /** Immutable first confirmation timestamp; null until [cashCollected]. */
     val cashCollectedAt: String? = null,
+    /**
+     * Server truth for a Trip paid through the internal mock PSP (sandbox).
+     * False/null on every other payment path; never invented locally.
+     */
+    val onlinePaid: Boolean = false,
+    /** Immutable online payment timestamp; null until [onlinePaid]. */
+    val onlinePaidAt: String? = null,
     /** Ordered intermediate stops from the server payload; [] when absent. */
     val stops: List<GeoPoint> = emptyList()
 )

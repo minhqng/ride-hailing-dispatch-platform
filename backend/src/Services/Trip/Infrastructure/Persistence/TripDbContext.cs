@@ -53,6 +53,10 @@ public sealed class TripDbContext : DbContext
     // truth from this row; nothing mutates it after commit.
     public DbSet<TripCashCollection> CashCollections => Set<TripCashCollection>();
 
+    // Internal mock PSP checkout attempts. Trip-owned demo state only; the
+    // authoritative money fact remains trips.online_paid_at.
+    public DbSet<SandboxPaymentSession> SandboxPaymentSessions => Set<SandboxPaymentSession>();
+
     internal IQueryable<TripCashCollection> CurrentCashCollections() =>
         from collection in CashCollections.AsNoTracking()
         join trip in Trips on collection.TripId equals trip.TripId
@@ -339,6 +343,32 @@ public sealed class TripDbContext : DbContext
             entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+        modelBuilder.Entity<SandboxPaymentSession>(entity =>
+        {
+            entity.ToTable("sandbox_payment_sessions", t => t.HasCheckConstraint(
+                "ck_sandbox_payment_sessions_status",
+                "status IN ('PENDING', 'PAID', 'CANCELLED', 'EXPIRED')"));
+            entity.HasKey(x => x.SessionId);
+            entity.Property(x => x.SessionId).HasColumnName("session_id");
+            entity.Property(x => x.TripId).HasColumnName("trip_id");
+            // The demo Rider subject is stored verbatim (text), matching the
+            // identity used by the Trip row without imposing a new bound.
+            entity.Property(x => x.RiderId).HasColumnName("rider_id").IsRequired();
+            entity.Property(x => x.AmountMinor).HasColumnName("amount_minor");
+            entity.Property(x => x.Currency).HasColumnName("currency").IsRequired().HasMaxLength(3);
+            entity.Property(x => x.Status).HasColumnName("status").IsRequired().HasMaxLength(16);
+            entity.Property(x => x.CreatedAt).HasColumnName("created_at");
+            entity.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+            entity.Property(x => x.PaidAt).HasColumnName("paid_at");
+            entity.HasIndex(x => x.TripId, "ix_sandbox_payment_sessions_trip_id");
+            // One open checkout per Trip. Terminal rows leave the slot so a
+            // cancelled/expired session can be replaced without deleting history.
+            entity.HasIndex(x => x.TripId, "ux_sandbox_payment_sessions_trip_pending")
+                .IsUnique()
+                .HasFilter("status = 'PENDING'");
+            entity.HasOne<TripRecord>().WithMany().HasForeignKey(x => x.TripId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
         modelBuilder.Entity<TripRecord>(entity =>
         {
             entity.ToTable("trips");
@@ -415,6 +445,9 @@ public sealed class TripDbContext : DbContext
             // the migration so these columns stay the read-side truth.
             entity.Property(r => r.CashCollectedAt).HasColumnName("cash_collected_at");
             entity.Property(r => r.CashCollectedBy).HasColumnName("cash_collected_by");
+            // Sandbox online-payment fact, set once by the signed PAID webhook.
+            entity.Property(r => r.OnlinePaidAt).HasColumnName("online_paid_at");
+            entity.Property(r => r.OnlinePaymentSessionId).HasColumnName("online_payment_session_id");
 
             // Slice-2 one-active-Rider defense (RHI-031): the database is the
             // final authority, not the application pre-check. A partial unique

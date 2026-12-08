@@ -1147,6 +1147,7 @@ private fun CompletedTripContent(
 ) {
     val (payLabel, payStyle) = when (uiState.paymentState) {
         is PaymentReceiptState.Captured -> "Thanh toán: Đã thanh toán (mô phỏng)" to StatusStyle.SUCCESS
+        is PaymentReceiptState.OnlinePaid -> "Thanh toán: Đã thanh toán online" to StatusStyle.SUCCESS
         is PaymentReceiptState.CashPendingCollection -> "Thanh toán: Chờ thu tiền mặt" to StatusStyle.NEUTRAL
         is PaymentReceiptState.CashCollected -> "Thanh toán: Đã thu tiền mặt" to StatusStyle.SUCCESS
         is PaymentReceiptState.PendingCapture -> "Thanh toán: Chờ quyết toán" to StatusStyle.NEUTRAL
@@ -1215,6 +1216,15 @@ private fun CompletedTripContent(
                     modifier = Modifier.testTag("driver_trip_completed_chip")
                 )
                 StatusChip(label = payLabel, style = payStyle)
+                // Prepaid sandbox trip: cash was never due, so the driver gets
+                // a read-only acknowledgement instead of the cash card.
+                if (uiState.trip.onlinePaid) {
+                    StatusChip(
+                        label = "Khách đã trả online",
+                        style = StatusStyle.SUCCESS,
+                        modifier = Modifier.testTag("driver_online_paid_chip")
+                    )
+                }
                 // Additional, subordinate payment-review state. The money chip
                 // above keeps whatever the server reported as the money truth.
                 if (showsPaymentReviewNotice(uiState.trip.paymentReviewRequired)) {

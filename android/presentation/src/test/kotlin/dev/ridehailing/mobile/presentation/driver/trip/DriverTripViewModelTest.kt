@@ -168,6 +168,31 @@ class DriverTripViewModelTest {
     }
 
     @Test
+    fun `prepaid online trip hides the cash card and refuses cash confirmation`() = runTest {
+        val repo = FakeTripRepo(
+            sampleTrip("COMPLETED").copy(
+                paymentMethod = "CASH",
+                onlinePaid = true,
+                onlinePaidAt = "2026-12-08T12:00:00Z",
+                paymentReceiptState = PaymentReceiptState.OnlinePaid("2026-12-08T12:00:00Z")
+            )
+        )
+        val viewModel = DriverTripViewModel("trip-case-a", "driver-101", "res-101", repo)
+        advanceUntilIdle()
+
+        val completed = viewModel.uiState.value as DriverTripUiState.Completed
+        assertTrue(completed.trip.onlinePaid)
+        assertTrue(completed.paymentState is PaymentReceiptState.OnlinePaid)
+        assertNull(completed.cashCollection)
+        assertEquals("Đã thanh toán online", completed.paymentStatusText)
+
+        viewModel.onAction(DriverTripUiAction.RequestCashCollectionConfirm)
+        viewModel.onAction(DriverTripUiAction.ConfirmCashCollection)
+        advanceUntilIdle()
+        assertEquals(0, repo.cashOperations.size)
+    }
+
+    @Test
     fun cashConfirmationRequiresDeliberateActionAndRecoversACommittedUnknownOutcome() = runTest {
         val repo = FakeTripRepo(sampleTrip("COMPLETED").copy(
             paymentMethod = "CASH",

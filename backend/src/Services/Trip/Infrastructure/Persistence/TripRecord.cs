@@ -144,6 +144,12 @@ public sealed class TripRecord
 
     public string? CashCollectedBy { get; private set; }
 
+    // Sandbox online-payment fact. Both columns are null until the first signed
+    // PAID webhook; the first timestamp and session id are immutable.
+    public DateTime? OnlinePaidAt { get; private set; }
+
+    public Guid? OnlinePaymentSessionId { get; private set; }
+
     // W11 Ride Rescue lineage. RescueCount enforces the P0 one-cycle limit
     // across process death; PickupContextRevokedAt is the revocation hook for
     // the W12 pickup challenge of a superseded assignment.
@@ -178,7 +184,8 @@ public sealed class TripRecord
         string? cancellationReason = null, Guid? currentPickupChallengeId = null,
         string serviceTier = "MOTORBIKE", string paymentMethod = "CASH",
         DateTime? arrivedAtUtc = null, DateTime? completedAtUtc = null,
-        string? stopsJson = null)
+        string? stopsJson = null,
+        DateTime? onlinePaidAtUtc = null, Guid? onlinePaymentSessionId = null)
     {
         ArgumentNullException.ThrowIfNull(fare);
 
@@ -239,6 +246,10 @@ public sealed class TripRecord
             : null;
         CurrentPickupChallengeId = currentPickupChallengeId;
         CancellationReason = cancellationReason;
+        OnlinePaidAt = onlinePaidAtUtc is { } onlinePaid
+            ? DateTime.SpecifyKind(onlinePaid, DateTimeKind.Utc)
+            : null;
+        OnlinePaymentSessionId = onlinePaymentSessionId;
     }
 
     // First attestation wins: the timestamp and driver are immutable so an
@@ -250,6 +261,17 @@ public sealed class TripRecord
 
         CashCollectedAt = DateTime.SpecifyKind(collectedAtUtc, DateTimeKind.Utc);
         CashCollectedBy = driverId;
+    }
+
+    // First online-payment attestation wins; the timestamp/session are immutable.
+    internal void MarkOnlinePaid(Guid sessionId, DateTime paidAtUtc)
+    {
+        if (sessionId == Guid.Empty)
+            throw new ArgumentException("Session id must not be empty.", nameof(sessionId));
+        if (OnlinePaidAt is not null) return;
+
+        OnlinePaidAt = DateTime.SpecifyKind(paidAtUtc, DateTimeKind.Utc);
+        OnlinePaymentSessionId = sessionId;
     }
 
     internal static TripRecord CreateAuthoritative(
@@ -274,7 +296,8 @@ public sealed class TripRecord
         string? cancellationReason = null, Guid? currentPickupChallengeId = null,
         string serviceTier = "MOTORBIKE", string paymentMethod = "CASH",
         DateTime? arrivedAtUtc = null, DateTime? completedAtUtc = null,
-        string? stopsJson = null)
+        string? stopsJson = null,
+        DateTime? onlinePaidAtUtc = null, Guid? onlinePaymentSessionId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);
         ArgumentException.ThrowIfNullOrWhiteSpace(state);
@@ -294,7 +317,8 @@ public sealed class TripRecord
             assignedDriverId, reservationId, isPaymentAuthorized, paymentOperationKey,
             matchingStage, matchingStatus, matchingProgressVersion,
             rescueCount, pickupContextRevokedAtUtc, cancellationReason, currentPickupChallengeId,
-            serviceTier, paymentMethod, arrivedAtUtc, completedAtUtc, stopsJson);
+            serviceTier, paymentMethod, arrivedAtUtc, completedAtUtc, stopsJson,
+            onlinePaidAtUtc, onlinePaymentSessionId);
 
         return record;
     }

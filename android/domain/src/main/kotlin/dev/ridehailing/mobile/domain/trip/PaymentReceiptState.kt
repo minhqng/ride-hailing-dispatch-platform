@@ -42,6 +42,18 @@ sealed interface PaymentReceiptState {
     }
 
     /**
+     * Trip paid through the internal mock PSP (sandbox). Takes precedence over
+     * [CashCollected] when the server reports both, matching `ONLINE_PAID`
+     * status precedence.
+     */
+    data class OnlinePaid(
+        val paidAt: String? = null
+    ) : PaymentReceiptState {
+        override val canonicalName: String = "ONLINE_PAID"
+        override val isSettled: Boolean get() = true
+    }
+
+    /**
      * Completed cash trip with a durable driver attestation.
      */
     data class CashCollected(

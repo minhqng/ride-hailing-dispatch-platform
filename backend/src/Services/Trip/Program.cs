@@ -113,6 +113,17 @@ membershipOptions.Validate();
 builder.Services.AddSingleton(membershipOptions);
 builder.Services.AddScoped<MembershipService>();
 
+// Internal mock PSP. Default-deny: the ride endpoints keep their stable
+// SANDBOX_DISABLED answer and the anonymous HTML pages stay closed unless the
+// deployment explicitly enables the sandbox and provides an HMAC secret.
+var sandboxPaymentOptions = builder.Configuration
+    .GetSection(SandboxPaymentOptions.SectionName).Get<SandboxPaymentOptions>()
+    ?? new SandboxPaymentOptions();
+if (sandboxPaymentOptions.Enabled && string.IsNullOrWhiteSpace(sandboxPaymentOptions.Secret))
+    throw new InvalidOperationException(
+        "Payment:Sandbox:Enabled requires Payment:Sandbox:Secret.");
+builder.Services.AddSingleton(sandboxPaymentOptions);
+
 // Authenticated SSE snapshot stream. The clock and poll cadence are singleton
 // seams so tests can drive deterministic time; the source is scoped because it
 // projects through the request-owned TripDbContext.
@@ -287,6 +298,7 @@ app.MapDriverTripEndpoints();
 app.MapDriverCashCollectionEndpoints();
 app.MapCashCollectedEndpoints();
 app.MapPickupChallengeEndpoints();
+app.MapSandboxPaymentEndpoints();
 // The rescue command is gated by the same decision that maps the replacement
 // authority endpoint: without a replacement consumer the command would move a
 // live Trip to RECOVERING with no way to open the next round

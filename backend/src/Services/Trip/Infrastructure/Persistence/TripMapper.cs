@@ -28,7 +28,8 @@ internal static class TripMapper
             trip.PaymentOperationKey, trip.MatchingStage, trip.MatchingStatus, trip.MatchingProgressVersion,
             trip.RescueCount, trip.PickupContextRevokedAt, trip.CancellationReason,
             trip.CurrentPickupChallengeId, trip.ServiceTier, trip.PaymentMethod,
-            trip.ArrivedAt, trip.CompletedAt, RideStopsJson.Serialize(trip.Stops));
+            trip.ArrivedAt, trip.CompletedAt, RideStopsJson.Serialize(trip.Stops),
+            trip.OnlinePaidAt, trip.OnlinePaymentSessionId);
 
     public static void ApplyToRecord(Domain.Trip trip, TripRecord record)
     {
@@ -53,7 +54,8 @@ internal static class TripMapper
             trip.PaymentOperationKey, trip.MatchingStage, trip.MatchingStatus, trip.MatchingProgressVersion,
             trip.RescueCount, trip.PickupContextRevokedAt, trip.CancellationReason,
             trip.CurrentPickupChallengeId, trip.ServiceTier, trip.PaymentMethod,
-            trip.ArrivedAt, trip.CompletedAt, RideStopsJson.Serialize(trip.Stops));
+            trip.ArrivedAt, trip.CompletedAt, RideStopsJson.Serialize(trip.Stops),
+            trip.OnlinePaidAt, trip.OnlinePaymentSessionId);
     }
 
     public static Domain.Trip ToDomain(TripRecord record)
@@ -129,7 +131,8 @@ internal static class TripMapper
                 record.PaymentOperationKey, record.MatchingStage, record.MatchingStatus, record.MatchingProgressVersion,
                 record.RescueCount, record.PickupContextRevokedAt, record.CancellationReason,
                 record.CurrentPickupChallengeId, record.ServiceTier, record.PaymentMethod,
-                record.ArrivedAt, record.CompletedAt, stops);
+                record.ArrivedAt, record.CompletedAt, stops,
+                record.OnlinePaidAt, record.OnlinePaymentSessionId);
         }
         catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
         {

@@ -299,7 +299,7 @@ class DriverTripViewModel(
     /** Opens the confirmation dialog for a completed cash trip pending collection. */
     private fun requestCashCollectionConfirm() {
         val current = _uiState.value as? DriverTripUiState.Completed ?: return
-        if (current.trip.cashCollected) return
+        if (current.trip.cashCollected || current.trip.onlinePaid) return
         if (current.trip.state != "COMPLETED") return
         if (current.trip.paymentMethod?.equals("CASH", ignoreCase = true) != true) return
         when (val cash = current.cashCollection) {
@@ -325,7 +325,7 @@ class DriverTripViewModel(
         val snapshot = lastKnownSnapshot ?: return
         if (sessionInvalidated || isMutating || driverId.isBlank() || snapshot.assignedDriverId != driverId) return
         if (current.cashCollection !is DriverTripUiState.CashCollectionUiState.AwaitingConfirmation) return
-        if (snapshot.state != "COMPLETED" || snapshot.cashCollected) return
+        if (snapshot.state != "COMPLETED" || snapshot.cashCollected || snapshot.onlinePaid) return
         if (snapshot.paymentMethod?.equals("CASH", ignoreCase = true) != true) return
 
         isMutating = true
@@ -386,7 +386,7 @@ class DriverTripViewModel(
 
     private fun showCashCollectionFailure(message: String, canRetry: Boolean) {
         val current = _uiState.value as? DriverTripUiState.Completed ?: return
-        if (current.trip.cashCollected) return
+        if (current.trip.cashCollected || current.trip.onlinePaid) return
         _uiState.value = current.copy(
             cashCollection = DriverTripUiState.CashCollectionUiState.Failed(message, canRetry)
         )
@@ -1270,8 +1270,10 @@ class DriverTripViewModel(
                     val paymentState: PaymentReceiptState = snapshot.paymentReceiptState
                     val previousCash = (_uiState.value as? DriverTripUiState.Completed)?.cashCollection
                     val isCashTrip = snapshot.paymentMethod?.equals("CASH", ignoreCase = true) == true
-                    val cashCollected = isCashTrip && snapshot.cashCollected
-                    val cashPendingCollection = isCashTrip && !snapshot.cashCollected
+                    val onlinePaid = snapshot.onlinePaid ||
+                        paymentState is PaymentReceiptState.OnlinePaid
+                    val cashCollected = !onlinePaid && isCashTrip && snapshot.cashCollected
+                    val cashPendingCollection = !onlinePaid && isCashTrip && !snapshot.cashCollected
                     val collectedAmount = (paymentState as? PaymentReceiptState.CashCollected)
                         ?.collectedAmountMinor
                     _uiState.value = DriverTripUiState.Completed(
@@ -1279,6 +1281,7 @@ class DriverTripViewModel(
                         paymentState = paymentState,
                         rideCompletionText = "Trip complete",
                         paymentStatusText = when {
+                            onlinePaid -> "Đã thanh toán online"
                             cashCollected -> "Đã thu tiền mặt"
                             paymentState is PaymentReceiptState.Captured -> "Payment captured"
                             paymentState is PaymentReceiptState.PendingCapture -> "Payment pending"
@@ -1287,6 +1290,9 @@ class DriverTripViewModel(
                             else -> "Payment unavailable"
                         },
                         cashCollection = when {
+                            // A prepaid trip structurally has no cash confirmation
+                            // card; the screen renders the read-only online chip.
+                            onlinePaid -> null
                             cashCollected -> DriverTripUiState.CashCollectionUiState.Confirmed(
                                 collectedAmountMinor = collectedAmount,
                                 confirmedAt = snapshot.cashCollectedAt

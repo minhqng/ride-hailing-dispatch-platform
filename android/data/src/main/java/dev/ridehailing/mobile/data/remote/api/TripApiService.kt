@@ -11,6 +11,7 @@ import dev.ridehailing.mobile.data.remote.dto.RateRideRequestDto
 import dev.ridehailing.mobile.data.remote.dto.RideHistoryPageDto
 import dev.ridehailing.mobile.data.remote.dto.RideRatingDto
 import dev.ridehailing.mobile.data.remote.dto.RideReceiptDto
+import dev.ridehailing.mobile.data.remote.dto.SandboxPaymentDto
 import dev.ridehailing.mobile.data.remote.dto.TripSnapshotDto
 import retrofit2.Response
 import retrofit2.http.Body
@@ -85,6 +86,24 @@ interface TripApiService {
      */
     @POST("rides/{tripId}/cash-collected")
     suspend fun confirmCashCollected(@Path("tripId") tripId: String): Response<TripSnapshotDto>
+
+    /**
+     * Internal mock PSP (sandbox) session start/replay
+     * (`POST /rides/{tripId}/sandbox-payment`, Rider auth). No body: identity
+     * is derived from auth and the Trip carries its own assignment. Retries
+     * replay the same session idempotently.
+     */
+    @POST("rides/{tripId}/sandbox-payment")
+    suspend fun startSandboxPayment(@Path("tripId") tripId: String): Response<SandboxPaymentDto>
+
+    /**
+     * Internal mock PSP (sandbox) session read
+     * (`GET /rides/{tripId}/sandbox-payment`, Rider auth). `{ "status": "NONE" }`
+     * means no session exists for this Trip.
+     */
+    @GET("rides/{tripId}/sandbox-payment")
+    suspend fun getSandboxPayment(@Path("tripId") tripId: String): Response<SandboxPaymentDto>
+
     @POST("rides/{tripId}/cancel")
     suspend fun cancelTrip(@Path("tripId") tripId: String,
         @Body body: CancelTripRequestDto): Response<TripSnapshotDto>

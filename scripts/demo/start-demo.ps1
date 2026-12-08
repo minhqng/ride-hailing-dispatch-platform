@@ -29,6 +29,16 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 $adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
 $buildTools = Join-Path $env:ANDROID_HOME 'build-tools\37.0.0'
 
+# WSL2 idles the VM down when no wsl.exe client is attached. That kills the
+# containers mid-demo and makes the quick tunnel answer 502 for a few minutes
+# until the next command restarts the VM. Pin a hidden keep-alive session.
+if (-not (Get-CimInstance Win32_Process -Filter "Name='wsl.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -match 'sleep 100000' })) {
+    Start-Process -FilePath 'wsl.exe' `
+        -ArgumentList @('-d', $WslDistro, '-u', 'root', '-e', 'bash', '-lc', 'sleep 100000') `
+        -WindowStyle Hidden | Out-Null
+}
+
 function Say($m) { Write-Host "[demo] $m" }
 
 # 1. Docker inside WSL
