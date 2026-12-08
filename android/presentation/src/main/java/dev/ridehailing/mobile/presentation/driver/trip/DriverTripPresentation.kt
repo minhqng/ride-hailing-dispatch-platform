@@ -156,6 +156,8 @@ internal object DriverTripPresentation {
 
     fun paymentLabel(trip: DriverTripUiState.ActiveDriverTripInfo): String =
         when {
+            trip.onlinePaid ->
+                "Đã thanh toán online · Trực tuyến (Sandbox)"
             trip.isPaymentAuthorized ->
                 "Đã xác thực · ${ToiTripFormat.paymentMethodLabel(trip.paymentMethod)}"
             else -> ToiTripFormat.paymentMethodLabel(trip.paymentMethod)

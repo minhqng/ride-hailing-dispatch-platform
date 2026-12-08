@@ -530,7 +530,8 @@ public static class SandboxPaymentEndpoints
 
     private static string FormatTime(DateTime utc) =>
         Html(DateTime.SpecifyKind(utc, DateTimeKind.Utc)
-            .ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture));
+            .AddHours(7)
+            .ToString("HH:mm 'giờ VN' (dd/MM)", CultureInfo.InvariantCulture));
 
     private static string Html(string value) => WebUtility.HtmlEncode(value);
 

@@ -287,7 +287,7 @@ private fun ReceiptLoadedBody(
             label = "Khoảng cách",
             value = String.format(Locale.US, "%.1f km", receipt.distanceKm)
         )
-        receipt.driverId?.let { driverId ->
+        receipt.driverId?.takeIf { !it.contains('@') }?.let { driverId ->
             InfoRow(label = "Mã tài xế", value = driverId)
         }
         InfoRow(
