@@ -3,10 +3,13 @@ namespace Matching.Domain;
 /// <summary>Server-owned policy bundle, frozen at logical input acceptance.</summary>
 public sealed record ProgressiveMatchingPolicy(string Version, MatchingPolicy S0, MatchingPolicy S1, MatchingPolicy S2)
 {
+    // Demo tuning: the two-tablet E2E runs with real GPS in different districts
+    // of Hà Nội, so the stages cover 3/10/25 km instead of the production
+    // 1/3/6 km. Keep this scoped to the demo build.
     public static ProgressiveMatchingPolicy Default => new("progressive-v1",
-        MatchingPolicy.Default with { RadiusMeters = 1000, CandidateBudget = 5 },
-        MatchingPolicy.Default with { RadiusMeters = 3000, CandidateBudget = 10 },
-        MatchingPolicy.Default with { RadiusMeters = 6000, CandidateBudget = 20 });
+        MatchingPolicy.Default with { RadiusMeters = 3000, CandidateBudget = 5 },
+        MatchingPolicy.Default with { RadiusMeters = 10000, CandidateBudget = 10 },
+        MatchingPolicy.Default with { RadiusMeters = 25000, CandidateBudget = 20 });
 
     public MatchingPolicy Stage(int stage) => stage switch
     {
