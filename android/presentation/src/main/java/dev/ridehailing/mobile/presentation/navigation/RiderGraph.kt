@@ -200,7 +200,8 @@ fun NavGraphBuilder.riderNavGraph(
                     onBack = onNavigateBack,
                     onRate = viewModel::onRate,
                     onViewHistory = onNavigateToHistory,
-                    onBookAgain = onNavigateToBooking
+                    onBookAgain = onNavigateToBooking,
+                    onRefreshPendingPayment = viewModel::refreshPendingPayment
                 )
             } else {
                 Box(

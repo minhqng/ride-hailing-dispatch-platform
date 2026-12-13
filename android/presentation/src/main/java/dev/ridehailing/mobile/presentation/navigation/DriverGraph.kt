@@ -168,7 +168,8 @@ fun NavGraphBuilder.driverNavGraph(
                     viewModel = driverHomeViewModelFactory(),
                     onSessionEnded = onSessionEnded,
                     profileViewModelFactory = profileViewModelFactory,
-                    onNavigateToAbout = onNavigateToAbout
+                    onNavigateToAbout = onNavigateToAbout,
+                    locationServicesChecker = locationServicesChecker
                 )
             }
         }

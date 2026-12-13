@@ -64,6 +64,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
+import dev.ridehailing.mobile.presentation.driver.offer.shortTripReference
 import dev.ridehailing.mobile.presentation.geocode.NominatimReverseGeocoder
 import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
 import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
@@ -514,7 +515,7 @@ private fun TripHistoryCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Mã chuyến: ${trip.tripId}",
+                    text = "Mã chuyến: ${shortTripReference(trip.tripId)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = ToiBrand.Muted,
                     maxLines = 1,

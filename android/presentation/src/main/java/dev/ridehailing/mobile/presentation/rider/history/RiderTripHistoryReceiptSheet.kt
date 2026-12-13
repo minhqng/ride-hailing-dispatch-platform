@@ -54,6 +54,7 @@ import dev.ridehailing.mobile.presentation.designsystem.components.PaymentReview
 import dev.ridehailing.mobile.presentation.designsystem.components.formatFareAmount
 import dev.ridehailing.mobile.presentation.designsystem.components.showsPaymentReviewNotice
 import dev.ridehailing.mobile.presentation.designsystem.components.isLegacyFareVersion
+import dev.ridehailing.mobile.presentation.driver.offer.shortTripReference
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import java.util.Locale
@@ -263,7 +264,7 @@ private fun ReceiptLoadedBody(
             color = ToiBrand.Sand
         ) {
             Text(
-                text = "Mã chuyến: ${receipt.tripId}",
+                text = "Mã chuyến: ${shortTripReference(receipt.tripId)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = ToiBrand.Muted,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -285,7 +286,7 @@ private fun ReceiptLoadedBody(
         )
         InfoRow(
             label = "Khoảng cách",
-            value = String.format(Locale.US, "%.1f km", receipt.distanceKm)
+            value = String.format(Locale.US, "%.1f km", receipt.distanceKm).replace('.', ',')
         )
         InfoRow(
             label = "Yêu cầu lúc",

@@ -2155,7 +2155,7 @@ internal fun formatQuoteMoney(amountMinor: Long, currency: String): String =
     formatFareAmount(amountMinor, currency)
 
 private fun formatQuoteDistance(distanceKm: Double): String =
-    String.format(Locale.US, "%.1f km", distanceKm)
+    String.format(Locale.US, "%.1f km", distanceKm).replace('.', ',')
 
 /**
  * Manual coordinate fallback. Uses the SAME canonical actions as the map and
