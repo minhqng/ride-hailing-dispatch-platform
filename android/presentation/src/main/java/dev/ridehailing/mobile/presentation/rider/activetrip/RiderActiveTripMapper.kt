@@ -25,6 +25,7 @@ object RiderActiveTripMapper {
     fun searchLabel(info: RiderActiveTripUiState.ActiveTripInfo): String = when {
         info.matchingStatus == "UNKNOWN" -> "Đang khôi phục trạng thái tìm kiếm…"
         info.matchingStatus == "EXHAUSTED" -> "Đang kiểm tra kết quả tìm kiếm…"
+        info.matchingStatus == "RESERVED" -> "Đang giữ chỗ tài xế…"
         info.matchingStage == "S0" -> "Đang tìm tài xế gần bạn…"
         info.matchingStage == "S1" -> "Đang mở rộng phạm vi tìm kiếm…"
         info.matchingStage == "S2" -> "Đang mở rộng tìm kiếm lần cuối…"
@@ -35,7 +36,7 @@ object RiderActiveTripMapper {
         if (snapshot.state == "MATCHING" || snapshot.state == "RECOVERING") {
             if ((snapshot.matchingStage == null) != (snapshot.matchingStatus == null) ||
                 (snapshot.matchingStage != null && snapshot.matchingStage !in setOf("S0", "S1", "S2")) ||
-                (snapshot.matchingStatus != null && snapshot.matchingStatus !in setOf("OPEN", "EXHAUSTED", "UNKNOWN"))) {
+                (snapshot.matchingStatus != null && snapshot.matchingStatus !in setOf("OPEN", "EXHAUSTED", "UNKNOWN", "RESERVED"))) {
                 return RiderActiveTripUiState.Inconsistent("Chưa xác định được tiến trình tìm kiếm; hãy làm mới chuyến.")
             }
         }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -151,8 +150,10 @@ fun TripChatScreenContent(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    // AppScaffold's default insets already include the keyboard
+                    // (safeDrawing), so contentPadding lifts the composer. A second
+                    // imePadding() doubled the inset and pushed the input off screen.
                     .padding(contentPadding)
-                    .imePadding()
             ) {
                 when (uiState) {
                     is TripChatUiState.Loading -> LoadingState(

@@ -161,6 +161,23 @@ class DriverTripEventStreamRecoveryTest {
     }
 
     @Test
+    fun `a stream closed without a final frame re-reads the Trip and shows the cancellation`() = runTest {
+        val repo = RecoveryTripRepository(
+            initial = snapshot("DRIVER_ACCEPTED", 5L),
+            canonical = snapshot("CANCELLED", 8L),
+            // Rider cancelled after accept: the server ends the stream without
+            // sending the terminal snapshot.
+            streams = listOf({ flow { emit(TripStreamEvent.Heartbeat) } })
+        )
+        val vm = DriverTripViewModel("trip-stream", "driver-a", "res-1", repo)
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue("expected the cancelled Trip to be shown, got $state", state is DriverTripUiState.Superseded)
+        assertEquals(8L, (state as DriverTripUiState.Superseded).trip.statusVersion)
+    }
+
+    @Test
     fun `a transport without a stream endpoint is never subscribed`() = runTest {
         val repo = RecoveryTripRepository(
             initial = snapshot("DRIVER_ACCEPTED", 5L),

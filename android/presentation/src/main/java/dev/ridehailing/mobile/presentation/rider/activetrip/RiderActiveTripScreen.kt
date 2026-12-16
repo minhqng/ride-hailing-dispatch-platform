@@ -224,9 +224,11 @@ fun RiderActiveTripScreen(
     val terminal = uiState is RiderActiveTripUiState.Completed ||
         uiState is RiderActiveTripUiState.Cancelled ||
         uiState is RiderActiveTripUiState.MatchFailed
+    val completedAwaitingCash = (uiState as? RiderActiveTripUiState.Completed)
+        ?.let { RiderActiveTripPresentation.isCashAwaitingCollection(it.trip) } == true
     AutoRefreshEffect(
         interval = riderActiveTripRefreshInterval(eventStreamActive),
-        enabled = !terminal,
+        enabled = !terminal || completedAwaitingCash,
         key = viewModel
     ) {
         viewModel.onAction(RiderActiveTripUiAction.Poll)

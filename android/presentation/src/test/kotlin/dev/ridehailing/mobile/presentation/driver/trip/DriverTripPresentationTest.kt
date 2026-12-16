@@ -62,7 +62,7 @@ class DriverTripPresentationTest {
                 hasArrived = false
             )
         )!!
-        assertEquals("Đã xác nhận thanh toán", readyNotArrived.headline)
+        assertEquals("Sẵn sàng đón khách", readyNotArrived.headline)
         assertEquals(0, readyNotArrived.progressStep)
         assertTrue(readyNotArrived.subtitle.contains("Chưa ghi nhận"))
 

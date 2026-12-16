@@ -97,6 +97,7 @@ import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 import dev.ridehailing.mobile.presentation.designsystem.theme.OnStatusSuccessContainer
 import dev.ridehailing.mobile.presentation.designsystem.theme.StatusSuccessContainer
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
+import dev.ridehailing.mobile.presentation.driver.offer.shortTripReference
 import dev.ridehailing.mobile.presentation.geocode.NominatimReverseGeocoder
 import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
 import dev.ridehailing.mobile.presentation.geocode.resolvePlaceLabel
@@ -189,6 +190,13 @@ fun DriverTripScreen(
     // instead of leaving the Driver on a dead-end Trip surface.
     LaunchedEffect(uiState is DriverTripUiState.AwaitingAcceptance) {
         if (uiState is DriverTripUiState.AwaitingAcceptance) onNavigateBack()
+    }
+
+    // The same hand-back applies when the authority has no Trip for this Driver
+    // yet (a held reservation that is not accepted, or an offer just declined).
+    val notAssigned = (uiState as? DriverTripUiState.Error)?.message == DRIVER_TRIP_NOT_ASSIGNED_MESSAGE
+    LaunchedEffect(notAssigned) {
+        if (notAssigned) onNavigateBack()
     }
 
     DriverTripScreenContent(
@@ -312,7 +320,7 @@ fun DriverTripScreenContent(
                     AwaitingAcceptanceContent(
                         onRefresh = { onAction(DriverTripUiAction.Refresh) },
                         onNavigateBack = onNavigateBack,
-                        modifier = Modifier.padding(contentPadding)
+                        modifier = Modifier.statusBarsPadding().padding(contentPadding)
                     )
                 }
                 is DriverTripUiState.Accepted -> {
@@ -445,7 +453,7 @@ fun DriverTripScreenContent(
                     CompletedTripContent(
                         uiState = uiState,
                         onAction = onAction,
-                        modifier = Modifier.padding(contentPadding)
+                        modifier = Modifier.statusBarsPadding().padding(contentPadding)
                     )
                 }
                 is DriverTripUiState.Superseded -> {
@@ -454,13 +462,14 @@ fun DriverTripScreenContent(
                         onAcknowledge = {
                             onAction(DriverTripUiAction.AcknowledgeSuperseded(onNavigateBack))
                         },
-                        modifier = Modifier.padding(contentPadding)
+                        modifier = Modifier.statusBarsPadding().padding(contentPadding)
                     )
                 }
                 is DriverTripUiState.Conflict -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .statusBarsPadding()
                             .padding(contentPadding)
                     ) {
                         ToiTripBrandBar(
@@ -497,13 +506,14 @@ fun DriverTripScreenContent(
                     UnknownOutcomeContent(
                         uiState = uiState,
                         onReconcile = { onAction(DriverTripUiAction.ReconcileUnknown) },
-                        modifier = Modifier.padding(contentPadding)
+                        modifier = Modifier.statusBarsPadding().padding(contentPadding)
                     )
                 }
                 is DriverTripUiState.Error -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .statusBarsPadding()
                             .padding(contentPadding)
                     ) {
                         ToiTripBrandBar(
@@ -513,7 +523,7 @@ fun DriverTripScreenContent(
                         )
                         ErrorState(
                             message = uiState.lastKnownTrip?.let {
-                                "${uiState.message}\nMã chuyến đã xác nhận: ${it.tripId}."
+                                "${uiState.message}\nMã chuyến đã xác nhận: ${shortTripReference(it.tripId)}."
                             } ?: uiState.message,
                             // A refusal the Driver cannot fix by trying again (an
                             // unavailable capability, a closed window) must not offer
@@ -526,6 +536,15 @@ fun DriverTripScreenContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
+                        )
+                        SecondaryButton(
+                            text = "Quay lại bảng điều khiển",
+                            onClick = onNavigateBack,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Spacing.screenHorizontal)
+                                .padding(bottom = Spacing.large)
+                                .testTag("driver_trip_error_back_button")
                         )
                     }
                 }
@@ -1240,7 +1259,7 @@ private fun CompletedTripContent(
             // Truthful copy: the driver is still receiving new trips; the
             // legal next actions (go offline, or return to Home and stay
             // online) are always reachable in the sticky bar below.
-            subtitle = "Chuyến đã kết thúc. Bạn có thể quay về màn hình chính."
+            subtitle = "Bạn có thể quay về màn hình chính."
         )
         SectionCard(containerColor = MaterialTheme.colorScheme.primaryContainer) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1267,11 +1286,6 @@ private fun CompletedTripContent(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        text = uiState.rideCompletionText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                     )
                 }
             }
@@ -1314,7 +1328,7 @@ private fun CompletedTripContent(
         }
 
         SectionCard(title = "Tổng kết chuyến") {
-            InfoRow(label = "Mã chuyến", value = uiState.trip.tripId)
+            InfoRow(label = "Mã chuyến", value = shortTripReference(uiState.trip.tripId))
             InfoRow(
                 label = "Cước hành khách (gộp)",
                 value = formatFareAmount(uiState.trip.fareAmountMinor, uiState.trip.fareCurrency)
@@ -1550,7 +1564,7 @@ private fun SupersededTripContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
             )
-            InfoRow(label = "Mã chuyến", value = uiState.trip.tripId)
+            InfoRow(label = "Mã chuyến", value = shortTripReference(uiState.trip.tripId))
             InfoRow(
                 label = "Trạng thái",
                 value = if (uiState.recovering) "Đang xử lý lại"

@@ -526,6 +526,7 @@ val validateDistributionReleaseEndpoints =
         gatewayValue.set(providers.gradleProperty("gatewayBaseUrl"))
         identityValue.set(providers.gradleProperty("identityBaseUrl"))
         allowDevelopmentHosts.set(false)
+        allowLoopbackCleartext.set(false)
         failureHeadline.set("DISTRIBUTION ENDPOINT CONTRACT VIOLATED - release artifact refused.")
         remediationHint.set(
             "Supply them explicitly, for example: " +

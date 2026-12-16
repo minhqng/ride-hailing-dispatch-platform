@@ -25,6 +25,9 @@ class RiderActiveTripMapperTest {
         val unknown = RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S1", matchingStatus = "UNKNOWN"))
             as RiderActiveTripUiState.Matching
         assertEquals("Đang khôi phục trạng thái tìm kiếm…", RiderActiveTripMapper.searchLabel(unknown.trip))
+        val reserved = RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S0", matchingStatus = "RESERVED"))
+            as RiderActiveTripUiState.Matching
+        assertEquals("Đang giữ chỗ tài xế…", RiderActiveTripMapper.searchLabel(reserved.trip))
         assertTrue(RiderActiveTripMapper.map(snapshot("MATCHING").copy(matchingStage = "S9")) is RiderActiveTripUiState.Inconsistent)
     }
 

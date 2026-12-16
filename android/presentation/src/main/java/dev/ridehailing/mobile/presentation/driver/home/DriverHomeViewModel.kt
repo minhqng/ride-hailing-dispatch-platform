@@ -981,7 +981,7 @@ class DriverHomeViewModel(
                 _earnings.value = when {
                     failure is UnsupportedOperationException -> DriverEarningsUiState.Unavailable
                     failure != null -> DriverEarningsUiState.Error(
-                        failure.message ?: "Unable to load earnings."
+                        failure.message ?: "Không tải được thu nhập."
                     )
                     else -> DriverEarningsUiState.Loaded(
                         summary = summary.getOrThrow(),
@@ -995,7 +995,7 @@ class DriverHomeViewModel(
             } catch (error: Exception) {
                 if (generation == earningsGeneration && !endingSession) {
                     _earnings.value = DriverEarningsUiState.Error(
-                        error.message ?: "Unable to load earnings."
+                        error.message ?: "Không tải được thu nhập."
                     )
                 }
             } finally {
@@ -1092,7 +1092,7 @@ class DriverHomeViewModel(
                     )
                     is UnsupportedOperationException -> DriverEarningsTripsUiState.Unavailable
                     else -> DriverEarningsTripsUiState.Error(
-                        failure.message ?: "Unable to load trip earnings history."
+                        failure.message ?: "Không tải được lịch sử thu nhập theo chuyến."
                     )
                 }
             } catch (cancelled: CancellationException) {
@@ -1100,7 +1100,7 @@ class DriverHomeViewModel(
             } catch (error: Exception) {
                 if (generation == earningsTripsGeneration && !endingSession) {
                     _earningsTrips.value = DriverEarningsTripsUiState.Error(
-                        error.message ?: "Unable to load trip earnings history."
+                        error.message ?: "Không tải được lịch sử thu nhập theo chuyến."
                     )
                 }
             }
@@ -1139,7 +1139,7 @@ class DriverHomeViewModel(
                         else -> latest.copy(
                             isLoadingMore = false,
                             loadMoreError = failure.message
-                                ?: "Unable to load more trip earnings."
+                                ?: "Không tải thêm được thu nhập theo chuyến."
                         )
                     }
                 }
@@ -1150,7 +1150,7 @@ class DriverHomeViewModel(
                 if (latest != null) {
                     _earningsTrips.value = latest.copy(
                         isLoadingMore = false,
-                        loadMoreError = error.message ?: "Unable to load more trip earnings."
+                        loadMoreError = error.message ?: "Không tải thêm được thu nhập theo chuyến."
                     )
                 }
             } finally {

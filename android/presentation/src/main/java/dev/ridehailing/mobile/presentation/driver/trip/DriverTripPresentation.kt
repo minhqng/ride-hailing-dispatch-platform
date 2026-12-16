@@ -71,7 +71,7 @@ internal object DriverTripPresentation {
                 headline = if (state.hasArrived) {
                     "Đã đến điểm đón"
                 } else {
-                    "Đã xác nhận thanh toán"
+                    "Sẵn sàng đón khách"
                 },
                 subtitle = when {
                     !state.hasArrived ->

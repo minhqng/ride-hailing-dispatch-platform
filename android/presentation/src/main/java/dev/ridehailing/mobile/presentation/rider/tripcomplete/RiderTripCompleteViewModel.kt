@@ -7,6 +7,7 @@ import dev.ridehailing.mobile.domain.trip.RideProductRepository
 import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.presentation.rider.activetrip.DriverProfileUiState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,10 +40,46 @@ class RiderTripCompleteViewModel(
     private var receiptRequest = 0L
     private var ratingRequest = 0L
     private var ratingInFlight = false
+    private var pendingPaymentRead: Job? = null
 
     init {
         loadReceipt()
         loadDriverProfile()
+    }
+
+    /**
+     * Quiet re-read while cash is still pending collection: the Driver confirms
+     * collection on their own device, and this screen otherwise read the
+     * receipt once and stayed on "Chờ thu tiền mặt". The visible receipt stays
+     * in place during the read, and a rating already shown is kept if the
+     * re-read does not carry it yet. Only one read runs at a time: a slow
+     * response is never superseded by the next tick, so a "collected" answer
+     * that arrives late still lands.
+     */
+    fun refreshPendingPayment() {
+        val product = tripRepository as? RideProductRepository ?: return
+        if (_uiState.value.receipt == null || ratingInFlight) return
+        if (pendingPaymentRead?.isActive == true) return
+        val request = ++receiptRequest
+        pendingPaymentRead = viewModelScope.launch {
+            val refreshed = try {
+                product.getRideReceipt(tripId).getOrNull()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            } ?: return@launch
+            if (request != receiptRequest || refreshed.tripId != tripId) return@launch
+            val shownRating = _uiState.value.receipt?.rating
+            _uiState.value = _uiState.value.copy(
+                receipt = if (refreshed.rating == null && shownRating != null) {
+                    refreshed.copy(rating = shownRating)
+                } else {
+                    refreshed
+                },
+                receiptError = null
+            )
+        }
     }
 
     /** Explicit retry for the receipt/rating card. */

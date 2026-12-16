@@ -296,7 +296,9 @@ class RiderActiveTripViewModel(
             }
             RiderActiveTripUiAction.Poll -> {
                 val current = _uiState.value as? RiderActiveTripUiState.Canonical
-                if (!refreshInFlight && current != null && !current.isTerminal()) loadActiveTrip(current)
+                if (!refreshInFlight && current != null &&
+                    (!current.isTerminal() || current.isCompletedAwaitingCash())
+                ) loadActiveTrip(current)
                 // The screen's lifecycle-bound loop drives this call for the
                 // whole live assignment: it refreshes the canonical snapshot and
                 // reads the Driver's current location on the same tick. The
@@ -1377,6 +1379,15 @@ class RiderActiveTripViewModel(
             is RiderActiveTripUiState.Inconsistent -> state.lastKnown
             else -> null
         }
+
+    /**
+     * A completed cash trip keeps refreshing until the Driver's collection is
+     * recorded, so the receipt line leaves "chờ thu tiền mặt" without a manual
+     * refresh. Any other terminal state stays final.
+     */
+    private fun RiderActiveTripUiState.Canonical.isCompletedAwaitingCash(): Boolean =
+        this is RiderActiveTripUiState.Completed &&
+            RiderActiveTripPresentation.isCashAwaitingCollection(trip)
 
     private fun RiderActiveTripUiState.Canonical.isTerminal(): Boolean =
         this is RiderActiveTripUiState.Completed ||

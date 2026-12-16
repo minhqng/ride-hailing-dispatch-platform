@@ -45,6 +45,7 @@ import dev.ridehailing.mobile.domain.trip.RideReceipt
 import dev.ridehailing.mobile.presentation.designsystem.components.AppScaffold
 import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
 import dev.ridehailing.mobile.presentation.designsystem.components.formatFareAmount
+import dev.ridehailing.mobile.presentation.platform.auto.AutoRefreshEffect
 import dev.ridehailing.mobile.presentation.rider.activetrip.DriverProfileUiState
 import dev.ridehailing.mobile.presentation.rider.history.HistoryRatingDialog
 import dev.ridehailing.mobile.presentation.rider.history.HistoryRouteSummary
@@ -59,6 +60,11 @@ import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiTripFormat
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
 import java.util.Locale
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/** Re-read cadence while a cash receipt still waits for the Driver's confirmation. */
+internal val RiderTripCompleteCashRefreshInterval: Duration = 5.seconds
 
 /**
  * Rider post-trip destination: the receipt plus the one rating/tip write the
@@ -77,11 +83,23 @@ fun RiderTripCompleteScreen(
     onBack: () -> Unit = {},
     onRate: (tripId: String, stars: Int, tipMinor: Long) -> Unit = { _, _, _ -> },
     onViewHistory: () -> Unit = {},
-    onBookAgain: () -> Unit = {}
+    onBookAgain: () -> Unit = {},
+    onRefreshPendingPayment: () -> Unit = {}
 ) {
     var showRatingDialog by rememberSaveable(state.tripId) { mutableStateOf(false) }
     val receipt = state.receipt
     val fareLabel = RiderTripCompleteFormat.fareLabel(receipt)
+    val cashPending = receipt != null &&
+        effectiveReceiptPaymentStatus(receipt) == "CASH_PENDING_COLLECTION"
+    // Collection is confirmed on the Driver's device; keep re-reading while
+    // the receipt still says pending so the Rider sees it without leaving.
+    AutoRefreshEffect(
+        interval = RiderTripCompleteCashRefreshInterval,
+        enabled = cashPending,
+        key = state.tripId
+    ) {
+        onRefreshPendingPayment()
+    }
 
     AppScaffold(modifier = modifier, containerColor = ToiBrand.Sand) { contentPadding ->
         Column(
@@ -330,7 +348,7 @@ private fun ReceiptFacts(receipt: RideReceipt, placeLabels: TripPlaceLabels?) {
     InfoRow(label = "Dịch vụ", value = historyServiceLabel(receipt.serviceTier))
     InfoRow(
         label = "Khoảng cách",
-        value = String.format(Locale.US, "%.1f km", receipt.distanceKm)
+        value = String.format(Locale.US, "%.1f km", receipt.distanceKm).replace('.', ',')
     )
     InfoRow(label = "Yêu cầu lúc", value = historyWhenLabel(receipt.requestedAt))
     receipt.completedAt?.let { completedAt ->
