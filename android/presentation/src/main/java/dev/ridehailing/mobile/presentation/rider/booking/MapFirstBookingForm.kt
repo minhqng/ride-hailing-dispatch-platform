@@ -1051,14 +1051,7 @@ private fun RouteSummaryCard(
             stopLabel = "Điểm dừng",
             stopValue = stopText,
             dropoffLabel = "Điểm đến",
-            dropoffValue = dropoffText,
-            modifier = Modifier.semantics {
-                contentDescription = buildString {
-                    append("Điểm đón: $pickupText. ")
-                    if (stopText != null) append("Điểm dừng: $stopText. ")
-                    append("Điểm đến: $dropoffText.")
-                }
-            }
+            dropoffValue = dropoffText
         )
         if (pickupPoint != null || dropoffPoint != null || stopPoint != null) {
             TextButton(

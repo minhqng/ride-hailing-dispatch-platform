@@ -44,6 +44,7 @@ class BookingActivityRecreationTest {
                     assertSame(model, ViewModelProvider(it)[RiderBookingViewModel::class.java])
                 }
                 compose.onNodeWithText("Chọn điểm đến — đã chọn").assertIsSelected()
+                compose.onNodeWithText("Tọa độ").performScrollTo().performClick()
                 compose.onNodeWithText("0.000000, 0.000000").performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText("1.000000, 1.000000").performScrollTo().assertIsDisplayed()
                 compose.onNodeWithText("Đặt xe").assertIsDisplayed()

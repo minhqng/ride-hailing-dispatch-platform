@@ -125,7 +125,7 @@ class DriverHomeMutationOutcomeScreenTest {
         composeTestRule
             .onNodeWithText("Your session is no longer authorized. Sign out and sign in again to change dispatch status.")
             .assertExists()
-        composeTestRule.onNodeWithText("Bắt đầu nhận chuyến").performScrollTo().assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Bật nhận chuyến").performScrollTo().assertIsNotEnabled()
         composeTestRule
             .onNodeWithText("Không thể bật nhận chuyến: Đăng xuất rồi đăng nhập lại để khôi phục quyền điều phối.")
             .performScrollTo()
