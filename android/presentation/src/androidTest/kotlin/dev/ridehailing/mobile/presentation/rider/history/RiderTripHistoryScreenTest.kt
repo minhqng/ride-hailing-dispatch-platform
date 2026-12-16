@@ -130,7 +130,7 @@ class RiderTripHistoryScreenTest {
         )
         composeTestRule.onNodeWithText("Lịch sử chuyến đi").assertIsDisplayed()
         composeTestRule.onNodeWithText("Đã hoàn thành").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Mã chuyến: trip-hist-1").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Mã chuyến: trip-his").assertIsDisplayed()
         composeTestRule.onNodeWithText("185.000 ₫").assertIsDisplayed()
         composeTestRule.onNodeWithText(
             "Uỷ quyền thanh toán: đã được dịch vụ chuyến đi ghi nhận."

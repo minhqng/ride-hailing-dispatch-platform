@@ -13,6 +13,7 @@ import dev.ridehailing.mobile.domain.trip.TripSnapshot
 import dev.ridehailing.mobile.presentation.rider.activetrip.DriverProfileUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -71,6 +72,7 @@ class RiderTripCompleteViewModelTest {
 
     private class FakeTripRepository : TripRepository, RideProductRepository {
         var receiptResult: Result<RideReceipt> = Result.failure(IllegalStateException("unset"))
+        var receiptDelayMs: Long = 0L
         var ratingResult: Result<RideRating> = Result.failure(IllegalStateException("unset"))
         var profileResult: Result<DriverProfileSnapshot?> = Result.success(null)
         val ratingCalls = mutableListOf<Triple<String, Int, Long>>()
@@ -86,7 +88,11 @@ class RiderTripCompleteViewModelTest {
         override suspend fun getRideHistory(limit: Int, cursor: String?): Result<RideHistoryPage> =
             Result.failure(UnsupportedOperationException("not used"))
 
-        override suspend fun getRideReceipt(tripId: String): Result<RideReceipt> = receiptResult
+        override suspend fun getRideReceipt(tripId: String): Result<RideReceipt> {
+            val answer = receiptResult
+            if (receiptDelayMs > 0) delay(receiptDelayMs)
+            return answer
+        }
 
         override suspend fun rateRide(
             tripId: String,
@@ -122,6 +128,46 @@ class RiderTripCompleteViewModelTest {
         assertTrue(!state.receiptLoading)
         assertNull(state.receiptError)
         assertEquals("Nguyen Minh", (state.driverProfile as DriverProfileUiState.Loaded).profile.displayName)
+    }
+
+    @Test
+    fun `a pending cash receipt converges once the driver confirms collection`() = runTest {
+        val repository = FakeTripRepository()
+        repository.receiptResult = Result.success(receipt().copy(paymentStatus = "CASH_PENDING_COLLECTION"))
+        val viewModel = RiderTripCompleteViewModel("trip-complete-1", repository)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals("CASH_PENDING_COLLECTION", viewModel.uiState.value.receipt!!.paymentStatus)
+
+        repository.receiptResult = Result.success(receipt())
+        viewModel.refreshPendingPayment()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("CASH_COLLECTED", state.receipt!!.paymentStatus)
+        assertTrue("the quiet re-read must not flip the screen to loading", !state.receiptLoading)
+    }
+
+    @Test
+    fun `a slow collected answer is not discarded by the next refresh tick`() = runTest {
+        val repository = FakeTripRepository()
+        repository.receiptResult = Result.success(receipt().copy(paymentStatus = "CASH_PENDING_COLLECTION"))
+        val viewModel = RiderTripCompleteViewModel("trip-complete-1", repository)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        // Every read now takes 8 s while the screen ticks every 5 s.
+        repository.receiptDelayMs = 8_000L
+        repository.receiptResult = Result.success(receipt())
+        repeat(3) {
+            viewModel.refreshPendingPayment()
+            dispatcher.scheduler.advanceTimeBy(5_000L)
+            dispatcher.scheduler.runCurrent()
+        }
+
+        assertEquals(
+            "the first collected answer (at 8 s) must land before later ticks finish",
+            "CASH_COLLECTED",
+            viewModel.uiState.value.receipt!!.paymentStatus
+        )
     }
 
     @Test

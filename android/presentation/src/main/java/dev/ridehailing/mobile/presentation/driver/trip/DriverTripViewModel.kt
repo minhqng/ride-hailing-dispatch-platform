@@ -470,7 +470,7 @@ class DriverTripViewModel(
                         if (snapshot == null) {
                             stopEventStream()
                             stopRoute()
-                            _uiState.value = DriverTripUiState.Error("Active trip not found on dispatch authority.")
+                            _uiState.value = DriverTripUiState.Error(DRIVER_TRIP_NOT_ASSIGNED_MESSAGE)
                         } else {
                             resolveDriverIdentity(snapshot)
                             lastKnownSnapshot = snapshot
@@ -479,7 +479,7 @@ class DriverTripViewModel(
                         }
                     },
                     onFailure = { error ->
-                        _uiState.value = DriverTripUiState.Error(error.message ?: "Failed to load trip state.",
+                        _uiState.value = DriverTripUiState.Error(error.message ?: "Không tải được trạng thái chuyến.",
                             lastKnownTrip = lastKnownSnapshot?.let { DriverTripUiState.ActiveDriverTripInfo.fromDomain(it) })
                     }
                 )
@@ -925,7 +925,7 @@ class DriverTripViewModel(
                             mapSnapshotToUiState(snapshot)
                         } else {
                             stopEventStream()
-                            _uiState.value = DriverTripUiState.Error("Failed to reconcile trip with dispatch authority.")
+                            _uiState.value = DriverTripUiState.Error("Không đối soát được trạng thái chuyến với hệ thống điều phối.")
                         }
                     },
                     onFailure = { error ->
@@ -1583,6 +1583,11 @@ class DriverTripViewModel(
                             }
                         }
                     }
+                    // The server ends the stream on a terminal state or once this
+                    // Driver is no longer assigned, possibly without a final frame
+                    // (Rider cancel after accept). Re-read the canonical Trip once
+                    // so the screen does not stay on the pickup view.
+                    reconcileAfterStreamClosed(tripId, generation)
                     break
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
@@ -1613,6 +1618,30 @@ class DriverTripViewModel(
         } catch (_: Exception) {
             null
         } ?: return
+        if (snapshot.tripId != tripId) return
+        applyStreamSnapshot(snapshot, generation)
+    }
+
+    /**
+     * One canonical read after the server closed the stream normally. A Trip
+     * this Driver can no longer read is reported as not assigned, which hands
+     * the foreground back to Driver Home; a failed read leaves the view as is.
+     */
+    private suspend fun reconcileAfterStreamClosed(tripId: String, generation: Long) {
+        if (generation != streamGeneration || sessionInvalidated || isMutating) return
+        val result = try {
+            tripRepository.getDriverTripById(tripId)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return
+        }
+        if (result.isFailure || generation != streamGeneration || sessionInvalidated || isMutating) return
+        val snapshot = result.getOrNull()
+        if (snapshot == null) {
+            _uiState.value = DriverTripUiState.Error(DRIVER_TRIP_NOT_ASSIGNED_MESSAGE)
+            return
+        }
         if (snapshot.tripId != tripId) return
         applyStreamSnapshot(snapshot, generation)
     }

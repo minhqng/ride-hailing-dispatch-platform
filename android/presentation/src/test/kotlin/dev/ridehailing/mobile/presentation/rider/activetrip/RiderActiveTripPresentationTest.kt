@@ -215,7 +215,28 @@ class RiderActiveTripPresentationTest {
             RiderActiveTripUiState.Accepted(info("DRIVER_ACCEPTED"))
         )
         assertEquals("Huỷ chuyến này?", enRoute.title)
-        assertEquals("Tài xế đang trên đường tới điểm hẹn — huỷ chuyến?", enRoute.message)
+        assertEquals("Tài xế đã nhận chuyến và đang tới điểm hẹn — huỷ chuyến?", enRoute.message)
+
+        val arrived = RiderActiveTripPresentation.cancelDialogCopy(
+            RiderActiveTripUiState.Accepted(info("DRIVER_ARRIVED"))
+        )
+        assertEquals("Tài xế đã tới điểm hẹn — huỷ chuyến?", arrived.message)
+
+        val authorizedEnRoute = RiderActiveTripPresentation.cancelDialogCopy(
+            RiderActiveTripUiState.ReadyToStart(info("READY_TO_START"))
+        )
+        assertEquals(
+            "payment authorization alone must not claim arrival",
+            "Tài xế đã nhận chuyến và đang tới điểm hẹn — huỷ chuyến?",
+            authorizedEnRoute.message
+        )
+
+        val readyAtPickup = RiderActiveTripPresentation.cancelDialogCopy(
+            RiderActiveTripUiState.ReadyToStart(
+                info("READY_TO_START", arrivedAt = "2026-12-13T15:30:00Z")
+            )
+        )
+        assertEquals("Tài xế đã tới điểm hẹn — huỷ chuyến?", readyAtPickup.message)
     }
 
     @Test
@@ -369,6 +390,13 @@ class RiderActiveTripPresentationTest {
 
     @Test
     fun `rider actions follow the existing cancel and chat policy`() {
+        val reserved = RiderActiveTripUiState.Assigned(info("DRIVER_RESERVED"))
+        assertTrue(RiderActiveTripPresentation.canCancel(reserved))
+        assertFalse(
+            "chat waits for the Driver to accept, as a reservation can still fall back to matching",
+            RiderActiveTripPresentation.canChat(reserved)
+        )
+
         val accepted = RiderActiveTripUiState.Accepted(info("DRIVER_ACCEPTED"))
         assertTrue(RiderActiveTripPresentation.canCancel(accepted))
         assertTrue(RiderActiveTripPresentation.canChat(accepted))

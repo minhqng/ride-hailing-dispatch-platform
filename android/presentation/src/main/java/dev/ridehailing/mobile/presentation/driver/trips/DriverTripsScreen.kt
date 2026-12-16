@@ -71,6 +71,7 @@ import dev.ridehailing.mobile.presentation.driver.home.DriverEarningsUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiAction
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeUiState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
+import dev.ridehailing.mobile.presentation.driver.offer.shortTripReference
 import dev.ridehailing.mobile.presentation.navigation.production.ProductionToiColorScheme
 import dev.ridehailing.mobile.presentation.navigation.production.formatGrossAmount
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
@@ -594,7 +595,7 @@ private fun ActiveTripCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Mã chuyến · $tripId",
+                        text = "Mã chuyến · ${shortTripReference(tripId)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = ToiBrand.Muted,
                         maxLines = 1,
@@ -1337,7 +1338,7 @@ private fun EarningsTripCard(
                 )
             }
             Text(
-                text = "${serviceTierLabelForEarnings(trip.serviceTier)} · Mã chuyến ${trip.tripId}",
+                text = "${serviceTierLabelForEarnings(trip.serviceTier)} · Mã chuyến ${shortTripReference(trip.tripId)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = ToiBrand.Muted,
                 maxLines = 1,

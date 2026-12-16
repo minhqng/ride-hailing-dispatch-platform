@@ -8,6 +8,14 @@ import dev.ridehailing.mobile.domain.trip.PickupVerificationState
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 
 /**
+ * The authority holds no Trip for this Driver yet (a reservation that has not
+ * been accepted). The trip screen hands the foreground back to Home, where the
+ * pending offer is shown; the text is only visible if that hand-back fails.
+ */
+internal const val DRIVER_TRIP_NOT_ASSIGNED_MESSAGE =
+    "Chưa có chuyến đang hoạt động cho bạn. Hãy quay lại bảng điều khiển để nhận hoặc làm mới chuyến."
+
+/**
  * Screen UiState for Driver Trip lifecycle execution (docs/01 §4.6, §6.11, §6.12, docs/05D §14).
  *
  * Rules:

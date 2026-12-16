@@ -1,5 +1,10 @@
 package dev.ridehailing.mobile.presentation.driver.account
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,15 +47,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.domain.driver.LocationPrecision
 import dev.ridehailing.mobile.domain.driver.LocationServiceState
 import dev.ridehailing.mobile.domain.driver.PermissionState
 import dev.ridehailing.mobile.domain.driver.TrackingState
+import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 import dev.ridehailing.mobile.presentation.account.AccountPersonalInfoCard
 import dev.ridehailing.mobile.presentation.account.AccountPersonalInfoPlaceholder
 import dev.ridehailing.mobile.presentation.account.AccountProfileEditSheet
@@ -92,9 +101,18 @@ fun DriverAccountScreen(
     displayName: String? = null,
     rating: String? = null,
     profileViewModelFactory: AccountProfileViewModel.Factory? = null,
-    onNavigateToAbout: () -> Unit = {}
+    onNavigateToAbout: () -> Unit = {},
+    locationServicesChecker: LocationServicesChecker? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // This tab gets its own DriverHomeViewModel instance, and only Driver Home
+    // feeds it the OS permission and Location Services readings. Read them here
+    // for display only, so the rows do not stay at their defaults. No action is
+    // dispatched: that would let this instance resume tracking a second time.
+    var osPermission by remember { mutableStateOf<PermissionState?>(null) }
+    var osPermissionMissing by remember { mutableStateOf(false) }
+    var osLocationService by remember { mutableStateOf<LocationServiceState?>(null) }
     val sessionEnded by viewModel.sessionEnded.collectAsStateWithLifecycle()
     var signingOut by rememberSaveable { mutableStateOf(false) }
     var logoutAttempted by rememberSaveable { mutableStateOf(false) }
@@ -118,6 +136,14 @@ fun DriverAccountScreen(
     // resume performs would be data nothing consumes.
     AutoRefreshEffect(interval = DriverAccountRefreshInterval) {
         viewModel.onForegroundResumed(refreshEarnings = false)
+        val permission = readLocationPermission(context)
+        osPermission = permission
+        osPermissionMissing = permission == null
+        osLocationService = locationServicesChecker?.let { checker ->
+            runCatching { checker.isLocationEnabled() }.getOrNull()?.let { enabled ->
+                if (enabled) LocationServiceState.Enabled else LocationServiceState.Disabled
+            }
+        }
     }
 
     LaunchedEffect(sessionEnded) {
@@ -131,8 +157,15 @@ fun DriverAccountScreen(
         if (logoutAttempted && content?.errorMessage != null) signingOut = false
     }
 
+    val displayedState = content?.let { loaded ->
+        loaded.copy(
+            permissionState = osPermission ?: loaded.permissionState,
+            locationServiceState = osLocationService ?: loaded.locationServiceState
+        )
+    } ?: uiState
+
     DriverAccountScreenContent(
-        uiState = uiState,
+        uiState = displayedState,
         signingOut = signingOut,
         onLogout = {
             if (!signingOut) {
@@ -148,6 +181,7 @@ fun DriverAccountScreen(
         profileUiState = profileUiState,
         onProfileAction = profileViewModel?.let { it::onAction } ?: {},
         onNavigateToAbout = onNavigateToAbout,
+        permissionLabelOverride = if (osPermissionMissing) DRIVER_PERMISSION_NOT_GRANTED_LABEL else null,
         modifier = modifier
     )
 }
@@ -164,7 +198,8 @@ fun DriverAccountScreenContent(
     onRetry: () -> Unit = {},
     profileUiState: AccountProfileUiState? = null,
     onProfileAction: (AccountProfileUiAction) -> Unit = {},
-    onNavigateToAbout: () -> Unit = {}
+    onNavigateToAbout: () -> Unit = {},
+    permissionLabelOverride: String? = null
 ) {
     val content = uiState as? DriverHomeUiState.Content
     val driverId = content?.driverState?.driverId
@@ -353,7 +388,7 @@ fun DriverAccountScreenContent(
                         )
                         AccountInfoLine(
                             label = "Quyền vị trí",
-                            value = driverPermissionLabel(content?.permissionState)
+                            value = permissionLabelOverride ?: driverPermissionLabel(content?.permissionState)
                         )
                         AccountInfoLine(
                             label = "Dịch vụ vị trí",
@@ -852,6 +887,37 @@ internal fun driverTrackingLabel(state: TrackingState?): String = when (state) {
     is TrackingState.Error -> "Lỗi chia sẻ vị trí"
     // A future platform state must not invent a status; it states the gap.
     else -> "Chưa xác định"
+}
+
+/** Shown when the OS reports no location grant and cannot say whether it was ever asked. */
+internal const val DRIVER_PERMISSION_NOT_GRANTED_LABEL = "Chưa cấp quyền"
+
+/**
+ * Location permission as the OS reports it for this tab, which never sees the
+ * request history Driver Home keeps. A grant maps to its precision; a refusal
+ * the OS still explains (rationale) is Denied. Null means not granted with no
+ * rationale, which is either never asked or permanently denied: the caller
+ * shows [DRIVER_PERMISSION_NOT_GRANTED_LABEL] rather than guess "Chưa được hỏi".
+ */
+internal fun readLocationPermission(context: Context): PermissionState? {
+    fun granted(permission: String) =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    val activity = context.findActivity()
+    fun rationale(permission: String) =
+        activity?.shouldShowRequestPermissionRationale(permission) == true
+    return when {
+        granted(Manifest.permission.ACCESS_FINE_LOCATION) -> PermissionState.Granted(LocationPrecision.PRECISE)
+        granted(Manifest.permission.ACCESS_COARSE_LOCATION) -> PermissionState.Granted(LocationPrecision.APPROXIMATE)
+        rationale(Manifest.permission.ACCESS_FINE_LOCATION) ||
+            rationale(Manifest.permission.ACCESS_COARSE_LOCATION) -> PermissionState.Denied
+        else -> null
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /** Runtime location permission (`domain/driver/PermissionState.kt`). */

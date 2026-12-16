@@ -210,9 +210,13 @@ internal object RiderActiveTripPresentation {
         else -> false
     }
 
-    /** Chat is server-open only for an assigned/active Trip. */
+    /**
+     * Chat opens once the Driver has accepted, as Grab and Uber do. The server
+     * already allows it while a Driver is only reserved, but that reservation
+     * can expire or be rejected: the Trip falls back to MATCHING and the chat
+     * answers CHAT_CLOSED, which read as "Chuyến đã kết thúc" mid-booking.
+     */
     fun canChat(state: RiderActiveTripUiState.Canonical): Boolean = when (state) {
-        is RiderActiveTripUiState.Assigned,
         is RiderActiveTripUiState.Accepted,
         is RiderActiveTripUiState.ReadyToStart,
         is RiderActiveTripUiState.InProgress -> true
@@ -251,7 +255,12 @@ internal object RiderActiveTripPresentation {
         if (driverAccepted(state)) {
             CancelDialogCopy(
                 title = "Huỷ chuyến này?",
-                message = "Tài xế đang trên đường tới điểm hẹn — huỷ chuyến?",
+                // READY_TO_START alone does not mean arrival; see [hasArrived].
+                message = if (hasArrived(state.trip)) {
+                    "Tài xế đã tới điểm hẹn — huỷ chuyến?"
+                } else {
+                    "Tài xế đã nhận chuyến và đang tới điểm hẹn — huỷ chuyến?"
+                },
             )
         } else {
             CancelDialogCopy(
@@ -276,7 +285,7 @@ internal object RiderActiveTripPresentation {
     fun paymentLabel(info: RiderActiveTripUiState.ActiveTripInfo): String =
         when {
             isOnlinePaid(info) -> SANDBOX_METHOD_LABEL
-            info.isPaymentAuthorized ->
+            info.isPaymentAuthorized && info.state != "CANCELLED" ->
                 "Đã xác thực · ${ToiTripFormat.paymentMethodLabel(info.paymentMethod)}"
             else -> ToiTripFormat.paymentMethodLabel(info.paymentMethod)
         }
