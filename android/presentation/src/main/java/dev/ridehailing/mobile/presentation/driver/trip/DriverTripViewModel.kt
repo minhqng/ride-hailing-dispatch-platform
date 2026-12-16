@@ -95,7 +95,7 @@ class DriverTripViewModel(
     private var failedChallengeId: String? = null
     private var challengeRefreshInFlight: Boolean = false
 
-    /** SSE supplement to polling; fixtures/legacy repos keep polling only. */
+    /** Live updates for repositories with a Driver Trip event stream. */
     private var eventJob: kotlinx.coroutines.Job? = null
     private var eventTripId: String? = null
     private var streamGeneration = 0L
@@ -468,9 +468,7 @@ class DriverTripViewModel(
                 tripRepository.getDriverTripById(tripId).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
                     onSuccess = { snapshot ->
                         if (snapshot == null) {
-                            stopEventStream()
-                            stopRoute()
-                            _uiState.value = DriverTripUiState.Error(DRIVER_TRIP_NOT_ASSIGNED_MESSAGE)
+                            clearLostAssignment()
                         } else {
                             resolveDriverIdentity(snapshot)
                             lastKnownSnapshot = snapshot
@@ -763,7 +761,14 @@ class DriverTripViewModel(
                     .also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }
                     .fold(
                         onSuccess = { refreshed ->
-                            if (refreshed != null && !sessionInvalidated) {
+                            // A late PIN read must not undo a newer arrival or cancellation.
+                            val current = lastKnownSnapshot
+                            if (refreshed != null && !sessionInvalidated &&
+                                refreshed.tripId == tripId && current != null &&
+                                refreshed.statusVersion >= current.statusVersion &&
+                                _uiState.value !is DriverTripUiState.Superseded &&
+                                _uiState.value !is DriverTripUiState.Error
+                            ) {
                                 lastKnownSnapshot = refreshed
                                 mapSnapshotToUiState(refreshed)
                             }
@@ -1568,82 +1573,61 @@ class DriverTripViewModel(
         eventTripId = tripId
         eventJob = viewModelScope.launch {
             var backoffMs = INITIAL_EVENT_BACKOFF_MS
-            var hasSubscribed = false
+            var readBeforeSubscribe = false
             while (isActive && generation == streamGeneration && !sessionInvalidated) {
                 try {
-                    if (hasSubscribed) refetchCanonicalBeforeReconnect(tripId, generation)
-                    hasSubscribed = true
+                    if (readBeforeSubscribe) {
+                        if (!reconcileDriverTrip(tripId, generation)) {
+                            delay(backoffMs)
+                            backoffMs = (backoffMs * 2).coerceAtMost(MAX_EVENT_BACKOFF_MS)
+                            continue
+                        }
+                        if (!isActive || generation != streamGeneration || sessionInvalidated) break
+                    }
                     source.events(tripId, asDriver = true).collect { event ->
                         if (!isActive || generation != streamGeneration) return@collect
-                        when (event) {
-                            TripStreamEvent.Heartbeat -> backoffMs = INITIAL_EVENT_BACKOFF_MS
-                            is TripStreamEvent.Snapshot -> {
-                                backoffMs = INITIAL_EVENT_BACKOFF_MS
-                                applyStreamSnapshot(event.snapshot, generation)
-                            }
+                        backoffMs = INITIAL_EVENT_BACKOFF_MS
+                        if (event is TripStreamEvent.Snapshot) {
+                            applyStreamSnapshot(event.snapshot, generation)
                         }
                     }
-                    // The server ends the stream on a terminal state or once this
-                    // Driver is no longer assigned, possibly without a final frame
-                    // (Rider cancel after accept). Re-read the canonical Trip once
-                    // so the screen does not stay on the pickup view.
-                    reconcileAfterStreamClosed(tripId, generation)
-                    break
+                    // EOF may be the only cancellation signal. Read immediately,
+                    // then reconnect if the Trip is still live. A failed read
+                    // needs another attempt before the next subscription.
+                    readBeforeSubscribe = !reconcileDriverTrip(tripId, generation)
                 } catch (cancelled: kotlinx.coroutines.CancellationException) {
                     throw cancelled
                 } catch (_: UnsupportedOperationException) {
                     break
                 } catch (_: Exception) {
-                    delay(backoffMs)
-                    backoffMs = (backoffMs * 2).coerceAtMost(MAX_EVENT_BACKOFF_MS)
+                    readBeforeSubscribe = true
                 }
+                if (!isActive || generation != streamGeneration || sessionInvalidated) break
+                delay(backoffMs)
+                backoffMs = (backoffMs * 2).coerceAtMost(MAX_EVENT_BACKOFF_MS)
             }
         }
     }
 
-    /**
-     * Authoritative re-read issued once per reconnect, before resubscribing.
-     *
-     * A failed read is not fatal: the resubscribe still happens and the next
-     * reconnect tries again. The result is applied through
-     * [applyStreamSnapshot], so the version fence decides whether it may
-     * replace what the UI already shows.
-     */
-    private suspend fun refetchCanonicalBeforeReconnect(tripId: String, generation: Long) {
-        if (sessionInvalidated || isMutating) return
-        val snapshot = try {
-            tripRepository.getDriverTripById(tripId).getOrNull()
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
-        } ?: return
-        if (snapshot.tripId != tripId) return
-        applyStreamSnapshot(snapshot, generation)
-    }
-
-    /**
-     * One canonical read after the server closed the stream normally. A Trip
-     * this Driver can no longer read is reported as not assigned, which hands
-     * the foreground back to Driver Home; a failed read leaves the view as is.
-     */
-    private suspend fun reconcileAfterStreamClosed(tripId: String, generation: Long) {
-        if (generation != streamGeneration || sessionInvalidated || isMutating) return
+    /** Only a successful, current read may retire the stream or update the screen. */
+    private suspend fun reconcileDriverTrip(tripId: String, generation: Long): Boolean {
+        if (generation != streamGeneration || sessionInvalidated || isMutating) return false
         val result = try {
             tripRepository.getDriverTripById(tripId)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            return
+            return false
         }
-        if (result.isFailure || generation != streamGeneration || sessionInvalidated || isMutating) return
+        if (result.isFailure || generation != streamGeneration || sessionInvalidated || isMutating) return false
         val snapshot = result.getOrNull()
         if (snapshot == null) {
-            _uiState.value = DriverTripUiState.Error(DRIVER_TRIP_NOT_ASSIGNED_MESSAGE)
-            return
+            clearLostAssignment()
+            return true
         }
-        if (snapshot.tripId != tripId) return
+        if (snapshot.tripId != tripId) return false
         applyStreamSnapshot(snapshot, generation)
+        return true
     }
 
     private suspend fun applyStreamSnapshot(snapshot: TripSnapshot, generation: Long) {
@@ -1663,6 +1647,8 @@ class DriverTripViewModel(
      * only happen when a refetch overtook a delayed event.
      */
     private fun acceptStreamedVersion(snapshot: TripSnapshot): Boolean {
+        val current = lastKnownSnapshot
+        if (current?.tripId == snapshot.tripId && snapshot.statusVersion < current.statusVersion) return false
         val sameTrip = snapshot.tripId == streamedSnapshotTripId
         if (sameTrip && snapshot.statusVersion < streamedSnapshotVersion) return false
         streamedSnapshotTripId = snapshot.tripId
@@ -1672,6 +1658,17 @@ class DriverTripViewModel(
             snapshot.statusVersion
         }
         return true
+    }
+
+    private fun clearLostAssignment() {
+        lastKnownSnapshot = null
+        currentPickupVerification = PickupVerificationState.Unverified
+        verifiedAssignmentContext = null
+        clearPickupPin(clearState = false)
+        _chatUnreadCount.value = 0
+        stopEventStream()
+        stopRoute()
+        _uiState.value = DriverTripUiState.Error(DRIVER_TRIP_NOT_ASSIGNED_MESSAGE)
     }
 
     private fun stopEventStream() {

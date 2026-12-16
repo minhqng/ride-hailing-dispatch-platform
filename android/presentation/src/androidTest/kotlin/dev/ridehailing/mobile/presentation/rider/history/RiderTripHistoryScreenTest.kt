@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.history
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -129,7 +130,7 @@ class RiderTripHistoryScreenTest {
             )
         )
         composeTestRule.onNodeWithText("Lịch sử chuyến đi").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Đã hoàn thành").assertIsDisplayed()
+        composeTestRule.onNode(hasText("Đã hoàn thành") and hasText("Mã chuyến: trip-his")).assertIsDisplayed()
         composeTestRule.onNodeWithText("Mã chuyến: trip-his").assertIsDisplayed()
         composeTestRule.onNodeWithText("185.000 ₫").assertIsDisplayed()
         composeTestRule.onNodeWithText(
