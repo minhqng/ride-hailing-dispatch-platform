@@ -1058,11 +1058,14 @@ private fun ToiMatchingCard(
                     )
                 }
             }
-            Text(
-                text = riderStatusLabel(state),
-                style = MaterialTheme.typography.bodySmall,
-                color = ToiBrand.Muted
-            )
+            val statusLabel = riderStatusLabel(state)
+            if (statusLabel != "Đang tìm tài xế") {
+                Text(
+                    text = statusLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ToiBrand.Muted
+                )
+            }
             Text(
                 text = "Mã chuyến",
                 style = MaterialTheme.typography.labelSmall,

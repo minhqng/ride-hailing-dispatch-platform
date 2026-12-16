@@ -601,8 +601,10 @@ private fun TripActionBar(
                 modifier = Modifier
                     .navigationBarsPadding()
                     .padding(
-                        horizontal = Spacing.screenHorizontal,
-                        vertical = 12.dp
+                        start = Spacing.screenHorizontal,
+                        end = Spacing.screenHorizontal,
+                        top = 12.dp,
+                        bottom = 16.dp
                     ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.small)
             ) {

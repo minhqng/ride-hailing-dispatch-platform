@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -289,6 +290,7 @@ internal fun AuthLinkButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .semantics { this.contentDescription = contentDescription },
         contentPadding = PaddingValues(vertical = 10.dp)
     ) {
@@ -359,7 +361,10 @@ internal fun AuthTextField(
         },
         trailingIcon = if (isPassword) {
             {
-                IconButton(onClick = { revealed = !revealed }) {
+                IconButton(
+                    onClick = { revealed = !revealed },
+                    modifier = Modifier.size(56.dp)
+                ) {
                     Icon(
                         imageVector = if (revealed) {
                             Icons.Rounded.VisibilityOff

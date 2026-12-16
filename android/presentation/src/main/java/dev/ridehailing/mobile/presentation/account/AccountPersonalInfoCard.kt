@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.domain.auth.AccountProfile
 import dev.ridehailing.mobile.domain.auth.UserRole
 import dev.ridehailing.mobile.presentation.designsystem.components.InfoRow
+import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 
 /** Shown for a profile value the server genuinely returned as empty. */
@@ -56,6 +57,9 @@ fun AccountPersonalInfoCard(
         color = Color.White,
         border = BorderStroke(1.dp, ToiBrand.Line)
     ) {
+        // The card surface is always white; theme-driven row colors must resolve
+        // against the light scheme or they vanish on white in dark theme.
+        MaterialTheme(colorScheme = LightColorScheme) {
         Column {
             Row(
                 modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp),
@@ -124,6 +128,7 @@ fun AccountPersonalInfoCard(
                 extraRows?.invoke()
             }
         }
+        }
     }
 }
 
@@ -144,6 +149,7 @@ fun AccountPersonalInfoPlaceholder(
         color = Color.White,
         border = BorderStroke(1.dp, ToiBrand.Line)
     ) {
+        MaterialTheme(colorScheme = LightColorScheme) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = "THÔNG TIN CÁ NHÂN",
@@ -166,6 +172,7 @@ fun AccountPersonalInfoPlaceholder(
                     Text(text = "Thử lại")
                 }
             }
+        }
         }
     }
 }

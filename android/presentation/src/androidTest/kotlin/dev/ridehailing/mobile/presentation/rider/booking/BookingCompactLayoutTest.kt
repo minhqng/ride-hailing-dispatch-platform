@@ -7,9 +7,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.designsystem.theme.RideHailingTheme
@@ -38,7 +41,10 @@ class BookingCompactLayoutTest(private val width: Int, private val height: Int, 
                 }
             }
         }
-        compose.onNodeWithText("Ẩn bản đồ").performScrollTo().performClick()
+        // At 240dp the scroll viewport is ~13dp, so a center-touch click can miss
+        // the toggle; invoke its semantics click instead (same production action).
+        compose.onNodeWithTag("booking_map_toggle").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Hiện bản đồ").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Bản đồ tạm thời không khả dụng").assertDoesNotExist()
         compose.onNodeWithText("Xác nhận hành trình").performScrollTo().assertIsDisplayed()

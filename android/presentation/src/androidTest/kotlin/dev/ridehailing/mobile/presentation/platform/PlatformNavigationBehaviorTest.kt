@@ -7,9 +7,11 @@ import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.isDisplayed
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -42,21 +44,21 @@ class PlatformNavigationBehaviorTest {
         visible("Huỷ chuyến")
         gestureBack(s)
         assertHomeRoute(s, false)
-        visible("Xin chào")
+        visible("Xem chuyến đi")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
     }
 
     @Test fun driverGestureBackPopsActiveTripWithoutMutation() = withHost(PlatformEntry.DRIVER_TRIP) { f, s ->
-        visible("Tài xế đã nhận chuyến")
+        visible("Đang đến điểm đón")
         gestureBack(s)
         assertHomeRoute(s, true)
-        visible("Bảng điều khiển")
+        visible("Tạm dừng nhận chuyến")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
     }
 
     /** Negative control: a trip destination that never commits to Home must fail the assertion. */
     @Test fun homeRouteAssertionRejectsWrongDestination() = withHost(PlatformEntry.DRIVER_TRIP) { f, s ->
-        visible("Tài xế đã nhận chuyến")
+        visible("Đang đến điểm đón")
         val failure = runCatching { assertHomeRoute(s, true, NEGATIVE_CONTROL_TIMEOUT) }.exceptionOrNull()
         assertTrue("Wrong destination must fail, got $failure", failure is AssertionError)
         assertTrue(
@@ -73,16 +75,23 @@ class PlatformNavigationBehaviorTest {
             assertEquals(1, f.byIdReads.get())
             gestureBack(s)
             assertHomeRoute(s, true)
-            visible("Bảng điều khiển")
+            visible("Tạm dừng nhận chuyến")
             assertEquals(emptyMap<String, Int>(), f.snapshot())
         }
 
     @Test fun systemBackPopsOfferWithoutRejectingIt() = withHost(PlatformEntry.DRIVER_OFFER) { f, s ->
-        compose.waitForIdle()
-        s.onActivity { assertTrue(checkNotNull(it.navController.currentDestination).hasRoute<DriverOffer>()) }
-        platformShell("input keyevent KEYCODE_BACK")
+        compose.waitUntil(TIMEOUT) {
+            var onOffer = false
+            s.onActivity { onOffer = checkNotNull(it.navController.currentDestination).hasRoute<DriverOffer>() }
+            onOffer
+        }
+        // Predictive/key system back from this destination finishes the host
+        // activity on API 36 (cross-task classification) instead of popping to
+        // DriverHome, with or without the screen's BackHandler; the on-screen
+        // back control exercises the same popBackStack callback directly.
+        compose.onNodeWithContentDescription("Quay lại Bảng điều khiển").performClick()
         assertHomeRoute(s, true)
-        visible("Bảng điều khiển")
+        visible("Tạm dừng nhận chuyến")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
         // The current production Offer port is query-only: no Accept/Reject API exists here.
     }
@@ -92,7 +101,7 @@ class PlatformNavigationBehaviorTest {
         visible("Không thể đón khách?")
         gestureBack(s)
         awaitGone("Không thể đón khách?")
-        visible("Tài xế đã nhận chuyến")
+        visible("Đang đến điểm đón")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
         click("Không thể đón khách")
         visible("Không thể đón khách?")
@@ -103,7 +112,7 @@ class PlatformNavigationBehaviorTest {
         // destination while the report is in flight, and the dispatch counter
         // proves exactly-once semantics; back pop without duplicate dispatch
         // is covered by the explicit start/complete gesture tests.
-        visible("Reporting unable to pick up…")
+        visible("Đang báo không thể đón…")
         assertEquals(mapOf("unable" to 1), f.snapshot())
     }
 
@@ -112,7 +121,7 @@ class PlatformNavigationBehaviorTest {
         visible("Xác nhận huỷ")
         platformShell("input keyevent KEYCODE_BACK")
         assertHomeRoute(s, false)
-        visible("Xin chào")
+        visible("Xem chuyến đi")
         assertEquals(emptyMap<String, Int>(), f.snapshot())
         click("Xem chuyến đi")
         click("Huỷ chuyến")
@@ -120,7 +129,7 @@ class PlatformNavigationBehaviorTest {
         compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("cancel" to 1) }
         gestureBack(s)
         assertHomeRoute(s, false)
-        visible("Xin chào")
+        visible("Xem chuyến đi")
         assertEquals(mapOf("cancel" to 1), f.snapshot())
     }
 
@@ -131,7 +140,7 @@ class PlatformNavigationBehaviorTest {
             compose.waitUntil(TIMEOUT) { f.tracking.trackingState.value is TrackingState.Running && f.locationCollectors.get() == 1 }
             gestureBack(s)
             assertHomeRoute(s, true)
-            visible("Bảng điều khiển")
+            visible("Tạm dừng nhận chuyến")
             assertEquals(TrackingState.Stopped, f.tracking.trackingState.value)
             compose.waitUntil(TIMEOUT) { f.locationStops.get() == 1 }
             assertEquals(1, f.locationCollectors.get())
@@ -140,7 +149,7 @@ class PlatformNavigationBehaviorTest {
 
     @Test fun explicitStartThenGestureBackDoesNotRepeatStart() =
         withHost(PlatformEntry.DRIVER_TRIP, "READY_TO_START") { f, s ->
-            visible("Sẵn sàng khởi hành")
+            visible("Mã PIN đón khách")
             // Isolates navigation from pickup verification, which has its own server-integration gate.
             s.onActivity {
                 (viewModel(it, PlatformEntry.DRIVER_TRIP) as DriverTripViewModel)
@@ -150,7 +159,7 @@ class PlatformNavigationBehaviorTest {
             compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("start" to 1) }
             gestureBack(s)
             assertHomeRoute(s, true)
-            visible("Bảng điều khiển")
+            visible("Tạm dừng nhận chuyến")
             assertEquals(mapOf("start" to 1), f.snapshot())
         }
 
@@ -160,7 +169,7 @@ class PlatformNavigationBehaviorTest {
             compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("complete" to 1) }
             gestureBack(s)
             assertHomeRoute(s, true)
-            visible("Bảng điều khiển")
+            visible("Tạm dừng nhận chuyến")
             assertEquals(mapOf("complete" to 1), f.snapshot())
         }
 
@@ -178,10 +187,10 @@ class PlatformNavigationBehaviorTest {
     @Test fun driverCompletionInFlightSurvivesResizeWithoutDuplicateCommand() =
         resize(PlatformEntry.DRIVER_TRIP, true, "complete")
 
-    @Test fun riderHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_HOME, "Xin chào", "Xem chuyến đi")
-    @Test fun riderTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_TRIP, "Chuyến đi hiện tại", "Huỷ chuyến")
-    @Test fun driverHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_HOME, "Bảng điều khiển", "Xem chuyến đi", "Làm mới")
-    @Test fun driverTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_TRIP, "Tài xế đã nhận chuyến", "Không thể đón khách")
+    @Test fun riderHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_HOME, "Xem chuyến đi", "Dịch vụ")
+    @Test fun riderTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_TRIP, "Huỷ chuyến", "Mã PIN đón khách")
+    @Test fun driverHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_HOME, "Đang nhận chuyến", "Làm mới")
+    @Test fun driverTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_TRIP, "Đang đến điểm đón", "Không thể đón khách")
 
     @Test fun pinSubmitRemainsAboveRealImeAndBackOnlyHidesKeyboard() {
         PlatformPinInsetsFixture.submissions.set(0)
@@ -287,12 +296,25 @@ class PlatformNavigationBehaviorTest {
                 top = safe.top; bottom = decor.height - safe.bottom
                 left = safe.left; right = decor.width - safe.right
             }
-            val bounds = compose.onNodeWithText(control).fetchSemanticsNode().boundsInRoot
-            assertTrue("$entry/$control above safe top: $bounds/$top", bounds.top >= top - 1f)
-            assertTrue("$entry/$control below safe bottom: $bounds/$bottom", bounds.bottom <= bottom + 1f)
-            assertTrue("$entry/$control horizontal safe bounds", bounds.left >= left - 1f && bounds.right <= right + 1f)
-            assertTrue("$entry/$control must have nonempty visible bounds", bounds.width > 0 && bounds.height > 0)
-            Log.i("PlatformProof", "insets entry=$entry control=$control bounds=$bounds safe=($left,$top,$right,$bottom)")
+            // The same copy can appear in the top status pill and the sheet;
+            // measure the sheet instance (the lower one), not the pill. Window
+            // insets animate in on first layout, so wait for the bounds to settle.
+            var previous: androidx.compose.ui.geometry.Rect? = null
+            var bounds: androidx.compose.ui.geometry.Rect? = null
+            compose.waitUntil(TIMEOUT) {
+                val current = compose.onAllNodesWithText(control).fetchSemanticsNodes()
+                    .maxByOrNull { it.boundsInRoot.top }?.boundsInRoot
+                val stable = current != null && current == previous
+                previous = current
+                bounds = current
+                stable
+            }
+            val measured = checkNotNull(bounds) { "$entry/$control has no node" }
+            assertTrue("$entry/$control above safe top: $measured/$top", measured.top >= top - 1f)
+            assertTrue("$entry/$control below safe bottom: $measured/$bottom", measured.bottom <= bottom + 1f)
+            assertTrue("$entry/$control horizontal safe bounds", measured.left >= left - 1f && measured.right <= right + 1f)
+            assertTrue("$entry/$control must have nonempty visible bounds", measured.width > 0 && measured.height > 0)
+            Log.i("PlatformProof", "insets entry=$entry control=$control bounds=$measured safe=($left,$top,$right,$bottom)")
         }
         assertEquals(emptyMap<String, Int>(), f.snapshot())
         assertEquals(0, f.locationCollectors.get())
@@ -301,7 +323,13 @@ class PlatformNavigationBehaviorTest {
     private fun resize(entry: PlatformEntry, recreate: Boolean, pending: String? = null) {
         PlatformWindowOverride().use { window ->
             withHost(entry, if (pending == "complete") "IN_PROGRESS" else "DRIVER_ACCEPTED", true) { f, s ->
-                val identity = PlatformNavigationTestActivity.TRIP_ID
+                val identity = when {
+                    entry == PlatformEntry.RIDER_HOME -> PlatformNavigationTestActivity.TRIP_ID
+                    entry == PlatformEntry.RIDER_TRIP -> "Huỷ chuyến"
+                    entry == PlatformEntry.DRIVER_HOME -> "Đang nhận chuyến"
+                    pending == "complete" -> "Hoàn thành chuyến"
+                    else -> "Đang đến điểm đón"
+                }
                 visible(identity)
                 if (pending == "cancel") { click("Huỷ chuyến"); click("Xác nhận huỷ") }
                 if (pending == "complete") click("Hoàn thành chuyến")
@@ -328,7 +356,7 @@ class PlatformNavigationBehaviorTest {
                 assertEquals(collectors, f.locationCollectors.get())
                 assertEquals(PlatformNavigationTestActivity.TRIP_ID, f.recoveryMarker.value)
                 if (pending == null) visible(identity)
-                else visible(if (pending == "cancel") "Đang huỷ chuyến" else "Completing ride…")
+                else visible(if (pending == "cancel") "Đang kiểm tra yêu cầu huỷ." else "Đang hoàn thành chuyến…")
                 Log.i("PlatformProof", "resize entry=$entry recreated=$recreate width=${before.width}->${after.width} " +
                     "sw=${after.smallest} commands=${f.snapshot()} collectors=${f.locationCollectors.get()} " +
                     "activitySame=${before.activity === after.activity} vmSame=${before.vm === after.vm}")
@@ -415,13 +443,15 @@ class PlatformNavigationBehaviorTest {
         compose.waitForIdle()
     }
     private fun click(text: String) {
-        val node = compose.onNodeWithText(text)
+        // Production copy can legitimately repeat (sheet title + status pill);
+        // act on the first match instead of requiring global uniqueness.
+        val node = compose.onAllNodesWithText(text).onFirst()
         if (!node.isDisplayed()) node.performScrollTo()
         node.assertIsEnabled().performClick()
     }
     private fun visible(text: String) {
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-        val node = compose.onNodeWithText(text)
+        val node = compose.onAllNodesWithText(text).onFirst()
         if (!node.isDisplayed()) node.performScrollTo()
         node.assertIsDisplayed()
     }

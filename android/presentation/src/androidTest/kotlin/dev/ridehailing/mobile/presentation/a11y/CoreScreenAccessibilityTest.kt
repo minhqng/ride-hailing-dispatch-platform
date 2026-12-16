@@ -5,7 +5,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import dev.ridehailing.mobile.domain.auth.AccountProfile
@@ -56,6 +59,14 @@ class CoreScreenAccessibilityTest(private val case: String) {
         compose.setContent { RideHailingTheme { SurfaceForCase() } }
         if (case == "pin-filled") {
             compose.onNodeWithTag("pickup_pin_input").performTextInput("000000")
+        }
+        if (case == "trip-progress") {
+            // At peek height the sheet's last card is clipped to a ~2px sliver by
+            // the sticky action bar, and ATF estimates contrast from that sliver.
+            // Nudge every scrollable container so the card is fully visible first.
+            val header = compose.onNodeWithText("Đưa khách tới điểm trả an toàn.")
+            header.performTouchInput { swipeUp() }
+            compose.waitForIdle()
         }
         val outcome = compose.executeW14AccessibilityChecks()
         W14A11yEvidenceWriter("core").recordCheck(case, compose.currentW14DeviceProfile(), outcome)
