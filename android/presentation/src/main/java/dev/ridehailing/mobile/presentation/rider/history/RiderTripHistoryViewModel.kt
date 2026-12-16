@@ -43,6 +43,7 @@ class RiderTripHistoryViewModel(
 
     private var loadGeneration = 0L
     private var receiptRequestGeneration = 0L
+    private var pendingReceiptRefresh: Job? = null
     private var loadedCursor: String? = null
 
     /** True while any list read is unsettled; automatic ticks skip, not stack. */
@@ -92,6 +93,42 @@ class RiderTripHistoryViewModel(
         val current = _uiState.value
         if (current is RiderTripHistoryUiState.Content && current.isLoadingMore) return
         load(automatic = true)
+        if (current is RiderTripHistoryUiState.Content) refreshPendingReceipt(current.receipt)
+    }
+
+    /** A list refresh cannot update the separately loaded receipt sheet. */
+    private fun refreshPendingReceipt(sheet: RiderReceiptUiState?) {
+        val product = tripRepository as? RideProductRepository ?: return
+        val shown = when (sheet) {
+            is RiderReceiptUiState.Loaded -> sheet.receipt
+            is RiderReceiptUiState.RatingSubmitted -> sheet.receipt
+            is RiderReceiptUiState.RatingFailed -> sheet.receipt
+            else -> return
+        }
+        if (effectiveReceiptPaymentStatus(shown) != "CASH_PENDING_COLLECTION") return
+        if (pendingReceiptRefresh?.isActive == true) return
+        val request = receiptRequestGeneration
+        pendingReceiptRefresh = viewModelScope.launch {
+            val fresh = try {
+                product.getRideReceipt(shown.tripId).getOrNull()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            } ?: return@launch
+            val latest = _uiState.value as? RiderTripHistoryUiState.Content ?: return@launch
+            // A dismiss, another selection or rating submission owns the sheet now.
+            if (request != receiptRequestGeneration || latest.receipt !== sheet ||
+                fresh.tripId != shown.tripId) return@launch
+            val receipt = fresh.copy(rating = fresh.rating ?: shown.rating)
+            val updated = when (sheet) {
+                is RiderReceiptUiState.Loaded -> sheet.copy(receipt = receipt)
+                is RiderReceiptUiState.RatingSubmitted -> sheet.copy(receipt = receipt)
+                is RiderReceiptUiState.RatingFailed -> sheet.copy(receipt = receipt)
+                else -> return@launch
+            }
+            _uiState.value = latest.copy(receipt = updated)
+        }
     }
 
     private fun load(automatic: Boolean = false) {

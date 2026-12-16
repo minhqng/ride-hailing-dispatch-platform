@@ -4,7 +4,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,6 +28,8 @@ import org.junit.Test
  */
 class DriverTripScreenTest {
 
+    // Queue MapLibre style completions on the UI test dispatcher. The legacy
+    // unconfined rule could resume map work on the native loader thread.
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -53,6 +57,7 @@ class DriverTripScreenTest {
                 DriverTripScreenContent(
                     uiState = DriverTripUiState.ReadyToStart(
                         trip = sampleTrip,
+                        hasArrived = true,
                         pickupVerificationState = PickupVerificationState.Verified("verified", "")
                     ),
                     canStart = true,
@@ -61,9 +66,9 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Sẵn sàng khởi hành").assertExists()
-        composeTestRule.onNodeWithText("Mã chuyến").assertExists()
-        composeTestRule.onNodeWithText("trip-w10-proof").assertExists()
+        composeTestRule.onNodeWithText("Đã xác thực mã PIN. Sẵn sàng khởi hành.").assertExists()
+        composeTestRule.onNodeWithText("150.000 ₫").assertExists()
+        composeTestRule.onNodeWithTag("driver_trip_mark_arrived_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("driver_trip_primary_button")
             .assertIsDisplayed()
             .assertIsEnabled()
@@ -90,7 +95,9 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Đang di chuyển").assertExists()
+        composeTestRule.onNode(
+            hasText("Đang di chuyển") and hasAnySibling(hasText("Đưa khách tới điểm trả an toàn."))
+        ).assertExists()
         composeTestRule.onNodeWithText("Theo dõi: Đang bật").assertExists()
         composeTestRule.onNodeWithText("Dịch vụ vị trí nền đang hoạt động.").assertExists()
         composeTestRule.onNodeWithText("Hoàn thành chuyến")
@@ -115,7 +122,9 @@ class DriverTripScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Đang di chuyển").assertExists()
+        composeTestRule.onNode(
+            hasText("Đang di chuyển") and hasAnySibling(hasText("Đưa khách tới điểm trả an toàn."))
+        ).assertExists()
         composeTestRule.onNodeWithText("Theo dõi: Đã tắt").assertExists()
         composeTestRule.onNodeWithText("Theo dõi vị trí đang tắt. Vị trí tài xế không được tải lên.").assertExists()
     }
@@ -252,6 +261,7 @@ class DriverTripScreenTest {
                 DriverTripScreenContent(
                     uiState = DriverTripUiState.ReadyToStart(
                         trip = sampleTrip,
+                        hasArrived = true,
                         pickupVerificationState = PickupVerificationState.Unverified,
                         pickupPin = pinState.value
                     ),
@@ -300,6 +310,7 @@ class DriverTripScreenTest {
                 DriverTripScreenContent(
                     uiState = DriverTripUiState.ReadyToStart(
                         trip = sampleTrip,
+                        hasArrived = true,
                         pickupVerificationState = PickupVerificationState.Failed("rejected", 2),
                         pickupPin = DriverTripUiState.PickupPinUiState(
                             digits = "000000",
@@ -327,6 +338,7 @@ class DriverTripScreenTest {
                 DriverTripScreenContent(
                     uiState = DriverTripUiState.ReadyToStart(
                         trip = sampleTrip,
+                        hasArrived = true,
                         pickupVerificationState = PickupVerificationState.Unverified
                     ),
                     canStart = false,
@@ -352,6 +364,7 @@ class DriverTripScreenTest {
                 DriverTripScreenContent(
                     uiState = DriverTripUiState.ReadyToStart(
                         trip = sampleTrip,
+                        hasArrived = true,
                         pickupVerificationState = PickupVerificationState.Unverified,
                         showUnableConfirmation = true
                     ),

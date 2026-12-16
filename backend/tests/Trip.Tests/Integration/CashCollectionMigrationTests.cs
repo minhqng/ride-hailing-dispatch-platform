@@ -44,7 +44,23 @@ public sealed class CashCollectionMigrationTests(TripPostgresFixture fixture)
             await using (var previous = new TripDbContext(options))
             {
                 await previous.GetService<IMigrator>().MigrateAsync("20261127150000_AddTripChatReceipts");
-                await new TripRepository(previous).AddAsync(trip);
+                // Insert the historical row using only columns available at this migration.
+                // The current EF model also writes fields added after the upgrade.
+                await previous.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO trips (
+                        trip_id, rider_id, state, matching_round, version, created_at, updated_at,
+                        pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude,
+                        fare_amount_minor, fare_currency, fare_price_version, fare_frozen_at,
+                        service_tier, payment_method, assigned_driver_id, reservation_id,
+                        is_payment_authorized, payment_operation_key, completed_at,
+                        "MatchingProgressVersion", rescue_count)
+                    VALUES (
+                        {trip.TripId}, {rider}, 'COMPLETED', 0, {trip.Version}, {created}, {trip.UpdatedAt},
+                        {trip.Pickup.Latitude}, {trip.Pickup.Longitude}, {trip.Dropoff.Latitude}, {trip.Dropoff.Longitude},
+                        185000, 'VND', 'p0-v1', {created},
+                        'MOTORBIKE', 'CASH', {driver}, {reservationId},
+                        TRUE, 'historical-auth', {trip.CompletedAt}, 0, 0)
+                    """);
             }
 
             await using var upgraded = new TripDbContext(options);

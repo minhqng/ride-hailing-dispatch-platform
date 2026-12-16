@@ -41,9 +41,9 @@ jobs:
       - name: Lint
         working-directory: android
         run: ./gradlew lint --no-daemon
-      - name: Assemble debug APK
+      - name: Assemble debug and presentation test APKs
         working-directory: android
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug :presentation:assembleDebugAndroidTest --no-daemon
       - name: Assemble optimized release APK
         working-directory: android
         run: |

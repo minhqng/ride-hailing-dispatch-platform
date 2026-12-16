@@ -67,12 +67,13 @@ class DriverTripEventStreamTest {
             return flow {
                 emit(TripStreamEvent.Heartbeat)
                 emit(TripStreamEvent.Snapshot(initial.copy(state = "DRIVER_ARRIVED", statusVersion = 6L)))
+                kotlinx.coroutines.awaitCancellation()
             }
         }
     }
 
     @Test
-    fun `driver subscribes to the driver stream and applies arrival`() = runTest {
+    fun `driver subscribes and keeps arrival despite an older PIN refresh`() = runTest {
         val repo = EventTripRepository(snapshot("DRIVER_ACCEPTED", 5L))
         val vm = DriverTripViewModel("trip-stream", "driver-a", "res-1", repo)
         advanceUntilIdle()

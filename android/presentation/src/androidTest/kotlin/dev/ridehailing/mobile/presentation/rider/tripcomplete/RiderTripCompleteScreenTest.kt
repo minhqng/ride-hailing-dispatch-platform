@@ -1,6 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.tripcomplete
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -75,8 +76,8 @@ class RiderTripCompleteScreenTest {
         )
         composeTestRule.onNodeWithText("Nguyen Minh").assertIsDisplayed()
         composeTestRule.onAllNodesWithText("Chưa có đánh giá").onFirst().assertIsDisplayed()
-        composeTestRule.onNodeWithText("Đánh giá ngay").assertIsDisplayed()
-        composeTestRule.onAllNodesWithText("20.000 ₫").onFirst().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Đánh giá ngay").performScrollTo().assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("20.000 ₫").onFirst().performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Đang cập nhật").assertDoesNotExist()
     }
 

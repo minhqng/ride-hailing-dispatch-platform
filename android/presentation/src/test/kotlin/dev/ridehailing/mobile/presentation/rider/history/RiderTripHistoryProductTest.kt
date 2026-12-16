@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -102,6 +103,7 @@ class RiderTripHistoryProductTest {
         var ratingResult: Result<RideRating> = Result.failure(IllegalStateException("unset"))
         val historyCalls = mutableListOf<Pair<Int, String?>>()
         var receiptCalls = 0
+        var receiptDelayMs = 0L
         var ratingCalls = 0
 
         override suspend fun getActiveTrip(): Result<TripSnapshot?> = Result.success(null)
@@ -119,6 +121,7 @@ class RiderTripHistoryProductTest {
 
         override suspend fun getRideReceipt(tripId: String): Result<RideReceipt> {
             receiptCalls++
+            kotlinx.coroutines.delay(receiptDelayMs)
             return receiptResult
         }
 
@@ -132,6 +135,53 @@ class RiderTripHistoryProductTest {
         val state = vm.uiState.value
         assertTrue("Expected Content, was $state", state is RiderTripHistoryUiState.Content)
         return state as RiderTripHistoryUiState.Content
+    }
+
+    @Test
+    fun `open cash receipt survives a failed tick and stops refreshing once collected`() = runTest {
+        val repo = ProductTripRepository()
+        val trip = item("trip-1").copy(paymentMethod = "CASH")
+        repeat(4) { repo.pages.addLast(Result.success(RideHistoryPage(listOf(trip), null))) }
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+        val pending = receipt().copy(paymentMethod = "CASH", paymentStatus = "CASH_PENDING_COLLECTION")
+        repo.receiptResult = Result.success(pending)
+        vm.onAction(RiderTripHistoryUiAction.LoadReceipt("trip-1"))
+        advanceUntilIdle()
+        repo.receiptResult = Result.failure(IOException())
+        vm.onAction(RiderTripHistoryUiAction.AutoRefresh)
+        advanceUntilIdle()
+        assertEquals(pending, (content(vm).receipt as RiderReceiptUiState.Loaded).receipt)
+        repo.receiptResult = Result.success(pending.copy(paymentStatus = "CASH_COLLECTED", cashCollected = true))
+        repeat(2) {
+            vm.onAction(RiderTripHistoryUiAction.AutoRefresh)
+            advanceUntilIdle()
+        }
+        assertTrue((content(vm).receipt as RiderReceiptUiState.Loaded).receipt.cashCollected)
+        assertEquals(3, repo.receiptCalls)
+    }
+
+    @Test
+    fun `a late cash refresh cannot reopen a dismissed receipt or stack requests`() = runTest {
+        val repo = ProductTripRepository()
+        val trip = item("trip-1").copy(paymentMethod = "CASH")
+        repeat(3) { repo.pages.addLast(Result.success(RideHistoryPage(listOf(trip), null))) }
+        val vm = RiderTripHistoryViewModel(repo, emptyPrefs)
+        advanceUntilIdle()
+        val pending = receipt().copy(paymentMethod = "CASH", paymentStatus = "CASH_PENDING_COLLECTION")
+        repo.receiptResult = Result.success(pending)
+        vm.onAction(RiderTripHistoryUiAction.LoadReceipt("trip-1"))
+        advanceUntilIdle()
+        repo.receiptDelayMs = 1000
+        repo.receiptResult = Result.success(pending.copy(paymentStatus = "CASH_COLLECTED", cashCollected = true))
+        repeat(2) {
+            vm.onAction(RiderTripHistoryUiAction.AutoRefresh)
+            runCurrent()
+        }
+        vm.onAction(RiderTripHistoryUiAction.DismissReceipt)
+        advanceUntilIdle()
+        assertEquals(2, repo.receiptCalls)
+        assertNull(content(vm).receipt)
     }
 
     @Test
