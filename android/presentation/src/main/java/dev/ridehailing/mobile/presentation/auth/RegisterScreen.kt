@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -98,7 +99,7 @@ fun RegisterScreen(
                         )
                         TextButton(
                             onClick = { viewModel.onAction(AuthUiAction.DismissError) },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                         ) {
                             Text(
                                 text = "Chỉnh sửa thông tin",
@@ -109,7 +110,7 @@ fun RegisterScreen(
                         }
                         TextButton(
                             onClick = onNavigateToLogin,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                         ) {
                             Text(
                                 text = "Quay lại đăng nhập",

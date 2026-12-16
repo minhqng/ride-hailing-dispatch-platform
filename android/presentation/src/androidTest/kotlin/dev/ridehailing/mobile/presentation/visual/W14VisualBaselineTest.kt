@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
@@ -269,12 +269,14 @@ class W14VisualBaselineTest {
                 DriverOfferScreen(
                     viewModel = androidx.lifecycle.viewmodel.compose.viewModel<DriverOfferViewModel>(
                         factory = DriverOfferViewModel.provideFactory(failingOfferRepository())
-                    )
+                    ),
+                    // The Error state exits by design; keep the host activity alive for capture.
+                    onNavigateBack = {}
                 )
             }
         }
         composeTestRule.waitUntil(10_000) {
-            composeTestRule.onNodeWithText("Offer dispatch is not wired to the backend service yet.").assertExists()
+            composeTestRule.onNodeWithText("Không thể tải ưu đãi ngay bây giờ. Kiểm tra kết nối và thử lại.").assertExists()
             true
         }
         capture(

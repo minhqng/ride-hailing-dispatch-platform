@@ -84,7 +84,14 @@ internal class PlatformProofFixture(entry: PlatformEntry, state: String = "DRIVE
     }
     val drivers = object : DriverRepository {
         override suspend fun getDriverState() = Result.success(
-            DriverState(DRIVER_ID, DriverStatus.RESERVED, 7, TRIP_ID, RESERVATION_ID)
+            // Home-entry proofs must stay on the dashboard: a RESERVED state makes
+            // DriverHome auto-open the active trip (production resume behaviour),
+            // so dashboard assertions would race a navigation they cannot observe.
+            if (entry == PlatformEntry.DRIVER_HOME || entry == PlatformEntry.DRIVER_TRIP || entry == PlatformEntry.DRIVER_OFFER) {
+                DriverState(DRIVER_ID, DriverStatus.AVAILABLE, 7)
+            } else {
+                DriverState(DRIVER_ID, DriverStatus.RESERVED, 7, TRIP_ID, RESERVATION_ID)
+            }
         )
         override suspend fun goOnline(): Result<DriverState> {
             record("online")
@@ -112,7 +119,9 @@ internal class PlatformProofFixture(entry: PlatformEntry, state: String = "DRIVE
         override fun clearSamples() = Unit
     }
     val offers = object : DriverOfferRepository {
-        override suspend fun getCurrentOffer(): Result<DriverOfferRef?> = Result.success(null)
+        // A live offer keeps the Offer destination composed until the test pops
+        // it; a null offer makes the production screen exit immediately.
+        override suspend fun getCurrentOffer(): Result<DriverOfferRef?> = Result.success(DriverOfferRef(TRIP_ID))
     }
     val host = PlatformNavigationFixture(entry, trips, recovery, drivers, uploader, tracking, offers)
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -126,7 +127,7 @@ fun LoginScreenContent(
                             )
                             TextButton(
                                 onClick = { onAction(AuthUiAction.DismissError) },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                             ) {
                                 Text(
                                     text = "Nhập lại thông tin",
@@ -323,6 +324,7 @@ internal fun DriverPendingCard(
             onClick = { onAction(AuthUiAction.Logout) },
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 56.dp)
                 .padding(top = 2.dp)
         ) {
             Text(

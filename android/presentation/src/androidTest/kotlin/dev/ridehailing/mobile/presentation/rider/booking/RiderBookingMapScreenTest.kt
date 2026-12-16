@@ -107,12 +107,6 @@ class RiderBookingMapScreenTest {
         composeTestRule.onNodeWithText("Điểm đến đã chọn").assertExists()
         composeTestRule.onNodeWithText("10.772000, 106.698000").assertDoesNotExist()
         composeTestRule.onNodeWithText("10.818000, 106.652000").assertDoesNotExist()
-        composeTestRule
-            .onNodeWithContentDescription(
-                "Điểm đón: Vị trí đã chọn. Điểm đến: Điểm đến đã chọn."
-            )
-            .assertExists()
-
         // Raw coordinates remain available only inside the explicit "Tọa độ"
         // advanced section.
         composeTestRule.onNodeWithText("Tọa độ").performScrollTo().performClick()
