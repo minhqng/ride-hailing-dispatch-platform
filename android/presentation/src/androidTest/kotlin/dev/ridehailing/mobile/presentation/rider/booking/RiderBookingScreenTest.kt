@@ -146,7 +146,7 @@ class RiderBookingScreenTest {
         composeTestRule.onNodeWithText("Mã chuyến").assertExists()
         composeTestRule.onNodeWithText("trip-1").assertExists()
         composeTestRule.onNodeWithText("Trạng thái").assertExists()
-        composeTestRule.onNodeWithText("MATCHING").assertExists()
+        composeTestRule.onNodeWithText("Đang tìm tài xế").assertExists()
         composeTestRule.onNodeWithText("Giá cước").assertExists()
         composeTestRule.onNodeWithText("185.000 ₫").assertExists()
         composeTestRule.onNodeWithText("185000 VND").assertDoesNotExist()

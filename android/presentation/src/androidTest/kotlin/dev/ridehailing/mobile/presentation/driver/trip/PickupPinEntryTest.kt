@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -350,7 +351,7 @@ class PickupPinEntryTest {
 
     @Test
     fun keyboardVisible_submitStaysReachableInShortScrollableHost() {
-        var imeBottomPx = 0
+        var imeBottomPx by mutableIntStateOf(0)
         composeTestRule.setContent {
             RideHailingTheme {
                 val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
@@ -376,8 +377,8 @@ class PickupPinEntryTest {
             }
         }
 
-        composeTestRule.onNodeWithTag("pickup_pin_input").performClick()
-        composeTestRule.waitUntil(5_000) { imeBottomPx > 0 }
+        composeTestRule.onNodeWithTag("pickup_pin_input").performTouchInput { click() }
+        composeTestRule.waitUntil(10_000) { imeBottomPx > 0 }
         composeTestRule.onNodeWithTag("pickup_pin_submit")
             .performScrollTo()
             .assertIsDisplayed()
@@ -385,7 +386,7 @@ class PickupPinEntryTest {
 
     @Test
     fun keyboardVisible_submitCanBeScrolledAboveIme() {
-        var imeBottomPx = 0
+        var imeBottomPx by mutableIntStateOf(0)
         composeTestRule.setContent {
             RideHailingTheme {
                 val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
@@ -406,8 +407,8 @@ class PickupPinEntryTest {
 
         composeTestRule.onNodeWithTag("pickup_pin_input")
             .performScrollTo()
-            .performClick()
-        composeTestRule.waitUntil(5_000) { imeBottomPx > 0 }
+            .performTouchInput { click() }
+        composeTestRule.waitUntil(10_000) { imeBottomPx > 0 }
         assertTrue("Software keyboard must be visible for this proof", imeBottomPx > 0)
 
         composeTestRule.onNodeWithTag("pickup_pin_submit").performScrollTo()

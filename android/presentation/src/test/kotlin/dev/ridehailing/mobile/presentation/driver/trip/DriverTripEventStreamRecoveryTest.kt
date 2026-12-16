@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -63,6 +64,7 @@ class DriverTripEventStreamRecoveryTest {
         matchingRound = 1,
         assignedDriverId = "driver-a",
         reservationId = "res-1",
+        pickupChallengeId = "challenge-1",
         createdAt = "2026-11-27T08:00:00Z",
         lastUpdatedAt = "2026-11-27T08:05:00Z"
     )
@@ -73,10 +75,11 @@ class DriverTripEventStreamRecoveryTest {
      */
     private class RecoveryTripRepository(
         private val initial: TripSnapshot,
-        private val canonical: TripSnapshot,
+        private val canonical: TripSnapshot?,
         private val streams: List<() -> Flow<TripStreamEvent>>,
         private val streamAvailable: Boolean = true,
-        private val failSynchronously: Boolean = false
+        private val failSynchronously: Boolean = false,
+        private var failedRefetches: Int = 0
     ) : TripRepository, TripEventSource {
 
         val calls = mutableListOf<String>()
@@ -91,8 +94,12 @@ class DriverTripEventStreamRecoveryTest {
 
         override suspend fun getDriverTripById(tripId: String): Result<TripSnapshot?> {
             calls += READ
-            // Reads after the screen's own first read model a refetch.
-            val isRefetch = calls.count { it == READ } > 2
+            // The initial snapshot already carries a challenge, so no separate PIN read is needed.
+            val isRefetch = streamAttempts > 0
+            if (isRefetch && failedRefetches > 0) {
+                failedRefetches--
+                return Result.failure(IOException("temporary outage"))
+            }
             return Result.success(if (isRefetch) canonical else initial)
         }
 
@@ -112,7 +119,7 @@ class DriverTripEventStreamRecoveryTest {
                 throw CancellationException("runaway retry loop")
             }
             if (failSynchronously) throw UnsupportedOperationException("Trip events are not wired.")
-            val stream = streams.getOrNull(streamAttempts - 1) ?: streams.last()
+            val stream = streams.getOrNull(streamAttempts - 1) ?: return flow { kotlinx.coroutines.awaitCancellation() }
             return stream()
         }
     }
@@ -130,12 +137,7 @@ class DriverTripEventStreamRecoveryTest {
         val vm = DriverTripViewModel("trip-stream", "driver-a", "res-1", repo)
         advanceUntilIdle()
 
-        val firstStream = repo.calls.indexOfFirst { it == STREAM }
-        val lastRead = repo.calls.indexOfLast { it == READ }
-        assertTrue(
-            "a reconnect must re-read the Driver Trip before resubscribing, got ${repo.calls}",
-            firstStream >= 0 && lastRead > firstStream
-        )
+        assertEquals(listOf(READ, STREAM, READ, STREAM), repo.calls.take(4))
         val state = vm.uiState.value as DriverTripUiState.Accepted
         assertEquals(9L, state.trip.statusVersion)
         assertTrue(state.hasArrived)
@@ -149,7 +151,12 @@ class DriverTripEventStreamRecoveryTest {
             streams = listOf(
                 { flow { throw IOException("stream dropped") } },
                 // Produced before the refetch, delivered after it.
-                { flow { emit(TripStreamEvent.Snapshot(snapshot("DRIVER_ACCEPTED", 6L))) } }
+                {
+                    flow {
+                        emit(TripStreamEvent.Snapshot(snapshot("DRIVER_ACCEPTED", 6L)))
+                        kotlinx.coroutines.awaitCancellation()
+                    }
+                }
             )
         )
         val vm = DriverTripViewModel("trip-stream", "driver-a", "res-1", repo)
@@ -175,6 +182,55 @@ class DriverTripEventStreamRecoveryTest {
         val state = vm.uiState.value
         assertTrue("expected the cancelled Trip to be shown, got $state", state is DriverTripUiState.Superseded)
         assertEquals(8L, (state as DriverTripUiState.Superseded).trip.statusVersion)
+    }
+
+    @Test
+    fun `EOF followed by temporary read failures still converges to cancellation`() = runTest {
+        val repo = RecoveryTripRepository(
+            initial = snapshot("DRIVER_ACCEPTED", 5L),
+            canonical = snapshot("CANCELLED", 8L),
+            failedRefetches = 3,
+            streams = listOf({ flow { emit(TripStreamEvent.Heartbeat) } })
+        )
+        val vm = DriverTripViewModel("trip-stream", "driver-a", "res-1", repo)
+        advanceTimeBy(500)
+        assertTrue(vm.uiState.value is DriverTripUiState.Accepted)
+        advanceUntilIdle()
+        assertEquals(8L, (vm.uiState.value as DriverTripUiState.Superseded).trip.statusVersion)
+        assertEquals(1, repo.streamAttempts)
+    }
+
+    @Test
+    fun `lost assignment after EOF disables actions and ends retries`() = runTest {
+        val repo = RecoveryTripRepository(
+            initial = snapshot("DRIVER_ACCEPTED", 5L),
+            canonical = null,
+            failedRefetches = 1,
+            streams = listOf({ kotlinx.coroutines.flow.emptyFlow() })
+        )
+        val vm = DriverTripViewModel("trip-stream", "driver-a", "res-1", repo)
+        advanceTimeBy(500)
+        assertTrue(vm.canMarkArrived)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value is DriverTripUiState.Error)
+        assertFalse(vm.canMarkArrived)
+        assertEquals(1, repo.streamAttempts)
+    }
+
+    @Test
+    fun `live Trip after EOF resubscribes and receives later cancellation`() = runTest {
+        val repo = RecoveryTripRepository(
+            initial = snapshot("DRIVER_ACCEPTED", 5L),
+            canonical = snapshot("DRIVER_ACCEPTED", 5L),
+            streams = listOf(
+                { flow { emit(TripStreamEvent.Heartbeat) } },
+                { flow { emit(TripStreamEvent.Snapshot(snapshot("CANCELLED", 8L))) } }
+            )
+        )
+        val vm = DriverTripViewModel("trip-stream", "driver-a", "res-1", repo)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value is DriverTripUiState.Superseded)
+        assertEquals(2, repo.streamAttempts)
     }
 
     @Test
